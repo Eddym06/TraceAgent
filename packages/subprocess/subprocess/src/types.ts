@@ -9,7 +9,7 @@
 
 import type { Readable, Writable } from 'node:stream'
 
-/** Namespace prefix reserved for DeepSeek Harness-managed child environment facts. */
+/** Namespace prefix reserved for TracerAgent-managed child environment facts. */
 export const DSH_ENV_PREFIX = 'DSH_' as const
 
 /** The containment field a spawn spec selects, or `undefined` for the provider default. */
@@ -38,7 +38,7 @@ export function hostBinaryContainment(): { containment: SubprocessContainment } 
 /** One environment key inside the managed {@link DSH_ENV_PREFIX} namespace. */
 export type DshEnvironmentKey = `${typeof DSH_ENV_PREFIX}${string}`
 
-/** Trusted DeepSeek Harness variables for one child-process execution. */
+/** Trusted TracerAgent variables for one child-process execution. */
 export type DshEnvironment = Readonly<Record<DshEnvironmentKey, string>>
 
 /** One captured stream: the (possibly truncated) text plus recovery info. */

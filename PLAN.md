@@ -1,4 +1,4 @@
-# Plan de evolución del DeepSeek Harness
+# Plan de evolución del TracerAgent
 
 Este fork incorporará capacidades para que el agente pueda inspeccionar, modificar, ejecutar y recuperar proyectos grandes con precisión. Las capacidades se montan como plugins Cordis y respetan las separaciones Service Definition, Provider y Consumer del proyecto.
 

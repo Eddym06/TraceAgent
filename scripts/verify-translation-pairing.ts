@@ -31,6 +31,7 @@ import {
   partitionGeneratedRegions,
   requiresSourceLanguageSwitcher,
   isTranslationPairingManifestExcluded,
+  isTranslationPairingManifestFrozen,
   isTranslationScopeFile,
   TRANSLATION_SCOPE_GLOB_EXCLUDES,
   translationPairSourcePredicate,
@@ -100,6 +101,15 @@ function isExcluded(file: string): boolean {
   return isTranslationPairingManifestExcluded(file, manifest)
 }
 
+/**
+ * A frozen source keeps whatever Chinese counterpart already exists and owes
+ * nothing further: no completeness, hash, or structure obligation. Its
+ * counterpart is a historical artifact, not a maintained pair.
+ */
+function isFrozen(file: string): boolean {
+  return isTranslationPairingManifestFrozen(file, manifest)
+}
+
 // Enumerate the scope once: the whole corpus, or exactly the named pairs'
 // three files (a named pair whose files are absent is caught by the same
 // completeness rules that cover discovered remnants).
@@ -150,7 +160,7 @@ if (request.scope === 'pairs') {
 if (writeMode) {
   let written = 0
   for (const source of sources) {
-    if (isExcluded(source)) continue
+    if (isExcluded(source) || isFrozen(source)) continue
     const paths = translationPairPaths(source)
     const { zh, meta } = paths
     if (!repositoryFileExists(source) || !repositoryFileExists(zh)) {
@@ -180,11 +190,11 @@ if (writeMode) {
 }
 
 const errors: string[] = []
-const state = new Map<string, 'ok' | 'out-of-sync' | 'missing'>()
+const state = new Map<string, 'ok' | 'out-of-sync' | 'missing' | 'frozen'>()
 
-// 1. Every discovered, non-excluded source merges bilingual.
+// 1. Every discovered, non-excluded, non-frozen source merges bilingual.
 for (const source of sources) {
-  if (isExcluded(source)) continue
+  if (isExcluded(source) || isFrozen(source)) continue
   const { zh } = translationPairPaths(source)
   if (!repositoryFileExists(zh)) {
     errors.push(`${source}: in-scope documentation must merge bilingual (docs/i18n/README.md); add the counterpart and record the pair`)
@@ -211,6 +221,13 @@ for (const source of [...pairAnchors].sort()) {
   if (isExcluded(source)) {
     if (have.zh) errors.push(`${zh}: ${source} is excluded from pairing (generated or bilingual-by-construction); this translation must not exist`)
     if (have.meta) errors.push(`${meta}: ${source} is excluded from pairing; this consistency record must not exist`)
+    continue
+  }
+  if (isFrozen(source)) {
+    // The counterpart and its record are historical. Editing the English side
+    // carries no re-record duty, so a stale hash and divergent structure are
+    // both expected rather than violations.
+    state.set(source, 'frozen')
     continue
   }
   const missing = Object.entries(have).filter(([, ok]) => !ok).map(([k]) => (k === 'source' ? source : k === 'zh' ? zh : meta))
@@ -328,20 +345,21 @@ for (const source of [...pairAnchors].sort()) {
   if (!state.has(source)) state.set(source, 'ok')
 }
 
-// Complete the state map for --list: any in-scope, non-excluded document with no pair is missing.
+// Complete the state map for --list: any in-scope, non-excluded, non-frozen
+// document with no pair is missing.
 for (const source of sources) {
-  if (!isExcluded(source) && !state.has(source)) state.set(source, 'missing')
+  if (!isExcluded(source) && !isFrozen(source) && !state.has(source)) state.set(source, 'missing')
 }
 
 if (listMode) {
-  const order = { 'out-of-sync': 0, missing: 1, ok: 2 } as const
+  const order = { 'out-of-sync': 0, missing: 1, ok: 2, frozen: 3 } as const
   const rows = [...state.entries()].sort((a, b) => order[a[1]] - order[b[1]] || a[0].localeCompare(b[0]))
   for (const [file, status] of rows) {
     console.log(`${status.padEnd(11)} ${file}${status === 'missing' ? '  (required)' : ''}`)
   }
-  const counts = { 'ok': 0, 'out-of-sync': 0, 'missing': 0 }
+  const counts = { 'ok': 0, 'out-of-sync': 0, 'missing': 0, 'frozen': 0 }
   for (const status of state.values()) counts[status]++
-  console.log(`verify-translation-pairing: ${counts.ok} ok, ${counts['out-of-sync']} out-of-sync, ${counts.missing} missing (of ${state.size} in scope)`)
+  console.log(`verify-translation-pairing: ${counts.ok} ok, ${counts['out-of-sync']} out-of-sync, ${counts.missing} missing, ${counts.frozen} frozen (of ${state.size} in scope)`)
   process.exit(0)
 }
 

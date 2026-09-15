@@ -7,7 +7,7 @@
  */
 
 import { createHash } from 'node:crypto'
-import { basename } from 'node:path'
+import { basename, matchesGlob } from 'node:path'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { gfmFromMarkdown } from 'mdast-util-gfm'
 import { gfm } from 'micromark-extension-gfm'
@@ -127,6 +127,13 @@ export function renderPairMeta(source: string, sourceHash: string, zh: string, z
 export interface TranslationPairingManifest {
   /** Source documents exempt from pairing because they are generated, instructional, or bilingual by construction. */
   excluded: string[]
+  /**
+   * Source documents whose existing Chinese counterpart is retained but no
+   * longer maintained. A frozen source carries no completeness, hash, or
+   * structure obligation: its counterpart may be stale and its sidecar absent,
+   * and editing the English side does not require a re-record.
+   */
+  frozen: string[]
 }
 
 const README_ARTIFACT = /(?:^|\/)readme(?:\.md|\.zh\.md|\.i18n\.yaml)$/i
@@ -165,7 +172,7 @@ export const TRANSLATION_SCOPE_GLOB_EXCLUDES = [
   '**/.pytest_cache/**',
   'apps/web/dist/**',
   '.artifacts/**',
-  'python/sdk-runtime/src/deepseek_harness_runtime/runtime/deepseek-harness-sdk-runtime-*/**',
+  'python/sdk-runtime/src/deepseek_harness_runtime/runtime/traceragent-sdk-runtime-*/**',
   'python/sdk-runtime/src/deepseek_harness_runtime/runtime/node/**',
   'vendor/**',
 ]
@@ -177,7 +184,7 @@ function isTranslationSourceExcluded(file: string): boolean {
       || segment.startsWith('.doc-typecheck-')
     || segment.startsWith('.node-next-types-'))
     || file.startsWith('apps/web/dist/')
-    || file.startsWith('python/sdk-runtime/src/deepseek_harness_runtime/runtime/deepseek-harness-sdk-runtime-')
+    || file.startsWith('python/sdk-runtime/src/deepseek_harness_runtime/runtime/traceragent-sdk-runtime-')
     || file.startsWith('python/sdk-runtime/src/deepseek_harness_runtime/runtime/node/')
 }
 
@@ -204,6 +211,22 @@ function excludedField(record: Record<string, unknown>): string[] {
   return entries
 }
 
+/**
+ * Read an optional manifest path list, defaulting to empty so a manifest that
+ * declares no frozen documents stays valid.
+ * @param record - Parsed manifest object.
+ * @param field - Manifest field holding the list.
+ * @returns The validated entries, or an empty array when the field is absent.
+ */
+function pathListField(record: Record<string, unknown>, field: string): string[] {
+  const value = record[field]
+  if (value === undefined) return []
+  if (!Array.isArray(value) || !value.every((entry): entry is string => typeof entry === 'string')) {
+    throw new Error(`translation-pairing.manifest.json: ${field} must be an array of strings`)
+  }
+  return value
+}
+
 /** Parse and validate the checked-in bilingual manifest. */
 export function parseTranslationPairingManifest(content: string): TranslationPairingManifest {
   const value: unknown = JSON.parse(content)
@@ -211,11 +234,12 @@ export function parseTranslationPairingManifest(content: string): TranslationPai
     throw new Error('translation-pairing.manifest.json: expected an object')
   }
   const record = value as Record<string, unknown>
-  const unsupported = Object.keys(record).filter(field => field !== 'excluded')
+  const supported = new Set(['excluded', 'frozen'])
+  const unsupported = Object.keys(record).filter(field => !supported.has(field))
   if (unsupported.length > 0) {
     throw new Error(`translation-pairing.manifest.json: unsupported field(s): ${unsupported.join(', ')}; every in-scope document is required`)
   }
-  return { excluded: excludedField(record) }
+  return { excluded: excludedField(record), frozen: pathListField(record, 'frozen') }
 }
 
 /** Whether a manifest entry excludes one exact file or a directory subtree. */
@@ -224,6 +248,22 @@ export function isTranslationPairingManifestExcluded(
   manifest: TranslationPairingManifest,
 ): boolean {
   return manifest.excluded.some(entry => (entry.endsWith('/') ? file.startsWith(entry) : file === entry))
+}
+
+/**
+ * Whether a manifest entry freezes one document or a subtree. Entries are
+ * globs matched against the repository-relative path, so `docs/**` covers a
+ * whole subtree and `**​/README.md` covers every README at any depth.
+ * A frozen document keeps its existing counterpart without a maintenance duty.
+ * @param file - Repository-relative source path.
+ * @param manifest - Parsed manifest.
+ * @returns True when the source is frozen.
+ */
+export function isTranslationPairingManifestFrozen(
+  file: string,
+  manifest: TranslationPairingManifest,
+): boolean {
+  return manifest.frozen.some(entry => matchesGlob(file, entry))
 }
 
 /** Build the active bilingual-source predicate shared by every link consumer. */
@@ -323,7 +363,7 @@ export function parseTranslationMarkdown(content: string): Nodes {
   return fromMarkdown(content, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] })
 }
 
-const PUBLIC_REPOSITORY_BLOB_ROOT = 'https://github.com/deepseek-ai/deepseek-harness/blob/master/'
+const PUBLIC_REPOSITORY_BLOB_ROOT = 'https://github.com/Eddym06/TraceAgent/blob/master/'
 
 /** Return the accepted relative and public-repository links to one counterpart. */
 export function languageSwitcherTargets(counterpart: string): string[] {

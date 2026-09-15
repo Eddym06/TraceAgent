@@ -19,6 +19,7 @@ import {
 import {
   blobHash,
   isTranslationPairingManifestExcluded,
+  isTranslationPairingManifestFrozen,
   isTranslationScopeFile,
   languageSwitcherTargets,
   pairAnchorOfArgument,
@@ -172,11 +173,44 @@ describe('translation pairing manifest', () => {
     }))
     expect(manifest).toEqual({
       excluded: ['docs/generated/'],
+      frozen: [],
     })
     expect(isTranslationPairingManifestExcluded('docs/generated/page.md', manifest)).toBe(true)
     expect(translationPairSourcePredicate(manifest)('docs/generated/page.md')).toBe(false)
     expect(translationPairSourcePredicate(manifest)('docs/guide.md')).toBe(true)
     expect(translationPairSourcePredicate(manifest)('packages/example/guide.md')).toBe(false)
+  })
+
+  it('freezes a retained counterpart without excluding its source from the corpus', () => {
+    const manifest = parseTranslationPairingManifest(JSON.stringify({
+      excluded: [],
+      frozen: ['README.md'],
+    }))
+    expect(isTranslationPairingManifestFrozen('README.md', manifest)).toBe(true)
+    expect(isTranslationPairingManifestFrozen('CONTRIBUTING.md', manifest)).toBe(false)
+    // A frozen document stays in scope and keeps its language-switcher duty.
+    expect(translationPairSourcePredicate(manifest)('README.md')).toBe(true)
+    expect(isTranslationPairingManifestExcluded('README.md', manifest)).toBe(false)
+  })
+
+  it('freezes a whole subtree from a glob entry and stops at the path boundary', () => {
+    const manifest = parseTranslationPairingManifest(JSON.stringify({
+      excluded: [],
+      frozen: ['.agents/notes/**'],
+    }))
+    expect(isTranslationPairingManifestFrozen('.agents/notes/implemented/x.md', manifest)).toBe(true)
+    expect(isTranslationPairingManifestFrozen('.agents/notes-other/x.md', manifest)).toBe(false)
+  })
+
+  it('freezes every README at any depth from one recursive pattern', () => {
+    const manifest = parseTranslationPairingManifest(JSON.stringify({
+      excluded: [],
+      frozen: ['**/README.md'],
+    }))
+    expect(isTranslationPairingManifestFrozen('README.md', manifest)).toBe(true)
+    expect(isTranslationPairingManifestFrozen('packages/fs/README.md', manifest)).toBe(true)
+    expect(isTranslationPairingManifestFrozen('docs/i18n/README.md', manifest)).toBe(true)
+    expect(isTranslationPairingManifestFrozen('packages/fs/guide.md', manifest)).toBe(false)
   })
 
   it.each([
@@ -196,6 +230,13 @@ describe('translation pairing manifest', () => {
       excluded: [42],
     }))).toThrow('excluded must be an array of strings')
   })
+
+  it('rejects a non-string frozen list', () => {
+    expect(() => parseTranslationPairingManifest(JSON.stringify({
+      excluded: [],
+      frozen: 'README.md',
+    }))).toThrow('frozen must be an array of strings')
+  })
 })
 
 describe('translation pairing switchers', () => {
@@ -209,9 +250,9 @@ describe('translation pairing switchers', () => {
 
   it('accepts only the canonical public URL for an absolute switcher', () => {
     const targets = languageSwitcherTargets('python/sdk/README.zh.md')
-    const canonicalMarkdown = '# README\n\nEnglish | [中文](https://github.com/deepseek-ai/deepseek-harness/blob/master/python/sdk/README.zh.md)\n'
+    const canonicalMarkdown = '# README\n\nEnglish | [中文](https://github.com/Eddym06/TraceAgent/blob/master/python/sdk/README.zh.md)\n'
     const canonical = parseTranslationMarkdown(canonicalMarkdown)
-    const wrongMarkdown = '# README\n\nEnglish | [中文](https://github.com/deepseek-ai/deepseek-harness/blob/master/other/README.zh.md)\n'
+    const wrongMarkdown = '# README\n\nEnglish | [中文](https://github.com/Eddym06/TraceAgent/blob/master/other/README.zh.md)\n'
     const wrongPath = parseTranslationMarkdown(wrongMarkdown)
 
     expect(translationStructureSignature(canonical, targets, {
@@ -226,7 +267,7 @@ describe('translation pairing switchers', () => {
       isTranslationPairSource: fixturePairSource,
       markdown: wrongMarkdown,
     }).links).toEqual([
-      'https://github.com/deepseek-ai/deepseek-harness/blob/master/other/README.zh.md',
+      'https://github.com/Eddym06/TraceAgent/blob/master/other/README.zh.md',
     ])
   })
 
@@ -334,7 +375,7 @@ describe('translation scope discovery', () => {
     'packages/example/node_modules/dependency/README.md',
     'packages/example/lib/README.md',
     'coverage/report/README.md',
-    'python/sdk-runtime/src/deepseek_harness_runtime/runtime/deepseek-harness-sdk-runtime-macos-arm64/README.md',
+    'python/sdk-runtime/src/deepseek_harness_runtime/runtime/traceragent-sdk-runtime-macos-arm64/README.md',
     'python/sdk-runtime/src/deepseek_harness_runtime/runtime/node/README.md',
   ])('excludes non-source or non-README path %s', (file) => {
     expect(isTranslationScopeFile(file)).toBe(false)
