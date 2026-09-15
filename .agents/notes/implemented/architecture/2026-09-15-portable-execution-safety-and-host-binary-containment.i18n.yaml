@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-09-15-portable-execution-safety-and-host-binary-containment.md
+2026-09-15-portable-execution-safety-and-host-binary-containment.md: 64b12fead5fb4c240ea91efd0117e004b55b4522
+2026-09-15-portable-execution-safety-and-host-binary-containment.zh.md: baf7045097c2b7cc3f2c0db80decd3f0829f9515

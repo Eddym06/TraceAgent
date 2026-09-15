@@ -1,0 +1,175 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { Context } from '@deepseek-ai/cordis'
+import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import ToolRuntime from '@deepseek-ai/dsh-tools'
+import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
+import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
+import ExecutionSafety from '@deepseek-ai/dsh-execution-safety'
+import * as MultiFileEdit from '../src/index.ts'
+import { ToolCallId } from '@deepseek-ai/dsh-llm'
+
+const roots: string[] = []
+
+afterEach(async () => {
+  // Windows can hold a directory briefly after a spawned process used it as its cwd.
+  await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })))
+})
+
+async function tempRoot(prefix: string): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), prefix))
+  roots.push(root)
+  return root
+}
+
+/** Mount the real filesystem, subprocess, transaction, and prompt stack over one workspace. */
+async function setup(root: string): Promise<Context> {
+  const ctx = new Context()
+  await ctx.plugin(SystemPrompt)
+  await ctx.plugin(ToolRuntime)
+  await ctx.plugin(LocalFileSystem, { cwd: root })
+  await ctx.plugin(LocalSubprocessRuntime)
+  await ctx.plugin(ExecutionSafety)
+  await ctx.plugin(MultiFileEdit)
+  return ctx
+}
+
+function run(ctx: Context, arguments_: unknown): Promise<Awaited<ReturnType<Context['tools']['execute']>>> {
+  return ctx.tools.execute({
+    callId: ToolCallId('multi-file-edit'),
+    name: 'multi_file_edit',
+    arguments: arguments_ as Record<string, unknown>,
+    signal: new AbortController().signal,
+  })
+}
+
+describe('multi_file_edit', () => {
+  it('applies explicit replacements atomically', async () => {
+    const root = await tempRoot('dsh-multi-file-edit-')
+    const first = join(root, 'first.ts')
+    const second = join(root, 'second.ts')
+    await writeFile(first, 'const value = 1\n')
+    await writeFile(second, 'const value = 1\n')
+    const ctx = await setup(root)
+
+    const result = await run(ctx, {
+      edits: [
+        { file_path: 'first.ts', old_string: 'value = 1', new_string: 'value = 2' },
+        { file_path: 'second.ts', old_string: 'value = 1', new_string: 'value = 2' },
+      ],
+    })
+
+    expect(result.isError).toBe(false)
+    expect(result.value).toMatchObject({
+      mode: 'apply',
+      atomic: true,
+      changedFiles: 2,
+      // The backend's display path is absolute, matching the other fs tools.
+      files: [{ path: first, matches: 1 }, { path: second, matches: 1 }],
+    })
+    await expect(readFile(first, 'utf8')).resolves.toBe('const value = 2\n')
+    await expect(readFile(second, 'utf8')).resolves.toBe('const value = 2\n')
+  })
+
+  it('rolls back earlier files when a later edit fails', async () => {
+    const root = await tempRoot('dsh-multi-file-edit-')
+    const first = join(root, 'first.ts')
+    const second = join(root, 'second.ts')
+    await writeFile(first, 'const value = 1\n')
+    await writeFile(second, 'const other = 1\n')
+    const ctx = await setup(root)
+
+    const result = await run(ctx, {
+      edits: [
+        { file_path: 'first.ts', old_string: 'value = 1', new_string: 'value = 2' },
+        { file_path: 'second.ts', old_string: 'missing', new_string: 'value = 2' },
+      ],
+    })
+
+    expect(result.isError).toBe(true)
+    await expect(readFile(first, 'utf8')).resolves.toBe('const value = 1\n')
+    await expect(readFile(second, 'utf8')).resolves.toBe('const other = 1\n')
+  })
+
+  it('previews the complete operation and publishes no changes', async () => {
+    const root = await tempRoot('dsh-multi-file-edit-')
+    const file = join(root, 'preview.ts')
+    await writeFile(file, 'const value = 1\n')
+    const ctx = await setup(root)
+
+    const result = await run(ctx, {
+      edits: [{ file_path: 'preview.ts', old_string: 'value = 1', new_string: 'value = 2' }],
+      preview: true,
+    })
+
+    expect(result.isError).toBe(false)
+    expect(result.value).toMatchObject({ mode: 'preview', atomic: true, changedFiles: 1 })
+    await expect(readFile(file, 'utf8')).resolves.toBe('const value = 1\n')
+  })
+
+  it('counts every replaced occurrence under replace_all', async () => {
+    const root = await tempRoot('dsh-multi-file-edit-')
+    await writeFile(join(root, 'many.ts'), 'let a = 1\nlet b = 1\nlet c = 1\n')
+    const ctx = await setup(root)
+
+    const result = await run(ctx, {
+      edits: [{ file_path: 'many.ts', old_string: ' = 1', new_string: ' = 2' }],
+      replace_all: true,
+    })
+
+    expect(result.value).toMatchObject({ files: [{ path: join(root, 'many.ts'), matches: 3 }] })
+    await expect(readFile(join(root, 'many.ts'), 'utf8')).resolves.toBe('let a = 2\nlet b = 2\nlet c = 2\n')
+  })
+
+  it('rejects a path outside the workspace before writing anything', async () => {
+    const root = await tempRoot('dsh-multi-file-edit-')
+    const outside = await tempRoot('dsh-multi-file-outside-')
+    await writeFile(join(outside, 'other.ts'), 'value = 1\n')
+    const ctx = await setup(root)
+
+    const result = await run(ctx, {
+      edits: [{ file_path: join(outside, 'other.ts'), old_string: 'value = 1', new_string: 'value = 2' }],
+    })
+
+    expect(result.isError).toBe(true)
+    expect(result.error?.message).toMatch(/outside the workspace/)
+    await expect(readFile(join(outside, 'other.ts'), 'utf8')).resolves.toBe('value = 1\n')
+  })
+
+  it('rejects an absent path and a duplicate path', async () => {
+    const root = await tempRoot('dsh-multi-file-edit-')
+    await writeFile(join(root, 'here.ts'), 'value = 1\n')
+    const ctx = await setup(root)
+
+    const missing = await run(ctx, {
+      edits: [{ file_path: 'missing.ts', old_string: 'a', new_string: 'b' }],
+    })
+    expect(missing.isError).toBe(true)
+    expect(missing.error?.message).toMatch(/does not exist/)
+
+    const duplicated = await run(ctx, {
+      edits: [
+        { file_path: 'here.ts', old_string: 'value = 1', new_string: 'value = 2' },
+        { file_path: 'here.ts', old_string: 'value = 2', new_string: 'value = 3' },
+      ],
+    })
+    expect(duplicated.isError).toBe(true)
+    expect(duplicated.error?.message).toMatch(/duplicate file_path/)
+  })
+})
+
+describe('multi_file_edit argument contract', () => {
+  it('exposes the owned limits and pure helpers', () => {
+    expect(MultiFileEdit.MAX_FILES).toBe(100)
+    expect(MultiFileEdit.countMatches('a a a', 'a', true)).toBe(3)
+    expect(MultiFileEdit.countMatches('a a a', 'a', false)).toBe(1)
+    expect(MultiFileEdit.countMatches('bbb', 'a', true)).toBe(0)
+    expect(() => MultiFileEdit.validateArgs({ edits: [] })).toThrow(/at least one file edit/)
+    expect(() => MultiFileEdit.validateArgs({ edits: [{ file_path: 'a', old_string: 'x', new_string: 'x' }] }))
+      .toThrow(/must differ/)
+    expect(MultiFileEdit.formatResult({ mode: 'preview', atomic: true, changedFiles: 0, files: [] }))
+      .toContain('no files changed')
+  })
+})

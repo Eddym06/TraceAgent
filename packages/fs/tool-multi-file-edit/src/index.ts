@@ -1,0 +1,273 @@
+/**
+ * Model-facing atomic literal editing across several existing UTF-8 files. Paths are
+ * resolved, contained, and validated through `ctx.fs`, every write is guarded by the
+ * observed version, and one `ctx.executionSafety` transaction restores all of them when
+ * any file fails. Structural transformation belongs to a separate tool; this one
+ * deliberately requires explicit files and exact literal matches.
+ * @module @deepseek-ai/dsh-tool-multi-file-edit
+ */
+
+import type { Context } from '@deepseek-ai/cordis'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { FsTarget, FsVersion } from '@deepseek-ai/dsh-fs'
+import type {} from '@deepseek-ai/dsh-execution-safety'
+import type { ToolExecution } from '@deepseek-ai/dsh-tools'
+
+export const name = 'tool-multi-file-edit'
+export const inject = ['tools', 'fs', 'executionSafety', 'systemPrompt']
+
+/** Largest number of files one call may touch. */
+export const MAX_FILES = 100
+
+interface FileEdit {
+  readonly file_path: string
+  readonly old_string: string
+  readonly new_string: string
+}
+
+interface MultiFileEditArgs {
+  readonly edits: FileEdit[]
+  readonly replace_all?: boolean
+  readonly preview?: boolean
+}
+
+/** One validated file entry: the resolved target plus the literal edit to apply. */
+interface PlannedEdit {
+  readonly target: FsTarget
+  readonly oldString: string
+  readonly newString: string
+  readonly replaceAll: boolean
+}
+
+/** One file's outcome after the operation was validated. */
+interface FileOutcome {
+  readonly path: string
+  readonly matches: number
+  readonly lineDelta: number
+}
+
+/** The model-facing result of one multi-file edit. */
+interface MultiFileEditValue {
+  readonly mode: 'preview' | 'apply'
+  readonly atomic: boolean
+  readonly changedFiles: number
+  readonly files: FileOutcome[]
+}
+
+/**
+ * Validate the model arguments the schema cannot express.
+ * @param args - the schema-validated raw arguments.
+ * @throws Error when the edit list is empty, oversized, duplicated, blank, or a no-op pair.
+ */
+export function validateArgs(args: MultiFileEditArgs): void {
+  if (!Array.isArray(args.edits) || args.edits.length === 0) throw new Error('edits must contain at least one file edit')
+  if (args.edits.length > MAX_FILES) throw new Error(`edits cannot contain more than ${String(MAX_FILES)} files`)
+  const paths = new Set<string>()
+  for (const edit of args.edits) {
+    if (edit.file_path.trim().length === 0) throw new Error('file_path must be a non-empty string')
+    if (paths.has(edit.file_path)) throw new Error(`duplicate file_path: ${edit.file_path}`)
+    paths.add(edit.file_path)
+    if (edit.old_string.length === 0) throw new Error(`old_string must be a non-empty string for ${edit.file_path}`)
+    if (edit.old_string === edit.new_string) throw new Error(`old_string and new_string must differ for ${edit.file_path}`)
+  }
+}
+
+/**
+ * Count the literal occurrences one edit replaces.
+ * @param before - the file's content before the edit.
+ * @param oldString - the literal text the edit matches.
+ * @param replaceAll - whether the edit replaces every match or requires exactly one.
+ * @returns the number of occurrences the edit replaces.
+ */
+export function countMatches(before: string, oldString: string, replaceAll: boolean): number {
+  let count = 0
+  let index = 0
+  while (true) {
+    const found = before.indexOf(oldString, index)
+    if (found === -1) return count
+    count += 1
+    if (!replaceAll) return count
+    index = found + oldString.length
+  }
+}
+
+/**
+ * The workspace root that bounds one call: the session's own cwd when it has one,
+ * otherwise the filesystem provider's default workspace. No `process.cwd()` guess is
+ * involved, so containment always follows the mounted provider.
+ * @param ctx - the plugin context carrying `ctx.fs`.
+ * @param exec - the tool-execution context supplying cancellation.
+ * @returns the canonical workspace root target.
+ */
+export async function workspaceTarget(ctx: Context, exec: ToolExecution): Promise<FsTarget> {
+  const sessionCwd = exec.agent?.session.header.cwd
+  return await ctx.fs.resolve(
+    sessionCwd === undefined || sessionCwd.length === 0 ? '.' : sessionCwd,
+    { signal: exec.signal },
+  )
+}
+
+/**
+ * Resolve every edited path against the workspace, rejecting anything outside it or
+ * that is not an existing regular file. Nothing is written until all entries pass.
+ * @param ctx - the plugin context carrying `ctx.fs`.
+ * @param exec - the tool-execution context supplying cancellation.
+ * @param root - the canonical workspace root that bounds this call.
+ * @param args - the validated model arguments.
+ * @returns the planned edits, in the caller's order.
+ */
+export async function planEdits(
+  ctx: Context,
+  exec: ToolExecution,
+  root: FsTarget,
+  args: MultiFileEditArgs,
+): Promise<PlannedEdit[]> {
+  const declaredRoot = ctx.fs.processPath(root)
+  const planned: PlannedEdit[] = []
+  for (const edit of args.edits) {
+    const target = await ctx.fs.resolve(edit.file_path, { cwd: declaredRoot, signal: exec.signal })
+    if (!ctx.fs.contains(root, target)) {
+      throw new Error(`multi_file_edit: path is outside the workspace: ${target.displayPath}`)
+    }
+    const info = await ctx.fs.stat(target, exec.signal)
+    if (info === undefined) throw new Error(`multi_file_edit: path does not exist: ${target.displayPath}`)
+    if (info.type !== 'file') throw new Error(`multi_file_edit: target is not a regular file: ${target.displayPath}`)
+    planned.push({
+      target,
+      oldString: edit.old_string,
+      newString: edit.new_string,
+      replaceAll: args.replace_all ?? false,
+    })
+  }
+  return planned
+}
+
+/**
+ * Render the model-facing summary.
+ * @param value - the operation result.
+ * @returns the rendered text.
+ */
+export function formatResult(value: MultiFileEditValue): string {
+  const mode = value.mode === 'preview' ? 'Previewed' : 'Applied'
+  const tail = value.mode === 'preview' ? ' (no files changed)' : ' atomically'
+  const header = `${mode} literal edits for ${String(value.changedFiles)} file${value.changedFiles === 1 ? '' : 's'}${tail}:`
+  const lines = value.files.map(file => `${file.path}  (${String(file.matches)} match${file.matches === 1 ? '' : 'es'})`)
+  return `${header}\n${lines.join('\n')}`
+}
+
+/** Register the atomic multi-file literal edit tool. */
+export function apply(ctx: Context): void {
+  ctx.systemPrompt.section({
+    name: 'tool:multi-file-edit',
+    order: ctx.systemPrompt.getSectionOrder('TOOL_EDIT'),
+    text: 'Use multi_file_edit only when one exact literal change must be applied to several explicitly named files. It is atomic: if any file is stale, missing, or does not match, every file is restored. Use ast_search or lsp first when symbol identity or syntax matters.',
+  })
+
+  ctx.tools.register(defineTool({
+    name: 'multi_file_edit',
+    description: 'Apply one exact literal replacement to several existing UTF-8 files atomically. No regex or AST matching is performed.',
+    parameters: {
+      edits: {
+        type: 'array',
+        required: true,
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            file_path: { type: 'string', required: true, description: 'Existing file, relative to the workspace or absolute.' },
+            old_string: { type: 'string', required: true, description: 'Literal text to replace. Must match exactly.' },
+            new_string: { type: 'string', required: true, description: 'Literal replacement text.' },
+          },
+        },
+        description: 'One entry per file; paths must be unique and stay inside the workspace.',
+      },
+      replace_all: { type: 'boolean', description: 'Replace every match in each file. Defaults to false.' },
+      preview: { type: 'boolean', description: 'Validate and summarize the complete operation without publishing any file changes.' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          mode: { type: 'string', required: true, enum: ['preview', 'apply'] },
+          atomic: { type: 'boolean', required: true },
+          changedFiles: { type: 'number', required: true },
+          files: {
+            type: 'array',
+            required: true,
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                path: { type: 'string', required: true },
+                matches: { type: 'number', required: true },
+                lineDelta: { type: 'number', required: true },
+              },
+            },
+          },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: formatResult(value) }],
+    },
+    async execute(args: MultiFileEditArgs, exec) {
+      validateArgs(args)
+      const root = await workspaceTarget(ctx, exec)
+      const planned = await planEdits(ctx, exec, root, args)
+      const transaction = await ctx.executionSafety.begin(
+        planned.map(edit => edit.target),
+        { signal: exec.signal },
+      )
+      const outcomes: FileOutcome[] = []
+      const observed = new Map<string, { target: FsTarget; version: FsVersion }>()
+      try {
+        for (const edit of planned) {
+          const info = await ctx.fs.stat(edit.target, exec.signal)
+          if (info?.type !== 'file') {
+            throw new Error(`multi_file_edit: target is not a regular file: ${edit.target.displayPath}`)
+          }
+          const outcome = await ctx.fs.editText(
+            edit.target,
+            { oldString: edit.oldString, newString: edit.newString, replaceAll: edit.replaceAll },
+            { version: info.version },
+            exec.signal,
+          )
+          outcomes.push({
+            path: edit.target.displayPath,
+            matches: countMatches(outcome.before, edit.oldString, edit.replaceAll),
+            lineDelta: outcome.after.split('\n').length - outcome.before.split('\n').length,
+          })
+          // A preview leaves the pre-edit version in place, so that is what the
+          // observation policy must record; an applied edit records its own result.
+          observed.set(String(edit.target.targetKey), {
+            target: edit.target,
+            version: args.preview === true ? info.version : outcome.version,
+          })
+        }
+      } catch (error: unknown) {
+        const outcome = await transaction.rollback()
+        if (outcome.failures.length > 0) {
+          const detail = outcome.failures.map(failure => `${failure.path}: ${failure.reason}`).join('; ')
+          throw new Error(
+            `${error instanceof Error ? error.message : String(error)} — and the rollback could not restore ${String(outcome.failures.length)} file(s): ${detail}`,
+            { cause: error },
+          )
+        }
+        throw error
+      }
+      if (args.preview === true) {
+        await transaction.rollback()
+      } else {
+        transaction.commit()
+      }
+      for (const entry of observed.values()) {
+        ctx.emit('fs/observed', entry.target, { kind: 'present', version: entry.version }, exec)
+      }
+      return {
+        mode: (args.preview === true ? 'preview' : 'apply') as 'preview' | 'apply',
+        atomic: true as const,
+        changedFiles: outcomes.length,
+        files: outcomes,
+      }
+    },
+  }))
+}
