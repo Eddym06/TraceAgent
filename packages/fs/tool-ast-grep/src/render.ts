@@ -5,6 +5,11 @@
  * @module @deepseek-ai/dsh-tool-ast-grep/render
  */
 
+import { relativePath, requireInteger, requireObject, requireString, streamRecords } from './wire.ts'
+
+/** Diagnostics from this module name the tool the model called. */
+const OPERATION = 'ast_search'
+
 /** One structural match; line and column coordinates are one-based, matching the model convention. */
 export interface AstMatch {
   /** Workspace-relative path of the matched file. */
@@ -33,38 +38,6 @@ export interface AstSearchValue {
   omitted: number
 }
 
-/** Reject a stream that is not one JSON object per non-empty line. */
-function parseRecord(line: string, index: number): Record<string, unknown> {
-  let value: unknown
-  try {
-    value = JSON.parse(line)
-  } catch {
-    throw new Error(`ast_search received malformed JSON on line ${index + 1} of the ast-grep stream`)
-  }
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`ast_search received a non-object record on line ${index + 1} of the ast-grep stream`)
-  }
-  return value as Record<string, unknown>
-}
-
-/** Read a required non-negative integer field, or throw the owning diagnostic. */
-function requireInteger(source: Record<string, unknown>, key: string): number {
-  const value = source[key]
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
-    throw new Error(`ast_search received a record without a valid "${key}"`)
-  }
-  return value
-}
-
-/** Read a required non-empty string field, or throw the owning diagnostic. */
-function requireString(source: Record<string, unknown>, key: string): string {
-  const value = source[key]
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new Error(`ast_search received a record without a valid "${key}"`)
-  }
-  return value
-}
-
 /** Render the `single` metavariable bindings, which are the whole-node captures a pattern declares. */
 function renderMetaVariables(value: unknown): string {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return ''
@@ -79,18 +52,6 @@ function renderMetaVariables(value: unknown): string {
   return pairs.join(', ')
 }
 
-/** Convert an execution-world path to a workspace-relative display path in POSIX form. */
-function relativePath(file: string, workspaceRoot: string): string {
-  const root = workspaceRoot.endsWith('/') || workspaceRoot.endsWith('\\')
-    ? workspaceRoot.slice(0, -1)
-    : workspaceRoot
-  const normalized = file.replaceAll('\\', '/')
-  const normalizedRoot = root.replaceAll('\\', '/')
-  if (normalized === normalizedRoot) return '.'
-  const prefix = `${normalizedRoot}/`
-  return normalized.startsWith(prefix) ? normalized.slice(prefix.length) : normalized
-}
-
 /**
  * Parse one ast-grep `--json=stream` payload into ordered matches.
  * @param stdout - the complete captured stdout (one JSON record per non-empty line).
@@ -100,31 +61,18 @@ function relativePath(file: string, workspaceRoot: string): string {
  */
 export function parseAstStream(stdout: string, workspaceRoot: string): AstMatch[] {
   const matches: AstMatch[] = []
-  const lines = stdout.split('\n')
-  for (const [index, raw] of lines.entries()) {
-    const line = raw.trim()
-    if (line.length === 0) continue
-    const record = parseRecord(line, index)
-    const range = record.range
-    if (range === null || typeof range !== 'object' || Array.isArray(range)) {
-      throw new Error('ast_search received a record without a range')
-    }
-    const bounds = range as Record<string, unknown>
-    const start = bounds.start
-    const end = bounds.end
-    if (start === null || typeof start !== 'object' || end === null || typeof end !== 'object') {
-      throw new Error('ast_search received a record without start/end positions')
-    }
-    const startPosition = start as Record<string, unknown>
-    const endPosition = end as Record<string, unknown>
+  for (const { record } of streamRecords(stdout, OPERATION)) {
+    const bounds = requireObject(record, 'range', OPERATION)
+    const startPosition = requireObject(bounds, 'start', OPERATION)
+    const endPosition = requireObject(bounds, 'end', OPERATION)
     matches.push({
-      path: relativePath(requireString(record, 'file'), workspaceRoot),
+      path: relativePath(requireString(record, 'file', OPERATION), workspaceRoot),
       // ast-grep's JSON stream reports zero-based lines and columns; the model reads one-based positions.
-      line: requireInteger(startPosition, 'line') + 1,
-      column: requireInteger(startPosition, 'column') + 1,
-      endLine: requireInteger(endPosition, 'line') + 1,
-      endColumn: requireInteger(endPosition, 'column') + 1,
-      text: requireString(record, 'text'),
+      line: requireInteger(startPosition, 'line', OPERATION) + 1,
+      column: requireInteger(startPosition, 'column', OPERATION) + 1,
+      endLine: requireInteger(endPosition, 'line', OPERATION) + 1,
+      endColumn: requireInteger(endPosition, 'column', OPERATION) + 1,
+      text: requireString(record, 'text', OPERATION),
       metaVariables: renderMetaVariables(record.metaVariables),
     })
   }

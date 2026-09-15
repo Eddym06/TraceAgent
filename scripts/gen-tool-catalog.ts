@@ -610,17 +610,18 @@ const TOOL_PACKAGES: ToolPackage[] = [
     pkg: '@deepseek-ai/dsh-tool-ast-grep',
     dir: 'tool-ast-grep',
     source: 'packages/fs/tool-ast-grep/src/index.ts',
-    requires: ['ctx.tools', 'ctx.fs', 'ctx.subprocess', 'ctx.systemPrompt'],
-    writes: ['tool/call', 'tool/result'],
+    requires: ['ctx.tools', 'ctx.fs', 'ctx.subprocess', 'ctx.systemPrompt', 'ctx.executionSafety'],
+    writes: ['tool/call', 'fs/observed after a successful operation', 'tool/result'],
     async mount(ctx) {
       // Paths are resolved and contained through ctx.fs before the packaged
       // ast-grep binary runs; registration itself spawns nothing.
       await ctx.plugin(LocalFileSystem)
       await ctx.plugin(LocalSubprocessRuntime)
+      await ctx.plugin(ExecutionSafety)
       await ctx.plugin(ToolAstGrep)
     },
     note:
-      'ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. It is read-only; the transactional editors own mutation.',
+      'ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-multi-file-edit',

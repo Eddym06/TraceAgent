@@ -1,9 +1,9 @@
 /**
- * Model-facing structural code search backed by the official ast-grep CLI. Paths are
- * resolved, contained, and existence-checked through `ctx.fs` before the search runs;
+ * Model-facing structural code tools backed by the official ast-grep CLI. Paths are
+ * resolved, contained, and existence-checked through `ctx.fs` before any command runs;
  * execution goes through `ctx.subprocess`, so environment scrubbing, cancellation,
- * output bounds, and teardown stay owned by that seam. Read-only: mutation belongs to
- * the transactional editors.
+ * output bounds, and teardown stay owned by that seam. `ast_search` is read-only;
+ * `ast_replace` publishes through an `executionSafety` transaction and rolls back whole.
  * @module @deepseek-ai/dsh-tool-ast-grep
  */
 
@@ -13,23 +13,46 @@ import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenericCallView, ToolExecution } from '@deepseek-ai/dsh-tools'
-import type { FsTarget } from '@deepseek-ai/dsh-fs'
+import type { FsBytesWriteOutcome, FsTarget, FsVersion, FsWriteIntent } from '@deepseek-ai/dsh-fs'
+import type {} from '@deepseek-ai/dsh-execution-safety'
 import { hostBinaryContainment } from '@deepseek-ai/dsh-subprocess'
 import type { SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { boundMatches, formatSearch, parseAstStream } from './render.ts'
+import {
+  applyRewrites,
+  buildReplaceValue,
+  equalBytes,
+  formatReplace,
+  groupRewritesByFile,
+  lineDelta,
+  parseAstRewriteStream,
+} from './replace.ts'
+import type { AstReplaceFile } from './replace.ts'
 
 export { boundMatches, formatSearch, parseAstStream } from './render.ts'
 export type { AstMatch, AstSearchValue } from './render.ts'
+export {
+  applyRewrites,
+  buildReplaceValue,
+  equalBytes,
+  formatReplace,
+  groupRewritesByFile,
+  lineDelta,
+  parseAstRewriteStream,
+} from './replace.ts'
+export type { AstReplaceFile, AstReplaceValue, AstRewrite } from './replace.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-ast-grep'
 
 /** Services required by this plugin. */
-export const inject = ['tools', 'systemPrompt', 'subprocess', 'fs']
+export const inject = ['tools', 'systemPrompt', 'subprocess', 'fs', 'executionSafety']
 
 /** Default cap on retained matches before an omission marker. */
 export const DEFAULT_MAX_MATCHES = 200
+/** Default cap on rewrites one `ast_replace` call may plan; exceeding it fails the call. */
+export const DEFAULT_MAX_REWRITES = 500
 const DEFAULT_MAX_OUTPUT_BYTES = 4_000_000
 const DEFAULT_TIMEOUT_MS = 60_000
 const DEFAULT_GRACE_MS = 2_000
@@ -40,6 +63,8 @@ const STDERR_MAX_BYTES = 64 * 1024
 export interface Config {
   /** Largest number of matches retained before the omission marker (default 200). */
   maxMatches?: number
+  /** Largest number of rewrites one `ast_replace` call may plan; a larger plan fails instead of applying partially (default 500). */
+  maxRewrites?: number
   /** Largest complete ast-grep stdout this tool parses; an overflowing stream fails the call (default 4000000). */
   maxOutputBytes?: number
   /** Cooperative tool-call timeout budget in ms, enforced through `exec.signal` (default 60000). */
@@ -84,6 +109,18 @@ export function validateSearchArgs(pattern: string, lang: string, paths: readonl
   if (paths.length > MAX_PATHS) throw new Error(`paths cannot contain more than ${String(MAX_PATHS)} entries`)
   for (const path of paths) {
     if (path.trim().length === 0) throw new Error('every path must be a non-empty string')
+  }
+}
+
+/**
+ * Validate a rewrite the schema cannot express. An empty rewrite is refused because
+ * ast-grep cannot distinguish "delete every match" from an unset argument, and a
+ * call that silently deleted code would be a costly surprise.
+ * @param rewrite - the ast-grep rewrite template.
+ */
+export function validateRewrite(rewrite: string): void {
+  if (rewrite.trim().length === 0) {
+    throw new Error('rewrite must be a non-empty string; to delete matched nodes, use a comment or an explicit empty statement instead')
   }
 }
 
@@ -138,30 +175,33 @@ export async function resolveSearchPaths(
   return resolved
 }
 
-/** Run one bounded ast-grep search and return the capped, parsed result. */
-async function runSearch(
+/**
+ * Spawn one bounded ast-grep command and return its complete stdout.
+ *
+ * ast-grep exits 1 to mean "no matches", which is a successful empty result, so
+ * only other non-zero codes fail. A truncated stdout is refused rather than
+ * parsed: a half-read stream would silently drop matches.
+ *
+ * @param ctx - the plugin context carrying `ctx.subprocess`.
+ * @param exec - the tool-execution context supplying cancellation.
+ * @param args - ast-grep arguments after the executable path.
+ * @param cwd - execution-world process path the command runs in.
+ * @param operation - tool name used in diagnostics.
+ * @param config - the resolved plugin configuration.
+ * @returns the complete captured stdout.
+ * @throws Error when the command fails, is aborted, or overflows the output limit.
+ */
+async function runAstGrep(
   ctx: Context,
   exec: ToolExecution,
-  pattern: string,
-  lang: string,
-  paths: readonly string[],
+  args: readonly string[],
+  cwd: string,
+  operation: string,
   config: ResolvedConfig,
-): Promise<ReturnType<typeof boundMatches>> {
-  validateSearchArgs(pattern, lang, paths)
-  const root = await workspaceTarget(ctx, exec)
-  const rootPath = ctx.fs.processPath(root)
-  const searchPaths = await resolveSearchPaths(ctx, exec, root, paths)
+): Promise<string> {
   const spec: SubprocessSpawnSpec = {
-    argv: [
-      await resolveAstGrepPath(),
-      'run',
-      '--pattern', pattern,
-      '--lang', lang,
-      '--json=stream',
-      '--color', 'never',
-      ...searchPaths,
-    ],
-    cwd: rootPath,
+    argv: [await resolveAstGrepPath(), ...args],
+    cwd,
     stdio: {
       stdin: 'ignore',
       stdout: { maxBytes: config.maxOutputBytes },
@@ -176,27 +216,253 @@ async function runSearch(
   const stdout = handle.collected.stdout?.readFrom(0)
   const stderr = handle.collected.stderr?.readFrom(0)
   if (stdout === undefined || stderr === undefined) {
-    throw new Error('ast_search: the search command produced no collected output streams')
+    throw new Error(`${operation}: the command produced no collected output streams`)
   }
-  if (exec.signal.aborted) throw new Error('ast_search was aborted before completion')
+  if (exec.signal.aborted) throw new Error(`${operation} was aborted before completion`)
   if (outcome.exitCode !== 0 && outcome.exitCode !== 1) {
     const diagnostic = stderr.text.trim() || stdout.text.trim()
-    throw new Error(`ast_search failed with exit code ${String(outcome.exitCode)}: ${diagnostic}`)
+    throw new Error(`${operation} failed with exit code ${String(outcome.exitCode)}: ${diagnostic}`)
   }
   if (stdout.lossy) {
-    throw new Error(`ast_search output exceeded the ${String(config.maxOutputBytes)}-byte limit; narrow the paths or the pattern, or raise maxOutputBytes`)
+    throw new Error(`${operation} output exceeded the ${String(config.maxOutputBytes)}-byte limit; narrow the paths or the pattern, or raise maxOutputBytes`)
   }
-  return boundMatches(parseAstStream(stdout.text, rootPath), config.maxMatches)
+  return stdout.text
+}
+
+/** Run one bounded ast-grep search and return the capped, parsed result. */
+async function runSearch(
+  ctx: Context,
+  exec: ToolExecution,
+  pattern: string,
+  lang: string,
+  paths: readonly string[],
+  config: ResolvedConfig,
+): Promise<ReturnType<typeof boundMatches>> {
+  validateSearchArgs(pattern, lang, paths)
+  const root = await workspaceTarget(ctx, exec)
+  const rootPath = ctx.fs.processPath(root)
+  const searchPaths = await resolveSearchPaths(ctx, exec, root, paths)
+  const stdout = await runAstGrep(ctx, exec, [
+    'run',
+    '--pattern', pattern,
+    '--lang', lang,
+    '--json=stream',
+    '--color', 'never',
+    ...searchPaths,
+  ], rootPath, 'ast_search', config)
+  return boundMatches(parseAstStream(stdout, rootPath), config.maxMatches)
+}
+
+/** One file's planned rewrite: the guard version, the bytes read, and the bytes the rewrites produce. */
+export interface PlannedRewrite {
+  /** The resolved target to write. */
+  readonly target: FsTarget
+  /** Workspace-relative display path reported in the result. */
+  readonly path: string
+  /** The version read while planning; the write is guarded by it. */
+  readonly version: FsVersion
+  /** The bytes read while planning. */
+  readonly before: Uint8Array
+  /** The bytes the rewrites produce. */
+  readonly after: Uint8Array
+  /** How many rewrites this file contributes. */
+  readonly rewrites: number
 }
 
 /**
- * Register the read-only `ast_search` tool and its scope-aware prompt guidance.
- * @param ctx - the plugin context (must inject `tools`, `systemPrompt`, `subprocess`, `fs`).
+ * The filesystem operations publishing performs, kept narrower than the whole
+ * service so a test can wrap a real provider and fail one write on purpose.
+ */
+export interface RewriteSink {
+  /**
+   * Write one file's replacement bytes under a version guard.
+   * @param target - the resolved target to write.
+   * @param content - the complete new file bytes.
+   * @param expected - the write intent guarding the write.
+   * @param signal - aborts before atomic publication takes effect.
+   * @returns the outcome, including the version the write produced.
+   */
+  writeBytes(
+    target: FsTarget,
+    content: Uint8Array,
+    expected?: FsWriteIntent,
+    signal?: AbortSignal,
+  ): Promise<FsBytesWriteOutcome>
+}
+
+/** What one publishing pass produced. */
+export interface PublishOutcome {
+  /** Per-file rewrite counts and line deltas, in planning order. */
+  readonly files: AstReplaceFile[]
+  /** The version the observation policy must record per target. */
+  readonly observed: Map<string, { target: FsTarget; version: FsVersion }>
+}
+
+/**
+ * Publish planned rewrites inside one `executionSafety` transaction.
+ *
+ * A preview runs the identical write sequence and then rolls it back, so the
+ * preview validates the real publication path — version guards, sandbox policy,
+ * and per-file limits included — rather than predicting it. Any failure rolls
+ * back every file already written and rethrows, so the working tree is either
+ * fully rewritten or untouched.
+ *
+ * @param sink - the filesystem writes go through.
+ * @param safety - the transaction service that owns snapshot and rollback.
+ * @param planned - the files to write, in planning order.
+ * @param preview - when true, roll back instead of committing.
+ * @param signal - aborts the writes.
+ * @returns the per-file results and the versions to record as observed.
+ * @throws Error when a write fails; the message names any file the rollback could not restore.
+ */
+export async function publishRewrites(
+  sink: RewriteSink,
+  safety: Context['executionSafety'],
+  planned: readonly PlannedRewrite[],
+  preview: boolean,
+  signal: AbortSignal,
+): Promise<PublishOutcome> {
+  const transaction = await safety.begin(planned.map(entry => entry.target), { signal })
+  const files: AstReplaceFile[] = []
+  const observed = new Map<string, { target: FsTarget; version: FsVersion }>()
+  try {
+    for (const entry of planned) {
+      const outcome = await sink.writeBytes(
+        entry.target,
+        entry.after,
+        { kind: 'replaceIfVersion', version: entry.version },
+        signal,
+      )
+      files.push({ path: entry.path, rewrites: entry.rewrites, lineDelta: lineDelta(entry.before, entry.after) })
+      // A preview leaves the pre-write version in place, so that is what the
+      // observation policy must record; an applied write records its own result.
+      observed.set(String(entry.target.targetKey), {
+        target: entry.target,
+        version: preview ? entry.version : outcome.version,
+      })
+    }
+  } catch (error: unknown) {
+    const outcome = await transaction.rollback()
+    if (outcome.failures.length > 0) {
+      const detail = outcome.failures.map(failure => `${failure.path}: ${failure.reason}`).join('; ')
+      throw new Error(
+        `${error instanceof Error ? error.message : String(error)} — and the rollback could not restore ${String(outcome.failures.length)} file(s): ${detail}`,
+        { cause: error },
+      )
+    }
+    throw error
+  }
+  if (preview) await transaction.rollback()
+  else transaction.commit()
+  return { files, observed }
+}
+
+/**
+ * Plan one structural rewrite, then publish it inside an `executionSafety`
+ * transaction unless the caller asked for a preview.
+ *
+ * ast-grep is asked for rewrites but never to apply them: the command runs
+ * without `--update-all`, so the matches and their replacement text come back as
+ * data and every byte reaching a file passes through `ctx.fs` under a version
+ * guard and a snapshot. Publication is `writeBytes`, not `writeText`, because a
+ * byte range from ast-grep is exact and line-ending normalization would
+ * invalidate it.
+ *
+ * @param ctx - the plugin context.
+ * @param exec - the tool-execution context supplying cancellation.
+ * @param pattern - the ast-grep pattern.
+ * @param rewrite - the ast-grep rewrite template.
+ * @param lang - the language grammar.
+ * @param paths - the model-supplied paths.
+ * @param preview - when true, plan and validate everything, then roll back.
+ * @param config - the resolved plugin configuration.
+ * @returns the run's per-file result value.
+ */
+async function runReplace(
+  ctx: Context,
+  exec: ToolExecution,
+  pattern: string,
+  rewrite: string,
+  lang: string,
+  paths: readonly string[],
+  preview: boolean,
+  config: ResolvedConfig,
+): Promise<ReturnType<typeof buildReplaceValue>> {
+  validateSearchArgs(pattern, lang, paths)
+  validateRewrite(rewrite)
+  const mode = preview ? 'preview' : 'apply'
+  const root = await workspaceTarget(ctx, exec)
+  const rootPath = ctx.fs.processPath(root)
+  const searchPaths = await resolveSearchPaths(ctx, exec, root, paths)
+  const stdout = await runAstGrep(ctx, exec, [
+    'run',
+    '--pattern', pattern,
+    '--rewrite', rewrite,
+    '--lang', lang,
+    '--json=stream',
+    '--color', 'never',
+    ...searchPaths,
+  ], rootPath, 'ast_replace', config)
+
+  const rewrites = parseAstRewriteStream(stdout, rootPath)
+  if (rewrites.length === 0) return buildReplaceValue([], mode)
+  // A truncated plan would leave the tree in a state the model never described,
+  // so the cap fails the call instead of applying part of it.
+  if (rewrites.length > config.maxRewrites) {
+    throw new Error(`ast_replace: the pattern matched ${String(rewrites.length)} nodes, over the ${String(config.maxRewrites)}-rewrite limit; narrow the pattern or the paths, or raise maxRewrites`)
+  }
+
+  const planned: PlannedRewrite[] = []
+  for (const [file, group] of groupRewritesByFile(rewrites)) {
+    const target = await ctx.fs.resolve(file, { cwd: rootPath, signal: exec.signal })
+    if (!ctx.fs.contains(root, target)) {
+      throw new Error(`ast_replace: path is outside the workspace: ${target.displayPath}`)
+    }
+    const info = await ctx.fs.stat(target, exec.signal)
+    if (info?.type !== 'file') {
+      throw new Error(`ast_replace: target is not a regular file: ${target.displayPath}`)
+    }
+    const before = await ctx.fs.readBytes(target, exec.signal, config.maxOutputBytes)
+    const after = applyRewrites(before, group)
+    // A rewrite that reproduces the matched text would publish a new version and
+    // re-notify every observer without changing anything.
+    if (equalBytes(before, after)) continue
+    planned.push({
+      target,
+      path: group[0]?.path ?? target.displayPath,
+      version: info.version,
+      before,
+      after,
+      rewrites: group.length,
+    })
+  }
+  if (planned.length === 0) return buildReplaceValue([], mode)
+
+  const outcome = await publishRewrites(ctx.fs, ctx.executionSafety, planned, preview, exec.signal)
+  for (const entry of outcome.observed.values()) {
+    ctx.emit('fs/observed', entry.target, { kind: 'present', version: entry.version }, exec)
+  }
+  return buildReplaceValue(outcome.files, mode)
+}
+
+/** Model arguments for `ast_replace`. */
+interface AstReplaceArgs {
+  readonly pattern: string
+  readonly rewrite: string
+  readonly lang: string
+  readonly paths: readonly string[]
+  readonly preview?: boolean
+}
+
+/**
+ * Register the structural `ast_search` and `ast_replace` tools with their prompt guidance.
+ * @param ctx - the plugin context (must inject `tools`, `systemPrompt`, `subprocess`, `fs`, `executionSafety`).
  * @param config - the resolved plugin configuration.
  */
 export function apply(ctx: Context, config: Config): void {
   const resolved = config as ResolvedConfig
   assertPositive('maxMatches', resolved.maxMatches)
+  assertPositive('maxRewrites', resolved.maxRewrites)
   assertPositive('maxOutputBytes', resolved.maxOutputBytes)
   assertPositive('timeoutMs', resolved.timeoutMs)
   assertPositive('graceMs', resolved.graceMs)
@@ -207,7 +473,7 @@ export function apply(ctx: Context, config: Config): void {
   ctx.systemPrompt.section({
     name: 'tool:ast-grep',
     order: ctx.systemPrompt.getSectionOrder('TOOL_LSP'),
-    text: 'Use ast_search to find or verify code by syntax structure instead of text, so comments, strings, and same-named identifiers cannot produce false matches. Supply a pattern, a language grammar, and explicit workspace paths; results are workspace-relative positions with their metavariable bindings. It is read-only — use edit or multi_file_edit to change code.',
+    text: 'Use ast_search to find or verify code by syntax structure instead of text, so comments, strings, and same-named identifiers cannot produce false matches. Supply a pattern, a language grammar, and explicit workspace paths; results are workspace-relative positions with their metavariable bindings. Use ast_replace to rewrite matched nodes by structure, passing a pattern and a rewrite template that reuse the same metavariables; it reports what it changed and rolls back whole if any file fails. Run ast_replace with preview first when the pattern is new: it validates and reports the same plan without touching a file. Both are bounded — a plan over the rewrite limit fails instead of applying partially.',
   })
 
   ctx.tools.register(defineTool({
@@ -259,10 +525,61 @@ export function apply(ctx: Context, config: Config): void {
       }
     },
   }))
+
+  ctx.tools.register(defineTool({
+    name: 'ast_replace',
+    description: 'Rewrite source code by AST pattern with ast-grep, reusing the pattern\'s metavariables in a rewrite template. Transactional: all files change together or none do. Use preview: true first to validate and report the plan without modifying files.',
+    parameters: {
+      pattern: { type: 'string', required: true, description: 'ast-grep pattern whose matched nodes are replaced, with optional metavariables, for example fetch($URL).' },
+      rewrite: { type: 'string', required: true, description: 'Replacement template reusing the pattern metavariables, for example request($URL).' },
+      lang: { type: 'string', required: true, description: 'Language grammar, for example ts, javascript, python, rust, go.' },
+      paths: { type: 'array', required: true, items: { type: 'string' }, description: 'Workspace-relative files or directories to rewrite; each must exist and stay inside the workspace.' },
+      preview: { type: 'boolean', description: 'When true, plan and validate every rewrite, then roll back and report them without changing a file.' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          mode: { type: 'string', required: true, enum: ['apply', 'preview'] },
+          changedFiles: { type: 'number', required: true },
+          totalRewrites: { type: 'number', required: true },
+          files: {
+            type: 'array',
+            required: true,
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                path: { type: 'string', required: true },
+                rewrites: { type: 'number', required: true },
+                lineDelta: { type: 'number', required: true },
+              },
+            },
+          },
+        },
+      },
+      render: (args, value) => [{ type: 'text', text: formatReplace(value, args.pattern, args.rewrite) }],
+    },
+    timeoutMs: resolved.timeoutMs,
+    async execute(args: AstReplaceArgs, exec) {
+      return runReplace(ctx, exec, args.pattern, args.rewrite, args.lang, args.paths, args.preview === true, resolved)
+    },
+    presentCall(args): GenericCallView {
+      const verb = args.preview === true ? 'Preview AST' : 'AST'
+      return {
+        card: 'generic',
+        kind: 'edit',
+        title: `${verb} ${args.pattern} → ${args.rewrite} (${args.lang})`,
+        locations: args.paths.map(path => ({ path })),
+      }
+    },
+  }))
 }
 
 export const Config: z<Config> = z.object({
   maxMatches: z.number().default(DEFAULT_MAX_MATCHES),
+  maxRewrites: z.number().default(DEFAULT_MAX_REWRITES),
   maxOutputBytes: z.number().default(DEFAULT_MAX_OUTPUT_BYTES),
   timeoutMs: z.number().default(DEFAULT_TIMEOUT_MS),
   graceMs: z.number().default(DEFAULT_GRACE_MS),

@@ -41,6 +41,8 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`, `owning Agent session` | `tool/call`, `todo/write`, `tool/result` | - | todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task. |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
+| `@deepseek-ai/dsh-tool-ast-grep` | `ast_replace`, `ast_search` | `ctx.tools`, `ctx.fs`, `ctx.subprocess`, `ctx.systemPrompt`, `ctx.executionSafety` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it. |
+| `@deepseek-ai/dsh-tool-multi-file-edit` | `multi_file_edit` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 
 <a id="deepseek-aidsh-tool-ask-user"></a>
 
@@ -2267,3 +2269,144 @@ Search the web for current information. Provide 1–4 queries in the required qu
 Source: [`packages/web/tool-web/src/index.ts`](../packages/web/tool-web/src/index.ts)
 
 web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps.
+
+<a id="deepseek-aidsh-tool-ast-grep"></a>
+
+## `@deepseek-ai/dsh-tool-ast-grep`
+
+### `ast_replace`
+
+Rewrite source code by AST pattern with ast-grep, reusing the pattern's metavariables in a rewrite template. Transactional: all files change together or none do. Use preview: true first to validate and report the plan without modifying files.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "pattern": {
+      "type": "string",
+      "description": "ast-grep pattern whose matched nodes are replaced, with optional metavariables, for example fetch($URL)."
+    },
+    "rewrite": {
+      "type": "string",
+      "description": "Replacement template reusing the pattern metavariables, for example request($URL)."
+    },
+    "lang": {
+      "type": "string",
+      "description": "Language grammar, for example ts, javascript, python, rust, go."
+    },
+    "paths": {
+      "type": "array",
+      "description": "Workspace-relative files or directories to rewrite; each must exist and stay inside the workspace.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "preview": {
+      "type": "boolean",
+      "description": "When true, plan and validate every rewrite, then roll back and report them without changing a file."
+    }
+  },
+  "required": [
+    "pattern",
+    "rewrite",
+    "lang",
+    "paths"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-ast-grep/src/index.ts`](../packages/fs/tool-ast-grep/src/index.ts)
+
+### `ast_search`
+
+Search source code by AST pattern with ast-grep. Read-only; requires a language grammar and explicit workspace paths.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "pattern": {
+      "type": "string",
+      "description": "ast-grep pattern with optional metavariables, for example fetch($URL)."
+    },
+    "lang": {
+      "type": "string",
+      "description": "Language grammar, for example ts, javascript, python, rust, go."
+    },
+    "paths": {
+      "type": "array",
+      "description": "Workspace-relative files or directories to search; each must exist and stay inside the workspace.",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "pattern",
+    "lang",
+    "paths"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-ast-grep/src/index.ts`](../packages/fs/tool-ast-grep/src/index.ts)
+
+ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it.
+
+<a id="deepseek-aidsh-tool-multi-file-edit"></a>
+
+## `@deepseek-ai/dsh-tool-multi-file-edit`
+
+### `multi_file_edit`
+
+Apply one exact literal replacement to several existing UTF-8 files atomically. No regex or AST matching is performed.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "edits": {
+      "type": "array",
+      "description": "One entry per file; paths must be unique and stay inside the workspace.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "Existing file, relative to the workspace or absolute."
+          },
+          "old_string": {
+            "type": "string",
+            "description": "Literal text to replace. Must match exactly."
+          },
+          "new_string": {
+            "type": "string",
+            "description": "Literal replacement text."
+          }
+        },
+        "required": [
+          "file_path",
+          "old_string",
+          "new_string"
+        ]
+      }
+    },
+    "replace_all": {
+      "type": "boolean",
+      "description": "Replace every match in each file. Defaults to false."
+    },
+    "preview": {
+      "type": "boolean",
+      "description": "Validate and summarize the complete operation without publishing any file changes."
+    }
+  },
+  "required": [
+    "edits"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-multi-file-edit/src/index.ts`](../packages/fs/tool-multi-file-edit/src/index.ts)
+
+multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes.
