@@ -8,6 +8,7 @@ import ToolRuntime from '@deepseek-ai/dsh-tools'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import ExecutionSafety from '@deepseek-ai/dsh-execution-safety'
+import EditValidation from '@deepseek-ai/dsh-edit-validation'
 import * as AstGrep from '@deepseek-ai/dsh-tool-ast-grep'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 
@@ -378,6 +379,37 @@ describe('ast_replace tool', () => {
     expect(result.isError).toBe(false)
     expect(result.value).toMatchObject({ mode: 'apply', changedFiles: 0, totalRewrites: 0, files: [] })
   })
+
+  it('restores the rewrite when a configured check fails', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
+    roots.push(root)
+    await writeFile(join(root, 'sample.ts'), 'const result = fetch(url)\n')
+    const ctx = await setup(root, undefined, {
+      commands: [{ name: 'reject', argv: [process.execPath, '-e', 'console.error("bad code"); process.exit(1)'] }],
+    })
+
+    const result = await replace(ctx, {})
+
+    expect(result.isError).toBe(true)
+    expect(result.error?.message).toMatch(/validation failed: reject exited with exit code 1/)
+    // The transaction restored the file instead of publishing a broken rewrite.
+    await expect(readFile(join(root, 'sample.ts'), 'utf8')).resolves.toBe('const result = fetch(url)\n')
+  })
+
+  it('runs the same validation for a preview and still leaves the file untouched', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
+    roots.push(root)
+    await writeFile(join(root, 'sample.ts'), 'const result = fetch(url)\n')
+    const ctx = await setup(root, undefined, {
+      commands: [{ name: 'accept', argv: [process.execPath, '-e', 'process.exit(0)'] }],
+    })
+
+    const result = await replace(ctx, { preview: true })
+
+    expect(result.isError).toBe(false)
+    expect(result.value).toMatchObject({ mode: 'preview', changedFiles: 1, totalRewrites: 1 })
+    await expect(readFile(join(root, 'sample.ts'), 'utf8')).resolves.toBe('const result = fetch(url)\n')
+  })
 })
 
 describe('ast_replace publication', () => {
@@ -465,13 +497,18 @@ describe('ast_replace publication', () => {
 })
 
 /** Mount the real filesystem, subprocess, safety, and prompt stack around the AST tools. */
-async function setup(root: string, config?: Record<string, unknown>): Promise<Context> {
+async function setup(
+  root: string,
+  config?: Record<string, unknown>,
+  validation?: Record<string, unknown>,
+): Promise<Context> {
   const ctx = new Context()
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(LocalFileSystem, { cwd: root })
   await ctx.plugin(LocalSubprocessRuntime)
   await ctx.plugin(ExecutionSafety, { root })
+  await ctx.plugin(EditValidation, validation)
   await ctx.plugin(AstGrep, config)
   return ctx
 }

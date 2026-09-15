@@ -26,6 +26,7 @@ import { PwshLocalExecutor } from '@deepseek-ai/dsh-pwsh-local'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import ExecutionSafety from '@deepseek-ai/dsh-execution-safety'
+import EditValidation from '@deepseek-ai/dsh-edit-validation'
 import { AttachmentStore } from '@deepseek-ai/dsh-attachment'
 import type { ImageAttachmentLimits, ImageAttachmentRef, SaveImageAttachment, StoredImageAttachment } from '@deepseek-ai/dsh-attachment'
 import UserQuestionService from '@deepseek-ai/dsh-user-questions'
@@ -610,7 +611,7 @@ const TOOL_PACKAGES: ToolPackage[] = [
     pkg: '@deepseek-ai/dsh-tool-ast-grep',
     dir: 'tool-ast-grep',
     source: 'packages/fs/tool-ast-grep/src/index.ts',
-    requires: ['ctx.tools', 'ctx.fs', 'ctx.subprocess', 'ctx.systemPrompt', 'ctx.executionSafety'],
+    requires: ['ctx.tools', 'ctx.fs', 'ctx.subprocess', 'ctx.systemPrompt', 'ctx.executionSafety', 'ctx.editValidation'],
     writes: ['tool/call', 'fs/observed after a successful operation', 'tool/result'],
     async mount(ctx) {
       // Paths are resolved and contained through ctx.fs before the packaged
@@ -618,6 +619,7 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(LocalFileSystem)
       await ctx.plugin(LocalSubprocessRuntime)
       await ctx.plugin(ExecutionSafety)
+      await ctx.plugin(EditValidation)
       await ctx.plugin(ToolAstGrep)
     },
     note:
@@ -627,12 +629,13 @@ const TOOL_PACKAGES: ToolPackage[] = [
     pkg: '@deepseek-ai/dsh-tool-multi-file-edit',
     dir: 'tool-multi-file-edit',
     source: 'packages/fs/tool-multi-file-edit/src/index.ts',
-    requires: ['ctx.tools', 'ctx.fs', 'ctx.executionSafety', 'ctx.systemPrompt'],
+    requires: ['ctx.tools', 'ctx.fs', 'ctx.executionSafety', 'ctx.systemPrompt', 'ctx.editValidation'],
     writes: ['tool/call', 'fs/observed after a successful operation', 'tool/result'],
     async mount(ctx) {
       await ctx.plugin(LocalFileSystem)
       await ctx.plugin(LocalSubprocessRuntime)
       await ctx.plugin(ExecutionSafety)
+      await ctx.plugin(EditValidation)
       await ctx.plugin(ToolMultiFileEdit)
     },
     note:

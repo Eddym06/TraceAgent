@@ -1390,6 +1390,9 @@ importers:
       '@deepseek-ai/dsh-deepseek-llm-api-extensions':
         specifier: workspace:^
         version: link:../../llm/deepseek-llm-api-extensions
+      '@deepseek-ai/dsh-edit-validation':
+        specifier: workspace:^
+        version: link:../../guard/edit-validation
       '@deepseek-ai/dsh-execution-safety':
         specifier: workspace:^
         version: link:../../guard/execution-safety
@@ -6074,6 +6077,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-edit-validation':
+        specifier: workspace:^
+        version: link:../../guard/edit-validation
       '@deepseek-ai/dsh-execution-safety':
         specifier: workspace:^
         version: link:../../guard/execution-safety
@@ -6217,6 +6223,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-edit-validation':
+        specifier: workspace:^
+        version: link:../../guard/edit-validation
       '@deepseek-ai/dsh-execution-safety':
         specifier: workspace:^
         version: link:../../guard/execution-safety
@@ -6494,6 +6503,22 @@ importers:
       '@deepseek-ai/dsh-tools':
         specifier: workspace:^
         version: link:../../core/tools
+
+  packages/guard/edit-validation:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
+      '@deepseek-ai/dsh-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
 
   packages/guard/execution-safety:
     dependencies:

@@ -18,6 +18,7 @@
     "@deepseek-ai/schemastery": "workspace:^"
   },
   "peerDependencies": {
+    "@deepseek-ai/dsh-edit-validation": "workspace:^",
     "@deepseek-ai/dsh-execution-safety": "workspace:^",
     "@deepseek-ai/dsh-fs": "workspace:^",
     "@deepseek-ai/dsh-subprocess": "workspace:^",
@@ -27,6 +28,7 @@
     "@deepseek-ai/cordis": "workspace:^"
   },
   "devDependencies": {
+    "@deepseek-ai/dsh-edit-validation": "workspace:^",
     "@deepseek-ai/dsh-execution-safety": "workspace:^",
     "@deepseek-ai/dsh-fs": "workspace:^",
     "@deepseek-ai/dsh-fs-local": "workspace:^",

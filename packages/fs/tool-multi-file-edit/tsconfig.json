@@ -9,6 +9,7 @@
     { "path": "../../../vendor/cosmokit" },
     { "path": "../../../vendor/cordis" },
     { "path": "../../guard/execution-safety" },
+    { "path": "../../guard/edit-validation" },
     { "path": "../fs" },
     { "path": "../../core/tools" }
   ]

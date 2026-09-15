@@ -11,10 +11,11 @@ import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { FsTarget, FsVersion } from '@deepseek-ai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-execution-safety'
+import { formatValidationFailure } from '@deepseek-ai/dsh-edit-validation'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 
 export const name = 'tool-multi-file-edit'
-export const inject = ['tools', 'fs', 'executionSafety', 'systemPrompt']
+export const inject = ['tools', 'fs', 'executionSafety', 'systemPrompt', 'editValidation']
 
 /** Largest number of files one call may touch. */
 export const MAX_FILES = 100
@@ -243,6 +244,10 @@ export function apply(ctx: Context): void {
             version: args.preview === true ? info.version : outcome.version,
           })
         }
+        // Validation runs with every write already landed and the transaction still
+        // open, so a failing check restores the tree instead of publishing a break.
+        const validation = await ctx.editValidation.verify(exec.signal)
+        if (!validation.ok) throw new Error(formatValidationFailure(validation))
       } catch (error: unknown) {
         const outcome = await transaction.rollback()
         if (outcome.failures.length > 0) {

@@ -204,6 +204,14 @@
       config:
         root: !!js process.cwd()
 
+    # Opt-in: a deployment lists the checks that are cheap and meaningful for its
+    # tree, and a mutating tool rolls its transaction back when one fails. The
+    # empty default validates nothing rather than guessing a command.
+    - id: edit-validation
+      name: '@deepseek-ai/dsh-edit-validation'
+      config:
+        root: !!js process.cwd()
+
     # Every shipped CLI mode starts with the same file-effect boundary.
     # The environment remains an explicit deployment override; otherwise fresh
     # sessions pin workspace-write + ask through the permission service below.

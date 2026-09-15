@@ -8,6 +8,7 @@ import ToolRuntime from '@deepseek-ai/dsh-tools'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import ExecutionSafety from '@deepseek-ai/dsh-execution-safety'
+import EditValidation from '@deepseek-ai/dsh-edit-validation'
 import * as MultiFileEdit from '../src/index.ts'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 
@@ -25,13 +26,14 @@ async function tempRoot(prefix: string): Promise<string> {
 }
 
 /** Mount the real filesystem, subprocess, transaction, and prompt stack over one workspace. */
-async function setup(root: string): Promise<Context> {
+async function setup(root: string, validation?: Record<string, unknown>): Promise<Context> {
   const ctx = new Context()
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(LocalFileSystem, { cwd: root })
   await ctx.plugin(LocalSubprocessRuntime)
   await ctx.plugin(ExecutionSafety)
+  await ctx.plugin(EditValidation, validation)
   await ctx.plugin(MultiFileEdit)
   return ctx
 }
@@ -157,6 +159,28 @@ describe('multi_file_edit', () => {
     })
     expect(duplicated.isError).toBe(true)
     expect(duplicated.error?.message).toMatch(/duplicate file_path/)
+  })
+
+  it('restores every file when a configured check fails', async () => {
+    const root = await tempRoot('dsh-multi-file-edit-')
+    await writeFile(join(root, 'a.ts'), 'value = 1\n')
+    await writeFile(join(root, 'b.ts'), 'value = 1\n')
+    const ctx = await setup(root, {
+      commands: [{ name: 'reject', argv: [process.execPath, '-e', 'console.error("bad code"); process.exit(1)'] }],
+    })
+
+    const result = await run(ctx, {
+      edits: [
+        { file_path: 'a.ts', old_string: 'value = 1', new_string: 'value = 2' },
+        { file_path: 'b.ts', old_string: 'value = 1', new_string: 'value = 2' },
+      ],
+    })
+
+    expect(result.isError).toBe(true)
+    expect(result.error?.message).toMatch(/validation failed: reject exited with exit code 1/)
+    // Both writes landed before the check ran, so only the rollback explains this.
+    await expect(readFile(join(root, 'a.ts'), 'utf8')).resolves.toBe('value = 1\n')
+    await expect(readFile(join(root, 'b.ts'), 'utf8')).resolves.toBe('value = 1\n')
   })
 })
 

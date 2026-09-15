@@ -12,6 +12,7 @@
     { "path": "../../subprocess/subprocess" },
     { "path": "../fs" },
     { "path": "../../guard/execution-safety" },
+    { "path": "../../guard/edit-validation" },
     { "path": "../../core/system-prompt" },
     { "path": "../../core/tools" },
     { "path": "../../util/timeout" }

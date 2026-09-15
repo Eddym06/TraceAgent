@@ -15,6 +15,8 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenericCallView, ToolExecution } from '@deepseek-ai/dsh-tools'
 import type { FsBytesWriteOutcome, FsTarget, FsVersion, FsWriteIntent } from '@deepseek-ai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-execution-safety'
+import type {} from '@deepseek-ai/dsh-edit-validation'
+import { formatValidationFailure } from '@deepseek-ai/dsh-edit-validation'
 import { hostBinaryContainment } from '@deepseek-ai/dsh-subprocess'
 import type { SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
@@ -47,7 +49,7 @@ export type { AstReplaceFile, AstReplaceValue, AstRewrite } from './replace.ts'
 export const name = 'tool-ast-grep'
 
 /** Services required by this plugin. */
-export const inject = ['tools', 'systemPrompt', 'subprocess', 'fs', 'executionSafety']
+export const inject = ['tools', 'systemPrompt', 'subprocess', 'fs', 'executionSafety', 'editValidation']
 
 /** Default cap on retained matches before an omission marker. */
 export const DEFAULT_MAX_MATCHES = 200
@@ -312,8 +314,11 @@ export interface PublishOutcome {
  * @param planned - the files to write, in planning order.
  * @param preview - when true, roll back instead of committing.
  * @param signal - aborts the writes.
+ * @param validate - called once every write has landed and before the transaction
+ *   commits; a throw rolls the transaction back and propagates. The default validates
+ *   nothing.
  * @returns the per-file results and the versions to record as observed.
- * @throws Error when a write fails; the message names any file the rollback could not restore.
+ * @throws Error when a write or the validation fails; the message names any file the rollback could not restore.
  */
 export async function publishRewrites(
   sink: RewriteSink,
@@ -321,6 +326,7 @@ export async function publishRewrites(
   planned: readonly PlannedRewrite[],
   preview: boolean,
   signal: AbortSignal,
+  validate: () => Promise<void> = async () => {},
 ): Promise<PublishOutcome> {
   const transaction = await safety.begin(planned.map(entry => entry.target), { signal })
   const files: AstReplaceFile[] = []
@@ -341,6 +347,7 @@ export async function publishRewrites(
         version: preview ? entry.version : outcome.version,
       })
     }
+    await validate()
   } catch (error: unknown) {
     const outcome = await transaction.rollback()
     if (outcome.failures.length > 0) {
@@ -438,7 +445,17 @@ async function runReplace(
   }
   if (planned.length === 0) return buildReplaceValue([], mode)
 
-  const outcome = await publishRewrites(ctx.fs, ctx.executionSafety, planned, preview, exec.signal)
+  const outcome = await publishRewrites(
+    ctx.fs,
+    ctx.executionSafety,
+    planned,
+    preview,
+    exec.signal,
+    async () => {
+      const validation = await ctx.editValidation.verify(exec.signal)
+      if (!validation.ok) throw new Error(formatValidationFailure(validation))
+    },
+  )
   for (const entry of outcome.observed.values()) {
     ctx.emit('fs/observed', entry.target, { kind: 'present', version: entry.version }, exec)
   }
