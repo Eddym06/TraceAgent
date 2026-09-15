@@ -14,6 +14,8 @@ import {
   metadataExpressionErrors,
   packageTestFixtureDependencyErrors,
   packageTestPluginDependencyErrors,
+  validatePresetPlaneSeparation,
+  validateShippedPresetParity,
 } from './verify-cordis-config.ts'
 
 describe('verify-cordis-config metadata expressions', () => {
@@ -44,6 +46,75 @@ describe('verify-cordis-config metadata expressions', () => {
       '[0]',
     )
     expect(problems.some(problem => problem.includes('[0].disabled: disabled expression does not parse'))).toBe(true)
+  })
+})
+
+describe('shipped agent preset synchronization', () => {
+  it('keeps every preset row off the host plane it would double-mount', () => {
+    // Every tool a preset contributes is also a base row for the profiles that
+    // have no roster, so the Web overlay must disable each one it moves.
+    expect(validatePresetPlaneSeparation()).toEqual([])
+  })
+
+  it('keeps `ptc` and `cordis` at least as complete as `standard`', () => {
+    expect(validateShippedPresetParity()).toEqual([])
+  })
+
+  it('rejects a code preset that omits a row `standard` declares', () => {
+    const fixture = mkdtempSync(join(tmpdir(), 'dsh-preset-parity-'))
+    try {
+      const presetRoot = join(fixture, 'packages/preset/agent-presets/presets')
+      for (const [id, body] of [
+        ['standard', "- id: shared-tool\n  name: '@deepseek-ai/dsh-shared'\n"],
+        ['ptc', ''],
+        ['cordis', "- id: shared-tool\n  name: '@deepseek-ai/dsh-shared'\n"],
+      ] as const) {
+        mkdirSync(join(presetRoot, id), { recursive: true })
+        writeFileSync(join(presetRoot, id, 'agent.cordis.yml'), body)
+      }
+
+      const problems = validateShippedPresetParity(fixture)
+
+      expect(problems).toHaveLength(1)
+      expect(problems[0]).toContain('presets/ptc/agent.cordis.yml: row "shared-tool" is declared by the `standard` preset but missing here')
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('rejects a preset row that the host composition still runs', () => {
+    const fixture = mkdtempSync(join(tmpdir(), 'dsh-preset-plane-'))
+    try {
+      const write = (relative: string, body: string): void => {
+        const full = join(fixture, relative)
+        mkdirSync(join(full, '..'), { recursive: true })
+        writeFileSync(full, body)
+      }
+      // The host runs both rows; the overlay moves only one of them behind the
+      // preset, so the other stays active and must not also sit in a preset.
+      write('packages/bundle/base/cordis.patch.yml', [
+        '- id: shared-tool',
+        "  name: '@deepseek-ai/dsh-shared'",
+        '- id: leaked-tool',
+        "  name: '@deepseek-ai/dsh-leaked'",
+        '',
+      ].join('\n'))
+      write('packages/bundle/web-app/cordis.patch.yml', '- id: shared-tool\n  disabled: true\n')
+      write('packages/preset/agent-presets/presets/standard/agent.cordis.yml', [
+        '- id: shared-tool',
+        "  name: '@deepseek-ai/dsh-shared'",
+        '- id: leaked-tool',
+        "  name: '@deepseek-ai/dsh-leaked'",
+        '',
+      ].join('\n'))
+
+      const problems = validatePresetPlaneSeparation(fixture)
+
+      expect(problems).toHaveLength(1)
+      expect(problems[0]).toContain('row "leaked-tool" is also active in the host composition')
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
   })
 })
 

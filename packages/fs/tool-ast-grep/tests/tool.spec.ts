@@ -288,7 +288,7 @@ async function replace(
   })
 }
 
-describe('ast_replace tool', () => {
+describe('ast_replace tool', { timeout: 30_000 }, () => {
   it('rewrites matched nodes and leaves the same text inside a comment alone', async () => {
     const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
     roots.push(root)
@@ -412,7 +412,7 @@ describe('ast_replace tool', () => {
   })
 })
 
-describe('ast_replace publication', () => {
+describe('ast_replace publication', { timeout: 30_000 }, () => {
   /** Two files and their planned rewrites, read through the mounted provider. */
   async function plan(ctx: Context, root: string): Promise<AstGrep.PlannedRewrite[]> {
     const entries: AstGrep.PlannedRewrite[] = []
@@ -522,7 +522,11 @@ async function search(ctx: Context, paths: string[]): Promise<Awaited<ReturnType
   })
 }
 
-describe('ast_search tool', () => {
+// The tool describes spawn the packaged ast-grep binary (and, for the
+// validation cases, a second short-lived process). Vitest's 5s default is a
+// budget for in-process work, so it flakes here when the suite runs beside the
+// rest of the repository; these are wall-clock waits for real processes.
+describe('ast_search tool', { timeout: 30_000 }, () => {
   it('returns structured matches and ignores the same text inside a comment', async () => {
     const root = await mkdtemp(join(tmpdir(), 'dsh-ast-grep-'))
     roots.push(root)

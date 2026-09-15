@@ -239,10 +239,12 @@ describe('the shipped Web composition', () => {
       // quietest failure mode, because a row that registers into the wrong
       // layer mounts cleanly and simply contributes nothing. `glob`/`grep` are
       // excluded for the reason the TUI composition e2e excludes them — they
-      // depend on ripgrep being present on the machine.
+      // depend on ripgrep being present on the machine. `ast_search` and
+      // `ast_replace` are NOT excluded on that logic: the ast-grep executable
+      // ships inside its own package.
       expect(toolNames(ctx, handle.agent).filter(name => name !== 'glob' && name !== 'grep')).toEqual([
-        'ask_user_question', 'bash', 'create_goal', 'edit', 'exit_plan_mode',
-        'get_goal', 'interrupt_agent', 'job_kill', 'job_list', 'job_output', 'list_agents', 'present', 'ralph', 'read', 'read_image', 'send_message', 'skill',
+        'ask_user_question', 'ast_replace', 'ast_search', 'bash', 'create_goal', 'edit', 'exit_plan_mode',
+        'get_goal', 'interrupt_agent', 'job_kill', 'job_list', 'job_output', 'list_agents', 'multi_file_edit', 'present', 'ralph', 'read', 'read_image', 'send_message', 'skill',
         'subagent', 'subagent_fork', 'todo_write', 'update_goal', 'web_fetch', 'web_search',
         'workflow', 'write',
       ])

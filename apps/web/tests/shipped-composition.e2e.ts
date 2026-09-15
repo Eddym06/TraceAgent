@@ -32,9 +32,16 @@ const FILE_REFERENCE_PROMPT = fileURLToPath(new URL(
  * `web_fetch` is present because public-address enforcement and one-shot
  * approval now confine its model-selected request target. The composition
  * Agent Note owns the rationale and its sources.
+ *
+ * `ast_search` and `ast_replace` are ordinary roster members rather than
+ * binary-dependent exclusions like `glob`/`grep`: the ast-grep executable ships
+ * INSIDE `@deepseek-ai/dsh-tool-ast-grep`, so the pair resolves on every host
+ * that installs the dependency.
  */
 const EXPECTED_TOOLS = [
   'ask_user_question',
+  'ast_replace',
+  'ast_search',
   'bash',
   'create_goal',
   'edit',
@@ -45,6 +52,7 @@ const EXPECTED_TOOLS = [
   'job_list',
   'job_output',
   'list_agents',
+  'multi_file_edit',
   'present',
   'ralph',
   'read',

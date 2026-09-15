@@ -390,6 +390,17 @@
 - id: tool-fs-search
   disabled: true
 
+# The structural pair and the atomic literal editor move with the rest of the
+# catalog. Their providers do NOT move: `execution-safety` owns the transaction
+# and `edit-validation` owns the configured checks both edit paths consume, and
+# neither registers into a host singleton a preset would re-register per
+# session — so both stay active on the host plane above.
+- id: tool-ast-grep
+  disabled: true
+
+- id: tool-multi-file-edit
+  disabled: true
+
 # The `skill` REGISTRY stays in the host plane. It is host+per-scope layered
 # (the tools-registry shape): deployment-level providers — repository plugins,
 # a host skill-filesystem row — register into its global layer, while a preset's

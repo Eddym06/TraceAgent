@@ -27,7 +27,24 @@ Use `dsh-agent-presets` to give each session the tools, prompt sections, and ski
 
 Mount this package in a composition that should give each agent session its own tools, prompt sections, and skills from a preset file. Every session names a preset — explicitly or through the configured default — and is composed from it; without the package, sessions fall back to whatever the host composition mounts.
 
-The shipped Web `standard`, `ptc`, and `cordis` presets include [explicit file delivery](../../client/ui-deliverables/README.md#explicit-deliveries). The `minimal` preset keeps its fixed two-tool training configuration.
+### The shipped presets
+
+Four presets ship in this package. Three are code presets — `standard` plus one mode surface each — and the fourth is deliberately not one.
+
+| Preset | Contains |
+|---|---|
+| `standard` | The full coding agent: file tools, search, structural search and rewrite (`ast_search`, `ast_replace`), atomic multi-file edit (`multi_file_edit`), shell, background jobs, skills, goals, plan mode, compaction, delegation, workflows, web tools, and [explicit file delivery](../../client/ui-deliverables/README.md#explicit-deliveries) |
+| `ptc` | `standard` plus the tool-presentation row that turns the registry into a generated SDK, so the model composes a sequence in one `run_code` round trip |
+| `cordis` | `standard` plus the Cordis plugin-authoring toolset and its two skills |
+| `minimal` | A fixed persona with one persistent shell tool. Its prompt is complete, runtime context is suppressed, and compaction is absent — a training configuration, not a general agent |
+
+`ptc` and `cordis` are `standard` plus their own surface, never a trimmed `standard`. `verify-cordis-config` enforces both halves of that: a row `standard` declares must appear in the other two, and no preset row may also be active on the host plane.
+
+### How the planes divide
+
+A preset owns the agent plane: the tools, prompt sections, and skills ONE session contributes to the host registries. The host plane owns the registries themselves, the sandbox and approval stack, persistence, the model route, and the services a preset's tools read — including `execution-safety`, whose transaction restores a failed multi-file change, and `edit-validation`, whose configured checks run between the last write and the commit. A service on the host plane serves every session once; a row on both planes mounts twice, so the Web overlay disables each base row the presets take over.
+
+That split is why a new model-facing tool lands in two places and a provider does not. Adding a tool means a row in each code preset, a matching disable in the Web overlay, and the expected catalog in `apps/cli/tests/web-agent-presets.e2e.ts`; `verify-cordis-config` and that test are what fail when one of the three is forgotten.
 
 ### What a preset gives a session
 

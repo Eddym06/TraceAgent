@@ -76,6 +76,7 @@ if (import.meta.main) {
   errors.push(...packageTestFixtureDependencyErrors())
   errors.push(...validateSourcePlaneResolution())
   errors.push(...validatePresetPlaneSeparation())
+  errors.push(...validateShippedPresetParity())
   errors.push(...validateClientHalvesDeclared())
 
   if (errors.length > 0) {
@@ -134,22 +135,22 @@ function validateClientHalvesDeclared(): string[] {
  * four is the normal failure.
  * @returns one diagnostic per preset row that is also active on the host plane.
  */
-function validatePresetPlaneSeparation(): string[] {
+export function validatePresetPlaneSeparation(repoRoot: string = root): string[] {
   const problems: string[] = []
   // The shipped Web surface is two bundle patch layers over an empty root.
   const hostFile = 'packages/bundle/base/cordis.patch.yml'
   const overlayFile = 'packages/bundle/web-app/cordis.patch.yml'
-  const hostRows = rowIds(hostFile)
-  const overlay = loadEntries(overlayFile)
+  const hostRows = rowIds(hostFile, repoRoot)
+  const overlay = loadEntries(overlayFile, repoRoot)
   const disabled = new Set<string>()
   for (const entry of overlay) {
     if (!isRecord(entry)) continue
     if (entry.disabled === true && typeof entry.id === 'string') disabled.add(entry.id)
   }
   // The overlay's own inserts are host-plane too; its disables take them back out.
-  const active = new Set([...hostRows, ...rowIds(overlayFile)].filter(id => !disabled.has(id)))
-  for (const file of globSync('packages/preset/agent-presets/presets/*/agent.cordis.yml', { cwd: root })) {
-    for (const id of rowIds(file)) {
+  const active = new Set([...hostRows, ...rowIds(overlayFile, repoRoot)].filter(id => !disabled.has(id)))
+  for (const file of globSync('packages/preset/agent-presets/presets/*/agent.cordis.yml', { cwd: repoRoot })) {
+    for (const id of rowIds(file, repoRoot)) {
       if (!active.has(id)) continue
       problems.push(
         `${file}: row "${id}" is also active in the host composition; `
@@ -160,9 +161,47 @@ function validatePresetPlaneSeparation(): string[] {
   return problems
 }
 
-/** Every entry of one config file, or an empty list when it is not an entry array. */
-function loadEntries(file: string): unknown[] {
-  const document = loadCordisYaml(readFileSync(resolve(root, file), 'utf8'))
+/**
+ * Every row the `standard` preset declares must also appear in `ptc` and
+ * `cordis`.
+ *
+ * The three shipped code presets are near-copies: `ptc` adds the presentation
+ * row that generates its SDK, and `cordis` adds the plugin-authoring toolset.
+ * That shape makes a PARTIAL fix the normal failure, which the sibling check
+ * cannot see: a row added to `standard` and forgotten in the other two mounts
+ * cleanly, contributes nothing for those modes, and changes no host-plane
+ * relationship. `minimal` is deliberately outside this rule — it is a fixed
+ * two-tool training configuration rather than a code preset.
+ * @param repoRoot - repository root the preset files resolve against.
+ * @returns one diagnostic per row `standard` declares and a sibling omits.
+ */
+export function validateShippedPresetParity(repoRoot: string = root): string[] {
+  const problems: string[] = []
+  const presetFile = (id: string): string =>
+    `packages/preset/agent-presets/presets/${id}/agent.cordis.yml`
+  const baseline = rowIds(presetFile('standard'), repoRoot)
+  for (const sibling of ['ptc', 'cordis']) {
+    const file = presetFile(sibling)
+    const declared = rowIds(file, repoRoot)
+    for (const id of baseline) {
+      if (declared.has(id)) continue
+      problems.push(
+        `${file}: row "${id}" is declared by the \`standard\` preset but missing here; `
+        + 'a shipped code preset is `standard` plus its own mode surface',
+      )
+    }
+  }
+  return problems
+}
+
+/**
+ * Every entry of one config file, or an empty list when it is not an entry array.
+ * @param file - repository-relative config path.
+ * @param repoRoot - repository root the path resolves against.
+ * @returns the top-level entries, or an empty list when the document is not an array.
+ */
+function loadEntries(file: string, repoRoot: string = root): unknown[] {
+  const document = loadCordisYaml(readFileSync(resolve(repoRoot, file), 'utf8'))
   return isUnknownArray(document) ? document : []
 }
 
@@ -170,9 +209,10 @@ function loadEntries(file: string): unknown[] {
  * Row ids declared anywhere in one config file, including inside group `config`
  * lists — a preset nests most of its rows in `isolate` groups.
  * @param file - repository-relative config path.
+ * @param repoRoot - repository root the path resolves against.
  * @returns the declared ids.
  */
-function rowIds(file: string): Set<string> {
+function rowIds(file: string, repoRoot: string = root): Set<string> {
   const ids = new Set<string>()
   const walk = (value: unknown): void => {
     if (isUnknownArray(value)) {
@@ -183,7 +223,7 @@ function rowIds(file: string): Set<string> {
     if (typeof value.id === 'string' && typeof value.name === 'string') ids.add(value.id)
     for (const child of Object.values(value)) walk(child)
   }
-  walk(loadEntries(file))
+  walk(loadEntries(file, repoRoot))
   return ids
 }
 
