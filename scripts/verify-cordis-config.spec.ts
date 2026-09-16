@@ -14,6 +14,7 @@ import {
   metadataExpressionErrors,
   packageTestFixtureDependencyErrors,
   packageTestPluginDependencyErrors,
+  resolveConfigRoot,
   validatePresetPlaneSeparation,
   validateShippedPresetParity,
 } from './verify-cordis-config.ts'
@@ -219,6 +220,80 @@ describe('package-owned Loader test dependency closures', () => {
       expect(packageTestFixtureDependencyErrors(fixture)).toEqual([
         'package test fixture dependency scan found no package-owned Loader configs',
       ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('Cordis config root resolution', () => {
+  it('returns an entry array unchanged', () => {
+    const fixture = mkdtempSync(join(tmpdir(), 'dsh-root-array-'))
+    try {
+      mkdirSync(join(fixture, 'cfg'), { recursive: true })
+      writeFileSync(join(fixture, 'cfg', 'cordis.yml'), "- id: a\n  name: '@deepseek-ai/dsh-a'\n")
+      const problems: string[] = []
+      expect(resolveConfigRoot('cfg/cordis.yml', fixture, problems)).toHaveLength(1)
+      expect(problems).toEqual([])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('follows a scalar include root to the composition it names', () => {
+    // The shipped ACP test profile is authored this way: its root file is one
+    // relative path, and three e2e suites boot it as their `configPath`.
+    const fixture = mkdtempSync(join(tmpdir(), 'dsh-root-include-'))
+    try {
+      mkdirSync(join(fixture, 'profile'), { recursive: true })
+      mkdirSync(join(fixture, 'shared'), { recursive: true })
+      writeFileSync(join(fixture, 'profile', 'cordis.yml'), '../shared/real.yml\n')
+      writeFileSync(join(fixture, 'shared', 'real.yml'), "- id: real\n  name: '@deepseek-ai/dsh-real'\n")
+      const problems: string[] = []
+      const document = resolveConfigRoot('profile/cordis.yml', fixture, problems)
+      expect(problems).toEqual([])
+      expect(document).toEqual([{ id: 'real', name: '@deepseek-ai/dsh-real' }])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('reports a root that is neither an entry array nor an include path', () => {
+    const fixture = mkdtempSync(join(tmpdir(), 'dsh-root-bad-'))
+    try {
+      mkdirSync(join(fixture, 'cfg'), { recursive: true })
+      writeFileSync(join(fixture, 'cfg', 'cordis.yml'), 'id: not-a-list\n')
+      const problems: string[] = []
+      expect(resolveConfigRoot('cfg/cordis.yml', fixture, problems)).toBeUndefined()
+      expect(problems).toEqual(['cfg/cordis.yml: root must be a Loader entry array or an include path'])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('reports an include chain that points at a missing file', () => {
+    const fixture = mkdtempSync(join(tmpdir(), 'dsh-root-dangling-'))
+    try {
+      mkdirSync(join(fixture, 'cfg'), { recursive: true })
+      writeFileSync(join(fixture, 'cfg', 'cordis.yml'), './absent.yml\n')
+      const problems: string[] = []
+      expect(resolveConfigRoot('cfg/cordis.yml', fixture, problems)).toBeUndefined()
+      expect(problems).toHaveLength(1)
+      expect(problems[0]).toContain('cannot read include root cfg/absent.yml')
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('reports an include cycle instead of looping', () => {
+    const fixture = mkdtempSync(join(tmpdir(), 'dsh-root-cycle-'))
+    try {
+      mkdirSync(join(fixture, 'cfg'), { recursive: true })
+      writeFileSync(join(fixture, 'cfg', 'cordis.yml'), './b.yml\n')
+      writeFileSync(join(fixture, 'cfg', 'b.yml'), './cordis.yml\n')
+      const problems: string[] = []
+      expect(resolveConfigRoot('cfg/cordis.yml', fixture, problems)).toBeUndefined()
+      expect(problems).toEqual(['cfg/cordis.yml: include root chain revisits cfg/cordis.yml'])
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }

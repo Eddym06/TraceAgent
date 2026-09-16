@@ -11,11 +11,63 @@
  */
 
 import { globSync, readFileSync } from 'node:fs'
-import { dirname, relative, resolve } from 'node:path'
+import { dirname, relative, resolve, sep } from 'node:path'
 import { Script } from 'node:vm'
 import ts from 'typescript'
 import { cordisConfigFiles } from './cordis-config-files.ts'
 import { isCordisGroupEntry, isJsExpr, loadCordisYaml } from './cordis-yaml.ts'
+
+/**
+ * Load one discovered config file as a Loader entry array, following an
+ * include root.
+ *
+ * A Cordis config file is usually the entry array itself, but it may instead be
+ * a single scalar path to another config, which the Loader's `include` plugin
+ * follows. The ACP test profile is authored that way: its `cordis.yml` is one
+ * relative path, and three e2e suites boot it as their `configPath`. Demanding
+ * an array there would reject a valid root, so a scalar root is resolved and
+ * validated in its place — which checks strictly more, because the target
+ * composition and its dangling-pointer case are now covered too.
+ *
+ * @param file - repository-relative path of the discovered config.
+ * @param repoRoot - repository root the path resolves against.
+ * @param problems - collected diagnostics; a rejected root appends one.
+ * @returns the followed entry array, or `undefined` when the root is invalid.
+ */
+export function resolveConfigRoot(
+  file: string,
+  repoRoot: string,
+  problems: string[],
+): unknown[] | undefined {
+  // Repository-relative diagnostics use `/` like every other path this script
+  // prints, so a Windows run reports the same text as a POSIX one.
+  const asRepoPath = (absolute: string): string => relative(repoRoot, absolute).split(sep).join('/')
+  const seen = new Set<string>()
+  let current = file
+  for (;;) {
+    const key = asRepoPath(resolve(repoRoot, current))
+    if (seen.has(key)) {
+      problems.push(`${file}: include root chain revisits ${key}`)
+      return undefined
+    }
+    seen.add(key)
+    let parsed: unknown
+    try {
+      parsed = loadCordisYaml(readFileSync(resolve(repoRoot, current), 'utf8'))
+    } catch (error: unknown) {
+      const reason = error instanceof Error ? error.message : String(error)
+      problems.push(`${file}: cannot read include root ${key}: ${reason}`)
+      return undefined
+    }
+    if (isUnknownArray(parsed)) return parsed
+    if (typeof parsed !== 'string' || parsed.trim().length === 0) {
+      problems.push(`${file}: root must be a Loader entry array or an include path`)
+      return undefined
+    }
+    // The include path is relative to the file that names it.
+    current = asRepoPath(resolve(repoRoot, dirname(current), parsed.trim()))
+  }
+}
 
 export interface PackageManifest {
   name?: string
@@ -61,11 +113,8 @@ if (import.meta.main) {
   const files = cordisConfigFiles(root)
 
   for (const file of files) {
-    const document = loadCordisYaml(readFileSync(resolve(root, file), 'utf8'))
-    if (!isUnknownArray(document)) {
-      errors.push(`${file}: root must be a Loader entry array`)
-      continue
-    }
+    const document = resolveConfigRoot(file, root, errors)
+    if (document === undefined) continue
     for (let index = 0; index < document.length; index++) {
       validateEntry(document[index], file, `[${index}]`)
     }
