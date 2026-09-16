@@ -8,16 +8,28 @@ Source: [`packages/lsp/lsp/src/types.ts`](../../packages/lsp/lsp/src/types.ts)
 
 ## Operations and coordinates
 
-The seam and model expose exactly four semantic queries; the union is closed, so adding one is a compile-enforced change across the seam, providers, and the tool. Positions and ranges are zero-based UTF-16, matching the protocol; the model-facing tool owns the one-based cursor convention and converts on the way in and out.
+The seam and model expose six semantic queries over two families; the union is closed, so adding one is a compile-enforced change across the seam, providers, and the tool. Four answer about a cursor — `goToDefinition`, `findReferences`, `goToImplementation`, and `hover` — and two answer about a whole document — `getDiagnostics` and `getFileOutline`. Positions and ranges are zero-based UTF-16, matching the protocol; the model-facing tool owns the one-based cursor convention and converts on the way in and out.
 
 ```ts type-equiv
 /**
- * The four semantic queries the seam and model expose. A closed union: adding an operation is a
- * compile-enforced change across the seam, providers, and the tool. Symbols and call hierarchy are
- * not operations here; they need different schemas.
+ * The semantic queries the seam and model expose. A closed union: adding an operation is a
+ * compile-enforced change across the seam, providers, and the tool. Call hierarchy is not an
+ * operation here; it needs a different schema.
+ *
+ * Two families share this union. `goToDefinition`, `findReferences`, `goToImplementation`, and
+ * `hover` answer about a CURSOR, so their request carries a `position`. `getDiagnostics` and
+ * `getFileOutline` answer about a WHOLE DOCUMENT, so their request carries a file and no cursor.
  */
-type LspOperation = 'goToDefinition' | 'findReferences' | 'goToImplementation' | 'hover'
+type LspOperation =
+  | 'goToDefinition'
+  | 'findReferences'
+  | 'goToImplementation'
+  | 'hover'
+  | 'getDiagnostics'
+  | 'getFileOutline'
 ```
+
+`isPositionalOperation` classifies an operation at runtime, so a provider can branch without repeating the family list. The provider rejects a positional request that arrives without a cursor instead of substituting `{ line: 0, character: 0 }`, because a fabricated position would answer about the wrong node.
 
 ```ts type-equiv
 /** A zero-based UTF-16 cursor coordinate, matching the LSP wire convention. */
@@ -39,21 +51,25 @@ interface LspRange {
 
 ## Request
 
-Every field is required: `workspaceRoot` is caller-supplied, `languageId` comes from the provider's registration (not the request), and consumers own timeouts and result limits — so no field needs implementation defaulting and there is no `resolve()` step. The provider receives the caller's request plus the derived `languageId`, which only synchronizes the transient document and never participates in selection.
+`workspaceRoot` is caller-supplied, `languageId` comes from the provider's registration (not the request), and consumers own timeouts and result limits — so no field needs implementation defaulting and there is no `resolve()` step. `position` is present exactly for the positional family. The provider receives the caller's request plus the derived `languageId`, which only synchronizes the transient document and never participates in selection.
 
 ```ts type-equiv
 /**
- * A caller's normalized query. Every field is required: `workspaceRoot` is caller-supplied,
- * `languageId` comes from the provider registration (not here), and consumers own timeouts and
- * result limits — so no field needs implementation defaulting and there is no `resolve()` step.
+ * A caller's normalized query. `workspaceRoot` is caller-supplied, `languageId` comes from the
+ * provider registration (not here), and consumers own timeouts and result limits — so no field
+ * needs implementation defaulting and there is no `resolve()` step.
+ *
+ * `position` is present exactly for the positional operations. A caller that omits it for one of
+ * those is misusing the seam and the provider rejects the request, because inventing a cursor would
+ * silently answer about the wrong node.
  */
 interface LspQueryRequest {
   /** Which semantic query to run. */
   readonly operation: LspOperation
   /** The source file to query (relative to `workspaceRoot` or absolute; the provider canonicalizes). */
   readonly filePath: string
-  /** The zero-based UTF-16 cursor position to query at. */
-  readonly position: LspPosition
+  /** The zero-based UTF-16 cursor position; required for the positional operations, absent otherwise. */
+  readonly position?: LspPosition
   /** The workspace root the provider resolves against and indexes; required, never defaulted. */
   readonly workspaceRoot: string
 }
@@ -73,7 +89,9 @@ interface LspProviderQuery extends LspQueryRequest {
 
 ## Result
 
-A CLOSED discriminated union: navigation operations normalize to `locations`, `hover` to content or `null`. Consumers `switch` on `kind` to exhaustiveness so a new arm breaks compilation until handled. `findReferences` always includes declarations — the provider enforces this internally, so callers get no flag. The `locations` variant carries `resolvedWorkspaceUri`, the provider's canonical workspace `file:` URI. A caller relativizing location URIs uses that coordinate rather than applying host-platform path rules to the possibly-symlinked request root.
+A CLOSED discriminated union with four arms: navigation operations normalize to `locations`, `hover` to content or `null`, `getDiagnostics` to a diagnostic list, and `getFileOutline` to a document's symbol tree. Consumers `switch` on `kind` to exhaustiveness so a new arm breaks compilation until handled. `findReferences` always includes declarations — the provider enforces this internally, so callers get no flag. The `locations` variant carries `resolvedWorkspaceUri`, the provider's canonical workspace `file:` URI. A caller relativizing location URIs uses that coordinate rather than applying host-platform path rules to the possibly-symlinked request root.
+
+Diagnostics and symbol kinds normalize the protocol's numeric ladders to names, so no consumer carries the encoding. An absent diagnostic severity becomes `error`, which is the loud choice; an unknown symbol kind becomes `other`.
 
 ```ts type-equiv
 /** One resolved location: a document URI and the range within it. */
@@ -96,10 +114,46 @@ interface LspHover {
 ```
 
 ```ts type-equiv
+/** One problem a server reports for a document. */
+interface LspDiagnostic {
+  /** Where the problem is. */
+  readonly range: LspRange
+  /** How serious it is, normalized from the protocol's numeric severity. */
+  readonly severity: LspDiagnosticSeverity
+  /** The server's message, verbatim. */
+  readonly message: string
+  /** The producer's name, when the server supplied one. */
+  readonly source?: string
+  /** The producer's own code, rendered as text so a number and a string are handled alike. */
+  readonly code?: string
+}
+```
+
+```ts type-equiv
+/** One named node in a document's outline. */
+interface LspDocumentSymbol {
+  /** The symbol's name as the server reports it. */
+  readonly name: string
+  /** The symbol's kind, normalized from the protocol's numeric encoding. */
+  readonly kind: LspSymbolKind
+  /** The symbol's full extent, including its body. */
+  readonly range: LspRange
+  /** The identifier's own extent, which is the range a cursor query should use. */
+  readonly selectionRange: LspRange
+  /** Extra type or signature text the server supplied. */
+  readonly detail?: string
+  /** Nested symbols, in server order; empty when the symbol has none. */
+  readonly children: readonly LspDocumentSymbol[]
+}
+```
+
+```ts type-equiv
 /**
  * The closed result union. Navigation operations (`goToDefinition`, `findReferences`,
- * `goToImplementation`) normalize to `locations`; `hover` normalizes to content or `null`.
- * Consumers `switch` on `kind` to exhaustiveness so a new arm breaks compilation until handled.
+ * `goToImplementation`) normalize to `locations`; `hover` normalizes to content or `null`;
+ * `getDiagnostics` normalizes to a list of problems; `getFileOutline` normalizes to a document's
+ * symbol tree. Consumers `switch` on `kind` to exhaustiveness so a new arm breaks compilation until
+ * handled.
  *
  * The `locations` variant carries `resolvedWorkspaceUri`: the provider's canonical `file:` URI for
  * the request's workspace root. A caller that relativizes location URIs MUST use this, not parse the
@@ -109,6 +163,8 @@ interface LspHover {
 type LspQueryResult =
   | { readonly kind: 'locations'; readonly locations: readonly LspLocation[]; readonly resolvedWorkspaceUri: string }
   | { readonly kind: 'hover'; readonly hover: LspHover | null }
+  | { readonly kind: 'diagnostics'; readonly diagnostics: readonly LspDiagnostic[] }
+  | { readonly kind: 'symbols'; readonly symbols: readonly LspDocumentSymbol[] }
 ```
 
 ## Provider and service
@@ -140,7 +196,7 @@ interface LspProvider {
 ```ts type-equiv
 /**
  * The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query
- * execution; exposes exactly the four operations and no protocol escape hatch.
+ * execution; exposes exactly the six operations and no protocol escape hatch.
  */
 interface LspService {
   /**

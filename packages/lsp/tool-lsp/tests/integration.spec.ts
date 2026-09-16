@@ -32,15 +32,38 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true })
 })
 
-/** An inline stdio server that answers initialize + definition; `hang` makes textDocument/* stall. */
+/** An inline stdio server that answers initialize, definition, diagnostics, and documentSymbol. */
 function serverScript(hang: boolean): string {
   const definition = JSON.stringify({ uri: pathToFileURL(join(ws, 'a.ts')).href, range: { start: { line: 0, character: 0 }, end: { line: 0, character: 3 } } })
+  // A full pull-diagnostics report and a document-symbol tree, both with the server's own encoding.
+  const report = JSON.stringify({
+    kind: 'full',
+    items: [
+      { range: { start: { line: 0, character: 6 }, end: { line: 0, character: 7 } }, severity: 1, message: 'Cannot find name z.', source: 'ts', code: 2304 },
+      { range: { start: { line: 1, character: 0 }, end: { line: 1, character: 1 } }, severity: 2, message: 'Unused variable.' },
+    ],
+  })
+  const symbols = JSON.stringify([{
+    name: 'outer',
+    kind: 12,
+    range: { start: { line: 0, character: 0 }, end: { line: 2, character: 0 } },
+    selectionRange: { start: { line: 0, character: 9 }, end: { line: 0, character: 14 } },
+    detail: '(x: number): void',
+    children: [{
+      name: 'inner',
+      kind: 13,
+      range: { start: { line: 1, character: 2 }, end: { line: 1, character: 7 } },
+      selectionRange: { start: { line: 1, character: 2 }, end: { line: 1, character: 7 } },
+    }],
+  }])
   return 'let b=Buffer.alloc(0);'
-    + `const DEF=${definition};`
+    + `const DEF=${definition};const REP=${report};const SYM=${symbols};`
     + 'const fr=(o)=>{const x=Buffer.from(JSON.stringify({jsonrpc:"2.0",...o}));return Buffer.concat([Buffer.from(`Content-Length: ${x.length}\\r\\n\\r\\n`),x]);};'
     + 'process.stdin.on("data",c=>{b=Buffer.concat([b,c]);for(;;){const s=b.indexOf("\\r\\n\\r\\n");if(s<0)break;const len=Number(/(\\d+)/.exec(b.toString("ascii",0,s))[1]);if(b.length<s+4+len)break;const m=JSON.parse(b.toString("utf8",s+4,s+4+len));b=b.subarray(s+4+len);'
-    + 'if(m.method==="initialize")process.stdout.write(fr({id:m.id,result:{capabilities:{positionEncoding:"utf-16",textDocumentSync:1,definitionProvider:true}}}));'
+    + 'if(m.method==="initialize")process.stdout.write(fr({id:m.id,result:{capabilities:{positionEncoding:"utf-16",textDocumentSync:1,definitionProvider:true,diagnosticProvider:true,documentSymbolProvider:true}}}));'
     + `else if(m.method==="textDocument/definition"){${hang ? '' : 'process.stdout.write(fr({id:m.id,result:DEF}));'}}`
+    + `else if(m.method==="textDocument/diagnostic"){${hang ? '' : 'process.stdout.write(fr({id:m.id,result:REP}));'}}`
+    + `else if(m.method==="textDocument/documentSymbol"){${hang ? '' : 'process.stdout.write(fr({id:m.id,result:SYM}));'}}`
     + 'else if(m.method==="shutdown")process.stdout.write(fr({id:m.id,result:null}));'
     + 'else if(m.method==="exit")process.exit(0);'
     + '}});'
@@ -95,6 +118,29 @@ describe('tool-lsp integration', () => {
     const result = await call(ctx, { operation: 'goToDefinition', file_path: 'a.ts', line: 1, character: 7 })
     expect(result.isError).toBe(true)
     expect(result.error?.info?.code).toBe('TOOL_TIMEOUT')
+    await ctx.fiber.dispose()
+  }, 30_000)
+
+  it('round-trips a diagnostics query through the real provider, naming each severity', async () => {
+    const ctx = await mount(false)
+    // No line or character: a document query answers about the whole file.
+    const result = await call(ctx, { operation: 'getDiagnostics', file_path: 'a.ts' })
+    expect(result.isError).toBe(false)
+    expect(result.content[0]).toEqual({
+      type: 'text',
+      text: '1:7 error Cannot find name z. [ts(2304)]\n2:1 warning Unused variable.',
+    })
+    await ctx.fiber.dispose()
+  }, 30_000)
+
+  it('round-trips an outline query, flattening the tree with its depth', async () => {
+    const ctx = await mount(false)
+    const result = await call(ctx, { operation: 'getFileOutline', file_path: 'a.ts' })
+    expect(result.isError).toBe(false)
+    expect(result.content[0]).toEqual({
+      type: 'text',
+      text: 'function outer (1:10) — (x: number): void\n  variable inner (2:3)',
+    })
     await ctx.fiber.dispose()
   }, 30_000)
 })

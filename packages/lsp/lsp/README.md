@@ -1,5 +1,5 @@
 ---
-description: "The LSP capability seam (ctx.lsp): provider selection by file extension, four normalized code-navigation operations, and structured errors, for users and maintainers composing or extending code navigation."
+description: "The LSP capability seam (ctx.lsp): provider selection by file extension, six normalized operations over a cursor or a document, and structured errors, for users and maintainers composing or extending code intelligence."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use `dsh-lsp` to give agents language-server navigation for definitions, references, implementations, and hover documentation. Queries select the configured provider by file extension and return normalized results with structured failures, so backend changes do not alter the navigation request or model-visible response. Navigation is read-only and deliberately excludes generic JSON-RPC access, rename, formatting, diagnostics, and symbol lists. This package must be combined with a provider such as `dsh-lsp-stdio` and the model-facing `dsh-tool-lsp`; alone it provides no navigation.
+Use `dsh-lsp` to give agents language-server intelligence for definitions, references, implementations, and hover documentation, plus the diagnostics a server currently reports for a file and that file's symbol outline. Queries select the configured provider by file extension and return normalized results with structured failures, so backend changes do not alter the navigation request or model-visible response. Every operation is read-only and the seam deliberately excludes generic JSON-RPC access, rename, formatting, and code actions. This package must be combined with a provider such as `dsh-lsp-stdio` and the model-facing `dsh-tool-lsp`; alone it provides no navigation.
 
 ## Table of Contents
 
@@ -45,18 +45,22 @@ The seam needs a provider and a consumer to do anything. A minimal composition m
 
 Server commands, extension mappings, and the filesystem/subprocess pairing are configured in the provider and tool packages; see [dsh-lsp-stdio](../lsp-stdio/README.md) and [dsh-tool-lsp](../tool-lsp/README.md).
 
-### The four operations
+### The six operations
 
-Each query asks one of four semantic questions at a cursor position in a source file; results are normalized locations or hover content, never raw protocol payloads.
+Each query asks one semantic question — about a cursor position or about a whole source file; results are normalized locations, hover content, diagnostics, or a symbol tree, never raw protocol payloads.
 
-| Operation | What the agent gets |
-|---|---|
-| `goToDefinition` | The declaration site(s) of the symbol at the cursor |
-| `findReferences` | Every reference, always including the declaration |
-| `goToImplementation` | The concrete implementation site(s) |
-| `hover` | Normalized documentation for the symbol, or none |
+| Operation | Asks about | What the agent gets |
+|---|---|---|
+| `goToDefinition` | a cursor | The declaration site(s) of the symbol at the cursor |
+| `findReferences` | a cursor | Every reference, always including the declaration |
+| `goToImplementation` | a cursor | The concrete implementation site(s) |
+| `hover` | a cursor | Normalized documentation for the symbol, or none |
+| `getDiagnostics` | the file | Every problem the server currently reports, with its severity and origin |
+| `getFileOutline` | the file | The file's symbols, nested, each with the range a follow-up cursor query should use |
 
-`findReferences` always includes declarations, so impact analysis never misses the defining site. Positions are zero-based UTF-16 on the wire; the model-facing tool accepts one-based cursor coordinates and converts them.
+`isPositionalOperation` classifies an operation at runtime, so a provider branches without repeating the family list; `LspQueryRequest.position` is present exactly for the four cursor operations, and a provider rejects a cursor request that arrives without one rather than answering about a fabricated position.
+
+`findReferences` always includes declarations, so impact analysis never misses the defining site. Positions are zero-based UTF-16 on the wire; the model-facing tool accepts one-based cursor coordinates and converts them. Diagnostic severities and symbol kinds normalize the protocol's numeric ladders to names, so a consumer never carries the encoding.
 
 ### Failures and recovery
 
@@ -77,7 +81,7 @@ This section explains the design decisions behind the seam and where the code re
 - **Capability seam, Service Definition role.** The package owns `ctx.lsp` and the provider registry; providers register capabilities, not tools, and `dsh-tool-lsp` is the only owner of the model-facing surface.
 - **Atomic registration.** `registerProvider()` validates and conflict-checks everything before mutating: an invalid or conflicting registration publishes nothing, and its disposer releases the id and every extension reservation together.
 - **Order-independent selection.** `query()` routes by the file's final extension, normalized to lowercase leading-dot form; registration and HMR order never change routing. The language id only synchronizes the transient document and never participates in selection.
-- **Closed vocabulary.** The four-operation union is closed — adding an operation is a compile-enforced change across the seam, providers, and the tool. There is no JSON-RPC escape hatch, and every request field is required, so there is no `resolve()` step.
+- **Closed vocabulary.** The six-operation union is closed — adding an operation is a compile-enforced change across the seam, providers, and the tool. There is no JSON-RPC escape hatch, and `position` is the only optional request field, present exactly for the cursor operations.
 - **Provider-owned workspace coordinate.** Location results carry the provider's canonical workspace URI, so consumers relativize file URIs in the execution world's namespace instead of applying host-platform path rules.
 
 ### Source map
@@ -126,7 +130,7 @@ No direct invalidation; `dsh-tool-lsp` owns request-prefix changes.
 These limits define the seam's current scope. They are package constraints, not a task backlog.
 
 - **Exclusive extension ownership within one runtime** — two providers cannot both claim `.ts`, even with different language ids; overlaps fail registration. A deployment-configured selector above registrations is the intended extension, which can relax exclusive reservation without adding provider choice to model input.
-- **Four read-only operations only** — symbols and call hierarchy are deferred because they need different schemas; diagnostics need separate freshness and accumulation rules; mutations (rename, code actions, formatting) require separate tools with preview, permission, and write-policy integration.
+- **No mutation operations** — call hierarchy is deferred because it needs a different schema, and mutations (rename, code actions, formatting) require separate tools with preview, permission, and write-policy integration. Diagnostics and the outline are reads: `getDiagnostics` reports what the server currently sees for one open document, with no accumulation across edits and no freshness guarantee beyond the transient open this seam performs.
 - **No observation API** — availability is observed only by running `query()` and routing the thrown `LspError` codes; there is no provider-change event or capability-status query.
 
 <a id="dev-note"></a>

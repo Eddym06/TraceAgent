@@ -1,5 +1,5 @@
 ---
-description: "The model-facing lsp tool: four read-only code-navigation operations with one-based UTF-16 cursor coordinates, bounded results, and hover text, for users and maintainers composing model code navigation."
+description: "The model-facing lsp tool: six read-only language-server operations — cursor navigation, hover, per-file diagnostics, and a document outline — with one-based UTF-16 coordinates, bounded results, for users and maintainers composing model code navigation."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-tool-lsp` lets a model navigate code through one read-only `lsp` tool: open a symbol's definition, find references and implementations, or read hover documentation. Requests use one-based UTF-16 line and character positions. Navigation results are bounded, grouped by file, and labeled when locations are omitted or text is truncated; hover results are normalized and distinguish missing information from errors. The package requires a configured LSP provider and a session workspace root. Choose it when textual search is ambiguous or a change needs precise symbol relationships; ordinary navigation should continue to use `search` and `read`.
+`dsh-tool-lsp` lets a model work with code through one read-only `lsp` tool. Four operations answer about a cursor: open a symbol's definition, find references and implementations, or read hover documentation. Two answer about a whole file: `getDiagnostics` reports the problems a server currently sees, and `getFileOutline` gives the file's symbol structure without reading it. Cursor requests use one-based UTF-16 line and character positions. Navigation results are bounded, grouped by file, and labeled when locations are omitted or text is truncated; the document operations have their own caps. The package requires a configured LSP provider and a session workspace root. Choose it when textual search is ambiguous, when a change needs precise symbol relationships, or when a check needs the compiler's view rather than a text match. Ordinary navigation should continue to use `search` and `read`.
 
 ## Table of Contents
 
@@ -25,21 +25,35 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
-An agent uses `lsp` when textual matches are ambiguous or before a change that needs precise definitions, implementations, or references; the tool's prompt guidance tells it to prefer `search`/`read` for ordinary navigation.
+An agent uses `lsp` when textual matches are ambiguous, before a change that needs precise definitions, implementations, or references, or to check its own work; the tool's prompt guidance tells it to prefer `search`/`read` for ordinary navigation.
 
 ### The tool
 
-`lsp` takes `operation` (`goToDefinition`, `findReferences`, `goToImplementation`, or `hover`), `file_path`, `line`, and `character`. `line` and `character` are positive one-based UTF-16 cursor coordinates; an off-symbol position may return no results. `findReferences` always includes the declaration, so impact analysis never misses the defining site. Provider choice, language id, workspace root, limits, timeout, and executable stay outside model input.
+`lsp` takes `operation` and `file_path`, plus `line` and `character` for the four cursor operations. `line` and `character` are positive one-based UTF-16 cursor coordinates; an off-symbol position may return no results.
+
+| Operation | Takes a cursor | Answers with |
+|---|---|---|
+| `goToDefinition`, `findReferences`, `goToImplementation` | yes | `path:line:character` locations, grouped by file |
+| `hover` | yes | normalized hover text, or a no-hover notice |
+| `getDiagnostics` | no | one line per problem: position, severity, message, and `[source(code)]` |
+| `getFileOutline` | no | the symbol tree as an indented list of kind, name, position, and detail |
+
+`findReferences` always includes the declaration, so impact analysis never misses the defining site. Provider choice, language id, workspace root, limits, timeout, and executable stay outside model input.
+
+The two document operations exist because a text search cannot answer either question. `getDiagnostics` is the cheapest check that a change compiles and type-checks once a language server is configured, and `getFileOutline` reads a file's structure at a fraction of the tokens a full read costs.
 
 ### What the model gets back
 
-Navigation returns `path:line:character` locations grouped by file (one-based); hover returns normalized text or a no-hover notice. Empty locations and no hover are successful no-result responses. Results are capped first by `maxLocations` and then by `maxResultChars`, with omission and truncation markers inside the complete cap; the caps affect only presentation, not the canonical result value.
+Navigation returns one-based locations grouped by file; hover returns normalized text or a no-hover notice; diagnostics return one line per problem in server order, with the severity named (`error`, `warning`, `information`, `hint`) rather than the protocol's number; the outline returns one indented line per symbol. Empty locations, no hover, no diagnostics, and no symbols are all successful no-result responses.
+
+Results are capped by `maxLocations` or `maxSymbols` first and by `maxResultChars` last, with omission and truncation markers inside the complete cap; the caps affect only presentation, not the canonical result value.
 
 ### Configuration
 
 | Key | Default | Meaning |
 |---|---|---|
 | `maxLocations` | `100` | Largest number of rendered locations before an omission marker |
+| `maxSymbols` | `200` | Largest number of rendered outline symbols before an omission marker |
 | `maxResultChars` | `16000` | Largest complete rendered result, including truncation metadata |
 | `timeoutMs` | `60000` | Tool-call timeout budget enforced by `dsh-tool-call-timeout-policy`; covers the complete queued open/query/close lifecycle and is not model-configurable |
 
@@ -47,7 +61,10 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 ### Failures and recovery
 
-The tool requires a session workspace root (`header.cwd`) with no fallback; absence fails with `LSP_WORKSPACE_REQUIRED` before any query. When no provider handles the file's extension, the query fails with `LSP_UNAVAILABLE`; malformed provider payloads remain structured `LSP_MALFORMED_RESPONSE` errors. These surface to the model as error tool results it can read and route on.
+The tool requires a session workspace root (`header.cwd`) with no fallback; absence fails with `LSP_WORKSPACE_REQUIRED` before any query. When no provider handles the file's extension, the query fails with `LSP_UNAVAILABLE`; a server that does not advertise the requested operation fails with `LSP_UNSUPPORTED_OPERATION`; malformed provider payloads remain structured `LSP_MALFORMED_RESPONSE` errors. These surface to the model as error tool results it can read and route on.
+
+A missing cursor is rejected before any request: `line and character are required for <operation>`. A document operation ignores both when supplied, because it answers about the file rather than a position.
+
 
 -----
 
