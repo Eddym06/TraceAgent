@@ -49,9 +49,30 @@ A check runs against the working tree while the transaction is still open. Its e
 
 Choose checks that terminate quickly and fail for real reasons. A check that hangs is bounded by the calling tool's declared timeout, and a check that needs a network or a service the deployment does not have turns every edit into a failure.
 
+### Which tools validate
+
+Four mutation paths run the checks; each one rolls its own change back when a check fails.
+
+| Tool | Scope | What a failure restores |
+|---|---|---|
+| `write` | one file | The file's previous content, or removes a file the write created |
+| `edit` | one file | The file's previous content |
+| `multi_file_edit` | an explicit file list | Every file already written |
+| `ast_replace` | matched nodes across files | Every file already written |
+
+`write` and `edit` run the same path as the multi-file tools, so a single-file change gets the same guarantee: a validated change is published whole or not at all.
+
+Two conditions must hold before a mutation validates, and a deployment missing either keeps the plain unconditional provider call with no snapshot and no extra read:
+
+- **A check list is configured.** The default is empty, so validation is off until a deployment turns it on.
+- **`executionSafety` is mounted.** Without a transaction a failing check could only report a break nobody can undo, which is worse than not checking: the file would stay broken and the model would be told so.
+
+Both services are read with `ctx.get()` rather than declared in `inject`, because both are genuinely optional — a composition that never mounted them must still register the file tools.
+
 ## Dev Note
 
 - `verify()` is the whole surface: a tool calls it inside its transaction and throws on `!ok`. Keeping the decision with the tool means this service never holds a transaction, so it cannot commit or restore anything itself.
 - The service spawns through `ctx.subprocess`, so environment scrubbing, output bounds, cancellation, and teardown stay owned by that seam.
 - `formatValidationFailure` is pure, so a caller composes the message without holding the service, and the rendering is regression-tested without spawning.
 - `tests/validation.spec.ts` mounts the local subprocess provider and drives real checks through `process.execPath`, covering an unconfigured pass, a configured pass, an early stop, stderr capture, and the constructor's configuration guards.
+- `packages/fs/tool-fs/tests/integration.spec.ts` covers the `write`/`edit` wiring end to end: a passing check publishes, a failing check restores the previous bytes, a rejected creation leaves no file behind, an edit is reverted, the run stops at the first failure, and an empty check list takes the unvalidated path. It also pins a trap worth knowing: `executionSafety` and `editValidation` both inject `subprocess`, so a composition without a subprocess provider leaves them PENDING and the tools silently take the unvalidated path.

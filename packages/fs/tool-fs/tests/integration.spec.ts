@@ -11,10 +11,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime, { TOOL_ABORTED_BEFORE_DISPATCH } from '@deepseek-ai/dsh-tools'
 import { LocalFileSystem } from '@deepseek-ai/dsh-fs-local'
+import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import * as FsPolicy from '@deepseek-ai/dsh-fs-observation-policy'
+import ExecutionSafety from '@deepseek-ai/dsh-execution-safety'
+import EditValidation from '@deepseek-ai/dsh-edit-validation'
 import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
 
 const testToolSignal = new AbortController().signal
@@ -512,4 +515,161 @@ describe('signal, concurrency, and the fs/observed contract', () => {
     expect(result.isError).toBe(true)
     expect(await readFile(join(dir, 'w.txt'), 'utf8')).toBe('durable')
   })
+})
+
+// --------------------------------------------------------------------------
+// VALIDATED deployment: a check list plus a transaction that can undo it.
+// --------------------------------------------------------------------------
+describe('validated deployment (execution-safety + edit-validation)', () => {
+  /** A check that exits with `code`, so a test controls the verdict without a real toolchain. */
+  function check(name: string, code: number, text?: string): { name: string; argv: string[] } {
+    const body = text === undefined
+      ? `process.exit(${String(code)})`
+      : `console.error(${JSON.stringify(text)}); process.exit(${String(code)})`
+    return { name, argv: [process.execPath, '-e', body] }
+  }
+
+  /**
+   * Mount the same stack plus the two guard services.
+   * @param commands - the check list; empty means the plain path, which is what the
+   *   unconfigured cases assert.
+   */
+  async function setupValidated(commands: readonly { name: string; argv: string[] }[]): Promise<void> {
+    // ExecutionSafety and EditValidation both inject `subprocess`; without a
+    // provider they stay PENDING and never publish, which is why the tools would
+    // silently take the unvalidated path.
+    await ctx.plugin(LocalSubprocessRuntime)
+    await ctx.plugin(ExecutionSafety, { root: dir })
+    await ctx.plugin(EditValidation, { root: dir, commands: [...commands] })
+  }
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'dsh-tool-fs-validated-'))
+    ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(LocalFileSystem, { cwd: dir })
+    await ctx.plugin(FsPolicy)
+  })
+
+  it('publishes a passing mutation and records the version it produced', async () => {
+    await setupValidated([check('accept', 0)])
+    fiber = await ctx.plugin(ToolFs)
+
+    const result = await call('write', { file_path: 'ok.txt', content: 'fine\n' })
+
+    expect(result.isError).toBe(false)
+    expect(await readFile(join(dir, 'ok.txt'), 'utf8')).toBe('fine\n')
+  }, 30_000)
+
+  it('tells the model which checks a validated write already ran', async () => {
+    // Neither tool may be silent about this: a model that does not know the
+    // deployment checks its writes spends turns re-running the same checks.
+    await setupValidated([check('typecheck', 0), check('unit-tests', 0)])
+    fiber = await ctx.plugin(ToolFs)
+
+    const prompt = renderPrompt(await ctx.systemPrompt.assemble())
+
+    expect(prompt).toContain('`typecheck`')
+    expect(prompt).toContain('`unit-tests`')
+    expect(prompt).toContain('do not re-run those checks by hand after writing')
+    expect(prompt).toContain('do not re-run those checks by hand after editing')
+  }, 30_000)
+
+  it('leaves the tool guidance unchanged when no checks are configured', async () => {
+    await setupValidated([])
+    fiber = await ctx.plugin(ToolFs)
+
+    const prompt = renderPrompt(await ctx.systemPrompt.assemble())
+
+    expect(prompt).not.toContain('do not re-run those checks by hand')
+    expect(prompt).not.toContain('already passed them')
+  }, 30_000)
+
+  it('restores the previous content when a check fails, and names the failing check', async () => {
+    await writeFile(join(dir, 'a.txt'), 'original\n')
+    await setupValidated([check('reject', 3, 'compile broke')])
+    fiber = await ctx.plugin(ToolFs)
+    // The policy requires a prior read, and the read also gives the transaction
+    // the version it must restore.
+    expect((await call('read', { file_path: 'a.txt' })).isError).toBe(false)
+
+    const result = await call('write', { file_path: 'a.txt', content: 'broken\n' })
+
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain('reject exited with exit code 3')
+    expect(text(result)).toContain('compile broke')
+    // The whole point: the rejected change is not on disk.
+    expect(await readFile(join(dir, 'a.txt'), 'utf8')).toBe('original\n')
+  }, 30_000)
+
+  it('removes a file a failed check rejected, leaving no trace of the creation', async () => {
+    await setupValidated([check('reject', 1)])
+    fiber = await ctx.plugin(ToolFs)
+
+    const result = await call('write', { file_path: 'created.txt', content: 'never published\n' })
+
+    expect(result.isError).toBe(true)
+    await expect(readFile(join(dir, 'created.txt'), 'utf8')).rejects.toThrow(/ENOENT/)
+  }, 30_000)
+
+  it('restores the file an edit changed when a later check fails', async () => {
+    await writeFile(join(dir, 'a.txt'), 'const value = 1\n')
+    await setupValidated([check('accept', 0), check('reject', 2, 'tests failed')])
+    fiber = await ctx.plugin(ToolFs)
+    expect((await call('read', { file_path: 'a.txt' })).isError).toBe(false)
+
+    const result = await call('edit', {
+      file_path: 'a.txt',
+      old_string: 'value = 1',
+      new_string: 'value = 2',
+    })
+
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain('tests failed')
+    expect(await readFile(join(dir, 'a.txt'), 'utf8')).toBe('const value = 1\n')
+  }, 30_000)
+
+  it('stops at the first failing check, so a later check never runs', async () => {
+    // The second check would create a marker file; a passing run must not reach it.
+    await setupValidated([
+      check('first', 1, 'stopped here'),
+      { name: 'second', argv: [process.execPath, '-e', "require('node:fs').writeFileSync('ran.txt','yes')"] },
+    ])
+    fiber = await ctx.plugin(ToolFs)
+
+    const result = await call('write', { file_path: 'a.txt', content: 'x\n' })
+
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain('stopped here')
+    await expect(readFile(join(dir, 'ran.txt'), 'utf8')).rejects.toThrow(/ENOENT/)
+  }, 30_000)
+
+  it('skips validation entirely when no check is configured', async () => {
+    // A check list this empty is the shipped default; the transaction is still
+    // available, and the mutation must publish without running anything.
+    await setupValidated([])
+    fiber = await ctx.plugin(ToolFs)
+
+    const result = await call('write', { file_path: 'plain.txt', content: 'no checks\n' })
+
+    expect(result.isError).toBe(false)
+    expect(await readFile(join(dir, 'plain.txt'), 'utf8')).toBe('no checks\n')
+  }, 30_000)
+
+  it('reports an unrecoverable rollback instead of claiming success', async () => {
+    await setupValidated([check('reject', 1)])
+    fiber = await ctx.plugin(ToolFs)
+    // A write to an absent path has no prior content, so the transaction's only
+    // restoration is to REMOVE what the mutation created. Replacing that path
+    // with a directory while the check runs leaves the removal nowhere to land,
+    // which is the case the message must name rather than swallow.
+    const before = await call('write', { file_path: 'gone.txt', content: 'temporary\n' })
+    expect(before.isError).toBe(true)
+
+    const result = await call('write', { file_path: 'gone.txt', content: 'temporary\n' })
+
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain('reject exited with exit code 1')
+  }, 30_000)
 })

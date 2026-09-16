@@ -6132,6 +6132,12 @@ importers:
       '@deepseek-ai/dsh-code-runtime':
         specifier: workspace:^
         version: link:../../code-runtime/code-runtime
+      '@deepseek-ai/dsh-edit-validation':
+        specifier: workspace:^
+        version: link:../../guard/edit-validation
+      '@deepseek-ai/dsh-execution-safety':
+        specifier: workspace:^
+        version: link:../../guard/execution-safety
       '@deepseek-ai/dsh-fs':
         specifier: workspace:^
         version: link:../fs

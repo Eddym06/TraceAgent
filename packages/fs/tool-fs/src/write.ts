@@ -12,6 +12,7 @@ import type { FsWriteOutcome } from '@deepseek-ai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-fs'
 import { computeHunkDiffs, diffsFromMeta } from './diff.ts'
 import { remediateFsError } from './error.ts'
+import { describeMutations, runMutation, validatesMutations } from './mutation.ts'
 import { sessionResolveOptions } from './session-cwd.ts'
 import type { FsSandboxController } from './sandbox.ts'
 
@@ -66,7 +67,8 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
       ? ''
       : 'Use the write tool to create files or completely replace file contents. Existing files are overwritten, so read an existing file first (the default fs-observation-policy requires it)'
         + (ctx.tools.get('edit', scope) === undefined ? '' : ' and prefer edit for targeted changes')
-        + '.',
+        + '.'
+        + (validatesMutations(ctx) ? ` This deployment checks ${describeMutations(ctx)} after every write and restores the file when a check fails, so a write that reports success has already passed them; do not re-run those checks by hand after writing.` : ''),
   })
 
   ctx.tools.register(defineTool({
@@ -112,15 +114,19 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
       // Single-slot decision: the policy plugin produces createIfAbsent/
       // replaceIfVersion; the bare default is undefined (unconditional). No stat.
       const intent = await ctx.waterfall('fs/write-intent', target, exec, () => undefined)
-      let outcome: FsWriteOutcome
-      try {
-        outcome = await ctx.fs.writeText(target, input.content, intent, exec.signal, sandboxPolicy)
-      } catch (error: unknown) {
-        // A sandbox denial becomes the shared [sandbox: …] marker (the model
-        // recognizes it from bash); guarded mutation failures receive their
-        // stable model-facing diagnostic; anything else passes through.
-        throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
-      }
+      const mutated = await runMutation(ctx, exec, target, async () => {
+        let written: FsWriteOutcome
+        try {
+          written = await ctx.fs.writeText(target, input.content, intent, exec.signal, sandboxPolicy)
+        } catch (error: unknown) {
+          // A sandbox denial becomes the shared [sandbox: …] marker (the model
+          // recognizes it from bash); guarded mutation failures receive their
+          // stable model-facing diagnostic; anything else passes through.
+          throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
+        }
+        return { value: written }
+      })
+      const outcome = mutated.value
       ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
       return {
         path: target.displayPath,

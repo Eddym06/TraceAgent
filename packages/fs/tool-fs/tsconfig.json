@@ -28,6 +28,12 @@
       "path": "../fs"
     },
     {
+      "path": "../../guard/edit-validation"
+    },
+    {
+      "path": "../../guard/execution-safety"
+    },
+    {
       "path": "../fs-observation-policy"
     },
     {

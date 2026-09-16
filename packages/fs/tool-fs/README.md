@@ -69,6 +69,14 @@ Path authorization for `read` and `read_image` belongs entirely to `ctx.fs`; med
 
 With the policy plugin mounted, `write` and `edit` obtain their guard from the `fs/*` intent slots, so an unread target or a stale observation fails with `FS_NOT_OBSERVED` or `FS_STALE_VERSION` and a recovery instruction. Under a confining backend (`fs-sandbox`), `write`/`edit` additionally advertise `sandbox_permissions` and `justification`; a denied mutation returns the `[sandbox: file access denied under <mode> mode]` marker with the same-turn escalation hint, and an approved retry may stamp a strictly wider mode for that one call.
 
+### Validated mutations
+
+When the deployment configures [edit-validation](../../guard/edit-validation/README.md) checks — and [execution-safety](../../guard/execution-safety/README.md) is mounted to undo them — `write` and `edit` run the checks after the file changes and before the result is reported. A check that fails restores the file's previous content and the call fails with the check's name, exit code, and output; a `write` that created the file removes it instead, so nothing it rejected survives.
+
+This is the same path `multi_file_edit` and `ast_replace` run, so a single-file change gets the same guarantee as a multi-file one: a validated change is published whole or not at all.
+
+Both services are read with `ctx.get()`, so a composition that mounts neither keeps the plain unconditional behaviour — one provider call, no snapshot, no extra read. Validation needs both, because a failing check with no transaction could only report a break nobody can undo.
+
 ### Failures and recovery
 
 Failures are normalized as `Error: <message>` with a structured code preserved for callers. Stable messages include `file_path must be a non-empty string`, `limit must be less than or equal to <max>`, `cannot read "<path>": not found`, `cannot read "<path>": not a regular file`, and the image-route refusal `cannot read "<path>" as an image: model "<model>" does not declare image input; switch to an image-capable model to read images`. `FS_NOT_OBSERVED` is normalized to `cannot modify "<path>": file has not been read — read the file, then retry`, independent of whether the policy or provider rejected the operation; `FS_STALE_VERSION` retains the provider's reason and appends `— re-read the file, then retry`. After the reread confirms absence, `edit` reports `FS_NOT_FOUND` instead of repeating a stale remedy, while `write` uses guarded creation.
@@ -96,6 +104,7 @@ The tools are the executor; policy is an event gate. The tools inject no policy 
 | [`src/read-image.ts`](src/read-image.ts) | `read_image` executor: route and media-type gates, bounded bytes, attachment save |
 | [`src/write.ts`](src/write.ts) | `write` executor: intent waterfall, atomic write, observation |
 | [`src/edit.ts`](src/edit.ts) | `edit` executor: intent waterfall, literal edit, observation |
+| [`src/mutation.ts`](src/mutation.ts) | The validated-mutation path `write`/`edit` share: optional check gate and rollback |
 | [`src/read-render.ts`](src/read-render.ts) | Cordis-free windowing and envelope formatting |
 | [`src/sandbox.ts`](src/sandbox.ts) | Escalation API shared by `write`/`edit`: policy resolution and denial-marker mapping |
 | [`src/error.ts`](src/error.ts) | Stable model-facing diagnostics for guarded-mutation failures |
@@ -103,6 +112,8 @@ The tools are the executor; policy is an event gate. The tools inject no policy 
 ### Per-tool flow
 
 All four tools share one flow shape: resolve the path with the calling session's cwd, run the applicable gate, perform exactly one provider operation, and emit `fs/observed` only after success. `read` and `read_image` pay one `stat` for type and size routing; `write` and `edit` pay none because their guard comes from the intent slot, and provider failures surface as typed `FsError` results. The per-tool executors live in `src/read.ts`, `src/read-image.ts`, `src/write.ts`, and `src/edit.ts`.
+
+`write` and `edit` route that one provider call through `runMutation`, which adds the validation gate when the deployment configured one. With validation inactive it is a pass-through, so the flow above is unchanged; with it active, the call happens inside a transaction and the checks decide whether it is committed.
 
 ### Observation and concurrency
 

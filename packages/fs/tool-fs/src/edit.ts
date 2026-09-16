@@ -11,6 +11,7 @@ import type { DiffCallView, DiffResultView, ToolResult } from '@deepseek-ai/dsh-
 import type {} from '@deepseek-ai/dsh-fs'
 import { computeHunkDiffs, diffsFromMeta } from './diff.ts'
 import { remediateFsError } from './error.ts'
+import { describeMutations, runMutation, validatesMutations } from './mutation.ts'
 import { sessionResolveOptions } from './session-cwd.ts'
 import type { FsSandboxController } from './sandbox.ts'
 
@@ -78,7 +79,8 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
     order: ctx.systemPrompt.getSectionOrder('TOOL_EDIT'),
     text: ({ scope }) => ctx.tools.get('edit', scope) === undefined
       ? ''
-      : 'Use the edit tool for targeted changes to existing UTF-8 text files. It replaces literal old_string with new_string; by default old_string must appear exactly once. If old_string appears multiple times, provide a more specific old_string or set replace_all to true. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session.',
+      : 'Use the edit tool for targeted changes to existing UTF-8 text files. It replaces literal old_string with new_string; by default old_string must appear exactly once. If old_string appears multiple times, provide a more specific old_string or set replace_all to true. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session.'
+        + (validatesMutations(ctx) ? ` This deployment checks ${describeMutations(ctx)} after every edit and restores the file when a check fails, so an edit that reports success has already passed them; do not re-run those checks by hand after editing.` : ''),
   })
 
   ctx.tools.register(defineTool({
@@ -122,22 +124,26 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
       // slot itself can throw FS_NOT_OBSERVED for an unread target, so it sits
       // inside the try: both that refusal and the provider's guarded-mutation
       // failure get the model-facing remedy below.
-      let outcome
-      try {
-        const intent = await ctx.waterfall('fs/edit-intent', target, exec, () => undefined)
-        outcome = await ctx.fs.editText(
-          target,
-          { oldString: input.oldString, newString: input.newString, replaceAll: input.replaceAll },
-          intent,
-          exec.signal,
-          sandboxPolicy,
-        )
-      } catch (error: unknown) {
-        // A sandbox denial becomes the shared [sandbox: …] marker (the model
-        // recognizes it from bash); guarded mutation failures receive their
-        // stable model-facing diagnostic; anything else passes through.
-        throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
-      }
+      const mutated = await runMutation(ctx, exec, target, async () => {
+        let edited
+        try {
+          const intent = await ctx.waterfall('fs/edit-intent', target, exec, () => undefined)
+          edited = await ctx.fs.editText(
+            target,
+            { oldString: input.oldString, newString: input.newString, replaceAll: input.replaceAll },
+            intent,
+            exec.signal,
+            sandboxPolicy,
+          )
+        } catch (error: unknown) {
+          // A sandbox denial becomes the shared [sandbox: …] marker (the model
+          // recognizes it from bash); guarded mutation failures receive their
+          // stable model-facing diagnostic; anything else passes through.
+          throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
+        }
+        return { value: edited }
+      })
+      const outcome = mutated.value
       ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
       return {
         path: target.displayPath,
