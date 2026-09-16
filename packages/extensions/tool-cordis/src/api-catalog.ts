@@ -895,6 +895,57 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'editValidation',
+    summary: 'Post-edit validation service mounted as `ctx.editValidation`.',
+    description: 'Post-edit validation service mounted as `ctx.editValidation`.',
+    methods: [
+      {
+        signature: 'async verify(signal?: AbortSignal): Promise<ValidationOutcome>',
+        description: 'Run every configured check in order against the current working tree.\n\nA mutating tool calls this after writing and before committing its transaction, so a failure is still restorable. The first non-zero exit stops the run: later checks would only report consequences of the first failure.',
+        parameters: [{ name: 'signal', description: 'aborts the run; the subprocess seam terminates the current command.' }],
+        returns: 'the outcome, with every command that ran.',
+        throws: ['Error when the subprocess provider yields no collected output streams.'],
+      },
+    ],
+  },
+  {
+    key: 'executionSafety',
+    summary: 'Native safety service mounted as `ctx.executionSafety`.',
+    description: 'Native safety service mounted as `ctx.executionSafety`.',
+    methods: [
+      {
+        signature: 'readonly config: ResolvedConfig',
+        description: 'Validated configuration.',
+        parameters: [],
+      },
+      {
+        signature: 'async begin(targets: readonly FsTarget[], opts?: { signal?: AbortSignal }): Promise<ExecutionTransaction>',
+        description: 'Capture the current state of `targets` so a later rollback can restore it. Every target is read through `ctx.fs`, so the snapshot belongs to the same execution world as the mutations it protects.',
+        parameters: [{ name: 'targets', description: 'resolved targets to capture; duplicates are captured once.' }, { name: 'opts', description: 'optional cancellation for the capture reads.' }],
+        returns: 'the live transaction.',
+        throws: ['Error when a target is not a regular file, or when a configured file-count or byte limit is exceeded.'],
+      },
+      {
+        signature: 'pending(): string[]',
+        description: 'List the ids of transactions still awaiting commit or rollback.',
+        parameters: [],
+        returns: 'the live transaction ids.',
+      },
+      {
+        signature: 'async observeGit(signal?: AbortSignal): Promise<GitObservation>',
+        description: 'Return non-destructive Git facts for the workspace: the short status and a binary-safe diff. Never commits, stashes, resets, or writes to the repository.',
+        parameters: [{ name: 'signal', description: 'optional cancellation for both commands.' }],
+        returns: 'the observation, with `available: false` when the workspace is not a readable repository or the harness host cannot read this execution world.',
+      },
+      {
+        signature: 'async checkpoint(signal?: AbortSignal): Promise<GitCheckpoint>',
+        description: 'Capture the workspace\'s current Git facts without creating commits or changing files.',
+        parameters: [{ name: 'signal', description: 'optional cancellation.' }],
+        returns: 'the observation bound to the workspace it describes.',
+      },
+    ],
+  },
+  {
     key: 'fileReferences',
     summary: 'Host capability for cancellable file-reference discovery.',
     description: 'Host capability for cancellable file-reference discovery.',
@@ -1033,10 +1084,22 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the outcome, including the version the write produced.',
       },
       {
+        signature: 'abstract writeBytes( target: FsTarget, content: Uint8Array, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsBytesWriteOutcome>',
+        description: 'Atomically create or replace a file from raw bytes, with no decoding and no binary rejection. The guard semantics match writeText; unlike it, no text diff basis is produced because the payload is not decoded text.',
+        parameters: [{ name: 'target', description: 'the resolved target to write.' }, { name: 'content', description: 'the complete new file bytes.' }, { name: 'expected', description: 'the write intent guarding the write; omit for unconditional.' }, { name: 'signal', description: 'aborts before atomic publication takes effect.' }, { name: 'sandboxPolicy', description: 'the per-call mode and workspace root this write runs under; a sandboxing backend fences the write by it, the bare backend ignores it. Omit to leave the backend its own default.' }],
+        returns: 'the outcome, including the version the write produced.',
+      },
+      {
         signature: 'abstract editText( target: FsTarget, edit: FsEditRequest, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsEditOutcome>',
         description: 'Atomically edit literal text. When supplied, the version guard is checked before matching so stale content reports `FS_STALE_VERSION`; omission edits the current content without a freshness precondition.',
         parameters: [{ name: 'target', description: 'the resolved target to edit.' }, { name: 'edit', description: 'the literal search/replace request.' }, { name: 'expected', description: 'the version guard; omit for an unconditional edit.' }, { name: 'signal', description: 'aborts before atomic publication takes effect.' }, { name: 'sandboxPolicy', description: 'the per-call mode and workspace root this edit runs under; a sandboxing backend fences the edit by it, the bare backend ignores it. Omit to leave the backend its own default.' }],
         returns: 'the outcome, including the version the edit produced.',
+      },
+      {
+        signature: 'abstract remove( target: FsTarget, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<void>',
+        description: 'Remove one regular file. The target is deleted as itself, never through a link: a target whose path entry is a symbolic link, a directory, or any other non-regular entry is refused rather than followed or recursed into.',
+        parameters: [{ name: 'target', description: 'the resolved target to remove.' }, { name: 'expected', description: 'the version guard; omit for an unconditional removal.' }, { name: 'signal', description: 'aborts before the unlink takes effect.' }, { name: 'sandboxPolicy', description: 'the per-call mode and workspace root this removal runs under; a sandboxing backend fences the removal by it, the bare backend ignores it. Omit to leave the backend its own default.' }],
+        returns: 'nothing; an absent target rejects with `FS_NOT_FOUND`.',
       },
     ],
   },
@@ -1300,7 +1363,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
     key: 'lsp',
     summary: 'The LSP capability seam (`ctx.lsp`).',
-    description: 'The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query execution; exposes exactly the four operations and no protocol escape hatch.',
+    description: 'The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query execution; exposes exactly the six operations and no protocol escape hatch.',
     methods: [
       {
         signature: 'registerProvider(provider: LspProvider): () => void',
@@ -4203,6 +4266,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EpochHeader {\n    config: LlmCallConfig;\n    adapterDefaults?: LlmCallConfigAdapterDefaults;\n    tools?: ToolSchema[];\n}',
   },
   {
+    name: 'ExecutionTransaction',
+    declaration: 'export interface ExecutionTransaction {\n    readonly id: string;\n    readonly state: TransactionState;\n    readonly files: readonly FileSnapshot[];\n    commit(): boolean;\n    rollback(): Promise<RollbackOutcome>;\n}',
+  },
+  {
     name: 'FeedbackCategory',
     declaration: 'export type FeedbackCategory = \'task-result\' | \'instruction-following\' | \'product-interaction\' | \'service-stability\' | \'resource-cost\' | \'security-privacy-permission\' | \'other\';',
   },
@@ -4231,6 +4298,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface FileReferenceCandidate {\n    path: string;\n    kind: \'file\' | \'directory\';\n}',
   },
   {
+    name: 'FileSnapshot',
+    declaration: 'export interface FileSnapshot {\n    readonly target: FsTarget;\n    readonly existed: boolean;\n    readonly content?: Uint8Array;\n}',
+  },
+  {
     name: 'FileUploadReceiptId',
     declaration: 'export type FileUploadReceiptId = Branded<\'file-upload-receipt-id\'>;',
   },
@@ -4245,6 +4316,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'FinishReasonMap',
     declaration: 'export interface FinishReasonMap {\n    \'stop\': {\n        kind: \'stop\';\n    };\n    \'tool-calls\': {\n        kind: \'tool-calls\';\n    };\n    \'max-tokens\': {\n        kind: \'max-tokens\';\n    };\n    \'aborted\': {\n        kind: \'aborted\';\n        failure: LlmFailure;\n    };\n    \'error\': {\n        kind: \'error\';\n        failure: LlmFailure;\n    };\n}',
+  },
+  {
+    name: 'FsBytesWriteOutcome',
+    declaration: 'export interface FsBytesWriteOutcome {\n    operation: \'create\' | \'update\';\n    version: FsVersion;\n}',
   },
   {
     name: 'FsDirEntry',
@@ -4301,6 +4376,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'GenericResultView',
     declaration: 'export interface GenericResultView {\n    card: \'generic\';\n    title?: string;\n    content?: ContentBlock[];\n}',
+  },
+  {
+    name: 'GitCheckpoint',
+    declaration: 'export interface GitCheckpoint extends GitObservation {\n    readonly root: string;\n}',
+  },
+  {
+    name: 'GitObservation',
+    declaration: 'export interface GitObservation {\n    readonly available: boolean;\n    readonly status: string;\n    readonly diff: string;\n}',
   },
   {
     name: 'GoalActivation',
@@ -4567,6 +4650,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export class LlmRuntime extends TypertRemoteService {\n    constructor(ctx: Context);\n    registerAdapter(providers: string[], adapter: LlmAdapter): AdapterRegistrationHandle;\n    @Remote\n    listProviders(): LlmProviderInfo[];\n    registerConfigurableProviders(entries: readonly LlmConfigurableProvider[]): DirectoryRegistrationHandle;\n    @Remote\n    listConfigurableProviders(): LlmConfigurableProvider[];\n    registerModelDiscovery(settingsNs: string, discover: (request: LlmModelDiscoveryRequest, signal?: AbortSignal) => Promise<readonly LlmDiscoveredModel[]>): () => void;\n    async discoverModels(settingsNs: string, request: LlmModelDiscoveryRequest, signal?: AbortSignal): Promise<LlmDiscoveredModel[]>;\n    @Remote(\'discoverModels\')\n    async remoteDiscoverModels(settingsNs: string, request: LlmModelDiscoveryRequest, signal: AbortSignal): Promise<LlmDiscoveredModel[]>;\n    providerRetryPolicy(provider: string): ResolvedRetryPolicy;\n    imageRequestPricing(provider: string, model: string): LlmImageRequestPricing | undefined;\n    fileRequestText(ref: FileAttachmentRef): string;\n    async listModels(provider: string): Promise<LlmModelInfo[]>;\n    async resolveModelInfo(provider: string, model: string, signal?: AbortSignal): Promise<LlmResolvedModelInfo>;\n    async resolveCallConfig(config: LlmCallConfig, signal?: AbortSignal): Promise<LlmCallConfig>;\n    async prepareCall(config: LlmCallConfig, signal?: AbortSignal): Promise<PreparedLlmCall>;\n    stream(options: GenerateOptions) /* …truncated — full shape in source */',
   },
   {
+    name: 'LspDiagnostic',
+    declaration: 'export interface LspDiagnostic {\n    readonly range: LspRange;\n    readonly severity: LspDiagnosticSeverity;\n    readonly message: string;\n    readonly source?: string;\n    readonly code?: string;\n}',
+  },
+  {
+    name: 'LspDiagnosticSeverity',
+    declaration: 'export type LspDiagnosticSeverity = \'error\' | \'warning\' | \'information\' | \'hint\';',
+  },
+  {
+    name: 'LspDocumentSymbol',
+    declaration: 'export interface LspDocumentSymbol {\n    readonly name: string;\n    readonly kind: LspSymbolKind;\n    readonly range: LspRange;\n    readonly selectionRange: LspRange;\n    readonly detail?: string;\n    readonly children: readonly LspDocumentSymbol[];\n}',
+  },
+  {
     name: 'LspHover',
     declaration: 'export interface LspHover {\n    readonly contents: string;\n    readonly range?: LspRange;\n}',
   },
@@ -4576,7 +4671,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LspOperation',
-    declaration: 'export type LspOperation = \'goToDefinition\' | \'findReferences\' | \'goToImplementation\' | \'hover\';',
+    declaration: 'export type LspOperation = \'goToDefinition\' | \'findReferences\' | \'goToImplementation\' | \'hover\' | \'getDiagnostics\' | \'getFileOutline\';',
   },
   {
     name: 'LspPosition',
@@ -4596,15 +4691,19 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LspQueryRequest',
-    declaration: 'export interface LspQueryRequest {\n    readonly operation: LspOperation;\n    readonly filePath: string;\n    readonly position: LspPosition;\n    readonly workspaceRoot: string;\n}',
+    declaration: 'export interface LspQueryRequest {\n    readonly operation: LspOperation;\n    readonly filePath: string;\n    readonly position?: LspPosition;\n    readonly workspaceRoot: string;\n}',
   },
   {
     name: 'LspQueryResult',
-    declaration: 'export type LspQueryResult = {\n    readonly kind: \'locations\';\n    readonly locations: readonly LspLocation[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'hover\';\n    readonly hover: LspHover | null;\n};',
+    declaration: 'export type LspQueryResult = {\n    readonly kind: \'locations\';\n    readonly locations: readonly LspLocation[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'hover\';\n    readonly hover: LspHover | null;\n} | {\n    readonly kind: \'diagnostics\';\n    readonly diagnostics: readonly LspDiagnostic[];\n} | {\n    readonly kind: \'symbols\';\n    readonly symbols: readonly LspDocumentSymbol[];\n};',
   },
   {
     name: 'LspRange',
     declaration: 'export interface LspRange {\n    readonly start: LspPosition;\n    readonly end: LspPosition;\n}',
+  },
+  {
+    name: 'LspSymbolKind',
+    declaration: 'export type LspSymbolKind = \'file\' | \'module\' | \'namespace\' | \'package\' | \'class\' | \'method\' | \'property\' | \'field\' | \'constructor\' | \'enum\' | \'interface\' | \'function\' | \'variable\' | \'constant\' | \'struct\' | \'event\' | \'operator\' | \'typeParameter\' | \'other\';',
   },
   {
     name: 'ManualCompactAgentContext',
@@ -4953,6 +5052,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ResumeAgentOptions',
     declaration: 'export interface ResumeAgentOptions {\n    readonly resumeSessionId: SessionId;\n    readonly parentAgent?: Agent;\n    readonly agentOptions?: AgentOptions;\n    readonly signal?: AbortSignal;\n    readonly setup?: AgentSetup;\n}',
+  },
+  {
+    name: 'RollbackFailure',
+    declaration: 'export interface RollbackFailure {\n    readonly path: string;\n    readonly reason: string;\n}',
+  },
+  {
+    name: 'RollbackOutcome',
+    declaration: 'export interface RollbackOutcome {\n    readonly state: TransactionState;\n    readonly restored: number;\n    readonly removed: number;\n    readonly unchanged: number;\n    readonly failures: readonly RollbackFailure[];\n}',
   },
   {
     name: 'RunnerFailureRule',
@@ -5803,6 +5910,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SubprocessCollectedOutputs {\n    readonly stdout?: SubprocessOutputReader;\n    readonly stderr?: SubprocessOutputReader;\n}',
   },
   {
+    name: 'SubprocessContainment',
+    declaration: 'export type SubprocessContainment = \'managed\' | \'fallback\';',
+  },
+  {
     name: 'SubprocessHandle',
     declaration: 'export interface SubprocessHandle {\n    readonly stdin: Writable | undefined;\n    readonly stdout: Readable | undefined;\n    readonly stderr: Readable | undefined;\n    readonly collected: SubprocessCollectedOutputs;\n    readonly done: Promise<SubprocessOutcome>;\n    terminate(): void;\n    waitForExit(signal?: AbortSignal): Promise<boolean>;\n}',
   },
@@ -5824,7 +5935,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SubprocessSpawnSpec',
-    declaration: 'export interface SubprocessSpawnSpec {\n    argv: readonly string[];\n    cwd: string;\n    stdio: SubprocessStdio;\n    graceMs: number;\n    signal?: AbortSignal | undefined;\n    env?: NodeJS.ProcessEnv | undefined;\n}',
+    declaration: 'export interface SubprocessSpawnSpec {\n    argv: readonly string[];\n    cwd: string;\n    stdio: SubprocessStdio;\n    graceMs: number;\n    containment?: SubprocessContainment;\n    signal?: AbortSignal | undefined;\n    env?: NodeJS.ProcessEnv | undefined;\n}',
   },
   {
     name: 'SubprocessStdinMode',
@@ -6135,6 +6246,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ToolSchema {\n    name: string;\n    description: string;\n    parameters: Record<string, unknown>;\n}',
   },
   {
+    name: 'TransactionState',
+    declaration: 'export type TransactionState = \'active\' | \'committed\' | \'rolled_back\' | \'rollback_failed\';',
+  },
+  {
     name: 'TurnEndCancelCause',
     declaration: 'export type TurnEndCancelCause = AgentCancelCause | {\n    readonly kind: \'legacy\';\n};',
   },
@@ -6249,6 +6364,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'UserMessage',
     declaration: 'export interface UserMessage extends Message {\n    readonly role: \'user\';\n}',
+  },
+  {
+    name: 'ValidationOutcome',
+    declaration: 'export interface ValidationOutcome {\n    ok: boolean;\n    runs: ValidationRun[];\n}',
+  },
+  {
+    name: 'ValidationRun',
+    declaration: 'export interface ValidationRun {\n    name: string;\n    exitCode: number | null;\n    output: string;\n}',
   },
   {
     name: 'VerifiedWebhookDelivery',

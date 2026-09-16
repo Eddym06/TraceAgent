@@ -273,9 +273,19 @@ type FsErrorCode =
 
 `read`/`write`/`edit` take **no** `timeoutMs`, and the provider contract arms no deadline — unlike bash and web (which consume [`@deepseek-ai/dsh-timeout`](../../packages/util/timeout/README.md)) and the subprocess-backed `glob`/`grep` (whose declared `timeoutMs` is enforced by `@deepseek-ai/dsh-tool-call-timeout-policy`): those are process-backed, where a deadline can really kill the work. A local syscall is best-effort-abortable at most — a timeout could not force an in-progress `fsync`/`rename` to stop, so a `timeoutMs` here would be a deadline the seam cannot enforce, and an implicit default in the exact place explicit-over-implicit forbids. Cancellation still propagates through the tool-execution signal for best-effort abort at syscall boundaries.
 
+## Recovering a mutation and gating it (guard services)
+
+Two host-plane services belong to this page because both exist to make a filesystem mutation recoverable. Neither holds per-session state, so a model-facing tool that consumes them stays on the [preset plane](../../packages/preset/agent-presets/README.md).
+
+`ctx.executionSafety` ([dsh-execution-safety](../../packages/guard/execution-safety)) captures file state through `ctx.fs` rather than Node's own APIs, so a snapshot always describes the same execution world the mutation will touch; a remote or sandboxed backend captures and restores through its own provider. `begin(targets)` returns an `ExecutionTransaction` that owns only the listed files, follows no symlink, accepts only regular files or absent targets, and does not snapshot directories; configured limits fail the call before any byte is read. `commit()` releases the snapshot and reports whether that call performed the commit, so a repeat is distinguishable; `rollback()` is idempotent, never rolls back a committed transaction, and reports per-file failures rather than claiming success, which is how a caller learns the working tree does not match the captured state. `observeGit()` and `checkpoint()` read `git status --short` and `git diff --binary` through [`ctx.subprocess`](subprocess.md) and never reset, stash, commit, or overwrite a user change; a workspace with no Git repository returns `available: false` rather than failing.
+
+`ctx.editValidation` ([dsh-edit-validation](../../packages/guard/edit-validation)) runs the deployment's configured `commands` in order and returns a `ValidationOutcome`: `ok` plus one `ValidationRun` per command that ran. The first non-zero exit stops the run, because a failing compile makes a later check's result meaningless. Checks are configuration and the default list is empty, so an unconfigured deployment validates nothing instead of paying for a guessed command and never passes vacuously. The service holds no transaction — it cannot commit or restore anything itself — which keeps the decision to roll back with the tool that owns the transaction; such a tool calls `verify()` after its writes land and before its commit, and throws on `!ok`.
+
+Both carry a design note: the [execution-safety note](../../.agents/notes/implemented/architecture/2026-09-15-portable-execution-safety-and-host-binary-containment.md) and the [validation note](../../.agents/notes/implemented/architecture/2026-09-15-post-edit-validation-gates-publication.md).
+
 ## The service and the plugin
 
-`FileSystem` (`ctx.fs`, abstract) owns the provider primitives: `resolve`, `processPath`, `processPathFromHostPath`, `fileUrl`, `contains`, `stat`, `lstat`, `readText`, `streamText`, `readBytes`, `listDir`, `writeText`, and `editText`. `dsh-fs-observation-policy` registers **no service** — it is a plugin that adds policy through the `fs/*` event gate: it decides the write/edit intent waterfalls from unseen/absent/present state and records `FsObservation` values. The executor is `dsh-tool-fs`: it reads/writes/edits through `ctx.fs`, dispatches the waterfalls, and emits the recording event. The generated [`ctx.fs` section](#ctxfs--filesystem-abstract-seam) below shows the exact signatures.
+`FileSystem` (`ctx.fs`, abstract) owns the provider primitives: `resolve`, `processPath`, `processPathFromHostPath`, `fileUrl`, `contains`, `stat`, `lstat`, `readText`, `streamText`, `readBytes`, `listDir`, `writeText`, `writeBytes`, `editText`, and `remove`. `dsh-fs-observation-policy` registers **no service** — it is a plugin that adds policy through the `fs/*` event gate: it decides the write/edit intent waterfalls from unseen/absent/present state and records `FsObservation` values. The executor is `dsh-tool-fs`: it reads/writes/edits through `ctx.fs`, dispatches the waterfalls, and emits the recording event. `writeBytes` and `remove` are the raw-byte and removal primitives a recovery service needs: an exact byte range from a structural rewrite is invalidated by line-ending normalization, so publishing it must not go through the text path. The generated [`ctx.fs` section](#ctxfs--filesystem-abstract-seam) below shows the exact signatures.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
@@ -284,6 +294,72 @@ type FsErrorCode =
 ## Cordis API
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
+
+<a id="ctxeditvalidation--editvalidation"></a>
+
+### `ctx.editValidation` — `EditValidation`
+
+Post-edit validation service mounted as `ctx.editValidation`.
+
+```ts cordis-catalog
+/**
+ * Run every configured check in order against the current working tree.
+ *
+ * A mutating tool calls this after writing and before committing its transaction, so a
+ * failure is still restorable. The first non-zero exit stops the run: later checks would
+ * only report consequences of the first failure.
+ *
+ * @param signal - aborts the run; the subprocess seam terminates the current command.
+ * @returns the outcome, with every command that ran.
+ * @throws Error when the subprocess provider yields no collected output streams.
+ */
+async verify(signal?: AbortSignal): Promise<ValidationOutcome>
+```
+
+Source: [`packages/guard/edit-validation/src/index.ts`](../../packages/guard/edit-validation/src/index.ts)
+
+<a id="ctxexecutionsafety--executionsafety"></a>
+
+### `ctx.executionSafety` — `ExecutionSafety`
+
+Native safety service mounted as `ctx.executionSafety`.
+
+```ts cordis-catalog
+/**
+ * Capture the current state of `targets` so a later rollback can restore it. Every
+ * target is read through `ctx.fs`, so the snapshot belongs to the same execution
+ * world as the mutations it protects.
+ * @param targets - resolved targets to capture; duplicates are captured once.
+ * @param opts - optional cancellation for the capture reads.
+ * @returns the live transaction.
+ * @throws Error when a target is not a regular file, or when a configured file-count or byte limit is exceeded.
+ */
+async begin(targets: readonly FsTarget[], opts?: { signal?: AbortSignal }): Promise<ExecutionTransaction>
+
+/**
+ * List the ids of transactions still awaiting commit or rollback.
+ * @returns the live transaction ids.
+ */
+pending(): string[]
+
+/**
+ * Return non-destructive Git facts for the workspace: the short status and a
+ * binary-safe diff. Never commits, stashes, resets, or writes to the repository.
+ * @param signal - optional cancellation for both commands.
+ * @returns the observation, with `available: false` when the workspace is not a
+ *   readable repository or the harness host cannot read this execution world.
+ */
+async observeGit(signal?: AbortSignal): Promise<GitObservation>
+
+/**
+ * Capture the workspace's current Git facts without creating commits or changing files.
+ * @param signal - optional cancellation.
+ * @returns the observation bound to the workspace it describes.
+ */
+async checkpoint(signal?: AbortSignal): Promise<GitCheckpoint>
+```
+
+Source: [`packages/guard/execution-safety/src/index.ts`](../../packages/guard/execution-safety/src/index.ts)
 
 <a id="ctxfs--filesystem-abstract-seam"></a>
 
@@ -435,6 +511,21 @@ abstract listDir(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]>
 abstract writeText( target: FsTarget, content: string, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsWriteOutcome>
 
 /**
+ * Atomically create or replace a file from raw bytes, with no decoding and no
+ * binary rejection. The guard semantics match {@link writeText}; unlike it, no
+ * text diff basis is produced because the payload is not decoded text.
+ * @param target - the resolved target to write.
+ * @param content - the complete new file bytes.
+ * @param expected - the write intent guarding the write; omit for unconditional.
+ * @param signal - aborts before atomic publication takes effect.
+ * @param sandboxPolicy - the per-call mode and workspace root this write runs
+ *   under; a sandboxing backend fences the write by it, the bare backend
+ *   ignores it. Omit to leave the backend its own default.
+ * @returns the outcome, including the version the write produced.
+ */
+abstract writeBytes( target: FsTarget, content: Uint8Array, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsBytesWriteOutcome>
+
+/**
  * Atomically edit literal text. When supplied, the version guard is checked
  * before matching so stale content reports `FS_STALE_VERSION`; omission edits
  * the current content without a freshness precondition.
@@ -448,6 +539,20 @@ abstract writeText( target: FsTarget, content: string, expected?: FsWriteIntent,
  * @returns the outcome, including the version the edit produced.
  */
 abstract editText( target: FsTarget, edit: FsEditRequest, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsEditOutcome>
+
+/**
+ * Remove one regular file. The target is deleted as itself, never through a
+ * link: a target whose path entry is a symbolic link, a directory, or any
+ * other non-regular entry is refused rather than followed or recursed into.
+ * @param target - the resolved target to remove.
+ * @param expected - the version guard; omit for an unconditional removal.
+ * @param signal - aborts before the unlink takes effect.
+ * @param sandboxPolicy - the per-call mode and workspace root this removal
+ *   runs under; a sandboxing backend fences the removal by it, the bare
+ *   backend ignores it. Omit to leave the backend its own default.
+ * @returns nothing; an absent target rejects with `FS_NOT_FOUND`.
+ */
+abstract remove( target: FsTarget, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<void>
 ```
 
 Types: [SandboxExecutionPolicy](sandbox.md)

@@ -285,6 +285,72 @@ type FsErrorCode =
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.zh.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxeditvalidation--editvalidation"></a>
+
+### `ctx.editValidation` — `EditValidation`
+
+Post-edit validation service mounted as `ctx.editValidation`.
+
+```ts cordis-catalog
+/**
+ * Run every configured check in order against the current working tree.
+ *
+ * A mutating tool calls this after writing and before committing its transaction, so a
+ * failure is still restorable. The first non-zero exit stops the run: later checks would
+ * only report consequences of the first failure.
+ *
+ * @param signal - aborts the run; the subprocess seam terminates the current command.
+ * @returns the outcome, with every command that ran.
+ * @throws Error when the subprocess provider yields no collected output streams.
+ */
+async verify(signal?: AbortSignal): Promise<ValidationOutcome>
+```
+
+Source: [`packages/guard/edit-validation/src/index.ts`](../../packages/guard/edit-validation/src/index.ts)
+
+<a id="ctxexecutionsafety--executionsafety"></a>
+
+### `ctx.executionSafety` — `ExecutionSafety`
+
+Native safety service mounted as `ctx.executionSafety`.
+
+```ts cordis-catalog
+/**
+ * Capture the current state of `targets` so a later rollback can restore it. Every
+ * target is read through `ctx.fs`, so the snapshot belongs to the same execution
+ * world as the mutations it protects.
+ * @param targets - resolved targets to capture; duplicates are captured once.
+ * @param opts - optional cancellation for the capture reads.
+ * @returns the live transaction.
+ * @throws Error when a target is not a regular file, or when a configured file-count or byte limit is exceeded.
+ */
+async begin(targets: readonly FsTarget[], opts?: { signal?: AbortSignal }): Promise<ExecutionTransaction>
+
+/**
+ * List the ids of transactions still awaiting commit or rollback.
+ * @returns the live transaction ids.
+ */
+pending(): string[]
+
+/**
+ * Return non-destructive Git facts for the workspace: the short status and a
+ * binary-safe diff. Never commits, stashes, resets, or writes to the repository.
+ * @param signal - optional cancellation for both commands.
+ * @returns the observation, with `available: false` when the workspace is not a
+ *   readable repository or the harness host cannot read this execution world.
+ */
+async observeGit(signal?: AbortSignal): Promise<GitObservation>
+
+/**
+ * Capture the workspace's current Git facts without creating commits or changing files.
+ * @param signal - optional cancellation.
+ * @returns the observation bound to the workspace it describes.
+ */
+async checkpoint(signal?: AbortSignal): Promise<GitCheckpoint>
+```
+
+Source: [`packages/guard/execution-safety/src/index.ts`](../../packages/guard/execution-safety/src/index.ts)
+
 <a id="ctxfs--filesystem-abstract-seam"></a>
 
 ### `ctx.fs` — `FileSystem` (abstract seam)
@@ -435,6 +501,21 @@ abstract listDir(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]>
 abstract writeText( target: FsTarget, content: string, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsWriteOutcome>
 
 /**
+ * Atomically create or replace a file from raw bytes, with no decoding and no
+ * binary rejection. The guard semantics match {@link writeText}; unlike it, no
+ * text diff basis is produced because the payload is not decoded text.
+ * @param target - the resolved target to write.
+ * @param content - the complete new file bytes.
+ * @param expected - the write intent guarding the write; omit for unconditional.
+ * @param signal - aborts before atomic publication takes effect.
+ * @param sandboxPolicy - the per-call mode and workspace root this write runs
+ *   under; a sandboxing backend fences the write by it, the bare backend
+ *   ignores it. Omit to leave the backend its own default.
+ * @returns the outcome, including the version the write produced.
+ */
+abstract writeBytes( target: FsTarget, content: Uint8Array, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsBytesWriteOutcome>
+
+/**
  * Atomically edit literal text. When supplied, the version guard is checked
  * before matching so stale content reports `FS_STALE_VERSION`; omission edits
  * the current content without a freshness precondition.
@@ -448,6 +529,20 @@ abstract writeText( target: FsTarget, content: string, expected?: FsWriteIntent,
  * @returns the outcome, including the version the edit produced.
  */
 abstract editText( target: FsTarget, edit: FsEditRequest, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsEditOutcome>
+
+/**
+ * Remove one regular file. The target is deleted as itself, never through a
+ * link: a target whose path entry is a symbolic link, a directory, or any
+ * other non-regular entry is refused rather than followed or recursed into.
+ * @param target - the resolved target to remove.
+ * @param expected - the version guard; omit for an unconditional removal.
+ * @param signal - aborts before the unlink takes effect.
+ * @param sandboxPolicy - the per-call mode and workspace root this removal
+ *   runs under; a sandboxing backend fences the removal by it, the bare
+ *   backend ignores it. Omit to leave the backend its own default.
+ * @returns nothing; an absent target rejects with `FS_NOT_FOUND`.
+ */
+abstract remove( target: FsTarget, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<void>
 ```
 
 Types: [SandboxExecutionPolicy](sandbox.zh.md)
