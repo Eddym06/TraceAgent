@@ -36,4 +36,12 @@ A new model-facing tool now lands in three places: a row in each shipped code pr
 
 ## Deferred
 
-The recorded system prompts for the `headless`, `sdk`, and `acp` snapshots predate the base bundle mounting `tool-ast-grep`, and that row registers a prompt section. Those sidecars need `pnpm run test:snapshot:refresh`, which cannot run here: `scripts/build.ts` is also reached only from `import.meta.main`, so the CLI bundle is never emitted and the harness cannot launch a profile. The environment runs Node 22.17.0 while the repository requires `^22.19.0 || >=24.0.0`, and `import.meta.main` is undefined below that.
+Recorded-session sidecars for the profiles that mount no roster — `headless`, `sdk`, `acp` — predate the base bundle mounting `tool-ast-grep`, and that row registers a prompt section. Their tool-schema, system-prompt, and writer sidecars are therefore stale and need `pnpm run test:snapshot:refresh` on a POSIX host.
+
+Two things were established by running them here, and both matter to whoever refreshes them.
+
+**The harness needs `DSH_EXAMPLE_MODE=lib`.** `resolveExampleMode` defaults to `src`, which boots the CLI from TypeScript through tsx. On a repository this size that exceeds the harness's 30-second process deadline, and the symptom is a bare timeout with EMPTY stdout and stderr — the process is alive but has not finished loading. CI sets `lib`, so it never sees this. With `lib` set against a built tree the scenarios run in about three seconds and report real assertion failures.
+
+**A Windows host cannot produce these fixtures.** Refreshing `snapshots/session/text-turn` here added the three tools above — correct — and also replaced `bash` with `pwsh`, because the tool set is platform-dependent and the harness deliberately leaves shell-tool text regression-visible rather than normalizing it. The recorded fixtures are POSIX recordings. Committing a Windows refresh would swap the shell tool in every affected scenario and fail CI on Linux and macOS. The refresh was reverted; the correct fix is the same command on the POSIX host that owns this signal.
+
+One further finding, independent of the tool plane: replaying `text-turn` through the SDK profile fails with `JsonRpcResponseError: cannot create effect on inactive context`. It is not reproduced by the headless profile over the same fixture, so it is not a sidecar-drift symptom and it is not diagnosed here.
