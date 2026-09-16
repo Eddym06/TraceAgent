@@ -22,17 +22,24 @@ import type {
 } from './types.ts'
 
 export { LspProviderId } from './brand.ts'
+export { isPositionalOperation } from './types.ts'
 export type {
+  LspDiagnostic,
+  LspDiagnosticSeverity,
+  LspDocumentOperation,
+  LspDocumentSymbol,
   LspHover,
   LspLocation,
   LspOperation,
   LspPosition,
+  LspPositionalOperation,
   LspProvider,
   LspProviderQuery,
   LspQueryRequest,
   LspQueryResult,
   LspRange,
   LspService,
+  LspSymbolKind,
 } from './types.ts'
 
 declare module '@deepseek-ai/cordis' {

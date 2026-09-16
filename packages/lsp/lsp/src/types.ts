@@ -10,11 +10,36 @@
 import type { LspProviderId } from './brand.ts'
 
 /**
- * The four semantic queries the seam and model expose. A closed union: adding an operation is a
- * compile-enforced change across the seam, providers, and the tool. Symbols and call hierarchy are
- * not operations here; they need different schemas.
+ * The semantic queries the seam and model expose. A closed union: adding an operation is a
+ * compile-enforced change across the seam, providers, and the tool. Call hierarchy is not an
+ * operation here; it needs a different schema.
+ *
+ * Two families share this union. `goToDefinition`, `findReferences`, `goToImplementation`, and
+ * `hover` answer about a CURSOR, so their request carries a `position`. `getDiagnostics` and
+ * `getFileOutline` answer about a WHOLE DOCUMENT, so their request carries a file and no cursor.
  */
-export type LspOperation = 'goToDefinition' | 'findReferences' | 'goToImplementation' | 'hover'
+export type LspOperation =
+  | 'goToDefinition'
+  | 'findReferences'
+  | 'goToImplementation'
+  | 'hover'
+  | 'getDiagnostics'
+  | 'getFileOutline'
+
+/** The operations whose request carries a {@link LspQueryRequest.position}. */
+export type LspPositionalOperation = 'goToDefinition' | 'findReferences' | 'goToImplementation' | 'hover'
+
+/** The operations that answer about a whole document and take no cursor. */
+export type LspDocumentOperation = 'getDiagnostics' | 'getFileOutline'
+
+/**
+ * Whether an operation answers about a cursor rather than a whole document.
+ * @param operation - the operation to classify.
+ * @returns true when the operation requires a position.
+ */
+export function isPositionalOperation(operation: LspOperation): operation is LspPositionalOperation {
+  return operation !== 'getDiagnostics' && operation !== 'getFileOutline'
+}
 
 /** A zero-based UTF-16 cursor coordinate, matching the LSP wire convention. */
 export interface LspPosition {
@@ -31,17 +56,21 @@ export interface LspRange {
 }
 
 /**
- * A caller's normalized query. Every field is required: `workspaceRoot` is caller-supplied,
- * `languageId` comes from the provider registration (not here), and consumers own timeouts and
- * result limits — so no field needs implementation defaulting and there is no `resolve()` step.
+ * A caller's normalized query. `workspaceRoot` is caller-supplied, `languageId` comes from the
+ * provider registration (not here), and consumers own timeouts and result limits — so no field
+ * needs implementation defaulting and there is no `resolve()` step.
+ *
+ * `position` is present exactly for the positional operations. A caller that omits it for one of
+ * those is misusing the seam and the provider rejects the request, because inventing a cursor would
+ * silently answer about the wrong node.
  */
 export interface LspQueryRequest {
   /** Which semantic query to run. */
   readonly operation: LspOperation
   /** The source file to query (relative to `workspaceRoot` or absolute; the provider canonicalizes). */
   readonly filePath: string
-  /** The zero-based UTF-16 cursor position to query at. */
-  readonly position: LspPosition
+  /** The zero-based UTF-16 cursor position; required for the positional operations, absent otherwise. */
+  readonly position?: LspPosition
   /** The workspace root the provider resolves against and indexes; required, never defaulted. */
   readonly workspaceRoot: string
 }
@@ -72,10 +101,51 @@ export interface LspHover {
   readonly range?: LspRange
 }
 
+/** The LSP severity ladder, normalized to names so no consumer carries the numeric encoding. */
+export type LspDiagnosticSeverity = 'error' | 'warning' | 'information' | 'hint'
+
+/** One problem a server reports for a document. */
+export interface LspDiagnostic {
+  /** Where the problem is. */
+  readonly range: LspRange
+  /** How serious it is, normalized from the protocol's numeric severity. */
+  readonly severity: LspDiagnosticSeverity
+  /** The server's message, verbatim. */
+  readonly message: string
+  /** The producer's name, when the server supplied one. */
+  readonly source?: string
+  /** The producer's own code, rendered as text so a number and a string are handled alike. */
+  readonly code?: string
+}
+
+/** The symbol kinds this seam names; an unknown protocol value becomes `'other'`. */
+export type LspSymbolKind =
+  | 'file' | 'module' | 'namespace' | 'package' | 'class' | 'method' | 'property' | 'field'
+  | 'constructor' | 'enum' | 'interface' | 'function' | 'variable' | 'constant' | 'struct'
+  | 'event' | 'operator' | 'typeParameter' | 'other'
+
+/** One named node in a document's outline. */
+export interface LspDocumentSymbol {
+  /** The symbol's name as the server reports it. */
+  readonly name: string
+  /** The symbol's kind, normalized from the protocol's numeric encoding. */
+  readonly kind: LspSymbolKind
+  /** The symbol's full extent, including its body. */
+  readonly range: LspRange
+  /** The identifier's own extent, which is the range a cursor query should use. */
+  readonly selectionRange: LspRange
+  /** Extra type or signature text the server supplied. */
+  readonly detail?: string
+  /** Nested symbols, in server order; empty when the symbol has none. */
+  readonly children: readonly LspDocumentSymbol[]
+}
+
 /**
  * The closed result union. Navigation operations (`goToDefinition`, `findReferences`,
- * `goToImplementation`) normalize to `locations`; `hover` normalizes to content or `null`.
- * Consumers `switch` on `kind` to exhaustiveness so a new arm breaks compilation until handled.
+ * `goToImplementation`) normalize to `locations`; `hover` normalizes to content or `null`;
+ * `getDiagnostics` normalizes to a list of problems; `getFileOutline` normalizes to a document's
+ * symbol tree. Consumers `switch` on `kind` to exhaustiveness so a new arm breaks compilation until
+ * handled.
  *
  * The `locations` variant carries `resolvedWorkspaceUri`: the provider's canonical `file:` URI for
  * the request's workspace root. A caller that relativizes location URIs MUST use this, not parse the
@@ -85,6 +155,8 @@ export interface LspHover {
 export type LspQueryResult =
   | { readonly kind: 'locations'; readonly locations: readonly LspLocation[]; readonly resolvedWorkspaceUri: string }
   | { readonly kind: 'hover'; readonly hover: LspHover | null }
+  | { readonly kind: 'diagnostics'; readonly diagnostics: readonly LspDiagnostic[] }
+  | { readonly kind: 'symbols'; readonly symbols: readonly LspDocumentSymbol[] }
 
 /**
  * A language-server backend registered on `ctx.lsp`. Each provider owns a stable {@link

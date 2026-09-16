@@ -20,8 +20,12 @@ import { assertNever } from '@deepseek-ai/dsh-util-values'
 import {
   DEFAULT_MAX_LOCATIONS,
   DEFAULT_MAX_RESULT_CHARS,
+  DEFAULT_MAX_SYMBOLS,
+  flattenSymbols,
+  formatDiagnostics,
   formatHover,
   formatLocations,
+  formatSymbols,
   LSP_OPERATIONS,
   parseLspArgs,
   presentLspCall,
@@ -31,8 +35,12 @@ import { sessionCwd } from './session-cwd.ts'
 export {
   DEFAULT_MAX_LOCATIONS,
   DEFAULT_MAX_RESULT_CHARS,
+  DEFAULT_MAX_SYMBOLS,
+  flattenSymbols,
+  formatDiagnostics,
   formatHover,
   formatLocations,
+  formatSymbols,
   LSP_OPERATIONS,
   parseLspArgs,
   presentLspCall,
@@ -51,12 +59,14 @@ export const DEFAULT_LSP_TOOL_TIMEOUT_MS = 60_000
 
 /** The stable system-prompt guidance positioning LSP as a precision aid. */
 export const LSP_PROMPT_TEXT =
-  'Use search/read for ordinary navigation. Use lsp when textual matches are ambiguous or before a change requires precise definitions, implementations, or references. Positions are one-based line and character (UTF-16) at the cursor; an off-symbol position may return no results. findReferences always includes the declaration.'
+  'Use search/read for ordinary navigation. Use lsp when textual matches are ambiguous or before a change requires precise definitions, implementations, or references. Positions are one-based line and character (UTF-16) at the cursor; an off-symbol position may return no results. findReferences always includes the declaration. getDiagnostics and getFileOutline take no cursor: they report a whole file, which is how to check a change for new problems or read a file\'s structure without opening it.'
 
 /** Plugin configuration: result caps and the timeout budget. */
 export interface Config {
   /** Largest number of rendered locations before an omission marker (default 100). */
   maxLocations?: number
+  /** Largest number of rendered outline symbols before an omission marker (default 200). */
+  maxSymbols?: number
   /** Largest complete rendered result in characters, including truncation metadata (default 16000). */
   maxResultChars?: number
   /** Tool-call timeout budget in ms (default 60000). */
@@ -65,6 +75,7 @@ export interface Config {
 
 export const Config: z<Config> = z.object({
   maxLocations: z.number().default(DEFAULT_MAX_LOCATIONS),
+  maxSymbols: z.number().default(DEFAULT_MAX_SYMBOLS),
   maxResultChars: z.number().default(DEFAULT_MAX_RESULT_CHARS),
   timeoutMs: z.number().max(MAX_TIMER_DELAY_MS).default(DEFAULT_LSP_TOOL_TIMEOUT_MS),
 })
@@ -90,7 +101,6 @@ const LSP_RANGE_OUTPUT_SCHEMA = {
 } as const
 
 /**
- * Register the `lsp` tool and its system-prompt guidance.
  * @param ctx - the plugin context (must inject `tools`, `lsp`, `systemPrompt`).
  * @param config - the resolved plugin configuration.
  */
@@ -165,6 +175,53 @@ export function apply(ctx: Context, config: Config): void {
               },
             },
           },
+          {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              kind: { type: 'string', required: true, const: 'diagnostics' },
+              diagnostics: {
+                type: 'array',
+                required: true,
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  properties: {
+                    range: { ...LSP_RANGE_OUTPUT_SCHEMA, required: true },
+                    severity: { type: 'string', required: true },
+                    message: { type: 'string', required: true },
+                    source: { type: 'string' },
+                    code: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              kind: { type: 'string', required: true, const: 'symbols' },
+              // Flat with a `depth`, because the schema cannot express a recursive node; the
+              // rendered text carries the same nesting through that depth.
+              symbols: {
+                type: 'array',
+                required: true,
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  properties: {
+                    name: { type: 'string', required: true },
+                    kind: { type: 'string', required: true },
+                    line: { type: 'integer', required: true },
+                    character: { type: 'integer', required: true },
+                    depth: { type: 'integer', required: true },
+                    detail: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
         ],
       },
       render: (_args, value) => {
@@ -173,6 +230,10 @@ export function apply(ctx: Context, config: Config): void {
             return [{ type: 'text', text: formatLocations(value.locations, value.resolvedWorkspaceUri, resolved.maxLocations, resolved.maxResultChars) }]
           case 'hover':
             return [{ type: 'text', text: formatHover(value.hover, resolved.maxResultChars) }]
+          case 'diagnostics':
+            return [{ type: 'text', text: formatDiagnostics(value.diagnostics, resolved.maxResultChars) }]
+          case 'symbols':
+            return [{ type: 'text', text: formatSymbols(value.symbols, resolved.maxSymbols, resolved.maxResultChars) }]
           /* v8 ignore next -- exhaustive over the output schema's closed union; unreachable. */
           default:
             return assertNever(value, 'tool-lsp output')
@@ -189,7 +250,9 @@ export function apply(ctx: Context, config: Config): void {
       const result = await ctx.lsp.query({
         operation: input.operation,
         filePath: input.filePath,
-        position: input.position,
+        // Only the positional operations carry a cursor; a document query omits the field entirely
+        // rather than sending `undefined`, which `exactOptionalPropertyTypes` also rejects.
+        ...input.position === undefined ? {} : { position: input.position },
         workspaceRoot,
       }, exec.signal)
       switch (result.kind) {
@@ -222,6 +285,25 @@ export function apply(ctx: Context, config: Config): void {
                   },
               },
           }
+        case 'diagnostics':
+          return {
+            kind: 'diagnostics' as const,
+            diagnostics: result.diagnostics.map(diagnostic => ({
+              range: {
+                start: { line: diagnostic.range.start.line, character: diagnostic.range.start.character },
+                end: { line: diagnostic.range.end.line, character: diagnostic.range.end.character },
+              },
+              severity: diagnostic.severity,
+              message: diagnostic.message,
+              ...diagnostic.source === undefined ? {} : { source: diagnostic.source },
+              ...diagnostic.code === undefined ? {} : { code: diagnostic.code },
+            })),
+          }
+        case 'symbols':
+          return {
+            kind: 'symbols' as const,
+            symbols: flattenSymbols(result.symbols),
+          }
         /* v8 ignore next -- exhaustive over the closed LspQueryResult union; unreachable. */
         default:
           return assertNever(result, 'tool-lsp result')
@@ -241,6 +323,6 @@ function assertPositiveInteger(name: string, value: number): void {
 /** Reject a timer value Node would clamp instead of scheduling as configured. */
 function assertTimer(name: string, value: number): void {
   if (!Number.isInteger(value) || value < 1 || value > MAX_TIMER_DELAY_MS) {
-    throw new Error(`tool-lsp: ${name} must be a positive integer no greater than ${MAX_TIMER_DELAY_MS}`)
+    throw new Error(`tool-lsp: ${name} must be a positive integer no greater than ${String(MAX_TIMER_DELAY_MS)}`)
   }
 }

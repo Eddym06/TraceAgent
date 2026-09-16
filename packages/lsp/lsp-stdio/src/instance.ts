@@ -7,9 +7,10 @@
  * @module @deepseek-ai/dsh-lsp-stdio/instance
  */
 
-import { LspError } from '@deepseek-ai/dsh-lsp'
+import { LspError, isPositionalOperation } from '@deepseek-ai/dsh-lsp'
 import type {
   LspOperation,
+  LspPosition,
   LspProviderQuery,
   LspQueryResult,
 } from '@deepseek-ai/dsh-lsp'
@@ -21,12 +22,28 @@ import type { HostSource } from './host.ts'
 import type { WireInitializeResult, WireServerCapabilities } from './protocol.ts'
 import {
   negotiatePositionEncoding,
+  normalizeDiagnostics,
+  normalizeDocumentSymbols,
   normalizeHover,
   normalizeLocations,
   requestMethod,
   supportsOperation,
   supportsTransientOpen,
 } from './translate.ts'
+
+/**
+ * Read the cursor a positional request must carry.
+ * @param position - the request's position, present for the positional operations.
+ * @param operation - the operation being sent, named in the diagnostic.
+ * @returns the cursor.
+ * @throws {LspError} when a positional operation arrived without one.
+ */
+function requirePosition(position: LspPosition | undefined, operation: LspOperation): LspPosition {
+  if (position === undefined) {
+    throw new LspError(`${operation} requires a position`, 'LSP_INVALID_QUERY')
+  }
+  return position
+}
 
 /** Everything an instance needs beyond the connection spec. */
 export interface InstanceSpec extends ConnectionSpec {
@@ -190,13 +207,18 @@ export class LspInstance {
     position: LspProviderQuery['position'],
     signal?: AbortSignal,
   ): Promise<unknown> {
-    const params = {
-      textDocument: { uri },
-      position: { line: position.line, character: position.character },
-      // findReferences always includes declarations: the caller gets no flag and impact analysis
-      // never omits the defining site.
-      ...(operation === 'findReferences' ? { context: { includeDeclaration: true } } : {}),
-    }
+    // The two families send different params: a cursor query names a position, a document query
+    // names only the file. A positional operation without a cursor would answer about an invented
+    // node, so it fails here rather than sending a fabricated `{ line: 0, character: 0 }`.
+    const params = isPositionalOperation(operation)
+      ? {
+        textDocument: { uri },
+        position: requirePosition(position, operation),
+        // findReferences always includes declarations: the caller gets no flag and impact analysis
+        // never omits the defining site.
+        ...(operation === 'findReferences' ? { context: { includeDeclaration: true } } : {}),
+      }
+      : { textDocument: { uri } }
     const requestId = this.connection.peekNextId()
     const send = this.connection.request(requestMethod(operation), params)
     if (signal === undefined) return send
@@ -235,13 +257,18 @@ export class LspInstance {
     }
   }
 
-  private normalize(operation: LspOperation, payload: unknown): LspQueryResult {
-    if (operation === 'hover') {
+  private normalize(operation: LspOperation, payload: unknown): LspQueryResult {    switch (operation) {
+    case 'hover':
       return { kind: 'hover', hover: normalizeHover(payload) }
-    }
-    // The filesystem provider owns URI syntax for the execution platform, which may differ from the
-    // harness host. Preserve that coordinate through rendering instead of reparsing `spec.cwd` there.
-    return { kind: 'locations', locations: normalizeLocations(payload), resolvedWorkspaceUri: this.spec.workspaceUri }
+    case 'getDiagnostics':
+      return { kind: 'diagnostics', diagnostics: normalizeDiagnostics(payload) }
+    case 'getFileOutline':
+      return { kind: 'symbols', symbols: normalizeDocumentSymbols(payload) }
+    default:
+      // The filesystem provider owns URI syntax for the execution platform, which may differ from the
+      // harness host. Preserve that coordinate through rendering instead of reparsing `spec.cwd` there.
+      return { kind: 'locations', locations: normalizeLocations(payload), resolvedWorkspaceUri: this.spec.workspaceUri }
+  }
   }
 
   private answerServerRequest(method: string, params: unknown): Promise<unknown> {

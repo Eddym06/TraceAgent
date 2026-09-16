@@ -7,12 +7,22 @@
  */
 
 import type { GenericCallView } from '@deepseek-ai/dsh-tools'
-import type { LspHover, LspLocation, LspOperation, LspPosition } from '@deepseek-ai/dsh-lsp'
+import type {
+  LspDocumentSymbol,
+  LspHover,
+  LspLocation,
+  LspOperation,
+  LspPosition,
+  LspRange,
+} from '@deepseek-ai/dsh-lsp'
+import { isPositionalOperation } from '@deepseek-ai/dsh-lsp'
 import { posix, win32 } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** The four operations the tool exposes, as a runtime tuple for schema enum + validation. */
-export const LSP_OPERATIONS: readonly LspOperation[] = ['goToDefinition', 'findReferences', 'goToImplementation', 'hover']
+/** The operations the tool exposes, as a runtime tuple for schema enum + validation. */
+export const LSP_OPERATIONS: readonly LspOperation[] = [
+  'goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'getDiagnostics', 'getFileOutline',
+]
 
 /** Default cap on rendered locations before an omission marker is appended. */
 export const DEFAULT_MAX_LOCATIONS = 100
@@ -20,34 +30,48 @@ export const DEFAULT_MAX_LOCATIONS = 100
 /** Default cap on the complete rendered tool result, including truncation metadata. */
 export const DEFAULT_MAX_RESULT_CHARS = 16_000
 
+/** Default cap on rendered outline symbols before an omission marker is appended. */
+export const DEFAULT_MAX_SYMBOLS = 200
+
 /** Validated `lsp` arguments after coordinate checks. */
 export interface LspToolInput {
   readonly operation: LspOperation
   readonly filePath: string
-  /** Zero-based UTF-16 position converted from the one-based model coordinates. */
-  readonly position: LspPosition
+  /**
+   * The zero-based UTF-16 position converted from the one-based model coordinates. Present exactly
+   * for the positional operations; absent for `getDiagnostics` and `getFileOutline`, which answer
+   * about a whole document and have no cursor.
+   */
+  readonly position?: LspPosition
 }
 
-/** The raw, schema-typed argument shape. */
+/** The raw, schema-typed argument shape. `line`/`character` are supplied for the positional operations. */
 export interface LspToolArgs {
   readonly operation: string
   readonly file_path: string
-  readonly line: number
-  readonly character: number
+  readonly line?: number
+  readonly character?: number
 }
 
 /**
- * Validate and convert model arguments: `operation` must be one of the four; `line`/`character` are
- * positive one-based integers converted to the seam's zero-based position.
+ * Validate and convert model arguments: `operation` must be one of the six; `line`/`character` are
+ * required for the positional operations and are positive one-based integers converted to the seam's
+ * zero-based position.
  * @param args - the schema-validated raw arguments.
- * @returns the validated input with a zero-based position.
- * @throws Error when the operation is unknown or a coordinate is not a positive integer.
+ * @returns the validated input, with a zero-based position for the positional operations.
+ * @throws Error when the operation is unknown, the file is empty, or a coordinate is missing or not a positive integer.
  */
 export function parseLspArgs(args: LspToolArgs): LspToolInput {
   if (!isOperation(args.operation)) {
     throw new Error(`operation must be one of ${LSP_OPERATIONS.join(', ')}`)
   }
   if (args.file_path.trim().length === 0) throw new Error('file_path must be a non-empty string')
+  if (!isPositionalOperation(args.operation)) {
+    return { operation: args.operation, filePath: args.file_path }
+  }
+  if (args.line === undefined || args.character === undefined) {
+    throw new Error(`line and character are required for ${args.operation}`)
+  }
   const line = oneBased(args.line, 'line')
   const character = oneBased(args.character, 'character')
   return {
@@ -58,7 +82,7 @@ export function parseLspArgs(args: LspToolArgs): LspToolInput {
   }
 }
 
-/** Whether a string is one of the four operations. */
+/** Whether a string is one of the exposed operations. */
 function isOperation(value: string): value is LspOperation {
   return (LSP_OPERATIONS as readonly string[]).includes(value)
 }
@@ -119,6 +143,113 @@ export function formatHover(hover: LspHover | null, maxResultChars: number): str
   return boundResult(text, maxResultChars, 'hover')
 }
 
+/**
+ * Render a diagnostics result as one `line:character severity message [source(code)]` entry per
+ * problem, ordered as the server reported them so a build log and this output agree.
+ * @param diagnostics - the seam's diagnostics (possibly empty).
+ * @param maxResultChars - the complete rendered-text cap, including truncation metadata.
+ * @returns the rendered text; a distinct no-result line when the document is clean.
+ */
+export function formatDiagnostics(diagnostics: readonly LspDiagnosticEntry[], maxResultChars: number): string {
+  if (diagnostics.length === 0) return 'No diagnostics.'
+  const lines = diagnostics.map((diagnostic) => {
+    const line = diagnostic.range.start.line + 1
+    const character = diagnostic.range.start.character + 1
+    const origin = diagnostic.source === undefined
+      ? ''
+      : ` [${diagnostic.source}${diagnostic.code === undefined ? '' : `(${diagnostic.code})`}]`
+    return `${line}:${character} ${diagnostic.severity} ${diagnostic.message}${origin}`
+  })
+  return boundResult(lines.join('\n'), maxResultChars, 'diagnostics')
+}
+
+/**
+ * One diagnostic as the tool's result schema types it. `severity` is a plain string because the
+ * schema expresses the ladder as a string; the seam's narrower union is assignable to it.
+ */
+export interface LspDiagnosticEntry {
+  /** Where the problem is. */
+  readonly range: LspRange
+  /** The normalized severity name. */
+  readonly severity: string
+  /** The server's message, verbatim. */
+  readonly message: string
+  /** The producer's name, when the server supplied one. */
+  readonly source?: string
+  /** The producer's own code, as text. */
+  readonly code?: string
+}
+
+/** One flattened outline entry: a symbol plus the depth it sits at in the tree. */
+export interface LspOutlineEntry {
+  /** The symbol's name as the server reports it. */
+  readonly name: string
+  /** The symbol's normalized kind. A plain string, matching how the result schema types it. */
+  readonly kind: string
+  /** One-based line of the symbol's identifier. */
+  readonly line: number
+  /** One-based UTF-16 column of the symbol's identifier. */
+  readonly character: number
+  /** Nesting depth, zero for a top-level symbol. */
+  readonly depth: number
+  /** Extra type or signature text, when the server supplied it. */
+  readonly detail?: string
+}
+
+/**
+ * Flatten a symbol tree into a depth-tagged list, in document order.
+ *
+ * The tool's result schema cannot express a recursive type, and the rendered text already carries
+ * the nesting through `depth`; flattening keeps one home for the hierarchy instead of duplicating
+ * it in the value and the rendering.
+ *
+ * @param symbols - the seam's symbol tree.
+ * @param depth - the depth the given symbols sit at.
+ * @returns the flattened entries.
+ */
+export function flattenSymbols(symbols: readonly LspDocumentSymbol[], depth = 0): LspOutlineEntry[] {
+  const entries: LspOutlineEntry[] = []
+  for (const symbol of symbols) {
+    entries.push({
+      name: symbol.name,
+      kind: symbol.kind,
+      // The model counts from 1; the seam (and protocol) count from 0.
+      line: symbol.selectionRange.start.line + 1,
+      character: symbol.selectionRange.start.character + 1,
+      depth,
+      ...symbol.detail === undefined ? {} : { detail: symbol.detail },
+    })
+    entries.push(...flattenSymbols(symbol.children, depth + 1))
+  }
+  return entries
+}
+
+/**
+ * Render a flattened outline as an indented list. Each line carries the symbol's kind, name,
+ * one-based position, and detail, so a caller can pick a cursor to query without reading the file.
+ * @param entries - the flattened entries, in document order.
+ * @param maxSymbols - the cap on rendered entries before an omission marker is appended.
+ * @param maxResultChars - the complete rendered-text cap, including truncation metadata.
+ * @returns the rendered text; a distinct no-result line for a document with no symbols.
+ */
+export function formatSymbols(
+  entries: readonly LspOutlineEntry[],
+  maxSymbols: number,
+  maxResultChars: number,
+): string {
+  if (entries.length === 0) return 'No symbols.'
+  const shown = entries.slice(0, maxSymbols)
+  const omitted = entries.length - shown.length
+  const lines = shown.map((entry) => {
+    const detail = entry.detail === undefined ? '' : ` — ${entry.detail}`
+    return `${'  '.repeat(entry.depth)}${entry.kind} ${entry.name} (${String(entry.line)}:${String(entry.character)})${detail}`
+  })
+  if (omitted > 0) {
+    lines.push(`… ${omitted} more symbol${omitted === 1 ? '' : 's'} omitted (limit ${maxSymbols}).`)
+  }
+  return boundResult(lines.join('\n'), maxResultChars, 'symbols')
+}
+
 /** Bound a complete rendered result, including the truncation notice itself. */
 function boundResult(text: string, maxChars: number, label: string): string {
   if (text.length <= maxChars) return text
@@ -176,16 +307,22 @@ function filePath(url: URL, windows: boolean): string | undefined {
 
 /**
  * UI presentation for a pending `lsp` call. Uses a generic search card; the title carries the
- * operation and one-based cursor, and `locations` focuses the queried line. The shared location
- * shape has no character, so the title preserves the column.
+ * operation and, for a cursor query, its one-based position, and `locations` focuses the queried
+ * line. The shared location shape has no character, so the title preserves the column. A document
+ * query has no cursor, so its title is just the operation and file.
  * @param args - the raw tool arguments.
  * @returns the generic call view.
  */
 export function presentLspCall(args: LspToolArgs): GenericCallView {
+  const cursor = args.line === undefined
+    ? ''
+    : `:${String(args.line)}:${String(args.character ?? 1)}`
   return {
     card: 'generic',
     kind: 'search',
-    title: `LSP ${args.operation} ${args.file_path}:${args.line}:${args.character}`,
-    locations: [{ path: args.file_path, line: args.line }],
+    title: `LSP ${args.operation} ${args.file_path}${cursor}`,
+    locations: args.line === undefined
+      ? [{ path: args.file_path }]
+      : [{ path: args.file_path, line: args.line }],
   }
 }

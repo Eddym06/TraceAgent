@@ -21,12 +21,25 @@ function loc(uri: string, line: number, character = 0): LspLocation {
 }
 
 describe('parseLspArgs', () => {
-  it('accepts the four operations and converts one-based to zero-based', () => {
+  it('accepts every operation and converts one-based to zero-based for the positional ones', () => {
     for (const operation of LSP_OPERATIONS) {
+      const positional = operation !== 'getDiagnostics' && operation !== 'getFileOutline'
       const input = parseLspArgs({ operation, file_path: 'a.ts', line: 3, character: 5 })
       expect(input.operation).toBe(operation)
-      expect(input.position).toEqual({ line: 2, character: 4 })
+      if (positional) {
+        expect(input.position).toEqual({ line: 2, character: 4 })
+      } else {
+        // A document query answers about the whole file, so it carries no cursor.
+        expect(input.position).toBeUndefined()
+      }
     }
+  })
+
+  it('requires a cursor for a positional operation and ignores one for a document operation', () => {
+    expect(() => parseLspArgs({ operation: 'hover', file_path: 'a.ts' }))
+      .toThrow(/line and character are required for hover/)
+    expect(parseLspArgs({ operation: 'getDiagnostics', file_path: 'a.ts' }))
+      .toEqual({ operation: 'getDiagnostics', filePath: 'a.ts' })
   })
 
   it('rejects an unknown operation', () => {

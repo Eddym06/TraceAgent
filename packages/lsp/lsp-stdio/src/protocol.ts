@@ -52,6 +52,45 @@ export interface WireHover {
   readonly range?: WireRange
 }
 
+/** One `Diagnostic` item. `severity` is the numeric ladder (`1` Error … `4` Hint); `code` may be either type. */
+export interface WireDiagnostic {
+  readonly range: WireRange
+  readonly severity?: number
+  readonly message: string
+  readonly source?: string
+  readonly code?: string | number
+}
+
+/**
+ * The pull-diagnostics response. The protocol has three kinds; `full` carries the items and
+ * `unchanged` answers that the previous result still holds, which this host reports as an empty
+ * list rather than a stale one, because it never keeps a previous result to reuse.
+ */
+export interface WireDocumentDiagnosticReport {
+  readonly kind?: string
+  readonly items?: readonly WireDiagnostic[]
+}
+
+/** One `DocumentSymbol`, whose `children` nest. `kind` is the numeric symbol ladder. */
+export interface WireDocumentSymbol {
+  readonly name: string
+  readonly kind: number
+  readonly range: WireRange
+  readonly selectionRange?: WireRange
+  readonly detail?: string
+  readonly children?: readonly WireDocumentSymbol[]
+}
+
+/**
+ * One `SymbolInformation`, the flat alternative a server may return instead of `DocumentSymbol[]`.
+ * It carries no children, so normalization reads it as a leaf.
+ */
+export interface WireSymbolInformation {
+  readonly name: string
+  readonly kind: number
+  readonly location: WireLocation
+}
+
 /** The legacy enum form of `textDocumentSync` (`0` None, `1` Full, `2` Incremental). */
 export type WireTextDocumentSyncKind = 0 | 1 | 2
 
@@ -72,6 +111,9 @@ export interface WireServerCapabilities {
   readonly referencesProvider?: WireProviderCapability
   readonly implementationProvider?: WireProviderCapability
   readonly hoverProvider?: WireProviderCapability
+  /** Advertised as a boolean or a `DiagnosticOptions`/registration object; both mean supported. */
+  readonly diagnosticProvider?: WireProviderCapability
+  readonly documentSymbolProvider?: WireProviderCapability
 }
 
 /** The `initialize` result envelope. */

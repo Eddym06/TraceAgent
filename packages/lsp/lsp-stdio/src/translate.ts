@@ -6,14 +6,21 @@
  */
 
 import type {
+  LspDiagnostic,
+  LspDiagnosticSeverity,
+  LspDocumentSymbol,
   LspHover,
   LspLocation,
   LspOperation,
   LspRange,
+  LspSymbolKind,
 } from '@deepseek-ai/dsh-lsp'
 import { LspError } from '@deepseek-ai/dsh-lsp'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import type {
+  WireDiagnostic,
+  WireDocumentDiagnosticReport,
+  WireDocumentSymbol,
   WireHover,
   WireLocation,
   WireLocationLink,
@@ -21,6 +28,7 @@ import type {
   WireProviderCapability,
   WireRange,
   WireServerCapabilities,
+  WireSymbolInformation,
   WireTextDocumentSyncKind,
 } from './protocol.ts'
 
@@ -35,6 +43,8 @@ export function requestMethod(operation: LspOperation): string {
     case 'findReferences': return 'textDocument/references'
     case 'goToImplementation': return 'textDocument/implementation'
     case 'hover': return 'textDocument/hover'
+    case 'getDiagnostics': return 'textDocument/diagnostic'
+    case 'getFileOutline': return 'textDocument/documentSymbol'
     /* v8 ignore next -- exhaustive over the closed LspOperation union; unreachable. */
     default: return assertNever(operation, 'requestMethod')
   }
@@ -47,6 +57,8 @@ function capabilityValue(capabilities: WireServerCapabilities, operation: LspOpe
     case 'findReferences': return capabilities.referencesProvider
     case 'goToImplementation': return capabilities.implementationProvider
     case 'hover': return capabilities.hoverProvider
+    case 'getDiagnostics': return capabilities.diagnosticProvider
+    case 'getFileOutline': return capabilities.documentSymbolProvider
     /* v8 ignore next -- exhaustive over the closed LspOperation union; unreachable. */
     default: return assertNever(operation, 'capabilityValue')
   }
@@ -97,6 +109,119 @@ function isOpenCloseKind(kind: WireTextDocumentSyncKind): boolean {
 export function negotiatePositionEncoding(encoding: string | undefined): 'utf-16' {
   if (encoding === undefined || encoding === 'utf-16') return 'utf-16'
   throw new Error(`server negotiated unsupported position encoding "${encoding}"; this host requires utf-16`)
+}
+
+/** The protocol's severity ladder, by number. An absent or unknown value degrades to `error`, the loud choice. */
+function severityName(severity: number | undefined): LspDiagnosticSeverity {
+  switch (severity) {
+    case 2: return 'warning'
+    case 3: return 'information'
+    case 4: return 'hint'
+    default: return 'error'
+  }
+}
+
+/** The protocol's symbol ladder, by number. An absent or unknown value becomes `other`. */
+function symbolKindName(kind: number | undefined): LspSymbolKind {
+  switch (kind) {
+    case 1: return 'file'
+    case 2: return 'module'
+    case 3: return 'namespace'
+    case 4: return 'package'
+    case 5: return 'class'
+    case 6: return 'method'
+    case 7: return 'property'
+    case 8: return 'field'
+    case 9: return 'constructor'
+    case 10: return 'enum'
+    case 11: return 'interface'
+    case 12: return 'function'
+    case 13: return 'variable'
+    case 14: return 'constant'
+    case 23: return 'struct'
+    case 24: return 'event'
+    case 25: return 'operator'
+    case 26: return 'typeParameter'
+    default: return 'other'
+  }
+}
+
+/** Read a range the server must have sent, or fail loud rather than answer about an invented span. */
+function requireWireRange(range: WireRange | undefined, operation: string): LspRange {
+  if (range === undefined || range.start === undefined || range.end === undefined) {
+    throw new Error(`${operation} received a record without a range`)
+  }
+  return { start: range.start, end: range.end }
+}
+
+/**
+ * Normalize a `textDocument/diagnostic` payload.
+ *
+ * The protocol offers three report kinds. `full` carries `items`; `unchanged` deliberately omits
+ * them, and this host answers with an empty list because it keeps no previous result to reuse.
+ * Anything else, including a server that sends items without a kind, is read from `items`.
+ *
+ * @param payload - the raw result.
+ * @returns the normalized diagnostics, in server order.
+ * @throws Error when the payload is neither a report object nor an array.
+ */
+export function normalizeDiagnostics(payload: unknown): LspDiagnostic[] {
+  const items = Array.isArray(payload)
+    ? payload
+    : payload !== null && typeof payload === 'object'
+      ? (payload as WireDocumentDiagnosticReport).items ?? []
+      : undefined
+  if (items === undefined) {
+    throw new Error('getDiagnostics received a result that is neither a report nor a diagnostic array')
+  }
+  return items.map((item) => {
+    const diagnostic = item as WireDiagnostic
+    if (typeof diagnostic.message !== 'string' || diagnostic.message.length === 0) {
+      throw new Error('getDiagnostics received a diagnostic without a message')
+    }
+    return {
+      range: requireWireRange(diagnostic.range, 'getDiagnostics'),
+      severity: severityName(diagnostic.severity),
+      message: diagnostic.message,
+      ...diagnostic.source === undefined ? {} : { source: diagnostic.source },
+      ...diagnostic.code === undefined ? {} : { code: String(diagnostic.code) },
+    }
+  })
+}
+
+/**
+ * Normalize a `textDocument/documentSymbol` payload.
+ *
+ * A server answers with either the hierarchical `DocumentSymbol[]` or the flat
+ * `SymbolInformation[]`; the flat form carries no children and is read as leaves. The hierarchy is
+ * preserved because a caller reading an outline wants the nesting.
+ *
+ * @param payload - the raw result.
+ * @returns the normalized symbol tree, in server order.
+ * @throws Error when the payload is not an array of symbol records.
+ */
+export function normalizeDocumentSymbols(payload: unknown): LspDocumentSymbol[] {
+  if (!Array.isArray(payload)) {
+    throw new Error('getFileOutline received a result that is not an array of symbols')
+  }
+  return payload.map((entry) => {
+    const record = entry as WireDocumentSymbol & WireSymbolInformation
+    if (typeof record.name !== 'string' || record.name.length === 0) {
+      throw new Error('getFileOutline received a symbol without a name')
+    }
+    // The flat form nests its span under `location`; the hierarchical one carries it directly.
+    const range = record.range ?? record.location?.range
+    const selectionRange = record.selectionRange ?? range
+    const normalized: LspDocumentSymbol = {
+      name: record.name,
+      kind: symbolKindName(record.kind),
+      range: requireWireRange(range, 'getFileOutline'),
+      selectionRange: requireWireRange(selectionRange, 'getFileOutline'),
+      children: record.children === undefined ? [] : normalizeDocumentSymbols(record.children),
+      ...record.detail === undefined ? {} : { detail: record.detail },
+    }
+    return normalized
+  })
 }
 
 /** Convert a wire range to the seam's range (structurally identical, but re-shaped as `readonly`). */
