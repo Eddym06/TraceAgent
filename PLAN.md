@@ -40,9 +40,9 @@ Hacer que cada operación compleja de edición o ejecución pueda detenerse, ins
 - Entregado: `write` y `edit` comparten el pipeline transaccional mediante `src/mutation.ts` (`runMutation`), que abre la transacción de `ctx.executionSafety`, ejecuta la mutación, corre los checks de `ctx.editValidation` y restaura el archivo cuando un check falla. La puerta es doblemente condicional: sin checks configurados o sin transacción capaz de revertir, degenera en la llamada directa al provider sin snapshot ni lectura extra.
 - Entregado: la transferencia del pipeline de validación posterior antes del `commit()`.
 - Entregado: cuando la validación está activa, la sección de prompt de `write` y `edit` nombra los checks configurados y declara que una escritura exitosa ya los superó, para que el modelo no los repita a mano.
-- Añadir el presentador común de prompts interactivos sobre `inspectForeground()` y `inputWaiting`.
-- Añadir política configurable de truncado y resumen para comandos que no usen la salida recolectada del subprocess seam.
-- Añadir checkpoints Git persistentes cuando el usuario inicialice Git en el fork.
+- Diferido: el presentador común de prompts interactivos sobre `inspectForeground()` y `inputWaiting`. La detección ya existe en las costuras; falta la política visible para el modelo, y añadirla toca tres sitios de composición y los catálogos generados.
+- Diferido: política configurable de truncado y resumen para la salida que no pasa por el resultado recolectado del subprocess seam. `spill-policy` acota el resultado de una herramienta, no un flujo que la herramienta ya no recolecta.
+- Diferido: checkpoints Git persistentes. `executionSafety` ofrece checkpoints observacionales en memoria; hacerlos persistentes exige decidir su formato, su retención y qué ocurre cuando el usuario ya tiene cambios propios.
 
 ## Fase 2: comprensión estructural
 
@@ -64,9 +64,9 @@ Hacer que cada operación compleja de edición o ejecución pueda detenerse, ins
   solo de tipo, que un grafo de llamadas omitiría. El resultado declara su propia parcialidad:
   `truncated` cuando se alcanzó el tope de símbolos y `unread` con los documentos ilegibles.
 - Entregado: `ast_replace` reescribe por estructura dentro de una transacción, con `preview` y rollback.
-- Crear el mapa de outline con Tree-sitter y una caché invalidada por versión de archivo.
-- Extender `impact` con el grafo de módulos, que hoy no consulta.
-- Validar cada refactor multiarchivo con diagnostics y una transacción de fase 1.
+- Cerrado sin implementar: `lsp.getFileOutline` ya responde la estructura de un documento a través de la costura LSP, y el recorrido de `impact` compone `findReferences` con esa consulta. Un mapa Tree-sitter añadiría una segunda respuesta a la misma pregunta, con una gramática por lenguaje, sin cubrir los lenguajes que el servidor ya resuelve ni los que no tiene.
+- Cerrado sin implementar: el recorrido de referencias ya informa de los imports y de los usos solo de tipo, que un grafo de llamadas omitiría; y `docs/module-graph.md` es un artefacto de documentación generado, no un servicio consultable.
+- Entregado: `edit-validation` corre los checks configurados dentro de la transacción de `executionSafety` y restaura el árbol cuando uno falla. `write`, `edit`, `multi_file_edit` y `ast_replace` comparten ese camino.
 
 ### Estado del corpus de snapshots
 
@@ -108,23 +108,23 @@ El procedimiento, ejecutado sobre WSL Ubuntu: instalar Node 24 Linux; traer el r
 
 - Entregado: `multi_file_edit` aplica reemplazos literales en archivos explícitos dentro de una
 	transacción de fase 1 y restaura todo si una edición falla.
-- Añadir reemplazo multiarchivo atómico basado en AST/LSP.
-- Exponer previews, conteos de archivos, diff resumido y rollback antes de publicar cambios.
-- Mantener el editor literal existente para cambios pequeños y explícitos.
+- Entregado parcialmente: `ast_replace` cubre el reemplazo multiarchivo atómico basado en AST. El camino basado en LSP queda diferido: la costura LSP es de solo lectura por diseño, y publicar un `WorkspaceEdit` exige una familia de operaciones nueva con previsualización y reversión propias.
+- Entregado parcialmente: `multi_file_edit` y `ast_replace` aceptan `preview` y publican el conteo de archivos y de reemplazos; el resumen de diff queda diferido porque el enunciado no fija qué debe contener ni cómo acotarlo.
+- Mantener el editor literal existente para cambios pequeños y explícitos: hecho, y sigue siendo el camino para un texto conocido byte a byte.
 
 ## Fase 4: artefactos y diagnóstico dinámico
 
-- Integrar MarkItDown para documentos compatibles.
-- Crear inspectores especializados para SQLite, WASM, imágenes, PDF y binarios.
-- Añadir tracer de ejecución para Node/V8, Python y procesos nativos cuando el depurador esté disponible.
-- Añadir resolución controlada de conflictos de puertos con identificación de PID y aprobación.
+- Diferido: MarkItDown añade una dependencia de ejecución en Python sobre el camino de una llamada de herramienta. El fork ya trae un backend Python de ejecución de código, pero no un servicio de conversión documental; fijar el empaquetado, el límite de tamaño y el fallo cuando el intérprete no está es una decisión sin evidencia todavía.
+- Diferido salvo imágenes: `read_image` cubre las imágenes a través del almacén de adjuntos. SQLite, WASM, PDF y binarios genéricos necesitan un analizador por formato y un contrato de resultado acotado que hoy no existe.
+- Diferido: un trazador por runtime exige integrar el depurador de Node/V8, de Python y de un proceso nativo, cada uno con su protocolo y su ciclo de vida.
+- Diferido: no existe hoy ninguna facilidad de inspección de puertos en el host; resolver un conflicto con identificación de PID y aprobación necesita esa base y el flujo de aprobación que la acompañe.
 
 ## Fase 5: contexto y operación
 
-- Añadir el pruner consciente de tokens para guardar salidas grandes y publicar únicamente resumen y ruta.
-- Añadir interceptor de comandos interactivos que detecte prompts y sugiera flags no interactivas.
-- Consolidar sesiones de terminal, jobs, PTY, salida y trazas en resultados estructurados.
-- Medir coste de contexto, latencia, recuperación y tasa de rollback en benchmarks dedicados.
+- Entregado: `spill-local` y `spill-policy` se montan en el bundle base y aplican exactamente esto — un resultado de texto por encima de `maxInlineBytes` se publica como vista previa acotada con su localizador, y el texto completo queda recuperable por el backend de spill.
+- Diferido: la mitad de detección ya existe (`inspectForeground()` e `inputWaiting` en las costuras de subproceso y de terminal, consumidos por `terminal-bash`), pero la mitad visible para el modelo no. Añadir una herramienta model-facing obliga a tocar los tres sitios de composición, los catálogos generados y los sidecars de sesión, así que va como cambio propio.
+- Cerrado sin cambio: las costuras de subproceso, de terminal y de jobs ya devuelven resultados estructurados (`SubprocessOutcome`, `SubprocessTerminalForeground`, registros de job). No se demostró un defecto concreto que esta consolidación resolviera.
+- Diferido: los arneses existentes (`session-open`, `agent-continuation`, `conversation-fold`, `active-stream-reconnect`, `long-session-browser`) miden mecánica de sesión. Medir coste de contexto, latencia, recuperación y tasa de rollback de las capacidades nuevas exige un arnés propio con una medición estable.
 
 ## Secuencia de validación
 
