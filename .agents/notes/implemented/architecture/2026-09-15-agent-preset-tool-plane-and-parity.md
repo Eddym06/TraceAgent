@@ -34,15 +34,19 @@ A new model-facing tool now lands in three places: a row in each shipped code pr
 
 `validatePresetPlaneSeparation` and `validateShippedPresetParity` take an optional repository root, so `scripts/verify-cordis-config.spec.ts` proves both directions: the shipped repository satisfies them, and a fixture with a missing sibling row or an undisabled host row is rejected with the expected diagnostic. That spec matters beyond convenience — both checks are reached only from `import.meta.main`, so a host whose Node lacks that property runs the script as a silent no-op.
 
-## Deferred
+## The POSIX refresh
 
-Recorded-session sidecars for the profiles that mount no roster — `headless`, `sdk`, `acp` — predate the base bundle mounting `tool-ast-grep`, and that row registers a prompt section. Their tool-schema, system-prompt, and writer sidecars are therefore stale and need `pnpm run test:snapshot:refresh` on a POSIX host.
-
-Two things were established by running them here, and both matter to whoever refreshes them.
+Recorded-session sidecars for the profiles that mount no roster — `headless`, `sdk`, `acp` — predated the base bundle mounting `tool-ast-grep` and `tool-multi-file-edit`, and those rows register prompt sections and tool schemas. Their sidecars were therefore stale and needed `pnpm run test:snapshot:refresh` on a POSIX host. That refresh has since run, and it established four things.
 
 **The harness needs `DSH_EXAMPLE_MODE=lib`.** `resolveExampleMode` defaults to `src`, which boots the CLI from TypeScript through tsx. On a repository this size that exceeds the harness's 30-second process deadline, and the symptom is a bare timeout with EMPTY stdout and stderr — the process is alive but has not finished loading. CI sets `lib`, so it never sees this. With `lib` set against a built tree the scenarios run in about three seconds and report real assertion failures.
 
-**A Windows host cannot produce these fixtures.** Refreshing `snapshots/session/text-turn` here added the three tools above — correct — and also replaced `bash` with `pwsh`, because the tool set is platform-dependent and the harness deliberately leaves shell-tool text regression-visible rather than normalizing it. The recorded fixtures are POSIX recordings. Committing a Windows refresh would swap the shell tool in every affected scenario and fail CI on Linux and macOS. The refresh was reverted; the correct fix is the same command on the POSIX host that owns this signal.
+**A Windows host cannot produce these fixtures.** Refreshing `snapshots/session/text-turn` there added the tools above — correct — and also replaced `bash` with `pwsh`, because the tool set is platform-dependent and the harness deliberately leaves shell-tool text regression-visible rather than normalizing it. The recorded fixtures are POSIX recordings. Committing a Windows refresh would swap the shell tool in every affected scenario and fail CI on Linux and macOS.
+
+**The refresh needs the sandbox backend CI installs.** A scenario that requests `workspace-write` through the bash sandbox does not merely fail without a backend — it records the refusal notice as the expected transcript, which is self-consistent and therefore survives a replay check. Every scenario that legitimately expects that notice is named `missing-sandbox-runner`; the presence of the notice anywhere else means the corpus was recorded on a host that could not run the command. `scripts/prepare-ci-bubblewrap.sh` supplies the backend without root, so replicating it is enough.
+
+**Not every sidecar the refresh rewrites should be committed.** `writer*.expected.jsonl` is the native-writer oracle, and the comparison already zeroes the stream clocks it records, so refreshing it produces diffs made only of wall-clock times and inter-chunk gaps. Refreshing rewrote nine of them with no change of substance; they are restored to their committed bytes, and a future refresh should discard them the same way.
+
+A Windows checkout also cannot create the corpus's shared sidecar symlinks: `core.symlinks=false` writes them as regular files holding the target path, and the suite then parses a path as JSON. The index records them as symlinks again, which is what a POSIX checkout materializes.
 
 One further finding, independent of the tool plane: replaying `text-turn` through the SDK profile fails with `JsonRpcResponseError: cannot create effect on inactive context`, raised by the Cordis fiber when an effect is registered against a disposed context. The headless profile replays the same fixture without it, so it is not sidecar drift.
 
