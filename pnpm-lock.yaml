@@ -5605,6 +5605,16 @@ importers:
         specifier: ^4.19.2
         version: 4.22.4
 
+  packages/experimental/inter-agent:
+    dependencies:
+      '@deepseek-ai/dsh-brand':
+        specifier: workspace:^
+        version: link:../../util/brand
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+
   packages/experimental/tool-agent-team:
     dependencies:
       '@deepseek-ai/schemastery':
