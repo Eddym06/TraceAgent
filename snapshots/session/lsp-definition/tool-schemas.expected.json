@@ -1,6 +1,73 @@
 {
   "initial": [
     {
+      "name": "ast_replace",
+      "description": "Rewrite source code by AST pattern with ast-grep, reusing the pattern's metavariables in a rewrite template. Transactional: all files change together or none do. Use preview: true first to validate and report the plan without modifying files.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "ast-grep pattern whose matched nodes are replaced, with optional metavariables, for example fetch($URL)."
+          },
+          "rewrite": {
+            "type": "string",
+            "description": "Replacement template reusing the pattern metavariables, for example request($URL)."
+          },
+          "lang": {
+            "type": "string",
+            "description": "Language grammar, for example ts, javascript, python, rust, go."
+          },
+          "paths": {
+            "type": "array",
+            "description": "Workspace-relative files or directories to rewrite; each must exist and stay inside the workspace.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "When true, plan and validate every rewrite, then roll back and report them without changing a file."
+          }
+        },
+        "required": [
+          "pattern",
+          "rewrite",
+          "lang",
+          "paths"
+        ]
+      }
+    },
+    {
+      "name": "ast_search",
+      "description": "Search source code by AST pattern with ast-grep. Read-only; requires a language grammar and explicit workspace paths.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "ast-grep pattern with optional metavariables, for example fetch($URL)."
+          },
+          "lang": {
+            "type": "string",
+            "description": "Language grammar, for example ts, javascript, python, rust, go."
+          },
+          "paths": {
+            "type": "array",
+            "description": "Workspace-relative files or directories to search; each must exist and stay inside the workspace.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "pattern",
+          "lang",
+          "paths"
+        ]
+      }
+    },
+    {
       "name": "bash",
       "description": "Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$DSH_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later.",
       "parameters": {
@@ -176,6 +243,32 @@
       }
     },
     {
+      "name": "impact",
+      "description": "List the symbols a change would reach. Walks references outward from the cursor and names each symbol that mentions the queried one, nearest first, so a change that looks local can be recognized as repo-wide before it is made. Reports each reached symbol with its declaration position, its distance in hops, and the site that mentions it. Read-only.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "The source file holding the cursor, relative to the workspace or absolute."
+          },
+          "line": {
+            "type": "number",
+            "description": "One-based line of the cursor, on the symbol to analyze."
+          },
+          "character": {
+            "type": "number",
+            "description": "One-based UTF-16 column of the cursor."
+          }
+        },
+        "required": [
+          "file_path",
+          "line",
+          "character"
+        ]
+      }
+    },
+    {
       "name": "interrupt_agent",
       "description": "Request cancellation of a background agent's current turn by its agent id. The target may be your direct child or a deeper agent created under you. Only the current turn stops: messages already queued for the agent stay parked until a later send_message, agents it started keep running, and the agent itself stays available for follow-ups. This call returns as soon as the stop request is accepted, so the target may keep running briefly; interrupting an agent that already finished is an accepted no-op.",
       "parameters": {
@@ -262,18 +355,20 @@
     },
     {
       "name": "lsp",
-      "description": "Query a language server for precise code navigation. operation is one of goToDefinition, findReferences, goToImplementation, hover. line and character are one-based UTF-16 cursor coordinates. findReferences includes the declaration.",
+      "description": "Query a language server for precise code intelligence. operation is one of goToDefinition, findReferences, goToImplementation, hover, getDiagnostics, getFileOutline. The first four need line and character, one-based UTF-16 cursor coordinates; getDiagnostics and getFileOutline take only the file. findReferences includes the declaration.",
       "parameters": {
         "type": "object",
         "properties": {
           "operation": {
             "type": "string",
-            "description": "goToDefinition, findReferences, goToImplementation, or hover.",
+            "description": "goToDefinition, findReferences, goToImplementation, hover, getDiagnostics, or getFileOutline.",
             "enum": [
               "goToDefinition",
               "findReferences",
               "goToImplementation",
-              "hover"
+              "hover",
+              "getDiagnostics",
+              "getFileOutline"
             ]
           },
           "file_path": {
@@ -282,18 +377,63 @@
           },
           "line": {
             "type": "number",
-            "description": "One-based line of the cursor."
+            "description": "One-based line of the cursor; required for the cursor operations, ignored by the document ones."
           },
           "character": {
             "type": "number",
-            "description": "One-based UTF-16 column of the cursor."
+            "description": "One-based UTF-16 column of the cursor; required for the cursor operations, ignored by the document ones."
           }
         },
         "required": [
           "operation",
-          "file_path",
-          "line",
-          "character"
+          "file_path"
+        ]
+      }
+    },
+    {
+      "name": "multi_file_edit",
+      "description": "Apply one exact literal replacement to several existing UTF-8 files atomically. No regex or AST matching is performed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "edits": {
+            "type": "array",
+            "description": "One entry per file; paths must be unique and stay inside the workspace.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "file_path": {
+                  "type": "string",
+                  "description": "Existing file, relative to the workspace or absolute."
+                },
+                "old_string": {
+                  "type": "string",
+                  "description": "Literal text to replace. Must match exactly."
+                },
+                "new_string": {
+                  "type": "string",
+                  "description": "Literal replacement text."
+                }
+              },
+              "required": [
+                "file_path",
+                "old_string",
+                "new_string"
+              ]
+            }
+          },
+          "replace_all": {
+            "type": "boolean",
+            "description": "Replace every match in each file. Defaults to false."
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "Validate and summarize the complete operation without publishing any file changes."
+          }
+        },
+        "required": [
+          "edits"
         ]
       }
     },

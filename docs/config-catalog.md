@@ -558,6 +558,60 @@ export interface Config {
 
 Source: [`packages/e2b/e2b/src/index.ts:45`](../packages/e2b/e2b/src/index.ts)
 
+<a id="deepseek-aidsh-edit-validation"></a>
+
+## `@deepseek-ai/dsh-edit-validation`
+
+Requires: `subprocess`
+
+```ts config-catalog
+/** Plugin configuration for the edit-validation service. */
+export interface Config {
+  /** Working directory the commands run in; `.` resolves to the process working directory. */
+  root?: string
+  /** Checks run in order after a mutating operation; the first failure stops the run. Empty disables validation. */
+  commands?: ValidationCommand[]
+  /** Largest stdout or stderr bytes retained per command (default 65536). */
+  maxOutputBytes?: number
+  /** Terminate-escalation grace handed to the subprocess seam (default 2000). */
+  graceMs?: number
+}
+
+/** One configured check. */
+export interface ValidationCommand {
+  /** Label reported in the failure message and the result's run list. */
+  name: string
+  /** Executable and arguments, never shell-interpreted. */
+  argv: string[]
+}
+```
+
+Source: [`packages/guard/edit-validation/src/index.ts:29`](../packages/guard/edit-validation/src/index.ts)
+
+<a id="deepseek-aidsh-execution-safety"></a>
+
+## `@deepseek-ai/dsh-execution-safety`
+
+Requires: `fs` · `subprocess`
+
+```ts config-catalog
+/** Plugin configuration for the execution-safety service. */
+export interface Config {
+  /** Workspace root for Git observations; `.` resolves to the filesystem provider's own workspace. */
+  root?: string
+  /** Largest number of files one transaction may capture (default 200). */
+  maxFiles?: number
+  /** Largest single captured file in bytes (default 33554432). */
+  maxFileBytes?: number
+  /** Largest total captured bytes across one transaction (default 134217728). */
+  maxTotalBytes?: number
+  /** Age in ms past which an unfinished transaction is reported as possibly abandoned (default 600000). */
+  abandonedAfterMs?: number
+}
+```
+
+Source: [`packages/guard/execution-safety/src/index.ts:19`](../packages/guard/execution-safety/src/index.ts)
+
 <a id="deepseek-aidsh-experimental-agent-team"></a>
 
 ## `@deepseek-ai/dsh-experimental-agent-team`
@@ -772,7 +826,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/fs-local/src/index.ts:42`](../packages/fs/fs-local/src/index.ts)
+Source: [`packages/fs/fs-local/src/index.ts:44`](../packages/fs/fs-local/src/index.ts)
 
 <a id="deepseek-aidsh-fs-sandbox"></a>
 
@@ -2706,6 +2760,30 @@ export type TokenMeterConfig = Record<string, never>
 
 Source: [`packages/llm/token-meter/src/types.ts:13`](../packages/llm/token-meter/src/types.ts)
 
+<a id="deepseek-aidsh-tool-ast-grep"></a>
+
+## `@deepseek-ai/dsh-tool-ast-grep`
+
+Requires: `tools` · `systemPrompt` · `subprocess` · `fs` · `executionSafety` · `editValidation`
+
+```ts config-catalog
+/** Plugin configuration. */
+export interface Config {
+  /** Largest number of matches retained before the omission marker (default 200). */
+  maxMatches?: number
+  /** Largest number of rewrites one `ast_replace` call may plan; a larger plan fails instead of applying partially (default 500). */
+  maxRewrites?: number
+  /** Largest complete ast-grep stdout this tool parses; an overflowing stream fails the call (default 4000000). */
+  maxOutputBytes?: number
+  /** Cooperative tool-call timeout budget in ms, enforced through `exec.signal` (default 60000). */
+  timeoutMs?: number
+  /** Terminate-escalation grace handed to the subprocess seam (default 2000). */
+  graceMs?: number
+}
+```
+
+Source: [`packages/fs/tool-ast-grep/src/index.ts:65`](../packages/fs/tool-ast-grep/src/index.ts)
+
 <a id="deepseek-aidsh-tool-bash"></a>
 
 ## `@deepseek-ai/dsh-tool-bash`
@@ -2862,6 +2940,10 @@ Requires: `tools` · `lsp` · `systemPrompt`
 export interface Config {
   /** Largest number of rendered locations before an omission marker (default 100). */
   maxLocations?: number
+  /** Largest number of rendered outline symbols before an omission marker (default 200). */
+  maxSymbols?: number
+  /** Largest number of symbols the `impact` walk collects before reporting truncation (default 100). */
+  maxImpactSymbols?: number
   /** Largest complete rendered result in characters, including truncation metadata (default 16000). */
   maxResultChars?: number
   /** Tool-call timeout budget in ms (default 60000). */
@@ -2869,7 +2951,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/lsp/tool-lsp/src/index.ts:57`](../packages/lsp/tool-lsp/src/index.ts)
+Source: [`packages/lsp/tool-lsp/src/index.ts:75`](../packages/lsp/tool-lsp/src/index.ts)
 
 <a id="deepseek-aidsh-tool-present"></a>
 
@@ -3521,6 +3603,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@deepseek-ai/dsh-tool-ask-user` — requires `tools` · `userQuestions` ([`packages/interaction/tool-ask-user/src/index.ts`](../packages/interaction/tool-ask-user/src/index.ts))
 - `@deepseek-ai/dsh-tool-call-timeout-policy` — requires `tools` ([`packages/guard/timeout-policy/src/index.ts`](../packages/guard/timeout-policy/src/index.ts))
 - `@deepseek-ai/dsh-tool-cordis` — requires `tools` · `systemPrompt` · `dynamicCordisRunner` · `cordisInspect` ([`packages/extensions/tool-cordis/src/index.ts`](../packages/extensions/tool-cordis/src/index.ts))
+- `@deepseek-ai/dsh-tool-multi-file-edit` — requires `tools` · `fs` · `executionSafety` · `systemPrompt` · `editValidation` ([`packages/fs/tool-multi-file-edit/src/index.ts`](../packages/fs/tool-multi-file-edit/src/index.ts))
 - `@deepseek-ai/dsh-tool-subagent-control` — requires `tools` · `subagents` ([`packages/subagent/tool-subagent-control/src/index.ts`](../packages/subagent/tool-subagent-control/src/index.ts))
 - `@deepseek-ai/dsh-user-questions` ([`packages/interaction/user-questions/src/index.ts`](../packages/interaction/user-questions/src/index.ts))
 - `@deepseek-ai/dsh-webhook` — requires `agents` · `agentDefaultModel` · `agentPresets` · `permissionPresets` · `sessionTitle` · `workspaceRegistry` ([`packages/webhook/webhook/src/index.ts`](../packages/webhook/webhook/src/index.ts))

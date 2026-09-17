@@ -33,6 +33,9 @@ export const DEFAULT_MAX_RESULT_CHARS = 16_000
 /** Default cap on rendered outline symbols before an omission marker is appended. */
 export const DEFAULT_MAX_SYMBOLS = 200
 
+/** Default cap on symbols an impact walk collects before it reports the answer as truncated. */
+export const DEFAULT_MAX_IMPACT_SYMBOLS = 100
+
 /** Validated `lsp` arguments after coordinate checks. */
 export interface LspToolInput {
   readonly operation: LspOperation
@@ -85,6 +88,37 @@ export function parseLspArgs(args: LspToolArgs): LspToolInput {
 /** Whether a string is one of the exposed operations. */
 function isOperation(value: string): value is LspOperation {
   return (LSP_OPERATIONS as readonly string[]).includes(value)
+}
+
+/** The raw, schema-typed argument shape of the `impact` tool. */
+export interface ImpactToolArgs {
+  readonly file_path: string
+  readonly line: number
+  readonly character: number
+}
+
+/** Validated `impact` arguments, in the seam's zero-based coordinates. */
+export interface ImpactToolInput {
+  readonly filePath: string
+  readonly position: LspPosition
+}
+
+/**
+ * Validate and convert the `impact` tool's arguments. The cursor is always required: the walk
+ * starts from a symbol, so a call without one has no defined subject.
+ * @param args - the schema-validated raw arguments.
+ * @returns the validated input, with a zero-based position.
+ * @throws Error when the file is empty or a coordinate is not a positive integer.
+ */
+export function parseImpactArgs(args: ImpactToolArgs): ImpactToolInput {
+  if (args.file_path.trim().length === 0) throw new Error('file_path must be a non-empty string')
+  const line = oneBased(args.line, 'line')
+  const character = oneBased(args.character, 'character')
+  return {
+    filePath: args.file_path,
+    // The model counts from 1; the seam (and protocol) count from 0.
+    position: { line: line - 1, character: character - 1 },
+  }
 }
 
 /** Validate a one-based coordinate is a positive integer. */
@@ -257,6 +291,55 @@ function boundResult(text: string, maxChars: number, label: string): string {
   if (notice.length >= maxChars) return notice.slice(0, maxChars)
   return `${text.slice(0, maxChars - notice.length)}${notice}`
 }
+
+/** One reached symbol as the `impact` tool's result schema types it. */
+export interface ImpactRenderEntry {
+  /** Workspace-relative display path of the symbol's document. */
+  readonly path: string
+  /** One-based line of the symbol's identifier. */
+  readonly line: number
+  /** One-based UTF-16 column of the symbol's identifier. */
+  readonly character: number
+  /** The symbol's name. */
+  readonly name: string
+  /** The symbol's kind, as the result schema types it. */
+  readonly kind: string
+  /** Hops from the queried symbol; one is a direct reference. */
+  readonly depth: number
+  /** `path:line:character` of the site that mentions this symbol. */
+  readonly reference: string
+}
+
+/**
+ * Render reached symbols as one line each, nearest first, then any truncation or read-failure
+ * notice. The distance is part of every line because it is the reason the operation exists: a model
+ * deciding whether an edit is local reads the farthest depth first.
+ * @param entries - the reached symbols, already ordered by the walk.
+ * @param truncated - whether the walk stopped at its cap.
+ * @param unread - documents the walk could not read.
+ * @param maxResultChars - the complete rendered-text cap, including truncation metadata.
+ * @returns the rendered text; a distinct no-impact line when nothing was reached.
+ */
+export function formatImpact(
+  entries: readonly ImpactRenderEntry[],
+  truncated: boolean,
+  unread: readonly string[],
+  maxResultChars: number,
+): string {
+  const notices: string[] = []
+  if (truncated) notices.push('… more symbols were reached than this cap allows; treat the list as partial.')
+  if (unread.length > 0) {
+    notices.push(`… ${String(unread.length)} document(s) could not be read, so the walk is incomplete through them: ${unread.join(', ')}.`)
+  }
+  if (entries.length === 0) {
+    const empty = ['No referenced symbols; changing this symbol reaches nothing else it can see.']
+    return boundResult([...empty, ...notices].join('\n'), maxResultChars, 'impact')
+  }
+  const lines = entries.map(entry =>
+    `${entry.path}:${String(entry.line)}:${String(entry.character)} ${entry.kind} ${entry.name} (depth ${String(entry.depth)}, referenced at ${entry.reference})`)
+  return boundResult([...lines, ...notices].join('\n'), maxResultChars, 'impact')
+}
+
 
 /**
  * Resolve a location URI without applying the harness host's path rules. A valid `file:` URI becomes

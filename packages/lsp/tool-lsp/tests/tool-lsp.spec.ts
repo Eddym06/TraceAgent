@@ -104,6 +104,8 @@ describe('tool-lsp registration', () => {
     expect(() => {
       ToolLsp.apply(new Context(), {
         maxLocations: 100,
+        maxSymbols: 200,
+        maxImpactSymbols: 100,
         maxResultChars: 16_000,
         timeoutMs: MAX_TIMER_DELAY_MS + 1,
       })

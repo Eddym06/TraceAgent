@@ -13,39 +13,49 @@
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { GenericCallView } from '@deepseek-ai/dsh-tools'
 import { LspError } from '@deepseek-ai/dsh-lsp'
 import type {} from '@deepseek-ai/dsh-lsp'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import {
+  DEFAULT_MAX_IMPACT_SYMBOLS,
   DEFAULT_MAX_LOCATIONS,
   DEFAULT_MAX_RESULT_CHARS,
   DEFAULT_MAX_SYMBOLS,
   flattenSymbols,
   formatDiagnostics,
   formatHover,
+  formatImpact,
   formatLocations,
   formatSymbols,
   LSP_OPERATIONS,
+  parseImpactArgs,
   parseLspArgs,
   presentLspCall,
 } from './render.ts'
+import { collectImpact, LspImpactGraph } from './impact.ts'
 import { sessionCwd } from './session-cwd.ts'
 
 export {
+  DEFAULT_MAX_IMPACT_SYMBOLS,
   DEFAULT_MAX_LOCATIONS,
   DEFAULT_MAX_RESULT_CHARS,
   DEFAULT_MAX_SYMBOLS,
   flattenSymbols,
   formatDiagnostics,
   formatHover,
+  formatImpact,
   formatLocations,
   formatSymbols,
   LSP_OPERATIONS,
+  parseImpactArgs,
   parseLspArgs,
   presentLspCall,
   renderUri,
 } from './render.ts'
+export { collectImpact, enclosingSymbol, LspImpactGraph } from './impact.ts'
+export type { ImpactEntry, ImpactGraph, ImpactResult, ImpactSite, ImpactSymbol } from './impact.ts'
 export { sessionCwd } from './session-cwd.ts'
 
 /** Cordis plugin name for loader diagnostics. */
@@ -59,7 +69,7 @@ export const DEFAULT_LSP_TOOL_TIMEOUT_MS = 60_000
 
 /** The stable system-prompt guidance positioning LSP as a precision aid. */
 export const LSP_PROMPT_TEXT =
-  'Use search/read for ordinary navigation. Use lsp when textual matches are ambiguous or before a change requires precise definitions, implementations, or references. Positions are one-based line and character (UTF-16) at the cursor; an off-symbol position may return no results. findReferences always includes the declaration. getDiagnostics and getFileOutline take no cursor: they report a whole file, which is how to check a change for new problems or read a file\'s structure without opening it.'
+  'Use search/read for ordinary navigation. Use lsp when textual matches are ambiguous or before a change requires precise definitions, implementations, or references. Positions are one-based line and character (UTF-16) at the cursor; an off-symbol position may return no results. findReferences always includes the declaration. getDiagnostics and getFileOutline take no cursor: they report a whole file, which is how to check a change for new problems or read a file\'s structure without opening it. Use impact before changing a symbol that may be used widely: it walks references outward and names the symbols a change reaches, nearest first, so a change the model expected to be local does not turn out to be repo-wide.'
 
 /** Plugin configuration: result caps and the timeout budget. */
 export interface Config {
@@ -67,6 +77,8 @@ export interface Config {
   maxLocations?: number
   /** Largest number of rendered outline symbols before an omission marker (default 200). */
   maxSymbols?: number
+  /** Largest number of symbols the `impact` walk collects before reporting truncation (default 100). */
+  maxImpactSymbols?: number
   /** Largest complete rendered result in characters, including truncation metadata (default 16000). */
   maxResultChars?: number
   /** Tool-call timeout budget in ms (default 60000). */
@@ -76,6 +88,7 @@ export interface Config {
 export const Config: z<Config> = z.object({
   maxLocations: z.number().default(DEFAULT_MAX_LOCATIONS),
   maxSymbols: z.number().default(DEFAULT_MAX_SYMBOLS),
+  maxImpactSymbols: z.number().default(DEFAULT_MAX_IMPACT_SYMBOLS),
   maxResultChars: z.number().default(DEFAULT_MAX_RESULT_CHARS),
   timeoutMs: z.number().max(MAX_TIMER_DELAY_MS).default(DEFAULT_LSP_TOOL_TIMEOUT_MS),
 })
@@ -107,6 +120,8 @@ const LSP_RANGE_OUTPUT_SCHEMA = {
 export function apply(ctx: Context, config: Config): void {
   const resolved = config as ResolvedConfig
   assertPositiveInteger('maxLocations', resolved.maxLocations)
+  assertPositiveInteger('maxSymbols', resolved.maxSymbols)
+  assertPositiveInteger('maxImpactSymbols', resolved.maxImpactSymbols)
   assertPositiveInteger('maxResultChars', resolved.maxResultChars)
   assertTimer('timeoutMs', resolved.timeoutMs)
 
@@ -310,6 +325,89 @@ export function apply(ctx: Context, config: Config): void {
       }
     },
     presentCall: presentLspCall,
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'impact',
+    description:
+      'List the symbols a change would reach. Walks references outward from the cursor and names each symbol that mentions the queried one, nearest first, so a change that looks local can be recognized as repo-wide before it is made. Reports each reached symbol with its declaration position, its distance in hops, and the site that mentions it. Read-only.',
+    parameters: {
+      file_path: { type: 'string', required: true, description: 'The source file holding the cursor, relative to the workspace or absolute.' },
+      line: { type: 'number', required: true, description: 'One-based line of the cursor, on the symbol to analyze.' },
+      character: { type: 'number', required: true, description: 'One-based UTF-16 column of the cursor.' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          symbols: {
+            type: 'array',
+            required: true,
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                path: { type: 'string', required: true },
+                line: { type: 'integer', required: true },
+                character: { type: 'integer', required: true },
+                name: { type: 'string', required: true },
+                kind: { type: 'string', required: true },
+                depth: { type: 'integer', required: true },
+                reference: { type: 'string', required: true },
+              },
+            },
+          },
+          truncated: { type: 'boolean', required: true },
+          unread: { type: 'array', required: true, items: { type: 'string' } },
+        },
+      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: formatImpact(value.symbols, value.truncated, value.unread, resolved.maxResultChars),
+      }],
+    },
+    timeoutMs: resolved.timeoutMs,
+    async execute(args, exec) {
+      const input = parseImpactArgs(args)
+      const workspaceRoot = sessionCwd(exec)
+      if (workspaceRoot === undefined) {
+        throw new LspError('the impact tool requires a session workspace cwd', 'LSP_WORKSPACE_REQUIRED')
+      }
+      const graph = new LspImpactGraph(ctx.lsp, workspaceRoot)
+      const result = await collectImpact(
+        graph,
+        input.filePath,
+        input.position,
+        resolved.maxImpactSymbols,
+        exec.signal,
+      )
+      return {
+        symbols: result.symbols.map((entry) => {
+          const start = entry.selectionRange.start
+          const reference = entry.reference.start
+          return {
+            path: entry.file,
+            line: start.line + 1,
+            character: start.character + 1,
+            name: entry.name,
+            kind: entry.kind,
+            depth: entry.depth,
+            reference: `${entry.file}:${String(reference.line + 1)}:${String(reference.character + 1)}`,
+          }
+        }),
+        truncated: result.truncated,
+        unread: [...result.unread],
+      }
+    },
+    presentCall(args): GenericCallView {
+      return {
+        card: 'generic',
+        kind: 'search',
+        title: `Impact ${args.file_path}:${String(args.line)}:${String(args.character)}`,
+        locations: [{ path: args.file_path, line: args.line }],
+      }
+    },
   }))
 }
 

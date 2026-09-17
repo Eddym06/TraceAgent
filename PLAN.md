@@ -37,8 +37,9 @@ Hacer que cada operación compleja de edición o ejecución pueda detenerse, ins
 
 ### Trabajo posterior de fase 1
 
-- Hacer que `write`, `edit` y `str_replace_editor` compartan el pipeline transaccional de `multi_file_edit`.
-- Transferir el pipeline de validación posterior (diagnostics, typecheck, tests) antes del `commit()`.
+- Entregado: `write` y `edit` comparten el pipeline transaccional mediante `src/mutation.ts` (`runMutation`), que abre la transacción de `ctx.executionSafety`, ejecuta la mutación, corre los checks de `ctx.editValidation` y restaura el archivo cuando un check falla. La puerta es doblemente condicional: sin checks configurados o sin transacción capaz de revertir, degenera en la llamada directa al provider sin snapshot ni lectura extra.
+- Entregado: la transferencia del pipeline de validación posterior antes del `commit()`.
+- Entregado: cuando la validación está activa, la sección de prompt de `write` y `edit` nombra los checks configurados y declara que una escritura exitosa ya los superó, para que el modelo no los repita a mano.
 - Añadir el presentador común de prompts interactivos sobre `inspectForeground()` y `inputWaiting`.
 - Añadir política configurable de truncado y resumen para comandos que no usen la salida recolectada del subprocess seam.
 - Añadir checkpoints Git persistentes cuando el usuario inicialice Git en el fork.
@@ -51,10 +52,20 @@ Hacer que cada operación compleja de edición o ejecución pueda detenerse, ins
   lectura. Valida cada path con `ctx.fs` (resolución, contención y existencia), devuelve coincidencias
   estructuradas con rutas relativas y coordenadas base 1, aplica `maxMatches`, y falla de forma
   explícita si la salida desborda el límite.
-- Integrar la reescritura ast-grep después de conectar preview, diagnostics y rollback posterior.
+- Entregado: `lsp` gana `getDiagnostics` y `getFileOutline`, y con ello la costura pasa a seis
+  operaciones sobre dos familias: las cuatro que responden sobre un cursor y las dos que responden
+  sobre un documento completo. Las posiciones siguen siendo base 0 dentro de la costura y base 1
+  para el modelo.
+- Entregado: `impact` responde cuánto alcanza un cambio. Recorre las referencias hacia fuera desde un
+  cursor y nombra cada símbolo alcanzado, del más cercano al más lejano, con su distancia en saltos.
+  No añade una operación a la costura: alterna `findReferences` (dónde aparece un nombre) con
+  `getFileOutline` (qué símbolo contiene esa posición), de modo que funciona contra cualquier servidor
+  que ya sepa hacer ambas y no necesita call hierarchy. Al componerlas cubre además imports y usos
+  solo de tipo, que un grafo de llamadas omitiría. El resultado declara su propia parcialidad:
+  `truncated` cuando se alcanzó el tope de símbolos y `unread` con los documentos ilegibles.
+- Entregado: `ast_replace` reescribe por estructura dentro de una transacción, con `preview` y rollback.
 - Crear el mapa de outline con Tree-sitter y una caché invalidada por versión de archivo.
-- Extender el bridge LSP con document symbols y diagnostics frescos por consulta.
-- Construir `get_impact_radius()` a partir de referencias LSP y del grafo de módulos.
+- Extender `impact` con el grafo de módulos, que hoy no consulta.
 - Validar cada refactor multiarchivo con diagnostics y una transacción de fase 1.
 
 ### Nota de plataforma
@@ -73,13 +84,15 @@ Windows **solo** para comandos cuyo argv construye el propio harness, y el provi
 de garantías reducidas. Los demás procesos conservan el rango administrado. Esto corrige también las
 pruebas de `tool-fs-search`, que fallaban por el mismo motivo antes de este cambio.
 
-El entorno actual ejecuta **Node 22.17.0**, por debajo del motor requerido (`^22.19.0`). Node no
-ejecuta archivos `.ts` directamente en esa versión, por lo que las suites que arrancan fixtures
-TypeScript (LSP `lsp-stdio`, `native-windows`, `process-exit`) fallan con
-`ERR_UNKNOWN_FILE_EXTENSION` y timeouts. No es un fallo del código de este repositorio.
+El entorno actual ejecuta **Node 24.21.0**, que satisface el motor requerido. Antes ejecutaba Node 22.17.0, y como `import.meta.main` no existe por debajo de 22.18, todo script guardado por `if (import.meta.main)` era un **no-op silencioso con exit 0** — incluidas las puertas y `scripts/build.ts`. Un "gate verde" en Node 22 significaba "no se ejecutó".
 
-Los fallos de `symlink` en Windows (`EPERM: operation not permitted`) requieren Developer Mode o
-elevación y son previos a este trabajo.
+Los fallos de `symlink` en Windows (`EPERM: operation not permitted`) requieren Developer Mode o elevación y son previos a este trabajo.
+
+### Refresco de snapshots: WSL como entorno POSIX
+
+Los sidecars de sesión registrada sólo se pueden regenerar en POSIX: el refresco en Windows sustituye la herramienta `bash` por `pwsh`, porque el conjunto depende de plataforma y el arnés no lo normaliza. Windows tampoco puede crear los symlinks del corpus (`core.symlinks=false`), lo que además degradó tres sidecars compartidos a archivos de texto cuyo contenido era la ruta destino; el suite los leía como JSON y fallaba con `Unexpected token '.'`.
+
+El procedimiento, ejecutado sobre WSL Ubuntu: instalar Node 24 Linux; traer el repositorio mediante un `git bundle` y clonarlo dentro del sistema de archivos Linux (un clon directo desde `/mnt/c` es inviable: unos 50 KB/s); `pnpm install`; `pnpm run build`; y entonces `DSH_EXAMPLE_MODE=lib DSH_SNAPSHOT=refresh pnpm vitest run --config vitest.snapshot.config.ts`, seguido de una pasada de replay que comprueba que el corpus es un punto fijo. El refresco bajó los fallos de la suite de 109 a 3, y los 3 restantes son previos a este trabajo (dos de `minimal-preset` y el fallo conocido del perfil `sdk`).
 
 ## Fase 3: herramientas de modificación
 

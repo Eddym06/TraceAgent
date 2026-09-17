@@ -2,7 +2,7 @@
 
 English | [中文](lsp.zh.md)
 
-The LSP seam — a [capability seam](../glossary.md#capability-seam) exposing semantic code navigation on one `ctx.lsp` service, split across packages: Service Definition ([dsh-lsp](../../packages/lsp/lsp), `ctx.lsp` + the provider registry), a generic Service Provider ([dsh-lsp-stdio](../../packages/lsp/lsp-stdio), a configured stdio language-server host), and Consumer ([dsh-tool-lsp](../../packages/lsp/tool-lsp), the `lsp` tool schema). LSP is **one optional capability**, not part of the agent-loop spine — so its vocabulary lives here, not in [core.md](core.md). A provider swap does not change how the model asks for navigation.
+The LSP seam — a [capability seam](../glossary.md#capability-seam) exposing semantic code navigation on one `ctx.lsp` service, split across packages: Service Definition ([dsh-lsp](../../packages/lsp/lsp), `ctx.lsp` + the provider registry), a generic Service Provider ([dsh-lsp-stdio](../../packages/lsp/lsp-stdio), a configured stdio language-server host), and Consumer ([dsh-tool-lsp](../../packages/lsp/tool-lsp), the `lsp` and `impact` tool schemas). LSP is **one optional capability**, not part of the agent-loop spine — so its vocabulary lives here, not in [core.md](core.md). A provider swap does not change how the model asks for navigation.
 
 Source: [`packages/lsp/lsp/src/types.ts`](../../packages/lsp/lsp/src/types.ts)
 
@@ -30,6 +30,14 @@ type LspOperation =
 ```
 
 `isPositionalOperation` classifies an operation at runtime, so a provider can branch without repeating the family list. The provider rejects a positional request that arrives without a cursor instead of substituting `{ line: 0, character: 0 }`, because a fabricated position would answer about the wrong node.
+
+### The impact walk
+
+`dsh-tool-lsp` registers a second read-only tool, `impact`, that answers how far a change reaches. It adds no operation to the seam: it alternates `findReferences`, which reports the sites that mention a symbol, with `getFileOutline`, which names the innermost symbol containing each site. That name is what the next hop asks about, so the walk continues outward to the callers of the callers — the fact a single reference list cannot express, because a reference is a coordinate rather than a symbol.
+
+Composing the two also makes the walk wider than a call graph: every reference is a step, so an import, a type-only use, or a reassignment is reported as impact even though none is a call. The traversal is breadth-first, so a reached symbol's distance is the shortest hop count and the report is ordered nearest first; identity is the document plus the identifier's start, so a mutually recursive graph terminates. Documents are identified by path throughout, converted from the location URIs through the provider's canonical workspace URI.
+
+Because a walk can stop early or fail partway, the result carries that explicitly: a `truncated` flag when the symbol cap was reached, and the names of documents whose references or outline could not be read. An impact report that omitted that would read as "nothing else is affected".
 
 ```ts type-equiv
 /** A zero-based UTF-16 cursor coordinate, matching the LSP wire convention. */
