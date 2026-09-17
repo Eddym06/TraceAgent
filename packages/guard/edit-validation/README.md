@@ -7,14 +7,16 @@ kind: "package-reference"
 
 ## Summary
 
-This package mounts `ctx.editValidation`. A mutating tool calls `verify()` after its writes land and before its `executionSafety` transaction commits, so a check that fails restores the tree instead of publishing a change that breaks it. `multi_file_edit` and `ast_replace` both call it, and a deployment that mounts neither pays nothing.
+This package mounts `ctx.editValidation`. A mutating tool calls `verify()` after its writes land and before its `executionSafety` transaction commits, so a failing check restores the tree instead of publishing a change that breaks it. `multi_file_edit`, `ast_replace`, `write`, and `edit` all call it, and a deployment that mounts none of them pays nothing.
 
-Checks are configuration, not code: a deployment lists the commands that are cheap and meaningful for its tree. An unconfigured deployment validates nothing, because guessing a command would either slow every edit or pass vacuously. The service is a gate on publication, not a permission policy — filesystem sandbox and approval services still authorize the underlying writes.
+Checks are configuration, not code: a deployment lists the commands that are cheap and meaningful for its tree. An unconfigured deployment validates nothing, because guessing a command would either slow every edit or pass vacuously. The service gates publication; it is not a permission policy.
 
 ## Table of Contents
 
 - [Configuration](#configuration)
 - [Use](#use)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
 - [Dev Note](#dev-note)
 
 -----
@@ -69,7 +71,31 @@ Two conditions must hold before a mutation validates, and a deployment missing e
 
 Both services are read with `ctx.get()` rather than declared in `inject`, because both are genuinely optional — a composition that never mounted them must still register the file tools.
 
-## Dev Note
+-----
+
+<a id="model-experience"></a>
+## Model Experience
+
+Indirectly, through the mutating tools that call `verify()`: a failing check reaches a model only as their normalized error result.
+
+#### KV Cache effect
+
+Append-only; the service contributes no request prefix, so a validation failure appears in the tool-result position without invalidating earlier KV-cache entries.
+
+## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
+
+- **Nothing validates until a deployment configures checks** — `commands` is empty by default, so a fresh composition publishes every mutation unchecked.
+- **Validation needs a transaction to be worth running** — without `executionSafety` the tools take the unconditional provider path, because a check that can only report a break nobody can undo is worse than not checking.
+- **The first failure ends the run** — remaining checks do not execute, so a failing compile hides whatever the later checks would have reported.
+- **A check is bounded by the calling tool's timeout, not its own** — a check that hangs is stopped by the tool's declared budget, and a check needing a network or a service the deployment lacks turns every edit into a failure.
+- **Commands are argv, never shell text** — a deployment cannot express a pipeline or a redirect in a check.
+
+-----
+
+<a id="dev-note"></a>
+### Dev Note
 
 - `verify()` is the whole surface: a tool calls it inside its transaction and throws on `!ok`. Keeping the decision with the tool means this service never holds a transaction, so it cannot commit or restore anything itself.
 - The service spawns through `ctx.subprocess`, so environment scrubbing, output bounds, cancellation, and teardown stay owned by that seam.

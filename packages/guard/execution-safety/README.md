@@ -15,6 +15,8 @@ This package mounts `ctx.executionSafety` in the base bundle. It gives multi-fil
 
 - [Use](#use)
 - [Ownership and limits](#ownership-and-limits)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
 - [Dev Note](#dev-note)
 
 -----
@@ -45,8 +47,28 @@ The service is a recovery primitive, not a permission policy. Filesystem sandbox
 
 -----
 
+<a id="model-experience"></a>
+## Model Experience
+
+Indirectly, through the mutating tools whose transactions it owns: their result text carries a rollback failure, and this service renders nothing itself.
+
+#### KV Cache effect
+
+Append-only; it contributes no request prefix, so a rollback failure appears in the tool-result position without invalidating earlier KV-cache entries.
+
+## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
+
+- **Snapshots live in memory for the process lifetime** — a transaction that is neither committed nor rolled back is reported through `abandonedAfterMs`; it does not survive a restart or restore anything after one.
+- **Only the targets named at `begin()` are restored** — the transaction does not recursively snapshot a directory, follow a symlink, or recover a file a tool created without naming it.
+- **Git checkpoints are observations, not recovery** — a checkpoint reports status and a binary-safe diff; the service never resets, stashes, commits, or overwrites user changes.
+- **Limits reject before any byte is read** — `maxFiles`, `maxFileBytes`, and `maxTotalBytes` fail an oversized target outright rather than snapshotting part of it.
+
+-----
+
 <a id="dev-note"></a>
-## Dev Note
+### Dev Note
 
 - `begin()` captures through `ctx.fs` rather than Node's filesystem APIs, so a snapshot always describes the execution world the operation edits.
 - `commit()` returns a boolean that is true only for the committing call; `rollback()` is memoized, so a repeated rollback reports the first outcome instead of restoring twice.
