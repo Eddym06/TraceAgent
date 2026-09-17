@@ -80,6 +80,14 @@
   name: '@deepseek-ai/dsh-tool-fs-search'
   disabled: true
 
+- id: tool-ast-grep
+  name: '@deepseek-ai/dsh-tool-ast-grep'
+  disabled: true
+
+- id: tool-multi-file-edit
+  name: '@deepseek-ai/dsh-tool-multi-file-edit'
+  disabled: true
+
 - id: tool-subagent-control
   name: '@deepseek-ai/dsh-tool-subagent-control'
   disabled: true

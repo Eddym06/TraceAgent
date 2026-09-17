@@ -1,73 +1,6 @@
 {
   "initial": [
     {
-      "name": "ast_replace",
-      "description": "Rewrite source code by AST pattern with ast-grep, reusing the pattern's metavariables in a rewrite template. Transactional: all files change together or none do. Use preview: true first to validate and report the plan without modifying files.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "pattern": {
-            "type": "string",
-            "description": "ast-grep pattern whose matched nodes are replaced, with optional metavariables, for example fetch($URL)."
-          },
-          "rewrite": {
-            "type": "string",
-            "description": "Replacement template reusing the pattern metavariables, for example request($URL)."
-          },
-          "lang": {
-            "type": "string",
-            "description": "Language grammar, for example ts, javascript, python, rust, go."
-          },
-          "paths": {
-            "type": "array",
-            "description": "Workspace-relative files or directories to rewrite; each must exist and stay inside the workspace.",
-            "items": {
-              "type": "string"
-            }
-          },
-          "preview": {
-            "type": "boolean",
-            "description": "When true, plan and validate every rewrite, then roll back and report them without changing a file."
-          }
-        },
-        "required": [
-          "pattern",
-          "rewrite",
-          "lang",
-          "paths"
-        ]
-      }
-    },
-    {
-      "name": "ast_search",
-      "description": "Search source code by AST pattern with ast-grep. Read-only; requires a language grammar and explicit workspace paths.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "pattern": {
-            "type": "string",
-            "description": "ast-grep pattern with optional metavariables, for example fetch($URL)."
-          },
-          "lang": {
-            "type": "string",
-            "description": "Language grammar, for example ts, javascript, python, rust, go."
-          },
-          "paths": {
-            "type": "array",
-            "description": "Workspace-relative files or directories to search; each must exist and stay inside the workspace.",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "pattern",
-          "lang",
-          "paths"
-        ]
-      }
-    },
-    {
       "name": "bash",
       "description": "Run commands in a bash shell\n* When invoking this tool, the contents of the \"command\" parameter does NOT need to be XML-escaped.\n* You don't have access to the internet via this tool.\n* You do have access to a mirror of common linux and python packages via apt and pip.\n* State is persistent across command calls and discussions with the user.\n* To inspect a particular line range of a file, e.g. lines 10-25, try 'sed -n 10,25p /path/to/the/file'.\n* Please avoid commands that may produce a very large amount of output.\n* Please run long lived commands in the background, e.g. 'sleep 10 &' or start a server in the background.",
       "parameters": {
@@ -80,53 +13,6 @@
         },
         "required": [
           "command"
-        ]
-      }
-    },
-    {
-      "name": "multi_file_edit",
-      "description": "Apply one exact literal replacement to several existing UTF-8 files atomically. No regex or AST matching is performed.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "edits": {
-            "type": "array",
-            "description": "One entry per file; paths must be unique and stay inside the workspace.",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "file_path": {
-                  "type": "string",
-                  "description": "Existing file, relative to the workspace or absolute."
-                },
-                "old_string": {
-                  "type": "string",
-                  "description": "Literal text to replace. Must match exactly."
-                },
-                "new_string": {
-                  "type": "string",
-                  "description": "Literal replacement text."
-                }
-              },
-              "required": [
-                "file_path",
-                "old_string",
-                "new_string"
-              ]
-            }
-          },
-          "replace_all": {
-            "type": "boolean",
-            "description": "Replace every match in each file. Defaults to false."
-          },
-          "preview": {
-            "type": "boolean",
-            "description": "Validate and summarize the complete operation without publishing any file changes."
-          }
-        },
-        "required": [
-          "edits"
         ]
       }
     },
