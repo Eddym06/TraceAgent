@@ -68,6 +68,16 @@ Hacer que cada operación compleja de edición o ejecución pueda detenerse, ins
 - Extender `impact` con el grafo de módulos, que hoy no consulta.
 - Validar cada refactor multiarchivo con diagnostics y una transacción de fase 1.
 
+### Estado del corpus de snapshots
+
+La suite de sesiones registradas pasa **completa en un host POSIX con el backend de sandbox instalado**: 7 ficheros, 137 pruebas, 0 fallos, y el corpus commiteado es un punto fijo (repetir el replay no cambia ningún sidecar). Llegar ahí requirió arreglar tres defectos encadenados, todos previos al trabajo de este fork:
+
+1. **Symlinks degradados.** El checkout Windows tiene `core.symlinks=false`, así que tres sidecars compartidos del corpus (`acp/escalation-approved` y `acp/image-compaction`) quedaron como archivos de texto cuyo contenido era la ruta destino. El suite los leía como JSON y fallaba con `Unexpected token '.'`. El índice de Git vuelve a registrarlos como symlinks; un checkout POSIX los materializa.
+2. **Sidecars obsoletos.** Los del perfil `sdk`, `headless` y `acp` eran anteriores a que el bundle base montara `tool-ast-grep` y `tool-multi-file-edit`, así que omitían esas herramientas y su guía de prompt.
+3. **Escenarios registrados sin backend de sandbox.** Es el defecto más traicionero: un escenario que pide `workspace-write` a través del sandbox de bash no falla sin backend, sino que **registra el aviso de rechazo como transcripción esperada**. El resultado es autoconsistente, así que un replay lo aprueba y la corrupción sobrevive a la revisión. Afectaba a `sdk/bash-tool` y al preset minimal de la Web. `scripts/prepare-ci-bubblewrap.sh` consigue el backend sin root, así que replicarlo basta; `missing-sandbox-runner` es el único escenario que espera ese aviso a propósito.
+
+Un cuarto punto, de higiene: refrescar reescribe `writer*.expected.jsonl`, cuyo único cambio real son relojes de pared (`"time"`, `dt`) que la comparación ya pone a cero. `snapshots/AGENTS.md` dice que record y refresh no los reescriben; se restauraron a sus bytes commiteados.
+
 ### Nota de plataforma
 
 Los binarios nativos del host (`ast-grep`, `ripgrep`, `git`) no pueden usar el Job runner de Windows
