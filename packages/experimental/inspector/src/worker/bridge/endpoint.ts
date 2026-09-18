@@ -145,7 +145,7 @@ export class InspectorEndpoint {
     }
     const session = new CdpSession(
       transport,
-      { targetId: this.config.targetId, title: 'TracerAgent Host' },
+      { targetId: this.config.targetId, title: 'TraceAgent Host' },
       this.sources,
       this.network,
       this.realms,
@@ -224,7 +224,7 @@ export class InspectorEndpoint {
     return {
       id: this.config.targetId,
       type: 'page',
-      title: 'TracerAgent Host',
+      title: 'TraceAgent Host',
       description: 'Experimental cross-realm Inspector target',
       url: 'dsh://host',
       webSocketDebuggerUrl: this.cdpUrl(),

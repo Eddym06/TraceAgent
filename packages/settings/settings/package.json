@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-settings",
-  "description": "Abstract user-settings seam (ctx.settings) for the TracerAgent",
+  "description": "Abstract user-settings seam (ctx.settings) for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

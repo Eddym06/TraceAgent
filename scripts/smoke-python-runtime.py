@@ -827,14 +827,14 @@ def assert_installed_wheel_environment() -> Path:
     if cwd.is_relative_to(repo_root):
         raise AssertionError(f"installed-wheel smoke must run outside the repository, got {cwd}")
 
-    sdk_version = importlib.metadata.version("traceragent-sdk")
-    runtime_version = importlib.metadata.version("traceragent-runtime-bin")
+    sdk_version = importlib.metadata.version("traceagent-sdk")
+    runtime_version = importlib.metadata.version("traceagent-runtime-bin")
     if sdk_version != runtime_version:
         raise AssertionError(
             f"installed SDK/runtime versions differ: {sdk_version} != {runtime_version}"
         )
-    expected_runtime_requirement = f"traceragent-runtime-bin=={sdk_version}"
-    requirements = importlib.metadata.requires("traceragent-sdk") or []
+    expected_runtime_requirement = f"traceagent-runtime-bin=={sdk_version}"
+    requirements = importlib.metadata.requires("traceagent-sdk") or []
     if expected_runtime_requirement not in requirements:
         raise AssertionError(
             f"installed SDK does not require {expected_runtime_requirement}: {requirements}"
@@ -859,7 +859,7 @@ def assert_installed_wheel_environment() -> Path:
     runtime_package = imported["deepseek_harness_runtime"].parent
     if not executable.is_relative_to(runtime_package):
         raise AssertionError(f"bundled runtime came from outside the installed runtime wheel: {executable}")
-    runtime_files = importlib.metadata.files("traceragent-runtime-bin") or []
+    runtime_files = importlib.metadata.files("traceagent-runtime-bin") or []
     if not any(Path(file).name == executable.name for file in runtime_files):
         raise AssertionError(f"runtime executable is absent from installed distribution records: {executable}")
     return executable

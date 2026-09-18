@@ -36,16 +36,16 @@ describe('DocumentTitle', () => {
   it('projects a durable title and restores the product title', () => {
     const { sessionId, sessions, props } = titleSources()
     document.title = 'stale title'
-    const mounted = render(<DocumentTitle {...props} productTitle="TracerAgent" />)
-    expect(document.title).toBe('TracerAgent')
+    const mounted = render(<DocumentTitle {...props} productTitle="TraceAgent" />)
+    expect(document.title).toBe('TraceAgent')
     act(() => { sessions.update((state) => { state.byId[sessionId]!.title = 'First title' }) })
-    expect(document.title).toBe('First title — TracerAgent')
+    expect(document.title).toBe('First title — TraceAgent')
     act(() => { sessions.update((state) => { state.byId[sessionId]!.title = 'Revised title' }) })
-    expect(document.title).toBe('Revised title — TracerAgent')
+    expect(document.title).toBe('Revised title — TraceAgent')
     act(() => { sessions.update((state) => { state.current = undefined }) })
-    expect(document.title).toBe('TracerAgent')
+    expect(document.title).toBe('TraceAgent')
     mounted.unmount()
-    expect(document.title).toBe('TracerAgent')
+    expect(document.title).toBe('TraceAgent')
   })
 
   it('uses the localized product title supplied by the frame', () => {

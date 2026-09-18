@@ -1,8 +1,8 @@
-# TracerAgent
+# TraceAgent
 
 [English](README.md) | 中文
 
-TracerAgent（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
+TraceAgent（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
 
 它构建于**一切皆插件**的架构之上，由 [Cordis](https://github.com/cordiverse/cordis) 驱动，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
 
@@ -10,7 +10,7 @@ TracerAgent（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源
 
 ## 开发者预览
 
-TracerAgent 处于 _开发者预览_ 阶段，正在快速迭代。**未来将出现破坏兼容性的变更。**
+TraceAgent 处于 _开发者预览_ 阶段，正在快速迭代。**未来将出现破坏兼容性的变更。**
 
 运行本项目前，请阅读[安全说明](SAFETY.zh.md)。
 
@@ -36,7 +36,7 @@ npx @deepseek-ai/dsh web
 
 ```sh
 git clone https://github.com/Eddym06/TraceAgent.git
-cd traceragent
+cd traceagent
 pnpm install
 pnpm run build
 pnpm dsh web
@@ -48,7 +48,7 @@ pnpm dsh web
 
 - 通过 [GitHub Discussions](https://github.com/Eddym06/TraceAgent/discussions) 提交反馈或 bug 报告。
 - 为你的插件仓库添加 [`dsh-plugin`](https://github.com/topics/dsh-plugin) 话题，便于被发现。
-- 欢迎加入 TracerAgent 企微群：扫码添加企微小助手并填写入群问卷，完成后小助手会邀请你入群。
+- 欢迎加入 TraceAgent 企微群：扫码添加企微小助手并填写入群问卷，完成后小助手会邀请你入群。
 
 <table>
   <thead>
@@ -60,9 +60,9 @@ pnpm dsh web
   </thead>
   <tbody>
     <tr>
-      <td align="center"><img src="https://cdn.deepseek.com/harness/readme/community-wecom-assistant.png" alt="TracerAgent 企微小助手二维码" width="180" height="180"></td>
-      <td align="center"><a href="https://trtgsjkv6r.feishu.cn/share/base/form/shrcnIt5twSVdLGD52KJBckGCgg"><img src="https://cdn.deepseek.com/harness/readme/community-wecom-survey.png" alt="TracerAgent 入群问卷二维码" width="180" height="180"></a></td>
-      <td align="center"><img src="https://cdn.deepseek.com/harness/readme/community-wechat-official-account.png" alt="TracerAgent 团队微信公众号二维码" width="180" height="180"></td>
+      <td align="center"><img src="https://cdn.deepseek.com/harness/readme/community-wecom-assistant.png" alt="TraceAgent 企微小助手二维码" width="180" height="180"></td>
+      <td align="center"><a href="https://trtgsjkv6r.feishu.cn/share/base/form/shrcnIt5twSVdLGD52KJBckGCgg"><img src="https://cdn.deepseek.com/harness/readme/community-wecom-survey.png" alt="TraceAgent 入群问卷二维码" width="180" height="180"></a></td>
+      <td align="center"><img src="https://cdn.deepseek.com/harness/readme/community-wechat-official-account.png" alt="TraceAgent 团队微信公众号二维码" width="180" height="180"></td>
     </tr>
   </tbody>
 </table>
@@ -81,7 +81,7 @@ pnpm dsh web
 
 ```bibtex
 @misc{traceragent2026,
-  title={TracerAgent: Everything is a Plugin},
+  title={TraceAgent: Everything is a Plugin},
   author={DeepSeek-AI},
   year={2026},
   publisher={GitHub},

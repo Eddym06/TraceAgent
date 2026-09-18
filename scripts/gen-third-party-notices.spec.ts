@@ -283,8 +283,8 @@ describe('parsePyprojectRequirements', () => {
 describe('collectPythonDependencies', () => {
   it('excludes normalized local project names without exempting a third-party prefix', () => {
     const pyprojects = [
-      '[project]\nname = "traceragent-runtime-bin"\ndependencies = ["pydantic"]\n',
-      '[project]\nname = "traceragent-sdk"\ndependencies = ["TracerAgent.Runtime_Bin", "deepseek-unrelated"]\n',
+      '[project]\nname = "traceagent-runtime-bin"\ndependencies = ["pydantic"]\n',
+      '[project]\nname = "traceagent-sdk"\ndependencies = ["TracerAgent.Runtime_Bin", "deepseek-unrelated"]\n',
     ]
     expect(() => collectPythonDependencies(pyprojects)).toThrow(
       'python dependency deepseek-unrelated is missing from PYTHON_METADATA',

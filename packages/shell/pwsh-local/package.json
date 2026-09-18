@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-pwsh-local",
-  "description": "Local PowerShell implementation of the TracerAgent bash executor seam",
+  "description": "Local PowerShell implementation of the TraceAgent bash executor seam",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

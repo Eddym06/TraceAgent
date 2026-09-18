@@ -127,7 +127,7 @@ describe('Python SDK dsh profile keyless smoke', () => {
       expect(initialized).toMatchObject({
         jsonrpc: '2.0',
         id: 1,
-        result: { serverInfo: { name: 'traceragent-sdk-runtime' } },
+        result: { serverInfo: { name: 'traceagent-sdk-runtime' } },
       })
 
       child.stdin.write(`${JSON.stringify({

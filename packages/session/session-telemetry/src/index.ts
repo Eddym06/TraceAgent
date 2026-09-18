@@ -1,5 +1,5 @@
 /**
- * SessionTelemetryBackend Service Definition for the TracerAgent.
+ * SessionTelemetryBackend Service Definition for the TraceAgent.
  *
  * This package owns the CAPTURE side of session-event reporting — the complete
  * one-record-per-event ledger mirror, what records carry, when

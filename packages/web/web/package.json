@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-web",
-  "description": "Abstract web access capability seam (ctx.web) for the TracerAgent — search/fetch provider registry, registration-order-independent selection, request/result vocabulary, and the WebError taxonomy",
+  "description": "Abstract web access capability seam (ctx.web) for the TraceAgent — search/fetch provider registry, registration-order-independent selection, request/result vocabulary, and the WebError taxonomy",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

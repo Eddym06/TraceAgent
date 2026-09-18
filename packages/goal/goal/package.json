@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-goal",
-  "description": "Event-sourced same-session goal state and lifecycle service for the TracerAgent",
+  "description": "Event-sourced same-session goal state and lifecycle service for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

@@ -25,7 +25,7 @@ printf '%s\n' "$DSH_GITHUB_WEBHOOK_SECRET"
 在开发 checkout 中运行：
 
 ```sh
-export DSH_GITHUB_REVIEW_WORKSPACE=/path/to/traceragent
+export DSH_GITHUB_REVIEW_WORKSPACE=/path/to/traceagent
 pnpm dsh web --patch apps/cli/config/examples/github-review/cordis.yml
 ```
 
@@ -89,8 +89,8 @@ if (!response.ok || (await response.json()).automaticReview !== true) return nul
 
 ```js
 const workspacePath = {
-  'Eddym06/TraceAgent': '/path/to/traceragent',
-  'traceragent/dsh-sdk': '/path/to/dsh-sdk',
+  'Eddym06/TraceAgent': '/path/to/traceagent',
+  'traceagent/dsh-sdk': '/path/to/dsh-sdk',
 }[payload.repository.full_name]
 if (workspacePath === undefined) return null
 ```

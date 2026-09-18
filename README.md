@@ -1,8 +1,8 @@
-# TracerAgent
+# TraceAgent
 
 English | [中文](README.zh.md)
 
-TracerAgent (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
+TraceAgent (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
 
 It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 
@@ -10,7 +10,7 @@ Documentation: [https://traceragent.github.io/traceragent/](https://traceragent.
 
 ## Developer preview
 
-TracerAgent is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
+TraceAgent is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
 
 Review the [safety notice](SAFETY.md) before running the project.
 
@@ -32,7 +32,7 @@ To run from a repository checkout:
 
 ```sh
 git clone https://github.com/Eddym06/TraceAgent.git
-cd traceragent
+cd traceagent
 pnpm install
 pnpm run build
 pnpm dsh web
@@ -44,7 +44,7 @@ pnpm dsh web
 
 - Submit feedback or bug reports through [GitHub Discussions](https://github.com/Eddym06/TraceAgent/discussions).
 - Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/Ycq5dCaS4">TracerAgent Discord community</a>.
+- Join <a href="https://discord.gg/Ycq5dCaS4">TraceAgent Discord community</a>.
 
 ## Contributing
 
@@ -60,7 +60,7 @@ For agents, follow [AGENTS.md](AGENTS.md).
 
 ```bibtex
 @misc{traceragent2026,
-  title={TracerAgent: Everything is a Plugin},
+  title={TraceAgent: Everything is a Plugin},
   author={DeepSeek-AI},
   year={2026},
   publisher={GitHub},

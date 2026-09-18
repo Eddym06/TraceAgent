@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-shell",
-  "description": "Abstract bash executor seam (ctx.shell) for the TracerAgent",
+  "description": "Abstract bash executor seam (ctx.shell) for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

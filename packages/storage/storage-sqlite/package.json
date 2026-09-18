@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-storage-sqlite",
-  "description": "SQLite storage backend (kv facet) for the TracerAgent storage hub",
+  "description": "SQLite storage backend (kv facet) for the TraceAgent storage hub",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

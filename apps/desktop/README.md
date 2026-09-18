@@ -1,4 +1,4 @@
-# TracerAgent Desktop
+# TraceAgent Desktop
 
 English | [中文](README.zh.md)
 

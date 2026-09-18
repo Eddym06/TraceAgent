@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-brand-official",
-  "description": "Official TracerAgent brand occupants for the Web client's sidebar slots",
+  "description": "Official TraceAgent brand occupants for the Web client's sidebar slots",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

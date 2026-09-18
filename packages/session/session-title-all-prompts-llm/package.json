@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-session-title-all-prompts-llm",
-  "description": "All-user-messages LLM provider plugin for TracerAgent session titles",
+  "description": "All-user-messages LLM provider plugin for TraceAgent session titles",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

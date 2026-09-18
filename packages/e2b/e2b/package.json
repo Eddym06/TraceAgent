@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-e2b",
-  "description": "Shared E2B sandbox lifecycle for TracerAgent provider adapters",
+  "description": "Shared E2B sandbox lifecycle for TraceAgent provider adapters",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-sdk-client",
-  "description": "TypeScript client SDK for driving a TracerAgent runtime subprocess over stdio JSON-RPC: the DeepSeekHarness high-level turns API and the lower-level HarnessClient",
+  "description": "TypeScript client SDK for driving a TraceAgent runtime subprocess over stdio JSON-RPC: the DeepSeekHarness high-level turns API and the lower-level HarnessClient",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

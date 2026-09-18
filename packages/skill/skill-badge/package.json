@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-skill-badge",
-  "description": "Bundled dsh badge skill provider for TracerAgent",
+  "description": "Bundled dsh badge skill provider for TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

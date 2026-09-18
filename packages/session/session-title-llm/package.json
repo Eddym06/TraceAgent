@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-session-title-llm",
-  "description": "Shared LLM generation policy for TracerAgent session-title providers",
+  "description": "Shared LLM generation policy for TraceAgent session-title providers",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-subprocess-local",
-  "description": "Local-subprocess implementation of the TracerAgent subprocess seam",
+  "description": "Local-subprocess implementation of the TraceAgent subprocess seam",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

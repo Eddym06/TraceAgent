@@ -3,16 +3,16 @@ requires = ["hatchling==1.30.1"]
 build-backend = "hatchling.build"
 
 [project]
-name = "traceragent-sdk"
+name = "traceagent-sdk"
 version = "0.0.0.dev0"
-description = "Python SDK for TracerAgent"
+description = "Python SDK for TraceAgent"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [{ name = "DeepSeek" }]
 dependencies = [
   "pydantic>=2.12,<3",
-  "traceragent-runtime-bin==0.0.0.dev0",
+  "traceagent-runtime-bin==0.0.0.dev0",
 ]
 
 [project.urls]
@@ -34,4 +34,4 @@ packages = ["src/deepseek_harness"]
 # Editable installs see runtime executables injected after installation instead
 # of freezing a wheel snapshot.
 [tool.uv.sources]
-traceragent-runtime-bin = { path = "../sdk-runtime", editable = true }
+traceagent-runtime-bin = { path = "../sdk-runtime", editable = true }

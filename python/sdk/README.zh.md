@@ -1,11 +1,11 @@
-# TracerAgent Python SDK
+# TraceAgent Python SDK
 
 [English](README.md) | 中文
 
-用于通过 stdio 上按行分隔的 JSON-RPC 驱动 TracerAgent 的 Python 子进程 SDK。安装 `traceragent-sdk` 时，会同时安装当前平台上版本完全相同的 `traceragent-runtime-bin` wheel 包。
+用于通过 stdio 上按行分隔的 JSON-RPC 驱动 TraceAgent 的 Python 子进程 SDK。安装 `traceagent-sdk` 时，会同时安装当前平台上版本完全相同的 `traceagent-runtime-bin` wheel 包。
 
 ```sh
-python -m pip install traceragent-sdk
+python -m pip install traceagent-sdk
 ```
 
 ## 启动运行时

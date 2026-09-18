@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-brand",
-  "description": "Stateless branded primitive types for the TracerAgent",
+  "description": "Stateless branded primitive types for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

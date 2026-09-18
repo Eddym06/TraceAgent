@@ -18,20 +18,20 @@ This tutorial installs the published Python SDK, runs the shipped standalone min
 
 ```sh
 git clone https://github.com/Eddym06/TraceAgent.git
-cd traceragent
+cd traceagent
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install traceragent-sdk
+python -m pip install traceagent-sdk
 ```
 
 ### Windows PowerShell
 
 ```powershell
 git clone https://github.com/Eddym06/TraceAgent.git
-Set-Location traceragent
+Set-Location traceagent
 py -3.10 -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install traceragent-sdk
+python -m pip install traceagent-sdk
 ```
 
 The installation includes a matching native runtime wheel and the `dsh` command. Normal SDK execution needs no system Node.js. Repository contributors who build the artifacts should use the [Python contributor workflow](../../../python/development.md).

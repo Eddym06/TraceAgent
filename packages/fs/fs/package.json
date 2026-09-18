@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-fs",
-  "description": "Abstract filesystem capability seam (ctx.fs) for the TracerAgent — vocabulary types, the FileSystem service (text IO + optional version-guarded atomic mutations), and the fs/* policy event vocabulary",
+  "description": "Abstract filesystem capability seam (ctx.fs) for the TraceAgent — vocabulary types, the FileSystem service (text IO + optional version-guarded atomic mutations), and the fs/* policy event vocabulary",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-tool-skill",
-  "description": "Model-facing skill loading tool for the TracerAgent",
+  "description": "Model-facing skill loading tool for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

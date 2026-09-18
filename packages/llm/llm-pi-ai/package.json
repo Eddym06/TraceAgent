@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-llm-pi-ai",
-  "description": "pi-ai-backed DeepSeek adapter for the TracerAgent LLM seam (design-verification twin of dsh-llm-deepseek)",
+  "description": "pi-ai-backed DeepSeek adapter for the TraceAgent LLM seam (design-verification twin of dsh-llm-deepseek)",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

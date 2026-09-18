@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-session-persistence",
-  "description": "Abstract durable session persistence seam (ctx.sessionPersistence) for the TracerAgent",
+  "description": "Abstract durable session persistence seam (ctx.sessionPersistence) for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

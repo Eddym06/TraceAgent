@@ -18,20 +18,20 @@
 
 ```sh
 git clone https://github.com/Eddym06/TraceAgent.git
-cd traceragent
+cd traceagent
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install traceragent-sdk
+python -m pip install traceagent-sdk
 ```
 
 ### Windows PowerShell
 
 ```powershell
 git clone https://github.com/Eddym06/TraceAgent.git
-Set-Location traceragent
+Set-Location traceagent
 py -3.10 -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install traceragent-sdk
+python -m pip install traceagent-sdk
 ```
 
 安装内容包含匹配的原生运行时 wheel 与 `dsh` 命令。普通 SDK 运行不需要系统 Node.js。需要构建产物的仓库贡献者应使用 [Python 贡献者工作流](../../../python/development.zh.md)。

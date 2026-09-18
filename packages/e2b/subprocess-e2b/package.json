@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-subprocess-e2b",
-  "description": "E2B subprocess implementation for TracerAgent",
+  "description": "E2B subprocess implementation for TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

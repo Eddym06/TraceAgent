@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-settings-file",
-  "description": "File-backed settings provider (settings.yaml) for the TracerAgent",
+  "description": "File-backed settings provider (settings.yaml) for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

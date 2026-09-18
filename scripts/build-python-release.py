@@ -17,8 +17,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SDK_DISTRIBUTION = "traceragent-sdk"
-RUNTIME_DISTRIBUTION = "traceragent-runtime-bin"
+SDK_DISTRIBUTION = "traceagent-sdk"
+RUNTIME_DISTRIBUTION = "traceagent-runtime-bin"
 PLATFORM_MANIFEST = ROOT / "python" / "sdk-runtime" / "platforms.json"
 
 
@@ -153,7 +153,7 @@ def copy_package(source: Path, destination: Path) -> None:
             "*.pyc",
             "dist",
             "node_modules",
-            "traceragent-sdk-runtime-*",
+            "traceagent-sdk-runtime-*",
         ),
     )
 
@@ -197,8 +197,8 @@ def stage_sdk(destination: Path, version: str) -> None:
     pyproject = destination / "pyproject.toml"
     rewrite_version(pyproject, version)
     text, count = re.subn(
-        r'"traceragent-runtime-bin==[^"]+"',
-        f'"traceragent-runtime-bin=={version}"',
+        r'"traceagent-runtime-bin==[^"]+"',
+        f'"traceagent-runtime-bin=={version}"',
         pyproject.read_text(),
         count=1,
     )
@@ -254,7 +254,7 @@ def verify_wheel(
                 f"{wheel} has license files {license_files}, expected {expected_license_files}"
             )
         runtime_files = [
-            name for name in archive.namelist() if "/runtime/traceragent-sdk-runtime-" in name
+            name for name in archive.namelist() if "/runtime/traceagent-sdk-runtime-" in name
         ]
         if package == "runtime":
             assert platform is not None

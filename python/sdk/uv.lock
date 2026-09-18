@@ -21,16 +21,16 @@ wheels = [
 ]
 
 [[package]]
-name = "traceragent-runtime-bin"
+name = "traceagent-runtime-bin"
 version = "0.0.0.dev0"
 source = { editable = "../sdk-runtime" }
 
 [[package]]
-name = "traceragent-sdk"
+name = "traceagent-sdk"
 version = "0.0.0.dev0"
 source = { editable = "." }
 dependencies = [
-    { name = "traceragent-runtime-bin" },
+    { name = "traceagent-runtime-bin" },
     { name = "pydantic" },
 ]
 
@@ -41,7 +41,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "traceragent-runtime-bin", editable = "../sdk-runtime" },
+    { name = "traceagent-runtime-bin", editable = "../sdk-runtime" },
     { name = "pydantic", specifier = ">=2.12,<3" },
 ]
 

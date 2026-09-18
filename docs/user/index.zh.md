@@ -6,6 +6,6 @@ head:
       content: 0; url=./guide/quickstart
 ---
 
-# TracerAgent
+# TraceAgent
 
 [English](index.md) | 中文

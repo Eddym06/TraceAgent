@@ -1,11 +1,11 @@
-# TracerAgent Python SDK
+# TraceAgent Python SDK
 
 English | [中文](README.zh.md)
 
-Python subprocess SDK for driving TracerAgent over newline-delimited JSON-RPC on stdio. Install `traceragent-sdk`; it installs the exact same-version `traceragent-runtime-bin` wheel for the current platform.
+Python subprocess SDK for driving TraceAgent over newline-delimited JSON-RPC on stdio. Install `traceagent-sdk`; it installs the exact same-version `traceagent-runtime-bin` wheel for the current platform.
 
 ```sh
-python -m pip install traceragent-sdk
+python -m pip install traceagent-sdk
 ```
 
 ## Start a runtime

@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-webhook-github",
-  "description": "Signed GitHub HTTP webhook adapter for the TracerAgent webhook runtime",
+  "description": "Signed GitHub HTTP webhook adapter for the TraceAgent webhook runtime",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

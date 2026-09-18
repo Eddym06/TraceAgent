@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-terminal-bash",
-  "description": "Persistent shell PTY backend over the TracerAgent subprocess terminal primitive",
+  "description": "Persistent shell PTY backend over the TraceAgent subprocess terminal primitive",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

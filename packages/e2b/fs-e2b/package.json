@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-fs-e2b",
-  "description": "E2B filesystem implementation for TracerAgent",
+  "description": "E2B filesystem implementation for TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

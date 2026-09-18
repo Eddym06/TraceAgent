@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "TracerAgent",
+  "name": "TraceAgent",
   "short_name": "DSH",
   "start_url": "/",
   "scope": "/",

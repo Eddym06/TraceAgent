@@ -205,7 +205,7 @@ const base = process.env.DOCS_BASE ?? '/'
 
 /** Site identity shared by the VitePress configuration and the llms.txt index. */
 const siteIdentity = {
-  title: 'TracerAgent',
+  title: 'TraceAgent',
   description: '用于构建 Agent Harness 的插件化 SDK',
 }
 
@@ -372,7 +372,7 @@ export default withMermaid({
     publicDir: resolve(import.meta.dirname, '../public'),
     plugins: [
       {
-        name: 'traceragent-doc-projector',
+        name: 'traceagent-doc-projector',
         configureServer(server) {
           watchCanonicalDocs(server)
           serveRawMarkdown(server)

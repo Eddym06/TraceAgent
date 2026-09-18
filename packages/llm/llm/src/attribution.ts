@@ -38,7 +38,7 @@ export interface AppIdentity {
  * can suppress attribution entirely.
  */
 export const APP_IDENTITY: AppIdentity = {
-  product: 'traceragent',
+  product: 'traceagent',
   version,
   url: 'https://github.com/Eddym06/TraceAgent',
 }

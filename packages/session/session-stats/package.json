@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-session-stats",
-  "description": "Whole-log conversation counts and wall times projection (sessionStats) for the TracerAgent",
+  "description": "Whole-log conversation counts and wall times projection (sessionStats) for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

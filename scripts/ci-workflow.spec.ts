@@ -985,8 +985,8 @@ describe('Issue lifecycle workflow', () => {
       with: {
         'client-id': '${{ vars.DSH_ISSUE_APP_CLIENT_ID }}',
         'private-key': '${{ secrets.DSH_ISSUE_APP_PRIVATE_KEY }}',
-        owner: 'traceragent',
-        repositories: 'traceragent',
+        owner: 'traceagent',
+        repositories: 'traceagent',
         'permission-issues': 'read',
         'permission-organization-projects': 'read',
       },

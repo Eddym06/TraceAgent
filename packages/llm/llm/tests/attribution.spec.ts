@@ -19,7 +19,7 @@ describe('APP_IDENTITY', () => {
 
   it('carries only static public product facts', () => {
     expect(APP_IDENTITY).toEqual({
-      product: 'traceragent',
+      product: 'traceagent',
       version: manifest.version,
       url: 'https://github.com/Eddym06/TraceAgent',
     })
@@ -29,7 +29,7 @@ describe('APP_IDENTITY', () => {
 describe('userAgent', () => {
   it('renders product/version with the +url comment', () => {
     expect(userAgent()).toBe(
-      `traceragent/${manifest.version} (+https://github.com/Eddym06/TraceAgent)`,
+      `traceagent/${manifest.version} (+https://github.com/Eddym06/TraceAgent)`,
     )
   })
 

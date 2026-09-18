@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-skill-filesystem",
-  "description": "Local filesystem skill provider for the TracerAgent",
+  "description": "Local filesystem skill provider for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

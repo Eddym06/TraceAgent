@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-session-turn-outline",
-  "description": "Whole-log turn outline projection (turnOutline) for the TracerAgent",
+  "description": "Whole-log turn outline projection (turnOutline) for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

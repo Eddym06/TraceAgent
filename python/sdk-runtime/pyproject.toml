@@ -3,9 +3,9 @@ requires = ["hatchling==1.30.1"]
 build-backend = "hatchling.build"
 
 [project]
-name = "traceragent-runtime-bin"
+name = "traceagent-runtime-bin"
 version = "0.0.0.dev0"
-description = "Bundled dsh CLI runtime for the TracerAgent Python SDK"
+description = "Bundled dsh CLI runtime for the TraceAgent Python SDK"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -22,7 +22,7 @@ dsh = "deepseek_harness_runtime:main"
 
 # Include the injected dsh executable and sidecars; exclude the dev-only node closure.
 [tool.hatch.build]
-artifacts = ["src/deepseek_harness_runtime/runtime/traceragent-sdk-runtime-*"]
+artifacts = ["src/deepseek_harness_runtime/runtime/traceagent-sdk-runtime-*"]
 exclude = ["src/deepseek_harness_runtime/runtime/node"]
 
 [tool.hatch.build.targets.wheel]

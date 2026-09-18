@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-web-search-exa",
-  "description": "Exa-backed search provider for the TracerAgent web capability seam (ctx.web)",
+  "description": "Exa-backed search provider for the TraceAgent web capability seam (ctx.web)",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

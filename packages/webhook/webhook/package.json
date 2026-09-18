@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-webhook",
-  "description": "Fire-and-forget webhook rule runtime that creates Workspace-backed TracerAgent Sessions",
+  "description": "Fire-and-forget webhook rule runtime that creates Workspace-backed TraceAgent Sessions",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

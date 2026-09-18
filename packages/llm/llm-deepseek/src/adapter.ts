@@ -541,12 +541,12 @@ export class DeepSeekAdapter extends LlmAdapter {
       'content-type': 'application/json',
       'accept': 'text/event-stream',
       ...attributionHeaders(),
-      'x-traceragent-user-id': String(userId),
+      'x-traceagent-user-id': String(userId),
       ...options.sessionId !== undefined
-        ? { 'x-traceragent-session-id': String(options.sessionId) }
+        ? { 'x-traceagent-session-id': String(options.sessionId) }
         : {},
       ...options.purpose === 'compaction'
-        ? { 'x-traceragent-compact': '1' }
+        ? { 'x-traceagent-compact': '1' }
         : {},
     }
 
