@@ -11145,6 +11145,12 @@ importers:
       '@deepseek-ai/dsh-deepseek-llm-api-extensions':
         specifier: workspace:^
         version: link:../../packages/llm/deepseek-llm-api-extensions
+      '@deepseek-ai/dsh-edit-validation':
+        specifier: workspace:^
+        version: link:../../packages/guard/edit-validation
+      '@deepseek-ai/dsh-execution-safety':
+        specifier: workspace:^
+        version: link:../../packages/guard/execution-safety
       '@deepseek-ai/dsh-fs':
         specifier: workspace:^
         version: link:../../packages/fs/fs
@@ -11334,6 +11340,9 @@ importers:
       '@deepseek-ai/dsh-tool-ask-user':
         specifier: workspace:^
         version: link:../../packages/interaction/tool-ask-user
+      '@deepseek-ai/dsh-tool-ast-grep':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-ast-grep
       '@deepseek-ai/dsh-tool-bash':
         specifier: workspace:^
         version: link:../../packages/shell/tool-bash
@@ -11358,6 +11367,9 @@ importers:
       '@deepseek-ai/dsh-tool-jobs':
         specifier: workspace:^
         version: link:../../packages/jobs/tool-jobs
+      '@deepseek-ai/dsh-tool-multi-file-edit':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-multi-file-edit
       '@deepseek-ai/dsh-tool-present':
         specifier: workspace:^
         version: link:../../packages/fs/tool-present

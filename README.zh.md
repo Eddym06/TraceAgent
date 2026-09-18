@@ -6,7 +6,7 @@ TraceAgent（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 
 
 它构建于**一切皆插件**的架构之上，由 [Cordis](https://github.com/cordiverse/cordis) 驱动，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
 
-文档：[https://traceragent.github.io/traceragent/](https://traceragent.github.io/traceragent/)
+文档：计划在 `https://Eddym06.github.io/TraceAgent/` 发布 GitHub Pages 站点；在发布之前，请以[文档目录](docs/)为准。
 
 ## 开发者预览
 

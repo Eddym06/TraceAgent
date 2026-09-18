@@ -28,8 +28,8 @@ jobs:
         with:
           client-id: ${{ vars.DSH_ISSUE_APP_CLIENT_ID }}
           private-key: ${{ secrets.DSH_ISSUE_APP_PRIVATE_KEY }}
-          owner: traceagent
-          repositories: traceagent
+          owner: TraceAgent
+          repositories: TraceAgent
           permission-issues: read
           permission-organization-projects: read
       - name: Validate pull request

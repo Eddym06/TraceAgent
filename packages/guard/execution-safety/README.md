@@ -70,6 +70,8 @@ Append-only; it contributes no request prefix, so a rollback failure appears in 
 <a id="dev-note"></a>
 ### Dev Note
 
+**Runtime invariant:** No companion is published. A transaction is a value its caller holds and ends; the service keeps no registry, and two callers cannot observe the same transaction, so there is no cross-owner relationship a companion could check.
+
 - `begin()` captures through `ctx.fs` rather than Node's filesystem APIs, so a snapshot always describes the execution world the operation edits.
 - `commit()` returns a boolean that is true only for the committing call; `rollback()` is memoized, so a repeated rollback reports the first outcome instead of restoring twice.
 - Limits reject an oversized target before any byte is read, and `abandonedAfterMs` reports a transaction whose consumer never committed or rolled back.

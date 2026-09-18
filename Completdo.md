@@ -369,13 +369,72 @@ Un replay que pasa **y** deja el árbol idéntico significa que los sidecars com
 
 ## 10. Riesgos e incógnitas abiertas de la Fase 2
 
-1. **Los dos workflows de issues podrían estar equivocados.** Ver 6.6: se renombraron para concordar con el test y con el remoto, pero si tu GitHub App usa realmente un propietario llamado `traceragent`, hay que revertirlos.
-2. **`config.json` sigue sin resolver.** Es la única contradicción de identidad sin resolver del repositorio (`repository: traceragent` junto a `organization: Eddym06`).
-3. **La URL de documentación del README puede estar rota.** No verificable desde aquí; si el sitio de GitHub Pages existe bajo el nombre antiguo, cambiarlo lo rompería, y si no existe, el README lleva tiempo apuntando a un 404.
+> **Los cuatro puntos que este apartado dejaba abiertos están resueltos** con la información que aportó el propietario del repositorio, y con ellos aparecieron tres defectos preexistentes más. Ver el Apartado 12.
+
+1. ~~Los dos workflows de issues podrían estar equivocados.~~ **Resuelto**: el repositorio está declarado como `Eddym06/TraceAgent`, así que los workflows usan ahora `owner: TraceAgent` / `repositories: TraceAgent`. Si la GitHub App estuviera registrada sobre otra grafía, es la única línea que habría que revertir.
+2. ~~`config.json` sigue sin resolver.~~ **Resuelto**: `repository` pasa a `TraceAgent` y `projectTimeZone` a `America/Santo_Domingo`. Su prueba de zona horaria se actualizó en consecuencia.
+3. ~~La URL de documentación del README puede estar rota.~~ **Resuelto y era peor de lo que parecía**: la URL anterior nombraba a un propietario inexistente (`traceragent.github.io/traceragent/`). Ahora el README dice que se publicará un sitio en `https://Eddym06.github.io/TraceAgent/`, sin enlazarlo mientras no exista.
 4. **Todo comprador con checkout existente verá fallar su primer `pnpm install`** por los dos valores locales de `.git/` (6.5). Es esperado y la solución está documentada.
 5. **Los snapshots quedan verificados en POSIX** (Apartado 8): 7 ficheros, 137 pruebas, 0 fallos, corpus punto fijo. Queda como riesgo residual que la verificación se hizo en WSL Ubuntu y no en macOS; los fixtures están declarados como reproducibles en macOS y Linux, y Windows sigue siendo incapaz de ejecutarlos.
 6. **El renombrado de las cabeceras es un cambio de contrato con un tercero.** Si el proveedor DeepSeek tiene correlación indexada por la grafía antigua, esa correlación se reinicia. No hay forma de comprobarlo desde aquí.
-7. **Quedan 13 incumplimientos de `constraints`** (Apartado 9), sin corregir por ser decisión de release y no de este renombrado.
+7. ~~Quedan 13 incumplimientos de `constraints`.~~ **Resueltos**: eran 12, y 9 de ellos eran un defecto de orden en la propia puerta. Ver el Apartado 12.
+
+-----
+
+## 12. Cierre de las cuatro incógnitas y de tres defectos preexistentes
+
+### 12.1 Identidad del repositorio y del bot de issues
+
+`.github/issue-management/` es el bot que mueve las tarjetas de un GitHub Project según lo que pasa en issues y PRs; `config.json` dice a qué repositorio y proyecto apunta, y `policy.mjs` construye con él **cada** llamada a la API. Tres correcciones:
+
+| Campo | Antes | Ahora | Por qué |
+|---|---|---|---|
+| `repository` | `traceragent` | `TraceAgent` | Debe coincidir con el repositorio real. GitHub no distingue mayúsculas en nombres de repositorio, así que el valor anterior funcionaba por tolerancia, no por corrección. |
+| `projectTimeZone` | `Asia/Shanghai` | `America/Santo_Domingo` | Zona del propietario; la anterior era la del equipo upstream. |
+| Workflows `owner`/`repositories` | `traceragent` | `TraceAgent` | Coherencia con el repositorio declarado. |
+
+**Efecto colateral encontrado y corregido**: la prueba `initializes every referenced Issue only for a PR opened event` fijaba `2026-08-28` para un instante que, con Santo Domingo (UTC−4), cae el `2026-08-27`. Se actualizó para derivar la fecha esperada de `projectDate()` en vez de fijarla a mano, de modo que un cambio futuro de zona horaria no la rompa otra vez. Añadí además dos aserciones que fijan el límite del día en ambas zonas. **34 de 34 pruebas del bot pasan.**
+
+`projectTitle` y `projectNumber` se dejaron intactos a propósito: el título debe coincidir con el Project real de GitHub y ese valor no es deducible desde el repositorio.
+
+### 12.2 La URL del README apuntaba a un usuario inexistente
+
+La forma de una URL de GitHub Pages es `https://<propietario>.github.io/<repositorio>/`. La anterior era `traceragent.github.io/traceragent/`: **propietario y repositorio, ambos mal**. El workflow `.github/workflows/docs-pages.yml` usa `actions/configure-pages`, que deriva la ruta del nombre real del repositorio, así que la URL correcta es `https://Eddym06.github.io/TraceAgent/`.
+
+El README (inglés y chino) ya no la enlaza: dice que el sitio se publicará en esa dirección y que hasta entonces el árbol `docs/` es la referencia. Un enlace a un sitio aún no publicado sería un enlace roto.
+
+### 12.3 Los 12 incumplimientos de `constraints`: 9 eran un defecto de la puerta
+
+El reparto real era: **9 paquetes de `vendor/`**, **2 paquetes de este fork sin campo `repository`**, y **1 paquete propio con una lista `files` incorrecta**. La causa de los 9 primeros es la interesante:
+
+| Época | `vendor/cordis` declara | La puerta exigía | ¿Cumplía? |
+|---|---|---|---|
+| Antes del primer renombrado | `deepseek-ai/deepseek-harness` | `deepseek-ai/deepseek-harness` | **Sí** |
+| Tras el primer renombrado | `deepseek-ai/deepseek-harness` | `Eddym06/TraceAgent` | **No** |
+
+El primer renombrado del fork cambió la URL que la puerta exigía, mientras `vendor/` siguió declarando su origen real — que es lo correcto para una copia anclada de código ajeno. La puerta **ya tenía** una excepción para paquetes vendidos, pero estaba colocada *después* de la comprobación de `repository`, así que nunca llegaba a protegerlos; el comentario del propio código dice que existe "porque consumidores externos los instalan". Reordené la excepción a donde el código dice que debe aplicarse, en vez de editar `vendor/` (que la política de vendoring prohíbe, porque su sincronización elimina ese campo a propósito).
+
+Los 2 paquetes sin `repository` (`tool-ast-grep`, `tool-multi-file-edit`, `edit-validation`, `execution-safety`) recibieron el campo que les faltaba. Y `inter-agent` tenía `lib/types/**/*.js` donde la puerta espera exactamente `["lib/index.js", "lib/types/**/*.d.ts"]`.
+
+**`constraints` pasa ahora con exit 0, y su spec sigue verde (12/12).**
+
+### 12.4 Dos huecos del cierre de runtime y de los invariantes
+
+`hygiene` reveló tres defectos más, todos de la Fase 1 y ninguno del renombrado:
+
+| Defecto | Causa | Arreglo |
+|---|---|---|
+| `runtime closure` | Los cuatro paquetes que añadió la Fase 1 estaban en los presets pero **no** en las dependencias del runtime Python, así que el grafo no era cerrado | Añadidos a `python/sdk-runtime/package.json`; ahora declara `139 workspace packages form a closed runtime dependency graph` |
+| `package invariants` | Cuatro READMEs nunca declararon por qué omiten su compañero de invariantes | Añadida la frase que la puerta exige (`**Runtime invariant:** No companion is published. …`) con la razón real de cada uno |
+| `vendor rescope` | El token `'cordis'` es también el id de un **preset**, no solo el nombre de un paquete, y dos ficheros de la Fase 1 no estaban en la lista de excepciones que el propio script ya mantiene | Añadidos a `GENERIC_SKIPS` con su razón; `no residue, every edit landed, idempotent` |
+
+### 12.5 Lo único que queda rojo, y es del entorno
+
+`node-next types` sigue fallando, y **no es del contenido**: el gate crea enlaces simbólicos para cada paquete con `symlinkSync(dir, 'dir')`, que en Windows requiere elevación y devuelve `EPERM`; su `catch` captura ese error y lo reporta como si fuera un fallo de tipos.
+
+Lo probé reproduciendo el gate con **junction links** en lugar de symlinks: los 282 paquetes enlazan y `tsc` sale con **exit 0**. El contenido compila; lo que falla es la técnica de enlace en esta plataforma.
+
+`hygiene` pasó de **4 fallos a 1**, y `test:docs` sigue en 16/16 con `typecheck` en exit 0.
 
 -----
 

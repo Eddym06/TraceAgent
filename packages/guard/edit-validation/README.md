@@ -97,6 +97,8 @@ Append-only; the service contributes no request prefix, so a validation failure 
 <a id="dev-note"></a>
 ### Dev Note
 
+**Runtime invariant:** No companion is published. The service holds no transaction and no snapshot: it runs the configured commands and returns a structured outcome, while the calling tool owns the rollback, so there is no relationship this package could assert that its callers do not already own.
+
 - `verify()` is the whole surface: a tool calls it inside its transaction and throws on `!ok`. Keeping the decision with the tool means this service never holds a transaction, so it cannot commit or restore anything itself.
 - The service spawns through `ctx.subprocess`, so environment scrubbing, output bounds, cancellation, and teardown stay owned by that seam.
 - `formatValidationFailure` is pure, so a caller composes the message without holding the service, and the rendering is regression-tested without spawning.

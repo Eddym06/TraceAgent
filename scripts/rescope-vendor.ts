@@ -136,6 +136,10 @@ const GENERIC_SKIPS: readonly GenericSkip[] = [
   { file: 'packages/extensions/ui-cordis/src/client/CordisPanel.tsx', upstream: ['cordis'] },
   { file: 'packages/extensions/ui-cordis/src/client/CordisRunRow.tsx', upstream: ['cordis'] },
   { file: 'packages/extensions/ui-cordis/src/client/locales.ts', upstream: ['cordis'] },
+  // The preset-roster loop in these files names the `cordis` preset id, not the
+  // package, so the scoped name would compare against an id no roster reports.
+  { file: 'scripts/verify-cordis-config.ts', upstream: ['cordis'] },
+  { file: 'scripts/verify-cordis-config.spec.ts', upstream: ['cordis'] },
 ]
 
 /** A string that must appear exactly `count` times once the rescope has run. */

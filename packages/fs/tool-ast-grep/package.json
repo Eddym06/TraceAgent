@@ -3,6 +3,11 @@
   "description": "Model-facing structural code search backed by ast-grep",
   "version": "0.1.5-rc.2",
   "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/fs/tool-ast-grep"
+  },
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",

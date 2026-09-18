@@ -3,6 +3,11 @@
   "description": "Post-edit validation service that runs a deployment's configured checks before a mutating tool commits",
   "version": "0.1.5-rc.2",
   "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/guard/edit-validation"
+  },
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",

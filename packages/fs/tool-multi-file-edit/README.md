@@ -115,6 +115,8 @@ Append-only; newly visible content follows the reusable request prefix and does 
 <a id="dev-note"></a>
 ### Dev Note
 
+**Runtime invariant:** No companion is published. The tool holds no state between calls: each call resolves its paths, plans its edits, and hands the whole set to the transaction `dsh-execution-safety` owns, so there is no package-local relationship for a companion to observe.
+
 - `execute()` opens the `ctx.executionSafety` transaction before the first write and rolls every target back when any file is stale, missing, or unmatched.
 - Each path is resolved and contained through `ctx.fs`, so a target outside the workspace fails before the transaction opens.
 - `tests/tool.spec.ts` covers atomic apply, rollback, preview, match counting, and containment rejection.

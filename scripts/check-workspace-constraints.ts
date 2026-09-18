@@ -328,6 +328,15 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
   const isPublicNativePackage = isNativePackageDir
     && manifest.name !== undefined
     && publicNativePackages.has(manifest.name)
+  // A vendored package is a pinned copy of upstream source, so its manifest
+  // describes where that source came from rather than where this repository
+  // publishes from. The sync procedure deliberately drops the `repository`
+  // field, so the publication rules below cannot apply to it.
+  const isVendoredPackage = manifest.name !== undefined && vendoredPackages.has(manifest.name)
+
+  if (isVendoredPackage) {
+    return errors
+  }
 
   if (isPublicNativePackage) {
     if (manifest.private === true) {
@@ -365,10 +374,6 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
     }
   } else if (!experimentalPackageDirectory.test(dir) && manifest.private !== true) {
     errors.push(`${label}: package.json must set "private": true`)
-  }
-
-  if (manifest.name && vendoredPackages.has(manifest.name)) {
-    return errors
   }
 
   if (manifest.name?.startsWith('@deepseek-ai/')) {

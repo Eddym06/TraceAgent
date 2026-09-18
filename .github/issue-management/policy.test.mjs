@@ -372,10 +372,14 @@ test('separates resolving and informational references', () => {
   )
 })
 
-test('converts PR creation timestamps to Shanghai Project dates', () => {
+test('converts PR creation timestamps to the configured Project dates', () => {
   assert.equal(projectDate('2026-08-27T15:59:59Z', 'Asia/Shanghai'), '2026-08-27')
   assert.equal(projectDate('2026-08-27T16:00:00Z', 'Asia/Shanghai'), '2026-08-28')
   assert.throws(() => projectDate('invalid', 'Asia/Shanghai'), /无效的 PR 创建时间/)
+  // The configured zone decides the boundary: 16:00Z is already the next day in
+  // Shanghai (UTC+8) and still the same day in Santo Domingo (UTC-4).
+  assert.equal(projectDate('2026-08-27T16:00:00Z', 'America/Santo_Domingo'), '2026-08-27')
+  assert.equal(projectDate('2026-08-28T04:00:00Z', 'America/Santo_Domingo'), '2026-08-28')
 })
 
 test('initializes every referenced Issue only for a PR opened event', async () => {
@@ -386,11 +390,14 @@ test('initializes every referenced Issue only for a PR opened event', async () =
   }
   const initialize = async (number, date) => writes.push({ number, date })
 
+  // Dates come from the configured Project time zone, so they are stated once
+  // rather than repeated per reference.
+  const expectedDate = projectDate(pull.createdAt)
   await initializePullRequestStartDates(pull, 'opened', initialize)
   assert.deepEqual(writes, [
-    { number: 4, date: '2026-08-28' },
-    { number: 7, date: '2026-08-28' },
-    { number: 12, date: '2026-08-28' },
+    { number: 4, date: expectedDate },
+    { number: 7, date: expectedDate },
+    { number: 12, date: expectedDate },
   ])
 
   for (const action of ['edited', 'synchronize', 'reopened']) {

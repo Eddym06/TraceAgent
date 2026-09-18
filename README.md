@@ -6,7 +6,7 @@ TraceAgent (`dsh`) is an open-source agent harness developed by [DeepSeek AI](ht
 
 It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 
-Documentation: [https://traceragent.github.io/traceragent/](https://traceragent.github.io/traceragent/)
+Documentation: a GitHub Pages site is planned at `https://Eddym06.github.io/TraceAgent/`; until it is published, the [docs tree](docs/) is the reference.
 
 ## Developer preview
 
