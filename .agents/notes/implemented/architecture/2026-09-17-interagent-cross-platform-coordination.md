@@ -69,7 +69,7 @@ The provider's file mirroring therefore publishes what `workspace-files` already
 
 The InterAgent control is one more occupant of the existing `conversation.session.header.actions` list:
 
-```ts
+```ts ignore-check
 ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
   name: 'conversation.session.header.actions',
   id: 'inter-agent',

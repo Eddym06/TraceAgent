@@ -25,7 +25,7 @@ Use these declarations to coordinate several agent platforms running on separate
 Consume these types from a Service Provider that owns the private link between platforms, or from a Consumer that renders link state and authorizes writes. The package publishes no service instance, so a composition that imports it registers nothing.
 
 ```ts
-import { electLeader, type EditCandidate, type InterAgentMember } from '@deepseek-ai/dsh-experimental-inter-agent'
+import { electLeader, PlatformId, type InterAgentMember } from '@deepseek-ai/dsh-experimental-inter-agent'
 
 const members: InterAgentMember[] = [
   { platformId: PlatformId('a'), joinOrdinal: 0, role: 'leader', label: 'workstation' },

@@ -68,6 +68,10 @@ flowchart LR
   cfg --> plugin_dsh_base_session_telemetry_otel
   plugin_dsh_base_subprocess["subprocess<br/>@deepseek-ai/dsh-subprocess-local"]
   cfg --> plugin_dsh_base_subprocess
+  plugin_dsh_base_execution_safety["execution-safety<br/>@deepseek-ai/dsh-execution-safety"]
+  cfg --> plugin_dsh_base_execution_safety
+  plugin_dsh_base_edit_validation["edit-validation<br/>@deepseek-ai/dsh-edit-validation"]
+  cfg --> plugin_dsh_base_edit_validation
   plugin_dsh_base_sandbox["sandbox<br/>@deepseek-ai/dsh-sandbox-local"]
   cfg --> plugin_dsh_base_sandbox
   plugin_dsh_base_sandbox_policy["sandbox-policy<br/>@deepseek-ai/dsh-sandbox-policy"]
@@ -92,8 +96,12 @@ flowchart LR
   cfg --> plugin_dsh_base_fs_observation_policy
   plugin_dsh_base_tool_fs["tool-fs<br/>@deepseek-ai/dsh-tool-fs"]
   cfg --> plugin_dsh_base_tool_fs
+  plugin_dsh_base_tool_multi_file_edit["tool-multi-file-edit<br/>@deepseek-ai/dsh-tool-multi-file-edit"]
+  cfg --> plugin_dsh_base_tool_multi_file_edit
   plugin_dsh_base_tool_fs_search["tool-fs-search<br/>@deepseek-ai/dsh-tool-fs-search"]
   cfg --> plugin_dsh_base_tool_fs_search
+  plugin_dsh_base_tool_ast_grep["tool-ast-grep<br/>@deepseek-ai/dsh-tool-ast-grep"]
+  cfg --> plugin_dsh_base_tool_ast_grep
   plugin_dsh_base_agent_instructions["agent-instructions<br/>@deepseek-ai/dsh-agent-instructions"]
   cfg --> plugin_dsh_base_agent_instructions
   plugin_dsh_base_skill["skill<br/>@deepseek-ai/dsh-skill"]
@@ -210,6 +218,8 @@ flowchart LR
 | `session-projection-cache` | `@deepseek-ai/dsh-session-projection-cache` |
 | `session-telemetry-otel` | `@deepseek-ai/dsh-session-telemetry-otel` |
 | `subprocess` | `@deepseek-ai/dsh-subprocess-local` |
+| `execution-safety` | `@deepseek-ai/dsh-execution-safety` |
+| `edit-validation` | `@deepseek-ai/dsh-edit-validation` |
 | `sandbox` | `@deepseek-ai/dsh-sandbox-local` |
 | `sandbox-policy` | `@deepseek-ai/dsh-sandbox-policy` |
 | `bash-sandbox` | `@deepseek-ai/dsh-bash-sandbox` |
@@ -222,7 +232,9 @@ flowchart LR
 | `tool-jobs` | `@deepseek-ai/dsh-tool-jobs` |
 | `fs-observation-policy` | `@deepseek-ai/dsh-fs-observation-policy` |
 | `tool-fs` | `@deepseek-ai/dsh-tool-fs` |
+| `tool-multi-file-edit` | `@deepseek-ai/dsh-tool-multi-file-edit` |
 | `tool-fs-search` | `@deepseek-ai/dsh-tool-fs-search` |
+| `tool-ast-grep` | `@deepseek-ai/dsh-tool-ast-grep` |
 | `agent-instructions` | `@deepseek-ai/dsh-agent-instructions` |
 | `skill` | `@deepseek-ai/dsh-skill` |
 | `skill-filesystem` | `@deepseek-ai/dsh-skill-filesystem` |

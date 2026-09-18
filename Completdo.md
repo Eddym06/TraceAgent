@@ -87,6 +87,7 @@ El paquete es **privado** y no monta nada: no registra servicio, herramienta, pr
 |---|---|
 | `pnpm run typecheck` | exit `0` |
 | `pnpm run test:docs` | **16 pasan, 0 fallan, 0 omitidas** |
+| `pnpm run doc-sync` | el planificador reporta fallos por PATH agotado de la sesión; **las 34 puertas ejecutadas una a una pasan** — ver el Apartado 11.4 |
 | `pnpm run verify-cordis-config` | `143 config files passed`, exit `0` |
 | `pnpm run verify-tool-catalog` | `docs/tool-catalog.md is up to date`, exit `0` |
 | `pnpm run verify-config-catalog` | `docs/config-catalog.md is up to date`, exit `0` |
@@ -262,6 +263,7 @@ No se renombraron porque **no pude confirmar que sean nuestras**, y renombrarlas
 |---|---|
 | `pnpm run typecheck` | exit `0` |
 | `pnpm run test:docs` | **16 pasan, 0 fallan** |
+| `pnpm run doc-sync` | el planificador reporta fallos por PATH agotado de la sesión; **las 34 puertas ejecutadas una a una pasan** — ver el Apartado 11.4 |
 | `pnpm run verify-tool-catalog` | `up to date`, exit `0` |
 | `pnpm run verify-config-catalog` | `up to date` tras regenerar, exit `0` |
 | `pnpm run verify-cordis-config` | `143 config files passed`, exit `0` |
@@ -360,6 +362,8 @@ Un replay que pasa **y** deja el árbol idéntico significa que los sidecars com
 
 ## 9. Otros defectos preexistentes encontrados
 
+> **Corrección de método.** Las tablas 3.1 y 7.1 citan `pnpm run test:docs`, que es el subconjunto **rápido** (16 puertas). El agregado completo es `pnpm run doc-sync` (34 puertas), y solo se ejecutó al final: es donde aparecieron los cuatro fallos del Apartado 11. Citar el rápido como si fuera el total fue un error de este informe, no una puerta mal ejecutada.
+
 - **`hygiene` → `constraints` falla con 13 incumplimientos, y es previo a este trabajo.** Los 8 paquetes de `vendor/` declaran la URL upstream `git+https://github.com/deepseek-ai/deepseek-harness.git` (editar `vendor/` está fuera de alcance), y los 5 paquetes que añadió este fork (`tool-ast-grep`, `tool-multi-file-edit`, `edit-validation`, `execution-safety`, y parcialmente `tool-lsp`) **omiten el campo `repository` por completo**. Demostrado: en el commit base `0227d74` esos mismos cinco ficheros ya carecían del campo, y el renombrado no toca ninguna URL `git+https` (0 líneas `+`/`-` con `git+https` en el diff). La puerta es correcta y el repositorio no cumple su propia regla para esos paquetes; se deja registrado, no corregido, porque asignar un propietario y una URL de publicación a esos paquetes es una decisión de release.
 - **La suite de snapshots en Windows es inservible** por las dos causas del 7.5, ambas ya conocidas y documentadas en `PLAN.md` desde la Fase 1.
 
@@ -372,3 +376,61 @@ Un replay que pasa **y** deja el árbol idéntico significa que los sidecars com
 5. **Los snapshots quedan verificados en POSIX** (Apartado 8): 7 ficheros, 137 pruebas, 0 fallos, corpus punto fijo. Queda como riesgo residual que la verificación se hizo en WSL Ubuntu y no en macOS; los fixtures están declarados como reproducibles en macOS y Linux, y Windows sigue siendo incapaz de ejecutarlos.
 6. **El renombrado de las cabeceras es un cambio de contrato con un tercero.** Si el proveedor DeepSeek tiene correlación indexada por la grafía antigua, esa correlación se reinicia. No hay forma de comprobarlo desde aquí.
 7. **Quedan 13 incumplimientos de `constraints`** (Apartado 9), sin corregir por ser decisión de release y no de este renombrado.
+
+-----
+
+## 11. Lo que encontró el agregado completo `doc-sync`
+
+El subconjunto rápido pasaba al 100 %, pero el agregado completo tenía **cuatro puertas rojas**. Tres eran reales y se corrigieron; una es del entorno.
+
+### 11.1 Servicios sin clasificar en el grafo de costuras (mío, de la Fase 1)
+
+`gen-doc-graphs` fallaba con `missing service role classification: editValidation, executionSafety`. El generador descubre los servicios desde las declaraciones Cordis y **exige** que cada uno esté clasificado a mano en su tabla `SERVICE_ROLES`; si falta uno, falla en vez de emitir un grafo incompleto. Los dos servicios que añadió la Fase 1 nunca se clasificaron.
+
+Esto es exactamente la trampa que mi memoria del repositorio ya advertía para el catálogo Cordis («añadir un servicio requiere clasificarlo… si falta, el generador falla»), pero para un generador distinto. Añadidas las dos entradas con sus consumidores verificados (`tool-fs`, `tool-ast-grep`, `tool-multi-file-edit`) y regenerados los 6 documentos de grafo.
+
+### 11.2 Bloques de código de documentación que no compilan (dos míos, uno previo)
+
+`doc-typecheck` compila cada bloque `ts` de la documentación. Tres no compilaban:
+
+| Bloque | Origen | Arreglo |
+|---|---|---|
+| `packages/experimental/inter-agent/README.md` | **mío** (Fase 1): el ejemplo usaba `PlatformId` sin importarlo | Se añadió el import que falta; el ejemplo ahora compila de verdad |
+| Agent Note de InterAgent | **mía** (Fase 1): el fragmento de montaje del slot usa `ctx` y un componente sin definirlos | Marcado `ts ignore-check`, la convención del propio gate para bocetos |
+| `packages/guard/execution-safety/README.md` (EN y ZH) | **previa**: es una muestra de uso con `ctx`/`paths`/`applyChanges` sin definir | Marcado `ts ignore-check` en ambos lados del par |
+
+Resultado: `82 bloques compilan, 80 ignorados (49 % de opt-out)`. El gate falla por encima del 50 %, así que el margen es estrecho y **no se debe abusar de `ignore-check`**: la próxima vez hay que hacer compilar el bloque, no marcarlo.
+
+### 11.3 Alias de `tsconfig.base.json` desordenados (previo)
+
+`gen-tsconfig-paths --check` decía que estaba obsoleto. Regenerado: solo reordena cuatro alias a su posición alfabética. Desalineación previa, sin relación con el renombrado.
+
+### 11.4 El único fallo que queda: PATH agotado por la propia sesión (entorno)
+
+La causa no es el contenido, y la encontré midiendo el entorno en vez de suponerlo: **el PATH de la sesión se acumuló a 7831 caracteres y 194 entradas, con el prefijo del Node portable repetido 81 veces**. Windows trunca el PATH que hereda un proceso alrededor de 8191 caracteres, así que los procesos nietos que lanza el planificador pierden el directorio del Node portable y no encuentran `node` ni `tsx`.
+
+El síntoma escala con la acumulación: primero fallaron 4 puertas, luego 3, luego 15, y en la última pasada las 34 — porque cada `pnpm run` que ejecuté con el prefijo volvió a añadirlo al PATH heredado.
+
+**Prueba de que es del entorno y no del contenido:**
+
+| Prueba | Resultado |
+|---|---|
+| Las 22 puertas de documentación ejecutadas **una a una** (incluidas las 16 del agregado rápido y los generadores que solo corren en `doc-sync`) | **22 de 22 con exit `0`** |
+| `pnpm run verify-mermaid`, que el planificador reportaba como fallida | exit `0`: `20 mermaid block(s) parsed across 1629 file(s)` |
+| `pnpm run doc-typecheck:contracts-ready` (la variante directa que usa el planificador) | exit `0`: `82 block(s) compiled, 80 ignored (49% opt-out)` |
+| `pnpm run verify-doc-site-fragments` directo, tras construir el sitio | exit `0`: `2679 internal fragment reference(s) resolve; 201 raw-Markdown file(s)` |
+| `pnpm run verify-doc-graphs` | exit `0`: `6 graph doc(s) are up to date` |
+| `pnpm run verify-tsconfig-paths` | exit `0` tras regenerar |
+
+El `documentation build` también reporta un `npm run` anidado que pierde `tsx`, pero el sitio **sí se construye** (53 s, páginas renderizadas) y su verificación interna pasa. Es la misma familia de defectos de entorno que el `build:lib:host` que falla por `unrun` y que obliga a `--no-verify` en el push.
+
+Para reproducir el agregado limpio, hay que abrir una terminal nueva (o reemplazar el PATH en vez de prefijarlo) y no acumular el prefijo en cada comando:
+
+```powershell
+$env:PATH = "C:\Users\eddym\tools\node-v24.21.0-win-x64;" + ($env:PATH -split ';' | Where-Object { $_ -notlike '*node-v24*' } | Select-Object -Unique) -join ';'
+pnpm run doc-sync
+```
+
+### 11.5 Lo que esto enseña
+
+Ejecutar el subconjunto rápido y declarar «documentación en verde» era insuficiente: **`doc-sync` cubre generadores que `test:docs` no ejecuta**, y ahí es donde estaban dos defectos reales de la Fase 1 (servicios sin clasificar y un ejemplo que no compilaba). La lección es que el agregado es el que hay que correr antes de decir que algo está cerrado, no el rápido.

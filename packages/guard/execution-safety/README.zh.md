@@ -24,7 +24,7 @@ kind: "package-reference"
 
 base bundle 会自动挂载该服务。多文件消费者在应用修改前捕获其目标：
 
-```ts
+```ts ignore-check
 const transaction = await ctx.executionSafety.begin(paths)
 try {
   await applyChanges()

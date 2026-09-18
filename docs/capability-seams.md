@@ -224,6 +224,12 @@ flowchart LR
   pkg_cordis_host_runner["cordis-host-runner"]
   svc_dynamicCordisRunner["ctx.dynamicCordisRunner<br/>Dynamic Cordis package host runner"]
   svc_cordisInspect["ctx.cordisInspect<br/>Dynamic Cordis inspect registry"]
+  pkg_execution_safety["execution-safety"]
+  svc_executionSafety["ctx.executionSafety<br/>Multi-file mutation transactions"]
+  pkg_tool_ast_grep["tool-ast-grep"]
+  pkg_tool_multi_file_edit["tool-multi-file-edit"]
+  pkg_edit_validation["edit-validation"]
+  svc_editValidation["ctx.editValidation<br/>Post-edit publication gate"]
   pkg_agent --> svc_agents
   pkg_agent_default_model --> svc_agentDefaultModel
   pkg_agent_loop --> svc_agentLoop
@@ -257,6 +263,8 @@ flowchart LR
   pkg_credentials_local --> svc_credentials
   pkg_deepseek_llm_api_extensions --> svc_deepseekLlmApiExtensions
   pkg_e2b --> svc_e2b
+  pkg_edit_validation --> svc_editValidation
+  pkg_execution_safety --> svc_executionSafety
   pkg_experimental_agent_team --> svc_agentTeams
   pkg_experimental_code_runtime_python --> svc_codeRuntime
   pkg_file_reference --> svc_fileReferences
@@ -372,6 +380,12 @@ flowchart LR
   svc_dynamicCordisRunner --> pkg_tool_cordis
   svc_e2b --> pkg_fs_e2b
   svc_e2b --> pkg_subprocess_e2b
+  svc_editValidation --> pkg_tool_ast_grep
+  svc_editValidation --> pkg_tool_fs
+  svc_editValidation --> pkg_tool_multi_file_edit
+  svc_executionSafety --> pkg_tool_ast_grep
+  svc_executionSafety --> pkg_tool_fs
+  svc_executionSafety --> pkg_tool_multi_file_edit
   svc_fileReferences --> pkg_api_session_controller
   svc_fileUploads --> pkg_api_session_controller
   svc_fs --> pkg_tool_fs
@@ -546,5 +560,7 @@ flowchart LR
 | `ctx.lsp` | `seam` | [`lsp`](../packages/lsp/lsp) | [`lsp-stdio`](../packages/lsp/lsp-stdio) | [`tool-lsp`](../packages/lsp/tool-lsp) | - | Provider registration and selection plus normalized query execution over exactly four operations; the seam offers no protocol escape hatch, so a backend translates into the normalized request and result. |
 | `ctx.dynamicCordisRunner` | `core` | [`cordis-host-runner`](../packages/extensions/cordis-host-runner) | - | [`tool-cordis`](../packages/extensions/tool-cordis) | - | Owns the in-memory definition registry, the vm sandbox for host halves, and the request-run round trip; browser pages reach the same service over the wire through its remote namespace. |
 | `ctx.cordisInspect` | `core` | [`cordis-host-runner`](../packages/extensions/cordis-host-runner) | - | [`tool-cordis`](../packages/extensions/tool-cordis) | - | Registers host inspect providers, mirrors the client provider manifest, and routes client queries through the dynamic Cordis transport. |
+| `ctx.executionSafety` | `core` | [`execution-safety`](../packages/guard/execution-safety) | - | [`tool-fs`](../packages/fs/tool-fs), [`tool-ast-grep`](../packages/fs/tool-ast-grep), [`tool-multi-file-edit`](../packages/fs/tool-multi-file-edit) | - | Snapshots the targets a caller names and restores them as a set; the mutating tools open the transaction, so a failed check or write leaves no partially applied change. |
+| `ctx.editValidation` | `core` | [`edit-validation`](../packages/guard/edit-validation) | - | [`tool-fs`](../packages/fs/tool-fs), [`tool-ast-grep`](../packages/fs/tool-ast-grep), [`tool-multi-file-edit`](../packages/fs/tool-multi-file-edit) | - | Runs the deployment-configured checks while the caller transaction is still open; an empty command list disables validation, and the calling tool owns the rollback. |
 
 Maintenance mode: hybrid: services are discovered from Cordis declarations; interface/implementation/consumer roles are classified in `scripts/gen-doc-graphs.ts` with a completeness guard.

@@ -686,6 +686,22 @@ const SERVICE_ROLES: ServiceRole[] = [
     consumers: ['tool-cordis'],
     note: 'Registers host inspect providers, mirrors the client provider manifest, and routes client queries through the dynamic Cordis transport.',
   },
+  {
+    key: 'executionSafety',
+    pkg: 'execution-safety',
+    title: 'Multi-file mutation transactions',
+    mode: 'core',
+    consumers: ['tool-fs', 'tool-ast-grep', 'tool-multi-file-edit'],
+    note: 'Snapshots the targets a caller names and restores them as a set; the mutating tools open the transaction, so a failed check or write leaves no partially applied change.',
+  },
+  {
+    key: 'editValidation',
+    pkg: 'edit-validation',
+    title: 'Post-edit publication gate',
+    mode: 'core',
+    consumers: ['tool-fs', 'tool-ast-grep', 'tool-multi-file-edit'],
+    note: 'Runs the deployment-configured checks while the caller transaction is still open; an empty command list disables validation, and the calling tool owns the rollback.',
+  },
 ]
 
 function generatedHeader(title: string): string[] {

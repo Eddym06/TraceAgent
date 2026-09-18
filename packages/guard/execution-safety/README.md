@@ -26,7 +26,7 @@ This package mounts `ctx.executionSafety` in the base bundle. It gives multi-fil
 
 The base bundle mounts the service automatically. A multi-file consumer captures its targets before applying changes:
 
-```ts
+```ts ignore-check
 const transaction = await ctx.executionSafety.begin(paths)
 try {
   await applyChanges()
