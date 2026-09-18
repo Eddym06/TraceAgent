@@ -1,6 +1,6 @@
 # Fases 1 y 2 — cierre total, terreno para InterAgent y renombrado a TraceAgent
 
-Estado: **ambas fases cerradas**. La Fase 1 se detuvo a la espera de la palabra `continúa`; la Fase 2 (renombrado `TracerAgent` → `TraceAgent`) se ejecutó después y está más abajo, en el Apartado 6.
+Estado: **ambas fases cerradas, con la verificación POSIX completada**. La Fase 1 se detuvo a la espera de la palabra `continúa`; la Fase 2 (renombrado `TracerAgent` → `TraceAgent`) se ejecutó después, y su única verificación pendiente —la suite de snapshots en un host POSIX— se cerró a continuación en WSL Ubuntu. Ver el Apartado 8.
 
 Base de partida: `2c7b255` (árbol limpio, rama `main`, remoto `Eddym06/TraceAgent`).
 
@@ -320,17 +320,43 @@ La suite de snapshots (`vitest.snapshot.config.ts`, **no incluida** en `vitest r
 
 El detector documentado del corpus envenenado **sale limpio**: `git grep -l 'no sandbox backend is usable' -- snapshots apps` solo devuelve `snapshots/session/missing-sandbox-runner/*`, que es exactamente el escenario que espera ese aviso a propósito. Y el oráculo del escritor (`writer*.expected.jsonl`) **no se tocó**: 0 ficheros.
 
-**Ningún snapshot se refrescó ni se commiteó.** Es imposible hacerlo honestamente aquí: el refresco en Windows sustituye `bash` por `pwsh` y rompería CI en Linux/macOS, y requiere un host POSIX con backend de sandbox. **Esta es la verificación pendiente que queda para la Fase 2**, y está detallada en el Apartado 8.
+**La verificación se cerró después en WSL Ubuntu.** Ver el Apartado 8: la suite pasa completa y el corpus es un punto fijo, así que los 48 sidecars reescritos por el renombrado son correctos.
 
-## 8. Pendiente: verificar los snapshots en POSIX
+## 8. Verificación POSIX de los snapshots: CERRADA
 
-Los 48 sidecars de `snapshots/` que el renombrado reescribió son correctos por construcción (la cadena vieja no aparece en ninguna parte), pero **no se han ejecutado contra un backend real**. Reproducir en un host POSIX:
+Ejecutada en WSL Ubuntu con el clon actualizado a `d2e0532`, Node 24.21.0 Linux, pnpm 11.7.0 y `bubblewrap 0.9.0` en el PATH (obtenido sin root, replicando `scripts/prepare-ci-bubblewrap.sh`).
 
 ```sh
 DSH_EXAMPLE_MODE=lib pnpm vitest run --config vitest.snapshot.config.ts
 ```
 
-Debe dar 7 ficheros, 137 pruebas, 0 fallos, y el corpus debe ser un punto fijo. Si algún escenario falla, comprobar primero que el backend de sandbox está instalado (`scripts/prepare-ci-bubblewrap.sh`) y que no se copiaron los `writer*.expected.jsonl`.
+| Resultado | |
+|---|---|
+| Ficheros | **7 pasan, 0 fallan** |
+| Pruebas | **137 pasan, 2 omitidas, 0 fallan** |
+| Duración | 35 s |
+
+Coincide exactamente con la cifra que `PLAN.md` documentaba como estado bueno de la Fase 1 (7 ficheros, 137 pruebas, 0 fallos), obtenida ahora sobre el árbol renombrado. Todos los perfiles pasan, incluidos los 97 escenarios de `headless` y los 18 del SDK que en Windows fallaban con `UNKNOWN_TOOL` y `Unexpected token '.'`.
+
+### Evidencia de que los sidecars renombrados son correctos
+
+Tres comprobaciones, todas contra el corpus ya ejecutado:
+
+| Comprobación | Comando | Resultado |
+|---|---|---|
+| El replay no escribe nada (punto fijo) | `git status --porcelain -- snapshots` | **0 ficheros cambiados** |
+| El detector de corpus envenenado sale limpio | `git grep -l 'no sandbox backend is usable' -- snapshots apps` | solo los 2 de `missing-sandbox-runner`, que lo esperan a propósito |
+| El oráculo del escritor no se tocó | `git status --porcelain -- 'snapshots/**/writer*.expected.jsonl'` | **0 ficheros** |
+| No queda la grafía antigua en el corpus | `git grep -l 'traceragent' -- snapshots` y `'TracerAgent'` | **0 y 0** |
+
+Un replay que pasa **y** deja el árbol idéntico significa que los sidecars commiteados describen lo que el producto renombrado produce de verdad, no solo algo autoconsistente. Era la comprobación que distinguía «escribió lo correcto» de «escribió algo que se aprueba a sí mismo», y sale por el lado bueno.
+
+### Dos detalles del entorno POSIX, para quien repita esto
+
+1. **El marcador de propiedad de lefthook bloqueó `pnpm install` también en Linux**, con la misma causa que en Windows: el clon tenía `.git/dsh-hooks/.dsh-lefthook-owned` escrito por la ejecución anterior con la grafía antigua, y el instalador rechaza un marcador que no reconoce. Hay que actualizarlo igual en cada checkout existente (Apartado 6.5). Lo mismo vale para `merge.dsh-translation-pairing.name` con ámbito de worktree.
+2. **El build de Linux marca dos `bin.js` rastreados como ejecutables** (`packages/experimental/webworker-packer/bin.js` y `vendor/cordis/bin.js` pasan de `100644` a `100755`). Es un cambio de **modo, no de contenido** (`0 insertions, 0 deletions`), lo provoca el build en cualquier árbol Linux y no tiene relación con el renombrado. El checkout Windows no lo ve porque Git no registra el bit ejecutable ahí. No se commitea.
+
+**Ningún snapshot se refrescó**: el corpus commiteado pasó el replay tal cual. Refrescar era innecesario, que era la hipótesis correcta al medir el alcance del renombrado.
 
 ## 9. Otros defectos preexistentes encontrados
 
@@ -343,6 +369,6 @@ Debe dar 7 ficheros, 137 pruebas, 0 fallos, y el corpus debe ser un punto fijo. 
 2. **`config.json` sigue sin resolver.** Es la única contradicción de identidad sin resolver del repositorio (`repository: traceragent` junto a `organization: Eddym06`).
 3. **La URL de documentación del README puede estar rota.** No verificable desde aquí; si el sitio de GitHub Pages existe bajo el nombre antiguo, cambiarlo lo rompería, y si no existe, el README lleva tiempo apuntando a un 404.
 4. **Todo comprador con checkout existente verá fallar su primer `pnpm install`** por los dos valores locales de `.git/` (6.5). Es esperado y la solución está documentada.
-5. **Los snapshots quedan sin ejecutar en POSIX** (Apartado 8). Es el único hueco de verificación real de la fase.
+5. **Los snapshots quedan verificados en POSIX** (Apartado 8): 7 ficheros, 137 pruebas, 0 fallos, corpus punto fijo. Queda como riesgo residual que la verificación se hizo en WSL Ubuntu y no en macOS; los fixtures están declarados como reproducibles en macOS y Linux, y Windows sigue siendo incapaz de ejecutarlos.
 6. **El renombrado de las cabeceras es un cambio de contrato con un tercero.** Si el proveedor DeepSeek tiene correlación indexada por la grafía antigua, esa correlación se reinicia. No hay forma de comprobarlo desde aquí.
 7. **Quedan 13 incumplimientos de `constraints`** (Apartado 9), sin corregir por ser decisión de release y no de este renombrado.
