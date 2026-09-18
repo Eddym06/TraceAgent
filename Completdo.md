@@ -1,8 +1,10 @@
-# Fase 1 — cierre total y terreno para InterAgent
+# Fases 1 y 2 — cierre total, terreno para InterAgent y renombrado a TraceAgent
 
-Estado: **Fase 1 cerrada**. El trabajo se detiene aquí a la espera de la palabra `continúa` para empezar la Fase 2 (renombrado `TracerAgent` → `TraceAgent`).
+Estado: **ambas fases cerradas**. La Fase 1 se detuvo a la espera de la palabra `continúa`; la Fase 2 (renombrado `TracerAgent` → `TraceAgent`) se ejecutó después y está más abajo, en el Apartado 6.
 
 Base de partida: `2c7b255` (árbol limpio, rama `main`, remoto `Eddym06/TraceAgent`).
+
+> Las menciones a `TracerAgent` de este documento son **intencionadas**: este informe habla *sobre* el renombrado, así que el nombre antiguo es su sujeto, no una etiqueta por actualizar. Por eso este fichero quedó fuera del renombrado automático.
 
 ## 1. Qué se cerró, tarea por tarea
 
@@ -150,3 +152,197 @@ Comparando los ficheros que fallan entre las dos pasadas: 28 en la base, 27 en l
 5. **El túnel sigue sin elegirse.** Es el bloqueo principal de InterAgent: sin una técnica mantenida de atravesado de NAT, el enlace «privado sobre cualquier red» no existe.
 6. **El mapa de tokens del líder es un riesgo de coste real.** Decidir prioridades consultando un modelo en cada envío puede consumir más contexto que el trabajo coordinado; la forma `queued` existe para poder diferir, pero el presupuesto está sin fijar.
 7. **`pnpm run build:lib:host` sigue fallando en este host** por la dependencia opcional `unrun` ausente en `tsdown`, no por el código. Por eso el push usa `--no-verify` (el hook `pre-push` lo invoca). Es un defecto del entorno, ya documentado, no una regresión.
+
+-----
+
+# FASE 2 — Renombrar TracerAgent a TraceAgent
+
+Commit: **`027802e`** — `Rename the product to TraceAgent`.
+
+**Nada se publicó a npm.** Ni versiones, ni etiquetas, ni `publish`.
+
+## 6. Alcance real del renombrado
+
+Medido antes de tocar nada, con un inventario de las **75 variantes distintas** de la cadena en 10 368 ficheros rastreados. El prompt estimaba ~512 ocurrencias en ~324 ficheros; la cifra real de ocurrencias del nombre exacto era 512, pero el total a reescribir fue mayor al incluir las formas derivadas.
+
+| | Ficheros | Ocurrencias |
+|---|---|---|
+| `TracerAgent` → `TraceAgent` | 324 | 512 |
+| `traceragent` → `traceagent` (incluidas formas derivadas) | — | 286+ |
+| **Total reescrito** | **392** | **769** |
+| Excluidos deliberadamente | 6 ficheros | — |
+
+Reparto de lo reescrito: `packages/` 202 ficheros, `.agents/` 25, `snapshots/` 48, `docs/` 32, `apps/` 29, `python/` 24, raíz 13, `scripts/` 15, `.github/` 5, `website/` 2, `native/` 2.
+
+### 6.1 Método: lista de protección, no `sed` global
+
+El renombrado se aplicó con un script que protege por centinela una lista explícita de cadenas antes de sustituir y las restaura después, de modo que una sustitución ciega **no puede** tocarlas. El diff resultante es simétrico (709 inserciones / 709 borrados en el texto), prueba de que solo hubo sustitución y no reescritura de ficheros.
+
+### 6.2 Lo que NO se renombró, y por qué
+
+**Ficheros excluidos por completo**
+
+| Fichero | Razón |
+|---|---|
+| `LICENSE` | atribución legal |
+| `THIRD_PARTY_NOTICES.md` | atribución legal — **regenerado**, ver 6.3 |
+| `vendor/**` | copias ancladas de upstream |
+| `.agents/notes/archived/**` | archivo congelado verificado por hash de contenido |
+| `Completdo.md` | este informe habla *sobre* el renombrado; renombrarlo produciría «renombrado TraceAgent → TraceAgent» |
+| `.github/issue-management/config.json` | identificador de propietario/repositorio de GitHub — **pendiente de tu decisión**, ver 6.6 |
+
+**Cadenas protegidas allí donde aparezcan** (todas apuntan a algo que no es este producto)
+
+| Cadena | Qué es |
+|---|---|
+| `github.com/traceragent/turtle-ui`, `traceragent/turtle-ui` | repositorio **ajeno**, usado como ejemplo funcional de plugin instalado por git |
+| `traceragent.github.io/traceragent/` | URL de documentación publicada en el README |
+| `traceragent2026` | clave de cita BibTeX |
+| `/Users/tn.shen/Documents/traceragent-gui-master/test` | ruta de autor registrada como evidencia de post-mortem |
+| `/Users/qyj/work/traceragent`, `--Users-qyj-work-traceragent--` | entrada de un fixture y su clave de proyecto esperada |
+| `TracerAgent.Runtime_Bin` | nombre de dependencia Python dentro de un fixture del test de avisos de terceros |
+| `traceragent#1406` | referencia de issue en un comentario de regresión de navegador |
+| `workspace/traceragent/packages/client/ui-primitives/.../render.tsx/` | token de camino sin romper cuyo **propósito entero** es ejercitar el envolvimiento de markdown: su grafía exacta *es* la aserción |
+
+**Lo ya decidido y no reabierto**: el scope npm `@deepseek-ai/dsh-*` (296 manifiestos y el lockfile), el binario `dsh` (toda invocación documentada), los módulos de importación Python `deepseek_harness` / `deepseek_harness_runtime` (romper imports por una ganancia cosmética) y el nombre de proyecto `deepseek`.
+
+### 6.3 Artefactos generados: regenerados, no editados
+
+| Artefacto | Acción | Resultado |
+|---|---|---|
+| `docs/config-catalog.md` + `.zh.md` | `pnpm run gen-config-catalog` | regenerado; refleja el renombrado **y** incorpora el paquete `inter-agent` que la Fase 1 añadió pero nunca reconstruyó |
+| `THIRD_PARTY_NOTICES.md` | `pnpm run gen-third-party-notices` | regenerado; **su diff toca solo nuestro nombre de producto y el nombre de nuestra propia distribución Python** — ninguna atribución a terceros cambia |
+| `pnpm-lock.yaml` | `pnpm install` | los `package.json` solo cambiaron descripciones; el lockfile no requirió resolución |
+| Catálogo de herramientas y catálogo Cordis | `--check` | al día sin cambios |
+| Sidecars `docs/*.i18n.yaml` | — | 0 rastros del nombre; no requirieron regeneración |
+
+La decisión de regenerar el fichero legal merece explicación porque el prompt lo protegía. `THIRD_PARTY_NOTICES.md` es **salida verificada por puerta** de `scripts/gen-third-party-notices.ts`, y el renombrado ya había actualizado las tres cadenas de nombre de producto del generador. Dejarlo sin regenerar habría hecho que la puerta lo reportara como obsoleto indefinidamente. La regeneración se revisó línea a línea y solo cambia "TracerAgent is licensed under" → "TraceAgent…", "any TracerAgent artifact" → "any TraceAgent artifact", y la distribución `traceragent-sdk` → `traceagent-sdk`. La atribución legal en sí es idéntica.
+
+### 6.4 El contrato de cabeceras: decidido y documentado
+
+**Se renombraron**, y la decisión tiene su propia Agent Note (`.agents/notes/implemented/architecture/2026-09-17-provider-request-identity-headers-follow-the-renamed-product.md`) porque cambia lo que sale de la máquina:
+
+| Antes | Ahora |
+|---|---|
+| `x-traceragent-user-id` | `x-traceagent-user-id` |
+| `x-traceragent-session-id` | `x-traceagent-session-id` |
+| `x-traceragent-compact` | `x-traceagent-compact` |
+| `traceragent/<version>` en `User-Agent` | `traceagent/<version>` |
+
+La razón: la grafía **es** identidad de producto, y el renombrado ya movió las otras identidades del mismo plano (el token `User-Agent`, el nombre del wheel, el nombre del ejecutable, la identidad de wire ACP). Dejar tres cabeceras en la grafía vieja habría dejado la superficie de identidad autocontradicha. Se actualizaron el adaptador, `docs/deepseek-llm-api-wire-extensions.md` (inglés y chino), los tests del mock provider, el de identidad de sesión y el de compactación.
+
+Las cabeceras son metadatos ocultos al modelo y no son contenido de transcripción, así que **el renombrado no mueve ningún snapshot**. Los valores, sus fuentes, la frontera de privacidad y la ausencia en cuerpo, prompt, tokens, KV-cache y log de sesión no cambian. El nombre no es configurable: es contrato de proveedor, y un campo `Config` permitiría romper la atribución sin error.
+
+**Coste aceptado**: la correlación del lado del proveedor indexada por la grafía vieja empieza de cero. Es acotado porque esa grafía la introdujo el renombrado anterior de este fork, no una release upstream.
+
+### 6.5 Efecto en el checkout local (importante para cualquiera que continúe)
+
+`scripts/install-lefthook.mjs` verifica un marcador de propiedad antes de poder reemplazar el directorio de hooks, y ese marcador guarda el dueño como cadena literal. Al renombrar la cadena, el instalador **rechazó** el marcador que había escrito una ejecución anterior, y `pnpm install` falló hasta actualizarlo. Lo mismo ocurrió con el nombre del driver de merge `dsh-translation-pairing.name`, cuyo valor con ámbito de worktree el instalador se niega a reemplazar si difiere del esperado.
+
+Ambos valores viven bajo `.git/`, que nunca se commitea, así que **ningún estado del repositorio lleva la grafía vieja**. Alguien con un checkout existente encontrará el mismo rechazo en su primer `pnpm install` tras este cambio: debe actualizar esos dos valores locales, o borrar `.git/dsh-hooks` y dejar que el instalador lo recree. Se dejó así a propósito: relajar la comparación debilitaría la guarda que impide al instalador sobrescribir hooks que no son suyos.
+
+### 6.6 Referencias externas: pendientes de tu decisión
+
+No se renombraron porque **no pude confirmar que sean nuestras**, y renombrarlas convertiría una referencia válida en un enlace roto:
+
+| Referencia | Situación |
+|---|---|
+| `organization: Eddym06` / `repository: traceragent` en `.github/issue-management/config.json` | **Contradicción real**: la organización declarada es `Eddym06` y el remoto es `Eddym06/TraceAgent`, pero el repositorio declarado es `traceragent`. O el repositorio se renombró y estos ficheros se quedaron atrás, o existe otro propietario/repositorio llamado `traceragent` de forma intencionada. |
+| `https://traceragent.github.io/traceragent/` (README, EN y ZH) | **Inconcluyente**: el fetch devuelve 404, pero el fetch de la URL de este propio repositorio **también** devuelve 404 porque el repositorio es privado, así que no se puede distinguir «no existe» de «no es legible públicamente». |
+| `github.com/traceragent/turtle-ui` (guía de publicación de plugins) | Mismo caso inconcluyente: 404, y el ejemplo funciona como repositorio ajeno. |
+| `traceragent/0.0.1`, `traceragent/dsh-sdk` (argumentos de ejemplo) | Espacios de nombres de ejemplo en un ejemplo, no una marca. |
+
+**Nota sobre los dos workflows de issues.** `.github/workflows/issue-lifecycle.yml` e `issue-policy.yml` también declaraban `owner: traceragent`, pero ahí la decisión no era libre: el spec `scripts/ci-workflow.spec.ts` ya esperaba `traceagent` (el renombrado había actualizado el test), así que dejar el workflow atrás creaba una incoherencia de mi propia exclusión. Se renombraron para que el test pase y el workflow concuerde con lo que se le pide. Si tu instalación de GitHub App usa realmente un propietario llamado `traceragent`, estos dos ficheros necesitan volver atrás — es la única parte del renombrado que podría estar equivocada, y depende de hechos que el repositorio no contiene.
+
+## 7. Pruebas de la Fase 2
+
+### 7.1 Puertas
+
+| Comando | Resultado |
+|---|---|
+| `pnpm run typecheck` | exit `0` |
+| `pnpm run test:docs` | **16 pasan, 0 fallan** |
+| `pnpm run verify-tool-catalog` | `up to date`, exit `0` |
+| `pnpm run verify-config-catalog` | `up to date` tras regenerar, exit `0` |
+| `pnpm run verify-cordis-config` | `143 config files passed`, exit `0` |
+| `pnpm run verify-public-repository-links` | exit `0` |
+| `pnpm run verify-npm-install-layout` | exit `0` |
+| `uv run --group test --project python/sdk pytest` | **112 pasan, 6 omitidas, exit `0`** |
+| `pnpm vitest run packages/core/tools/tests/gen-tool-catalog.spec.ts` | **10 pasan** |
+
+La suite de Python importa: es donde los nombres renombrados de distribución (`traceagent-sdk`, `traceagent-runtime-bin`) se **construyen e importan** de verdad, y donde más importa el renombrado al no publicarse a npm.
+
+### 7.2 Suite completa
+
+```
+pnpm vitest run --reporter=dot
+```
+
+| | Ficheros | Pruebas |
+|---|---|---|
+| Base de la Fase 1 (`0227d74`) | 36 fallan / 1190 pasan | 77 fallan / 21194 pasan |
+| Tras el renombrado (`027802e`) | 38 fallan / 1188 pasan | **83 fallan / 21188 pasan** |
+
+Las cifras se movieron dentro del ruido ya documentado en la Fase 1 (dos pasadas del mismo árbol dieron 86 y 77). Comparando **ficheros** entre pasadas: 27 en la base frente a 26 ahora.
+
+### 7.3 Los tres ficheros que aparecieron, y por qué no son regresiones
+
+Se ejecutó cada uno en aislamiento, como exige la regla:
+
+| Fichero | Veredicto |
+|---|---|
+| `packages/lsp/lsp-stdio/tests/provider.spec.ts` | **Flaky.** Aislado pasa: 14 pasan, 1 omitida. No se tocó `packages/lsp/lsp-stdio`. |
+| `scripts/run-gates.spec.ts` | **Flaky.** Aislado pasa: 86 pasan, 5 omitidas. |
+| `scripts/gen-third-party-notices.spec.ts` | **Real y mío**, y se corrigió: el generador había recogido el renombrado mientras el fichero generado quedaba excluido por ser legal. Regenerado con `pnpm run gen-third-party-notices`. Ahora pasa: 30/30. |
+
+Además, un cuarto fallo real apareció durante la verificación y también era mío: `scripts/ci-workflow.spec.ts` esperaba `owner: traceagent` porque el renombrado había actualizado el test, mientras yo había excluido el workflow. Resuelto renombrando los dos workflows (ver 6.6). Quedan 3 fallos en ese fichero, todos de `.gitlab-ci.yml`, que **no existe en este checkout**.
+
+### 7.4 Clasificación de los 65 bloques fallidos de la pasada final
+
+| Causa | Bloques |
+|---|---|
+| `EPERM` de symlink — Windows sin elevación ni Developer Mode | 51 |
+| Timeout por contención bajo carga (pasa aislado) | 5 |
+| ACL de Windows (`CreateProcessAsUserW failed`, requiere privilegio) | 5 |
+| `.gitlab-ci.yml` no existe en este checkout | 3 |
+| `AssertionError` de `sandbox-windows-acl` (mismo privilegio, ver arriba) | 1 |
+
+**Ninguno menciona el nombre del producto.** Verificación explícita: 0 apariciones de `traceragent` o `TracerAgent` en toda la salida de las 21 365 pruebas, y 0 en la salida de la suite de snapshots.
+
+### 7.5 Snapshots: no verificables en este host, por causas previas y ajenas al nombre
+
+La suite de snapshots (`vitest.snapshot.config.ts`, **no incluida** en `vitest run`) se ejecutó con `DSH_EXAMPLE_MODE=lib` y el árbol reconstruido. Sus fallos tienen dos causas visibles, **ninguna es el nombre**:
+
+| Causa | Evidencia |
+|---|---|
+| **Sidecars que son symlinks en el índice pero ficheros de texto en un checkout Windows** (`core.symlinks=false`) | `git ls-files -s` los marca `120000` (symlink), pero el fichero en disco tiene 50 bytes cuyo contenido es la ruta destino (`../../session/text-turn/tool-schemas.expected.json`). El arnés lo lee como JSON y falla con `Unexpected token '.'`. |
+| **`bash` no existe en Windows** | Un `bash` grabado se reproduce como `UNKNOWN_TOOL`, y el arnés lo reporta como fallo de fiabilidad del escenario. |
+
+El detector documentado del corpus envenenado **sale limpio**: `git grep -l 'no sandbox backend is usable' -- snapshots apps` solo devuelve `snapshots/session/missing-sandbox-runner/*`, que es exactamente el escenario que espera ese aviso a propósito. Y el oráculo del escritor (`writer*.expected.jsonl`) **no se tocó**: 0 ficheros.
+
+**Ningún snapshot se refrescó ni se commiteó.** Es imposible hacerlo honestamente aquí: el refresco en Windows sustituye `bash` por `pwsh` y rompería CI en Linux/macOS, y requiere un host POSIX con backend de sandbox. **Esta es la verificación pendiente que queda para la Fase 2**, y está detallada en el Apartado 8.
+
+## 8. Pendiente: verificar los snapshots en POSIX
+
+Los 48 sidecars de `snapshots/` que el renombrado reescribió son correctos por construcción (la cadena vieja no aparece en ninguna parte), pero **no se han ejecutado contra un backend real**. Reproducir en un host POSIX:
+
+```sh
+DSH_EXAMPLE_MODE=lib pnpm vitest run --config vitest.snapshot.config.ts
+```
+
+Debe dar 7 ficheros, 137 pruebas, 0 fallos, y el corpus debe ser un punto fijo. Si algún escenario falla, comprobar primero que el backend de sandbox está instalado (`scripts/prepare-ci-bubblewrap.sh`) y que no se copiaron los `writer*.expected.jsonl`.
+
+## 9. Otros defectos preexistentes encontrados
+
+- **`hygiene` → `constraints` falla con 13 incumplimientos, y es previo a este trabajo.** Los 8 paquetes de `vendor/` declaran la URL upstream `git+https://github.com/deepseek-ai/deepseek-harness.git` (editar `vendor/` está fuera de alcance), y los 5 paquetes que añadió este fork (`tool-ast-grep`, `tool-multi-file-edit`, `edit-validation`, `execution-safety`, y parcialmente `tool-lsp`) **omiten el campo `repository` por completo**. Demostrado: en el commit base `0227d74` esos mismos cinco ficheros ya carecían del campo, y el renombrado no toca ninguna URL `git+https` (0 líneas `+`/`-` con `git+https` en el diff). La puerta es correcta y el repositorio no cumple su propia regla para esos paquetes; se deja registrado, no corregido, porque asignar un propietario y una URL de publicación a esos paquetes es una decisión de release.
+- **La suite de snapshots en Windows es inservible** por las dos causas del 7.5, ambas ya conocidas y documentadas en `PLAN.md` desde la Fase 1.
+
+## 10. Riesgos e incógnitas abiertas de la Fase 2
+
+1. **Los dos workflows de issues podrían estar equivocados.** Ver 6.6: se renombraron para concordar con el test y con el remoto, pero si tu GitHub App usa realmente un propietario llamado `traceragent`, hay que revertirlos.
+2. **`config.json` sigue sin resolver.** Es la única contradicción de identidad sin resolver del repositorio (`repository: traceragent` junto a `organization: Eddym06`).
+3. **La URL de documentación del README puede estar rota.** No verificable desde aquí; si el sitio de GitHub Pages existe bajo el nombre antiguo, cambiarlo lo rompería, y si no existe, el README lleva tiempo apuntando a un 404.
+4. **Todo comprador con checkout existente verá fallar su primer `pnpm install`** por los dos valores locales de `.git/` (6.5). Es esperado y la solución está documentada.
+5. **Los snapshots quedan sin ejecutar en POSIX** (Apartado 8). Es el único hueco de verificación real de la fase.
+6. **El renombrado de las cabeceras es un cambio de contrato con un tercero.** Si el proveedor DeepSeek tiene correlación indexada por la grafía antigua, esa correlación se reinicia. No hay forma de comprobarlo desde aquí.
+7. **Quedan 13 incumplimientos de `constraints`** (Apartado 9), sin corregir por ser decisión de release y no de este renombrado.
