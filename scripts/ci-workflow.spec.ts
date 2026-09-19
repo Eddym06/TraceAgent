@@ -934,28 +934,30 @@ describe('Weighted approval workflow', () => {
 })
 
 describe('Issue lifecycle workflow', () => {
+  it('keeps the board automation manual until a Project and App exist', () => {
+    // The repository has no GitHub Project and no issue-management App, so the
+    // two workflows stay dispatch-only: an unconfigured repository must not
+    // report a failed check on every issue and pull request. The job bodies
+    // below are still pinned, so re-enabling the event list is the only change
+    // needed to turn them back on.
+    for (const file of ['issue-lifecycle.yml', 'issue-policy.yml']) {
+      const workflow = loadWorkflow(`.github/workflows/${file}`)
+      expect(Object.keys(workflow.on as Record<string, unknown>)).toEqual(['workflow_dispatch'])
+    }
+  })
+
   it('runs the lifecycle job on every PR/review event but gates token and board steps', () => {
     const lifecycle = loadWorkflow('.github/workflows/issue-lifecycle.yml')
     const policy = loadWorkflow('.github/workflows/issue-policy.yml')
     const lifecycleJob = workflowJob(lifecycle, 'lifecycle')
     if (!Array.isArray(lifecycleJob.steps)) throw new TypeError('Issue lifecycle job must define steps')
 
-    // The job has no job-level `if`, so it is listed on every pull_request /
-    // pull_request_review event and reports success instead of a gray skip. The
-    // write-capable steps are gated at step level so approved/commented reviews
-    // never mint a Project/Issue App token nor touch the board.
-    expect(lifecycle.on).toHaveProperty('pull_request')
-    expect(lifecycle.on).toHaveProperty('pull_request_review')
+    // The job has no job-level `if`, so when the event list is restored it is
+    // listed on every pull_request / pull_request_review event and reports
+    // success instead of a gray skip. The write-capable steps are gated at step
+    // level so approved/commented reviews never mint a Project/Issue App token
+    // nor touch the board.
     expect(lifecycleJob.if).toBeUndefined()
-    // Keep the subscription-type gates: issue-lifecycle does not re-subscribe
-    // ready_for_review (issue-policy owns that) and only reacts to submitted
-    // review events.
-    const lifecyclePullRequest = workflowEvent(lifecycle, 'pull_request')
-    const lifecycleReview = workflowEvent(lifecycle, 'pull_request_review')
-    expect(lifecyclePullRequest.types).toContain('opened')
-    expect(lifecyclePullRequest.types).not.toContain('ready_for_review')
-    expect(lifecyclePullRequest.types).toContain('review_requested')
-    expect(lifecycleReview.types).toEqual(['submitted'])
     const gated = "${{ github.event_name != 'pull_request_review' || github.event.review.state == 'changes_requested' }}"
     const steps = lifecycleJob.steps.filter(isRecord)
     const tokenStep = steps.find(s => s.name === 'Create project token')
@@ -964,8 +966,9 @@ describe('Issue lifecycle workflow', () => {
     expect(handleStep).toMatchObject({ if: gated })
 
     // issue-policy owns PR validation; it is read-only and a real gate.
-    const policyPullRequest = workflowEvent(policy, 'pull_request')
-    expect(policyPullRequest.types).toContain('ready_for_review')
+    const policyJob = workflowJob(policy, 'policy')
+    if (!Array.isArray(policyJob.steps)) throw new TypeError('Issue policy job must define steps')
+    expect(policyJob.steps.filter(isRecord).some(s => s.name === 'Validate pull request')).toBe(true)
   })
 
   it('uses a read-only Project token only for human pull request policy metadata', () => {

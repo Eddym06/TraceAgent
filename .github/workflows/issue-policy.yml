@@ -1,10 +1,9 @@
+# Disabled: manual-only until the repository has a GitHub Project and a GitHub
+# App to drive it. See the matching note in `issue-lifecycle.yml`.
 name: Issue policy
 
 on:
-  pull_request:
-    types: [opened, edited, synchronize, reopened, labeled, unlabeled, ready_for_review, review_requested]
-  pull_request_review:
-    types: [submitted]
+  workflow_dispatch:
 
 permissions:
   contents: read
