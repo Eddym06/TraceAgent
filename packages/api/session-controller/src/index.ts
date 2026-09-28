@@ -1,15 +1,17 @@
 /** Session Remote owner: cold reads, explicit Agent commands, and live control state. */
 
 import { hostname } from 'node:os'
-import { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { errorChain } from '@deepseek-ai/dsh-llm'
-import type {} from '@deepseek-ai/dsh-client-file-upload'
-import { canOpenNativePath, nativeFileManager, openNativePath, revealNativePath } from '@deepseek-ai/dsh-native-command'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionInspection } from '@deepseek-ai/dsh-session-persistence'
-import type { SessionObservation } from '@deepseek-ai/dsh-session-query'
-import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { randomUUID } from 'node:crypto'
+import { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import { errorChain } from '@eddym06/traceagent-llm'
+import type {} from '@eddym06/traceagent-client-file-upload'
+import { canOpenNativePath, nativeFileManager, openNativePath, revealNativePath } from '@eddym06/traceagent-native-command'
+import type { SessionId } from '@eddym06/traceagent-session'
+import type { SessionInspection } from '@eddym06/traceagent-session-persistence'
+import type { SessionObservation } from '@eddym06/traceagent-session-query'
+import type { CheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
+import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
 import {
   ApiSessionAgentController,
   inspectApiSession,
@@ -24,12 +26,16 @@ import { buildModelCatalog } from './catalog.ts'
 import { installModelSelectionProjection } from './model-selection-projection.ts'
 import { SessionSkillCatalog } from './skill-catalog.ts'
 import { SessionMediaReferences } from './media-references.ts'
+import { SessionWorkspaceMerger } from './workspace-merge.ts'
+import { proposeWorkspaceMergeText } from './workspace-merge-proposer.ts'
+import { SessionPromptTurnWaiter } from './prompt-test.ts'
 import type {
   ModelCatalog,
   SessionAttachmentRequest,
   SessionAttachmentValue,
   SessionCancelRequest,
   SessionCancelValue,
+  SessionCheckpointUsageValue,
   SessionControlFrame,
   SessionCreateRequest,
   SessionCreateValue,
@@ -39,12 +45,21 @@ import type {
   SessionForkValue,
   SessionListRequest,
   SessionListValue,
+  SessionMergeApplyRequest,
+  SessionMergeApplyValue,
+  SessionMergePreviewRequest,
+  SessionMergePreviewValue,
+  SessionMergeProposalRequest,
+  SessionMergeProposalValue,
   SessionOpenWorkspacePathRequest,
   SessionOpenWorkspacePathValue,
   SessionPage,
   SessionPageRequest,
   SessionPromptRequest,
   SessionPromptValue,
+  SessionPromptTestRequest,
+  SessionPromptTestValue,
+  SessionRequestId,
   SessionRenameRequest,
   SessionRenameValue,
   SessionSearchRequest,
@@ -60,10 +75,12 @@ export { ApiSessionNotFound } from './agent.ts'
 export { SessionFileReferences } from './file-references.ts'
 export { SessionSkillCatalog } from './skill-catalog.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Context {
     /** Host Session business API and Remote namespace owner. */
     sessionController: SessionController
+    /** Optional local checkpoint store exposed by the session checkpoint policy. */
+    workspaceCheckpointStore: CheckpointStore
   }
 }
 
@@ -111,6 +128,7 @@ export class SessionController extends TypertRemoteService {
   private readonly revealPath: (path: string, signal: AbortSignal) => Promise<void>
   private readonly canOpenPath: () => boolean
   private readonly promotions = new Set<Promise<void>>()
+  private readonly promptWaiters = new Set<SessionPromptTurnWaiter>()
 
   /**
    * @param ctx - Host context containing the Session capability assembly.
@@ -156,6 +174,7 @@ export class SessionController extends TypertRemoteService {
       ctx.emit('api-session/error', agent.id, errorChain(error))
     })
     ctx.on('session/event', (session, event) => {
+      for (const waiter of this.promptWaiters) waiter.observe(session.id, event)
       if (event.type === 'request/header') {
         const agent = ctx.agents.get(session.id)
         if (agent?.session === session) this.agents.consumeSelection(
@@ -223,6 +242,49 @@ export class SessionController extends TypertRemoteService {
   @Remote('list')
   async list(_request: SessionListRequest, signal: AbortSignal): Promise<SessionListValue> {
     return { items: await this.listState.list(signal) }
+  }
+
+  /** Read checkpoint storage usage without changing retention or workspace state. */
+  @Remote('checkpointUsage')
+  async checkpointUsage(): Promise<SessionCheckpointUsageValue> {
+    const store = this.ctx.get('workspaceCheckpointStore')
+    if (store === undefined) return { available: false, blobs: 0, manifests: 0, bytesTotal: 0 }
+    return { available: true, ...await store.usage() }
+  }
+
+  private workspaceMerger(): SessionWorkspaceMerger {
+    const store = this.ctx.get('workspaceCheckpointStore')
+    const views = this.ctx.get('workspaceBranchViews')
+    if (store === undefined || views === undefined) {
+      throw new RemoteError('session/merge-unavailable', 'workspace merging is unavailable', {})
+    }
+    return new SessionWorkspaceMerger({
+      store, views,
+      parentOf: async (id) => {
+        const inspected = await inspectApiSession(this.ctx, id as SessionId, new AbortController().signal)
+        return inspected.meta.parentSession
+      },
+      propose: request => proposeWorkspaceMergeText(this.ctx, request),
+    })
+  }
+
+  /** Capture and preview a three-way merge from a rewind branch into its parent. */
+  @Remote('workspaceMergePreview')
+  async workspaceMergePreview(request: SessionMergePreviewRequest): Promise<SessionMergePreviewValue> {
+    const preview = await this.workspaceMerger().preview(request.childSessionId)
+    return { parentSessionId: preview.parentSessionId as SessionId, plan: preview.plan }
+  }
+
+  /** Ask the configured model for file proposals; no workspace content is changed. */
+  @Remote('workspaceMergePropose')
+  async workspaceMergePropose(request: SessionMergeProposalRequest): Promise<SessionMergeProposalValue> {
+    return { proposals: await this.workspaceMerger().propose(request.childSessionId, request.plan, request.context) }
+  }
+
+  /** Apply only the reviewed plan and explicit approvals to the parent view. */
+  @Remote('workspaceMergeApply')
+  async workspaceMergeApply(request: SessionMergeApplyRequest): Promise<SessionMergeApplyValue> {
+    return await this.workspaceMerger().apply(request.childSessionId, request.plan, request.approvedConflicts)
   }
 
   /**
@@ -347,6 +409,47 @@ export class SessionController extends TypertRemoteService {
   prompt(request: SessionPromptRequest, signal: AbortSignal): Promise<SessionPromptValue> {
     signal.throwIfAborted()
     return this.commands.prompt(request)
+  }
+
+  /** Admit one text prompt and await the response for the turn carrying its durable rpcId. */
+  @Remote('testPrompt')
+  async testPrompt(
+    request: SessionPromptTestRequest,
+    signal: AbortSignal,
+  ): Promise<SessionPromptTestValue> {
+    signal.throwIfAborted()
+    const timeoutMs = request.timeoutMs ?? 30_000
+    if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 300_000) {
+      throw new RemoteError('gateway/bad-request', 'timeoutMs must be between 1 and 300000', {})
+    }
+    const requestId = randomUUID() as SessionRequestId
+    const waiter = new SessionPromptTurnWaiter(request.sessionId, requestId, timeoutMs)
+    this.promptWaiters.add(waiter)
+    void waiter.result.then(
+      () => { this.promptWaiters.delete(waiter) },
+      () => { this.promptWaiters.delete(waiter) },
+    )
+    const cancel = () => waiter.dispose(new RemoteError(
+      'gateway/cancelled', 'session test prompt was cancelled', {},
+    ))
+    signal.addEventListener('abort', cancel, { once: true })
+    try {
+      const admission = this.commands.prompt({
+        requestId,
+        sessionId: request.sessionId,
+        mode: 'queue',
+        content: [{ type: 'text', text: request.prompt }],
+      })
+      await Promise.race([admission, waiter.result])
+      signal.throwIfAborted()
+      return await waiter.result
+    } catch (error: unknown) {
+      waiter.dispose(error)
+      throw error
+    } finally {
+      signal.removeEventListener('abort', cancel)
+      this.promptWaiters.delete(waiter)
+    }
   }
 
   /**

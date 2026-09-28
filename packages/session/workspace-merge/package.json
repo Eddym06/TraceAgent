@@ -1,0 +1,29 @@
+{
+  "name": "@eddym06/traceagent-workspace-merge",
+  "description": "Checkpoint-backed three-way workspace merging for TraceAgent",
+  "version": "0.1.5-rc.2",
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/session/workspace-merge"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": { "types": "./lib/types/index.d.ts", "default": "./lib/index.js" },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": ["lib/index.js", "lib/types/**/*.d.ts"],
+  "license": "MIT",
+  "peerDependencies": {
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/traceagent-workspace-checkpoint-store": "workspace:^"
+  },
+  "devDependencies": {
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/traceagent-workspace-checkpoint-store": "workspace:^"
+  }
+}

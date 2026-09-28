@@ -3,11 +3,12 @@ import clsx from 'clsx'
 import {
   CodeBlock, DiffBlock, DisclosureRow, IconInspectOutline12, ReadBlock, SearchBlock, StateDot, TerminalBlock, WebBlock,
   diffTotals,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsRenderSlots, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
-import type { OpenFileOptions } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { MessageImageLoader } from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@eddym06/traceagent-client-ui-primitives'
+import type { PropsRenderSlots, TranslateNS } from '@eddym06/traceagent-client-ui-slots'
+import type { OpenFileOptions } from '@eddym06/traceagent-client-ui-chat/client'
+import type { MessageImageLoader } from '@eddym06/traceagent-client-ui-conversation/client'
 import { CHAT_DIFF_MAX_LINES, type DiffCardModel } from '../models/diff-card-model.ts'
+import type { FileDeltaPill } from '../models/file-delta-model.ts'
 import { CHAT_READ_MAX_LINES, type ReadCardModel } from '../models/read-card-model.ts'
 import type { ImageCardModel } from '../models/image-card-model.ts'
 import { CHAT_SEARCH_MAX_LINES, type SearchCardModel } from '../models/search-card-model.ts'
@@ -52,6 +53,8 @@ export interface ToolRowProps {
   /** Terminal card; card fields are mutually exclusive and replace text sections. */
   terminal?: TerminalCardModel | null | undefined
   diff?: DiffCardModel | null | undefined
+  /** Applied line counts per file from the tool's persisted presentation metadata. */
+  fileDeltas?: readonly FileDeltaPill[] | undefined
   read?: ReadCardModel | null | undefined
   /**
    * Image-card material for a call whose result is an image (derived by
@@ -122,6 +125,7 @@ export function ToolRow({
   errorSummary,
   terminal,
   diff,
+  fileDeltas = [],
   read,
   image,
   renderSlot,
@@ -318,6 +322,21 @@ export function ToolRow({
                             )}
                           </>
                         )}
+          {fileDeltas.length > 0 && (
+            <div className={css.fileDeltaList}>
+              {fileDeltas.map(delta => (
+                <span
+                  key={delta.path}
+                  className={css.fileDeltaPill}
+                  aria-label={`${delta.path}, +${delta.linesAdded}, -${delta.linesRemoved}`}
+                >
+                  <span className={css.fileDeltaPath}>{delta.path}</span>
+                  {delta.linesAdded > 0 && <span className={css.fileDeltaAdded}>+{delta.linesAdded}</span>}
+                  {delta.linesRemoved > 0 && <span className={css.fileDeltaRemoved}>-{delta.linesRemoved}</span>}
+                </span>
+              ))}
+            </div>
+          )}
           {inspect !== undefined && (
             <button
               type="button"

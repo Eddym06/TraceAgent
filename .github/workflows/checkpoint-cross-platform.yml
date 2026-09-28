@@ -1,0 +1,52 @@
+name: Checkpoint cross-platform
+
+on:
+  pull_request:
+    paths:
+      - 'packages/session/workspace-checkpoint-store/**'
+      - 'packages/session/workspace-branch-view/**'
+      - 'packages/session/workspace-merge/**'
+      - 'packages/session/session-checkpoint-policy/**'
+      - 'packages/core/agent/**'
+      - 'packages/core/session/**'
+      - 'packages/core/agent-loop/**'
+      - 'packages/core/scope/**'
+      - 'packages/api/session-controller/**'
+      - 'packages/client/ui-chat/**'
+      - 'scripts/gen-scoped-events.ts'
+      - '.github/workflows/checkpoint-cross-platform.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checkpoint:
+    name: checkpoint / ${{ matrix.os }} / Node 24
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:lib
+      - run: node --import tsx scripts/gen-scoped-events.ts --check
+      - run: >-
+          pnpm exec vitest run
+          packages/session/workspace-checkpoint-store
+          packages/session/workspace-branch-view
+          packages/session/workspace-merge
+          packages/session/session-checkpoint-policy
+          packages/core/agent-loop
+          packages/api/session-controller
+          packages/client/ui-chat
+          packages/core/scope/tests/invariant.spec.ts

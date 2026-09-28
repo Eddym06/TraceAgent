@@ -277,6 +277,43 @@
   color: var(--dsw-alias-state-error-primary);
 }
 
+.fileDeltaList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 4px 4px;
+}
+
+.fileDeltaPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 7px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 999px;
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xs-13);
+}
+
+.fileDeltaPath {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileDeltaAdded {
+  flex: none;
+  color: var(--dsw-alias-state-success-primary);
+  font-family: var(--ds-font-family-code);
+}
+
+.fileDeltaRemoved {
+  flex: none;
+  color: var(--dsw-alias-state-error-primary);
+  font-family: var(--ds-font-family-code);
+}
+
 /* The block-shaped expanded bodies: the code variant's run_code program
    through CodeBlock (shiki-highlighted TypeScript), a terminal card's command
    output through TerminalBlock, a diff card through DiffBlock, a read card's

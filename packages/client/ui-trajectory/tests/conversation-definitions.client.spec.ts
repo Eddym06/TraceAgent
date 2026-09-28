@@ -1,17 +1,18 @@
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@eddym06/cordis'
 import { describe, expect, it } from 'vitest'
 import type {
   SessionEventLikeEntry, SessionLiveEventEntry,
-} from '@deepseek-ai/dsh-api-session-controller/client'
+} from '@eddym06/traceagent-api-session-controller/client'
 import type {
   ConversationNodeDefinition, ConversationViewDefinition,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { ConversationNodeAssembler, inspectRequestPrompt } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
+} from '@eddym06/traceagent-client-ui-conversation/client'
+import { ConversationNodeAssembler, inspectRequestPrompt } from '@eddym06/traceagent-client-ui-conversation/client'
+import type { SessionEvent } from '@eddym06/traceagent-session/types'
 import { inspectSystemPrompt } from '../../ui-conversation/src/client/contract/system-prompt.ts'
-import { AssistantStreamAccumulator } from '@deepseek-ai/dsh-llm/assistant-stream'
-import type { StreamChunk } from '@deepseek-ai/dsh-llm'
+import { AssistantStreamAccumulator } from '@eddym06/traceagent-llm/assistant-stream'
+import type { StreamChunk } from '@eddym06/traceagent-llm'
 import { registerTrajectoryAssistantDefinition } from '../src/client/trajectory-assistant-definition.ts'
+import { registerTrajectoryCheckpointDefinition } from '../src/client/trajectory-checkpoint-definition.ts'
 import { registerTrajectoryCompactionDefinitions } from '../src/client/trajectory-compaction-definition.ts'
 import type { TrajectorySnapshot } from '../src/client/trajectory-contract.ts'
 import { registerTrajectoryMessageDefinitions } from '../src/client/trajectory-message-definitions.ts'
@@ -36,6 +37,7 @@ const registrationContext = {
 registerTrajectoryMessageDefinitions(registrationContext)
 registerTrajectoryRequestHeaderDefinition(registrationContext)
 registerTrajectoryAssistantDefinition(registrationContext)
+registerTrajectoryCheckpointDefinition(registrationContext)
 registerTrajectoryToolDefinition(registrationContext)
 registerTrajectoryCompactionDefinitions(registrationContext)
 
@@ -167,11 +169,39 @@ function systemMessage(text: string) {
     id: `system-${text}`,
     role: 'system',
     content: [{ type: 'text', text }],
-    source: { kind: 'plugin', plugin: '@deepseek-ai/dsh-system-prompt' },
+    source: { kind: 'plugin', plugin: '@eddym06/traceagent-system-prompt' },
   }
 }
 
 describe('Trajectory conversation Definitions', () => {
+  it('projects rewindable checkpoint facts at their turn-start events', () => {
+    const value = assembler([
+      at(1, 'turn/start', { turn: 1, rewindable: true, checkpointManifestId: 'manifest-12345678' }),
+      at(2, 'turn/start', { turn: 2, rewindable: false, nonRewindableReasons: ['node-modules-excluded'] }),
+    ])
+    expect(snapshot(value).checkpoints).toEqual([
+      { seq: 1, time: 1_700_000_000_001, turn: 1, rewindable: true, manifestId: 'manifest-12345678' },
+      { seq: 2, time: 1_700_000_000_002, turn: 2, rewindable: false, nonRewindableReasons: ['node-modules-excluded'] },
+    ])
+  })
+
+  it('ignores turn starts without checkpoint facts and unrelated events', () => {
+    const value = assembler([
+      at(1, 'turn/start', { turn: 1 }),
+      at(2, 'step/start', { turn: 1, step: 1 }),
+    ])
+    expect(snapshot(value).checkpoints).toBeUndefined()
+  })
+
+  it('retains one checkpoint entry for each turn', () => {
+    const value = assembler([
+      at(1, 'turn/start', { turn: 1, rewindable: true, checkpointManifestId: 'm1' }),
+      at(2, 'turn/start', { turn: 2, rewindable: true, checkpointManifestId: 'm2' }),
+      at(3, 'turn/start', { turn: 3, rewindable: true, checkpointManifestId: 'm3' }),
+    ])
+    expect(snapshot(value).checkpoints?.map(checkpoint => checkpoint.turn)).toEqual([1, 2, 3])
+  })
+
   it('assembles streaming usage, preserves retry facts, and materializes interruption', () => {
     const value = assembler([
       at(1, 'turn/start', { turn: 1 }),

@@ -19,7 +19,9 @@
     "src/list.ts",
     "src/media-references.ts",
     "src/model-selection-projection.ts",
-    "src/skill-catalog.ts"
+    "src/skill-catalog.ts",
+    "src/workspace-merge.ts",
+    "src/workspace-merge-proposer.ts"
   ],
   "references": [
     { "path": "../../../vendor/cordis" },
@@ -43,6 +45,9 @@
     { "path": "../../session/session-projection" },
     { "path": "../../session/session-projection-cache" },
     { "path": "../../session/session-title" },
+    { "path": "../../session/workspace-branch-view" },
+    { "path": "../../session/workspace-checkpoint-store" },
+    { "path": "../../session/workspace-merge" },
     { "path": "../../session-query/session-query" },
     { "path": "../../skill/skill" },
     { "path": "../../subagent/subagent" },

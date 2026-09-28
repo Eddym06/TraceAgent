@@ -1,0 +1,174 @@
+import { createHash } from 'node:crypto'
+import { lstat, readlink, readdir, readFile, realpath } from 'node:fs/promises'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { CheckpointInstabilityError, type CheckpointManifest, type ManifestEntry, type RootManifest } from './types.ts'
+
+export interface CapturedRoot {
+  manifest: RootManifest
+  blobs: Map<string, Buffer>
+}
+
+export interface CaptureFileSystem {
+  readdir(path: string, options: { withFileTypes: true }): Promise<Array<{ name: string }>>
+  lstat(path: string): Promise<{
+    mode: number
+    size: number
+    mtimeMs: number
+    isSymbolicLink(): boolean
+    isDirectory(): boolean
+    isFile(): boolean
+  }>
+  readFile(path: string): Promise<Buffer>
+  readlink(path: string): Promise<string>
+}
+
+const HOST_FILE_SYSTEM: CaptureFileSystem = { readdir, lstat, readFile, readlink }
+
+function sha256(data: string | Buffer): string {
+  return createHash('sha256').update(data).digest('hex')
+}
+
+function isInside(parent: string, child: string): boolean {
+  const rel = relative(parent, child)
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
+}
+
+function modeBits(mode: number): Pick<ManifestEntry, 'executable' | 'readonly'> {
+  return { executable: (mode & 0o111) !== 0, readonly: (mode & 0o222) === 0 }
+}
+
+async function walk(
+  root: string,
+  captureNodeModules: boolean,
+  keepBlobs: boolean,
+  fs: CaptureFileSystem,
+  reuseFrom?: RootManifest,
+  forceReadPaths: ReadonlySet<string> = new Set(),
+): Promise<CapturedRoot> {
+  const entries: ManifestEntry[] = []
+  const blobs = new Map<string, Buffer>()
+  const oldEntries = new Map((reuseFrom?.entries ?? []).map(entry => [entry.path, entry]))
+  async function visit(directory: string): Promise<void> {
+    const children = await fs.readdir(directory, { withFileTypes: true })
+    children.sort((a, b) => a.name.localeCompare(b.name, 'en'))
+    await Promise.all(children.map(async (child) => {
+      if (child.name === '.git' || child.name === '.hg' || child.name === '.svn') return
+      const fullPath = resolve(directory, child.name)
+      const stat = await fs.lstat(fullPath)
+      if (child.name === 'node_modules' && !captureNodeModules && stat.isDirectory() && !stat.isSymbolicLink()) return
+      const path = relative(root, fullPath).split(sep).join('/')
+      const attrs = modeBits(stat.mode)
+      if (stat.isSymbolicLink()) {
+        entries.push({ path, kind: 'symlink', target: await fs.readlink(fullPath), ...attrs })
+      } else if (stat.isDirectory()) {
+        entries.push({ path, kind: 'dir', ...attrs })
+        await visit(fullPath)
+      } else if (stat.isFile()) {
+        const previous = oldEntries.get(path)
+        const reusable = previous?.kind === 'file'
+          && previous.hash !== undefined
+          && previous.size === stat.size
+          && previous.mtimeMs === stat.mtimeMs
+          && !forceReadPaths.has(path)
+        if (reusable) {
+          entries.push({ path, kind: 'file', hash: previous.hash as string, size: stat.size, mtimeMs: stat.mtimeMs, ...attrs })
+        } else {
+          const bytes = await fs.readFile(fullPath)
+          const hash = sha256(bytes)
+          if (keepBlobs) blobs.set(hash, bytes)
+          entries.push({ path, kind: 'file', hash, size: bytes.byteLength, mtimeMs: stat.mtimeMs, ...attrs })
+        }
+      } else {
+        throw new Error(`unsupported workspace entry: ${fullPath}`)
+      }
+    }))
+  }
+  await visit(root)
+  entries.sort((a, b) => a.path.localeCompare(b.path, 'en'))
+  return { manifest: { root, entries, generation: sha256(JSON.stringify(entries)) }, blobs }
+}
+
+/** Canonicalize a capture root and reject a checkpoint store nested inside it. */
+export async function canonicalRoot(
+  root: string, storePath: string, captureNodeModules = false, platform = process.platform,
+): Promise<string> {
+  if (!isAbsolute(root)) throw new Error(`capture root must be absolute: ${root}`)
+  const canonical = await realpath(root)
+  const parts = canonical.split(sep).filter(Boolean).map(part => platform === 'win32' ? part.toLowerCase() : part)
+  if (parts.some(part => part === '.git' || part === '.hg' || part === '.svn')) throw new Error(`VCS metadata cannot be a checkpoint root: ${canonical}`)
+  if (!captureNodeModules && parts.includes('node_modules')) throw new Error(`node_modules roots require explicit capture opt-in: ${canonical}`)
+  const storeResolved = resolve(storePath)
+  if (isInside(canonical, storeResolved) || isInside(storeResolved, canonical)) {
+    throw new Error(`checkpoint store and workspace root must be separate: ${canonical}`)
+  }
+  return canonical
+}
+
+/** Walk and hash a root; callers run this twice and compare generations. */
+export async function captureRoot(
+  root: string,
+  captureNodeModules = false,
+  fs = HOST_FILE_SYSTEM,
+  previousManifest?: CheckpointManifest,
+  forceReadPaths: ReadonlySet<string> = new Set(),
+): Promise<CapturedRoot> {
+  const previousRoot = previousManifest?.roots.find(candidate => candidate.root === root)
+  return await walk(root, captureNodeModules, true, fs, previousRoot, forceReadPaths)
+}
+
+/** Hash a root without retaining bytes, for generation verification. */
+export async function inspectRoot(
+  root: string,
+  captureNodeModules = false,
+  fs = HOST_FILE_SYSTEM,
+  previousManifest?: CheckpointManifest,
+  forceReadPaths: ReadonlySet<string> = new Set(),
+): Promise<RootManifest> {
+  const previousRoot = previousManifest?.roots.find(candidate => candidate.root === root)
+  return (await walk(root, captureNodeModules, false, fs, previousRoot, forceReadPaths)).manifest
+}
+
+export async function captureVerifiedRoot(
+  root: string,
+  captureNodeModules = false,
+  scan: typeof captureRoot = captureRoot,
+  inspect: typeof inspectRoot = inspectRoot,
+  previousManifest?: CheckpointManifest,
+  fs: CaptureFileSystem = HOST_FILE_SYSTEM,
+): Promise<CapturedRoot> {
+  for (let attempt = 0; attempt <= 2; attempt += 1) {
+    try {
+      const previousRoot = previousManifest?.roots.find(candidate => candidate.root === root)
+      const first = await scan(root, captureNodeModules, fs, previousManifest)
+      const previousEntries = new Map((previousRoot?.entries ?? []).map(entry => [entry.path, entry]))
+      const readPaths = new Set(first.manifest.entries.filter((entry) => {
+        if (entry.kind !== 'file') return false
+        const previous = previousEntries.get(entry.path)
+        return previous?.kind !== 'file' || previous.hash !== entry.hash || previous.mtimeMs !== entry.mtimeMs || previous.size !== entry.size
+      }).map(entry => entry.path))
+      const second = await inspect(root, captureNodeModules, fs, previousManifest, readPaths)
+      if (first.manifest.generation === second.generation) return first
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (!['ENOENT', 'ESTALE', 'ENOTDIR'].includes(code ?? '')) throw error
+    }
+  }
+  throw new CheckpointInstabilityError(root)
+}
+
+/** Build a path-to-entry map while rejecting duplicate manifest paths. */
+export function entriesByPath(entries: ManifestEntry[]): Map<string, ManifestEntry> {
+  const map = new Map<string, ManifestEntry>()
+  for (const entry of entries) {
+    if (entry.path === '' || entry.path.startsWith('/') || entry.path.split('/').some(part => part === '..' || part === '.' || part === '')) {
+      throw new Error(`invalid manifest path: ${entry.path}`)
+    }
+    if (map.has(entry.path)) throw new Error(`duplicate manifest path: ${entry.path}`)
+    map.set(entry.path, entry)
+  }
+  return map
+}
+
+export function isPathInside(parent: string, child: string): boolean {
+  return isInside(parent, child)
+}

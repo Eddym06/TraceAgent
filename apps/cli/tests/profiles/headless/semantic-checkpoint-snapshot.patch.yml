@@ -15,7 +15,7 @@
 
 - insert:
     - id: replay
-      name: '@deepseek-ai/dsh-llm-replay'
+      name: '@eddym06/traceagent-llm-replay'
       config:
         file: !!js process.env.DSH_SNAPSHOT_FILE
         overrideFile: !!js process.env.DSH_SNAPSHOT_OVERRIDE

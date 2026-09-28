@@ -1,27 +1,28 @@
 /** Session commands whose activation policy is explicit at each Remote method. */
 
 import { randomUUID } from 'node:crypto'
-import type { Context } from '@deepseek-ai/cordis'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import type { Agent, ModelSelection as AgentModelSelection } from '@deepseek-ai/dsh-agent'
-import { AttachmentError } from '@deepseek-ai/dsh-attachment'
+import type { Context } from '@eddym06/cordis'
+import { brandString } from '@eddym06/traceagent-brand'
+import type { Agent, ModelSelection as AgentModelSelection } from '@eddym06/traceagent-agent'
+import { AttachmentError } from '@eddym06/traceagent-attachment'
 import type {
   AttachmentAdmissionPart, FileAttachmentRef, ImageAttachmentRef,
-} from '@deepseek-ai/dsh-attachment'
-import type { FileUploadReceiptId } from '@deepseek-ai/dsh-client-file-upload/types'
-import type {} from '@deepseek-ai/dsh-client-file-upload'
+} from '@eddym06/traceagent-attachment'
+import type { FileUploadReceiptId } from '@eddym06/traceagent-client-file-upload/types'
+import type {} from '@eddym06/traceagent-client-file-upload'
 import {
   ReasoningEffortId, assistantStreamChunks, createUserMessage, freezeMessage,
-} from '@deepseek-ai/dsh-llm'
-import type { MessageSource } from '@deepseek-ai/dsh-llm'
-import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionHeader, SessionId, UserMessage } from '@deepseek-ai/dsh-session'
-import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'
-import { SessionTitleInvalidError } from '@deepseek-ai/dsh-session-title'
-import { canonicalClientTimeZone } from '@deepseek-ai/dsh-util-time'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
-import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
-import type { Workspace } from '@deepseek-ai/dsh-workspace'
+} from '@eddym06/traceagent-llm'
+import type { MessageSource } from '@eddym06/traceagent-llm'
+import { SessionLogOffset, SessionSeq } from '@eddym06/traceagent-session'
+import type { SessionEvent, SessionHeader, SessionId, UserMessage } from '@eddym06/traceagent-session'
+import { SessionQueryError, type SessionObservation } from '@eddym06/traceagent-session-query'
+import { SessionTitleInvalidError } from '@eddym06/traceagent-session-title'
+import { canonicalClientTimeZone } from '@eddym06/traceagent-util-time'
+import { assertNever } from '@eddym06/traceagent-util-values'
+import { RemoteError, remoteErrorOf } from '@eddym06/traceagent-typert-protocol'
+import type { Workspace } from '@eddym06/traceagent-workspace'
+import { hasExcludedNodeModules } from '@eddym06/traceagent-workspace-branch-view'
 import {
   ApiSessionAgentController,
   ApiSessionCwdConflict,
@@ -200,6 +201,11 @@ export class SessionCommandController {
    * @returns the new Session identity.
    */
   async fork(request: SessionForkRequest): Promise<SessionForkValue> {
+    if (request.rewindTurn !== undefined && (
+      !Number.isSafeInteger(request.rewindTurn) || request.rewindTurn < 1 || request.atSeq !== undefined
+    )) {
+      throw new RemoteError('gateway/bad-request', 'rewindTurn must be a positive integer without atSeq', {})
+    }
     let atSeq: ReturnType<typeof SessionSeq> | undefined
     try {
       atSeq = request.atSeq === undefined ? undefined : SessionSeq(request.atSeq)
@@ -223,6 +229,26 @@ export class SessionCommandController {
       )
     }
     using source = observed
+    const rewindStart = request.rewindTurn === undefined
+      ? undefined
+      : source.events.find(event => event.type === 'turn/start' && event.data.turn === request.rewindTurn)
+    const rewindManifestId = rewindStart?.type === 'turn/start'
+      ? rewindStart.data.checkpointManifestId
+      : undefined
+    const rewindEnd = request.rewindTurn === undefined
+      ? undefined
+      : source.events.findLast(event => event.type === 'turn/end' && event.data.turn === request.rewindTurn)
+    if (request.rewindTurn !== undefined && (rewindStart === undefined || rewindStart.type !== 'turn/start'
+      || rewindStart.data.rewindable !== true || rewindManifestId === undefined
+      || (rewindEnd?.type === 'turn/end' && (rewindEnd.data.nonRewindableReasons?.length ?? 0) > 0))) {
+      throw new RemoteError('session/fork-unavailable', 'turn has no rewindable workspace checkpoint', { sessionId: request.sessionId })
+    }
+    if (rewindManifestId !== undefined) {
+      const currentView = await this.ctx.get('workspaceBranchViews')?.get(request.sessionId)
+      if (currentView !== undefined && await hasExcludedNodeModules(currentView.physicalRoot)) {
+        throw new RemoteError('session/fork-unavailable', 'node_modules is outside the checkpoint scope', { sessionId: request.sessionId })
+      }
+    }
     const lastSeq = source.events.at(-1)?.seq ?? -1
     const anchoredBoundary = atSeq === undefined
       ? undefined
@@ -231,7 +257,7 @@ export class SessionCommandController {
       ?? (atSeq === undefined || atSeq > lastSeq
         ? source.events.findLast(event => event.type === 'turn/end')
         : undefined)
-    if (boundary === undefined) {
+    if (boundary === undefined && request.rewindTurn === undefined) {
       throw new RemoteError(
         'session/fork-unavailable',
         atSeq !== undefined && atSeq <= lastSeq
@@ -240,9 +266,19 @@ export class SessionCommandController {
         { sessionId: request.sessionId },
       )
     }
-    let cut = SessionLogOffset(boundary.seq + 1)
-    while (cut < source.events.length && source.events[cut]?.type !== 'turn/start') {
-      cut = SessionLogOffset(cut + 1)
+    const priorTurn = request.rewindTurn === undefined ? undefined : request.rewindTurn - 1
+    const previousEnd = rewindStart === undefined ? undefined : source.events.findLast(event =>
+      event.type === 'turn/end' && event.data.turn === priorTurn && event.seq < rewindStart.seq)
+    if (rewindStart !== undefined && request.rewindTurn !== 1 && previousEnd === undefined) {
+      throw new RemoteError('session/fork-unavailable', 'previous turn has not completed', { sessionId: request.sessionId })
+    }
+    let cut = rewindStart === undefined
+      ? SessionLogOffset((boundary as SessionEvent<'turn/end'>).seq + 1)
+      : SessionLogOffset((previousEnd?.seq ?? -1) + 1)
+    if (rewindStart === undefined) {
+      while (cut < source.events.length && source.events[cut]?.type !== 'turn/start') {
+        cut = SessionLogOffset(cut + 1)
+      }
     }
     let workspace: Workspace | undefined
     try {
@@ -256,7 +292,19 @@ export class SessionCommandController {
     }
     const childId = brandString<SessionId>(`session-${randomUUID()}`)
     const composition = await this.agents.composeAgent(this.agents.presetForObservation(source))
+    let branchCreated = false
     try {
+      if (rewindManifestId !== undefined) {
+        const views = this.ctx.get('workspaceBranchViews')
+        if (views === undefined || source.header.cwd === undefined) {
+          throw new Error('workspace branch views are unavailable')
+        }
+        await views.create({
+          branchId: childId, sessionId: childId, logicalRoot: source.header.cwd,
+          manifestId: rewindManifestId,
+        })
+        branchCreated = true
+      }
       const { provider, model } = this.ctx.agentDefaultModel.currentSelection()
       await this.ctx.agents.create({
         sessionId: childId,
@@ -274,6 +322,7 @@ export class SessionCommandController {
         setup: composition.setup,
       })
     } catch (error) {
+      if (branchCreated) await this.ctx.get('workspaceBranchViews')?.drop(childId)
       throw new RemoteError(
         'gateway/internal',
         `failed to fork session "${request.sessionId}": ${String(error)}`,

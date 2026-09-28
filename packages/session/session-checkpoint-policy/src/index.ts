@@ -1,21 +1,40 @@
 /**
  * Semantic durability checkpoints for model requests, top-level tool dispatch,
  * and completed agent steps.
- * @module @deepseek-ai/dsh-session-checkpoint-policy
+ * @module @eddym06/traceagent-session-checkpoint-policy
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { Session } from '@deepseek-ai/dsh-session'
-import type { StreamChunk } from '@deepseek-ai/dsh-llm'
-import { TOOL_ABORTED_BEFORE_DISPATCH, type ToolExecutionResult } from '@deepseek-ai/dsh-tools'
-import type { PreStepDecision } from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-session-persistence'
+import type { Context } from '@eddym06/cordis'
+import { join } from 'node:path'
+import type { Session, SessionId, WorkspaceTurnCheckpoint } from '@eddym06/traceagent-session'
+import type { StreamChunk } from '@eddym06/traceagent-llm'
+import { TOOL_ABORTED_BEFORE_DISPATCH, type ToolExecutionResult } from '@eddym06/traceagent-tools'
+import type { PreStepDecision } from '@eddym06/traceagent-agent'
+import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { createBranchViewRegistry, hasExcludedNodeModules, hasExternalWorkspaceSymlink, WorkspaceSymlinkOutsideRootError } from '@eddym06/traceagent-workspace-branch-view'
+import type { BranchViewRegistry } from '@eddym06/traceagent-workspace-branch-view'
+import { createCheckpointStore, CheckpointInstabilityError, LeaseUnsupportedError } from '@eddym06/traceagent-workspace-checkpoint-store'
+import type { CheckpointManifest, CheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
+import type {} from '@eddym06/traceagent-session-persistence'
 
 /** Cordis plugin name used by Loader diagnostics. */
 export const name = 'session-checkpoint-policy'
 
 /** Services whose request, tool, session, and persistence boundaries this policy joins. */
 export const inject = ['llm', 'sessionPersistence', 'sessions', 'tools']
+
+/** Private storage roots; normal application profiles use the TraceAgent data home. */
+export interface Config {
+  storePath?: string
+  viewsRoot?: string
+  performanceLogPath?: string
+}
+
+/** Narrow filesystem seams for deterministic workspace checkpoint policy tests. */
+export interface WorkspaceTurnCheckpointOperations {
+  hasExcludedNodeModules(root: string): Promise<boolean>
+  hasExternalWorkspaceSymlink(root: string): Promise<boolean>
+}
 
 /**
  * Delay construction of the downstream model stream until the complete logged
@@ -49,6 +68,102 @@ function abortedBeforeDispatchResult(): ToolExecutionResult {
   }
 }
 
+/** Create the per-turn capture coordinator used by the agent lifecycle event. */
+export function createWorkspaceTurnCheckpointService(
+  store: CheckpointStore,
+  workspaceBranchViews: BranchViewRegistry,
+  operations: Partial<WorkspaceTurnCheckpointOperations> = {},
+): { beginTurn(sessionId: SessionId, cwd: string | undefined): Promise<WorkspaceTurnCheckpoint> } {
+  const previousBySession = new Map<SessionId, CheckpointManifest | null>()
+  const containsExcludedNodeModules = operations.hasExcludedNodeModules ?? hasExcludedNodeModules
+  const containsExternalSymlink = operations.hasExternalWorkspaceSymlink ?? hasExternalWorkspaceSymlink
+  return {
+    async beginTurn(sessionId, cwd) {
+      if (cwd === undefined) {
+        return {
+          rewindable: false,
+          nonRewindableReasons: ['workspace-not-configured'],
+          assertHealthy() {},
+          async release() {},
+        }
+      }
+      try {
+        let view = await workspaceBranchViews.get(sessionId)
+        if (view === undefined) {
+          view = await workspaceBranchViews.create({ branchId: sessionId, sessionId, logicalRoot: cwd })
+        } else if (view.logicalRoot !== cwd) {
+          throw new Error(`workspace branch view does not match session ${sessionId}`)
+        }
+        if (await containsExcludedNodeModules(view.physicalRoot)) {
+          return {
+            rewindable: false,
+            nonRewindableReasons: ['node-modules-excluded'],
+            assertHealthy() {},
+            async release() {},
+          }
+        }
+        if (await containsExternalSymlink(view.physicalRoot)) {
+          return {
+            rewindable: false,
+            nonRewindableReasons: ['workspace-symlink-outside-root'],
+            assertHealthy() {},
+            async release() {},
+          }
+        }
+        if (!previousBySession.has(sessionId)) {
+          const manifests = await store.list(sessionId)
+          const previous = [...manifests].reverse().find(manifest =>
+            !manifest.captureNodeModules && manifest.roots.some(root => root.root === view.physicalRoot))
+          previousBySession.set(sessionId, previous ?? null)
+        }
+        const previousManifest = previousBySession.get(sessionId) ?? undefined
+        const lease = await store.beginTurnCapture({
+          roots: [view.physicalRoot],
+          branchId: sessionId,
+          sessionId,
+          ...(previousManifest === undefined ? {} : { previousManifest }),
+        })
+        previousBySession.set(sessionId, lease.manifest)
+        return {
+          manifestId: lease.manifest.id,
+          rewindable: true,
+          assertHealthy: () => { lease.assertHealthy() },
+          auditExcludedPaths: async () => {
+            lease.assertHealthy()
+            const reasons: string[] = []
+            if (await containsExcludedNodeModules(view.physicalRoot)) reasons.push('node-modules-excluded')
+            if (await containsExternalSymlink(view.physicalRoot)) reasons.push('workspace-symlink-outside-root')
+            return reasons
+          },
+          release: async () => { await lease.release() },
+          async abandon() {
+            try { await lease.release() } finally {
+              try { await store.release(lease.manifest.id) } finally {
+                if (previousBySession.get(sessionId)?.id === lease.manifest.id) previousBySession.delete(sessionId)
+              }
+            }
+          },
+        }
+      } catch (error: unknown) {
+        const reason = error instanceof WorkspaceSymlinkOutsideRootError
+          ? 'workspace-symlink-outside-root'
+          : error instanceof CheckpointInstabilityError
+            ? 'workspace-unstable'
+            : error instanceof LeaseUnsupportedError
+              ? 'lease-unavailable'
+              : 'capture-failed'
+        return {
+          rewindable: false,
+          nonRewindableReasons: [reason],
+          failure: error instanceof Error ? error : new Error(String(error)),
+          assertHealthy() {},
+          async release() {},
+        }
+      }
+    },
+  }
+}
+
 /**
  * Install semantic checkpoint listeners. Loop-built model calls checkpoint the
  * logged request before adapter dispatch; top-level tool calls checkpoint their
@@ -60,7 +175,24 @@ function abortedBeforeDispatchResult(): ToolExecutionResult {
  *
  * @param ctx - plugin context that owns the listeners.
  */
-export function apply(ctx: Context): void {
+export async function apply(ctx: Context, config: Config = {}): Promise<void> {
+  const storePath = config.storePath ?? dshHomePath('checkpoints')
+  const store = await createCheckpointStore({
+    storePath,
+    performanceLogPath: config.performanceLogPath ?? (config.storePath === undefined
+      ? dshHomePath('logs', 'checkpoint-perf.jsonl')
+      : join(storePath, '..', 'logs', 'checkpoint-perf.jsonl')),
+  })
+  ctx.provide('workspaceCheckpointStore' as never, store as never)
+  const workspaceBranchViews = createBranchViewRegistry({
+    viewsRoot: config.viewsRoot ?? dshHomePath('branch-views'),
+    store,
+  })
+  ctx.provide('workspaceBranchViews', workspaceBranchViews)
+  const workspaceTurnCheckpoint = createWorkspaceTurnCheckpointService(store, workspaceBranchViews)
+  ctx.on('agent/workspace-checkpoint', async ({ agent }) =>
+    await workspaceTurnCheckpoint.beginTurn(agent.session.id, agent.session.header.cwd))
+
   ctx.on('llm/stream', (options, next): AsyncIterable<StreamChunk> => {
     if (options.sessionId === undefined) return next()
     const session = ctx.sessions.get(options.sessionId)

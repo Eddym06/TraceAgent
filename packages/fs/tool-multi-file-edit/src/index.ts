@@ -4,15 +4,18 @@
  * observed version, and one `ctx.executionSafety` transaction restores all of them when
  * any file fails. Structural transformation belongs to a separate tool; this one
  * deliberately requires explicit files and exact literal matches.
- * @module @deepseek-ai/dsh-tool-multi-file-edit
+ * @module @eddym06/traceagent-tool-multi-file-edit
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { FsTarget, FsVersion } from '@deepseek-ai/dsh-fs'
-import type {} from '@deepseek-ai/dsh-execution-safety'
-import { formatValidationFailure } from '@deepseek-ai/dsh-edit-validation'
-import type { ToolExecution } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@eddym06/cordis'
+import { createUserMessage } from '@eddym06/traceagent-llm'
+import { defineTool } from '@eddym06/traceagent-tools'
+import type { FsTarget, FsVersion } from '@eddym06/traceagent-fs'
+import type {} from '@eddym06/traceagent-execution-safety'
+import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
+import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { autoCheckpoint, lineDelta, registerCheckpointTools } from './checkpoint.ts'
+import type { ToolExecution } from '@eddym06/traceagent-tools'
 
 export const name = 'tool-multi-file-edit'
 export const inject = ['tools', 'fs', 'executionSafety', 'systemPrompt', 'editValidation']
@@ -45,6 +48,8 @@ interface FileOutcome {
   readonly path: string
   readonly matches: number
   readonly lineDelta: number
+  readonly linesAdded: number
+  readonly linesRemoved: number
 }
 
 /** The model-facing result of one multi-file edit. */
@@ -152,12 +157,48 @@ export function formatResult(value: MultiFileEditValue): string {
   const mode = value.mode === 'preview' ? 'Previewed' : 'Applied'
   const tail = value.mode === 'preview' ? ' (no files changed)' : ' atomically'
   const header = `${mode} literal edits for ${String(value.changedFiles)} file${value.changedFiles === 1 ? '' : 's'}${tail}:`
-  const lines = value.files.map(file => `${file.path}  (${String(file.matches)} match${file.matches === 1 ? '' : 'es'})`)
+  const lines = value.files.map(file => `${file.path}  (+${String(file.linesAdded)} -${String(file.linesRemoved)})`)
   return `${header}\n${lines.join('\n')}`
 }
 
 /** Register the atomic multi-file literal edit tool. */
 export function apply(ctx: Context): void {
+  // Checkpoint tree: per-session snapshots under the harness home.
+  const storeFor = (exec: ToolExecution): { dir: string } | undefined => {
+    const id = exec.agent?.session.id
+    return id === undefined ? undefined : { dir: dshHomePath('checkpoints', String(id)) }
+  }
+  registerCheckpointTools(ctx, storeFor)
+
+  // Every file edit is preceded by an automatic checkpoint, so any change can be
+  // undone with checkpoint_restore. A failure here must never block the edit.
+  const saved = new Map<string, string>()
+  ctx.on('tools/pre-execute', async (exec, next) => {
+    const store = storeFor(exec)
+    if (store !== undefined) {
+      try {
+        const node = await autoCheckpoint(ctx, exec, store)
+        if (node !== undefined) saved.set(String(exec.callId), node.id)
+      } catch (error: unknown) {
+        ctx.logger.warn(`tool-multi-file-edit: automatic checkpoint skipped: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+    return next()
+  })
+  // The result carries one line naming the checkpoint, so the model and the
+  // Trajectory both show where the pre-edit state was saved.
+  ctx.on('tools/post-execute', async (exec, _result, next) => {
+    const decision = await next()
+    const id = saved.get(String(exec.callId))
+    saved.delete(String(exec.callId))
+    if (id === undefined || decision.kind !== 'accept') return decision
+    const note = createUserMessage({
+      content: [{ type: 'text', text: `Checkpoint ${id} holds the state from before this edit; checkpoint_restore ${id} undoes it.` }],
+      source: { kind: 'plugin', plugin: 'tool-multi-file-edit', form: 'notice', summary: `checkpoint ${id} before ${exec.name}` },
+    })
+    return { ...decision, additionalContexts: [...decision.additionalContexts ?? [], note] }
+  })
+
   ctx.systemPrompt.section({
     name: 'tool:multi-file-edit',
     order: ctx.systemPrompt.getSectionOrder('TOOL_EDIT'),
@@ -203,12 +244,17 @@ export function apply(ctx: Context): void {
                 path: { type: 'string', required: true },
                 matches: { type: 'number', required: true },
                 lineDelta: { type: 'number', required: true },
+                linesAdded: { type: 'number', required: true },
+                linesRemoved: { type: 'number', required: true },
               },
             },
           },
         },
       },
       render: (_args, value) => [{ type: 'text', text: formatResult(value) }],
+      presentationMeta: (_args, value) => ({
+        fileDeltas: value.files.map(({ path, linesAdded, linesRemoved }) => ({ path, linesAdded, linesRemoved })),
+      }),
     },
     async execute(args: MultiFileEditArgs, exec) {
       validateArgs(args)
@@ -232,10 +278,13 @@ export function apply(ctx: Context): void {
             { version: info.version },
             exec.signal,
           )
+          const delta = lineDelta(outcome.before, outcome.after)
           outcomes.push({
             path: edit.target.displayPath,
             matches: countMatches(outcome.before, edit.oldString, edit.replaceAll),
             lineDelta: outcome.after.split('\n').length - outcome.before.split('\n').length,
+            linesAdded: delta.added,
+            linesRemoved: delta.removed,
           })
           // A preview leaves the pre-edit version in place, so that is what the
           // observation policy must record; an applied edit records its own result.

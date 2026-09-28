@@ -1,0 +1,55 @@
+.trigger {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  padding: 5px 10px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-module-platform);
+  cursor: pointer;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 45%);
+}
+
+.dialog {
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 32px));
+  max-height: min(80vh, 800px);
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-module-platform);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 25%);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.files {
+  max-height: 360px;
+  overflow: auto;
+  padding: 8px 0;
+  border-block: 1px solid var(--dsw-alias-border-l2);
+}
+
+.conflict {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.conflict textarea {
+  min-height: 100px;
+  resize: vertical;
+}

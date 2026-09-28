@@ -1,0 +1,86 @@
+import { lstat, readFile, rm } from 'node:fs/promises'
+import { isAbsolute, join, resolve, win32 } from 'node:path'
+import { materializeBranchView, physicalBranchPath, validateBranchId } from './branch-view.ts'
+import type { BranchView, BranchViewConfig, BranchViewRegistry } from './types.ts'
+
+export interface BranchViewRegistryOperations {
+  lstat(path: string): Promise<Awaited<ReturnType<typeof lstat>>>
+  readFile(path: string, encoding: 'utf8'): Promise<string>
+  rm(path: string, options: { recursive: boolean; force: boolean }): Promise<void>
+}
+
+const HOST_REGISTRY_FILES: BranchViewRegistryOperations = { lstat, readFile, rm }
+
+export function isAbsoluteWorkspacePath(path: string, hostCheck: (value: string) => boolean = isAbsolute): boolean {
+  return hostCheck(path) || win32.isAbsolute(path)
+}
+
+function assertView(value: unknown, branchId: string, viewsRoot: string): BranchView {
+  if (typeof value !== 'object' || value === null) throw new Error(`invalid workspace branch view: ${branchId}`)
+  const view = value as Partial<BranchView>
+  if (view.branchId !== branchId || typeof view.sessionId !== 'string' || typeof view.logicalRoot !== 'string' || typeof view.physicalRoot !== 'string') {
+    throw new Error(`invalid workspace branch view: ${branchId}`)
+  }
+  if (resolve(view.physicalRoot) !== join(physicalBranchPath(viewsRoot, branchId), 'workspace')) {
+    throw new Error(`workspace branch view path mismatch: ${branchId}`)
+  }
+  if (!isAbsoluteWorkspacePath(view.logicalRoot)) throw new Error(`invalid workspace branch view: ${branchId}`)
+  if (view.sessionId.trim().length === 0) throw new Error(`invalid workspace branch view: ${branchId}`)
+  if (view.baseManifestId !== undefined && typeof view.baseManifestId !== 'string') {
+    throw new Error(`invalid workspace branch base checkpoint: ${branchId}`)
+  }
+  return view as BranchView
+}
+
+async function readBranchView(viewsRoot: string, branchId: string, files: BranchViewRegistryOperations): Promise<BranchView | undefined> {
+  const directory = physicalBranchPath(viewsRoot, branchId)
+  const metadataPath = join(directory, 'view.json')
+  let raw: string
+  try {
+    raw = await files.readFile(metadataPath, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+    throw error
+  }
+  const view = assertView(JSON.parse(raw) as unknown, branchId, viewsRoot)
+  const directoryInfo = await files.lstat(directory)
+  const workspaceInfo = await files.lstat(view.physicalRoot)
+  if (directoryInfo.isSymbolicLink() || !directoryInfo.isDirectory() || workspaceInfo.isSymbolicLink() || !workspaceInfo.isDirectory()) {
+    throw new Error(`workspace branch view is not a physical directory: ${branchId}`)
+  }
+  return view
+}
+
+/** Create the durable registry for workspace branch views. */
+export function createBranchViewRegistry(
+  config: BranchViewConfig,
+  files: BranchViewRegistryOperations = HOST_REGISTRY_FILES,
+): BranchViewRegistry {
+  if (!isAbsoluteWorkspacePath(config.viewsRoot)) {
+    throw new Error('workspace views root must be absolute')
+  }
+  const viewsRoot = resolve(config.viewsRoot)
+  return {
+    async create(options) {
+      return await materializeBranchView({ ...config, viewsRoot }, options)
+    },
+    async get(branchId) {
+      validateBranchId(branchId)
+      return await readBranchView(viewsRoot, branchId, files)
+    },
+    async drop(branchId) {
+      validateBranchId(branchId)
+      const view = await readBranchView(viewsRoot, branchId, files)
+      if (view !== undefined) {
+        const directory = physicalBranchPath(viewsRoot, branchId)
+        const info = await files.lstat(directory)
+        if (info.isSymbolicLink() || !info.isDirectory()) throw new Error(`refusing to remove non-directory workspace branch: ${branchId}`)
+        await files.rm(directory, { recursive: true, force: false })
+      }
+      const manifests = await config.store.list(branchId)
+      if (manifests.length === 0) return
+      for (const manifest of manifests) await config.store.release(manifest.id)
+      await config.store.gc()
+    },
+  }
+}

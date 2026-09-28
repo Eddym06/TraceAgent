@@ -1,19 +1,19 @@
 /** Agent activation, composition, and model-selection policy owned by API Session. */
 
 import { mkdir } from 'node:fs/promises'
-import type { Context } from '@deepseek-ai/cordis'
-import { installModelSelection } from '@deepseek-ai/dsh-agent'
+import type { Context } from '@eddym06/cordis'
+import { installModelSelection } from '@eddym06/traceagent-agent'
 import type {
   Agent, AgentOptions, AgentSetup, ModelSelection as AgentModelSelection, ModelSelectionRef,
-} from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-agent-default-model'
-import type {} from '@deepseek-ai/dsh-agent-presets'
-import { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import type { Session, SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionInspection } from '@deepseek-ai/dsh-session-persistence'
-import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import type {} from '@deepseek-ai/dsh-typert-registry'
+} from '@eddym06/traceagent-agent'
+import type {} from '@eddym06/traceagent-agent-default-model'
+import type {} from '@eddym06/traceagent-agent-presets'
+import { ReasoningEffortId } from '@eddym06/traceagent-llm'
+import type { Session, SessionId } from '@eddym06/traceagent-session'
+import type { SessionInspection } from '@eddym06/traceagent-session-persistence'
+import { SessionQueryError, type SessionObservation } from '@eddym06/traceagent-session-query'
+import { RemoteError } from '@eddym06/traceagent-typert-protocol'
+import type {} from '@eddym06/traceagent-typert-registry'
 import type { ModelSelection } from './types.ts'
 
 /** Cold Session identity absent from persistence. */

@@ -1,0 +1,8 @@
+export { createBranchViewRegistry, isAbsoluteWorkspacePath } from './view-registry.ts'
+export type { BranchViewRegistryOperations } from './view-registry.ts'
+export { assertWorkspaceSymlinksContained, canonicalPotentialBranchPath, copyWorkspaceTree, hasExternalWorkspaceSymlink, materializeBranchView, physicalBranchPath, validateBranchId, validateSessionId, WorkspaceSymlinkOutsideRootError } from './branch-view.ts'
+export type { WorkspaceCopyOperations } from './branch-view.ts'
+export type { WorkspaceSymlinkAuditOperations } from './branch-view.ts'
+export { resolveBranchWorkspaceRoot } from './types.ts'
+export { hasExcludedNodeModules } from './excluded-dependencies.ts'
+export type { BranchCheckpointStore, BranchView, BranchViewConfig, BranchViewRegistry } from './types.ts'

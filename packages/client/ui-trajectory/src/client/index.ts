@@ -2,21 +2,22 @@
  * Browser trajectory plugin contributing one entry to the conversation view
  * slot without defining a service.
  */
-import type { Context } from '@deepseek-ai/cordis'
-import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
-import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { Context } from '@eddym06/cordis'
+import type { ImageAttachmentRef } from '@eddym06/traceagent-attachment'
+import type { SessionBinding } from '@eddym06/traceagent-api-session-controller/client'
+import type { ObservableSnapshot } from '@eddym06/traceagent-client-store'
+import type { SessionId } from '@eddym06/traceagent-session/types'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
-import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@eddym06/traceagent-client-locale/client'
 // Type-only: the 'conversation.view' SlotMap row (declared by the slot's
 // owning package) must be in the program for the register calls to type.
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+import type {} from '@eddym06/traceagent-client-ui-conversation/client'
+import type {} from '@eddym06/traceagent-client-ui-renderer/client'
+import type {} from '@eddym06/traceagent-client-ui-session/client'
 import { createTrajectoryDurationStore } from './duration-store.ts'
 import { en, NS, zh } from './locales.ts'
 import { registerTrajectoryAssistantDefinition } from './trajectory-assistant-definition.ts'
+import { registerTrajectoryCheckpointDefinition } from './trajectory-checkpoint-definition.ts'
 import { registerTrajectoryCompactionDefinitions } from './trajectory-compaction-definition.ts'
 import { registerTrajectoryMessageDefinitions } from './trajectory-message-definitions.ts'
 import { registerTrajectoryRequestHeaderDefinition } from './trajectory-request-header-definition.ts'
@@ -30,6 +31,7 @@ import { TrajectoryView, type TrajectoryViewInjected } from './TrajectoryView.ts
 export type { TrajectoryKey } from './locales.ts'
 export type {
   TrajectoryContribution,
+  TrajectoryCheckpointState,
   TrajectoryConversationViewNode,
   TrajectoryRequestHeaderState,
   TrajectorySnapshot,
@@ -67,6 +69,7 @@ export function apply(ctx: Context): void {
   registerTrajectoryMessageDefinitions(ctx)
   registerTrajectoryRequestHeaderDefinition(ctx)
   registerTrajectoryAssistantDefinition(ctx)
+  registerTrajectoryCheckpointDefinition(ctx)
   registerTrajectoryToolDefinition(ctx)
   registerTrajectoryCompactionDefinitions(ctx)
   registerTrajectoryConversationView(ctx)

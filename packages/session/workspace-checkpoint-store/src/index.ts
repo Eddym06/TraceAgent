@@ -1,0 +1,17 @@
+export { createCheckpointStore } from './store.ts'
+export { CheckpointInstabilityError, LeaseUnsupportedError } from './types.ts'
+export type { CheckpointUsage } from './usage.ts'
+export type { CheckpointOperation, PerformanceEntry } from './performance.ts'
+export type {
+  CaptureOptions,
+  CheckpointManifest,
+  CheckpointStore,
+  CheckpointStoreConfig,
+  ConflictEntry,
+  ManifestEntry,
+  MappedCaptureOptions,
+  RestoreOptions,
+  RestoreResult,
+  RootManifest,
+  TurnCheckpoint,
+} from './types.ts'

@@ -4,16 +4,16 @@
  * the concrete class. Widening this interface is the
  * explicit act of widening what features may do to the sessions domain.
  */
-import type { Context } from '@deepseek-ai/cordis'
-import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+import type { Context } from '@eddym06/cordis'
+import type { SubagentAddress } from '@eddym06/traceagent-subagent/client'
+import type { SessionId } from '@eddym06/traceagent-session/types'
+import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
+import type { RemoteResult } from '@eddym06/traceagent-typert-protocol'
 import type { AgentContext } from '../scope.ts'
 import type { SessionSearchResultItem } from '../sessions/manager.ts'
 import type { SessionBinding, SessionListState } from '../sessions/service.ts'
 import type { SessionFace } from './session.ts'
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import type { ObservableSnapshot } from '@eddym06/traceagent-client-store'
 
 export type { AgentContext } from '../scope.ts'
 
@@ -94,7 +94,7 @@ export interface ISessions {
    * @returns the child session id.
    * @throws when the fork fails, or when a requested child-title rename fails after creation.
    */
-  fork(opts: { sessionId: SessionId; atSeq?: number; increaseTitle?: boolean }): Promise<SessionId>
+  fork(opts: { sessionId: SessionId; atSeq?: number; rewindTurn?: number; increaseTitle?: boolean }): Promise<SessionId>
   /**
    * Resolve an Agent-scoped context view (use-and-discard).
    * @param id - session id.

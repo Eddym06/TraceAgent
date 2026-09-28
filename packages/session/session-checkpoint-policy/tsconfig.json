@@ -24,6 +24,15 @@
       "path": "../../core/session"
     },
     {
+      "path": "../../util/home-paths"
+    },
+    {
+      "path": "../workspace-branch-view"
+    },
+    {
+      "path": "../workspace-checkpoint-store"
+    },
+    {
       "path": "../session-persistence"
     },
     {

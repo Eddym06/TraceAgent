@@ -24,6 +24,7 @@
     { "path": "../../session/session-projection" },
     { "path": "../../session/session-title" },
     { "path": "../../subagent/subagent" },
+    { "path": "../../session/workspace-merge" },
     { "path": "../../util/brand" },
     { "path": "../../util/crypto" },
     { "path": "../../util/workspace-path" },
