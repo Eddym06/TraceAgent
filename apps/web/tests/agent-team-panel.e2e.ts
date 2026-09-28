@@ -7,8 +7,8 @@ import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import * as yaml from 'js-yaml'
-import { entryListSchema } from '@deepseek-ai/cordis-plugin-include'
-import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
+import { entryListSchema } from '@eddym06/cordis-plugin-include'
+import { createMessage, createUserMessage } from '@eddym06/traceagent-llm'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,

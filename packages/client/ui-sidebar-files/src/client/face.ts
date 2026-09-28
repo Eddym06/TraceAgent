@@ -1,28 +1,37 @@
 /**
- * The tree's asynchronous half: listing directories into the store.
+ * The tree's asynchronous half: listing directories, reading the Git overlay,
+ * and following the workspace change feed — all written into the store.
  *
- * The component never awaits anything. It calls `start` / `load` / `toggle`, and
- * this face performs the listing and writes the outcome through the store's own
- * actions — the Slot-standard `inject` shape, so the session id is resolved by
- * the framework and the write set stays the store's.
+ * The component never awaits anything. It calls `start` / `load` / `toggle` /
+ * `refreshGit`, and this face performs the work and writes the outcome through
+ * the store's own actions — the Slot-standard `inject` shape, so the session id
+ * is resolved by the framework and the write set stays the store's.
  *
- * The listing itself is bound here to the Client Remote face: the tree keys
- * every level by absolute path and hands the endpoint that same absolute path;
- * the endpoint answers with the directory's workspace-relative path as well,
- * which the tree has no use for and drops.
+ * ## The incremental cache
  *
- * One level has one listing in force: asking for a level again — the reload
- * gesture, a directory reopened after a reset — retires the listing still in
- * flight for it, whose settlement then writes nothing. Cleanup rides the owner's
- * `signal`: a request is not made for a record that already ended, and when the
- * record goes away the bucket and the tab's listing bookkeeping are forgotten,
- * so no later settlement writes to it.
+ * A directory listing is kept once loaded; the tree never drops the whole cache.
+ * The change feed (`workspaceFiles.changes`, which reports the paths instrumented
+ * filesystem operations touch) is the invalidation signal: when a path under an
+ * already-loaded directory changes, only that one directory is re-listed, and
+ * the Git overlay is refreshed once for the whole burst. So the tree grows with
+ * the workspace and recomputes only what actually changed, rather than walking
+ * everything on every edit. The reload control still exists for a full manual
+ * refresh.
+ *
+ * One level has one listing in force: asking for a level again — reload, a
+ * directory reopened after a reset, a feed-driven re-list — retires the listing
+ * still in flight for it, whose settlement then writes nothing. Cleanup rides
+ * the owner's `signal`.
  */
-import type { ClientRemote, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { BoundActions } from '@deepseek-ai/dsh-client-store'
-import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { ClientRemote, RemoteResult } from '@eddym06/traceagent-api-remotes/client'
+import type { BoundActions } from '@eddym06/traceagent-client-store'
+import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
+import type { SessionId } from '@eddym06/traceagent-session/types'
+import type { WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
 import type { DirLevel, createFilesStore } from './store.ts'
+
+/** How long to wait after the last change before refreshing the Git overlay, coalescing bursts. */
+const GIT_REFRESH_DEBOUNCE_MS = 400
 
 /**
  * One directory listing, bound to a Remote face.
@@ -37,12 +46,31 @@ export type ListWorkspaceDirectory = (
   signal: AbortSignal,
 ) => Promise<RemoteResult<DirLevel>>
 
+/** The Git overlay a single status read yields, already reduced to what the tree stores. */
+export interface GitOverlayData {
+  /** Whether the workspace is a readable Git repository. */
+  readonly available: boolean
+  /** Change category by workspace-relative, `/`-joined path. */
+  readonly byPath: Record<string, WorkspaceGitStatusKind>
+}
+
+/** One Git status read, bound to a Remote face. */
+export type ReadWorkspaceGit = (sessionId: SessionId, signal: AbortSignal) => Promise<RemoteResult<GitOverlayData>>
+
+/** One workspace change stream, bound to a Remote face. */
+export type FollowWorkspaceChanges = (
+  sessionId: SessionId,
+  signal: AbortSignal,
+) => AsyncIterable<{ readonly kind: 'ready' } | { readonly kind: 'change'; readonly change: { readonly absolutePath: string } }>
+
 /**
  * The slice of the Client Remote face this package calls: the `workspaceFiles`
- * namespace's `list`, exactly as the Host's generated client declares it.
+ * `list`/`changes` and the `workspaceGit` `status`, exactly as the Host's
+ * generated client declares them.
  */
-export type WorkspaceFilesListRemote = {
-  readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'list'>
+export type FilesTreeRemote = {
+  readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'list' | 'changes'>
+  readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'status'>
 }
 
 /**
@@ -50,12 +78,36 @@ export type WorkspaceFilesListRemote = {
  * @param remote - the Client Remote face carrying the `workspaceFiles` namespace.
  * @returns the listing the tree's face performs.
  */
-export function createList(remote: WorkspaceFilesListRemote): ListWorkspaceDirectory {
+export function createList(remote: { readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'list'> }): ListWorkspaceDirectory {
   return async (sessionId, path, signal) => {
     const result = await remote.workspaceFiles.list(sessionId, path, signal)
     if (!result.ok) return result
     return { ok: true, value: { entries: result.value.entries, truncated: result.value.truncated } }
   }
+}
+
+/**
+ * Bind the Git status read to one Remote face, reducing it to the overlay.
+ * @param remote - the Client Remote face carrying the `workspaceGit` namespace.
+ * @returns the status read the tree's face performs.
+ */
+export function createGitStatus(remote: Pick<FilesTreeRemote, 'workspaceGit'>): ReadWorkspaceGit {
+  return async (sessionId, signal) => {
+    const result = await remote.workspaceGit.status(sessionId, signal)
+    if (!result.ok) return result
+    const byPath: Record<string, WorkspaceGitStatusKind> = {}
+    for (const entry of result.value.entries) byPath[entry.path] = entry.kind
+    return { ok: true, value: { available: result.value.available, byPath } }
+  }
+}
+
+/**
+ * Bind the change feed to one Remote face.
+ * @param remote - the Client Remote face carrying `workspaceFiles.changes`.
+ * @returns the change stream the tree's face follows.
+ */
+export function createChangeStream(remote: { readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'changes'> }): FollowWorkspaceChanges {
+  return (sessionId, signal) => remote.workspaceFiles.changes(sessionId, signal)
 }
 
 /**
@@ -71,10 +123,34 @@ export function childPath(parent: string, name: string): string {
   return `${parent.replace(/[/\\]+$/, '')}/${name}`
 }
 
+/**
+ * The absolute path of a path's parent directory, or `undefined` at a root.
+ * @param path - an absolute path, either separator.
+ * @returns the parent directory's path, or `undefined` when there is no segment to drop.
+ */
+export function parentPath(path: string): string | undefined {
+  const at = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
+  if (at <= 0) return undefined
+  return path.slice(0, at)
+}
+
+/**
+ * One entry's workspace-relative, `/`-joined path — the key the Git overlay uses.
+ * @param root - absolute workspace root, either separator, trailing separators ignored.
+ * @param path - absolute path under the root (a tree row's key).
+ * @returns the `/`-joined path relative to the root, or `''` for the root itself.
+ */
+export function workspaceRelative(root: string, path: string): string {
+  const base = root.replace(/[/\\]+$/, '')
+  if (path === base) return ''
+  const rel = path.startsWith(base) ? path.slice(base.length) : path
+  return rel.replace(/^[/\\]+/, '').replace(/\\/g, '/')
+}
+
 /** The tree's injected business face, as the body receives it. */
 export interface FilesInjected {
   /**
-   * Seed this tab's tree and list its root.
+   * Seed this tab's tree, list its root, read its Git overlay, and follow the change feed.
    * @param tabId - the tab being drawn.
    * @param root - absolute path of the workspace root.
    * @param signal - the tab record's lifetime.
@@ -95,15 +171,25 @@ export interface FilesInjected {
    * @param signal - the tab record's lifetime.
    */
   readonly toggle: (tabId: TabId, path: string, loaded: boolean, signal: AbortSignal) => void
+  /**
+   * Re-read the Git overlay for this tab.
+   * @param tabId - the tab being drawn.
+   * @param signal - the tab record's lifetime.
+   */
+  readonly refreshGit: (tabId: TabId, signal: AbortSignal) => void
 }
 
 /**
- * Bind the tree's face to one directory listing.
+ * Bind the tree's face to one listing, one Git read, and one change stream.
  * @param list - the bound `workspaceFiles.list` call.
+ * @param gitStatus - the bound `workspaceGit.status` read.
+ * @param changes - the bound `workspaceFiles.changes` stream.
  * @returns the Slot `inject` factory: session and bound actions in, face out.
  */
 export function filesFace(
   list: ListWorkspaceDirectory,
+  gitStatus: ReadWorkspaceGit,
+  changes: FollowWorkspaceChanges,
 ): (sessionId: SessionId, actions: BoundActions<ReturnType<typeof createFilesStore>>) => FilesInjected {
   return (
     sessionId: SessionId,
@@ -111,6 +197,12 @@ export function filesFace(
   ): FilesInjected => {
     /** Per tab, per absolute path: the listing generation a settlement must match; the latest request wins. */
     const generations = new Map<TabId, Map<string, number>>()
+    /** Per tab: the absolute directory paths whose level is currently loaded, so the feed re-lists only those. */
+    const loadedDirs = new Map<TabId, Set<string>>()
+    /** Per tab: a pending debounced Git refresh, and a monotonic pulse tick. */
+    const gitTimers = new Map<TabId, ReturnType<typeof setTimeout>>()
+    let pulseTick = 0
+
     const nextGeneration = (tabId: TabId, path: string): number => {
       const byPath = generations.get(tabId) ?? new Map<string, number>()
       generations.set(tabId, byPath)
@@ -126,24 +218,68 @@ export function filesFace(
         // A newer listing of this level was asked for since, or the record is
         // gone and its bookkeeping with it: nothing left for this one to write.
         if (generations.get(tabId)?.get(path) !== generation) return
-        if (result.ok) actions.loaded(tabId, path, result.value)
-        else actions.failed(tabId, path, result.error)
+        if (result.ok) {
+          ;(loadedDirs.get(tabId) ?? loadedDirs.set(tabId, new Set()).get(tabId))?.add(path)
+          actions.loaded(tabId, path, result.value)
+        } else actions.failed(tabId, path, result.error)
       })
+    }
+    const refreshGit = (tabId: TabId, signal: AbortSignal): void => {
+      if (signal.aborted) return
+      void gitStatus(sessionId, signal).then((result) => {
+        if (signal.aborted) return
+        if (result.ok) actions.gitLoaded(tabId, result.value.available, result.value.byPath)
+        // A failed status leaves the overlay as it was; a transient carrier
+        // error should not blank colours the last good read established.
+      })
+    }
+    const scheduleGitRefresh = (tabId: TabId, signal: AbortSignal): void => {
+      const existing = gitTimers.get(tabId)
+      if (existing !== undefined) clearTimeout(existing)
+      gitTimers.set(tabId, setTimeout(() => {
+        gitTimers.delete(tabId)
+        refreshGit(tabId, signal)
+      }, GIT_REFRESH_DEBOUNCE_MS))
+    }
+    const follow = (tabId: TabId, signal: AbortSignal): void => {
+      void (async () => {
+        try {
+          for await (const frame of changes(sessionId, signal)) {
+            if (signal.aborted) return
+            if (frame.kind !== 'change') continue
+            const absolute = frame.change.absolutePath
+            actions.pulsed(tabId, absolute, (pulseTick += 1))
+            const parent = parentPath(absolute)
+            if (parent !== undefined && loadedDirs.get(tabId)?.has(parent) === true) load(tabId, parent, signal)
+            scheduleGitRefresh(tabId, signal)
+          }
+        } catch {
+          // The stream ends with the record (its signal) or a carrier drop;
+          // either way there is nothing to write, and reload re-establishes it.
+        }
+      })()
     }
     return {
       start(tabId, root, signal) {
         actions.start(tabId, root)
         signal.addEventListener('abort', () => {
+          const timer = gitTimers.get(tabId)
+          if (timer !== undefined) clearTimeout(timer)
+          gitTimers.delete(tabId)
           generations.delete(tabId)
+          loadedDirs.delete(tabId)
           actions.forget(tabId)
         }, { once: true })
         load(tabId, root, signal)
+        refreshGit(tabId, signal)
+        follow(tabId, signal)
       },
       load,
       toggle(tabId, path, loaded, signal) {
         actions.toggled(tabId, path)
         if (!loaded) load(tabId, path, signal)
       },
+      refreshGit,
     }
   }
 }

@@ -10,19 +10,31 @@ import { render } from '@testing-library/react'
 import type { RenderResult } from '@testing-library/react'
 import { vi } from 'vitest'
 import type { Mock } from 'vitest'
-import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SidebarRightTabActions } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+import type { SessionListState } from '@eddym06/traceagent-api-session-controller/client'
+import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
+import type { SessionId } from '@eddym06/traceagent-session/types'
+import type { SidebarRightTabActions } from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import { filesFace } from '../src/client/face.ts'
-import type { FilesInjected } from '../src/client/face.ts'
+import type { FilesInjected, ReadWorkspaceGit } from '../src/client/face.ts'
 import { FilesBody } from '../src/client/FilesBody.tsx'
 import type { FilesBodyProps } from '../src/client/FilesBody.tsx'
+import { primeMaterialIconMap } from '../src/client/material-file-icon.tsx'
+
+// Seed a small icon lookup so rows resolve deterministic Material icons without
+// reaching the network; distinct file types then render distinct `<img>` icons.
+primeMaterialIconMap({
+  file: 'file', folder: 'folder', folderExpanded: 'folder-open',
+  fileExtensions: { env: 'tune', ts: 'typescript', md: 'markdown' },
+  fileNames: { 'readme.md': 'readme' },
+  folderNames: { src: 'folder-src' },
+  folderNamesExpanded: { src: 'folder-src-open' },
+  light: { fileExtensions: {}, fileNames: {}, folderNames: {}, folderNamesExpanded: {} },
+})
 import { zh } from '../src/client/locales.ts'
 import { createFilesStore } from '../src/client/store.ts'
 import { scriptedList } from './scripted-list.client.ts'
 import type { ScriptedList } from './scripted-list.client.ts'
-import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit'
+import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
 
 export const SESSION = 's-test' as SessionId
 export const ROOT = '/work/app'
@@ -59,7 +71,12 @@ export interface Mounted {
 function harness(cwd: string | null) {
   const instance = createFilesStore().create()
   const script = scriptedList()
-  const face = filesFace(script.list)(SESSION, instance.actions)
+  // The body's own contract is the tree; Git and the change feed are inert here
+  // (no repository, an empty feed), so the DOM under test is unchanged by them.
+  const gitStatus: ReadWorkspaceGit = vi.fn<ReadWorkspaceGit>()
+    .mockResolvedValue({ ok: true, value: { available: false, byPath: {} } })
+  const emptyChanges = (): AsyncIterable<never> => (async function* () { /* no frames */ })()
+  const face = filesFace(script.list, gitStatus, emptyChanges)(SESSION, instance.actions)
   const controller = new AbortController()
   const tabActions: MockedTabActions = {
     openResource: vi.fn<SidebarRightTabActions['openResource']>(),

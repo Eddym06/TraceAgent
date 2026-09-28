@@ -73,11 +73,20 @@
   /* The workspace list's 2px scrollbar offset (ui-workspace WorkspaceBrowser
      `.list`): the bar sits 2px clear of the pane's edge, and the stable gutter
      stands in for the right padding so the rows keep their inset whether or
-     not the tree overflows. */
+     not the tree overflows. The tree is windowed, so vertical air is the
+     viewport's own top and bottom edge rather than this scroller's padding. */
   margin-right: 2px;
-  padding: 8px 0 8px 8px;
+  padding: 0;
   overflow: auto;
   scrollbar-gutter: stable;
+}
+
+/* The full-height stage the windowed rows are positioned on: its height is the
+   whole tree's, so the scrollbar reflects the whole tree while only the rows in
+   view are mounted, each absolutely placed at its own offset. */
+.viewport {
+  position: relative;
+  width: 100%;
 }
 
 /* The bar also stops 2px short of the body's ends, matching its 2px edge
@@ -86,17 +95,8 @@
   margin: 2px;
 }
 
-.level {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Every nested level indents by one step; the root level sits under the header. */
-.level .level {
-  padding-left: 18px;
-}
-
+/* One positioned row on the viewport stage: its offset and height come inline
+   from the windowing math, and its indent is the depth's left padding. */
 .item {
   margin: 0;
   padding: 0;
@@ -106,11 +106,14 @@
   display: flex;
   gap: 6px;
   align-items: center;
+  box-sizing: border-box;
   width: 100%;
+  height: 100%;
   min-width: 0;
-  /* Rows abut, so the hover fill is the whole row; the tree's air is this
-     inset, not a gap between rows. */
-  padding: 5px 10px;
+  /* The row fills its fixed-height slot; the tree's air is the viewport edge and
+     the slot height, not padding between rows. The left padding is set inline
+     per depth. */
+  padding: 0 10px;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -154,8 +157,11 @@
 }
 
 .note {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
   margin: 0;
-  padding: 3px 10px;
+  padding: 0 10px;
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
 }
@@ -205,4 +211,91 @@
    on the text's line and spaces it. */
 .titleIcon {
   flex: none;
+}
+
+/* ── Git change overlay ──────────────────────────────────────────────────────
+   Each change category maps to a theme-aware state colour: added/untracked read
+   as success (green), modified as warn (amber), deleted/conflicted as error
+   (red), renamed as business (blue). A dirty row tints its name and shows a
+   right-aligned one-letter badge, the same vocabulary VS Code's tree uses. */
+.row[data-files-git='added'] .name,
+.row[data-files-git='untracked'] .name,
+.row[data-files-git-dir='added'] .name { color: var(--dsw-alias-state-success-primary); }
+
+.row[data-files-git='modified'] .name,
+.row[data-files-git-dir='modified'] .name { color: var(--dsw-alias-state-warn-primary); }
+
+.row[data-files-git='deleted'] .name,
+.row[data-files-git='conflicted'] .name,
+.row[data-files-git-dir='deleted'] .name { color: var(--dsw-alias-state-error-primary); }
+
+.row[data-files-git='renamed'] .name,
+.row[data-files-git-dir='renamed'] .name { color: var(--dsw-alias-state-business-primary); }
+
+.row[data-files-git='deleted'] .name { text-decoration: line-through; }
+
+/* The change badge: a single letter carrying the category's colour, pushed to
+   the row's end by an auto margin so it lines up down the tree. */
+.gitMark {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-left: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.gitMark[data-files-git='added'],
+.gitMark[data-files-git='untracked'] { color: var(--dsw-alias-state-success-primary); }
+.gitMark[data-files-git='modified'] { color: var(--dsw-alias-state-warn-primary); }
+.gitMark[data-files-git='deleted'],
+.gitMark[data-files-git='conflicted'] { color: var(--dsw-alias-state-error-primary); }
+.gitMark[data-files-git='renamed'] { color: var(--dsw-alias-state-business-primary); }
+
+/* A collapsed folder that hides changed files, but is itself clean, gets a small
+   amber dot instead of a letter, so a change is never lost behind a closed row. */
+.gitDot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-warn-primary);
+}
+
+/* ── Motion ──────────────────────────────────────────────────────────────────
+   The tree is windowed, so a row is not animated in on scroll — that would fire
+   as rows recycle. The hover fill eases, the folder glyph eases as it swaps, and
+   the pulse ring is a brief highlight over a row the change feed just reported,
+   so a file the agent writes lights up in place. All of it is off under
+   reduced-motion. */
+.row {
+  position: relative;
+  transition: background 120ms ease;
+}
+
+.icon {
+  transition: transform 140ms ease, color 140ms ease;
+}
+
+@keyframes pulseRing {
+  from { opacity: 0.5; }
+  to { opacity: 0; }
+}
+
+/* The ring sits behind the row's content, filling the row, and fades once. */
+.pulseRing {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--dsw-alias-state-warn-secondary, var(--dsw-alias-interactive-bg-hover));
+  pointer-events: none;
+  animation: pulseRing 900ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .icon { transition: none; }
+  .pulseRing { animation: none; display: none; }
 }

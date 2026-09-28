@@ -543,6 +543,7 @@ function clientConfig(id: string, entry: string): UserConfig {
       name: 'dsh-css-global-inline',
       resolveId(source: string, importer: string | undefined) {
         if (!source.endsWith('.css') || source.endsWith('.module.css')) return null
+        if (isBareSpecifier(source)) return null
         const abs = importer !== undefined ? sourceAssetPath(source, importer) : source
         return GLOBAL_CSS_VIRTUAL_PREFIX + abs + CSS_VIRTUAL_SUFFIX
       },

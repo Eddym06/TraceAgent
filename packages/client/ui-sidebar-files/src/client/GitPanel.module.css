@@ -1,0 +1,465 @@
+/* The Source Control panel: a header, a commit box, and the changed-file
+   sections, laid out as a column that owns the pane's height with one scroller
+   for the file lists. The vocabulary mirrors the file tree's (ui-sidebar-files
+   FilesBody) so the two right-Sidebar surfaces read as one. */
+.root {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: 1.5;
+}
+
+/* One 38px header row flush under the pane strip, matching the tree's header. */
+.header {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  align-items: center;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 6px 0 16px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+}
+
+.branch {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.branchIcon {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.branchName {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Ahead/behind counts: a number and its direction glyph, tinted to read as
+   outgoing (business blue) or incoming (tertiary). */
+.count {
+  display: inline-flex;
+  flex: none;
+  gap: 1px;
+  align-items: center;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.count svg {
+  width: 12px;
+  height: 12px;
+}
+
+.count[data-git-count='ahead'] {
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.headerActions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+}
+
+/* The header icon buttons, the same 28px circle the tree's reload uses. */
+.tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 28px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.tool svg {
+  width: 15px;
+  height: 15px;
+}
+
+.tool:hover:not(:disabled) {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.tool:disabled {
+  color: var(--dsw-alias-label-quaternary, var(--dsw-alias-label-tertiary));
+  cursor: default;
+}
+
+/* A transient result or error line under the header. */
+.notice {
+  flex: 0 0 auto;
+  margin: 8px 16px 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.notice[data-git-notice='info'] {
+  color: var(--dsw-alias-state-success-primary);
+  background: var(--dsw-alias-state-success-secondary, var(--dsw-alias-interactive-bg-hover));
+}
+
+.notice[data-git-notice='error'] {
+  color: var(--dsw-alias-state-error-primary);
+  background: var(--dsw-alias-state-error-secondary, var(--dsw-alias-interactive-bg-hover));
+}
+
+/* The commit-message box and its button. */
+.commitBox {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.message {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  color: inherit;
+  font: inherit;
+  background: var(--dsw-alias-interactive-bg-secondary, var(--dsw-alias-bg-l2, transparent));
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  resize: vertical;
+}
+
+.message:focus-visible {
+  border-color: var(--dsw-alias-state-business-primary);
+  outline: none;
+}
+
+.commit {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  color: var(--dsw-static-neutral-00, #fff);
+  font: inherit;
+  font-weight: 600;
+  background: var(--dsw-alias-state-business-primary);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.commit svg {
+  width: 15px;
+  height: 15px;
+}
+
+.commit:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.commit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.commit:disabled {
+  background: var(--dsw-alias-interactive-bg-disabled, var(--dsw-alias-border-l2));
+  color: var(--dsw-alias-label-tertiary);
+  cursor: default;
+}
+
+/* The one scroller: the staged and changed sections. */
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 8px 8px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.section {
+  margin-top: 6px;
+}
+
+.sectionHeader {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 8px;
+}
+
+.sectionTitle {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.sectionCount {
+  min-width: 16px;
+  padding: 0 5px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  background: var(--dsw-alias-interactive-bg-hover);
+  border-radius: 9px;
+}
+
+.sectionAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  padding: 5px;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+
+.sectionAction svg { width: 14px; height: 14px; }
+
+.sectionHeader:hover .sectionAction { opacity: 1; }
+
+.sectionAction:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+
+.level {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One changed-file row plus its optional inline diff, stacked. */
+.item {
+  margin: 0;
+}
+
+/* The row line: the select target fills it, the actions sit at the end and
+   appear on hover, and the status letter always shows. */
+.rowLine {
+  box-sizing: border-box;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  padding: 0 4px 0 8px;
+  border-radius: 8px;
+}
+
+.rowLine:hover,
+.item[data-git-selected] .rowLine {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.row {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 5px 2px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.icon { flex: 0 0 auto; }
+
+.name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The dimmed directory that trails the name, VS Code style. */
+.dir {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rowActions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+}
+
+.rowAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+
+.rowAction svg { width: 14px; height: 14px; }
+
+.rowLine:hover .rowAction,
+.item[data-git-selected] .rowAction,
+.item[data-git-confirming] .rowAction { opacity: 1; }
+
+/* A discard awaiting confirmation reads in the destructive colour. */
+.rowAction[data-git-action='discard-confirm'] { color: var(--dsw-alias-state-error-primary); }
+
+.rowAction:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+
+.rowAction:disabled { cursor: default; }
+
+/* The one-letter status badge, tinted by category, the same vocabulary the tree
+   uses: added/untracked green, modified amber, deleted/conflicted red, renamed
+   blue. */
+.mark {
+  flex: 0 0 auto;
+  width: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.name[data-git-kind] { color: inherit; }
+
+.mark[data-git-kind='added'],
+.mark[data-git-kind='untracked'] { color: var(--dsw-alias-state-success-primary); }
+.mark[data-git-kind='modified'] { color: var(--dsw-alias-state-warn-primary); }
+.mark[data-git-kind='deleted'],
+.mark[data-git-kind='conflicted'] { color: var(--dsw-alias-state-error-primary); }
+.mark[data-git-kind='renamed'] { color: var(--dsw-alias-state-business-primary); }
+
+/* A deleted file's name reads struck through, as in the tree. */
+.item[data-git-kind='deleted'] .name { text-decoration: line-through; }
+
+/* The inline diff under a selected row: a capped, scrollable monospace block
+   with the usual +/- coloring. */
+.diff {
+  max-height: 320px;
+  margin: 2px 8px 6px 26px;
+  padding: 8px 10px;
+  overflow: auto;
+  color: var(--dsw-alias-label-secondary);
+  font-family: var(--dsh-font-mono, ui-monospace, 'SF Mono', 'Cascadia Code', monospace);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre;
+  background: var(--dsw-alias-bg-l2, var(--dsw-alias-interactive-bg-hover));
+  border-radius: 8px;
+}
+
+.diffLine {
+  display: block;
+}
+
+.diffLine[data-diff-line='add'] { color: var(--dsw-alias-state-success-primary); }
+.diffLine[data-diff-line='del'] { color: var(--dsw-alias-state-error-primary); }
+.diffLine[data-diff-line='hunk'] { color: var(--dsw-alias-state-business-primary); }
+.diffLine[data-diff-line='meta'] { color: var(--dsw-alias-label-tertiary); }
+
+.clean {
+  margin: 16px 10px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  text-align: center;
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+
+.statusLine {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: 1.6;
+}
+
+.titleIcon { flex: none; }
+
+.changeCounter { display: flex; justify-content: space-between; gap: 8px; color: var(--dsw-alias-label-tertiary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.changeScroll { max-height: 304px; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.fold { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 10px 8px; color: var(--dsw-alias-label-secondary); background: transparent; border: 0; border-top: 1px solid var(--dsw-alias-border-l2); font: inherit; font-size: 11px; cursor: pointer; }
+.fold .sectionCount { margin-left: auto; }
+.foldArrow { font-size: 16px; transition: transform 160ms ease; }
+.foldArrow[data-collapsed='true'] { transform: rotate(-90deg); }
+.history { padding-bottom: 12px; }
+.graphScroll { overflow-x: auto; }
+.graph { padding: 4px 0; }
+.commitRow { display: flex; align-items: center; width: 100%; height: 54px; padding: 0 8px; color: inherit; font: inherit; text-align: left; background: transparent; border: 0; border-radius: 8px; cursor: pointer; transition: background 140ms ease; }
+.commitRow:hover, .commitRow[aria-pressed='true'] { background: var(--dsw-alias-interactive-bg-hover); }
+.graphLines { flex: none; overflow: visible; }
+.graphLines path { fill: none; stroke-width: 1.6; }
+.graphLines circle { stroke-width: 2; }
+.graphLines [data-lane='0'] { stroke: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-state-business-primary); }
+.graphLines [data-lane='1'] { stroke: var(--dsw-alias-state-success-primary); color: var(--dsw-alias-state-success-primary); }
+.graphLines [data-lane='2'] { stroke: var(--dsw-alias-state-warn-primary); color: var(--dsw-alias-state-warn-primary); }
+.graphLines [data-lane='3'] { stroke: var(--dsw-alias-label-secondary); color: var(--dsw-alias-label-secondary); }
+.graphLines circle[data-lane] { fill: currentColor; transition: r 140ms ease; }
+.commitRow:hover circle[data-lane] { r: 6px; }
+.nodeRing { fill: none; stroke: var(--dsw-alias-label-tertiary); opacity: .5; }
+.commitText { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 1px; padding-left: 8px; }
+.commitSubject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; }
+.commitMeta { color: var(--dsw-alias-label-tertiary); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.commitRefs { color: var(--dsw-alias-state-business-primary); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.historyMore { display: block; width: 100%; padding: 8px; color: var(--dsw-alias-state-business-primary); font: inherit; font-size: 12px; background: transparent; border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; cursor: pointer; }
+.historyMore:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.historyMore:disabled { opacity: .5; cursor: default; }
+.historyError { padding: 8px; color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
+.commitDetails { margin: 8px; padding: 10px; background: var(--dsw-alias-bg-l2, var(--dsw-alias-interactive-bg-hover)); border: 1px solid var(--dsw-alias-border-l3); border-radius: 10px; animation: detailEnter 160ms ease; }
+.detailHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.detailMeta { margin: 4px 0; color: var(--dsw-alias-label-tertiary); font-size: 11px; overflow-wrap: anywhere; }
+.detailMessage { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.commitFiles { max-height: 228px; overflow: auto; padding: 0; list-style: none; font-size: 11px; }
+.commitFiles li { display: flex; gap: 8px; padding: 3px 0; overflow-wrap: anywhere; }
+.commitFiles code { flex: none; color: var(--dsw-alias-state-business-primary); }
+.commitFiles span { min-width: 0; }
+.root button:focus-visible, .changeScroll:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+.rowLine:focus-within .rowAction, .sectionHeader:focus-within .sectionAction { opacity: 1; }
+@keyframes detailEnter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@media (hover: none) { .rowAction, .sectionAction { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tool, .commit, .rowAction, .sectionAction, .commitRow, .foldArrow, .graphLines circle { transition: none; }
+  .commitDetails { animation: none; }
+}

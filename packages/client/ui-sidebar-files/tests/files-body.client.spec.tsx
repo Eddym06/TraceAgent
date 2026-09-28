@@ -11,11 +11,11 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent } from '@testing-library/react'
-import { makeTranslate, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
-import type { RemoteFailure } from '@deepseek-ai/dsh-api-remotes/client'
-import { fileAddressFor } from '@deepseek-ai/dsh-util-workspace-path'
-import { failureLine, orderEntries } from '../src/client/FilesBody.tsx'
-import type { DirLevel } from '../src/client/store.ts'
+import { makeTranslate, RemoteError } from '@eddym06/traceagent-client-test-runtime'
+import type { RemoteFailure } from '@eddym06/traceagent-api-remotes/client'
+import { fileAddressFor } from '@eddym06/traceagent-util-workspace-path'
+import { changedAncestorSet, failureLine, flattenTree, orderEntries, windowRange } from '../src/client/FilesBody.tsx'
+import type { DirLevel, FilesTabState } from '../src/client/store.ts'
 import { zh } from '../src/client/locales.ts'
 import { mountBody, ROOT, SESSION, TAB } from './mount.client.tsx'
 
@@ -53,8 +53,11 @@ describe('FilesBody', () => {
     expect(path?.getAttribute('title')).toBe(ROOT)
     expect([...path?.querySelectorAll('span > span') ?? []].map(span => span.textContent)).toEqual(['/work/', 'app'])
     expect(names(view.container)).toEqual([`${ROOT}/src`, `${ROOT}/.env`, `${ROOT}/pipe`, `${ROOT}/README.md`])
-    const envIcon = view.container.querySelector(`[data-files-path="${ROOT}/.env"] svg`)?.innerHTML
-    const readmeIcon = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] svg`)?.innerHTML
+    // Each file type resolves its own Material icon, served as an <img>.
+    const envIcon = view.container.querySelector(`[data-files-path="${ROOT}/.env"] img`)?.getAttribute('data-material-icon')
+    const readmeIcon = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] img`)?.getAttribute('data-material-icon')
+    expect(envIcon).toBe('tune')
+    expect(readmeIcon).toBe('readme')
     expect(envIcon).not.toBe(readmeIcon)
   })
 
@@ -192,6 +195,76 @@ describe('FilesBody', () => {
     expect(view.container.querySelector('[data-files-state="tree"]')).toBeNull()
     expect(script.list).toHaveBeenCalledTimes(1)
   })
+
+  it('mounts only the rows a measured viewport shows, and re-windows on scroll', async () => {
+    const clientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight')
+    const scrollTop = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollTop')
+    let scrolled = 0
+    // A 56px-tall scroller shows two 28px rows; overscan keeps a handful more.
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 56 })
+    Object.defineProperty(HTMLElement.prototype, 'scrollTop', { configurable: true, get: () => scrolled, set: (v: number) => { scrolled = v } })
+    try {
+      const many: DirLevel = {
+        entries: Array.from({ length: 60 }, (_, i) => ({ name: `f${String(i).padStart(2, '0')}.ts`, type: 'file' as const })),
+        truncated: false,
+      }
+      const { view, script } = mountBody()
+      await act(() => script.settle({ ok: true, value: many }))
+      const body = view.container.querySelector('[role="tree"]')!.parentElement as HTMLElement
+      const shownAtTop = view.container.querySelectorAll('[data-files-entry]').length
+      // Windowed: far fewer than 60 rows are in the DOM, and they start at the top.
+      expect(shownAtTop).toBeGreaterThan(0)
+      expect(shownAtTop).toBeLessThan(60)
+      expect(view.container.querySelector(`[data-files-path="${ROOT}/f00.ts"]`)).not.toBeNull()
+      expect(view.container.querySelector(`[data-files-path="${ROOT}/f50.ts"]`)).toBeNull()
+
+      body.scrollTop = 28 * 50
+      act(() => { fireEvent.scroll(body) })
+      // After scrolling near the end, the far rows mount and the first ones drop.
+      expect(view.container.querySelector(`[data-files-path="${ROOT}/f50.ts"]`)).not.toBeNull()
+      expect(view.container.querySelector(`[data-files-path="${ROOT}/f00.ts"]`)).toBeNull()
+    } finally {
+      for (const [name, descriptor] of [['clientHeight', clientHeight], ['scrollTop', scrollTop]] as const) {
+        if (descriptor === undefined) Reflect.deleteProperty(HTMLElement.prototype, name)
+        else Object.defineProperty(HTMLElement.prototype, name, descriptor)
+      }
+    }
+  })
+})
+
+describe('FilesBody Git overlay', () => {
+  it('colours a changed file with its badge, dots a folder holding changes, and pulses a freshly-changed row', async () => {
+    const { view, script, instance } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => {
+      instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified', 'src/a.ts': 'added' })
+      instance.actions.pulsed(TAB, `${ROOT}/README.md`, 1)
+    })
+
+    const readme = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] > button`)!
+    expect(readme.getAttribute('data-files-git')).toBe('modified')
+    expect(readme.querySelector('[class*="gitMark"]')?.textContent).toBe('M')
+    expect(readme.querySelector('[class*="pulseRing"]')).not.toBeNull()
+
+    const src = view.container.querySelector(`[data-files-path="${ROOT}/src"] > button`)!
+    expect(src.getAttribute('data-files-git-dir')).toBe('inside')
+    expect(src.querySelector('[class*="gitDot"]')).not.toBeNull()
+
+    const env = view.container.querySelector(`[data-files-path="${ROOT}/.env"] > button`)!
+    expect(env.getAttribute('data-files-git')).toBeNull()
+    expect(env.querySelector('[class*="gitMark"]')).toBeNull()
+  })
+
+  it('badges a directory that is itself changed, without a plain dot', async () => {
+    const { view, script, instance } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { src: 'renamed' }) })
+    const src = view.container.querySelector(`[data-files-path="${ROOT}/src"] > button`)!
+    expect(src.getAttribute('data-files-git-dir')).toBe('renamed')
+    expect(src.querySelector('[class*="gitMark"]')?.textContent).toBe('R')
+    expect(src.querySelector('[class*="gitDot"]')).toBeNull()
+  })
+
 })
 
 describe('orderEntries', () => {
@@ -228,5 +301,86 @@ describe('failureLine', () => {
   it('carries an unclassified failure\'s own message', () => {
     const failure = { code: 'remote/transport', message: 'socket closed' } as unknown as RemoteFailure
     expect(failureLine(t, failure)).toBe('读取失败：socket closed')
+  })
+})
+
+/** A tree state with the given levels and expanded set, and no Git or pulses. */
+function tabState(over: Partial<FilesTabState>): FilesTabState {
+  return {
+    root: '/w',
+    levels: {},
+    expanded: ['/w'],
+    git: { loaded: false, available: false, byPath: {} },
+    pulses: {},
+    ...over,
+  }
+}
+
+describe('flattenTree', () => {
+  it('stands a loading note in for a level not yet settled, at the root', () => {
+    const rows = flattenTree(tabState({}))
+    expect(rows).toEqual([{ kind: 'note', key: '/w\u0000loading', depth: 0, path: '/w', note: 'loading' }])
+  })
+
+  it('carries a failed level\'s failure on its note', () => {
+    const failure = new RemoteError('workspace-file/not-found', 'gone', { path: '/w' })
+    const rows = flattenTree(tabState({ levels: { '/w': { kind: 'failed', failure } } }))
+    expect(rows).toEqual([{ kind: 'note', key: '/w\u0000failed', depth: 0, path: '/w', note: 'failed', failure }])
+  })
+
+  it('marks an empty level, and a cut one after its entries', () => {
+    const empty = flattenTree(tabState({ levels: { '/w': { kind: 'ready', level: { entries: [], truncated: false } } } }))
+    expect(empty.map(row => row.kind === 'note' ? row.note : row.path)).toEqual(['empty'])
+    const cut = flattenTree(tabState({
+      levels: { '/w': { kind: 'ready', level: { entries: [{ name: 'a', type: 'file' }], truncated: true } } },
+    }))
+    expect(cut.map(row => row.kind === 'note' ? row.note : row.path)).toEqual(['/w/a', 'truncated'])
+  })
+
+  it('orders directories first and descends only into expanded ones', () => {
+    const rows = flattenTree(tabState({
+      expanded: ['/w', '/w/src'],
+      levels: {
+        '/w': { kind: 'ready', level: { entries: [{ name: 'z.ts', type: 'file' }, { name: 'src', type: 'directory' }, { name: 'docs', type: 'directory' }], truncated: false } },
+        '/w/src': { kind: 'ready', level: { entries: [{ name: 'a.ts', type: 'file' }], truncated: false } },
+      },
+    }))
+    // docs is a directory but collapsed, so it contributes no children and no
+    // loading note; src is expanded, so its one child follows it, indented.
+    expect(rows.map(row => ({ path: row.path, depth: row.depth, kind: row.kind === 'entry' ? row.entry.type : row.note }))).toEqual([
+      { path: '/w/docs', depth: 0, kind: 'directory' },
+      { path: '/w/src', depth: 0, kind: 'directory' },
+      { path: '/w/src/a.ts', depth: 1, kind: 'file' },
+      { path: '/w/z.ts', depth: 0, kind: 'file' },
+    ])
+    expect(rows.find(row => row.path === '/w/src')).toMatchObject({ kind: 'entry', expanded: true })
+  })
+})
+
+describe('changedAncestorSet', () => {
+  it('is empty when nothing changed', () => {
+    expect([...changedAncestorSet({})]).toEqual([])
+  })
+
+  it('holds every directory above a change, the root included, without repeats', () => {
+    const set = changedAncestorSet({ 'a/b/c.ts': 'modified', 'a/b/d.ts': 'added', 'top.ts': 'untracked' })
+    // a/b is shared, so the second path stops as soon as it is already recorded.
+    expect([...set].sort()).toEqual(['', 'a', 'a/b'])
+  })
+})
+
+describe('windowRange', () => {
+  it('draws every row when the viewport is unmeasured or empty', () => {
+    expect(windowRange(0, 0, 28, 5, 8)).toEqual({ start: 0, end: 5 })
+    expect(windowRange(120, 400, 28, 0, 8)).toEqual({ start: 0, end: 0 })
+  })
+
+  it('draws only the rows in view plus overscan once measured', () => {
+    // 400px tall, rows 28px: ~15 rows fit; scrolled to 1400px (row 50).
+    const { start, end } = windowRange(1400, 400, 28, 1000, 8)
+    expect(start).toBe(50 - 8)
+    expect(end).toBe(Math.ceil(1800 / 28) + 8)
+    expect(start).toBeGreaterThan(0)
+    expect(end).toBeLessThan(1000)
   })
 })

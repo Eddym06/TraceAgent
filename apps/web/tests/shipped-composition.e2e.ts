@@ -7,17 +7,17 @@ import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { afterEach, expect, it } from 'vitest'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { canonicalPath, writableRoots } from '@deepseek-ai/dsh-sandbox'
-import { SessionId } from '@deepseek-ai/dsh-session'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import { canonicalPath, writableRoots } from '@eddym06/traceagent-sandbox'
+import { SessionId } from '@eddym06/traceagent-session'
 // These imports carry the tools/sandboxPolicy/approval Context merges.
-import { RUN_CODE_NAME } from '@deepseek-ai/dsh-tools'
-import type {} from '@deepseek-ai/dsh-sandbox-policy'
-import type {} from '@deepseek-ai/dsh-user-approval'
-import type {} from '@deepseek-ai/dsh-permission-presets'
-import type {} from '@deepseek-ai/dsh-agent-presets'
-import type {} from '@deepseek-ai/dsh-commands'
-import type {} from '@deepseek-ai/dsh-system-prompt'
+import { RUN_CODE_NAME } from '@eddym06/traceagent-tools'
+import type {} from '@eddym06/traceagent-sandbox-policy'
+import type {} from '@eddym06/traceagent-user-approval'
+import type {} from '@eddym06/traceagent-permission-presets'
+import type {} from '@eddym06/traceagent-agent-presets'
+import type {} from '@eddym06/traceagent-commands'
+import type {} from '@eddym06/traceagent-system-prompt'
 import { launchWebScaffold, type WebScaffold } from './scaffold.ts'
 
 const FILE_REFERENCE_PROMPT = fileURLToPath(new URL(
@@ -35,7 +35,7 @@ const FILE_REFERENCE_PROMPT = fileURLToPath(new URL(
  *
  * `ast_search` and `ast_replace` are ordinary roster members rather than
  * binary-dependent exclusions like `glob`/`grep`: the ast-grep executable ships
- * INSIDE `@deepseek-ai/dsh-tool-ast-grep`, so the pair resolves on every host
+ * INSIDE `@eddym06/traceagent-tool-ast-grep`, so the pair resolves on every host
  * that installs the dependency.
  */
 const EXPECTED_TOOLS = [
@@ -191,7 +191,7 @@ it('assembles the shipped Web transport, catalog, guidance, and defaults', async
   })
   try {
     expect(scaffold.ctx.commands.list(commandHandle.agent)).toContainEqual({
-      definitionId: '@deepseek-ai/dsh-command-feedback',
+      definitionId: '@eddym06/traceagent-command-feedback',
       name: 'feedback',
       description: 'Record feedback about this session',
       input: { hint: '<text>' },

@@ -10,10 +10,11 @@
  * Writers run between `start` and `forget`: the owner's `signal` is what ends a
  * bucket's life, and the face stops dispatching once it aborts.
  */
-import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
-import type { RemoteFailure } from '@deepseek-ai/dsh-api-remotes/client'
-import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit'
-import type { WorkspaceDirectoryEntry } from '@deepseek-ai/dsh-api-workspace-files/types'
+import { defineStore, type EngineStoreHandle } from '@eddym06/traceagent-client-store'
+import type { RemoteFailure } from '@eddym06/traceagent-api-remotes/client'
+import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
+import type { WorkspaceDirectoryEntry } from '@eddym06/traceagent-api-workspace-files/types'
+import type { WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
 
 /**
  * One directory's contents, as one expanded level of the tree.
@@ -35,6 +36,23 @@ export type LevelState =
   | { readonly kind: 'failed'; readonly failure: RemoteFailure }
 
 /**
+ * The workspace's Git overlay: which paths differ from the last commit, so the
+ * tree can colour a changed file and badge a folder holding changed files.
+ *
+ * Keyed by workspace-relative, `/`-joined path — the same shape `git status`
+ * reports and the same a tree row derives from its absolute path against the
+ * root, so a lookup needs no second canonicalization.
+ */
+export interface GitOverlay {
+  /** Whether a status has ever been recorded (before the first, the tree paints nothing). */
+  loaded: boolean
+  /** Whether the workspace is a Git repository the Host can read. */
+  available: boolean
+  /** Change category by workspace-relative path; absent means clean or unknown. */
+  byPath: Record<string, WorkspaceGitStatusKind>
+}
+
+/**
  * One tab's tree: its root, the levels it has asked for, and what is open.
  *
  * Every path here is absolute: the root is the session's working directory as
@@ -47,6 +65,14 @@ export interface FilesTabState {
   levels: Record<string, LevelState>
   /** Expanded absolute directory paths, root included. */
   expanded: string[]
+  /** The Git change overlay for this tree. */
+  git: GitOverlay
+  /**
+   * Absolute paths the change feed touched this session, and when (a monotonic
+   * tick), so a row can pulse briefly when the agent writes it. A path maps to
+   * the tick of its latest observation; the body clears a pulse after it plays.
+   */
+  pulses: Record<string, number>
 }
 
 /** Every tab's tree, keyed by tab id. */
@@ -74,6 +100,8 @@ type FilesActions = {
   loaded: (draft: FilesState, tabId: TabId, path: string, level: DirLevel) => void
   failed: (draft: FilesState, tabId: TabId, path: string, failure: RemoteFailure) => void
   toggled: (draft: FilesState, tabId: TabId, path: string) => void
+  gitLoaded: (draft: FilesState, tabId: TabId, available: boolean, byPath: Record<string, WorkspaceGitStatusKind>) => void
+  pulsed: (draft: FilesState, tabId: TabId, path: string, tick: number) => void
   reset: (draft: FilesState, tabId: TabId) => void
   forget: (draft: FilesState, tabId: TabId) => void
 }
@@ -96,7 +124,13 @@ export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> 
        * @param root - absolute path of the workspace root.
        */
       start: (d, tabId: TabId, root: string) => {
-        d.byTab[tabId] = { root, levels: {}, expanded: [root] }
+        d.byTab[tabId] = {
+          root,
+          levels: {},
+          expanded: [root],
+          git: { loaded: false, available: false, byPath: {} },
+          pulses: {},
+        }
       },
       /**
        * Mark one directory as being listed.
@@ -140,6 +174,27 @@ export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> 
         const at = state.expanded.indexOf(path)
         if (at >= 0) state.expanded.splice(at, 1)
         else state.expanded.push(path)
+      },
+      /**
+       * Record the workspace's Git status: whether it is a repository, and the
+       * change category of every changed path.
+       * @param d - draft state.
+       * @param tabId - the tab being drawn.
+       * @param available - whether the workspace is a readable Git repository.
+       * @param byPath - change category by workspace-relative path.
+       */
+      gitLoaded: (d, tabId: TabId, available: boolean, byPath: Record<string, WorkspaceGitStatusKind>) => {
+        bucket(d, tabId).git = { loaded: true, available, byPath }
+      },
+      /**
+       * Mark one absolute path as freshly observed, so its row pulses once.
+       * @param d - draft state.
+       * @param tabId - the tab being drawn.
+       * @param path - absolute path the change feed reported.
+       * @param tick - a monotonic tick, newer than any before it.
+       */
+      pulsed: (d, tabId: TabId, path: string, tick: number) => {
+        bucket(d, tabId).pulses[path] = tick
       },
       /**
        * Drop every loaded level, keeping what is expanded.

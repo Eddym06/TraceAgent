@@ -7,10 +7,10 @@
  * for again.
  */
 import { describe, expect, it } from 'vitest'
-import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
+import { RemoteError } from '@eddym06/traceagent-client-test-runtime'
 import { createFilesStore } from '../src/client/store.ts'
 import type { DirLevel } from '../src/client/store.ts'
-import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit'
+import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
 
 const ROOT = '/work/app'
 const TAB = 'tab-1' as TabId
@@ -19,6 +19,9 @@ const LEVEL: DirLevel = {
   entries: [{ name: 'src', type: 'directory' }, { name: 'README.md', type: 'file', size: 12 }],
   truncated: false,
 }
+
+/** A freshly started tab's Git overlay and pulse map, before any status read. */
+const FRESH = { git: { loaded: false, available: false, byPath: {} }, pulses: {} }
 
 describe('createFilesStore', () => {
   it('mints an independent instance per call', () => {
@@ -33,7 +36,7 @@ describe('createFilesStore', () => {
     const { actions } = store
     const getSnapshot = (): ReturnType<typeof store.getSnapshot> => store.getSnapshot()
     actions.start(TAB, ROOT)
-    expect(getSnapshot().byTab[TAB]).toEqual({ root: ROOT, levels: {}, expanded: [ROOT] })
+    expect(getSnapshot().byTab[TAB]).toEqual({ root: ROOT, levels: {}, expanded: [ROOT], ...FRESH })
   })
 
   it('walks one level through loading, ready, and failed', () => {
@@ -75,7 +78,32 @@ describe('createFilesStore', () => {
     actions.toggled(TAB, child)
     actions.loaded(TAB, child, LEVEL)
     actions.reset(TAB)
-    expect(getSnapshot().byTab[TAB]).toEqual({ root: ROOT, levels: {}, expanded: [ROOT, child] })
+    expect(getSnapshot().byTab[TAB]).toEqual({ root: ROOT, levels: {}, expanded: [ROOT, child], ...FRESH })
+  })
+
+  it('records the Git overlay and keeps it across a reset', () => {
+    const store = createFilesStore().create()
+    const { actions } = store
+    const getSnapshot = (): ReturnType<typeof store.getSnapshot> => store.getSnapshot()
+    actions.start(TAB, ROOT)
+    actions.gitLoaded(TAB, true, { 'src/a.ts': 'modified', 'new.ts': 'untracked' })
+    expect(getSnapshot().byTab[TAB]!.git).toEqual({
+      loaded: true,
+      available: true,
+      byPath: { 'src/a.ts': 'modified', 'new.ts': 'untracked' },
+    })
+    actions.reset(TAB)
+    expect(getSnapshot().byTab[TAB]!.git.byPath).toEqual({ 'src/a.ts': 'modified', 'new.ts': 'untracked' })
+  })
+
+  it('marks a path with a monotonic pulse tick', () => {
+    const store = createFilesStore().create()
+    const { actions } = store
+    const getSnapshot = (): ReturnType<typeof store.getSnapshot> => store.getSnapshot()
+    actions.start(TAB, ROOT)
+    actions.pulsed(TAB, `${ROOT}/src/a.ts`, 1)
+    actions.pulsed(TAB, `${ROOT}/src/a.ts`, 2)
+    expect(getSnapshot().byTab[TAB]!.pulses).toEqual({ [`${ROOT}/src/a.ts`]: 2 })
   })
 
   it('refuses to write a level for a tab that was never started', () => {

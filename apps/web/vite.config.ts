@@ -1,4 +1,6 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
@@ -7,8 +9,8 @@ import { clientBuildEnvironmentDefines } from '../../scripts/client-build-enviro
 
 const src = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url))
 const STANDALONE_ERROR = 'apps/web is not a standalone application: bare Vite cannot inject window.__DSH_BOOT__. '
-  + 'From a repository checkout, run `pnpm dsh web`; an installed package uses `dsh web`. '
-  + 'For client-plugin HMR, run `pnpm dsh web` together with `pnpm run dev:web`.'
+  + 'From a repository checkout, run `pnpm traceagent web`; an installed package uses `traceagent web`. '
+  + 'For client-plugin HMR, run `pnpm traceagent web` together with `pnpm run dev:web`.'
 const DEFAULT_CLIENT_TITLE = 'TraceAgent'
 
 /** Escape build-time text before placing it in the HTML title element. */
@@ -34,6 +36,68 @@ function rejectStandaloneServe(): Plugin {
     config(_config, env) {
       if (env.command === 'serve') throw new Error(STANDALONE_ERROR)
     },
+  }
+}
+
+/**
+ * Vendor Material Icon Theme's file/folder glyphs into the build as static
+ * assets under `dist/material-icons/`: every icon the lookup references and can
+ * back with a real SVG file, plus a compact `material-icons.json` reduced to the
+ * fields the tree's resolver reads. The tree fetches the map once and renders
+ * each glyph as a served `<img>`, so nothing enters the JS bundle. Reproduced
+ * from the `material-icon-theme` dependency, so a checkout rebuilds it exactly;
+ * the MIT notice rides THIRD_PARTY_NOTICES through that dependency.
+ */
+function emitMaterialIcons(): Plugin {
+  let write = true
+  return {
+    name: 'dsh-emit-material-icons',
+    configResolved(config) { write = config.build.write },
+    async closeBundle() {
+      if (!write) return
+      const require = createRequire(import.meta.url)
+      const themeRoot = dirname(require.resolve('material-icon-theme/package.json'))
+      const raw = JSON.parse(await readFile(join(themeRoot, 'dist/material-icons.json'), 'utf8')) as MaterialIconsTheme
+      const iconsDir = join(themeRoot, 'icons')
+      const available = new Set((await readdir(iconsDir)).filter(n => n.endsWith('.svg')).map(n => n.slice(0, -4)))
+      const keep = (source: Record<string, string> | undefined): Record<string, string> =>
+        Object.fromEntries(Object.entries(source ?? {}).filter(([, id]) => available.has(id)))
+      const compact = {
+        file: raw.file, folder: raw.folder, folderExpanded: raw.folderExpanded,
+        fileExtensions: keep(raw.fileExtensions), fileNames: keep(raw.fileNames),
+        folderNames: keep(raw.folderNames), folderNamesExpanded: keep(raw.folderNamesExpanded),
+        light: {
+          fileExtensions: keep(raw.light?.fileExtensions), fileNames: keep(raw.light?.fileNames),
+          folderNames: keep(raw.light?.folderNames), folderNamesExpanded: keep(raw.light?.folderNamesExpanded),
+        },
+      }
+      const ids = new Set<string>([compact.file, compact.folder, compact.folderExpanded])
+      for (const map of [compact.fileExtensions, compact.fileNames, compact.folderNames, compact.folderNamesExpanded,
+        compact.light.fileExtensions, compact.light.fileNames, compact.light.folderNames, compact.light.folderNamesExpanded]) {
+        for (const id of Object.values(map)) ids.add(id)
+      }
+      const outDir = src('./dist/material-icons')
+      await mkdir(outDir, { recursive: true })
+      await Promise.all([...ids].map(id => copyFile(join(iconsDir, `${id}.svg`), join(outDir, `${id}.svg`))))
+      await writeFile(join(outDir, 'material-icons.json'), JSON.stringify(compact))
+    },
+  }
+}
+
+/** The subset of Material Icon Theme's generated lookup the emitter reads. */
+interface MaterialIconsTheme {
+  file: string
+  folder: string
+  folderExpanded: string
+  fileExtensions?: Record<string, string>
+  fileNames?: Record<string, string>
+  folderNames?: Record<string, string>
+  folderNamesExpanded?: Record<string, string>
+  light?: {
+    fileExtensions?: Record<string, string>
+    fileNames?: Record<string, string>
+    folderNames?: Record<string, string>
+    folderNamesExpanded?: Record<string, string>
   }
 }
 
@@ -147,7 +211,7 @@ export default defineConfig({
   // Relative asset URLs: preview.html mounts the same output under any base
   // directory, and the served index resolves identically from the site root.
   base: './',
-  plugins: [rejectStandaloneServe(), clientDocumentTitle(), react(), emitPreviewPage()],
+  plugins: [rejectStandaloneServe(), clientDocumentTitle(), react(), emitMaterialIcons(), emitPreviewPage()],
   build: {
     // The worker bootstrap holds its page at top-level await; Vite's default
     // `modules` target (es2020-era) rejects that syntax.

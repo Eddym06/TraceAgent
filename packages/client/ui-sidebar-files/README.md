@@ -1,9 +1,9 @@
 ---
-description: "The right Sidebar's file-tree tab type for the dsh web client: the session workspace root listed one level at a time over the wire, opening files into the Sidebar by resource address."
+description: "The right Sidebar's file-tree tab type for the traceagent web client: the session workspace root listed one level at a time over the wire, opening files into the Sidebar by resource address."
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-sidebar-files
+# @eddym06/traceagent-client-ui-sidebar-files
 
 English | [中文](README.zh.md)
 
@@ -24,7 +24,7 @@ The right Sidebar's navigator tab type: the session's workspace root as a tree, 
 <a id="what-it-registers"></a>
 ## What it registers
 
-- **The type** — `ctx.sidebarRightTabs.register(...)` with kind `files`, id `@deepseek-ai/dsh-client-ui-sidebar-files`, band `builtin`, no patterns, and one guide entry (order 10, its title and description from the `sidebarFiles` namespace, its glyph the shared folder icon) that opens the type.
+- **The type** — `ctx.sidebarRightTabs.register(...)` with kind `files`, id `@eddym06/traceagent-client-ui-sidebar-files`, band `builtin`, no patterns, and one guide entry (order 10, its title and description from the `sidebarFiles` namespace, its glyph the shared folder icon) that opens the type.
 - **The body** — the keyed `sidebar.right.pane.tab` seat under that id: a header row under the strip, then the tree. The header row is the document preview's (`ui-sidebar-documentpreview`): the root path, its directories greyed and its last segment in full ink, never ellipsized (a path wider than the row keeps its end and fades its start), with the one control, reload, at its right. The row is copied rather than shared because a plugin bundle shares runtime code only through the platform modules; once the artifact and slot surfaces settle, one copy in `ui-primitives` could serve every pane header.
 - **The chip title** — the keyed `sidebar.right.pane.tab.title` seat under that id: a shared `FileTypeIcon` folder glyph at 16px before the type's label. The tree's own rows never draw this sheet.
 
@@ -33,22 +33,32 @@ Seven source files under `src/client/`: `definition.tsx` (the type), `store.ts` 
 <a id="the-tree"></a>
 ## The tree
 
-The root is the session's working directory, read from `useSessions().byId[sessionId].cwd`, and split for the header row by `pathPartsOf` from `@deepseek-ai/dsh-util-workspace-path`. Every level is keyed by absolute path; a child's path is its parent's joined with the entry name by `/`. A level is listed when it is first expanded, through `remote.workspaceFiles.list(sessionId, absolutePath)` on the `@deepseek-ai/dsh-api-workspace-files` namespace; the adapter keeps the listing's entries and truncation flag and drops its workspace-relative path. Rows are ordered directories first, then by natural, case-insensitive name; dotfiles are shown like any other entry.
+The root is the session's working directory, read from `useSessions().byId[sessionId].cwd`, and split for the header row by `pathPartsOf` from `@eddym06/traceagent-util-workspace-path`. Every level is keyed by absolute path; a child's path is its parent's joined with the entry name by `/`. A level is listed when it is first expanded, through `remote.workspaceFiles.list(sessionId, absolutePath)` on the `@eddym06/traceagent-api-workspace-files` namespace; the adapter keeps the listing's entries and truncation flag and drops its workspace-relative path. Rows are ordered directories first, then by natural, case-insensitive name; dotfiles are shown like any other entry.
 
 | Entry type | Row |
 |---|---|
 | `directory` | Toggles; the level is fetched the first time it opens and kept while collapsed. |
-| `file` | Opens `dsh-resource://file/session/<sessionId>/<encoded path relative to the root>`, built by `fileAddressFor` from `@deepseek-ai/dsh-util-workspace-path` from the entry's absolute path and the tree's root, through `useTabInfo().tab.actions.openResource`, landing in the tab's own pane. |
+| `file` | Opens `dsh-resource://file/session/<sessionId>/<encoded path relative to the root>`, built by `fileAddressFor` from `@eddym06/traceagent-util-workspace-path` from the entry's absolute path and the tree's root, through `useTabInfo().tab.actions.openResource`, landing in the tab's own pane. |
 | `other` | Shown greyed and not clickable, so the directory is reported whole. |
 
 A level cut by the endpoint's entry cap ends with a marker; an empty level says so; a level that failed shows one line per code — `workspace-file/not-found`, `outside-workspace`, `not-directory` — and the transport's own message otherwise. Reload drops every listed level and asks again for the expanded ones; collapsed levels are fetched again when they next open. A session without a working directory shows a single line instead of a tree.
 
 State lives in the type's own store, bucketed by tab id: `root`, `levels` (loading / ready / failed per absolute path), and `expanded`. The owner's `signal` ends a bucket: on abort the tab is forgotten and a listing that settles afterwards writes nothing.
 
+## Source Control
+
+The `git-tree` tab registers alongside Files, with a commit-message box, changed-file counter, staged/unstaged controls, diffs, discard confirmation, and pull/push. Each changes section shows up to eight 38px rows; scrolling mounts at most twelve file rows, including overscan, so large status reports do not create thousands of DOM nodes. A selected file's diff appears below the lists. The separator folds the changes area while leaving the commit graph accessible.
+
+The vertical graph uses real commit IDs and parent relationships from `workspaceGit/history`, including branches and merges. Hover shows commit metadata; selecting a node opens its full message and changed paths above the graph. Load older commits appends another page. Refresh, mutations, and workspace change notifications restart history at its newest page. Empty repositories explain how to create the first commit; failures offer retry without replacing the last successful history. Request generations discard obsolete responses, and tab cancellation stops store writes.
+
+If the selected workspace is not inside a repository, the Host searches below it for one Git repository. It scans at most 512 directories by default and skips dependency and build folders. A single repository is detected automatically; multiple repositories require opening the intended repository folder. Paths stay relative to the selected workspace when the repository is nested below it.
+
+The graph uses theme colours, keyboard-focus outlines, touch-visible actions, and reduced-motion preferences. It inspects history without checking out or rewriting commits. Status reports remain subject to the Host entry/byte caps; a truncation marker and `+` counter identify incomplete lists.
+
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as this package draws a workspace file tree in the browser and registers nothing model-facing.
+None, as this package draws workspace files and Source Control in the browser and registers nothing model-facing.
 
 #### KV Cache effect
 
