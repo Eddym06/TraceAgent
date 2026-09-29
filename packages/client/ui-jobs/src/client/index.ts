@@ -3,6 +3,10 @@
  * that renders this session's `ctx.jobs` records. The data arrives entirely
  * through the `jobsBySession` list mirror, so the plugin issues no RPC and
  * holds no state of its own beyond popover visibility.
+ *
+ * Also fires browser Notification API notifications when a job settles
+ * while the tab is not the active document (requires the user to grant
+ * notification permission; silently skipped when denied or unsupported).
  */
 import type { Context as ClientContext } from '@eddym06/cordis'
 import { JobListAction } from './JobListAction.tsx'
@@ -23,8 +27,18 @@ export type { JobListActionProps } from './JobListAction.tsx'
 /** Required services for locale registration and header-slot contribution. */
 export const inject = ['sessions', 'slots', 'locale']
 
+/** Terminal statuses: transitions into these fire a browser notification. */
+const SETTLED: ReadonlySet<string> = new Set(['completed', 'killed', 'failed'])
+
+/** Request permission once (only if Notification API is available and not yet granted/denied). */
+function requestPermissionOnce(): void {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'default') return
+  void Notification.requestPermission()
+}
+
 /**
- * Client plugin body: register the dictionaries and the header action.
+ * Client plugin body: register the dictionaries, the header action, and the
+ * browser-notification watcher.
  * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
@@ -39,4 +53,39 @@ export function apply(ctx: ClientContext): void {
       locale: NS,
     }, JobListAction),
   )
+
+  // Browser notifications for settled jobs.
+  // Track the last-seen status per job id so we fire exactly once per transition.
+  const seenStatuses = new Map<string, string>()
+
+  ctx.effect(() => {
+    requestPermissionOnce()
+    if (!ctx.sessions.list) return
+    const t = ctx.locale.bind(NS) as (key: JobKey, vars?: Record<string, unknown>) => string
+    const unsubscribe = ctx.sessions.list.subscribe(() => {
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+      // Skip when the tab is visible — the job row in the UI is already in view.
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') return
+      const state = ctx.sessions.list.getSnapshot()
+      for (const jobs of Object.values(state.jobsBySession ?? {})) {
+        for (const job of jobs ?? []) {
+          const prev = seenStatuses.get(job.id)
+          seenStatuses.set(job.id, job.status)
+          if (prev === undefined || prev === job.status) continue
+          if (!SETTLED.has(job.status)) continue
+          const body = job.status === 'completed'
+            ? t('notify.completed', { label: job.label })
+            : job.status === 'failed'
+              ? t('notify.failed', { label: job.label })
+              : t('notify.killed', { label: job.label })
+          try {
+            new Notification(t('notify.title'), { body, tag: job.id })
+          } catch {
+            // Notification constructor can throw in some restricted contexts.
+          }
+        }
+      }
+    })
+    return unsubscribe
+  }, 'ui-job: browser notifications')
 }

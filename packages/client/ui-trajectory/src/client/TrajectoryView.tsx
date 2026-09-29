@@ -26,6 +26,7 @@ import {
 import { trajectoryRecordId } from './trajectory-record.ts'
 import { TrajectorySearchIndex } from './trajectory-search-index.ts'
 import type { TrajectorySnapshot } from './trajectory-contract.ts'
+import { CheckpointTree } from './CheckpointTree.tsx'
 import css from './views.module.css'
 
 const EMPTY_TURN_IDS: ReadonlySet<number> = new Set()
@@ -78,6 +79,8 @@ export interface TrajectoryViewInjected {
     duration: SnapshotStore<boolean>
   }
   loadOlder: () => Promise<boolean>
+  /** Fork the session and rewind to before this turn's checkpoint. */
+  rewindAt: (turn: number) => Promise<void>
   loadImage: MessageImageLoader
   setActualDuration: (actualDuration: boolean) => void
 }
@@ -128,7 +131,7 @@ function addUsage(
 
 export function TrajectoryView({
   useSession, useTrajectory, useDuration, loadOlder, loadImage, setActualDuration,
-  viewRequest, completeViewRequest, renderSlot, t,
+  rewindAt, viewRequest, completeViewRequest, renderSlot, t,
 }: ConvViewProps
   & PropsRenderSlots<'conversation.trajectory.images'>
   & InjectFace<TrajectoryViewInjected>
@@ -156,6 +159,7 @@ export function TrajectoryView({
     readonly index: number
   } | null>(null)
   const completeInspection = useTrajectory(snapshot => snapshot)
+  const checkpoints = completeInspection.checkpoints
   const latestNodeSeq = completeInspection.eventNodes.at(-1)?.seq
   const [historyTailSeq, setHistoryTailSeq] = useState(latestNodeSeq)
   const [historyNodeLimit, setHistoryNodeLimit] = useState(HISTORY_PAGE_NODES)
@@ -564,6 +568,9 @@ export function TrajectoryView({
           inspectCallId={inspectCallId}
           onInspectApplied={completeViewRequest}
         />
+        {checkpoints !== undefined && (
+          <CheckpointTree checkpoints={checkpoints} rewindAt={rewindAt} />
+        )}
       </div>
     </div>
   )

@@ -1,0 +1,78 @@
+/* Search overlay: fixed to the top-right corner of the chat root (position:relative). */
+.overlay {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--dsw-alias-surface-overlay, #fff);
+  box-shadow: var(--dsw-elevation-panel);
+  border: 1px solid var(--dsw-alias-border-l2);
+  font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+  max-width: calc(100% - 16px);
+}
+
+.input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  width: 180px;
+  min-width: 0;
+}
+
+.input::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.count {
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+  min-width: 36px;
+  text-align: center;
+}
+
+.navBtn,
+.closeBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.navBtn:hover,
+.closeBtn:hover {
+  background: var(--dsw-alias-interactive-bg-hover-solid);
+  color: var(--dsw-alias-label-primary);
+}
+
+.navBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.navBtn:disabled:hover {
+  background: transparent;
+}
+
+.divider {
+  width: 1px;
+  height: 16px;
+  background: var(--dsw-alias-border-l2);
+  flex-shrink: 0;
+}

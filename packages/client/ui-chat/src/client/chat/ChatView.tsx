@@ -2,6 +2,7 @@
 // otherwise this view owns it. Each row subscribes to one stable node key.
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { ChatSearch } from './ChatSearch.tsx'
 import type {
   ConversationTimelineSnapshot, RenderMessageImages,
 } from '@eddym06/traceagent-client-ui-conversation/client'
@@ -245,6 +246,7 @@ export function ChatView({
   const inspectCall = useCallback((callId: string) => {
     openView('trajectory', callId)
   }, [openView])
+  const [searchOpen, setSearchOpen] = useState(false)
   const [fileOpenError, setFileOpenError] = useState<{ path: string; message: string } | null>(null)
   const [fileOpenBusy, setFileOpenBusy] = useState(false)
   // Close/retry must ignore a settlement that started before the latest
@@ -649,6 +651,22 @@ export function ChatView({
     return () => { observer.disconnect() }
   }, [])
 
+  // Ctrl+F / Cmd+F opens the in-chat search overlay instead of the browser find bar.
+  useEffect(() => {
+    const handler = (e: KeyboardEvent): void => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        const list = listRef.current
+        if (list === null) return
+        // Only intercept when the keyboard focus is inside the chat list or nowhere.
+        if (document.activeElement !== null && document.activeElement !== document.body && !list.contains(document.activeElement)) return
+        e.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [])
+
   // A failed/empty page leaves the head unchanged. Once the request leaves
   // its busy state there is no future prepend for the saved anchor to own.
   useEffect(() => {
@@ -840,6 +858,9 @@ export function ChatView({
           </div>
         )}
       </div>
+      {searchOpen && (
+        <ChatSearch listRef={listRef} onClose={() => setSearchOpen(false)} />
+      )}
       {fileOpenError !== null && (
         <FileOpenErrorDialog
           message={fileOpenError.message}

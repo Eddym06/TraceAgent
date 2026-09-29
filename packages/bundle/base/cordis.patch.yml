@@ -403,6 +403,7 @@
       name: '@eddym06/traceagent-spill-policy'
       config:
         maxInlineBytes: 50000
+        summarizeAboveBytes: 20000
 
     # Durability checkpoints before each model request and top-level dispatch.
     - id: session-checkpoint-policy

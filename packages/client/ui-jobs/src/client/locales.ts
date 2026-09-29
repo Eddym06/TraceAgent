@@ -20,6 +20,10 @@ export const zh = {
   'duration.hours': '{hours}小时{minutes}分',
   'duration.title.live': '已运行 {duration}',
   'duration.title.done': '耗时 {duration}',
+  'notify.completed': 'Job finished: {label}',
+  'notify.failed': 'Job failed: {label}',
+  'notify.killed': 'Job cancelled: {label}',
+  'notify.title': 'TraceAgent',
 } as const
 
 /** English dictionary, key-identical to the Chinese source of truth. */
@@ -39,6 +43,10 @@ export const en: Record<JobKey, string> = {
   'duration.hours': '{hours}h {minutes}m',
   'duration.title.live': 'Running for {duration}',
   'duration.title.done': 'Took {duration}',
+  'notify.completed': 'Job finished: {label}',
+  'notify.failed': 'Job failed: {label}',
+  'notify.killed': 'Job cancelled: {label}',
+  'notify.title': 'TraceAgent',
 }
 
 /** Key domain of the `job` namespace (zh is the source of truth). */

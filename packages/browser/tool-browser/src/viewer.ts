@@ -1,0 +1,121 @@
+/**
+ * The live view: HTTP routes on the app's own web server that serve the
+ * viewer page, the rrweb player assets, and the event stream of one agent
+ * session. The page is delivered with a CSP `sandbox` so it runs in an opaque
+ * origin: whatever a hostile web page manages to put in the replay cannot reach
+ * the app that embeds it.
+ * @module @eddym06/traceagent-tool-browser/src/viewer
+ */
+
+import { createRequire } from 'node:module'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { BrowserManager } from './session.ts'
+import { viewerPage } from './viewer-page.ts'
+import type { BrowserStatus } from './contract.ts'
+
+/** URL prefix of every route this module owns. */
+export const VIEWER_PREFIX = '/_ta/browser'
+
+let cachedPlayer: string | undefined
+let cachedStyle: string | undefined
+
+function distFile(name: string): string {
+  const entry = createRequire(import.meta.url).resolve('rrweb')
+  return readFileSync(join(dirname(entry), name), 'utf8')
+}
+
+function json(res: ServerResponse, status: number, body: unknown): void {
+  res.statusCode = status
+  res.setHeader('content-type', 'application/json; charset=utf-8')
+  res.setHeader('cache-control', 'no-store')
+  res.setHeader('access-control-allow-origin', '*')
+  res.end(JSON.stringify(body))
+}
+
+/** A `Host` header that names an address rather than a domain, so DNS rebinding cannot reach this route. */
+export function hostIsAddress(host: string | undefined): boolean {
+  if (host === undefined) return false
+  const name = host.startsWith('[') ? host.slice(1, host.indexOf(']')) : host.split(':')[0] ?? ''
+  return name === 'localhost' || /^\d{1,3}(\.\d{1,3}){3}$/.test(name) || name.includes(':')
+}
+
+/**
+ * Build the route handler for {@link VIEWER_PREFIX}.
+ * @param manager - the browser engine whose sessions are shown.
+ * @returns a handler for the web server's prefix route.
+ */
+export function createViewerHandler(manager: BrowserManager): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
+  const empty: BrowserStatus = {
+    open: false, activeTabId: undefined, tabs: [], actions: [],
+    viewport: { width: manager.config.viewport?.width ?? 1280, height: manager.config.viewport?.height ?? 800 },
+  }
+
+  return async (req, res) => {
+    if (req.method !== 'GET') { res.statusCode = 405; res.setHeader('allow', 'GET'); res.end(); return }
+    if (!hostIsAddress(req.headers.host)) { res.statusCode = 421; res.end('misdirected request'); return }
+    const url = new URL(String(req.url), 'http://localhost')
+    const rest = url.pathname.slice(VIEWER_PREFIX.length).replace(/^\/+/, '').split('/')
+
+    if (rest[0] === 'assets' && rest[1] === 'rrweb.js') {
+      cachedPlayer ??= distFile('rrweb.umd.min.cjs')
+      res.setHeader('content-type', 'text/javascript; charset=utf-8')
+      res.setHeader('cache-control', 'public, max-age=3600')
+      res.setHeader('access-control-allow-origin', '*')
+      res.end(cachedPlayer)
+      return
+    }
+    if (rest[0] === 'assets' && rest[1] === 'rrweb.css') {
+      cachedStyle ??= distFile('style.min.css')
+      res.setHeader('content-type', 'text/css; charset=utf-8')
+      res.setHeader('cache-control', 'public, max-age=3600')
+      res.setHeader('access-control-allow-origin', '*')
+      res.end(cachedStyle)
+      return
+    }
+    if (rest[0] !== 's' || rest[1] === undefined || rest[2] === undefined) { json(res, 404, { error: 'not found' }); return }
+
+    const sessionId = decodeURIComponent(rest[1])
+    const action = rest[2]
+    const session = manager.peek(sessionId)
+
+    if (action === 'viewer') {
+      res.statusCode = 200
+      res.setHeader('content-type', 'text/html; charset=utf-8')
+      res.setHeader('cache-control', 'no-store')
+      res.setHeader('content-security-policy', [
+        'sandbox allow-scripts',
+        "default-src 'none'",
+        "script-src 'unsafe-inline' 'unsafe-eval' *",
+        "style-src 'unsafe-inline' *",
+        'img-src * data: blob:',
+        'font-src * data:',
+        'media-src * data: blob:',
+        "connect-src 'self' *",
+        'frame-src about: data: blob:',
+      ].join('; '))
+      res.end(viewerPage({
+        base: `${VIEWER_PREFIX}/s/${encodeURIComponent(sessionId)}`,
+        assets: `${VIEWER_PREFIX}/assets`,
+        theme: url.searchParams.get('theme') === 'light' ? 'light' : url.searchParams.get('theme') === 'dark' ? 'dark' : 'auto',
+      }))
+      return
+    }
+    if (action === 'status') { json(res, 200, session?.status() ?? empty); return }
+    if (session === undefined) { json(res, 404, { error: 'no browser for this session' }); return }
+    const tabId = url.searchParams.get('tab') ?? undefined
+    const tab = tabId === undefined || tabId === '' ? session.active : session.tabs.get(tabId)
+    if (tab === undefined) { json(res, 200, { tabId: tabId ?? '', events: [], next: 0, reset: false }); return }
+    if (action === 'events') {
+      const since = Math.max(0, Number(url.searchParams.get('since') ?? '0') || 0)
+      const wait = Math.min(28_000, Math.max(0, Number(url.searchParams.get('wait') ?? '0') || 0))
+      const controller = new AbortController()
+      res.on('close', () => { controller.abort() })
+      json(res, 200, await tab.log.pull(since, wait, controller.signal))
+      return
+    }
+    if (action === 'history') { json(res, 200, tab.log.history()); return }
+    json(res, 404, { error: 'not found' })
+  }
+}

@@ -54,6 +54,7 @@ import type { ToolCallId } from '@eddym06/traceagent-llm'
 import type { PostToolDecision, ToolExecution } from '@eddym06/traceagent-tools'
 import type { SpillPolicyExec } from './types.ts'
 import { formatSpillNotice } from './notice.ts'
+import { summarizeOutput, reviewHint } from './summarize.ts'
 
 export type { SpillPolicyExec } from './types.ts'
 
@@ -65,6 +66,14 @@ export interface Config {
    * this is spilled and replaced with a preview derived from this same budget.
    */
   maxInlineBytes?: number
+  /**
+   * When a plain-text result exceeds this byte size AND the tool call has an
+   * owning agent with a configured model, the policy asks the model for a
+   * factual summary instead of a head/tail preview. Falls back to the normal
+   * spill preview when the summarizer is unavailable or fails.
+   * Must be ≤ maxInlineBytes when both are set.
+   */
+  summarizeAboveBytes?: number
 }
 
 /** Cordis plugin name used by loader diagnostics. */
@@ -75,6 +84,7 @@ export const inject = ['tools']
 
 export const Config: z<Config> = z.object({
   maxInlineBytes: z.number(),
+  summarizeAboveBytes: z.number(),
 })
 
 /** All-text content flattened to one UTF-8 string, or `undefined` if any block is non-text. */
@@ -111,6 +121,15 @@ export function apply(ctx: Context, config: Config): void {
   // into an isError. A bad config must fail the deployment, not the tool.
   if (!Number.isInteger(maxInlineBytes) || maxInlineBytes < 0) {
     throw new Error(`spill-policy: maxInlineBytes must be a non-negative integer (got ${maxInlineBytes})`)
+  }
+  const summarizeAboveBytes = config.summarizeAboveBytes
+  if (summarizeAboveBytes !== undefined) {
+    if (!Number.isInteger(summarizeAboveBytes) || summarizeAboveBytes < 0) {
+      throw new Error(`spill-policy: summarizeAboveBytes must be a non-negative integer (got ${summarizeAboveBytes})`)
+    }
+    if (summarizeAboveBytes > maxInlineBytes) {
+      throw new Error(`spill-policy: summarizeAboveBytes (${summarizeAboveBytes}) must be ≤ maxInlineBytes (${maxInlineBytes})`)
+    }
   }
   // Narrowed once for the nested arms (closure narrowing does not survive awaits).
   const cap: number = maxInlineBytes
@@ -196,6 +215,20 @@ export function apply(ctx: Context, config: Config): void {
     if (text === undefined) return decision
     const totalBytes = Buffer.byteLength(text, 'utf8')
     if (totalBytes <= maxInlineBytes) return decision
+
+    // Optional AI summary arm: when configured and the output exceeds the
+    // summarization threshold, ask the owning model to condense the result.
+    if (summarizeAboveBytes !== undefined && totalBytes > summarizeAboveBytes) {
+      const agent = (exec as SpillPolicyExec).agent
+      const purpose = `${exec.name} tool call`
+      const summary = await summarizeOutput(ctx, agent, exec.name, purpose, text, exec.signal)
+      if (summary !== undefined) {
+        const hint = reviewHint(exec.name)
+        const summaryText = `[AI summary — full output saved]\n${summary}${hint}`
+        const replaced: ContentBlock[] = [{ type: 'text', text: summaryText }]
+        return { kind: 'accept', content: replaced, ...decision.additionalContexts ? { additionalContexts: decision.additionalContexts } : {} }
+      }
+    }
 
     const replacedText = await spillReplacement(text, totalBytes, ownerSessionId(exec), exec.name, exec.callId, 'result')
     if (replacedText === undefined) return decision

@@ -22,5 +22,10 @@ export interface SpillPolicyExec {
         id: SessionId
       }
     }
+    /** Provider/model routing, used by the optional output summarizer. */
+    options?: {
+      provider?: string
+      model?: string
+    }
   }
 }

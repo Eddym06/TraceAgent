@@ -72,6 +72,7 @@ export async function summarizeOutput(
   const provider = agent?.options?.provider
   const model = agent?.options?.model
   if (agent === undefined || provider === undefined || provider === '' || model === undefined || model === '') return undefined
+  if (!ctx.get('llm')) return undefined
   const prompt = `Tool: ${toolName}\nWhat the call was meant to do:\n${purpose}\n\nOutput:\n${sampleForSummary(text)}`
   const options: GenerateOptions = {
     provider,

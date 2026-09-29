@@ -5,6 +5,7 @@ import type {
 } from '@eddym06/traceagent-client-ui-conversation/client'
 import { COMPACTION_INTERRUPTED_ERROR } from './copy-codes.ts'
 import type {
+  TrajectoryCheckpointState,
   TrajectoryConversationViewNode, TrajectoryRequestHeaderState,
   TrajectorySnapshot,
 } from './trajectory-contract.ts'
@@ -218,6 +219,7 @@ export class TrajectorySnapshotBuilder implements ConversationViewBuilder<
     let previousTools: ReadonlyMap<string, ToolSchema> = new Map()
     let partial: TrajectorySnapshot['partial'] = null
     const runningCalls: TrajectorySnapshot['runningCalls'][number][] = []
+    const checkpoints: TrajectoryCheckpointState[] = []
 
     for (const contribution of this.contributions) {
       const data = contribution.data
@@ -266,6 +268,10 @@ export class TrajectorySnapshotBuilder implements ConversationViewBuilder<
         boundaries.push({ seq: data.seq, time: data.time })
         continue
       }
+      if (data.kind === 'checkpoint') {
+        checkpoints.push(data.checkpoint)
+        continue
+      }
       turnEndings.push({
         turn: data.turn,
         time: data.time,
@@ -287,6 +293,7 @@ export class TrajectorySnapshotBuilder implements ConversationViewBuilder<
       callSchemas,
       partial,
       runningCalls,
+      ...checkpoints.length > 0 ? { checkpoints } : {},
     }
   }
 

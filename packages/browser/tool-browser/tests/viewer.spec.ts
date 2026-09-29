@@ -1,0 +1,140 @@
+import { createServer } from 'node:http'
+import type { Server, IncomingMessage, ServerResponse } from 'node:http'
+import { writeFileSync } from 'node:fs'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { chromium } from 'playwright-core'
+import { Context } from '@eddym06/cordis'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import ToolRuntime from '@eddym06/traceagent-tools'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import * as BrowserPlugin from '../src/index.ts'
+import { hostIsAddress } from '../src/viewer.ts'
+
+const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
+<style>
+  body{font:16px sans-serif;margin:0} .pointer{cursor:pointer;padding:6px;border:1px solid #999;display:inline-block}
+  #cover{position:absolute;left:0;top:0;right:0;bottom:0;background:#fff;z-index:5}
+  #scroller{height:120px;width:300px;overflow:auto;border:1px solid #333} #scroller div{height:400px}
+  .tall{height:2600px;background:linear-gradient(#fff,#ccc)}
+  dialog{border:2px solid #333}
+</style></head><body>
+<header><nav><a href="/other">Other page</a> <a href="#pricing">Pricing</a></nav></header>
+<main>
+  <h1>Fixture Shop</h1>
+  <p>Welcome to the fixture. Prices update below.</p>
+  <form id="f" action="/submitted" method="get">
+    <label for="q">Search products</label><input id="q" name="q" type="text" placeholder="e.g. lamp">
+    <label for="pw">Password</label><input id="pw" name="pw" type="password">
+    <label for="c">Country</label>
+    <select id="c" name="c"><option>Spain</option><option>Chile</option><option>Peru</option></select>
+    <label><input id="terms" name="terms" type="checkbox"> Accept terms</label>
+    <button type="submit" id="go">Go search</button>
+  </form>
+  <button id="add" onclick="document.getElementById('msg').textContent='Added to cart';var b=document.createElement('button');b.textContent='Checkout now';b.id='co';document.body.appendChild(b)">Add to cart</button>
+  <div id="msg" aria-live="polite"></div>
+  <div class="pointer" onclick="this.textContent='clicked div'">Clickable div</div>
+  <button id="hidden-btn" style="display:none">Hidden button</button>
+  <div style="position:relative;display:inline-block"><button id="under">Covered button</button><div id="cover"></div></div>
+  <button id="modal-open" onclick="document.getElementById('dlg').showModal()">Open dialog</button>
+  <dialog id="dlg"><p>Are you sure?</p><button onclick="document.getElementById('dlg').close()">Close dialog</button></dialog>
+  <div id="scroller" tabindex="0"><div>scrolling area</div></div>
+  <div id="host"></div>
+  <iframe id="fr" title="inner frame" srcdoc="<button id='inner'>Inside frame</button>" width="300" height="60"></iframe>
+  <div class="tall">tall spacer</div>
+  <h2 id="pricing">Pricing</h2><p>Bottom of the page.</p><a href="/bottom">Bottom link</a>
+</main>
+<script>
+  const host=document.getElementById('host'); const root=host.attachShadow({mode:'open'});
+  root.innerHTML='<button id="sb">Shadow button</button>';
+  setTimeout(()=>{const p=document.createElement('p');p.textContent='Late price: 99 USD';document.querySelector('main').insertBefore(p,document.getElementById('f'))},300)
+</script>
+</body></html>`
+
+
+interface Route { kind: string; path: string; handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void> }
+
+let site: Server
+let app: Server
+let siteBase = ''
+let appBase = ''
+const routes: Route[] = []
+
+beforeAll(async () => {
+  site = createServer((_q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(PAGE) })
+  await new Promise<void>(resolve => site.listen(0, '127.0.0.1', () => { resolve() }))
+  siteBase = `http://127.0.0.1:${String((site.address() as { port: number }).port)}`
+  app = createServer((req, res) => {
+    const path = new URL(String(req.url), 'http://x').pathname
+    const route = routes.find(r => path === r.path || path.startsWith(`${r.path}/`))
+    if (route === undefined) { res.statusCode = 404; res.end(); return }
+    void route.handler(req, res)
+  })
+  await new Promise<void>(resolve => app.listen(0, '127.0.0.1', () => { resolve() }))
+  appBase = `http://127.0.0.1:${String((app.address() as { port: number }).port)}`
+}, 30_000)
+afterAll(async () => {
+  await new Promise<void>(resolve => site.close(() => { resolve() }))
+  await new Promise<void>(resolve => app.close(() => { resolve() }))
+})
+
+describe('viewer', () => {
+  it('rejects a Host header that names a domain', () => {
+    expect(hostIsAddress('127.0.0.1:3000')).toBe(true)
+    expect(hostIsAddress('localhost:3000')).toBe(true)
+    expect(hostIsAddress('[::1]:3000')).toBe(true)
+    expect(hostIsAddress('evil.example.com')).toBe(false)
+    expect(hostIsAddress(undefined)).toBe(false)
+  })
+
+  it('mirrors the agent page live inside a sandboxed viewer', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    ctx.provide('webServer', { register: (route: Route) => { routes.push(route); return () => { routes.splice(routes.indexOf(route), 1) } }, host: '127.0.0.1', port: 0 })
+    await ctx.plugin(BrowserPlugin, { paceMs: 0, recordToDisk: false })
+    const agent = { session: { id: 'sess-9', requestHeader: () => undefined }, options: {} }
+    const run = (name: string, args: Record<string, unknown> = {}) => ctx.tools.execute({ callId: ToolCallId('c' + String(Math.random())), name, arguments: args, signal: new AbortController().signal, agent } as never)
+    expect(routes).toHaveLength(1)
+
+    const browser = await chromium.launch()
+    try {
+      await run('browser_navigate', { url: siteBase })
+      const view = await browser.newPage({ viewport: { width: 480, height: 900 } })
+      const errors: string[] = []
+      view.on('pageerror', e => errors.push(e.message))
+      view.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+      await view.goto(`${appBase}/_ta/browser/s/sess-9/viewer?theme=dark`)
+      await view.waitForFunction(() => document.querySelector('.replayer-wrapper iframe') !== null, undefined, { timeout: 15_000 })
+      const csp = (await view.evaluate(() => document.location.origin))
+      expect(csp).toBe('null')
+      await view.waitForFunction(() => {
+        const f = document.querySelector('.replayer-wrapper iframe') as HTMLIFrameElement | null
+        return f?.contentDocument?.body?.innerText.includes('Fixture Shop') === true
+      }, undefined, { timeout: 15_000 })
+
+      const add = (await run('browser_observe')).content.map(b => (b.type === 'text' ? b.text : '')).join('')
+      const id = Number(/\[(\d+)\] button "Add to cart"/.exec(add)?.[1])
+      await run('browser_click', { id })
+      await view.waitForFunction(() => {
+        const f = document.querySelector('.replayer-wrapper iframe') as HTMLIFrameElement | null
+        return f?.contentDocument?.body?.innerText.includes('Added to cart') === true
+      }, undefined, { timeout: 15_000 })
+      await view.waitForFunction(() => document.querySelectorAll('.row').length >= 2, undefined, { timeout: 10_000 })
+      await view.waitForTimeout(600)
+      const shot = process.env.VIS_OUT
+      if (shot !== undefined) writeFileSync(shot + '/viewer-live.png', await view.screenshot())
+      const rows = await view.$$eval('.row .lbl', els => els.map(e => e.textContent))
+      expect(rows.join('|')).toContain('click #' + String(id))
+      expect(await view.textContent('#url')).toContain('127.0.0.1')
+
+      await view.click('#mode')
+      await view.waitForFunction(() => document.body.getAttribute('data-mode') === 'replay', undefined, { timeout: 10_000 })
+      await view.waitForTimeout(800)
+      if (shot !== undefined) writeFileSync(shot + '/viewer-replay.png', await view.screenshot())
+      expect(errors.filter(e => !/favicon/i.test(e))).toEqual([])
+    } finally {
+      await browser.close()
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
+})

@@ -104,6 +104,9 @@ export function apply(ctx: Context): void {
           { peek: (attachment: ImageAttachmentRef) => ctx.uiConversation.peekImageUrl(sessionId, attachment) },
         ),
         setActualDuration: (value) => { duration.set(value) },
+        rewindAt: async (turn: number) => {
+          await ctx.sessions.fork({ sessionId, rewindTurn: turn })
+        },
       }
     },
   }, TrajectoryView))

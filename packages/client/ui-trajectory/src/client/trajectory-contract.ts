@@ -3,6 +3,16 @@ import type {
   ConversationViewNode, MessageImagesOwnerProps, PartialAssistant, RequestPromptChange,
   RequestView, RunningToolCall, SystemPromptNode, ToolCallBlock,
 } from '@eddym06/traceagent-client-ui-conversation/client'
+
+/** Snapshot of one workspace checkpoint attached to a turn. */
+export interface TrajectoryCheckpointState {
+  readonly seq: number
+  readonly time: number
+  readonly turn: number
+  readonly rewindable: boolean
+  readonly manifestId?: string
+  readonly nonRewindableReasons?: readonly string[]
+}
 import type { SnapshotSelectorHook } from '@eddym06/traceagent-client-ui-slots'
 
 /** Request-header facts retained by the Trajectory target. */
@@ -51,6 +61,10 @@ export type TrajectoryContribution =
     readonly error?: string
     readonly errorCode?: string
   }
+  | {
+    readonly kind: 'checkpoint'
+    readonly checkpoint: TrajectoryCheckpointState
+  }
 
 /** Target envelope consumed by the Trajectory snapshot builder. */
 export interface TrajectoryConversationViewNode extends ConversationViewNode {
@@ -70,6 +84,8 @@ export interface TrajectorySnapshot {
   readonly callSchemas: ReadonlyMap<string, ConversationPromptSnapshot['tools'][number]>
   readonly partial: PartialAssistant | null
   readonly runningCalls: readonly RunningToolCall[]
+  /** Workspace checkpoints attached to turns, in seq order. */
+  readonly checkpoints?: readonly TrajectoryCheckpointState[]
 }
 
 /** Selector hook over the current Conversation binding's Trajectory target. */

@@ -1,0 +1,404 @@
+/**
+ * The live-view page: one self-contained HTML document. It mirrors the agent's
+ * page with rrweb's live player, follows the agent's actions on a timeline, and
+ * switches to a scrubbable replay of everything retained. Written without
+ * template literals in the browser script, so it can sit inside one TS string.
+ * @module @eddym06/traceagent-tool-browser/src/viewer-page
+ */
+
+/** Inputs the server bakes into the page. */
+export interface ViewerConfig {
+  /** Path prefix of this session's routes. */
+  readonly base: string
+  /** Path prefix of the shared player assets. */
+  readonly assets: string
+  readonly theme: 'dark' | 'light' | 'auto'
+}
+
+const CSS = String.raw`
+:root{
+  --bg:#f5f6f7;--panel:#ffffff;--raised:#f9fafb;--line:rgba(15,17,21,.08);--line2:rgba(15,17,21,.14);
+  --text:#0f1115;--dim:#5d636c;--faint:#979da6;--accent:#2563eb;--accent2:#0891b2;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;
+  --stage:#e9ecf2;--shadow:0 1px 2px rgba(15,17,21,.06),0 8px 24px rgba(15,17,21,.08);color-scheme:light;
+}
+:root[data-theme=dark]{
+  --bg:#151517;--panel:#1b1b1c;--raised:#222225;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.14);
+  --text:#f9fafb;--dim:#b4bac3;--faint:#7c828c;--accent:#60a5fa;--accent2:#22d3ee;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;
+  --stage:#0d0d0f;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.45);color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100%;min-width:0}
+.top{display:flex;align-items:center;gap:8px;padding:8px 10px 0;min-width:0}
+.badge{flex:none;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.badge[data-state=live]{color:var(--text)}
+.badge[data-state=live] i{background:var(--bad);box-shadow:0 0 0 0 rgba(220,38,38,.55);animation:pulse 1.6s infinite}
+.badge[data-state=replay]{color:var(--accent)}
+.badge[data-state=replay] i{background:var(--accent)}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
+.tabs{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;max-width:170px;display:flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:7px;color:var(--dim);background:transparent;border:1px solid transparent;cursor:pointer;font:inherit;white-space:nowrap}
+.tab span{overflow:hidden;text-overflow:ellipsis}
+.tab:hover{background:var(--panel)}
+.tab[aria-selected=true]{color:var(--text);background:var(--panel);border-color:var(--line);box-shadow:0 -1px 0 var(--accent) inset}
+.tab b{width:6px;height:6px;border-radius:50%;background:var(--faint);flex:none}
+.tab[aria-selected=true] b{background:var(--accent)}
+.mode{flex:none;height:24px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:600;font-size:12px;cursor:pointer}
+.mode:hover{border-color:var(--line2)}
+.bar{display:flex;align-items:center;gap:8px;margin:8px 10px 0;height:30px;padding:0 12px;border-radius:9px;background:var(--panel);border:1px solid var(--line);min-width:0}
+.bar svg{flex:none;color:var(--faint)}
+.url{flex:1;min-width:0;font:12px ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.url em{font-style:normal;color:var(--text)}
+.spin{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--accent);opacity:0;animation:spin .7s linear infinite}
+.bar[data-busy=true] .spin{opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stagewrap{margin:8px 10px 0;position:relative;border-radius:11px;background:var(--stage);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;flex:none;width:calc(100% - 20px)}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.stage .replayer-wrapper{box-shadow:none}
+.stage iframe{border:0;background:#fff}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--faint);text-align:center;padding:16px;transition:opacity .25s}
+.empty[hidden]{display:none}
+.orbit{position:relative;width:54px;height:54px}
+.orbit i{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--accent);opacity:0;animation:ring 2.6s ease-out infinite}
+.orbit i:nth-child(2){animation-delay:.85s}.orbit i:nth-child(3){animation-delay:1.7s}
+.orbit b{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+@keyframes ring{0%{transform:scale(.25);opacity:.9}100%{transform:scale(1);opacity:0}}
+.empty p{margin:0;max-width:240px;font-size:12px;color:var(--dim)}
+.pill{margin:8px 10px 0;display:flex;align-items:center;gap:9px;height:32px;padding:0 12px;border-radius:9px;font:12px ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--text);background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden;min-width:0}
+.pill .dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.pill .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill .ms{flex:none;color:var(--faint);font-size:11px}
+.pill[data-run=true]{border-color:transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(100deg,var(--accent),var(--accent2),var(--accent)) border-box;background-size:auto,200% 100%;animation:flow 1.4s linear infinite}
+.pill[data-run=true] .dot{background:var(--accent)}
+.pill[data-ok=false] .dot{background:var(--bad)}
+.pill[data-ok=true] .dot{background:var(--ok)}
+@keyframes flow{to{background-position:0 0,200% 0}}
+.list{flex:1;min-height:0;overflow:auto;margin:8px 0 0;padding:0 10px 10px}
+.list h4{margin:0 0 6px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+.row{display:flex;align-items:center;gap:9px;height:29px;padding:0 8px;border-radius:7px;cursor:pointer;color:var(--dim);min-width:0}
+.row:hover{background:var(--panel)}
+.row[data-latest=true]{color:var(--text);background:var(--panel);box-shadow:0 0 0 1px var(--line) inset}
+.row svg{flex:none;color:var(--faint)}
+.row[data-latest=true] svg{color:var(--accent)}
+.row .lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.row .t{flex:none;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.row[data-ok=false] .lbl{color:var(--bad)}
+.none{padding:10px 8px;color:var(--faint);font-size:12px}
+.ctl{margin:8px 10px 0;display:none;align-items:center;gap:8px;padding:0 4px;height:34px}
+body[data-mode=replay] .ctl{display:flex}
+.btn{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
+.btn:hover{border-color:var(--line2)}
+.scrub{position:relative;flex:1;height:28px;min-width:0}
+.scrub input{position:absolute;inset:0;width:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;z-index:2;cursor:pointer}
+.scrub input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line2)}
+.scrub input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--accent);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
+.ticks{position:absolute;left:6px;right:6px;top:4px;height:8px;z-index:1;pointer-events:none}
+.ticks i{position:absolute;top:0;width:2px;height:8px;margin-left:-1px;border-radius:1px;background:var(--faint);opacity:.7}
+.ticks i[data-ok=false]{background:var(--bad);opacity:1}
+.time{flex:none;font:11px ui-monospace,Menlo,Consolas,monospace;color:var(--faint);min-width:64px;text-align:right}
+.speed{flex:none;height:28px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--dim);font:600 11px ui-monospace,Menlo,Consolas,monospace;cursor:pointer}
+.speed[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.golive{flex:none;height:28px;padding:0 11px;border-radius:999px;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font:600 12px inherit;font-family:inherit;cursor:pointer}
+.replayer-mouse,.replayer-mouse-tail{display:none!important}
+`
+
+const SCRIPT = String.raw`
+(function () {
+  var V = window.__V
+  var $ = function (s) { return document.querySelector(s) }
+  var ICONS = {
+    browser_navigate: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 0c2.5 2.4 3.8 5.4 3.8 9s-1.3 6.6-3.8 9m0-18C9.5 5.4 8.2 8.4 8.2 12s1.3 6.6 3.8 9M3.5 9h17M3.5 15h17',
+    browser_click: 'M5 3l13 6.5-5.5 1.8L10 17.5z',
+    browser_type: 'M4 7h16v10H4zM7 11h.01M10 11h.01M13 11h.01M16 11h.01M8 14h8',
+    browser_press: 'M4 7h16v10H4zM8 14h8',
+    browser_scroll: 'M12 4v16m0-16l-4 4m4-4l4 4m-4 12l-4-4m4 4l4-4',
+    browser_screenshot: 'M4 8h3l1.5-2h7L17 8h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+    browser_extract: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+    browser_select: 'M5 8h14M5 12h14M5 16h9',
+    browser_tabs: 'M4 9l8-5 8 5-8 5zM4 14l8 5 8-5',
+    browser_wait: 'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+    browser_observe: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+    browser_close: 'M6 6l12 12M18 6L6 18'
+  }
+  var st = { tab: '', cursor: 0, mode: 'live', player: null, vp: { width: 1280, height: 800 }, actions: [], seen: {}, tabs: [], active: '', t0: 0, replay: null, raf: 0, speed: 1, busyUntil: 0, url: '' }
+
+  function svg(tool) {
+    var d = ICONS[tool] || ICONS.browser_click
+    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
+  function hostOf(u) { try { var x = new URL(u); return x.host + (x.pathname === '/' ? '' : x.pathname) } catch (e) { return u || 'blank' } }
+  function fmtMs(ms) { return ms < 1000 ? ms + 'ms' : (ms / 1000).toFixed(1) + 's' }
+  function fmtClock(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) }
+
+  var theme = V.theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : V.theme
+  document.documentElement.setAttribute('data-theme', theme)
+  window.addEventListener('message', function (e) { if (e.data && e.data.type === 'ta-theme') document.documentElement.setAttribute('data-theme', e.data.theme === 'light' ? 'light' : 'dark') })
+
+  var stageWrap = $('#stagewrap'), stageEl = $('#stage'), emptyEl = $('#empty')
+
+  function fit() {
+    var w = stageWrap.clientWidth
+    var k = Math.min(1, w / st.vp.width)
+    stageWrap.style.height = Math.round(st.vp.height * k) + 'px'
+    stageEl.style.width = st.vp.width + 'px'
+    stageEl.style.height = st.vp.height + 'px'
+    stageEl.style.transform = 'scale(' + k + ')'
+  }
+  new ResizeObserver(fit).observe(stageWrap)
+
+  function destroyPlayer() {
+    if (st.raf) cancelAnimationFrame(st.raf)
+    st.raf = 0
+    if (st.player) { try { st.player.pause() } catch (e) {} try { st.player.destroy() } catch (e2) {} }
+    st.player = null
+    stageEl.innerHTML = ''
+  }
+  function newPlayer(events, live) {
+    destroyPlayer()
+    var p = new rrweb.Replayer(events, { root: stageEl, liveMode: !!live, mouseTail: false, showWarning: false, showDebug: false, skipInactive: false, speed: st.speed })
+    p.on('resize', function (d) { if (d && d.width) { st.vp = { width: d.width, height: d.height }; fit() } })
+    st.player = p
+    if (live) p.startLive()
+    return p
+  }
+
+  function setMode(mode) {
+    st.mode = mode
+    document.body.setAttribute('data-mode', mode)
+    var b = $('#badge')
+    b.setAttribute('data-state', mode === 'replay' ? 'replay' : 'live')
+    $('#badge-text').textContent = mode === 'replay' ? 'Replay' : 'Live'
+    $('#mode').textContent = mode === 'replay' ? 'Back to live' : 'Replay'
+  }
+
+  function renderTabs() {
+    var el = $('#tabs')
+    el.innerHTML = st.tabs.map(function (t) {
+      return '<button class="tab" role="tab" data-id="' + esc(t.id) + '" aria-selected="' + (t.id === st.active) + '"><b></b><span>' + esc(hostOf(t.url)) + '</span></button>'
+    }).join('')
+    var a = st.tabs.filter(function (t) { return t.id === st.active })[0]
+    if (a) setUrl(a.url)
+  }
+  function setUrl(u) {
+    st.url = u
+    var box = $('#url')
+    try { var x = new URL(u); box.innerHTML = '<em>' + esc(x.host) + '</em>' + esc(x.pathname + x.search + x.hash) } catch (e) { box.textContent = u || 'about:blank' }
+  }
+
+  function renderActions() {
+    var list = $('#list')
+    if (!st.actions.length) { list.innerHTML = '<h4>Activity</h4><div class="none">Nothing yet. Actions the agent takes in the browser are listed here.</div>'; return }
+    var html = '<h4>Activity</h4>'
+    var rows = st.actions.slice().reverse()
+    for (var i = 0; i < rows.length; i++) {
+      var a = rows[i]
+      html += '<div class="row" data-seq="' + a.seq + '" data-ok="' + a.ok + '" data-latest="' + (i === 0) + '">' + svg(a.tool) + '<span class="lbl">' + esc(a.label) + '</span><span class="t">' + fmtMs(a.ms) + '</span></div>'
+    }
+    list.innerHTML = html
+    var last = st.actions[st.actions.length - 1]
+    var pill = $('#pill')
+    var running = Date.now() - last.time < 1500
+    pill.setAttribute('data-run', running)
+    pill.setAttribute('data-ok', last.ok)
+    $('#pill-txt').textContent = last.label
+    $('#pill-ms').textContent = fmtMs(last.ms)
+    $('#bar').setAttribute('data-busy', last.tool === 'browser_navigate' && running)
+    $('#pill-ico').innerHTML = ''
+  }
+  function addAction(a) {
+    if (st.seen[a.seq]) return
+    st.seen[a.seq] = 1
+    st.actions.push(a)
+    if (st.actions.length > 200) st.actions.shift()
+    renderActions()
+  }
+
+  function ingest(events) {
+    for (var i = 0; i < events.length; i++) {
+      var e = events[i]
+      if (e.type === 5) {
+        var tag = e.data && e.data.tag
+        if (tag === 'ta:action') addAction(e.data.payload)
+        else if (tag === 'ta:nav') { setUrl(e.data.payload.url); $('#bar').setAttribute('data-busy', 'false') }
+        continue
+      }
+      if (st.mode !== 'live') continue
+      if (!st.player) newPlayer([], true)
+      emptyEl.hidden = true
+      st.player.addEvent(e)
+    }
+  }
+
+  var pollAbort = null
+  function poll() {
+    if (pollAbort) pollAbort.abort()
+    var ctl = new AbortController()
+    pollAbort = ctl
+    ;(function loop() {
+      if (ctl.signal.aborted) return
+      fetch(V.base + '/events?tab=' + encodeURIComponent(st.tab) + '&since=' + st.cursor + '&wait=20000', { signal: ctl.signal })
+        .then(function (r) { return r.json() })
+        .then(function (d) {
+          if (ctl.signal.aborted) return
+          if (d.tabId && !st.tab) st.tab = d.tabId
+          if (d.reset && st.mode === 'live') { destroyPlayer(); emptyEl.hidden = false }
+          if (d.events && d.events.length) ingest(d.events)
+          st.cursor = d.next || st.cursor
+          setTimeout(loop, d.events && d.events.length ? 0 : 150)
+        })
+        .catch(function () { if (!ctl.signal.aborted) setTimeout(loop, 1200) })
+    })()
+  }
+
+  function refreshStatus() {
+    fetch(V.base + '/status').then(function (r) { return r.json() }).then(function (s) {
+      st.tabs = s.tabs || []
+      var seen = false
+      for (var i = 0; i < (s.actions || []).length; i++) { seen = true; addAction(s.actions[i]) }
+      if (s.activeTabId && s.activeTabId !== st.active) {
+        var first = !st.active
+        st.active = s.activeTabId
+        if (!first || st.tab !== s.activeTabId) { st.tab = s.activeTabId; st.cursor = 0; poll() }
+      }
+      if (s.viewport && (!st.player)) { st.vp = s.viewport; fit() }
+      renderTabs()
+      if (!s.open && !st.player) emptyEl.hidden = false
+      if (st.actions.length) renderActions()
+    }).catch(function () {})
+  }
+
+  function stopReplay() { setMode('live'); destroyPlayer(); st.cursor = 0; emptyEl.hidden = false; poll() }
+  function startReplay(seekMs) {
+    fetch(V.base + '/history?tab=' + encodeURIComponent(st.tab)).then(function (r) { return r.json() }).then(function (d) {
+      var evs = d.events || []
+      var snaps = evs.filter(function (e) { return e.type !== 5 })
+      if (snaps.length < 2) return
+      setMode('replay')
+      if (pollAbort) pollAbort.abort()
+      st.t0 = snaps[0].timestamp
+      var total = snaps[snaps.length - 1].timestamp - st.t0
+      var p = newPlayer(evs, false)
+      p.setConfig({ skipInactive: true })
+      emptyEl.hidden = true
+      var scrub = $('#scrub')
+      scrub.max = String(Math.max(1, total))
+      scrub.value = '0'
+      var ticks = ''
+      evs.forEach(function (e) {
+        if (e.type === 5 && e.data && e.data.tag === 'ta:action') {
+          var pos = total ? Math.min(100, Math.max(0, (e.timestamp - st.t0) / total * 100)) : 0
+          ticks += '<i data-ok="' + e.data.payload.ok + '" style="left:' + pos + '%"></i>'
+        }
+      })
+      $('#ticks').innerHTML = ticks
+      var start = Math.max(0, Math.min(total, seekMs == null ? 0 : seekMs))
+      p.play(start)
+      $('#play').innerHTML = pauseIcon
+      var tick = function () {
+        if (st.mode !== 'replay' || !st.player) return
+        var now = st.player.getCurrentTime()
+        scrub.value = String(now)
+        $('#time').textContent = fmtClock(now) + ' / ' + fmtClock(total)
+        st.raf = requestAnimationFrame(tick)
+      }
+      tick()
+    })
+  }
+
+  var playIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>'
+  var pauseIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'
+  $('#play').innerHTML = playIcon
+
+  $('#mode').addEventListener('click', function () { if (st.mode === 'replay') stopReplay(); else startReplay(0) })
+  $('#golive').addEventListener('click', stopReplay)
+  $('#play').addEventListener('click', function () {
+    if (!st.player) return
+    var s = st.player.service && st.player.service.state
+    var playing = s && s.matches && s.matches('playing')
+    if (playing) { st.player.pause(); this.innerHTML = playIcon } else { st.player.play(Number($('#scrub').value)); this.innerHTML = pauseIcon }
+  })
+  $('#scrub').addEventListener('input', function () {
+    if (!st.player) return
+    var s = st.player.service && st.player.service.state
+    var playing = s && s.matches && s.matches('playing')
+    if (playing) st.player.play(Number(this.value)); else st.player.pause(Number(this.value))
+  })
+  Array.prototype.forEach.call(document.querySelectorAll('.speed'), function (b) {
+    b.addEventListener('click', function () {
+      st.speed = Number(b.getAttribute('data-s'))
+      Array.prototype.forEach.call(document.querySelectorAll('.speed'), function (o) { o.setAttribute('aria-pressed', o === b) })
+      if (st.player) st.player.setConfig({ speed: st.speed })
+    })
+  })
+  $('#tabs').addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('.tab') : null
+    if (!t) return
+    st.tab = t.getAttribute('data-id'); st.cursor = 0
+    if (st.mode === 'replay') stopReplay(); else { destroyPlayer(); emptyEl.hidden = false; poll() }
+  })
+  $('#list').addEventListener('click', function (e) {
+    var r = e.target.closest ? e.target.closest('.row') : null
+    if (!r) return
+    var seq = Number(r.getAttribute('data-seq'))
+    var a = st.actions.filter(function (x) { return x.seq === seq })[0]
+    if (!a) return
+    if (st.mode === 'replay' && st.player) { var off = Math.max(0, a.time - st.t0 - 700); st.player.play(off); $('#play').innerHTML = pauseIcon }
+    else startReplay(null)
+  })
+
+  setMode('live')
+  fit()
+  refreshStatus()
+  poll()
+  setInterval(refreshStatus, 1000)
+  setInterval(function () { if (st.actions.length) renderActions() }, 900)
+})()
+`
+
+/**
+ * Render the viewer page.
+ * @param config - routes and theme.
+ * @returns the full HTML document.
+ */
+export function viewerPage(config: ViewerConfig): string {
+  const cfg = JSON.stringify(config).replace(/</g, '\\u003c')
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent browser</title>
+<link rel="stylesheet" href="${config.assets}/rrweb.css">
+<style>${CSS}</style></head>
+<body data-mode="live"><div class="app">
+  <div class="top">
+    <span class="badge" id="badge" data-state="live"><i></i><span id="badge-text">Live</span></span>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <button class="mode" id="mode" type="button">Replay</button>
+  </div>
+  <div class="bar" id="bar" data-busy="false">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <div class="url" id="url">about:blank</div><i class="spin"></i>
+  </div>
+  <div class="stagewrap" id="stagewrap" style="height:220px">
+    <div class="stage" id="stage"></div>
+    <div class="empty" id="empty"><div class="orbit"><i></i><i></i><i></i><b></b></div><p>The agent browser is idle. Pages the agent opens appear here, live.</p></div>
+  </div>
+  <div class="ctl">
+    <button class="btn" id="play" type="button" aria-label="Play or pause"></button>
+    <div class="scrub"><div class="ticks" id="ticks"></div><input id="scrub" type="range" min="0" max="1" value="0" aria-label="Position"></div>
+    <span class="time" id="time">0:00</span>
+    <button class="speed" data-s="1" aria-pressed="true" type="button">1x</button>
+    <button class="speed" data-s="2" aria-pressed="false" type="button">2x</button>
+    <button class="speed" data-s="4" aria-pressed="false" type="button">4x</button>
+    <button class="golive" id="golive" type="button">Live</button>
+  </div>
+  <div class="pill" id="pill" data-run="false" data-ok=""><span class="dot"></span><span class="txt" id="pill-txt">Waiting for the agent</span><span class="ms" id="pill-ms"></span><span id="pill-ico"></span></div>
+  <div class="list" id="list"><h4>Activity</h4><div class="none">Nothing yet. Actions the agent takes in the browser are listed here.</div></div>
+</div>
+<script>window.__V=${cfg}</script>
+<script src="${config.assets}/rrweb.js"></script>
+<script>${SCRIPT}</script>
+</body></html>`
+}
