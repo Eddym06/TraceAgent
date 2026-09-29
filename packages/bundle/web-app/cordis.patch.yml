@@ -234,6 +234,10 @@
     - id: ui-sidebar-files
       name: '@eddym06/traceagent-client-ui-sidebar-files'
 
+    # The right Sidebar's live agent-browser tab type and the browser_* tool rows.
+    - id: ui-sidebar-browser
+      name: '@eddym06/traceagent-client-ui-sidebar-browser'
+
     - id: ui-settings
       name: '@eddym06/traceagent-client-ui-settings'
 

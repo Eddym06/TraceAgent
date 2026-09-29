@@ -41,6 +41,7 @@
   "dependencies": {
     "@eddym06/traceagent-api-session-controller": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar": "workspace:^",
+    "@eddym06/traceagent-client-ui-sidebar-browser": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-files": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-right": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-documentpreview": "workspace:^",
