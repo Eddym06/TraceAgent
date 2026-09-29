@@ -1,7 +1,7 @@
 /** Client-side Workspace state model shared by Remote transport and UI projection. */
 
 import { notifySubscribers } from '@eddym06/traceagent-client-store'
-import type {} from '@eddym06/traceagent-api-workspace-controller/remote'
+import type {} from '../../lib/typert.remote-client.js'
 import { isRemoteFailure } from '@eddym06/traceagent-api-gateway/client'
 import type { RemoteFailure, RemoteResult, TypertClientRemote } from '@eddym06/traceagent-typert-protocol'
 import type {

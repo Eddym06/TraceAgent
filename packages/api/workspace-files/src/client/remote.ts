@@ -5,7 +5,7 @@
  */
 import type { ClientRemote } from '@eddym06/traceagent-api-gateway/client'
 // Merges the generated `workspaceFiles` namespace into the Remote face.
-import type {} from '@eddym06/traceagent-api-workspace-files/remote'
+import type {} from '../../lib/typert.remote-client.js'
 
 /** One item of a supervised stream; `accept` marks the delivering generation as healthy. */
 export interface SupervisedStreamItem<Item> {
