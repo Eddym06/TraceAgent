@@ -13,6 +13,7 @@ import * as BrowserPlugin from '../src/index.ts'
 import * as BrowserService from '../src/service.ts'
 import LocalFileSystem from '@eddym06/traceagent-fs-local'
 import { cellName, checkUrl, makeGrid, pointIn, regionOf } from '../src/index.ts'
+import { startMockLlmServer } from '../../../test-support/llm-mock-server/src/index.ts'
 
 const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
 <style>
@@ -62,7 +63,33 @@ beforeAll(async () => {
   dataDir = await mkdtemp(join(tmpdir(), 'ta-browser-'))
   server = createServer((req, res) => {
     res.setHeader('content-type', 'text/html; charset=utf-8')
-    if (req.url?.startsWith('/upload')) res.end('<title>Upload</title><h1>Upload</h1><label for="f">Resume</label><input id="f" type="file"><div id="picked" aria-live="polite"></div><script>document.getElementById("f").addEventListener("change",e=>{document.getElementById("picked").textContent="picked:"+e.target.files[0].name+":"+e.target.files[0].size})</script>')
+    if (req.url?.startsWith('/journey/slow')) {
+      setTimeout(() => res.end('<title>Slow report</title><h1>Report ready</h1><p>Delayed local result.</p>'), 700)
+    } else if (req.url?.startsWith('/journey/login') && req.method === 'POST') {
+      let body = ''
+      req.setEncoding('utf8')
+      req.on('data', (chunk) => { body += chunk })
+      req.on('end', () => {
+        expect(body).toContain('username=browser-user')
+        expect(body).toContain('password=private-passphrase')
+        res.end(`<title>Search report</title><main><h1>Search report</h1>
+          <form action="/journey/search"><label for="query">Search products</label>
+          <input id="query" name="query" type="search"><button>Search</button></form>
+          <table><caption>Inventory</caption><tr><th>Product</th><th>Stock</th></tr>
+          <tr><td>Desk lamp</td><td>12</td></tr><tr><td>Floor lamp</td><td>4</td></tr></table>
+          <a href="/journey/slow">Open slow report</a></main>`)
+      })
+    } else if (req.url?.startsWith('/journey/search')) {
+      res.end(`<title>Search results</title><h1>Search results</h1><p>Found desk lamp and floor lamp.</p>
+        <table><caption>Matching products</caption><tr><th>Product</th><th>Stock</th></tr>
+        <tr><td>Desk lamp</td><td>12</td></tr><tr><td>Floor lamp</td><td>4</td></tr></table>
+        <a href="/journey/slow">Open slow report</a>`)
+    } else if (req.url?.startsWith('/journey')) {
+      res.end(`<title>Sign in</title><h1>Sign in to local inventory</h1>
+        <form action="/journey/login" method="post"><label for="username">Username</label>
+        <input id="username" name="username"><label for="password">Password</label>
+        <input id="password" name="password" type="password"><button>Sign in</button></form>`)
+    } else if (req.url?.startsWith('/upload')) res.end('<title>Upload</title><h1>Upload</h1><label for="f">Resume</label><input id="f" type="file"><div id="picked" aria-live="polite"></div><script>document.getElementById("f").addEventListener("change",e=>{document.getElementById("picked").textContent="picked:"+e.target.files[0].name+":"+e.target.files[0].size})</script>')
     else if (req.url?.startsWith('/drag')) res.end('<title>Drag</title><style>#src{width:60px;height:40px;background:#9cf;display:inline-block}#zone{width:160px;height:80px;border:2px dashed #333;display:inline-block;margin-left:120px}</style><h1>Drag</h1><div id="src" draggable="true" role="button" tabindex="0">drag me</div><div id="zone" role="button" tabindex="0">drop here</div><div id="out" aria-live="polite"></div><script>const z=document.getElementById("zone");document.getElementById("src").addEventListener("dragstart",e=>e.dataTransfer.setData("text","x"));z.addEventListener("dragover",e=>e.preventDefault());z.addEventListener("drop",e=>{e.preventDefault();document.getElementById("out").textContent="dropped"})</script>')
     else if (req.url?.startsWith('/login-cookie')) { res.setHeader('set-cookie', 'ta_sid=abc123; Max-Age=3600; Path=/'); res.end('<title>Cookie set</title><h1>Cookie set</h1>') }
     else if (req.url?.startsWith('/whoami')) res.end(`<title>Whoami</title><h1>cookie:${req.headers.cookie ?? 'none'}</h1>`)
@@ -132,6 +159,51 @@ const idOf = (text: string, pattern: RegExp): number => {
   const match = pattern.exec(text)
   if (match === null) throw new Error(`no match for ${String(pattern)} in:\n${text}`)
   return Number(match[1])
+}
+
+interface MockToolChunk {
+  readonly choices?: readonly {
+    readonly delta?: {
+      readonly tool_calls?: readonly { readonly function?: { readonly name?: string; readonly arguments?: string } }[]
+    }
+  }[]
+}
+
+async function mockedToolCall(
+  ctx: Context,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<Awaited<ReturnType<typeof run>>> {
+  const mock = await startMockLlmServer({
+    apiKey: 'mock-only-key',
+    sequence: ['tool_call_success'],
+    toolName: name,
+    toolArguments: JSON.stringify(args),
+  })
+  try {
+    const response = await fetch(`${mock.baseURL}/v1/chat/completions`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer mock-only-key', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: 'test', messages: [{ role: 'user', content: 'Use one browser tool.' }], stream: true }),
+    })
+    if (!response.ok) throw new Error(`Mock model returned HTTP ${String(response.status)}`)
+    let toolName = ''
+    let argumentText = ''
+    for (const line of (await response.text()).split('\n')) {
+      if (!line.startsWith('data: {')) continue
+      const chunk = JSON.parse(line.slice(6)) as MockToolChunk
+      for (const call of chunk.choices?.[0]?.delta?.tool_calls ?? []) {
+        toolName += call.function?.name ?? ''
+        argumentText += call.function?.arguments ?? ''
+      }
+    }
+    expect(mock.requests).toHaveLength(1)
+    expect(mock.requests[0]?.headers.authorization).toBe('Bearer mock-only-key')
+    expect(toolName).toBe(name)
+    return await run(ctx, toolName, JSON.parse(argumentText) as Record<string, unknown>)
+  } finally {
+    await mock.close()
+  }
 }
 
 async function removeProfile(home: string): Promise<void> {
@@ -328,6 +400,53 @@ describe('agent browser (real Chromium)', () => {
       expect(next.reset).toBe(false)
       expect(next.events.length).toBeGreaterThan(0)
       expect(JSON.stringify(first.events)).not.toMatch(/"pw"\s*:\s*"secret/)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
+
+  it('runs a keyless mocked login, search, table and slow-page journey with a private recording', async () => {
+    const ctx = await setup()
+    try {
+      const nav = await mockedToolCall(ctx, 'browser_navigate', { url: `${base}/journey` })
+      expect(nav.isError).toBe(false)
+      expect(nav.text).toContain('Sign in to local inventory')
+
+      const username = idOf(nav.text, /\[(\d+)\] textbox "Username"/)
+      await mockedToolCall(ctx, 'browser_type', { id: username, text: 'browser-user' })
+      const loginView = await run(ctx, 'browser_observe')
+      const password = idOf(loginView.text, /\[(\d+)\] textbox "Password"/)
+      await mockedToolCall(ctx, 'browser_type', { id: password, text: 'private-passphrase' })
+      const ready = await run(ctx, 'browser_observe')
+      const login = idOf(ready.text, /\[(\d+)\] button "Sign in"/)
+      const searchPage = await mockedToolCall(ctx, 'browser_click', { id: login })
+      expect(searchPage.text).toContain('Inventory')
+      expect(searchPage.text).toContain('Desk lamp')
+
+      const search = idOf(searchPage.text, /\[(\d+)\] searchbox "Search products"/)
+      await mockedToolCall(ctx, 'browser_type', { id: search, text: 'lamp' })
+      const searchReady = await run(ctx, 'browser_observe')
+      const submit = idOf(searchReady.text, /\[(\d+)\] button "Search"/)
+      const results = await mockedToolCall(ctx, 'browser_click', { id: submit })
+      expect(results.text).toContain('Search results')
+      expect(results.text).toContain('Matching products')
+      expect(results.text).toContain('Floor lamp')
+
+      const slow = idOf(results.text, /\[(\d+)\] link "Open slow report"/)
+      const slowPage = await mockedToolCall(ctx, 'browser_click', { id: slow })
+      expect(slowPage.text).toContain('Report ready')
+
+      const status = ctx.browser.live.status('sess-1')
+      expect(status.open).toBe(true)
+      expect(status.actions.map(action => action.tool)).toContain('browser_click')
+      const replay = await ctx.browser.live.pull('sess-1', undefined, 0, 2_000)
+      expect(replay.reset).toBe(true)
+      expect(replay.events.some(event => event.type === 2)).toBe(true)
+      expect(JSON.stringify(replay.events)).not.toContain('private-passphrase')
+
+      const blocked = await mockedToolCall(ctx, 'browser_navigate', { url: 'http://169.254.169.254/latest/meta-data' })
+      expect(blocked.isError).toBe(true)
+      expect(blocked.text).toMatch(/blocked/)
     } finally {
       await ctx.fiber.dispose()
     }

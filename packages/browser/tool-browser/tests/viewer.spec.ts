@@ -124,8 +124,6 @@ describe('viewer', () => {
       }, undefined, { timeout: 15_000 })
       await view.waitForFunction(() => document.querySelectorAll('.row').length >= 2, undefined, { timeout: 10_000 })
       await view.waitForTimeout(600)
-      const shot = process.env.VIS_OUT
-      if (shot !== undefined) writeFileSync(shot + '/viewer-live.png', await view.screenshot())
       const rows = await view.$$eval('.row .lbl', els => els.map(e => e.textContent))
       expect(rows.join('|')).toContain('click #' + String(id))
       expect(await view.textContent('#url')).toContain('127.0.0.1')
@@ -133,7 +131,17 @@ describe('viewer', () => {
       await view.click('#mode')
       await view.waitForFunction(() => document.body.getAttribute('data-mode') === 'replay', undefined, { timeout: 10_000 })
       await view.waitForTimeout(800)
-      if (shot !== undefined) writeFileSync(shot + '/viewer-replay.png', await view.screenshot())
+      const shot = process.env.VIS_OUT
+      if (shot !== undefined) {
+        for (const theme of ['light', 'dark'] as const) {
+          for (const width of [420, 900]) {
+            await view.setViewportSize({ width, height: 800 })
+            await view.evaluate(mode => document.documentElement.setAttribute('data-theme', mode), theme)
+            await view.waitForTimeout(300)
+            writeFileSync(`${shot}/viewer-${theme}-${String(width)}.png`, await view.screenshot())
+          }
+        }
+      }
       expect(errors.filter(e => !/favicon/i.test(e))).toEqual([])
     } finally {
       await browser.close()
