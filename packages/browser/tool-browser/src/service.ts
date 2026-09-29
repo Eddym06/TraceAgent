@@ -30,6 +30,8 @@ export interface Config {
   readonly blockedHosts?: string[]
   readonly allowFileUrls?: boolean
   readonly recordToDisk?: boolean
+  /** Keep cookies and logins between sessions in `<DSH home>/browser/profile`. One agent session can hold it at a time. */
+  readonly persistentProfile?: boolean
 }
 
 export const Config: z<Config> = z.object({
@@ -44,6 +46,7 @@ export const Config: z<Config> = z.object({
   blockedHosts: z.array(z.string()),
   allowFileUrls: z.boolean(),
   recordToDisk: z.boolean(),
+  persistentProfile: z.boolean(),
 })
 
 /** The live surface the app's Browser tab reads. */
@@ -90,6 +93,7 @@ export function apply(ctx: Context, config: Config): void {
     ...config.blockedHosts === undefined ? {} : { blockedHosts: config.blockedHosts },
     ...config.allowFileUrls === undefined ? {} : { allowFileUrls: config.allowFileUrls },
     ...config.recordToDisk === false ? {} : { dataDir: dshHomePath('browser') },
+    ...config.persistentProfile === true ? { profileDir: dshHomePath('browser', 'profile') } : {},
   }
   const manager = new BrowserManager(settings)
 

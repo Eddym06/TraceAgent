@@ -13,7 +13,8 @@ import css from './BrowserRow.module.css'
 /** The `browser_*` wire names this package renders. */
 export const BROWSER_TOOLS = [
   'browser_navigate', 'browser_observe', 'browser_screenshot', 'browser_click', 'browser_type', 'browser_press',
-  'browser_scroll', 'browser_select', 'browser_extract', 'browser_tabs', 'browser_wait', 'browser_close',
+  'browser_scroll', 'browser_select', 'browser_extract', 'browser_tabs', 'browser_wait', 'browser_close', 'browser_upload',
+  'browser_drag', 'browser_eval',
 ] as const
 
 type BrowserRowProps = ToolCallViewProps & PropsLocale<'sidebarBrowser'>
@@ -61,6 +62,9 @@ export function describeCall(toolName: string, argsRaw: string): CallDescription
     case 'browser_tabs': return { action: 'action.tabs', target: text(args.action) }
     case 'browser_wait': return { action: 'action.wait', target: text(args.text) || (args.ms === undefined ? '' : `${text(args.ms)} ms`) }
     case 'browser_close': return { action: 'action.close', target: '' }
+    case 'browser_upload': return { action: 'action.upload', target: `${element()} ${text(args.path).split(/[\\/]/).at(-1) ?? ''}`.trim() }
+    case 'browser_drag': return { action: 'action.drag', target: `${text(args.from)} → ${text(args.to)}` }
+    case 'browser_eval': return { action: 'action.eval', target: '' }
     default: return { action: 'action.other', target: '' }
   }
 }
@@ -93,7 +97,6 @@ function Screenshots({ refs, loadImage, label }: {
     )
     return () => { current = false }
     // The attachment ids identify the references; `refs` itself is rebuilt on every render.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [key, loadImage])
   return urls.length === 0 ? null : (
     <div className={css.shots}>

@@ -44,6 +44,9 @@ export const zh = {
   'action.tabs': '标签页',
   'action.wait': '等待',
   'action.close': '关闭浏览器',
+  'action.upload': '上传文件',
+  'action.drag': '拖动',
+  'action.eval': '运行脚本',
   'action.other': '操作',
 } satisfies Record<string, string>
 
@@ -78,5 +81,8 @@ export const en = {
   'action.tabs': 'Tabs',
   'action.wait': 'Wait',
   'action.close': 'Close browser',
+  'action.upload': 'Upload file',
+  'action.drag': 'Drag',
+  'action.eval': 'Run script',
   'action.other': 'Action',
 } satisfies Record<SidebarBrowserKey, string>

@@ -614,15 +614,16 @@ const TOOL_PACKAGES: ToolPackage[] = [
     pkg: '@eddym06/traceagent-tool-browser',
     dir: 'tool-browser',
     source: 'packages/browser/tool-browser/src/tools.ts',
-    requires: ['ctx.tools', 'ctx.browser'],
+    requires: ['ctx.tools', 'ctx.browser', 'ctx.fs'],
     writes: ['tool/call', 'tool/result'],
     async mount(ctx) {
       // The shared browser service only launches Chromium on first use, so mounting it harvests schemas without a browser.
+      await ctx.plugin(LocalFileSystem)
       await ctx.plugin(BrowserService, { recordToDisk: false })
       await ctx.plugin(ToolBrowser, { allowEval: true })
     },
     note:
-      'browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, and browser_eval ask for approval.',
+      'browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, file upload, and browser_eval ask for approval, and browser_upload reads only files inside the workspace.',
   },
   {
     pkg: '@eddym06/traceagent-tool-extras',

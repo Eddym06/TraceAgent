@@ -6,8 +6,8 @@ function elem(fields: Partial<Elem> & { id: number }): Elem {
   return { role: 'textbox', name: '', tag: 'input', ...fields } as unknown as Elem
 }
 
-function env(elems: Elem[] = [], visited: string[] = []): ApprovalEnv {
-  return { visitedHosts: new Set(visited), elem: id => elems.find(candidate => candidate.id === id) }
+function env(elems: Elem[] = [], visited: string[] = [], host?: string): ApprovalEnv {
+  return { visitedHosts: new Set(visited), elem: id => elems.find(candidate => candidate.id === id), currentHost: () => host }
 }
 
 const ask = (reason: string) => ({ kind: 'ask', reason })
@@ -117,5 +117,16 @@ describe('reviewBrowserCall: forms and script', () => {
 
   it('always asks before running script in the page', () => {
     expect(reviewBrowserCall('browser_eval', { expression: 'document.title' }, env())).toEqual(ask('Run script inside the page of the agent browser'))
+  })
+
+  it('always asks before uploading a file, naming the file and the site', () => {
+    expect(reviewBrowserCall('browser_upload', { id: 3, path: '/work/docs/report.pdf' }, env([], [], 'files.example.com')))
+      .toEqual(ask('Upload "report.pdf" to files.example.com'))
+    expect(reviewBrowserCall('browser_upload', { id: 3, path: 'C:\\docs\\cv.docx' }, env())).toEqual(ask('Upload "cv.docx" to the current page'))
+    expect(reviewBrowserCall('browser_upload', { id: 3 }, env())).toEqual(ask('Upload "" to the current page'))
+  })
+
+  it('lets a drag through, because it only moves the pointer over the page', () => {
+    expect(reviewBrowserCall('browser_drag', { from: 1, to: 'C4' }, env())).toEqual(allow)
   })
 })

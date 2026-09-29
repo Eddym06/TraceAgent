@@ -91,6 +91,8 @@ function sessionKey(exec: ToolExecution): string {
 export interface BrowserToolOptions {
   /** Register `browser_eval`, which runs script in the page. Every call still asks for approval. */
   readonly allowEval: boolean
+  /** Largest file `browser_upload` will hand to a page. */
+  readonly maxUploadBytes: number
 }
 
 /**
@@ -185,6 +187,20 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     if (elem === undefined) return false
     if (elem.role === 'link' && elem.href !== undefined && !elem.href.startsWith('#') && elem.href !== 'js') return true
     return elem.role === 'button' && (elem.type === 'submit' || elem.tag === 'button')
+  }
+
+  /** The point an element number or grid cell stands for, scrolling an element into view first. */
+  const dragPoint = async (session: BrowserSession, tab: Tab, end: number | string): Promise<{ x: number; y: number }> => {
+    if (typeof end === 'number') {
+      const { handle } = await tab.element(end)
+      await handle.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => undefined)
+      const box = await handle.boundingBox()
+      if (box === null) throw new Error(`Element [${String(end)}] has no visible box to drag from or to.`)
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    }
+    const obs = tab.lastObservation
+    const grid = obs === undefined ? makeGrid(session.viewport.width, session.viewport.height) : makeGrid(obs.vw, obs.vh)
+    return pointIn(end, grid)
   }
 
   ctx.tools.register(defineTool({
@@ -577,6 +593,71 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
         } catch (error) {
           nav.stop()
           if (error instanceof Error && /Timeout/i.test(error.message)) throw new Error(`Timed out after ${String(timeout)}ms waiting for the condition. Use browser_observe to see the page now.`)
+          throw error
+        }
+        return await afterAction(session, tab, exec, false, nav)
+      })
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'browser_upload',
+    presentCall: args => presentBrowserCall('browser_upload', args),
+    presentResult: (args, result) => presentBrowserResult('browser_upload', args, result),
+    description: 'Attach a file from the workspace to a file input. Give the input\'s element number and a path inside the workspace; files outside it are refused. Every upload asks the user for approval. Returns what changed on the page.',
+    parameters: {
+      id: { type: 'number', required: true, description: 'File input number from the latest listing.' },
+      path: { type: 'string', required: true, description: 'File to upload, relative to the workspace or absolute inside it.' },
+    },
+    output: OUTPUT,
+    async execute(args: { id: number; path: string }, exec) {
+      const cwd = exec.agent?.session.header.cwd
+      const root = await ctx.fs.resolve(cwd === undefined || cwd.length === 0 ? '.' : cwd, { signal: exec.signal })
+      const target = await ctx.fs.resolve(args.path, { cwd: ctx.fs.processPath(root), signal: exec.signal })
+      if (!ctx.fs.contains(root, target)) throw new Error(`browser_upload: path is outside the workspace: ${target.displayPath}`)
+      const info = await ctx.fs.stat(target, exec.signal)
+      if (info?.type !== 'file') throw new Error(`browser_upload: not a file: ${target.displayPath}`)
+      const size = info.size ?? 0
+      if (size > options.maxUploadBytes) throw new Error(`browser_upload: ${target.displayPath} is ${String(size)} bytes; the limit is ${String(options.maxUploadBytes)}.`)
+      return await act('browser_upload', exec, `upload ${args.path.slice(-40)}`, async (session, tab) => {
+        const { handle, elem } = await tab.element(args.id)
+        if (elem.type !== 'file') throw new Error(`Element [${String(args.id)}] is not a file input. Use browser_observe to find the input (its listing shows type=file).`)
+        const nav = trackNavigation(tab)
+        try {
+          await handle.setInputFiles(ctx.fs.processPath(target), { timeout: 5000 })
+        } catch (error) {
+          nav.stop()
+          throw error
+        }
+        return await afterAction(session, tab, exec, false, nav)
+      })
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'browser_drag',
+    presentCall: args => presentBrowserCall('browser_drag', args),
+    presentResult: (args, result) => presentBrowserResult('browser_drag', args, result),
+    description: 'Press on one place, move to another and release: drag-and-drop, sliders, reordering lists, resizing. Each end is an element number from the listing or a grid cell like "C4" (see browser_screenshot with grid). Returns what changed on the page.',
+    parameters: {
+      from: { oneOf: [{ type: 'number' }, { type: 'string' }], required: true, description: 'Where to press: an element number or a grid cell.' },
+      to: { oneOf: [{ type: 'number' }, { type: 'string' }], required: true, description: 'Where to release: an element number or a grid cell.' },
+    },
+    output: OUTPUT,
+    async execute(args: { from: number | string; to: number | string }, exec) {
+      return await act('browser_drag', exec, `drag ${String(args.from)} to ${String(args.to)}`, async (session, tab) => {
+        const nav = trackNavigation(tab)
+        try {
+          const start = await dragPoint(session, tab, args.from)
+          const end = await dragPoint(session, tab, args.to)
+          await tab.showPointer(start.x, start.y, undefined, `drag ${String(args.from)}`, paceMs, exec.signal)
+          await tab.page.mouse.move(start.x, start.y)
+          await tab.page.mouse.down()
+          await tab.page.mouse.move(end.x, end.y, { steps: 12 })
+          await tab.page.mouse.up()
+          await tab.showRipple(end.x, end.y)
+        } catch (error) {
+          nav.stop()
           throw error
         }
         return await afterAction(session, tab, exec, false, nav)

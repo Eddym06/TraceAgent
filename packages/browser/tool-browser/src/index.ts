@@ -19,6 +19,7 @@
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type {} from '@eddym06/traceagent-tools'
+import type {} from '@eddym06/traceagent-fs'
 import type {} from '@eddym06/traceagent-sandbox-policy'
 import { reviewBrowserCall } from './approval.ts'
 import { registerBrowserTools } from './tools.ts'
@@ -39,20 +40,28 @@ export { VIEWER_PREFIX } from './viewer.ts'
 export const name = 'tool-browser'
 
 /** Services required by this plugin. */
-export const inject = ['tools', 'browser']
+export const inject = ['tools', 'browser', 'fs']
 
 /** Plugin config. */
 export interface Config {
   /** Register `browser_eval`, which runs script in the page. Off by default; every call asks for approval. */
   readonly allowEval?: boolean
+  /** Largest file `browser_upload` will hand to a page, in bytes. Defaults to 25 MiB. */
+  readonly maxUploadBytes?: number
 }
 
 export const Config: z<Config> = z.object({
   allowEval: z.boolean().default(false),
+  maxUploadBytes: z.number().default(25 * 1024 * 1024),
 })
 
 /** The sandbox mode under which the user has declared the machine open to the agent; browser calls never ask there. */
 const OPEN_SANDBOX_MODE = 'danger-full-access'
+
+function hostOfUrl(url: string | undefined): string | undefined {
+  if (url === undefined) return undefined
+  try { return new URL(url).hostname || undefined } catch { return undefined }
+}
 
 /**
  * Register the browser tools over the shared browser, and the approval review for their sensitive calls.
@@ -61,7 +70,7 @@ const OPEN_SANDBOX_MODE = 'danger-full-access'
  */
 export function apply(ctx: Context, config: Config): void {
   const { manager } = ctx.browser
-  registerBrowserTools(ctx, manager, { allowEval: config.allowEval === true })
+  registerBrowserTools(ctx, manager, { allowEval: config.allowEval === true, maxUploadBytes: config.maxUploadBytes ?? 25 * 1024 * 1024 })
   ctx.on('tools/pre-execute', async (exec, next) => {
     const verdict = await next()
     if (verdict.kind !== 'allow' || !exec.name.startsWith('browser_')) return verdict
@@ -71,6 +80,7 @@ export function apply(ctx: Context, config: Config): void {
     const review = reviewBrowserCall(exec.name, exec.arguments as Readonly<Record<string, unknown>>, {
       visitedHosts: live?.visitedHosts ?? new Set<string>(),
       elem: id => live?.active?.elems.get(id),
+      currentHost: () => hostOfUrl(live?.active?.page.url()),
     })
     return review.kind === 'ask' ? review : verdict
   })

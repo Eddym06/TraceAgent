@@ -1403,6 +1403,12 @@ importers:
       '@eddym06/traceagent-attachment':
         specifier: workspace:@deepseek-ai/dsh-attachment@^
         version: link:../../attachment/attachment
+      '@eddym06/traceagent-fs':
+        specifier: workspace:@deepseek-ai/dsh-fs@^
+        version: link:../../fs/fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:@deepseek-ai/dsh-fs-local@^
+        version: link:../../fs/fs-local
       '@eddym06/traceagent-home-paths':
         specifier: workspace:@deepseek-ai/dsh-home-paths@^
         version: link:../../util/home-paths

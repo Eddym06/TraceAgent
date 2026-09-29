@@ -21,6 +21,8 @@ export interface ApprovalEnv {
   readonly visitedHosts: ReadonlySet<string>
   /** The element carrying a listing number in the active tab. */
   readonly elem: (id: number) => Elem | undefined
+  /** The host the active tab shows, when it shows a page. */
+  readonly currentHost: () => string | undefined
 }
 
 const LOCAL_HOST = /^(?:localhost|127(?:\.\d{1,3}){3}|::1|.*\.localhost)$/
@@ -71,6 +73,10 @@ export function reviewBrowserCall(tool: string, args: Readonly<Record<string, un
   switch (tool) {
     case 'browser_navigate': return hostAsk(text(args.url), env)
     case 'browser_tabs': return args.action === 'new' ? hostAsk(text(args.url), env) : { kind: 'allow' }
+    case 'browser_upload': {
+      const file = typeof args.path === 'string' ? args.path.split(/[\\/]/).at(-1) ?? '' : ''
+      return { kind: 'ask', reason: `Upload "${file}" to ${env.currentHost() ?? 'the current page'}` }
+    }
     case 'browser_eval': return { kind: 'ask', reason: 'Run script inside the page of the agent browser' }
     case 'browser_type':
       return args.submit === true && id !== undefined

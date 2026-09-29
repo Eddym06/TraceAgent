@@ -32,6 +32,10 @@ describe('describeCall', () => {
     ['browser_wait', { ms: 500 }, 'action.wait', '500 ms'],
     ['browser_wait', {}, 'action.wait', ''],
     ['browser_close', {}, 'action.close', ''],
+    ['browser_upload', { id: 4, path: '/work/docs/report.pdf' }, 'action.upload', '[4] report.pdf'],
+    ['browser_upload', { path: 'C:\\files\\a.txt' }, 'action.upload', 'a.txt'],
+    ['browser_drag', { from: 3, to: 'C4' }, 'action.drag', '3 → C4'],
+    ['browser_eval', { expression: 'secret()' }, 'action.eval', ''],
     ['browser_other', {}, 'action.other', ''],
   ])('%s %j -> %s %j', (tool, args, action, target) => {
     expect(describeCall(tool, JSON.stringify(args))).toEqual({ action, target })
