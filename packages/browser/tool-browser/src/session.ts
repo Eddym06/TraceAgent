@@ -67,6 +67,10 @@ async function launchBrowser(config: BrowserConfig): Promise<Browser> {
   throw new Error(`No Chromium-based browser could be started. Install Google Chrome or Microsoft Edge, or run "npx playwright-core install chromium". Tried: ${errors.join(' | ')}`)
 }
 
+function hostOf(url: string): string | undefined {
+  try { return new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase() || undefined } catch { return undefined }
+}
+
 function userAgentFor(version: string): string {
   const major = version.split('.')[0] ?? '130'
   const platform = process.platform === 'darwin' ? 'Macintosh; Intel Mac OS X 10_15_7' : process.platform === 'linux' ? 'X11; Linux x86_64' : 'Windows NT 10.0; Win64; x64'
@@ -79,7 +83,7 @@ export class Tab {
   elems: ReadonlyMap<number, Elem> = new Map()
   memory: Memory | undefined
   readonly bases: FrameBases = new WeakMap()
-  readonly frameCounter = { next: 1 }
+  readonly frameCounter: { next: number } = { next: 1 }
   /** One-line notices (dialogs, downloads, console errors) to show with the next result. */
   readonly notes: string[] = []
   lastObservation: Observation | undefined
@@ -215,9 +219,11 @@ export const UNTRUSTED_CLOSE = '</page_content>'
 
 /** One agent's browser: an isolated context and its tabs. */
 export class BrowserSession {
-  readonly tabs = new Map<string, Tab>()
+  readonly tabs: Map<string, Tab> = new Map<string, Tab>()
   active: Tab | undefined
   readonly actions: BrowserActionEntry[] = []
+  /** Hosts a tab's main frame has loaded, for the approval review of navigations to new hosts. */
+  readonly visitedHosts: Set<string> = new Set<string>()
   private seq = 0
   private tabSeq = 0
   private idleTimer: NodeJS.Timeout | undefined
@@ -285,7 +291,10 @@ export class BrowserSession {
       if (tab.notes.length < 6) tab.notes.push(`Page error: ${error.message.slice(0, 160)}`)
     })
     page.on('framenavigated', (frame) => {
-      if (frame === page.mainFrame()) tab.log.annotate('ta:nav', { url: frame.url() })
+      if (frame !== page.mainFrame()) return
+      tab.log.annotate('ta:nav', { url: frame.url() })
+      const host = hostOf(frame.url())
+      if (host !== undefined) this.visitedHosts.add(host)
     })
     page.on('close', () => {
       tab.log.close()
@@ -351,7 +360,7 @@ export class BrowserSession {
 /** The shared Chromium process and its per-agent sessions. */
 export class BrowserManager {
   private browser: Promise<Browser> | undefined
-  readonly sessions = new Map<string, BrowserSession>()
+  readonly sessions: Map<string, BrowserSession> = new Map<string, BrowserSession>()
   private closing = false
 
   constructor(readonly config: BrowserConfig) {}

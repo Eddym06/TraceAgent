@@ -11,12 +11,16 @@
  *   and replay it without video.
  *
  * This plugin registers the `browser_*` tools over the `ctx.browser` service that `./service` mounts once per
- * process, so an agent preset only lists this plugin and never owns Chromium.
+ * process, so an agent preset only lists this plugin and never owns Chromium. Sensitive calls ask for approval
+ * through the tool registry's `tools/pre-execute` seam (see `./approval`).
  * @module @eddym06/traceagent-tool-browser
  */
 
 import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
 import type {} from '@eddym06/traceagent-tools'
+import type {} from '@eddym06/traceagent-sandbox-policy'
+import { reviewBrowserCall } from './approval.ts'
 import { registerBrowserTools } from './tools.ts'
 import type {} from './service.ts'
 
@@ -26,6 +30,8 @@ export type { BrowserConfig } from './session.ts'
 export type { BrowserLive, BrowserService } from './service.ts'
 export { makeGrid, pointIn, regionOf, cellName } from './grid.ts'
 export { checkUrl } from './policy.ts'
+export { reviewBrowserCall } from './approval.ts'
+export type { ApprovalEnv, BrowserDecision } from './approval.ts'
 export { VIEWER_PREFIX } from './viewer.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
@@ -34,10 +40,37 @@ export const name = 'tool-browser'
 /** Services required by this plugin. */
 export const inject = ['tools', 'browser']
 
+/** Plugin config. */
+export interface Config {
+  /** Register `browser_eval`, which runs script in the page. Off by default; every call asks for approval. */
+  readonly allowEval?: boolean
+}
+
+export const Config: z<Config> = z.object({
+  allowEval: z.boolean().default(false),
+})
+
+/** The sandbox mode under which the user has declared the machine open to the agent; browser calls never ask there. */
+const OPEN_SANDBOX_MODE = 'danger-full-access'
+
 /**
- * Register the browser tools over the shared browser.
+ * Register the browser tools over the shared browser, and the approval review for their sensitive calls.
  * @param ctx - plugin context.
+ * @param config - plugin config.
  */
-export function apply(ctx: Context): void {
-  registerBrowserTools(ctx, ctx.browser.manager)
+export function apply(ctx: Context, config: Config): void {
+  const { manager } = ctx.browser
+  registerBrowserTools(ctx, manager, { allowEval: config.allowEval === true })
+  ctx.on('tools/pre-execute', async (exec, next) => {
+    const verdict = await next()
+    if (verdict.kind !== 'allow' || !exec.name.startsWith('browser_')) return verdict
+    const session = exec.agent?.session
+    if (session !== undefined && ctx.get('sandboxPolicy')?.resolve({ session }).mode === OPEN_SANDBOX_MODE) return verdict
+    const live = session === undefined ? undefined : manager.peek(session.id)
+    const review = reviewBrowserCall(exec.name, exec.arguments as Readonly<Record<string, unknown>>, {
+      visitedHosts: live?.visitedHosts ?? new Set<string>(),
+      elem: id => live?.active?.elems.get(id),
+    })
+    return review.kind === 'ask' ? review : verdict
+  })
 }

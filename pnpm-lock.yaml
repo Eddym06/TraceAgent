@@ -1412,6 +1412,9 @@ importers:
       '@eddym06/traceagent-llm':
         specifier: workspace:@deepseek-ai/dsh-llm@^
         version: link:../../llm/llm
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:@deepseek-ai/dsh-sandbox-policy@^
+        version: link:../../sandbox/sandbox-policy
       '@eddym06/traceagent-system-prompt':
         specifier: workspace:@deepseek-ai/dsh-system-prompt@^
         version: link:../../core/system-prompt

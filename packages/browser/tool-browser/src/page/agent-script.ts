@@ -170,6 +170,7 @@ export const AGENT_SCRIPT = String.raw`(() => {
       const rec = { k: 'e', i: uidOf(el), r: info.role, n: nameOf(el), tag: tag.toLowerCase(), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), v: inView(r) }
       if (!rec.n) { const hint = hintOf(el); if (hint) rec.a = hint }
       if (tag === 'A') { const href = shortHref(el.getAttribute('href')); if (href) rec.href = href }
+      if (tag === 'BUTTON' && el.form && el.type === 'submit') rec.type = 'submit'
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
         const type = (el.getAttribute('type') || '').toLowerCase()
         if (type === 'password') { if (el.value) rec.val = '•••' }

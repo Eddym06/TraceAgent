@@ -12,7 +12,7 @@ import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 import type { BrowserManager, BrowserSession, Tab } from './session.ts'
 import { UNTRUSTED_CLOSE, UNTRUSTED_OPEN, makeGrid, pointIn, regionOf, sleep } from './session.ts'
-import { checkUrl } from './policy.ts'
+import { checkUrl, normalizeUrl } from './policy.ts'
 import { cellName } from './grid.ts'
 import { elemLine, remember, renderHeader } from './observe.ts'
 import type { Scope } from './observe.ts'
@@ -86,15 +86,19 @@ function sessionKey(exec: ToolExecution): string {
   return agent?.session?.id ?? 'default'
 }
 
-function normalizeUrl(input: string): string {
-  const url = input.trim()
-  if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(localhost|127\.0\.0\.1|\[::1\]):\d*/i.test(url)) return url
-  if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(url)) return `http://${url}`
-  return `https://${url}`
+/** Deployment choices for which tools exist. */
+export interface BrowserToolOptions {
+  /** Register `browser_eval`, which runs script in the page. Every call still asks for approval. */
+  readonly allowEval: boolean
 }
 
-/** Register the tools on a context. */
-export function registerBrowserTools(ctx: Context, manager: BrowserManager): void {
+/**
+ * Register the tools on a context.
+ * @param ctx - plugin context.
+ * @param manager - the shared browser.
+ * @param options - which optional tools exist.
+ */
+export function registerBrowserTools(ctx: Context, manager: BrowserManager, options: BrowserToolOptions): void {
   const paceMs = manager.config.paceMs ?? 260
 
   async function imageCapable(exec: ToolExecution): Promise<boolean> {
@@ -556,6 +560,25 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager): voi
       })
     },
   }))
+
+  if (options.allowEval) {
+    ctx.tools.register(defineTool({
+      name: 'browser_eval',
+      description: 'Run one JavaScript expression in the page and return its JSON result (a promise is awaited). Use it only when no other browser_* tool can read or do what you need; every call asks the user for approval.',
+      parameters: {
+        expression: { type: 'string', required: true, description: 'A JavaScript expression, for example "document.title" or "[...document.links].length".' },
+      },
+      output: OUTPUT,
+      async execute(args: { expression: string }, exec) {
+        return await act('browser_eval', exec, args.expression.slice(0, 40), async (_session, tab) => {
+          const result = await tab.page.evaluate(`(async () => (${args.expression}))()`) as unknown
+          const rendered = JSON.stringify(result, null, 2) ?? 'undefined'
+          const clipped = rendered.length > MAX_CHARS_DEFAULT ? `${rendered.slice(0, MAX_CHARS_DEFAULT)}\n(truncated)` : rendered
+          return { text: `${UNTRUSTED_OPEN}\n${clipped}\n${UNTRUSTED_CLOSE}` }
+        })
+      },
+    }))
+  }
 
   ctx.tools.register(defineTool({
     name: 'browser_close',
