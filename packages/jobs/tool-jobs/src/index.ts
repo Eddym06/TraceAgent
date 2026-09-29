@@ -17,6 +17,23 @@ import { JobId } from '@eddym06/traceagent-jobs'
 import type { JobSnapshot } from '@eddym06/traceagent-jobs'
 import type { Agent } from '@eddym06/traceagent-agent'
 
+/**
+ * Return the live runtime owners of an Agent, nearest first.
+ * @param ctx - Context containing the live Agent registry.
+ * @param agent - Agent whose owners are returned.
+ * @returns The runtime owner chain, nearest first.
+ */
+export function leadersOf(ctx: Context, agent: Agent): Agent[] {
+  const leaders: Agent[] = []
+  let current = agent
+  while (true) {
+    const owner = ctx.agents.list().find(candidate => ctx.agents.isOwnedBy(current.id, candidate))
+    if (owner === undefined) return leaders
+    leaders.push(owner)
+    current = owner
+  }
+}
+
 export const name = 'tool-jobs'
 export const inject = ['tools', 'jobs', 'systemPrompt']
 

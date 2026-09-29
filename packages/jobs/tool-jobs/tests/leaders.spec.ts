@@ -11,7 +11,10 @@ describe('leadersOf', () => {
     const owners = new Map<unknown, unknown>([[child, lead], [grandchild, child]])
     const all = [lead, child, grandchild, peer]
     const ctx = {
-      get: () => ({ list: () => all, isOwnedBy: (id: string, owner: unknown) => owners.get(all.find(a => a.id === id)) === owner }),
+      agents: {
+        list: () => all,
+        isOwnedBy: (id: string, owner: unknown) => owners.get(all.find(a => a.id === id)) === owner,
+      },
     } as unknown as Context
     expect(leadersOf(ctx, grandchild as never)).toEqual([child, lead])
     expect(leadersOf(ctx, lead as never)).toEqual([])

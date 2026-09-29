@@ -358,12 +358,14 @@ function workspaceManifest(id: string): WorkspaceManifest {
     const manifest = JSON.parse(
       readFileSync(resolvePath(REPOSITORY_ROOT, manifestPath), 'utf8'),
     ) as WorkspaceManifest
-    const manifestAlias = manifest.name.startsWith('@deepseek-ai/dsh-')
-      ? `@eddym06/traceagent-${manifest.name.slice('@deepseek-ai/dsh-'.length)}`
-      : manifest.name.startsWith('@deepseek-ai/')
-        ? `@eddym06/${manifest.name.slice('@deepseek-ai/'.length)}`
-        : manifest.name
-    if (manifest.name !== id && manifest.name !== legacyId && manifestAlias !== id) continue
+    const name = manifest.name
+    if (typeof name !== 'string') continue
+    const manifestAlias = name.startsWith('@deepseek-ai/dsh-')
+      ? `@eddym06/traceagent-${name.slice('@deepseek-ai/dsh-'.length)}`
+      : name.startsWith('@deepseek-ai/')
+        ? `@eddym06/${name.slice('@deepseek-ai/'.length)}`
+        : name
+    if (name !== id && name !== legacyId && manifestAlias !== id) continue
     manifestCache.set(id, manifest)
     return manifest
   }

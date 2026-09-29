@@ -55,6 +55,13 @@ import type {
   SessionRenameValue,
   SessionSearchRequest,
   SessionSearchValue,
+  SessionCheckpointUsageValue,
+  SessionMergePreviewRequest,
+  SessionMergePreviewValue,
+  SessionMergeProposalRequest,
+  SessionMergeProposalValue,
+  SessionMergeApplyRequest,
+  SessionMergeApplyValue,
   SessionSelectModelRequest,
   SessionSelectModelValue,
   SessionUpdateQueueRequest,
@@ -64,6 +71,10 @@ import type {
 /** Direct test face matching the generated `ctx.remote.session` unary methods. */
 export interface TestSessionRemote {
   canOpenWorkspacePath(): Promise<RemoteResult<boolean>>
+  checkpointUsage(): Promise<RemoteResult<SessionCheckpointUsageValue>>
+  workspaceMergePreview(request: SessionMergePreviewRequest): Promise<RemoteResult<SessionMergePreviewValue>>
+  workspaceMergePropose(request: SessionMergeProposalRequest): Promise<RemoteResult<SessionMergeProposalValue>>
+  workspaceMergeApply(request: SessionMergeApplyRequest): Promise<RemoteResult<SessionMergeApplyValue>>
   list(request: SessionListRequest, signal?: AbortSignal): Promise<RemoteResult<SessionListValue>>
   search(request: SessionSearchRequest, signal?: AbortSignal): Promise<RemoteResult<SessionSearchValue>>
   create(request: SessionCreateRequest): Promise<RemoteResult<SessionCreateValue>>
@@ -332,6 +343,10 @@ export function createSessionTestRemote(
   const direct = createSessionTestController(ctx, defaults)
   return {
     canOpenWorkspacePath: () => remoteResult(() => direct.canOpenWorkspacePath()),
+    checkpointUsage: () => remoteResult(() => direct.checkpointUsage()),
+    workspaceMergePreview: request => remoteResult(() => direct.workspaceMergePreview(request)),
+    workspaceMergePropose: request => remoteResult(() => direct.workspaceMergePropose(request)),
+    workspaceMergeApply: request => remoteResult(() => direct.workspaceMergeApply(request)),
     list: (request, signal = new AbortController().signal) => remoteResult(
       () => direct.list(request, signal),
       signal,

@@ -59,12 +59,13 @@ export function installReviewSchedule(
   const arm = (job: JobSnapshot, owner: Agent, index: number): void => {
     const time = times[index]
     if (time === undefined) { armed.delete(String(job.id)); return }
+    const nextTime = times[index + 1]
     const wait = Math.max(0, job.startedAt + time * 1000 - now())
     armed.set(String(job.id), timers.set(() => {
       const current = ctx.jobs.list(owner).find(entry => entry.id === job.id)
       if (current === undefined || current.status !== 'running') { armed.delete(String(job.id)); return }
       owner.inject(createUserMessage({
-        content: [{ type: 'text', text: reviewNotice(current, time, times[index + 1] != null ? times[index + 1] - time : undefined) }],
+        content: [{ type: 'text', text: reviewNotice(current, time, nextTime != null ? nextTime - time : undefined) }],
         source: { kind: 'plugin', plugin: 'tool-jobs', form: 'notice', summary: `review of job ${String(job.id)} after ${minutes(time)}` },
       }))
       arm(job, owner, index + 1)

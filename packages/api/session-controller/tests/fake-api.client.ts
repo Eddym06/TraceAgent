@@ -23,6 +23,7 @@ import type {
 import type { WorkspaceRemote } from '@eddym06/traceagent-api-workspace-controller/client'
 import type { WorkspaceFollowFrame } from '@eddym06/traceagent-api-workspace-controller/types'
 import type { RemoteFailure, RemoteResult } from '@eddym06/traceagent-typert-protocol'
+import { RemoteError } from '@eddym06/traceagent-typert-protocol'
 import {
   RemoteStream,
   type RemoteStreamOptions,
@@ -205,6 +206,19 @@ export class FakeApiClient {
       },
       session: {
         canOpenWorkspacePath: () => Promise.resolve(ok(true)),
+        checkpointUsage: () => Promise.resolve(ok({ available: false, blobs: 0, manifests: 0, bytesTotal: 0 })),
+        testPrompt: () => Promise.resolve(err(new RemoteError(
+          'gateway/internal', 'testPrompt is not configured in this fake', {},
+        ))),
+        workspaceMergeApply: () => Promise.resolve(err(new RemoteError(
+          'session/merge-unavailable', 'workspace merge is not configured in this fake', {},
+        ))),
+        workspaceMergePreview: () => Promise.resolve(err(new RemoteError(
+          'session/merge-unavailable', 'workspace merge is not configured in this fake', {},
+        ))),
+        workspaceMergePropose: () => Promise.resolve(err(new RemoteError(
+          'session/merge-unavailable', 'workspace merge is not configured in this fake', {},
+        ))),
         list: payload => this.record('session.list', payload, this.onList(payload)),
         modelCatalog: () => Promise.resolve({
           ok: true,
