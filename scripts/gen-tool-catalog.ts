@@ -67,6 +67,9 @@ import * as ToolTodo from '@eddym06/traceagent-tool-todo'
 import * as ToolSubagent from '@eddym06/traceagent-tool-subagent'
 import { registerListSubagentModels } from '../packages/subagent/tool-subagent/src/list-models.ts'
 import * as ToolWeb from '@eddym06/traceagent-tool-web'
+import * as ToolExtras from '@eddym06/traceagent-tool-extras'
+import * as ToolBrowser from '@eddym06/traceagent-tool-browser'
+import * as BrowserService from '@eddym06/traceagent-tool-browser/service'
 import * as ToolAstGrep from '@eddym06/traceagent-tool-ast-grep'
 import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
@@ -606,6 +609,35 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-browser',
+    dir: 'tool-browser',
+    source: 'packages/browser/tool-browser/src/tools.ts',
+    requires: ['ctx.tools', 'ctx.browser'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // The shared browser service only launches Chromium on first use, so mounting it harvests schemas without a browser.
+      await ctx.plugin(BrowserService, { recordToDisk: false })
+      await ctx.plugin(ToolBrowser, { allowEval: true })
+    },
+    note:
+      'browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, and browser_eval ask for approval.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-extras',
+    dir: 'tool-extras',
+    source: 'packages/fs/tool-extras/src/index.ts',
+    requires: ['ctx.tools', 'ctx.fs', 'ctx.subprocess'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Every command runs through ctx.subprocess when a tool executes; registration spawns nothing.
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(LocalSubprocessRuntime)
+      await ctx.plugin(ToolExtras)
+    },
+    note:
+      'read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess.',
   },
   {
     pkg: '@eddym06/traceagent-tool-ast-grep',

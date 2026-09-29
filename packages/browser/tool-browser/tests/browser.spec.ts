@@ -76,7 +76,17 @@ afterAll(async () => {
 
 const saved: Array<{ name: string; bytes: number }> = []
 
-async function setup(): Promise<Context> {
+/** Reasons the approval channel was asked, in order; reset by each `setup`. */
+let asked: string[] = []
+
+interface SetupOptions {
+  readonly decision?: 'allowed-once' | 'rejected'
+  readonly allowEval?: boolean
+  readonly sandboxMode?: string
+}
+
+async function setup(options: SetupOptions = {}): Promise<Context> {
+  asked = []
   const ctx = new Context()
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
@@ -87,8 +97,15 @@ async function setup(): Promise<Context> {
       return { attachmentId: `att-${String(saved.length)}`, mediaType: input.mediaType, bytes: input.data.byteLength, width: 1280, height: 800, name: input.name }
     },
   })
+  ctx.provide('approval', {
+    request: async (request: { reason?: string }) => {
+      asked.push(request.reason ?? '')
+      return options.decision ?? 'allowed-once'
+    },
+  })
+  if (options.sandboxMode !== undefined) ctx.provide('sandboxPolicy', { resolve: () => ({ mode: options.sandboxMode }) })
   await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false })
-  await ctx.plugin(BrowserPlugin)
+  await ctx.plugin(BrowserPlugin, { allowEval: options.allowEval === true })
   return ctx
 }
 
@@ -309,4 +326,94 @@ describe('agent browser (real Chromium)', () => {
       await ctx.fiber.dispose()
     }
   }, 90_000)
+})
+
+describe('approval and eval (real Chromium)', () => {
+  it('rejects navigation to a new host when the user says no, and never opens it', async () => {
+    const ctx = await setup({ decision: 'rejected' })
+    try {
+      const nav = await run(ctx, 'browser_navigate', { url: 'https://example.com/' })
+      expect(nav.isError).toBe(true)
+      expect(nav.text).toMatch(/approval|rejected|denied/i)
+      expect(asked).toEqual(['Open example.com in the agent browser'])
+      expect(ctx.browser.manager.peek('sess-1')).toBeUndefined()
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('asks for a form submission, runs it once approved, and remembers the host afterwards', async () => {
+    const ctx = await setup()
+    try {
+      expect((await run(ctx, 'browser_navigate', { url: base })).isError).toBe(false)
+      expect(asked).toEqual([])
+      const view = await run(ctx, 'browser_observe')
+      const go = idOf(view.text, /\[(\d+)\] button "Go search"/)
+      const submitted = await run(ctx, 'browser_click', { id: go })
+      expect(submitted.text).toContain('Submitted')
+      expect(asked).toEqual([`Click [${String(go)}] button "Go search", which sends a form`])
+      expect(ctx.browser.manager.peek('sess-1')?.visitedHosts.has('127.0.0.1')).toBe(true)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('does not ask, and never asked, when the sandbox is fully open', async () => {
+    const ctx = await setup({ decision: 'rejected', sandboxMode: 'danger-full-access' })
+    try {
+      await run(ctx, 'browser_navigate', { url: base })
+      const go = idOf((await run(ctx, 'browser_observe')).text, /\[(\d+)\] button "Go search"/)
+      expect((await run(ctx, 'browser_click', { id: go })).text).toContain('Submitted')
+      expect(asked).toEqual([])
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('still asks under a restricted sandbox mode', async () => {
+    const ctx = await setup({ decision: 'rejected', sandboxMode: 'workspace-write' })
+    try {
+      await run(ctx, 'browser_navigate', { url: base })
+      const go = idOf((await run(ctx, 'browser_observe')).text, /\[(\d+)\] button "Go search"/)
+      expect((await run(ctx, 'browser_click', { id: go })).isError).toBe(true)
+      expect(asked).toHaveLength(1)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('has no browser_eval unless the deployment allows it', async () => {
+    const ctx = await setup()
+    try {
+      const result = await run(ctx, 'browser_eval', { expression: '1+1' })
+      expect(result.isError).toBe(true)
+      expect(ctx.tools.schemas().map(schema => schema.name)).not.toContain('browser_eval')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('runs browser_eval only after approval and marks its result as page data', async () => {
+    const ctx = await setup({ allowEval: true })
+    try {
+      await run(ctx, 'browser_navigate', { url: base })
+      const result = await run(ctx, 'browser_eval', { expression: 'document.title + "/" + (await Promise.resolve(2))' })
+      expect(result.isError).toBe(false)
+      expect(result.text).toContain('"Fixture Shop/2"')
+      expect(result.text).toContain('untrusted="true"')
+      expect(asked).toEqual(['Run script inside the page of the agent browser'])
+      const undef = await run(ctx, 'browser_eval', { expression: 'undefined' })
+      expect(undef.text).toContain('undefined')
+      const big = await run(ctx, 'browser_eval', { expression: '"x".repeat(50000)' })
+      expect(big.text).toContain('(truncated)')
+      const denied = await setup({ allowEval: true, decision: 'rejected' })
+      try {
+        expect((await run(denied, 'browser_eval', { expression: '1' })).isError).toBe(true)
+      } finally {
+        await denied.fiber.dispose()
+      }
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
 })
