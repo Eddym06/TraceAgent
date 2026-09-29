@@ -77,7 +77,22 @@ const GENERATED_REMOTE = /^@deepseek-ai\/dsh-[a-z0-9]+(?:-[a-z0-9]+)*\/remote$/
  */
 const SKIP_WORKSPACE_BUILD: UserConfig = { entry: '' }
 
-const REPOSITORY_ROOT = fileURLToPath(new URL('../..', import.meta.url))
+/**
+ * The repository root, found by walking up to `pnpm-workspace.yaml` so it stays correct when
+ * tsdown loads this file from a bundled temp copy instead of its source location.
+ * @returns absolute path of the root.
+ */
+function findRepositoryRoot(): string {
+  let dir = fileURLToPath(new URL('.', import.meta.url))
+  while (!existsSync(resolvePath(dir, 'pnpm-workspace.yaml'))) {
+    const parent = dirname(dir)
+    if (parent === dir) return fileURLToPath(new URL('../..', import.meta.url))
+    dir = parent
+  }
+  return dir
+}
+
+const REPOSITORY_ROOT = findRepositoryRoot()
 
 /** Rebase a physical lib-relative source onto a browser URL that mirrors the repository directories. */
 function browserSourcePath(source: string, sourcemapPath: string): string {

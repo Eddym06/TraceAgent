@@ -105,17 +105,29 @@ export function typertPlugin(pluginOptions: TypertPluginOptions = {}): TypertPlu
   }
 }
 
+/**
+ * Point a declaration's imports at the workspace aliases the compiler resolves
+ * (`@deepseek-ai/dsh-x` is `@eddym06/traceagent-x`), since the packages keep their
+ * original `name` while every consumer imports them by alias.
+ * @param dts - generated declaration text.
+ * @returns the declaration with alias import specifiers.
+ */
+function aliasImports(dts: string): string {
+  return dts.replace(/(from\s+['"])@deepseek-ai\/(dsh-)?/g, (_match, head: string, dsh: string | undefined) =>
+    `${head}@eddym06/${dsh === undefined ? '' : 'traceagent-'}`)
+}
+
 function emitArtifacts(packageDir: string, artifacts: readonly WorkspaceEmitResult[]): void {
   const output = join(packageDir, 'lib')
   mkdirSync(output, { recursive: true })
   let emittedRemote = false
   for (const artifact of artifacts) {
     writeFileSync(join(output, `typert.${artifact.face}.js`), artifact.js)
-    writeFileSync(join(output, `typert.${artifact.face}.d.ts`), artifact.dts)
+    writeFileSync(join(output, `typert.${artifact.face}.d.ts`), aliasImports(artifact.dts))
     if (artifact.remote !== undefined) {
       emittedRemote = true
       writeFileSync(join(output, 'typert.remote-client.js'), artifact.remote.js)
-      writeFileSync(join(output, 'typert.remote-client.d.ts'), artifact.remote.dts)
+      writeFileSync(join(output, 'typert.remote-client.d.ts'), aliasImports(artifact.remote.dts))
       writeFileSync(join(output, 'typert.remote-client.d.ts.map'), artifact.remote.dtsMap)
     }
   }
