@@ -81,6 +81,15 @@
       "path": "../workspace-git"
     },
     {
+      "path": "../../host/mcp-manager"
+    },
+    {
+      "path": "../../host/skill-manager"
+    },
+    {
+      "path": "../../host/inter-agent-link"
+    },
+    {
       "path": "../../typert/protocol"
     },
     {

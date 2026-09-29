@@ -19,6 +19,10 @@ export type AgentPresetSettingsKey =
   | 'deleteTitle' | 'deleteDescription' | 'deleteConfirm' | 'deleting'
   | 'showPicker' | 'showPickerBeta' | 'showPickerDescription'
   | 'enablePickerToSetDefault' | 'enablePickerToCreate'
+  | 'modeSwitchFailed' | 'modeAria'
+  | 'customizeMenu' | 'customizeTitle' | 'customizeIntro' | 'customizeClose'
+  | 'customizeCancel' | 'customizeSave' | 'customizePlaceholder' | 'customizeFailed'
+  | 'agentWarnTitle' | 'agentWarnDescription' | 'agentWarnAcknowledge' | 'agentWarnCancel' | 'agentWarnConfirm'
 
 /** English copy. */
 export const en: Record<AgentPresetSettingsKey, string> = {
@@ -89,6 +93,21 @@ export const en: Record<AgentPresetSettingsKey, string> = {
     'When enabled, new tasks can choose Standard, PTC, Creator, Minimal, and custom modes. When disabled, all new tasks use the default mode (Standard by default; configurable). Only affects new tasks.',
   enablePickerToSetDefault: 'Turn on Agent mode selection to choose a default',
   enablePickerToCreate: 'Turn on Agent mode selection to start Creator mode',
+  modeSwitchFailed: 'Could not switch mode.',
+  modeAria: 'Mode: {name}',
+  customizeMenu: 'Customize instructions…',
+  customizeTitle: 'Customize mode instructions',
+  customizeIntro: 'Extra instructions added to the system prompt each time the session runs in that mode.',
+  customizeClose: 'Close',
+  customizeCancel: 'Cancel',
+  customizeSave: 'Save',
+  customizePlaceholder: 'Instructions for this mode (leave empty to use the default)',
+  customizeFailed: 'Could not save the instructions.',
+  agentWarnTitle: 'Switch to {name}?',
+  agentWarnDescription: 'This mode can run commands and change files without asking each time.',
+  agentWarnAcknowledge: 'I understand the risks',
+  agentWarnCancel: 'Cancel',
+  agentWarnConfirm: 'Switch mode',
 }
 
 /** Simplified Chinese copy. */
@@ -150,6 +169,21 @@ export const zh: Record<AgentPresetSettingsKey, string> = {
   showPickerDescription: '开启后，新任务可选择标准、PTC、创造、极简及自定义模式；关闭后统一使用默认模式（默认为标准模式，可自定义）。仅影响新任务。',
   enablePickerToSetDefault: '请先开启 Agent 模式选择，再设置默认模式',
   enablePickerToCreate: '请先开启 Agent 模式选择，再启动创造模式',
+  modeSwitchFailed: '无法切换模式。',
+  modeAria: '模式：{name}',
+  customizeMenu: '自定义指令…',
+  customizeTitle: '自定义模式指令',
+  customizeIntro: '会话在该模式下运行时，会把这些额外指令加入系统提示词。',
+  customizeClose: '关闭',
+  customizeCancel: '取消',
+  customizeSave: '保存',
+  customizePlaceholder: '该模式的指令（留空则使用默认）',
+  customizeFailed: '无法保存指令。',
+  agentWarnTitle: '切换到 {name}？',
+  agentWarnDescription: '该模式可以直接执行命令并修改文件，无需每次询问。',
+  agentWarnAcknowledge: '我已了解风险',
+  agentWarnCancel: '取消',
+  agentWarnConfirm: '切换模式',
 }
 
 // The resolution itself is the shared fold in `dsh-agent-presets/display`,

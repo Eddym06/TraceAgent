@@ -64,6 +64,8 @@ export interface AgentPresetOption {
   name?: string
   /** One sentence on what the preset is for. */
   description?: string
+  /** Access level the preset runs with, when the host reports one. */
+  access?: string
 }
 
 /** One roster entry exactly as the host reports it. */
@@ -129,13 +131,14 @@ export async function beginRosterRead<S extends { status: string; error: string 
  * @returns one option per selectable preset, in roster order.
  */
 export function presetOptions(
-  presets: readonly { id: string; trust: 'system' | 'user'; name?: string; description?: string; broken?: string }[],
+  presets: readonly { id: string; trust: 'system' | 'user'; name?: string; description?: string; access?: string; broken?: string }[],
 ): AgentPresetOption[] {
   return presets.filter(preset => preset.broken === undefined).map(preset => ({
     id: preset.id,
     trust: preset.trust,
     ...preset.name === undefined ? {} : { name: preset.name },
     ...preset.description === undefined ? {} : { description: preset.description },
+    ...preset.access === undefined ? {} : { access: preset.access },
   }))
 }
 
@@ -144,12 +147,15 @@ export interface AgentPresetSettingsState {
   status: 'idle' | 'loading' | 'ready' | 'unavailable' | 'error'
   error: string | null
   options: readonly AgentPresetOption[]
+  /** Per-mode instruction text the user saved, keyed by preset id. */
+  instructions: Readonly<Record<string, string>>
 }
 
 const INITIAL: AgentPresetSettingsState = {
   status: 'idle',
   error: null,
   options: [],
+  instructions: {},
 }
 
 /** Reads the roster for the surfaces that only display it. */

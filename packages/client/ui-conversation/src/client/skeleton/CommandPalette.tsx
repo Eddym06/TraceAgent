@@ -69,8 +69,10 @@ export function CommandPalette({
     )
     if (currentWorkspace === undefined) return []
     return currentWorkspace.sessionIds
-      .map(sid => sessions.byId[sid])
-      .filter(Boolean)
+      .flatMap((sid) => {
+        const found = sessions.byId[sid]
+        return found === undefined ? [] : [found]
+      })
       .filter(s => !s.blank)
       .filter(s => q === '' || s.displayTitle.toLowerCase().includes(q))
       .slice(0, 8)

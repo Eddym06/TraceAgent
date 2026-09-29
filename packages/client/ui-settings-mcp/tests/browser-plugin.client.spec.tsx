@@ -2,7 +2,7 @@
 import { Context, Service } from '@eddym06/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
-import { IconPlugOutline16 } from '@eddym06/traceagent-client-ui-primitives'
+import { IconSettingsOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import { LocaleRuntime } from '@eddym06/traceagent-client-locale/client'
 import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
 import { resolveSlotLabel } from '@eddym06/traceagent-client-ui-slots'
@@ -91,7 +91,7 @@ describe('ui-settings-mcp browser plugin', () => {
       ui: { kind: string; run: () => void }
     }
     expect(command.name).toBe('mcp')
-    expect(command.icon).toBe(IconPlugOutline16)
+    expect(command.icon).toBe(IconSettingsOutline16)
     expect(command.label()).toBe('MCP')
     expect(command.description()).toBe('管理 MCP 服务器')
     b.locale.setLocale('en')

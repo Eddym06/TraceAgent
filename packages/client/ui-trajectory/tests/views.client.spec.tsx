@@ -223,6 +223,7 @@ function standaloneProps(
   }
   return {
     sessionId: SID,
+    rewindAt: async () => {},
     useChat: bindSnapshotSelector(createSnapshotStore(EMPTY_CHAT_SNAPSHOT)),
     useSessions: emptySessions(),
     usePanelInfo, useResource,

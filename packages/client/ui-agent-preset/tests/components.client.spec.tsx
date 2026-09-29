@@ -24,6 +24,7 @@ const ROSTER_READY: AgentPresetSettingsState = {
   status: 'ready',
   error: null,
   options: [{ id: 'standard', trust: 'system', name: '标准模式' }, { id: 'mine', trust: 'user' }],
+  instructions: {},
 }
 
 const SEAT_READY: AgentPresetSeatState = {

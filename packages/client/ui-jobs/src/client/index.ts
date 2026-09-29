@@ -60,7 +60,7 @@ export function apply(ctx: ClientContext): void {
 
   ctx.effect(() => {
     requestPermissionOnce()
-    if (!ctx.sessions.list) return
+    if (!ctx.sessions.list) return () => {}
     const t = ctx.locale.bind(NS) as (key: JobKey, vars?: Record<string, unknown>) => string
     const unsubscribe = ctx.sessions.list.subscribe(() => {
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
