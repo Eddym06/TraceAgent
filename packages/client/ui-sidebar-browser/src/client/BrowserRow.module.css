@@ -1,7 +1,7 @@
 .card {
   display: flex;
-  gap: 8px;
-  align-items: center;
+  flex-direction: column;
+  gap: 6px;
   min-width: 0;
   padding: 6px 10px;
   border: 1px solid var(--dsw-alias-border-l1);
@@ -9,6 +9,25 @@
   color: var(--dsw-alias-label-secondary);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.5;
+}
+
+.line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.shots {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.shot {
+  max-width: min(100%, 320px);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
 }
 
 .leading {
