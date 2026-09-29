@@ -82,13 +82,19 @@ describe('verify-workspace', () => {
     const bundled = make('bundled', { name: '@x/bundled', main: 'lib/index.js' }, true)
     const unlisted = make('unlisted', { name: '@x/unlisted' })
     const listed = make('listed', { name: '@x/listed' })
+    const tscBundled = make('tsc-bundled', { name: '@x/tsc-bundled' }, true)
+    writeFileSync(join(tscBundled.dir, 'tsdown.config.ts'), "export default bundle(['lib/types/index.js'])\n")
     const referenced = make('referenced', { name: '@x/referenced', main: 'lib/index.js' })
     const reach = {
       referenced: new Set([referenced.dir]),
-      covered: ['packages/x/bundled/src/index.ts', 'packages/x/listed/src/index.ts'],
+      covered: ['packages/x/bundled/src/index.ts', 'packages/x/listed/src/index.ts', 'packages/x/tsc-bundled/src/index.ts'],
     }
-    const findings = checkTsconfigCoverage([emits, bundled, unlisted, listed, referenced], reach)
-    expect(findings.map(finding => finding.file)).toEqual(['packages/x/emits/package.json', 'packages/x/unlisted/package.json'])
+    const findings = checkTsconfigCoverage([emits, bundled, unlisted, listed, referenced, tscBundled], reach)
+    expect(findings.map(finding => finding.file)).toEqual([
+      'packages/x/emits/package.json',
+      'packages/x/unlisted/package.json',
+      'packages/x/tsc-bundled/tsdown.config.ts',
+    ])
   })
 
   it('rejects an undeclared legacy-scope import and a generated declaration with an unresolved import', () => {

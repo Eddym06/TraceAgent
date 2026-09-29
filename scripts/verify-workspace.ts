@@ -8,7 +8,8 @@
  * - `stale-imports`: a `@deepseek-ai/*` import specifier is declared by the importing package or is the package itself.
  * - `exports-paths`: each imported workspace subpath is served by the package `exports` or a `tsconfig.base.json#paths` alias.
  * - `tsconfig-coverage`: each buildable package is reachable through project references from the aggregate
- *   tsconfigs, or is at least type-checked by an `include`/`files` entry of one of them.
+ *   tsconfigs, or is at least type-checked by an `include`/`files` entry of one of them. A package whose
+ *   `tsdown.config.ts` bundles `lib/types/*` must be a project reference, because only `tsc -b` emits that output.
  * - `generated-dts`: generated `lib/*.d.ts` files import only resolvable specifiers.
  *
  * @module scripts/verify-workspace
@@ -385,8 +386,16 @@ export function checkTsconfigCoverage(packages: readonly WorkspacePackage[], rea
     const emitsLib = (pkg.manifest.main ?? '').startsWith('lib/') || JSON.stringify(pkg.manifest.exports ?? {}).includes('./lib/')
     if (reach.referenced.has(pkg.dir)) continue
     const typeChecked = reach.covered.some(entry => entry.replace(/^\.\//, '').startsWith(`${pkg.rel}/`))
-    const bundlesFromSource = existsSync(join(pkg.dir, 'tsdown.config.ts'))
-    if (emitsLib && !bundlesFromSource) {
+    const tsdownConfig = join(pkg.dir, 'tsdown.config.ts')
+    const bundlesFromSource = existsSync(tsdownConfig)
+    const bundlesTscOutput = bundlesFromSource && readFileSync(tsdownConfig, 'utf8').includes('lib/types/')
+    if (bundlesTscOutput) {
+      findings.push({
+        check: 'tsconfig-coverage',
+        file: `${pkg.rel}/tsdown.config.ts`,
+        message: `bundles lib/types/ but no aggregate tsconfig references ${pkg.rel}, so \`tsc -b\` never emits that entry and tsdown cannot resolve it`,
+      })
+    } else if (emitsLib && !bundlesFromSource) {
       findings.push({
         check: 'tsconfig-coverage',
         file: `${pkg.rel}/package.json`,
