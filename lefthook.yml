@@ -53,3 +53,7 @@ pre-push:
   jobs:
     - name: typecheck
       run: pnpm run typecheck
+
+    # Runs after typecheck: it scans the .d.ts files that build emitted.
+    - name: verify-workspace
+      run: pnpm run verify:workspace
