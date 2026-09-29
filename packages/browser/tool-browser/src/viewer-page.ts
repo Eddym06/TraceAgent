@@ -85,6 +85,10 @@ body{background:var(--bg);color:var(--text);font:13px/1.4 ui-sans-serif,system-u
 .row[data-latest=true] svg{color:var(--accent)}
 .row .lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .row .t{flex:none;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.row .state{flex:none;font-size:10px;color:var(--faint)}
+.row[data-state=running] .state,.row[data-state=waiting] .state{color:var(--accent)}
+.row[data-state=error] .state{color:var(--bad)}
+.row[data-state=unchanged] .state{color:var(--warn)}
 .row[data-ok=false] .lbl{color:var(--bad)}
 .none{padding:10px 8px;color:var(--faint);font-size:12px}
 .ctl{margin:8px 10px 0;display:none;align-items:center;gap:8px;padding:0 4px;height:34px}
@@ -121,7 +125,8 @@ const SCRIPT = String.raw`
     browser_tabs: 'M4 9l8-5 8 5-8 5zM4 14l8 5 8-5',
     browser_wait: 'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
     browser_observe: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
-    browser_close: 'M6 6l12 12M18 6L6 18'
+    browser_close: 'M6 6l12 12M18 6L6 18',
+    browser_dialog: 'M4 5h16v12H8l-4 3zM8 10h8M8 13h5'
   }
   var st = { tab: '', cursor: 0, mode: 'live', player: null, vp: { width: 1280, height: 800 }, actions: [], seen: {}, tabs: [], active: '', t0: 0, replay: null, raf: 0, speed: 1, busyUntil: 0, url: '' }
 
@@ -178,7 +183,7 @@ const SCRIPT = String.raw`
   function renderTabs() {
     var el = $('#tabs')
     el.innerHTML = st.tabs.map(function (t) {
-      return '<button class="tab" role="tab" data-id="' + esc(t.id) + '" aria-selected="' + (t.id === st.active) + '"><b></b><span>' + esc(hostOf(t.url)) + '</span></button>'
+      return '<button class="tab" role="tab" data-id="' + esc(t.id) + '" aria-selected="' + (t.id === st.active) + '"><b></b><span>' + esc(t.title || hostOf(t.url)) + '</span></button>'
     }).join('')
     var a = st.tabs.filter(function (t) { return t.id === st.active })[0]
     if (a) setUrl(a.url)
@@ -196,12 +201,14 @@ const SCRIPT = String.raw`
     var rows = st.actions.slice().reverse()
     for (var i = 0; i < rows.length; i++) {
       var a = rows[i]
-      html += '<div class="row" data-seq="' + a.seq + '" data-ok="' + a.ok + '" data-latest="' + (i === 0) + '">' + svg(a.tool) + '<span class="lbl">' + esc(a.label) + '</span><span class="t">' + fmtMs(a.ms) + '</span></div>'
+      var state = a.state || (a.ok ? 'done' : 'error')
+      var stateText = state === 'running' ? 'Working' : state === 'waiting' ? 'Needs a choice' : state === 'unchanged' ? 'No change' : state === 'error' ? 'Failed' : 'Done'
+      html += '<div class="row" title="' + esc(a.detail || '') + '" aria-label="' + esc(a.label + ': ' + stateText + (a.detail ? '. ' + a.detail : '')) + '" data-seq="' + a.seq + '" data-state="' + state + '" data-ok="' + a.ok + '" data-latest="' + (i === 0) + '">' + svg(a.tool) + '<span class="lbl">' + esc(a.label) + '</span><span class="state">' + stateText + '</span><span class="t">' + (state === 'running' || state === 'waiting' ? '…' : fmtMs(a.ms)) + '</span></div>'
     }
     list.innerHTML = html
     var last = st.actions[st.actions.length - 1]
     var pill = $('#pill')
-    var running = Date.now() - last.time < 1500
+    var running = last.state === 'running' || last.state === 'waiting'
     pill.setAttribute('data-run', running)
     pill.setAttribute('data-ok', last.ok)
     $('#pill-txt').textContent = last.label
@@ -210,9 +217,14 @@ const SCRIPT = String.raw`
     $('#pill-ico').innerHTML = ''
   }
   function addAction(a) {
-    if (st.seen[a.seq]) return
-    st.seen[a.seq] = 1
-    st.actions.push(a)
+    if (st.seen[a.seq]) {
+      for (var i = 0; i < st.actions.length; i++) {
+        if (st.actions[i].seq === a.seq) { st.actions[i] = a; break }
+      }
+    } else {
+      st.seen[a.seq] = 1
+      st.actions.push(a)
+    }
     if (st.actions.length > 200) st.actions.shift()
     renderActions()
   }

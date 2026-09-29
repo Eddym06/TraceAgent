@@ -33,7 +33,7 @@ The body is one iframe pointing at `/_ta/browser/s/<session>/viewer`, sized to t
 <a id="tool-rows"></a>
 ## Tool rows
 
-Each row shows the action and its target (address, element number, grid cell, or key) and a button that opens the tab; `browser_screenshot` rows also show thumbnails of the returned images. Text typed into a field is never part of a row, because the transcript is visible and the text may be a password. A call that is still running opens the tab once per session; rows of finished calls, such as a reloaded transcript, open nothing.
+Each row shows the action and its target (address, element number, grid cell, or key) and a button that opens the tab; `browser_screenshot` rows also show thumbnails of the returned images. Text typed into a field is never part of a row, because the transcript is visible and the text may be a password. A call that is still running opens the tab once per session; rows of finished calls, such as a reloaded transcript, open nothing. The viewer identifies tabs by page title and shows whether the latest action is working, waiting for the model to resolve a page dialog, done, unchanged, or failed.
 
 -----
 

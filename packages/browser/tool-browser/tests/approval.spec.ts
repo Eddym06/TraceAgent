@@ -34,6 +34,7 @@ describe('reviewBrowserCall: reading never asks', () => {
     ['browser_wait', { ms: 100 }],
     ['browser_scroll', { direction: 'down' }],
     ['browser_close', {}],
+    ['browser_dialog', { action: 'dismiss' }],
     ['browser_navigate', { action: 'reload' }],
     ['browser_select', { id: 4, value: 'x' }],
     ['browser_unknown', {}],

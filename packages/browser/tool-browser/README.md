@@ -41,7 +41,7 @@ The service needs `webServer` for the viewer routes. The tools need `tools`, `br
 | Tool | Behavior |
 |---|---|
 | `browser_navigate` | Open a URL, or go back, forward, or reload; returns the indexed page |
-| `browser_observe` | Read the page again, scope `viewport` (default) or `page` |
+| `browser_observe` | Read the page again, scope `viewport` (default) or `page`, or find controls by visible name, hint, role, or value |
 | `browser_screenshot` | Image with `marks` (numbered boxes matching the listing), `grid` (lettered columns, numbered rows), or `region` (an enlarged cell or range) |
 | `browser_click` | Click, double-click, right-click, or hover, by element number or grid cell |
 | `browser_type` | Fill a field, optionally appending, typing key by key, or pressing Enter |
@@ -50,13 +50,14 @@ The service needs `webServer` for the viewer routes. The tools need `tools`, `br
 | `browser_select` | Choose an option of a select list |
 | `browser_extract` | Main content as compact Markdown: headings, lists, tables, links |
 | `browser_tabs` | List, open, switch, or close tabs; popups become the active tab |
-| `browser_wait` | Wait a number of milliseconds, for text to appear, or for text to disappear |
+| `browser_wait` | Wait for a delay, text to appear/disappear, a URL fragment, or an observed element to become visible/hidden |
+| `browser_dialog` | Inspect the untrusted message from a page dialog, then accept, dismiss, or answer it |
 | `browser_upload` | Attach a workspace file to a file input; always asks for approval |
 | `browser_drag` | Drag between two elements or grid cells |
 | `browser_eval` | Run one JavaScript expression in the page; registered only with `allowEval`, always asks for approval |
 | `browser_close` | Close the session's browser and forget its tabs and cookies |
 
-Actions that change the page return a delta: the elements and text that appeared, and a count of what disappeared. When more than half of a page's elements are new, or the URL changed, the full listing is returned instead.
+Actions that change the page return a delta: the elements and text that appeared, and a count of what disappeared. When more than half of a page's elements are new, or the URL changed, the full listing is returned instead. A result line distinguishes an updated page from no visible change; the model can then wait for a condition or choose another action. If a numbered element was replaced, the tool refreshes it only when one element with the same role, name, and context remains in the same frame; otherwise it returns an error and asks for a new observation.
 
 ### Configuration
 
@@ -144,7 +145,7 @@ Each `browser_*` tool is registered with the description and argument descriptio
 
 #### Token effect
 
-The definitions are a fixed cost on every request in the tool view; fifteen tools cost more than one, so a preset that never browses should omit the plugin.
+The definitions are a fixed cost on every request in the tool view; sixteen tools cost more than one, so a preset that never browses should omit the plugin.
 
 #### KV Cache effect
 
@@ -168,7 +169,7 @@ Append-only; each result follows the reusable request prefix and does not invali
 
 #### What the model sees
 
-After `browser_click`, `browser_type`, `browser_press`, `browser_select`, `browser_wait`, `browser_upload`, and `browser_drag`, the model sees the action's outcome and a delta: `New on screen (2):` with starred lines, `New text:`, and `Gone: 3 elements ("Email")`, or `No visible change on the page.` Notices for dialogs, downloads, and console errors ride along.
+After an action, the model sees whether the page changed and a delta: `New on screen (2):` with starred lines, `New text:`, and `Gone: 3 elements ("Email")`, or an explicit no-change result. If a JavaScript dialog appears, the action returns its untrusted message without dismissing it; the model chooses `browser_dialog` with `accept`, `dismiss`, or a prompt answer before continuing. `browser_wait` can wait on text, URL, or an observed element instead of guessing a fixed delay. The viewer timeline reports working, waiting for a decision, done, unchanged, and failed states.
 
 #### Token effect
 

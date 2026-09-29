@@ -14,7 +14,7 @@ import css from './BrowserRow.module.css'
 export const BROWSER_TOOLS = [
   'browser_navigate', 'browser_observe', 'browser_screenshot', 'browser_click', 'browser_type', 'browser_press',
   'browser_scroll', 'browser_select', 'browser_extract', 'browser_tabs', 'browser_wait', 'browser_close', 'browser_upload',
-  'browser_drag', 'browser_eval',
+  'browser_drag', 'browser_eval', 'browser_dialog',
 ] as const
 
 type BrowserRowProps = ToolCallViewProps & PropsLocale<'sidebarBrowser'>
@@ -51,7 +51,7 @@ export function describeCall(toolName: string, argsRaw: string): CallDescription
       if (history === 'back' || history === 'forward' || history === 'reload') return { action: `action.${history}`, target: '' }
       return { action: 'action.navigate', target: text(args.url) }
     }
-    case 'browser_observe': return { action: 'action.observe', target: text(args.scope) }
+    case 'browser_observe': return { action: 'action.observe', target: text(args.query) || text(args.scope) }
     case 'browser_screenshot': return { action: 'action.screenshot', target: text(args.region) }
     case 'browser_click': return { action: args.hover === true ? 'action.hover' : 'action.click', target: element() }
     case 'browser_type': return { action: 'action.type', target: element() }
@@ -60,11 +60,15 @@ export function describeCall(toolName: string, argsRaw: string): CallDescription
     case 'browser_select': return { action: 'action.select', target: element() }
     case 'browser_extract': return { action: 'action.extract', target: args.id === undefined ? '' : `[${text(args.id)}]` }
     case 'browser_tabs': return { action: 'action.tabs', target: text(args.action) }
-    case 'browser_wait': return { action: 'action.wait', target: text(args.text) || (args.ms === undefined ? '' : `${text(args.ms)} ms`) }
+    case 'browser_wait': return {
+      action: 'action.wait',
+      target: text(args.text) || text(args.gone_text) || text(args.url) || (args.id === undefined ? (args.ms === undefined ? '' : `${text(args.ms)} ms`) : `[${text(args.id)}] ${text(args.state) || 'visible'}`),
+    }
     case 'browser_close': return { action: 'action.close', target: '' }
     case 'browser_upload': return { action: 'action.upload', target: `${element()} ${text(args.path).split(/[\\/]/).at(-1) ?? ''}`.trim() }
     case 'browser_drag': return { action: 'action.drag', target: `${text(args.from)} → ${text(args.to)}` }
     case 'browser_eval': return { action: 'action.eval', target: '' }
+    case 'browser_dialog': return { action: 'action.dialog', target: text(args.action) }
     default: return { action: 'action.other', target: '' }
   }
 }

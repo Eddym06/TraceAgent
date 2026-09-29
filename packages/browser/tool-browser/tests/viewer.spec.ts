@@ -38,6 +38,7 @@ const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
   <button id="hidden-btn" style="display:none">Hidden button</button>
   <div style="position:relative;display:inline-block"><button id="under">Covered button</button><div id="cover"></div></div>
   <button id="modal-open" onclick="document.getElementById('dlg').showModal()">Open dialog</button>
+  <button id="alert-open" onclick="alert('Continue with this step?')">Open browser dialog</button>
   <dialog id="dlg"><p>Are you sure?</p><button onclick="document.getElementById('dlg').close()">Close dialog</button></dialog>
   <div id="scroller" tabindex="0"><div>scrolling area</div></div>
   <div id="host"></div>
@@ -125,8 +126,21 @@ describe('viewer', () => {
       await view.waitForFunction(() => document.querySelectorAll('.row').length >= 2, undefined, { timeout: 10_000 })
       await view.waitForTimeout(600)
       const rows = await view.$$eval('.row .lbl', els => els.map(e => e.textContent))
-      expect(rows.join('|')).toContain('click #' + String(id))
+      expect(rows.join('|')).toContain(`Click [${String(id)}] button "Add to cart"`)
+      expect(await view.textContent('.row .state')).toBe('Done')
+      expect(await view.textContent('.tab[aria-selected=true] span')).toBe('Fixture Shop')
       expect(await view.textContent('#url')).toContain('127.0.0.1')
+
+      const afterAdd = (await run('browser_observe')).content.map(block => block.type === 'text' ? block.text : '').join('')
+      const alertMatch = /\[(\d+)\] button "Open browser dialog"/.exec(afterAdd)
+      if (alertMatch === null) throw new Error(`Browser dialog control was not observed:\n${afterAdd}`)
+      const alertId = Number(alertMatch[1])
+      const dialogResult = await run('browser_click', { id: alertId })
+      expect(dialogResult.content.map(block => block.type === 'text' ? block.text : '').join('\n')).toContain('dialog is waiting for a decision')
+      await view.waitForFunction(() => document.querySelector('.row[data-state=waiting]') !== null, undefined, { timeout: 10_000 })
+      expect(await view.locator('.row[data-state=waiting]').getAttribute('title')).toContain('Continue with this step?')
+      await run('browser_dialog', { action: 'dismiss' })
+      await view.waitForFunction(() => document.querySelector('.row[data-state=done]') !== null, undefined, { timeout: 10_000 })
 
       await view.click('#mode')
       await view.waitForFunction(() => document.body.getAttribute('data-mode') === 'replay', undefined, { timeout: 10_000 })

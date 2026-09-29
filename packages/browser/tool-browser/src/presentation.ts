@@ -36,7 +36,7 @@ export function presentBrowserCall(tool: string, args: unknown): GenericCallView
       if (history === 'back' || history === 'forward' || history === 'reload') return { card: 'generic', title: `${history[0]?.toUpperCase() ?? ''}${history.slice(1)} page`, kind: 'fetch' }
       return { card: 'generic', title: join('Open', str(a.url)), kind: 'fetch', rawInput: str(a.url) }
     }
-    case 'browser_observe': return { card: 'generic', title: join('Look at the', str(a.scope) === 'page' ? 'whole page' : 'visible page'), kind: 'read' }
+    case 'browser_observe': return { card: 'generic', title: join(a.query === undefined ? 'Look at the' : 'Find', a.query === undefined ? (str(a.scope) === 'page' ? 'whole page' : 'visible page') : str(a.query)), kind: 'read' }
     case 'browser_screenshot': return { card: 'generic', title: join('Screenshot', str(a.region)), kind: 'read' }
     case 'browser_click': return { card: 'generic', title: join(a.hover === true ? 'Hover' : 'Click', element(a)), kind: 'other' }
     case 'browser_type': return { card: 'generic', title: join(a.submit === true ? 'Type and submit in' : 'Type into', element(a)), kind: 'other' }
@@ -45,10 +45,15 @@ export function presentBrowserCall(tool: string, args: unknown): GenericCallView
     case 'browser_select': return { card: 'generic', title: join('Select in', element(a)), kind: 'other' }
     case 'browser_extract': return { card: 'generic', title: join('Read', a.id === undefined ? 'the page text' : `[${str(a.id)}]`), kind: 'read' }
     case 'browser_tabs': return { card: 'generic', title: join('Tabs:', str(a.action)), kind: 'other' }
-    case 'browser_wait': return { card: 'generic', title: join('Wait for', str(a.text) || str(a.gone_text) || (a.ms === undefined ? '' : `${str(a.ms)} ms`)), kind: 'other' }
+    case 'browser_wait': return {
+      card: 'generic',
+      title: join('Wait for', str(a.text) || str(a.gone_text) || str(a.url) || (a.id === undefined ? (a.ms === undefined ? '' : `${str(a.ms)} ms`) : `element [${str(a.id)}] ${str(a.state) || 'visible'}`)),
+      kind: 'other',
+    }
     case 'browser_upload': return { card: 'generic', title: join('Upload', str(a.path).split(/[\\/]/).at(-1) ?? ''), kind: 'other', rawInput: str(a.path) }
     case 'browser_drag': return { card: 'generic', title: join('Drag', `${str(a.from)} to ${str(a.to)}`), kind: 'other' }
     case 'browser_eval': return { card: 'generic', title: 'Run script in the page', kind: 'execute', rawInput: str(a.expression) }
+    case 'browser_dialog': return { card: 'generic', title: join('Resolve dialog', str(a.action)), kind: 'other' }
     case 'browser_close': return { card: 'generic', title: 'Close the browser', kind: 'other' }
     default: return { card: 'generic', title: 'Browser action', kind: 'other' }
   }

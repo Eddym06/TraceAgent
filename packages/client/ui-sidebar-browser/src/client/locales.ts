@@ -47,6 +47,7 @@ export const zh = {
   'action.upload': '上传文件',
   'action.drag': '拖动',
   'action.eval': '运行脚本',
+  'action.dialog': '处理对话框',
   'action.other': '操作',
 } satisfies Record<string, string>
 
@@ -84,5 +85,6 @@ export const en = {
   'action.upload': 'Upload file',
   'action.drag': 'Drag',
   'action.eval': 'Run script',
+  'action.dialog': 'Resolve dialog',
   'action.other': 'Action',
 } satisfies Record<SidebarBrowserKey, string>

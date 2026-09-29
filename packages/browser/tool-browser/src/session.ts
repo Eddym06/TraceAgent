@@ -8,7 +8,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
-import type { Browser, BrowserContext, CDPSession, ElementHandle, Frame, Page } from 'playwright-core'
+import type { Browser, BrowserContext, CDPSession, Dialog, ElementHandle, Frame, Page } from 'playwright-core'
 import { AGENT_SCRIPT } from './page/agent-script.ts'
 import { RECORD_BINDING, TabLog, recorderInitScript } from './recorder.ts'
 import type { BrowserActionEntry, BrowserStatus, BrowserTabInfo, RecordedEvent } from './contract.ts'
@@ -106,6 +106,10 @@ export class Tab {
   /** One-line notices (dialogs, downloads, console errors) to show with the next result. */
   readonly notes: string[] = []
   lastObservation: Observation | undefined
+  title = ''
+  pendingDialog: Dialog | undefined
+  pendingAction: { readonly seq: number; readonly started: number } | undefined
+  private readonly dialogWaiters = new Set<(dialog: Dialog) => void>()
   grid: Grid | undefined
 
   constructor(readonly id: string, readonly page: Page, log: TabLog) {
@@ -113,6 +117,37 @@ export class Tab {
   }
 
   get main(): Frame { return this.page.mainFrame() }
+
+  /** Keep a JavaScript dialog available for the model's next browser action. */
+  captureDialog(dialog: Dialog): void {
+    this.pendingDialog = dialog
+    for (const wake of [...this.dialogWaiters]) wake(dialog)
+  }
+
+  /** Resolve when this page opens a JavaScript dialog, or return immediately if one is already open. */
+  waitForDialog(signal: AbortSignal): Promise<Dialog | undefined> {
+    if (this.pendingDialog !== undefined) return Promise.resolve(this.pendingDialog)
+    return new Promise((resolve) => {
+      const finish = (dialog?: Dialog): void => {
+        this.dialogWaiters.delete(wake)
+        signal.removeEventListener('abort', abort)
+        resolve(dialog)
+      }
+      const wake = (dialog: Dialog): void => { finish(dialog) }
+      const abort = (): void => { finish() }
+      this.dialogWaiters.add(wake)
+      signal.addEventListener('abort', abort, { once: true })
+    })
+  }
+
+  /** Accept, dismiss, or answer the pending browser dialog. */
+  async resolveDialog(action: 'accept' | 'dismiss', promptText?: string): Promise<void> {
+    const dialog = this.pendingDialog
+    if (dialog === undefined) throw new Error('There is no browser dialog waiting for a decision.')
+    this.pendingDialog = undefined
+    if (action === 'dismiss') await dialog.dismiss()
+    else await dialog.accept(promptText)
+  }
 
   private cdpSession: CDPSession | undefined
 
@@ -158,6 +193,7 @@ export class Tab {
     if (obs !== undefined) {
       this.elems = obs.elems
       this.lastObservation = obs
+      this.title = obs.title
       this.grid = makeGrid(obs.vw, obs.vh)
     }
     return obs
@@ -204,12 +240,24 @@ export class Tab {
    * @param id - the number shown as `[id]`.
    */
   async element(id: number): Promise<{ handle: ElementHandle; elem: Elem }> {
-    const elem = this.elems.get(id)
+    let elem = this.elems.get(id)
     if (elem === undefined) {
       throw new Error(`There is no element [${String(id)}] in the latest view. Call browser_observe and use the numbers it shows.`)
     }
-    const handle = (await elem.frame.evaluateHandle(`window.__ta.resolve(${String(elem.uid)})`).catch(() => undefined))?.asElement() ?? null
-    if (handle === null) throw new Error(`Element [${String(id)}] is no longer on the page (it changed). Call browser_observe again.`)
+    let handle = (await elem.frame.evaluateHandle(`window.__ta.resolve(${String(elem.uid)})`).catch(() => undefined))?.asElement() ?? null
+    if (handle === null && this.lastObservation?.url === this.page.url()) {
+      const previous = elem
+      await this.observe()
+      const candidates = [...this.elems.values()].filter(candidate =>
+        candidate.frame === previous.frame && candidate.fingerprint === previous.fingerprint,
+      )
+      if (candidates.length === 1) {
+        elem = candidates[0] as Elem
+        handle = (await elem.frame.evaluateHandle(`window.__ta.resolve(${String(elem.uid)})`).catch(() => undefined))?.asElement() ?? null
+        if (handle !== null) this.notes.push(`Target [${String(id)}] was refreshed as [${String(elem.id)}] after the page changed.`)
+      }
+    }
+    if (handle === null) throw new Error(`Element [${String(id)}] changed or disappeared. Observe the page and choose a current element.`)
     return { handle, elem }
   }
 
@@ -294,8 +342,7 @@ export class BrowserSession {
     page.setDefaultTimeout(ACTION_TIMEOUT)
     page.setDefaultNavigationTimeout(NAV_TIMEOUT)
     page.on('dialog', (dialog) => {
-      tab.notes.push(`A ${dialog.type()} dialog appeared ("${dialog.message().slice(0, 120)}") and was ${dialog.type() === 'beforeunload' ? 'accepted' : 'accepted automatically'}.`)
-      void dialog.accept().catch(() => undefined)
+      tab.captureDialog(dialog)
     })
     page.on('download', (download) => {
       const name = download.suggestedFilename()
@@ -341,6 +388,13 @@ export class BrowserSession {
     return tab
   }
 
+  /** Register pages that opened during the last action before returning its result. */
+  syncPages(): void {
+    for (const page of this.context.pages()) {
+      if (this.tabFor(page) === undefined) this.register(page)
+    }
+  }
+
   /** Reset the idle timer. */
   touch(): void {
     if (this.idleTimer !== undefined) clearTimeout(this.idleTimer)
@@ -349,15 +403,33 @@ export class BrowserSession {
     this.idleTimer.unref()
   }
 
-  /** Append to the action timeline shown beside the live view. */
-  record(tool: string, label: string, ok: boolean, ms: number, tab: Tab | undefined): void {
+  /** Add an action as soon as it starts so the viewer can show work in progress. */
+  beginAction(tool: string, label: string, tab: Tab): number {
     this.seq += 1
     const entry: BrowserActionEntry = {
-      seq: this.seq, time: Date.now(), tool, label, ok, ms, tabId: tab?.id ?? '',
-      ...tab === undefined ? {} : { url: tab.page.url() },
+      seq: this.seq, time: Date.now(), tool, label, ok: true, ms: 0, tabId: tab.id, state: 'running',
+      url: tab.page.url(),
     }
     this.actions.push(entry)
     if (this.actions.length > 300) this.actions.splice(0, this.actions.length - 300)
+    tab.log.annotate('ta:action', entry)
+    return entry.seq
+  }
+
+  /** Finish a timeline entry after the page reports the action result. */
+  finishAction(seq: number, state: 'waiting' | 'done' | 'unchanged' | 'error', ms: number, tab: Tab | undefined, detail?: string): void {
+    const index = this.actions.findIndex(action => action.seq === seq)
+    const previous = this.actions[index]
+    if (previous === undefined) return
+    const entry: BrowserActionEntry = {
+      ...previous,
+      ok: state !== 'error',
+      ms,
+      state,
+      ...detail === undefined ? {} : { detail },
+      ...tab === undefined ? {} : { url: tab.page.url(), tabId: tab.id },
+    }
+    this.actions[index] = entry
     tab?.log.annotate('ta:action', entry)
   }
 
@@ -367,7 +439,9 @@ export class BrowserSession {
   }
 
   status(): BrowserStatus {
-    const tabs: BrowserTabInfo[] = [...this.tabs.values()].map(tab => ({ id: tab.id, url: tab.page.url(), title: '', active: tab === this.active }))
+    const tabs: BrowserTabInfo[] = [...this.tabs.values()].map(tab => ({
+      id: tab.id, url: tab.page.url(), title: tab.title, active: tab === this.active,
+    }))
     return { open: tabs.length > 0, activeTabId: this.active?.id, tabs, actions: this.actions.slice(-60), viewport: this.viewport }
   }
 

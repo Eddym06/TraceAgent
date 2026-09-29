@@ -38,6 +38,8 @@ export interface BrowserActionEntry {
   readonly ok: boolean
   readonly ms: number
   readonly tabId: string
+  readonly state: 'running' | 'waiting' | 'done' | 'unchanged' | 'error'
+  readonly detail?: string
   readonly url?: string
 }
 

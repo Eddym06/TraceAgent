@@ -23,7 +23,7 @@ const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
   .tall{height:2600px;background:linear-gradient(#fff,#ccc)}
   dialog{border:2px solid #333}
 </style></head><body>
-<header><nav><a href="/other">Other page</a> <a href="#pricing">Pricing</a></nav></header>
+<header><nav><a href="/other">Other page</a> <a href="/other" target="_blank">Open in new tab</a> <a href="#pricing">Pricing</a></nav></header>
 <main>
   <h1>Fixture Shop</h1>
   <p>Welcome to the fixture. Prices update below.</p>
@@ -41,6 +41,9 @@ const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
   <button id="hidden-btn" style="display:none">Hidden button</button>
   <div style="position:relative;display:inline-block"><button id="under">Covered button</button><div id="cover"></div></div>
   <button id="modal-open" onclick="document.getElementById('dlg').showModal()">Open dialog</button>
+  <button id="alert-open" onclick="alert('Continue with this step?')">Open browser dialog</button>
+  <button id="prompt-open" onclick="document.getElementById('prompt-result').textContent=prompt('What should I name it?','') || 'No answer'">Open prompt</button>
+  <span id="prompt-result"></span>
   <dialog id="dlg"><p>Are you sure?</p><button onclick="document.getElementById('dlg').close()">Close dialog</button></dialog>
   <div id="scroller" tabindex="0"><div>scrolling area</div></div>
   <div id="host"></div>
@@ -63,7 +66,9 @@ beforeAll(async () => {
   dataDir = await mkdtemp(join(tmpdir(), 'ta-browser-'))
   server = createServer((req, res) => {
     res.setHeader('content-type', 'text/html; charset=utf-8')
-    if (req.url?.startsWith('/journey/slow')) {
+    if (req.url?.startsWith('/journey/dynamic')) {
+      res.end('<title>Dynamic report</title><main><p>Loading report</p><script>setTimeout(()=>{document.querySelector("main").innerHTML="<h1>Report ready</h1><p>Fresh results</p>"},500)</script></main>')
+    } else if (req.url?.startsWith('/journey/slow')) {
       setTimeout(() => res.end('<title>Slow report</title><h1>Report ready</h1><p>Delayed local result.</p>'), 700)
     } else if (req.url?.startsWith('/journey/login') && req.method === 'POST') {
       let body = ''
@@ -319,6 +324,79 @@ describe('agent browser (real Chromium)', () => {
     }
   }, 90_000)
 
+  it('finds controls, waits for late page results, and tracks an in-progress result', async () => {
+    const ctx = await setup()
+    try {
+      const nav = await run(ctx, 'browser_navigate', { url: base })
+      const found = await run(ctx, 'browser_observe', { query: 'Search products' })
+      expect(found.text).toContain('Find: Search products')
+      expect(found.text).toMatch(/\[\d+\] textbox "Search products"/)
+      expect(found.text).not.toContain('Add to cart')
+      const search = idOf(nav.text, /\[(\d+)\] textbox "Search products"/)
+      expect((await run(ctx, 'browser_wait', { id: search })).isError).toBe(false)
+      expect((await run(ctx, 'browser_wait', { url: '/' })).isError).toBe(false)
+      const page = ctx.browser.manager.peek('sess-1')?.active?.page
+      await page?.locator('#q').evaluate((element) => { (element as HTMLInputElement).style.display = 'none' })
+      expect((await run(ctx, 'browser_wait', { id: search, state: 'hidden', timeout_ms: 2000 })).isError).toBe(false)
+
+      const dynamic = await run(ctx, 'browser_navigate', { url: `${base}/journey/dynamic` })
+      expect(dynamic.text).toContain('Loading report')
+      const waited = await run(ctx, 'browser_wait', { text: 'Report ready', timeout_ms: 5000 })
+      expect(waited.isError).toBe(false)
+      expect(waited.text).toContain('Report ready')
+      expect(ctx.browser.live.status('sess-1').actions.at(-1)?.state).toBe('done')
+      expect(ctx.browser.live.status('sess-1').tabs[0]?.title).toBe('Dynamic report')
+      expect(nav.isError).toBe(false)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
+
+  it('refreshes a stale element only when one matching target remains', async () => {
+    const ctx = await setup()
+    try {
+      const nav = await run(ctx, 'browser_navigate', { url: base })
+      const id = idOf(nav.text, /\[(\d+)\] button "Add to cart"/)
+      const page = ctx.browser.manager.peek('sess-1')?.active?.page
+      expect(page).toBeDefined()
+      await page?.evaluate(() => {
+        const button = document.querySelector('#add')
+        if (button) button.replaceWith(button.cloneNode(true))
+      })
+
+      const click = await run(ctx, 'browser_click', { id })
+      expect(click.isError).toBe(false)
+      expect(click.text).toContain('was refreshed as')
+      expect(click.text).toContain('Added to cart')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
+
+  it('does not guess between two elements when refreshing a stale target', async () => {
+    const ctx = await setup()
+    try {
+      const nav = await run(ctx, 'browser_navigate', { url: base })
+      const id = idOf(nav.text, /\[(\d+)\] button "Add to cart"/)
+      const page = ctx.browser.manager.peek('sess-1')?.active?.page
+      await page?.evaluate(() => {
+        const original = document.querySelector('#add')
+        if (original) {
+          const duplicate = original.cloneNode(true) as HTMLElement
+          duplicate.id = 'add-copy'
+          original.after(duplicate)
+          original.replaceWith(original.cloneNode(true))
+        }
+      })
+      const click = await run(ctx, 'browser_click', { id })
+      expect(click.isError).toBe(true)
+      expect(click.text).toContain('changed or disappeared')
+      expect(await page?.locator('#msg').textContent()).toBe('')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
+
   it('detects modal dialogs, scrolls, and reads Markdown', async () => {
     const ctx = await setup()
     try {
@@ -342,6 +420,35 @@ describe('agent browser (real Chromium)', () => {
       expect(read.text).not.toContain('[Other page]')
       const whole = await run(ctx, 'browser_extract', { full: true })
       expect(whole.text).toContain('[Other page](/other)')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
+
+  it('lets the model inspect and resolve JavaScript dialogs', async () => {
+    const ctx = await setup()
+    try {
+      const nav = await run(ctx, 'browser_navigate', { url: base })
+      const id = idOf(nav.text, /\[(\d+)\] button "Open browser dialog"/)
+      const opened = await run(ctx, 'browser_click', { id })
+      expect(opened.isError).toBe(false)
+      expect(opened.text).toContain('A alert dialog is waiting for a decision')
+      expect(opened.text).toContain('Continue with this step?')
+      expect(ctx.browser.live.status('sess-1').actions.at(-1)?.state).toBe('waiting')
+
+      const dismissed = await run(ctx, 'browser_dialog', { action: 'dismiss' })
+      expect(dismissed.isError).toBe(false)
+      expect(dismissed.text).toContain('Resolved the alert dialog')
+      const actions = ctx.browser.live.status('sess-1').actions
+      expect(actions.at(-2)?.state).toBe('done')
+      expect(actions.at(-1)?.state).toBe('done')
+
+      const promptView = await run(ctx, 'browser_observe')
+      const promptId = idOf(promptView.text, /\[(\d+)\] button "Open prompt"/)
+      const prompted = await run(ctx, 'browser_click', { id: promptId })
+      expect(prompted.text).toContain('What should I name it?')
+      const answered = await run(ctx, 'browser_dialog', { action: 'accept', prompt: 'Quarterly report' })
+      expect(answered.text).toContain('Quarterly report')
     } finally {
       await ctx.fiber.dispose()
     }
@@ -483,6 +590,23 @@ describe('approval and eval (real Chromium)', () => {
       expect(nav.text).toMatch(/approval|rejected|denied/i)
       expect(asked).toEqual(['Open example.com in the agent browser'])
       expect(ctx.browser.manager.peek('sess-1')).toBeUndefined()
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('follows a popup opened by the page and reports the new active tab', async () => {
+    const ctx = await setup()
+    try {
+      await run(ctx, 'browser_navigate', { url: base })
+      const link = idOf((await run(ctx, 'browser_observe')).text, /\[(\d+)\] link "Open in new tab"/)
+      const opened = await run(ctx, 'browser_click', { id: link })
+
+      expect(opened.isError).toBe(false)
+      const status = ctx.browser.live.status('sess-1')
+      expect(status.tabs).toHaveLength(2)
+      expect(opened.text).toContain('Other page')
+      expect(status.tabs.find(tab => tab.active)?.title).toContain('Other')
     } finally {
       await ctx.fiber.dispose()
     }
