@@ -2,20 +2,20 @@
 
 import { performance } from 'node:perf_hooks'
 import { scheduler } from 'node:timers/promises'
-import { Context } from '@deepseek-ai/cordis'
-import AgentLoop, { turnBoundaryProjectionDefinition } from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { agentPresetProjectionDefinition } from '@deepseek-ai/dsh-agent-presets'
+import { Context } from '@eddym06/cordis'
+import AgentLoop, { turnBoundaryProjectionDefinition } from '@eddym06/traceagent-agent-loop'
+import { mountAgentLoopTestDependencies } from '@eddym06/traceagent-agent-loop-testkit'
+import { agentPresetProjectionDefinition } from '@eddym06/traceagent-agent-presets'
 import SessionStore, {
   interruptedTurnClosers,
   SessionId,
   SessionLogOffset,
   SessionPreparation,
-} from '@deepseek-ai/dsh-session'
-import type { AgentHandle } from '@deepseek-ai/dsh-agent'
-import JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
+} from '@eddym06/traceagent-session'
+import type { AgentHandle } from '@eddym06/traceagent-agent'
+import JsonlSessionPersistence from '@eddym06/traceagent-session-persistence-jsonl'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import SessionQueryEngine from '@eddym06/traceagent-session-query'
 import type {
   SessionEventSearchPage,
   SessionEventSearchRequest,
@@ -23,11 +23,11 @@ import type {
   SessionSearchHit,
   SessionSearchPage,
   SessionSearchRequest,
-} from '@deepseek-ai/dsh-session-query'
-import * as SessionStatsPlugin from '@deepseek-ai/dsh-session-stats'
-import SessionTitleService from '@deepseek-ai/dsh-session-title'
-import * as SessionTurnOutlinePlugin from '@deepseek-ai/dsh-session-turn-outline'
-import TokenMeter from '@deepseek-ai/dsh-token-meter'
+} from '@eddym06/traceagent-session-query'
+import * as SessionStatsPlugin from '@eddym06/traceagent-session-stats'
+import SessionTitleService from '@eddym06/traceagent-session-title'
+import * as SessionTurnOutlinePlugin from '@eddym06/traceagent-session-turn-outline'
+import TokenMeter from '@eddym06/traceagent-token-meter'
 // These Host-only adapters have no public Node export and are compiled into the benchmark worker.
 import { SessionHistoryController } from '../../packages/api/session-controller/src/history.ts'
 import { installModelSelectionProjection } from '../../packages/api/session-controller/src/model-selection-projection.ts'
@@ -291,7 +291,7 @@ class SessionBenchmarkHost {
 }
 
 assertBuiltBenchmarkRuntime(import.meta.url, {
-  '@deepseek-ai/dsh-session-persistence-jsonl': import.meta.resolve('@deepseek-ai/dsh-session-persistence-jsonl'),
+  '@eddym06/traceagent-session-persistence-jsonl': import.meta.resolve('@eddym06/traceagent-session-persistence-jsonl'),
 })
 
 const [root, scenarioValue] = process.argv.slice(2)
