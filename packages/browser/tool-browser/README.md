@@ -128,6 +128,7 @@ The service holds one shared Chromium process and one context per agent session.
 ## Further Exploration
 
 - [ui-sidebar-browser](../../client/ui-sidebar-browser/README.md) — the Browser tab that embeds the viewer and draws the tool rows.
+- [Agentic browser Agent Note](../../../.agents/notes/proposed/feature/2026-09-29-agentic-browser.md) — why the perception, screenshots, recording, and viewer are built this way.
 - [tool-fs](../../fs/tool-fs/README.md) — the filesystem tools whose workspace confinement `browser_upload` follows.
 
 -----
