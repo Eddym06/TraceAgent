@@ -1,5 +1,5 @@
 import { Context } from '@eddym06/cordis'
-import type { Dict } from '@deepseek-ai/cosmokit'
+import type { Dict } from '@eddym06/cosmokit'
 import { Entry } from './entry.ts'
 
 declare module './entry.ts' {

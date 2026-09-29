@@ -96,7 +96,8 @@ describe('viewer', () => {
     const run = (name: string, args: Record<string, unknown> = {}) => ctx.tools.execute({ callId: ToolCallId('c' + String(Math.random())), name, arguments: args, signal: new AbortController().signal, agent } as never)
     expect(routes).toHaveLength(1)
 
-    const browser = await chromium.launch().catch(async () => chromium.launch({ channel: 'chrome' }))
+    const executablePath = process.env.TRACEAGENT_BROWSER_EXECUTABLE
+    const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath }).catch(async () => chromium.launch({ channel: 'chrome' }))
     try {
       await run('browser_navigate', { url: siteBase })
       const view = await browser.newPage({ viewport: { width: 480, height: 900 } })

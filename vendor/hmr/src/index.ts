@@ -1,5 +1,5 @@
 import { Context, Service, type Plugin } from '@eddym06/cordis'
-import type { Dict } from '@deepseek-ai/cosmokit'
+import type { Dict } from '@eddym06/cosmokit'
 import { ModuleLoader, type ModuleJob, type ResolveResult } from '@eddym06/cordis-plugin-loader'
 import type { Include } from '@eddym06/cordis-plugin-include'
 import { FSWatcher, watch, type ChokidarOptions } from 'chokidar'

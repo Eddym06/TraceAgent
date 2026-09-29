@@ -53,7 +53,8 @@ async function launchBrowser(config: BrowserConfig): Promise<Browser> {
   const headless = config.headless !== false
   const args = ['--no-first-run', '--no-default-browser-check', '--disable-features=Translate,MediaRouter', '--disable-blink-features=AutomationControlled']
   const attempts: Array<Record<string, unknown>> = []
-  if (config.executablePath !== undefined) attempts.push({ executablePath: config.executablePath })
+  const executablePath = config.executablePath ?? process.env.TRACEAGENT_BROWSER_EXECUTABLE
+  if (executablePath !== undefined && executablePath !== '') attempts.push({ executablePath })
   attempts.push({}, { channel: 'chrome' }, { channel: 'msedge' })
   const errors: string[] = []
   for (const attempt of attempts) {
