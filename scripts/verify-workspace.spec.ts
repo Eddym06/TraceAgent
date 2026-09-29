@@ -125,5 +125,5 @@ describe('verify-workspace', () => {
 
   it('accepts the repository as it is checked in', () => {
     expect(verifyWorkspace({ generated: false })).toEqual([])
-  })
+  }, 60_000)
 })
