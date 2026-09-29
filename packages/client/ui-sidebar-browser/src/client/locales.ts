@@ -1,0 +1,80 @@
+/**
+ * `sidebarBrowser` namespace dictionaries, and the namespace's declaration.
+ *
+ * The namespace merge lives with its key set so that any module naming
+ * `TranslateNS<'sidebarBrowser'>` or `PropsLocale<'sidebarBrowser'>` needs only this file.
+ */
+import type {} from '@eddym06/traceagent-client-ui-slots'
+
+declare module '@eddym06/traceagent-client-ui-slots' {
+  interface LocaleNamespaceMap {
+    /** Browser tab type name, guide entry, frame title, and tool-row copy. */
+    sidebarBrowser: SidebarBrowserKey
+  }
+}
+
+/** Dictionary namespace owned by this plugin. */
+export const NS = 'sidebarBrowser'
+
+/** Simplified Chinese dictionary and key-set source of truth. */
+export const zh = {
+  'type.label': '浏览器',
+  'guide.title': '智能体浏览器',
+  'guide.description': '实时查看智能体正在操作的网页',
+  'body.frame': '智能体浏览器实时画面',
+  'row.title': '浏览器',
+  'row.running': '浏览器操作进行中',
+  'row.failed': '浏览器操作失败',
+  'row.stopped': '浏览器操作已中止',
+  'row.open': '打开浏览器面板',
+  'action.navigate': '打开',
+  'action.back': '后退',
+  'action.forward': '前进',
+  'action.reload': '刷新',
+  'action.observe': '查看页面',
+  'action.screenshot': '截图',
+  'action.click': '点击',
+  'action.hover': '悬停',
+  'action.type': '输入',
+  'action.press': '按键',
+  'action.scroll': '滚动',
+  'action.select': '选择',
+  'action.extract': '读取内容',
+  'action.tabs': '标签页',
+  'action.wait': '等待',
+  'action.close': '关闭浏览器',
+  'action.other': '操作',
+} satisfies Record<string, string>
+
+/** The sidebarBrowser namespace key union. */
+export type SidebarBrowserKey = keyof typeof zh
+
+/** English dictionary, checked complete against the zh key set. */
+export const en = {
+  'type.label': 'Browser',
+  'guide.title': 'Agent browser',
+  'guide.description': 'Watch the page the agent is driving, live',
+  'body.frame': 'Live view of the agent browser',
+  'row.title': 'Browser',
+  'row.running': 'Browser action running',
+  'row.failed': 'Browser action failed',
+  'row.stopped': 'Browser action stopped',
+  'row.open': 'Open the Browser panel',
+  'action.navigate': 'Open',
+  'action.back': 'Back',
+  'action.forward': 'Forward',
+  'action.reload': 'Reload',
+  'action.observe': 'Look at page',
+  'action.screenshot': 'Screenshot',
+  'action.click': 'Click',
+  'action.hover': 'Hover',
+  'action.type': 'Type into',
+  'action.press': 'Press',
+  'action.scroll': 'Scroll',
+  'action.select': 'Select in',
+  'action.extract': 'Read content',
+  'action.tabs': 'Tabs',
+  'action.wait': 'Wait',
+  'action.close': 'Close browser',
+  'action.other': 'Action',
+} satisfies Record<SidebarBrowserKey, string>
