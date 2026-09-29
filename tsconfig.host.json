@@ -275,6 +275,7 @@
     { "path": "./packages/fs/tool-present" },
     { "path": "./packages/fs/tool-fs-search" },
     { "path": "./packages/fs/tool-ast-grep" },
+    { "path": "./packages/browser/tool-browser" },
     { "path": "./packages/fs/tool-multi-file-edit" },
     { "path": "./packages/guard/execution-safety" },
     { "path": "./packages/guard/edit-validation" },
