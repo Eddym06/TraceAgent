@@ -52,3 +52,15 @@ export function checkUrl(raw: string, policy: BrowserPolicy, options: { subresou
   }
   return undefined
 }
+
+/**
+ * Turn what a model typed into an absolute URL: bare `localhost:5173` gets `http://`, other bare hosts get `https://`.
+ * @param input - the address as given.
+ * @returns the address with a scheme.
+ */
+export function normalizeUrl(input: string): string {
+  const url = input.trim()
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(localhost|127\.0\.0\.1|\[::1\]):\d*/i.test(url)) return url
+  if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(url)) return `http://${url}`
+  return `https://${url}`
+}

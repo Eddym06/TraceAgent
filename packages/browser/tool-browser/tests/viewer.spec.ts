@@ -8,6 +8,8 @@ import SystemPrompt from '@eddym06/traceagent-system-prompt'
 import ToolRuntime from '@eddym06/traceagent-tools'
 import { ToolCallId } from '@eddym06/traceagent-llm'
 import * as BrowserPlugin from '../src/index.ts'
+import * as BrowserService from '../src/service.ts'
+import LocalFileSystem from '@eddym06/traceagent-fs-local'
 import { hostIsAddress } from '../src/viewer.ts'
 
 const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
@@ -91,7 +93,9 @@ describe('viewer', () => {
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
     ctx.provide('webServer', { register: (route: Route) => { routes.push(route); return () => { routes.splice(routes.indexOf(route), 1) } }, host: '127.0.0.1', port: 0 })
-    await ctx.plugin(BrowserPlugin, { paceMs: 0, recordToDisk: false })
+    await ctx.plugin(LocalFileSystem)
+    await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false })
+    await ctx.plugin(BrowserPlugin)
     const agent = { session: { id: 'sess-9', requestHeader: () => undefined }, options: {} }
     const run = (name: string, args: Record<string, unknown> = {}) => ctx.tools.execute({ callId: ToolCallId('c' + String(Math.random())), name, arguments: args, signal: new AbortController().signal, agent } as never)
     expect(routes).toHaveLength(1)
@@ -120,8 +124,6 @@ describe('viewer', () => {
       }, undefined, { timeout: 15_000 })
       await view.waitForFunction(() => document.querySelectorAll('.row').length >= 2, undefined, { timeout: 10_000 })
       await view.waitForTimeout(600)
-      const shot = process.env.VIS_OUT
-      if (shot !== undefined) writeFileSync(shot + '/viewer-live.png', await view.screenshot())
       const rows = await view.$$eval('.row .lbl', els => els.map(e => e.textContent))
       expect(rows.join('|')).toContain('click #' + String(id))
       expect(await view.textContent('#url')).toContain('127.0.0.1')
@@ -129,7 +131,17 @@ describe('viewer', () => {
       await view.click('#mode')
       await view.waitForFunction(() => document.body.getAttribute('data-mode') === 'replay', undefined, { timeout: 10_000 })
       await view.waitForTimeout(800)
-      if (shot !== undefined) writeFileSync(shot + '/viewer-replay.png', await view.screenshot())
+      const shot = process.env.VIS_OUT
+      if (shot !== undefined) {
+        for (const theme of ['light', 'dark'] as const) {
+          for (const width of [420, 900]) {
+            await view.setViewportSize({ width, height: 800 })
+            await view.evaluate(mode => document.documentElement.setAttribute('data-theme', mode), theme)
+            await view.waitForTimeout(300)
+            writeFileSync(`${shot}/viewer-${theme}-${String(width)}.png`, await view.screenshot())
+          }
+        }
+      }
       expect(errors.filter(e => !/favicon/i.test(e))).toEqual([])
     } finally {
       await browser.close()

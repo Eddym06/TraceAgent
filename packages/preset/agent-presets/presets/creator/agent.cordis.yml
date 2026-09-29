@@ -291,6 +291,11 @@
     fetch: true
     searchTimeoutMs: 60000
 
+# The `browser` service (Chromium and the live viewer) stays in the host
+# composition; only the model-facing tools are per-session.
+- id: tool-browser
+  name: '@eddym06/traceagent-tool-browser'
+
 # ── self-modification ───────────────────────────────────────────────────────
 
 # Read the live runtime, mount a temporary plugin, unmount it. The toolset is a

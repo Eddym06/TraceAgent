@@ -257,6 +257,10 @@
       // session-log-export lives under session-query/, so the generated aliases map only its
       // bare name; the browser half needs this explicit subpath for source-mode dynamic imports.
       "@eddym06/traceagent-session-log-export/client": ["./packages/session-query/session-log-export/src/client"],
+      "@eddym06/traceagent-tool-extras": ["./packages/fs/tool-extras/src/index.ts"],
+      "@eddym06/traceagent-tool-browser": ["./packages/browser/tool-browser/src/index.ts"],
+      "@eddym06/traceagent-tool-browser/service": ["./packages/browser/tool-browser/src/service.ts"],
+      "@eddym06/traceagent-client-ui-sidebar-browser": ["./packages/client/ui-sidebar-browser/src/client/index.ts"],
       // BEGIN generated package aliases — pnpm run gen-tsconfig-paths
       "@eddym06/traceagent-acp": ["./packages/acp/acp/src"],
       "@eddym06/traceagent-acp-app": ["./packages/bundle/acp-app/src"],

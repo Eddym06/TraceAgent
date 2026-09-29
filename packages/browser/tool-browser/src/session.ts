@@ -36,6 +36,8 @@ export interface BrowserConfig extends BrowserPolicy {
   readonly dataDir?: string
   /** Most bytes of rrweb events kept in memory per tab. */
   readonly memoryBudgetBytes?: number
+  /** Keep cookies and logins in this directory between sessions instead of starting each session clean. */
+  readonly profileDir?: string
 }
 
 const NAV_TIMEOUT = 30_000
@@ -49,9 +51,10 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
-async function launchBrowser(config: BrowserConfig): Promise<Browser> {
-  const headless = config.headless !== false
-  const args = ['--no-first-run', '--no-default-browser-check', '--disable-features=Translate,MediaRouter', '--disable-blink-features=AutomationControlled']
+const LAUNCH_ARGS = ['--no-first-run', '--no-default-browser-check', '--disable-features=Translate,MediaRouter', '--disable-blink-features=AutomationControlled']
+
+/** Try each way of starting Chromium in turn: the configured executable, Playwright's, then an installed Chrome or Edge. */
+async function firstThatLaunches<T>(config: BrowserConfig, launch: (attempt: Record<string, unknown>) => Promise<T>): Promise<T> {
   const attempts: Array<Record<string, unknown>> = []
   const executablePath = config.executablePath ?? process.env.TRACEAGENT_BROWSER_EXECUTABLE
   if (executablePath !== undefined && executablePath !== '') attempts.push({ executablePath })
@@ -59,12 +62,32 @@ async function launchBrowser(config: BrowserConfig): Promise<Browser> {
   const errors: string[] = []
   for (const attempt of attempts) {
     try {
-      return await chromium.launch({ headless, args, ...attempt })
+      return await launch(attempt)
     } catch (error: unknown) {
       errors.push(error instanceof Error ? error.message.split('\n')[0] ?? '' : String(error))
     }
   }
   throw new Error(`No Chromium-based browser could be started. Install Google Chrome or Microsoft Edge, or run "npx playwright-core install chromium". Tried: ${errors.join(' | ')}`)
+}
+
+async function launchBrowser(config: BrowserConfig): Promise<Browser> {
+  const headless = config.headless !== false
+  return await firstThatLaunches(config, async attempt => await chromium.launch({ headless, args: LAUNCH_ARGS, ...attempt }))
+}
+
+/** The browser context options every session shares; the user agent is added where the browser version is known. */
+function contextOptions(config: BrowserConfig): { viewport: { width: number; height: number }; deviceScaleFactor: number; locale: string; acceptDownloads: boolean; serviceWorkers: 'block' } {
+  return {
+    viewport: { width: config.viewport?.width ?? 1280, height: config.viewport?.height ?? 800 },
+    deviceScaleFactor: 1,
+    locale: 'en-US',
+    acceptDownloads: true,
+    serviceWorkers: 'block',
+  }
+}
+
+function hostOf(url: string): string | undefined {
+  try { return new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase() || undefined } catch { return undefined }
 }
 
 function userAgentFor(version: string): string {
@@ -79,7 +102,7 @@ export class Tab {
   elems: ReadonlyMap<number, Elem> = new Map()
   memory: Memory | undefined
   readonly bases: FrameBases = new WeakMap()
-  readonly frameCounter = { next: 1 }
+  readonly frameCounter: { next: number } = { next: 1 }
   /** One-line notices (dialogs, downloads, console errors) to show with the next result. */
   readonly notes: string[] = []
   lastObservation: Observation | undefined
@@ -215,9 +238,11 @@ export const UNTRUSTED_CLOSE = '</page_content>'
 
 /** One agent's browser: an isolated context and its tabs. */
 export class BrowserSession {
-  readonly tabs = new Map<string, Tab>()
+  readonly tabs: Map<string, Tab> = new Map<string, Tab>()
   active: Tab | undefined
   readonly actions: BrowserActionEntry[] = []
+  /** Hosts a tab's main frame has loaded, for the approval review of navigations to new hosts. */
+  readonly visitedHosts: Set<string> = new Set<string>()
   private seq = 0
   private tabSeq = 0
   private idleTimer: NodeJS.Timeout | undefined
@@ -249,6 +274,8 @@ export class BrowserSession {
       await route.continue().catch(() => undefined)
     })
     this.context.on('page', (page) => { this.register(page) })
+    // A persistent profile starts with a blank tab that no 'page' event announces.
+    for (const page of this.context.pages()) this.register(page)
     this.touch()
   }
 
@@ -285,7 +312,10 @@ export class BrowserSession {
       if (tab.notes.length < 6) tab.notes.push(`Page error: ${error.message.slice(0, 160)}`)
     })
     page.on('framenavigated', (frame) => {
-      if (frame === page.mainFrame()) tab.log.annotate('ta:nav', { url: frame.url() })
+      if (frame !== page.mainFrame()) return
+      tab.log.annotate('ta:nav', { url: frame.url() })
+      const host = hostOf(frame.url())
+      if (host !== undefined) this.visitedHosts.add(host)
     })
     page.on('close', () => {
       tab.log.close()
@@ -351,7 +381,7 @@ export class BrowserSession {
 /** The shared Chromium process and its per-agent sessions. */
 export class BrowserManager {
   private browser: Promise<Browser> | undefined
-  readonly sessions = new Map<string, BrowserSession>()
+  readonly sessions: Map<string, BrowserSession> = new Map<string, BrowserSession>()
   private closing = false
 
   constructor(readonly config: BrowserConfig) {}
@@ -363,25 +393,41 @@ export class BrowserManager {
   async session(sessionId: string): Promise<BrowserSession> {
     const existing = this.sessions.get(sessionId)
     if (existing !== undefined) { existing.touch(); return existing }
-    this.browser ??= launchBrowser(this.config).then((browser) => {
-      browser.on('disconnected', () => { this.browser = undefined; this.sessions.clear() })
-      return browser
-    })
-    const browser = await this.browser.catch((error: unknown) => { this.browser = undefined; throw error })
-    const context = await browser.newContext({
-      viewport: this.config.viewport ?? { width: 1280, height: 800 },
-      deviceScaleFactor: 1,
-      locale: 'en-US',
-      acceptDownloads: true,
-      serviceWorkers: 'block',
-      userAgent: userAgentFor(browser.version()),
-    })
+    const context = this.config.profileDir === undefined ? await this.isolatedContext() : await this.profileContext(sessionId)
     const safe = sessionId.replace(/[^\w.-]/g, '_')
     const dir = this.config.dataDir === undefined ? undefined : join(this.config.dataDir, safe)
     const session = new BrowserSession(sessionId, context, this.config, dir, (idle) => { void this.closeSession(idle.id) })
     await session.init()
     this.sessions.set(sessionId, session)
     return session
+  }
+
+  /** A fresh, isolated context in the shared Chromium, launching it on first use. */
+  private async isolatedContext(): Promise<BrowserContext> {
+    this.browser ??= launchBrowser(this.config).then((browser) => {
+      browser.on('disconnected', () => { this.browser = undefined; this.sessions.clear() })
+      return browser
+    })
+    const browser = await this.browser.catch((error: unknown) => { this.browser = undefined; throw error })
+    return await browser.newContext({ ...contextOptions(this.config), userAgent: userAgentFor(browser.version()) })
+  }
+
+  /**
+   * The context over the persistent profile directory, which keeps cookies and logins between sessions. Chromium
+   * allows one process per profile, so the profile serves one agent session at a time.
+   */
+  private async profileContext(sessionId: string): Promise<BrowserContext> {
+    const holder = [...this.sessions.keys()].find(id => id !== sessionId)
+    if (holder !== undefined) throw new Error(`The persistent browser profile is in use by session "${holder}". Ask that session to call browser_close, or turn persistentProfile off.`)
+    const profileDir = this.config.profileDir as string
+    mkdirSync(profileDir, { recursive: true })
+    const headless = this.config.headless !== false
+    return await firstThatLaunches(this.config, async attempt => await chromium.launchPersistentContext(profileDir, {
+      headless,
+      args: LAUNCH_ARGS,
+      ...contextOptions(this.config),
+      ...attempt,
+    }))
   }
 
   peek(sessionId: string): BrowserSession | undefined { return this.sessions.get(sessionId) }

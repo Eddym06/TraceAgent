@@ -18,6 +18,10 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./service": {
+      "types": "./lib/types/service.d.ts",
+      "default": "./lib/service.js"
+    },
     "./types": {
       "types": "./lib/types/contract.d.ts",
       "default": "./lib/types/contract.js"
@@ -27,6 +31,7 @@
   },
   "files": [
     "lib/index.js",
+    "lib/service.js",
     "lib/types/**/*.d.ts",
     "lib/types/contract.js"
   ],
@@ -39,18 +44,23 @@
     "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
     "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
     "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^",
+    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
     "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
     "@eddym06/traceagent-host-webserver": "workspace:@deepseek-ai/dsh-host-webserver@^",
     "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
     "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^"
   },
   "devDependencies": {
     "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
     "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
     "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^",
+    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
+    "@eddym06/traceagent-fs-local": "workspace:@deepseek-ai/dsh-fs-local@^",
     "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
     "@eddym06/traceagent-host-webserver": "workspace:@deepseek-ai/dsh-host-webserver@^",
     "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
     "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
     "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^"
   }
