@@ -1,9 +1,9 @@
 /** The `changes` stream: driven by `fs/observed`, filtered by the workspace root, ended by its signal. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { join } from 'node:path'
-import type { Context } from '@deepseek-ai/cordis'
-import type { FsObservation } from '@deepseek-ai/dsh-fs'
-import { FsVersion } from '@deepseek-ai/dsh-fs'
+import type { Context } from '@eddym06/cordis'
+import type { FsObservation } from '@eddym06/traceagent-fs'
+import { FsVersion } from '@eddym06/traceagent-fs'
 import { WorkspaceFiles } from '../src/index.ts'
 import type { WorkspaceFileWatchFrame } from '../src/types.ts'
 import { openWorkspace, type Harness } from './harness.ts'

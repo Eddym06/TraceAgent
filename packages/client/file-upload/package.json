@@ -40,7 +40,7 @@
   "dsh": {
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-api-remotes"
+        "@eddym06/traceagent-api-remotes"
       ],
       "platform": "web",
       "immediately": true
@@ -63,22 +63,22 @@
   ],
   "dependencies": {
     "zod": "^4.4.3",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:^",
-    "@deepseek-ai/dsh-brand": "workspace:^"
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
+    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-scope": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-agent": "workspace:^",
-    "@deepseek-ai/dsh-client-connection": "workspace:^",
-    "@deepseek-ai/dsh-commands": "workspace:^",
-    "@deepseek-ai/dsh-scope": "workspace:^",
-    "@deepseek-ai/dsh-util-crypto": "workspace:^",
-    "@deepseek-ai/dsh-api-remotes": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-attachment": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
+    "@eddym06/traceagent-client-connection": "workspace:@deepseek-ai/dsh-client-connection@^",
+    "@eddym06/traceagent-commands": "workspace:@deepseek-ai/dsh-commands@^",
+    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^",
+    "@eddym06/traceagent-util-crypto": "workspace:@deepseek-ai/dsh-util-crypto@^",
+    "@eddym06/traceagent-api-remotes": "workspace:@deepseek-ai/dsh-api-remotes@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^"
   }
 }

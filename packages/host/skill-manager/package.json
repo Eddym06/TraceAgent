@@ -1,0 +1,69 @@
+{
+  "name": "@eddym06/traceagent-host-skill-manager",
+  "description": "Remote service that lists, creates, removes, and describes the skills of this installation",
+  "version": "0.1.5-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/host/skill-manager"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
+    "zod": "^4.4.3"
+  },
+  "peerDependencies": {
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-agent-default-model": "workspace:@deepseek-ai/dsh-agent-default-model@^",
+    "@eddym06/traceagent-atomic-write": "workspace:@deepseek-ai/dsh-atomic-write@^",
+    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
+    "@eddym06/traceagent-skill": "workspace:@deepseek-ai/dsh-skill@^"
+  },
+  "devDependencies": {
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
+    "@eddym06/traceagent-agent-default-model": "workspace:@deepseek-ai/dsh-agent-default-model@^",
+    "@eddym06/traceagent-atomic-write": "workspace:@deepseek-ai/dsh-atomic-write@^",
+    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
+    "@eddym06/traceagent-skill": "workspace:@deepseek-ai/dsh-skill@^"
+  }
+}

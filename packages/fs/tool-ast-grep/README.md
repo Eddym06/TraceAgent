@@ -3,7 +3,7 @@ description: "Model-facing structural search and rewrite over source code using 
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-ast-grep
+# @eddym06/traceagent-tool-ast-grep
 
 English | [中文](README.zh.md)
 

@@ -1,8 +1,8 @@
-import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
-import type {} from '@deepseek-ai/dsh-tools/types'
+import type { SessionEvent } from '@eddym06/traceagent-session/types'
+import type {} from '@eddym06/traceagent-tools/types'
 import type {
   ConversationNode, RunningToolCall, ToolCallBlock, ToolResultNode,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@eddym06/traceagent-client-ui-conversation/client'
 
 interface ProjectedBlock {
   source: ToolCallBlock

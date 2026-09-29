@@ -1,3 +1,3 @@
 import { clientBundle } from '../../client/tsdown.client.ts'
 
-export default clientBundle('@deepseek-ai/dsh-api-gateway', ['lib/types/index.js'])
+export default clientBundle('@eddym06/traceagent-api-gateway', ['lib/types/index.js'])

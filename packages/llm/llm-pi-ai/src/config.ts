@@ -14,13 +14,13 @@
  */
 
 import type { CacheRetention, ChatTemplateKwargValue, ModelThinkingLevel, Provider, ThinkingBudgets, Transport } from '@earendil-works/pi-ai'
-import z from '@deepseek-ai/schemastery'
-import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import { resolveRetryPolicy, RetryPolicySchema } from '@deepseek-ai/dsh-llm'
-import type { ResolvedRetryPolicy, RetryPolicyConfig } from '@deepseek-ai/dsh-llm'
-import { deepEqualJson } from '@deepseek-ai/dsh-util-values'
+import z from '@eddym06/schemastery'
+import { credentialRef } from '@eddym06/traceagent-credentials'
+import type { CredentialRef } from '@eddym06/traceagent-credentials'
+import { MAX_TIMER_DELAY_MS } from '@eddym06/traceagent-timeout'
+import { resolveRetryPolicy, RetryPolicySchema } from '@eddym06/traceagent-llm'
+import type { ResolvedRetryPolicy, RetryPolicyConfig } from '@eddym06/traceagent-llm'
+import { deepEqualJson } from '@eddym06/traceagent-util-values'
 import {
   CACHE_CONTROL_FORMATS,
   CHAT_TEMPLATE_VARS,

@@ -32,8 +32,8 @@
   "dsh": {
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-typert-registry",
-        "@deepseek-ai/dsh-client-connection"
+        "@eddym06/traceagent-typert-registry",
+        "@eddym06/traceagent-client-connection"
       ],
       "platform": "web",
       "immediately": true
@@ -51,23 +51,23 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/dsh-deque": "workspace:^",
-    "@deepseek-ai/dsh-timeout": "workspace:^",
-    "@deepseek-ai/schemastery": "workspace:^",
     "ws": "^8.21.0",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:^"
+    "@eddym06/traceagent-deque": "workspace:@deepseek-ai/dsh-deque@^",
+    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
+    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:^",
-    "@deepseek-ai/dsh-client-connection": "workspace:^",
-    "@deepseek-ai/dsh-host-webserver": "workspace:^",
-    "@deepseek-ai/dsh-typert-registry": "workspace:^",
-    "@deepseek-ai/dsh-util-crypto": "workspace:^",
     "@types/ws": "^8.18.1",
-    "@deepseek-ai/cordis": "workspace:^",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
+    "@eddym06/traceagent-client-connection": "workspace:@deepseek-ai/dsh-client-connection@^",
+    "@eddym06/traceagent-host-webserver": "workspace:@deepseek-ai/dsh-host-webserver@^",
+    "@eddym06/traceagent-typert-registry": "workspace:@deepseek-ai/dsh-typert-registry@^",
+    "@eddym06/traceagent-util-crypto": "workspace:@deepseek-ai/dsh-util-crypto@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   }
 }

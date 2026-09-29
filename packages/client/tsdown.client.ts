@@ -349,11 +349,21 @@ const clientExternalCache = new Map<string, ReadonlySet<string>>()
 function workspaceManifest(id: string): WorkspaceManifest {
   const cached = manifestCache.get(id)
   if (cached !== undefined) return cached
+  const legacyId = id.startsWith('@eddym06/traceagent-')
+    ? `@eddym06/traceagent-${id.slice('@eddym06/traceagent-'.length)}`
+    : id.startsWith('@eddym06/')
+      ? `@deepseek-ai/${id.slice('@eddym06/'.length)}`
+      : id
   for (const manifestPath of globSync('packages/*/*/package.json', { cwd: REPOSITORY_ROOT })) {
     const manifest = JSON.parse(
       readFileSync(resolvePath(REPOSITORY_ROOT, manifestPath), 'utf8'),
     ) as WorkspaceManifest
-    if (manifest.name !== id) continue
+    const manifestAlias = manifest.name.startsWith('@deepseek-ai/dsh-')
+      ? `@eddym06/traceagent-${manifest.name.slice('@deepseek-ai/dsh-'.length)}`
+      : manifest.name.startsWith('@deepseek-ai/')
+        ? `@eddym06/${manifest.name.slice('@deepseek-ai/'.length)}`
+        : manifest.name
+    if (manifest.name !== id && manifest.name !== legacyId && manifestAlias !== id) continue
     manifestCache.set(id, manifest)
     return manifest
   }

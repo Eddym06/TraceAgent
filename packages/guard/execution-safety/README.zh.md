@@ -3,7 +3,7 @@ description: "面向多文件 Agent 操作的原生恢复 guard：有界文件�
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-execution-safety
+# @eddym06/traceagent-execution-safety
 
 [English](README.md) | 中文
 

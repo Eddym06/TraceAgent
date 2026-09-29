@@ -4,8 +4,8 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { SESSION_FORMAT_VERSION, SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import { SESSION_FORMAT_VERSION, SessionId } from '@eddym06/traceagent-session'
+import type { SessionEvent } from '@eddym06/traceagent-session'
 import {
   SessionAlreadyExistsError,
   SessionAlreadyOwnedError,

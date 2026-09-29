@@ -37,26 +37,27 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-invariants": "workspace:^",
-    "@deepseek-ai/dsh-llm": "workspace:^",
-    "@deepseek-ai/dsh-scope": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-session-projection": "workspace:^",
-    "@deepseek-ai/dsh-system-prompt": "workspace:^",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:^",
-    "@deepseek-ai/dsh-util-values": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
+    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
+    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-invariants": "workspace:^",
-    "@deepseek-ai/dsh-llm": "workspace:^",
-    "@deepseek-ai/dsh-scope": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-session-projection": "workspace:^",
-    "@deepseek-ai/dsh-system-prompt": "workspace:^",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:^",
-    "@deepseek-ai/dsh-typert-registry": "workspace:^",
-    "@deepseek-ai/dsh-util-values": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
-  }
+    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
+    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
+    "@eddym06/traceagent-typert-registry": "workspace:@deepseek-ai/dsh-typert-registry@^",
+    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+  },
+  "dependencies": {}
 }

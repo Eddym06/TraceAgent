@@ -1,10 +1,10 @@
-/** Package-owned durable plan-mode invariants. @module @deepseek-ai/dsh-plan-mode/invariant */
+/** Package-owned durable plan-mode invariants. @module @eddym06/traceagent-plan-mode/invariant */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
-import type { InvariantFailure, InvariantInstaller } from '@deepseek-ai/dsh-invariants'
+import type { Context } from '@eddym06/cordis'
+import type { Session, SessionEvent } from '@eddym06/traceagent-session'
+import type { InvariantFailure, InvariantInstaller } from '@eddym06/traceagent-invariants'
 
-const PACKAGE_NAME = '@deepseek-ai/dsh-plan-mode'
+const PACKAGE_NAME = '@eddym06/traceagent-plan-mode'
 
 /** Cordis companion plugin name. */
 export const name = 'plan-mode-invariant'

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
-import { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
+import { Context } from '@eddym06/cordis'
+import { createUserMessage } from '@eddym06/traceagent-llm'
+import { Session, SessionId, SessionSeq } from '@eddym06/traceagent-session'
+import { renderPrompt } from '@eddym06/traceagent-system-prompt'
 import {
   createInboxStub,
   mountAgentLoopTestDependencies,

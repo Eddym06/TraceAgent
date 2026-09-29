@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import LlmRuntime, { createUserMessage, ToolCallId, ReasoningEffortId, createMessage, createSystemMessage } from '@deepseek-ai/dsh-llm'
-import type { Message, ToolSchema } from '@deepseek-ai/dsh-llm'
-import AttachmentStore, { AttachmentId, ImageVariantId } from '@deepseek-ai/dsh-attachment'
-import LocalAttachments from '@deepseek-ai/dsh-attachment-local'
+import { Context } from '@eddym06/cordis'
+import Loader from '@eddym06/cordis-plugin-loader'
+import AgentRegistry from '@eddym06/traceagent-agent'
+import LlmRuntime, { createUserMessage, ToolCallId, ReasoningEffortId, createMessage, createSystemMessage } from '@eddym06/traceagent-llm'
+import type { Message, ToolSchema } from '@eddym06/traceagent-llm'
+import AttachmentStore, { AttachmentId, ImageVariantId } from '@eddym06/traceagent-attachment'
+import LocalAttachments from '@eddym06/traceagent-attachment-local'
 import type {
   ImageAttachmentLimits,
   ImageAttachmentRef,
@@ -18,14 +18,14 @@ import type {
   RequestImageAttachment,
   SaveImageAttachment,
   StoredImageAttachment,
-} from '@deepseek-ai/dsh-attachment'
-import { LocalCredentialProvider } from '@deepseek-ai/dsh-credentials-local'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import DeepSeekLlmApiExtensionRegistry from '@deepseek-ai/dsh-deepseek-llm-api-extensions'
-import * as PluginPackageInventoryDeepSeek from '@deepseek-ai/dsh-plugin-package-inventory-deepseek'
-import * as SessionLogDeepSeek from '@deepseek-ai/dsh-session-log-deepseek'
-import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek'
-import type { Config } from '@deepseek-ai/dsh-llm-deepseek'
+} from '@eddym06/traceagent-attachment'
+import { LocalCredentialProvider } from '@eddym06/traceagent-credentials-local'
+import SessionStore, { SessionId } from '@eddym06/traceagent-session'
+import DeepSeekLlmApiExtensionRegistry from '@eddym06/traceagent-deepseek-llm-api-extensions'
+import * as PluginPackageInventoryDeepSeek from '@eddym06/traceagent-plugin-package-inventory-deepseek'
+import * as SessionLogDeepSeek from '@eddym06/traceagent-session-log-deepseek'
+import * as LlmDeepSeek from '@eddym06/traceagent-llm-deepseek'
+import type { Config } from '@eddym06/traceagent-llm-deepseek'
 import type { WireMessage, WireRequest } from '../src/types.ts'
 import { assemble, type AssembledResult } from './assemble.ts'
 

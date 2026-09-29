@@ -1,4 +1,4 @@
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@eddym06/cordis'
 import type { Dict } from '@deepseek-ai/cosmokit'
 import { Entry } from './entry.ts'
 

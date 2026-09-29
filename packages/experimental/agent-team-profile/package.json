@@ -34,15 +34,15 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-experimental-agent-team": "workspace:^",
-    "@deepseek-ai/dsh-experimental-tool-agent-team": "workspace:^"
+    "@eddym06/traceagent-experimental-agent-team": "workspace:@deepseek-ai/dsh-experimental-agent-team@^",
+    "@eddym06/traceagent-experimental-tool-agent-team": "workspace:@deepseek-ai/dsh-experimental-tool-agent-team@^"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis-plugin-include": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^",
-    "js-yaml": "^4.2.0"
+    "js-yaml": "^4.2.0",
+    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   }
 }

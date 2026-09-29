@@ -1,4 +1,4 @@
-import { brandNumber, brandString, type Branded, type BrandedNumber } from '@deepseek-ai/dsh-brand'
+import { brandNumber, brandString, type Branded, type BrandedNumber } from '@eddym06/traceagent-brand'
 import type {
   AssistantMessage,
   AssistantStreamRecord,
@@ -12,8 +12,8 @@ import type {
   ToolResultMessage,
   ToolSchema,
   UserMessage,
-} from '@deepseek-ai/dsh-llm'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+} from '@eddym06/traceagent-llm'
+import type { JsonValue } from '@eddym06/traceagent-util-values'
 
 /** Identifies one session in the store (and its persistence artifacts). */
 export type SessionId = Branded<'SessionId'>
@@ -158,6 +158,18 @@ export interface CreateSessionOptions {
   }
 }
 
+/** Workspace checkpoint held across one agent turn, when checkpoint policy is installed. */
+export interface WorkspaceTurnCheckpoint {
+  readonly manifestId?: string
+  readonly rewindable: boolean
+  readonly nonRewindableReasons?: readonly string[]
+  readonly failure?: Error
+  assertHealthy(): void
+  auditExcludedPaths?(): Promise<readonly string[]>
+  release(): Promise<void>
+  abandon?(): Promise<void>
+}
+
 /**
  * Aliasing state of an adoptable Session seed. `shared-frozen` permits deeply
  * frozen aliases plus independently owned unfrozen values in the same seed.
@@ -273,7 +285,12 @@ export interface SessionEventMap {
    * step; otherwise the following identified `user/message` event or batch
    * records the messages entering the step.
    */
-  'turn/start': { turn: number }
+  'turn/start': {
+    turn: number
+    checkpointManifestId?: string
+    rewindable?: boolean
+    nonRewindableReasons?: readonly string[]
+  }
   /**
    * Closes turn `turn` with the {@link TurnEndReason} that ended it. A turn
    * with no entered step has no `step/start` or `step/end`. The loop does not await a
@@ -282,7 +299,12 @@ export interface SessionEventMap {
    * `whenIdle()` flush themselves. Success commits the turn; rejection is
    * reported live and does not prevent later work.
    */
-  'turn/end': { turn: number; reason: TurnEndReason }
+  'turn/end': {
+    turn: number
+    reason: TurnEndReason
+    rewindable?: boolean
+    nonRewindableReasons?: readonly string[]
+  }
   /** Opens step `step` of turn `turn` — one model call plus the tool executions it requested. */
   'step/start': { turn: number; step: number }
   /** Closes step `step` of turn `turn`. */
@@ -487,7 +509,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
   })
 }[T]
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@eddym06/traceagent-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** The named Session does not exist; produced by every layer that resolves a SessionId. */
     'session/not-found': { readonly sessionId: SessionId }

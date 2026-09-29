@@ -6,8 +6,8 @@
  * type-only.
  */
 
-import type {} from '@deepseek-ai/dsh-api-session-controller/remote-events'
-import type { TypertForwardableEventEntry } from '@deepseek-ai/dsh-typert-protocol'
+import type {} from '@eddym06/traceagent-api-session-controller/remote-events'
+import type { TypertForwardableEventEntry } from '@eddym06/traceagent-typert-protocol'
 
 /**
  * Host events this application forwards without renaming. The explicit mode is

@@ -1,15 +1,15 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import type { Events } from '@deepseek-ai/cordis'
-import { bindScopeParent, createScope } from '@deepseek-ai/dsh-scope'
-import type { Scope } from '@deepseek-ai/dsh-scope'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import type { PreToolDecision, ToolDefinition, ToolExecution, ToolExecutionInput, ToolExecutionToken } from '@deepseek-ai/dsh-tools'
-import type { Agent } from '@deepseek-ai/dsh-agent'
+import { Context } from '@eddym06/cordis'
+import type { Events } from '@eddym06/cordis'
+import { bindScopeParent, createScope } from '@eddym06/traceagent-scope'
+import type { Scope } from '@eddym06/traceagent-scope'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import ToolRuntime from '@eddym06/traceagent-tools'
+import type { PreToolDecision, ToolDefinition, ToolExecution, ToolExecutionInput, ToolExecutionToken } from '@eddym06/traceagent-tools'
+import type { Agent } from '@eddym06/traceagent-agent'
 
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import type { SessionId } from '@eddym06/traceagent-session'
 
 const testToolSignal = new AbortController().signal
 

@@ -3,7 +3,7 @@ description: "The model-facing LSP tools: six read-only language-server operatio
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-lsp
+# @eddym06/traceagent-tool-lsp
 
 English | [中文](README.zh.md)
 

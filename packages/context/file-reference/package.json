@@ -36,11 +36,11 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   }
 }

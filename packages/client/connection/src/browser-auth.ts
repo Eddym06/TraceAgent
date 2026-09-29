@@ -1,8 +1,8 @@
 /** Browser-session authentication for the Host Connection carrier. */
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { credentialKey } from '@deepseek-ai/dsh-credentials'
-import type { CredentialProvider, CredentialRecord } from '@deepseek-ai/dsh-credentials'
+import { credentialKey } from '@eddym06/traceagent-credentials'
+import type { CredentialProvider, CredentialRecord } from '@eddym06/traceagent-credentials'
 import type {
   ConnectionIndexRequest,
   ConnectionIndexResponse,

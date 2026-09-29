@@ -2,19 +2,19 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import Storage from '@deepseek-ai/dsh-storage'
-import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import WorkspaceRegistry from '@deepseek-ai/dsh-workspace'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+import { Context } from '@eddym06/cordis'
+import SessionStore, { SessionId } from '@eddym06/traceagent-session'
+import Storage from '@eddym06/traceagent-storage'
+import { DomainFacility } from '@eddym06/traceagent-storage-domain'
+import { RemoteError } from '@eddym06/traceagent-typert-protocol'
+import WorkspaceRegistry from '@eddym06/traceagent-workspace'
+import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import WorkspaceController from '../src/index.ts'
 import { WorkspaceFeed } from '../src/feed.ts'
 import type { WorkspaceFollowFrame } from '../src/types.ts'
 import { MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@eddym06/traceagent-typert-protocol' {
   interface RemoteErrorDetailsMap {
     'fixture/failure': {}
   }

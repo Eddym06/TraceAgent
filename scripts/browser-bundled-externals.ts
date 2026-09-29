@@ -93,6 +93,9 @@ async function collectClientBundles(
     const configured = typeof factory === 'function' ? await factory({ env: {} }, { ci: false }) : factory
     const configs = Array.isArray(configured) ? configured : [configured]
     const client = configs.find(config => config.name === `${manifest.name}/client`)
+      ?? (configs.filter(config => config.name?.endsWith('/client')).length === 1
+        ? configs.find(config => config.name?.endsWith('/client'))
+        : undefined)
     if (client === undefined) throw new Error(`browser notices: ${manifest.name} has no browser build config`)
     if (typeof client.inputOptions === 'function') throw new Error(`browser notices: ${manifest.name} needs resolved input options`)
     const bundle = await Rolldown.rolldown({

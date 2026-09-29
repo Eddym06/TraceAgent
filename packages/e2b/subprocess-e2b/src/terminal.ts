@@ -10,16 +10,16 @@ import {
   FileNotFoundError,
   SandboxNotFoundError,
   quoteE2BShellArg,
-} from '@deepseek-ai/dsh-e2b'
-import type { CommandHandle, CommandResult, Sandbox } from '@deepseek-ai/dsh-e2b'
+} from '@eddym06/traceagent-e2b'
+import type { CommandHandle, CommandResult, Sandbox } from '@eddym06/traceagent-e2b'
 import type {
   SubprocessOutcome,
   SubprocessTerminalForeground,
   SubprocessTerminalHandle,
   SubprocessTerminalSignal,
   SubprocessTerminalSpawnSpec,
-} from '@deepseek-ai/dsh-subprocess'
-import type E2BRuntime from '@deepseek-ai/dsh-e2b'
+} from '@eddym06/traceagent-subprocess'
+import type E2BRuntime from '@eddym06/traceagent-e2b'
 import {
   bootstrapEnvironment,
   readRemoteEnvironment,

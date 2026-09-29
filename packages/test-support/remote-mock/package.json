@@ -26,14 +26,14 @@
     "@vitest/spy": "^4.1.8"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-api-settings-controller": "workspace:^",
-    "@deepseek-ai/dsh-client-connection": "workspace:^",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:^",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-api-settings-controller": "workspace:@deepseek-ai/dsh-api-settings-controller@^",
+    "@eddym06/traceagent-client-connection": "workspace:@deepseek-ai/dsh-client-connection@^",
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^"
   },
   "files": [
     "lib/index.js",

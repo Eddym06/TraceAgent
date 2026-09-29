@@ -3,7 +3,7 @@ description: "Atomic literal multi-file editing with explicit targets, bounded p
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-multi-file-edit
+# @eddym06/traceagent-tool-multi-file-edit
 
 English | [中文](README.zh.md)
 

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { scopeTarget } from '@deepseek-ai/dsh-scope'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import SubagentRuntime, { SubagentRunId } from '@deepseek-ai/dsh-subagent'
+import { Context } from '@eddym06/cordis'
+import { scopeTarget } from '@eddym06/traceagent-scope'
+import { SessionId } from '@eddym06/traceagent-session'
+import SubagentRuntime, { SubagentRunId } from '@eddym06/traceagent-subagent'
 import type {
   SubagentProvider,
   SubagentRunEndInfo,
   SubagentRunInfo,
-} from '@deepseek-ai/dsh-subagent'
-import * as SubagentInvariant from '@deepseek-ai/dsh-subagent/invariant'
-import InvariantRegistry from '@deepseek-ai/dsh-invariants'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+} from '@eddym06/traceagent-subagent'
+import * as SubagentInvariant from '@eddym06/traceagent-subagent/invariant'
+import InvariantRegistry from '@eddym06/traceagent-invariants'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
 
 async function setup(): Promise<Context> {
   const ctx = new Context()

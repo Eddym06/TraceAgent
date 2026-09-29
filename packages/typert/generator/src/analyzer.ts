@@ -2,7 +2,7 @@
  * TypeScript project analyzer for the compiler-independent Typert model.
  * Programs, symbols, and syntax nodes remain extraction-only implementation
  * details; callers receive only the model declared in {@link ./model.ts}.
- * @module @deepseek-ai/dsh-typert-generator/analyzer
+ * @module @eddym06/traceagent-typert-generator/analyzer
  */
 
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
@@ -48,7 +48,7 @@ type WithoutId<T> = T extends { readonly id: TypeNodeId } ? Omit<T, 'id'> : neve
 type TypeNodeInput = WithoutId<TypeNodeModel>
 
 const PUBLIC_REMOTE_TYPE_ROOTS = new Set([
-  '@deepseek-ai/dsh-util-values',
+  '@eddym06/traceagent-util-values',
 ])
 
 /** Analysis failure with a source-oriented diagnostic. */
@@ -678,7 +678,7 @@ class FaceAnalyzer {
       for (const statement of sourceFile.statements) {
         if (!ts.isModuleDeclaration(statement)
           || !ts.isStringLiteral(statement.name)
-          || statement.name.text !== '@deepseek-ai/cordis'
+          || statement.name.text !== '@eddym06/cordis'
           || statement.body === undefined
           || !ts.isModuleBlock(statement.body)) continue
         for (const member of statement.body.statements) {
@@ -891,7 +891,28 @@ class FaceAnalyzer {
     const visited = new Map<string, Set<string>>()
     const walk = (sourceFile: ts.SourceFile, specifier: string, name: string): PackageImport | undefined => {
       const module = moduleIdentity(specifier)
-      if (module !== undefined) return { module, name }
+      if (module !== undefined) {
+        // npm package names can remain on their published identity while source
+        // code imports the TraceAgent workspace alias. Resolve pnpm's explicit
+        // workspace alias before comparing the import with workspace faces.
+        const manifest = from.manifest as {
+          readonly dependencies?: Record<string, string>
+          readonly devDependencies?: Record<string, string>
+          readonly peerDependencies?: Record<string, string>
+          readonly optionalDependencies?: Record<string, string>
+        }
+        const specifierRange = manifest.dependencies?.[module.package]
+          ?? manifest.devDependencies?.[module.package]
+          ?? manifest.peerDependencies?.[module.package]
+          ?? manifest.optionalDependencies?.[module.package]
+        const target = typeof specifierRange === 'string'
+          ? /^workspace:(@[^/]+\/[^@/]+)@/.exec(specifierRange)?.[1]
+          : undefined
+        return {
+          module: target === undefined ? module : { ...module, package: target },
+          name,
+        }
+      }
       const resolvedPath = this.resolveImport(specifier, sourceFile.fileName)
       if (resolvedPath === undefined || !isWithin(resolvedPath, from.root)) return undefined
       const names = visited.get(resolvedPath)
@@ -1467,7 +1488,7 @@ class FaceAnalyzer {
       for (const statement of sourceFile.statements) {
         if (!ts.isModuleDeclaration(statement)
           || !ts.isStringLiteral(statement.name)
-          || statement.name.text !== '@deepseek-ai/dsh-typert-protocol'
+          || statement.name.text !== '@eddym06/traceagent-typert-protocol'
           || statement.body === undefined
           || !ts.isModuleBlock(statement.body)) continue
         for (const nested of statement.body.statements) {
@@ -1930,11 +1951,14 @@ class FaceAnalyzer {
     const declaration = preferredDeclaration(resolved)
     if (declaration === undefined) return false
     const registration = this.registrationForFile(declaration.getSourceFile().fileName)
-    if (registration?.name === '@deepseek-ai/dsh-typert-protocol') return true
+    const registeredPackage = registration?.manifest.name
+    if (registeredPackage === '@deepseek-ai/dsh-typert-protocol'
+      || registeredPackage === '@eddym06/traceagent-typert-protocol') return true
     for (let current: ts.Node | undefined = declaration; current !== undefined; current = optionalParent(current)) {
       if (ts.isModuleDeclaration(current)
         && ts.isStringLiteral(current.name)
-        && current.name.text === '@deepseek-ai/dsh-typert-protocol') return true
+        && (current.name.text === '@deepseek-ai/dsh-typert-protocol'
+          || current.name.text === '@eddym06/traceagent-typert-protocol')) return true
     }
     return false
   }
@@ -2581,8 +2605,10 @@ class FaceAnalyzer {
     const target = packageExportTargets(registration.manifest)
       .find(([subpath]) => subpath === module.subpath)?.[1]
     if (target === undefined) return undefined
-    const sourceFile = this.sourceFiles.get(realPath(sourcePathForExport(registration.root, target))) as ts.SourceFile
-    const moduleSymbol = this.checker.getSymbolAtLocation(sourceFile) as ts.Symbol
+    const sourceFile = this.sourceFiles.get(realPath(sourcePathForExport(registration.root, target)))
+    if (sourceFile === undefined) return undefined
+    const moduleSymbol = this.checker.getSymbolAtLocation(sourceFile)
+    if (moduleSymbol === undefined) return undefined
     const exported = this.checker.getExportsOfModule(moduleSymbol)
       .find(candidate => candidate.name === requestedName && this.resolveSymbol(candidate) === symbol)
     return exported?.name
@@ -2736,7 +2762,7 @@ function sourceFileHasSurface(sourceFile: ts.SourceFile): boolean {
     }
     if (!ts.isModuleDeclaration(statement)
       || !ts.isStringLiteral(statement.name)
-      || statement.name.text !== '@deepseek-ai/cordis'
+      || statement.name.text !== '@eddym06/cordis'
       || statement.body === undefined
       || !ts.isModuleBlock(statement.body)) continue
     if (statement.body.statements.some(member => ts.isInterfaceDeclaration(member)

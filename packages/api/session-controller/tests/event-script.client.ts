@@ -1,11 +1,11 @@
 import {
   ToolCallId, createMessage, createToolResultMessage, createUserMessage,
-} from '@deepseek-ai/dsh-llm'
-import { SessionSeq } from '@deepseek-ai/dsh-session/types'
+} from '@eddym06/traceagent-llm'
+import { SessionSeq } from '@eddym06/traceagent-session/types'
 // Minimal SessionEvent builders for orchestration tests (shape mirrors what the
 // host emits; only the fields the object layer reads).
-import type { ContentBlock } from '@deepseek-ai/dsh-llm/types'
-import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
+import type { ContentBlock } from '@eddym06/traceagent-llm/types'
+import type { SessionEvent } from '@eddym06/traceagent-session/types'
 import type {
   SessionEventEntry,
   SessionPage,

@@ -34,7 +34,6 @@
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "3.1067.0",
-    "@deepseek-ai/dsh-home-paths": "workspace:^",
     "@electron/notarize": "2.5.0",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.20.0",
@@ -46,6 +45,7 @@
     "js-yaml": "^4.2.0",
     "pnpm": "11.7.0",
     "tar": "^7.5.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^"
   }
 }

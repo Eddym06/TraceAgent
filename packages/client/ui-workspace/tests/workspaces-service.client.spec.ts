@@ -1,17 +1,17 @@
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@eddym06/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type {
   ISessions, SessionListState, SessionSummary,
-} from '@deepseek-ai/dsh-api-session-controller/client'
+} from '@eddym06/traceagent-api-session-controller/client'
 import type {
   IWorkspaces, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
-} from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { ClientRemote, DirectoryListing } from '@deepseek-ai/dsh-api-remotes/client'
-import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
-import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import { SessionId } from '@deepseek-ai/dsh-session/types'
-import { LayoutController } from '@deepseek-ai/dsh-client-ui-layout/client'
-import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
+} from '@eddym06/traceagent-api-workspace-controller/client'
+import type { ClientRemote, DirectoryListing } from '@eddym06/traceagent-api-remotes/client'
+import { RemoteError } from '@eddym06/traceagent-client-test-runtime'
+import type { RemoteResult } from '@eddym06/traceagent-api-remotes/client'
+import { SessionId } from '@eddym06/traceagent-session/types'
+import { LayoutController } from '@eddym06/traceagent-client-ui-layout/client'
+import type { MainPanelId } from '@eddym06/traceagent-client-ui-layout/client'
 import { DirectoryBrowseError, UiWorkspaceService } from '../src/client/navigation.ts'
 
 const sid = (id: string): SessionId => SessionId(id)

@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime, { RUN_CODE_NAME, defineContentToolFixture } from '@deepseek-ai/dsh-tools'
-import { Session, SessionId, type SessionEvent, type UserMessage } from '@deepseek-ai/dsh-session'
-import AgentRegistry, { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
-import { createScope } from '@deepseek-ai/dsh-scope'
+import { Context } from '@eddym06/cordis'
+import { createUserMessage, ToolCallId } from '@eddym06/traceagent-llm'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import ToolRuntime, { RUN_CODE_NAME, defineContentToolFixture } from '@eddym06/traceagent-tools'
+import { Session, SessionId, type SessionEvent, type UserMessage } from '@eddym06/traceagent-session'
+import AgentRegistry, { agentEvents, type Agent } from '@eddym06/traceagent-agent'
+import { createScope } from '@eddym06/traceagent-scope'
 import UserQuestionService, {
   UserQuestionError, type AskUserQuestionAnswer, type AskUserQuestionRequest,
-} from '@deepseek-ai/dsh-user-questions'
-import CommandRuntime from '@deepseek-ai/dsh-commands'
-import { CodeRuntime, type CodeRunRequest, type CodeRunResult } from '@deepseek-ai/dsh-code-runtime'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { turnBoundaryProjectionDefinition } from '@deepseek-ai/dsh-agent-loop'
+} from '@eddym06/traceagent-user-questions'
+import CommandRuntime from '@eddym06/traceagent-commands'
+import { CodeRuntime, type CodeRunRequest, type CodeRunResult } from '@eddym06/traceagent-code-runtime'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import { turnBoundaryProjectionDefinition } from '@eddym06/traceagent-agent-loop'
 import PlanModeController, { EXIT_PLAN_MODE, planProjectionDefinition, resolveConfig } from '../src/index.ts'
 import type { PlanModeConfig } from '../src/index.ts'
 import type { PlanUnitState } from '../src/types.ts'
@@ -620,7 +620,7 @@ describe('/plan', () => {
     const plainSteer = vi.fn()
     ;(plainAgent as unknown as { steer: typeof plainSteer }).steer = plainSteer
     expect(ctx.commands.list(plainAgent)).toEqual([
-      { definitionId: '@deepseek-ai/dsh-plan-mode', name: 'plan', description: 'Enter or leave plan mode', input: { hint: '[off|message]', attachments: true } },
+      { definitionId: '@eddym06/traceagent-plan-mode', name: 'plan', description: 'Enter or leave plan mode', input: { hint: '[off|message]', attachments: true } },
     ])
 
     const signal = new AbortController().signal

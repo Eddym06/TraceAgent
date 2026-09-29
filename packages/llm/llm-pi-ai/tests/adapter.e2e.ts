@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime, { createUserMessage, ToolCallId, ReasoningEffortId  } from '@deepseek-ai/dsh-llm'
-import type { Message, ToolSchema } from '@deepseek-ai/dsh-llm'
-import * as LlmPiAi from '@deepseek-ai/dsh-llm-pi-ai'
-import type { PiAiProviderProfile } from '@deepseek-ai/dsh-llm-pi-ai'
-import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek'
+import { Context } from '@eddym06/cordis'
+import LlmRuntime, { createUserMessage, ToolCallId, ReasoningEffortId  } from '@eddym06/traceagent-llm'
+import type { Message, ToolSchema } from '@eddym06/traceagent-llm'
+import * as LlmPiAi from '@eddym06/traceagent-llm-pi-ai'
+import type { PiAiProviderProfile } from '@eddym06/traceagent-llm-pi-ai'
+import * as LlmDeepSeek from '@eddym06/traceagent-llm-deepseek'
 import { assemble, type AssembledResult } from './assemble.ts'
 
 /**

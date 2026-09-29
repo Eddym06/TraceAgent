@@ -1,43 +1,45 @@
 /** Platform-neutral assembly of generated Host Remote contributions. */
 
-import type { Context } from '@deepseek-ai/cordis'
-import agentPresetsRemote from '@deepseek-ai/dsh-agent-presets/remote'
-import commandsRemote from '@deepseek-ai/dsh-commands/remote'
-import settingsControllerRemote from '@deepseek-ai/dsh-api-settings-controller/remote'
-import goalsRemote from '@deepseek-ai/dsh-goal/remote'
-import llmRemote from '@deepseek-ai/dsh-llm/remote'
-import dynamicRemote from '@deepseek-ai/dsh-cordis-host-runner/remote'
-import pluginInventoryRemote from '@deepseek-ai/dsh-host-plugin-inventory/remote'
-import messageFeedbackRemote from '@deepseek-ai/dsh-message-feedback/remote'
-import sessionFeedbackRemote from '@deepseek-ai/dsh-command-feedback/remote'
-import fileUploadsRemote from '@deepseek-ai/dsh-client-file-upload/remote'
-import sessionReferencesRemote from '@deepseek-ai/dsh-session-reference/remote'
-import subagentsRemote from '@deepseek-ai/dsh-subagent/remote'
+import type { Context } from '@eddym06/cordis'
+import agentPresetsRemote from '@eddym06/traceagent-agent-presets/remote'
+import commandsRemote from '@eddym06/traceagent-commands/remote'
+import settingsControllerRemote from '@eddym06/traceagent-api-settings-controller/remote'
+import goalsRemote from '@eddym06/traceagent-goal/remote'
+import llmRemote from '@eddym06/traceagent-llm/remote'
+import dynamicRemote from '@eddym06/traceagent-cordis-host-runner/remote'
+import pluginInventoryRemote from '@eddym06/traceagent-host-plugin-inventory/remote'
+import messageFeedbackRemote from '@eddym06/traceagent-message-feedback/remote'
+import sessionFeedbackRemote from '@eddym06/traceagent-command-feedback/remote'
+import fileUploadsRemote from '@eddym06/traceagent-client-file-upload/remote'
+import sessionReferencesRemote from '@eddym06/traceagent-session-reference/remote'
+import subagentsRemote from '@eddym06/traceagent-subagent/remote'
 import sessionRemote from '@eddym06/traceagent-api-session-controller/remote'
-import workspaceRemote from '@deepseek-ai/dsh-api-workspace-controller/remote'
-import workspaceFilesRemote from '@deepseek-ai/dsh-api-workspace-files/remote'
-import type { ClientRemote } from '@deepseek-ai/dsh-api-gateway/client'
+import workspaceRemote from '@eddym06/traceagent-api-workspace-controller/remote'
+import workspaceFilesRemote from '@eddym06/traceagent-api-workspace-files/remote'
+import workspaceGitRemote from '@eddym06/traceagent-api-workspace-git/remote'
+import type { ClientRemote } from '@eddym06/traceagent-api-gateway/client'
 
-export type { ClientRemote } from '@deepseek-ai/dsh-api-gateway/client'
-export type { PluginInventorySnapshot } from '@deepseek-ai/dsh-host-plugin-inventory/types'
-export type {} from '@deepseek-ai/dsh-agent-presets/remote'
-export type {} from '@deepseek-ai/dsh-commands/remote'
-export type {} from '@deepseek-ai/dsh-api-settings-controller/remote'
-export type {} from '@deepseek-ai/dsh-goal/remote'
-export type {} from '@deepseek-ai/dsh-llm/remote'
-export type {} from '@deepseek-ai/dsh-host-plugin-inventory/remote'
-export type {} from '@deepseek-ai/dsh-message-feedback/remote'
-export type {} from '@deepseek-ai/dsh-command-feedback/remote'
-export type {} from '@deepseek-ai/dsh-client-file-upload/remote'
-export type {} from '@deepseek-ai/dsh-session-reference/remote'
-export type {} from '@deepseek-ai/dsh-subagent/remote'
-export type * from '@deepseek-ai/dsh-subagent/client'
+export type { ClientRemote } from '@eddym06/traceagent-api-gateway/client'
+export type { PluginInventorySnapshot } from '@eddym06/traceagent-host-plugin-inventory/types'
+export type {} from '@eddym06/traceagent-agent-presets/remote'
+export type {} from '@eddym06/traceagent-commands/remote'
+export type {} from '@eddym06/traceagent-api-settings-controller/remote'
+export type {} from '@eddym06/traceagent-goal/remote'
+export type {} from '@eddym06/traceagent-llm/remote'
+export type {} from '@eddym06/traceagent-host-plugin-inventory/remote'
+export type {} from '@eddym06/traceagent-message-feedback/remote'
+export type {} from '@eddym06/traceagent-command-feedback/remote'
+export type {} from '@eddym06/traceagent-client-file-upload/remote'
+export type {} from '@eddym06/traceagent-session-reference/remote'
+export type {} from '@eddym06/traceagent-subagent/remote'
+export type * from '@eddym06/traceagent-subagent/client'
 export type {} from '@eddym06/traceagent-api-session-controller/remote'
 export type * from '@eddym06/traceagent-api-session-controller/types'
-export type {} from '@deepseek-ai/dsh-api-workspace-controller/remote'
-export type * from '@deepseek-ai/dsh-api-workspace-controller/types'
-export type {} from '@deepseek-ai/dsh-api-workspace-files/remote'
-export type * from '@deepseek-ai/dsh-api-workspace-files/types'
+export type {} from '@eddym06/traceagent-api-workspace-controller/remote'
+export type * from '@eddym06/traceagent-api-workspace-controller/types'
+export type {} from '@eddym06/traceagent-api-workspace-files/remote'
+export type {} from '@eddym06/traceagent-api-workspace-git/remote'
+export type * from '@eddym06/traceagent-api-workspace-files/types'
 export type { SessionJob as JobView } from '@eddym06/traceagent-api-session-controller/types'
 // The forwarded-event allowlist's selection seat: without it in the consumer's
 // compilation face `TypertRemoteEvent` is `never` and every `$on` call fails.
@@ -45,14 +47,14 @@ export type { ApiRemoteForwardedEvent } from '../types.ts'
 // The owner packages' client-safe `./types` exports supply the `Events`
 // signatures `$on` hands to a listener, so a consumer reads the very
 // declaration the Host emits rather than a flattened restatement of it.
-export type {} from '@deepseek-ai/dsh-commands/types'
-export type {} from '@deepseek-ai/dsh-cordis-host-runner/types'
-export type {} from '@deepseek-ai/dsh-credentials/types'
-export type {} from '@deepseek-ai/dsh-llm/types'
-export type {} from '@deepseek-ai/dsh-agent-presets/types'
-export type {} from '@deepseek-ai/dsh-settings/types'
-export type {} from '@deepseek-ai/dsh-user-approval/types'
-export type {} from '@deepseek-ai/dsh-user-questions/types'
+export type {} from '@eddym06/traceagent-commands/types'
+export type {} from '@eddym06/traceagent-cordis-host-runner/types'
+export type {} from '@eddym06/traceagent-credentials/types'
+export type {} from '@eddym06/traceagent-llm/types'
+export type {} from '@eddym06/traceagent-agent-presets/types'
+export type {} from '@eddym06/traceagent-settings/types'
+export type {} from '@eddym06/traceagent-user-approval/types'
+export type {} from '@eddym06/traceagent-user-questions/types'
 export type {} from '@eddym06/traceagent-api-session-controller/types'
 
 /**
@@ -65,9 +67,9 @@ export type {
   MessageId,
   RpcId, RpcRequest, RpcResponse, RpcResult, SessionId,
   StreamChunk,
-} from '@deepseek-ai/dsh-client-connection/client'
-export type {} from '@deepseek-ai/dsh-api-gateway/client'
-export type {} from '@deepseek-ai/dsh-cordis-host-runner/remote'
+} from '@eddym06/traceagent-client-connection/client'
+export type {} from '@eddym06/traceagent-api-gateway/client'
+export type {} from '@eddym06/traceagent-cordis-host-runner/remote'
 
 // The payload vocabulary of the selected namespaces, re-exported so a Client
 // contribution can name what it sends and receives without importing a Host
@@ -105,23 +107,23 @@ export type {
   DynamicCordisStopResponse,
   DynamicCordisUndefineReceipt,
   RequestRunOutcome,
-} from '@deepseek-ai/dsh-cordis-host-runner/types'
+} from '@eddym06/traceagent-cordis-host-runner/types'
 // Credential state vocabulary for the credentials namespace (values never ride it).
-export type { CredentialInfo } from '@deepseek-ai/dsh-credentials/types'
+export type { CredentialInfo } from '@eddym06/traceagent-credentials/types'
 // Redacted namespace vocabulary for the settings namespace (secrets never ride
 // it). It travels with its seam, whose `./types` the Client face already reads.
 export type {
   SettingsDescribeValue, SettingsNamespaceView, SettingsPathOpView, SettingsSecretView,
-} from '@deepseek-ai/dsh-settings/types'
+} from '@eddym06/traceagent-settings/types'
 // Provider registry and discovery vocabulary for the llm namespace.
 export type {
   LlmConfigurableProvider, LlmDiscoveredModel,
   LlmModelDiscoveryRequest, LlmProviderInfo,
-} from '@deepseek-ai/dsh-llm/types'
+} from '@eddym06/traceagent-llm/types'
 // Reference-discovery result vocabulary for the fileReferences and
 // sessionReferenceResolver namespaces.
-export type { FileReferenceCandidate } from '@deepseek-ai/dsh-file-reference/types'
-export type { SessionReferenceMentionCandidate } from '@deepseek-ai/dsh-session-reference/types'
+export type { FileReferenceCandidate } from '@eddym06/traceagent-file-reference/types'
+export type { SessionReferenceMentionCandidate } from '@eddym06/traceagent-session-reference/types'
 
 // The Remote failure vocabulary, re-exported so business packages keep naming
 // this assembly alone. Types only: a value export would make spec imports load
@@ -129,10 +131,10 @@ export type { SessionReferenceMentionCandidate } from '@deepseek-ai/dsh-session-
 // dsh-client-test-runtime instead.
 export type {
   RemoteErrorCode, RemoteErrorDetailsMap, RemoteFailure, RemoteResult,
-} from '@deepseek-ai/dsh-typert-protocol'
-export type { RemoteHostFacts } from '@deepseek-ai/dsh-api-gateway/client'
+} from '@eddym06/traceagent-typert-protocol'
+export type { RemoteHostFacts } from '@eddym06/traceagent-api-gateway/client'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Context {
     /** Generated Remote namespaces selected by this Client assembly. */
     remote: ClientRemote
@@ -153,7 +155,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     for (const contribution of [
       agentPresetsRemote, commandsRemote, settingsControllerRemote, goalsRemote, llmRemote, dynamicRemote,
       pluginInventoryRemote, messageFeedbackRemote, sessionFeedbackRemote, fileUploadsRemote, sessionReferencesRemote,
-      subagentsRemote, sessionRemote, workspaceRemote, workspaceFilesRemote,
+      subagentsRemote, sessionRemote, workspaceRemote, workspaceFilesRemote, workspaceGitRemote,
     ]) {
       disposers.push(await ctx.remote.$mount(contribution))
     }

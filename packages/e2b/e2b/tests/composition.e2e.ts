@@ -1,22 +1,22 @@
 import { access } from 'node:fs/promises'
 import { join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@eddym06/cordis'
 import { describe, expect, it } from 'vitest'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { runLoaderSmoke } from '@deepseek-ai/dsh-loader-smoke'
+import type { Agent } from '@eddym06/traceagent-agent'
+import { runLoaderSmoke } from '@eddym06/traceagent-loader-smoke'
 import {
   FileNotFoundError,
   Sandbox,
   SandboxNotFoundError,
-} from '@deepseek-ai/dsh-e2b'
-import TerminalSessionService, { TerminalSessionId } from '@deepseek-ai/dsh-terminal'
-import { BashTerminalBackend } from '@deepseek-ai/dsh-terminal-bash'
-import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
-import E2BSubprocessRuntime from '@deepseek-ai/dsh-subprocess-e2b'
-import { unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
+} from '@eddym06/traceagent-e2b'
+import TerminalSessionService, { TerminalSessionId } from '@eddym06/traceagent-terminal'
+import { BashTerminalBackend } from '@eddym06/traceagent-terminal-bash'
+import SandboxPolicyService from '@eddym06/traceagent-sandbox-policy'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import { Session, SessionId } from '@eddym06/traceagent-session'
+import E2BSubprocessRuntime from '@eddym06/traceagent-subprocess-e2b'
+import { unsupportedInbox } from '@eddym06/traceagent-agent-loop-testkit'
 
 const fixtureRoot = fileURLToPath(new URL('./fixtures/composition/', import.meta.url))
 const binScript = join(fixtureRoot, 'bin.ts')

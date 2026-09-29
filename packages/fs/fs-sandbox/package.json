@@ -27,18 +27,18 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-fs": "workspace:^",
-    "@deepseek-ai/dsh-fs-local": "workspace:^",
-    "@deepseek-ai/dsh-sandbox": "workspace:^",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
+    "@eddym06/traceagent-fs-local": "workspace:@deepseek-ai/dsh-fs-local@^",
+    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-fs": "workspace:^",
-    "@deepseek-ai/dsh-fs-local": "workspace:^",
-    "@deepseek-ai/dsh-sandbox": "workspace:^",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-session-projection": "workspace:^"
+    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
+    "@eddym06/traceagent-fs-local": "workspace:@deepseek-ai/dsh-fs-local@^",
+    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^"
   }
 }

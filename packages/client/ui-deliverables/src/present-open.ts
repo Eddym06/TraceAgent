@@ -1,13 +1,13 @@
 /** Open declared source files verified by the viewed Session's filesystem. */
-import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-api-session-controller'
-import type {} from '@deepseek-ai/dsh-api-workspace-files'
-import type {} from '@deepseek-ai/dsh-fs'
-import type {} from '@deepseek-ai/dsh-sandbox-policy'
-import { remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
-import type {} from '@deepseek-ai/dsh-client-connection'
-import type {} from '@deepseek-ai/dsh-session-query'
-import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
+import type { Context } from '@eddym06/cordis'
+import type {} from '@eddym06/traceagent-api-session-controller'
+import type {} from '@eddym06/traceagent-api-workspace-files'
+import type {} from '@eddym06/traceagent-fs'
+import type {} from '@eddym06/traceagent-sandbox-policy'
+import { remoteErrorOf } from '@eddym06/traceagent-typert-protocol'
+import type {} from '@eddym06/traceagent-client-connection'
+import type {} from '@eddym06/traceagent-session-query'
+import type { SessionId, SessionSeq } from '@eddym06/traceagent-session'
 import { isPresentedData, isPresentedFile, PRESENT_OPEN_PATH, PRESENT_HOST_PATH, type PresentedHost } from './presented.ts'
 
 /**

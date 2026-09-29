@@ -1,13 +1,13 @@
 /** Live Session queue, jobs, and projection state with reconnect baselines. */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { Agent, InboxState } from '@deepseek-ai/dsh-agent'
-import { Deque } from '@deepseek-ai/dsh-deque'
-import type { JobSnapshot } from '@deepseek-ai/dsh-jobs'
+import type { Context } from '@eddym06/cordis'
+import type { Agent, InboxState } from '@eddym06/traceagent-agent'
+import { Deque } from '@eddym06/traceagent-deque'
+import type { JobSnapshot } from '@eddym06/traceagent-jobs'
 import type {
   Session, SessionId, UserMessage,
-} from '@deepseek-ai/dsh-session'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+} from '@eddym06/traceagent-session'
+import type { JsonValue } from '@eddym06/traceagent-util-values'
 import type {
   SessionControlBaseline,
   SessionControlFrame,

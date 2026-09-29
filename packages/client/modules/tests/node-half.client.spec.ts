@@ -7,15 +7,15 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { runInNewContext } from 'node:vm'
-import { Context, type Fiber } from '@deepseek-ai/cordis'
+import { Context, type Fiber } from '@eddym06/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { renderIndexInjections, type WebServer, type WebRoute } from '@deepseek-ai/dsh-host-webserver'
+import { renderIndexInjections, type WebServer, type WebRoute } from '@eddym06/traceagent-host-webserver'
 import * as modulesClient from '../src/client/index.ts'
 import { ClientModuleRegistry, bootInjections, orderByModuleGraph } from '../src/index.ts'
 import type { ClientModuleLoaderTarget, WebBootEntry, WebBootGraph } from '../src/client/index.ts'
 
-const MODULES_ID = '@deepseek-ai/dsh-client-modules'
-const UI_RENDERER_ID = '@deepseek-ai/dsh-client-ui-renderer'
+const MODULES_ID = '@eddym06/traceagent-client-modules'
+const UI_RENDERER_ID = '@eddym06/traceagent-client-ui-renderer'
 
 const comboUrl = (ids: readonly string[], rev: string): string =>
   `/plugins/??${ids.map(id => `${id}/client.js`).join(',')}&rev=${rev}`
@@ -240,6 +240,29 @@ describe('HTML bootstrap facade', () => {
 })
 
 describe('client bundle activation', () => {
+  it('keeps the TraceAgent Loader alias as the browser id when the npm package name is retained', () => {
+    const alias = MODULES_ID
+    const publishedName = '@deepseek-ai/dsh-client-modules'
+    const clientPath = writePackage(alias, {
+      name: publishedName,
+      dsh: { client: { platform: 'web', immediately: true } },
+    })
+    const hostPath = join(dirname(clientPath), 'index.js')
+    mkdirSync(dirname(hostPath), { recursive: true })
+    writeFileSync(hostPath, 'export default {}\n')
+    writeFileSync(clientPath, 'module.exports = {}\n')
+    const internal = {
+      version: 'v2',
+      resolveSync: () => ({ format: 'module' as const, url: pathToFileURL(hostPath).href }),
+    } as unknown as NonNullable<Context['loader']['internal']>
+
+    const { service } = constructWithRoute([alias], { internal })
+
+    expect(service.graph().entries.map(entry => entry.id)).toEqual([alias])
+    expect(service.graph().batches.map(batch => batch.phase)).toEqual(['bootstrap'])
+    expect(service.graph().batches[0]?.entries).toEqual([alias])
+  })
+
   it.each(['v1', 'v2'] as const)(
     'resolves %s package metadata from the owning entry tree',
     (version) => {
@@ -810,7 +833,7 @@ describe('module graph order', () => {
 
   it('leaves a request no row answers to the static assembly channel', () => {
     expect(ids(orderByModuleGraph([
-      entry('consumer', { external: ['@deepseek-ai/cordis'] }),
+      entry('consumer', { external: ['@eddym06/cordis'] }),
       entry('other'),
     ]))).toEqual(['consumer', 'other'])
   })

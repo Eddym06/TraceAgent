@@ -3,10 +3,10 @@
 
 - insert:
     - id: time-context
-      name: '@deepseek-ai/dsh-time-context'
+      name: '@eddym06/traceagent-time-context'
 
     - id: schedule
-      name: '@deepseek-ai/dsh-schedule'
+      name: '@eddym06/traceagent-schedule'
 
 - id: ui-schedule
   disabled: false

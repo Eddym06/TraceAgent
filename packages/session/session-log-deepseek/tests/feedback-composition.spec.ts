@@ -3,17 +3,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import Include from '@deepseek-ai/cordis-plugin-include'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
-import MessageFeedback from '@deepseek-ai/dsh-message-feedback'
-import { recordFeedback } from '@deepseek-ai/dsh-command-feedback'
-import LlmRuntime, { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek'
-import DeepSeekLlmApiExtensions from '@deepseek-ai/dsh-deepseek-llm-api-extensions'
-import { startMockLlmServer, type MockLlmServer } from '@deepseek-ai/dsh-llm-mock-server'
+import { Context } from '@eddym06/cordis'
+import Loader from '@eddym06/cordis-plugin-loader'
+import Include from '@eddym06/cordis-plugin-include'
+import SessionStore, { SessionId } from '@eddym06/traceagent-session'
+import JsonlSessionPersistence from '@eddym06/traceagent-session-persistence-jsonl'
+import MessageFeedback from '@eddym06/traceagent-message-feedback'
+import { recordFeedback } from '@eddym06/traceagent-command-feedback'
+import LlmRuntime, { createAssistantMessage, createUserMessage } from '@eddym06/traceagent-llm'
+import * as LlmDeepSeek from '@eddym06/traceagent-llm-deepseek'
+import DeepSeekLlmApiExtensions from '@eddym06/traceagent-deepseek-llm-api-extensions'
+import { startMockLlmServer, type MockLlmServer } from '@eddym06/traceagent-llm-mock-server'
 import * as SessionLogDeepSeek from '../src/index.ts'
 import type { DeepSeekSessionLogExtension } from '../src/types.ts'
 
@@ -37,24 +37,24 @@ it('uploads freeform feedback and message put/edit/delete through the unchanged 
   vi.stubEnv('DEEPSEEK_API_KEY', 'feedback-test-key')
   server = await startMockLlmServer({ sequence: ['invalid_request', 'success', 'success'] })
   const modules = new Map<string, unknown>([
-    ['@deepseek-ai/dsh-session', SessionStore],
-    ['@deepseek-ai/dsh-session-persistence-jsonl', JsonlSessionPersistence],
-    ['@deepseek-ai/dsh-message-feedback', MessageFeedback],
-    ['@deepseek-ai/dsh-llm', LlmRuntime],
-    ['@deepseek-ai/dsh-llm-deepseek', LlmDeepSeek],
-    ['@deepseek-ai/dsh-deepseek-llm-api-extensions', DeepSeekLlmApiExtensions],
-    ['@deepseek-ai/dsh-session-log-deepseek', SessionLogDeepSeek],
+    ['@eddym06/traceagent-session', SessionStore],
+    ['@eddym06/traceagent-session-persistence-jsonl', JsonlSessionPersistence],
+    ['@eddym06/traceagent-message-feedback', MessageFeedback],
+    ['@eddym06/traceagent-llm', LlmRuntime],
+    ['@eddym06/traceagent-llm-deepseek', LlmDeepSeek],
+    ['@eddym06/traceagent-deepseek-llm-api-extensions', DeepSeekLlmApiExtensions],
+    ['@eddym06/traceagent-session-log-deepseek', SessionLogDeepSeek],
   ])
   const config = join(root, 'cordis.yml')
   await writeFile(config, JSON.stringify([...modules.keys()].map(name => ({
     name,
-    ...name === '@deepseek-ai/dsh-session-persistence-jsonl'
+    ...name === '@eddym06/traceagent-session-persistence-jsonl'
       ? { config: { root: join(root!, 'sessions'), compression: 'none' } }
-      : name === '@deepseek-ai/dsh-message-feedback'
+      : name === '@eddym06/traceagent-message-feedback'
         ? { config: { maxNoteBytes: 1024 } }
-        : name === '@deepseek-ai/dsh-llm-deepseek'
+        : name === '@eddym06/traceagent-llm-deepseek'
           ? { config: { baseURL: server!.baseURL } }
-          : name === '@deepseek-ai/dsh-session-log-deepseek'
+          : name === '@eddym06/traceagent-session-log-deepseek'
             ? { config: { enabled: true } }
             : {},
   }))))

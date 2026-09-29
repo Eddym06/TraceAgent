@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import * as typertLoader from '@deepseek-ai/dsh-typert-loader'
-import { validateTypertManifest } from '@deepseek-ai/dsh-typert-loader'
+import { Context } from '@eddym06/cordis'
+import Loader from '@eddym06/cordis-plugin-loader'
+import TypertRegistry from '@eddym06/traceagent-typert-registry'
+import * as typertLoader from '@eddym06/traceagent-typert-loader'
+import { validateTypertManifest } from '@eddym06/traceagent-typert-loader'
 import { z } from 'zod'
 
 let root: string | undefined
@@ -417,6 +417,14 @@ describe('validateTypertManifest', () => {
       model: { services: [], events: [], objects: [] },
       invocations: [],
     }).schemas).toHaveLength(1)
+
+    expect(validateTypertManifest('@eddym06/traceagent-session', {
+      package: '@deepseek-ai/dsh-session',
+      face: 'host',
+      schemas: [],
+      model: { services: [], events: [], objects: [] },
+      invocations: [],
+    }, '@deepseek-ai/dsh-session').package).toBe('@deepseek-ai/dsh-session')
 
     expect(() => validateTypertManifest('pkg', undefined)).toThrow('no TYPERT manifest object')
     expect(() => validateTypertManifest('pkg', { package: 'other' })).toThrow('must be owned by the package')

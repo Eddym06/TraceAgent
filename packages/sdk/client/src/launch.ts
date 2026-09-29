@@ -1,6 +1,6 @@
 /**
  * Resolve the public SDK launch configuration to one dsh subprocess.
- * @module @deepseek-ai/dsh-sdk-client/launch
+ * @module @eddym06/traceagent-sdk-client/launch
  */
 
 import { existsSync, readFileSync } from 'node:fs'

@@ -11,20 +11,20 @@
  * bundle change is visible at the next import. Node only — the
  * whole-client tier runs under vitest, and this is the one place it reads the
  * repository.
- * @module @deepseek-ai/dsh-client-test-runtime/src/assembly/bundle-roster
+ * @module @eddym06/traceagent-client-test-runtime/src/assembly/bundle-roster
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
-import { applyEntryPatches, entryListSchema, type PatchOptions } from '@deepseek-ai/cordis-plugin-include'
-import { exactPackageSpecifier, parseDshClient } from '@deepseek-ai/dsh-client-modules/client'
+import type { EntryOptions } from '@eddym06/cordis-plugin-loader'
+import { applyEntryPatches, entryListSchema, type PatchOptions } from '@eddym06/cordis-plugin-include'
+import { exactPackageSpecifier, parseDshClient } from '@eddym06/traceagent-client-modules/client'
 import * as yaml from 'js-yaml'
 import { ClientRoster, type ClientRosterRow } from './roster.ts'
 
 /** The `web` profile's bundle layers, in the order `dsh --profile web` applies them (app-boot `PROFILE_TEMPLATES.web`). */
-export const WEB_PROFILE_BUNDLES: readonly string[] = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
+export const WEB_PROFILE_BUNDLES: readonly string[] = ['@eddym06/traceagent-base', '@eddym06/traceagent-web-app']
 
 interface PackageManifest {
   name?: unknown
@@ -62,9 +62,10 @@ export function bundleRoster(bundles: readonly string[], anchor: string = fileUR
       throw new Error(`client-test-runtime: cannot resolve plugin package ${name} from ${bundles.join(', ')}`)
     }
     const manifest = readManifest(manifestPath)
-    if (manifest.name !== name) {
-      throw new Error(`client-test-runtime: ${manifestPath} names ${JSON.stringify(manifest.name)}, expected ${name}`)
-    }
+    // Workspace dependencies intentionally expose TraceAgent aliases for
+    // packages that retain their published npm identity during the rebrand.
+    // The resolved alias path is the configured Loader identity; the manifest
+    // name is not required to match it.
     const declaration = parseDshClient(name, manifest.dsh?.client)
     if (declaration === undefined || declaration.platform !== 'web') continue
     if (disabled !== undefined && disabled !== null && typeof disabled !== 'boolean') {

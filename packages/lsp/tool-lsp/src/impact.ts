@@ -22,10 +22,10 @@
  * The two operations are injected as a graph so the algorithm is tested against a scripted one, with
  * no language server and no process. {@link LspImpactGraph} is the real one over the LSP seam.
  *
- * @module @deepseek-ai/dsh-tool-lsp/impact
+ * @module @eddym06/traceagent-tool-lsp/impact
  */
 
-import type { LspDocumentSymbol, LspPosition, LspRange, LspService, LspSymbolKind } from '@deepseek-ai/dsh-lsp'
+import type { LspDocumentSymbol, LspPosition, LspRange, LspService, LspSymbolKind } from '@eddym06/traceagent-lsp'
 import { renderUri } from './render.ts'
 
 /** One symbol the walk reached, and where the reference that led to it sits. */

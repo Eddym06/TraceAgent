@@ -8,17 +8,17 @@
  * disposal removes the contribution (HMR safety). The same plugin registers
  * its Settings row and invalidates that row on host settings changes.
  */
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@eddym06/cordis'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
-import { remoteDefaultResponses } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/remote-default-responses.ts'
-import { RemoteMock } from '@deepseek-ai/dsh-remote-mock'
-import { apply as settingsApply, inject as settingsInject } from '@deepseek-ai/dsh-client-ui-settings/client'
-import type { CommandDecoration, PopupSelectSpec } from '@deepseek-ai/dsh-client-ui-commands/client'
-import type { PermissionSelect } from '@deepseek-ai/dsh-permission-presets/client'
+import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
+import type { SessionId } from '@eddym06/traceagent-session/types'
+import { LocaleRuntime } from '@eddym06/traceagent-client-locale/client'
+import { TestRemote } from '@eddym06/traceagent-client-test-runtime'
+import { remoteDefaultResponses } from '@eddym06/traceagent-client-test-runtime/src/assembly/remote-default-responses.ts'
+import { RemoteMock } from '@eddym06/traceagent-remote-mock'
+import { apply as settingsApply, inject as settingsInject } from '@eddym06/traceagent-client-ui-settings/client'
+import type { CommandDecoration, PopupSelectSpec } from '@eddym06/traceagent-client-ui-commands/client'
+import type { PermissionSelect } from '@eddym06/traceagent-permission-presets/client'
 import {
   PermissionRow, type PermissionRowInjected,
 } from '../src/client/PermissionRow.tsx'

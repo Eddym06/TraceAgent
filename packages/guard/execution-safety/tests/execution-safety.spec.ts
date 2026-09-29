@@ -2,11 +2,11 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
-import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
-import ExecutionSafety from '@deepseek-ai/dsh-execution-safety'
-import type { ExecutionSafety as ExecutionSafetyService } from '@deepseek-ai/dsh-execution-safety'
+import { Context } from '@eddym06/cordis'
+import LocalFileSystem from '@eddym06/traceagent-fs-local'
+import LocalSubprocessRuntime from '@eddym06/traceagent-subprocess-local'
+import ExecutionSafety from '@eddym06/traceagent-execution-safety'
+import type { ExecutionSafety as ExecutionSafetyService } from '@eddym06/traceagent-execution-safety'
 
 const roots: string[] = []
 

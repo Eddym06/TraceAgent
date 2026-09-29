@@ -1,4 +1,4 @@
-import { notifySubscribers } from '@deepseek-ai/dsh-client-store'
+import { notifySubscribers } from '@eddym06/traceagent-client-store'
 
 /**
  * Batches structural updates in microtasks and stream updates by animation

@@ -31,18 +31,18 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/cordis-plugin-include": "workspace:^",
-    "@deepseek-ai/dsh-experimental-webworker-runtime": "workspace:^",
-    "@deepseek-ai/dsh-home-paths": "workspace:^",
     "js-yaml": "^4.2.0",
-    "picomatch": "^4.0.4"
+    "picomatch": "^4.0.4",
+    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
+    "@eddym06/traceagent-experimental-webworker-runtime": "workspace:@deepseek-ai/dsh-experimental-webworker-runtime@^",
+    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
     "@types/js-yaml": "^4.0.9",
-    "@types/picomatch": "^3.0.2"
+    "@types/picomatch": "^3.0.2",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   }
 }

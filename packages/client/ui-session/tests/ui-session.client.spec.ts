@@ -1,15 +1,15 @@
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@eddym06/cordis'
 import type {
   AgentContext,
   ISessions,
   SessionBinding,
   SessionListState,
   SessionSnapshot,
-} from '@deepseek-ai/dsh-api-session-controller/client'
-import { MutableSessionEventSource } from '@deepseek-ai/dsh-api-session-controller/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+} from '@eddym06/traceagent-api-session-controller/client'
+import { MutableSessionEventSource } from '@eddym06/traceagent-api-session-controller/client'
+import { createSnapshotStore } from '@eddym06/traceagent-client-store'
+import type { HostObservable } from '@eddym06/traceagent-client-ui-slots'
+import type { SessionId } from '@eddym06/traceagent-session/types'
 import { Fragment } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {

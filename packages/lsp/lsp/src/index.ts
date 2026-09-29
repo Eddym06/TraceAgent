@@ -8,11 +8,11 @@
  * invalid or conflicting registration publishes nothing, and its disposer releases every
  * reservation together. Selection routes a query by the file's final extension; it never depends on
  * registration order. The seam exposes exactly the four operations and no JSON-RPC escape hatch.
- * @module @deepseek-ai/dsh-lsp
+ * @module @eddym06/traceagent-lsp
  */
 
-import { Context, Service } from '@deepseek-ai/cordis'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { Context, Service } from '@eddym06/cordis'
+import { HarnessError } from '@eddym06/traceagent-llm'
 import type { LspProviderId } from './brand.ts'
 import type {
   LspProvider,
@@ -42,7 +42,7 @@ export type {
   LspSymbolKind,
 } from './types.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Context {
     lsp: LspService
   }

@@ -11,18 +11,18 @@
     "config/desktop.cordis.patch.yml"
   ],
   "dependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/cordis-plugin-include": "workspace:^",
-    "@deepseek-ai/dsh": "workspace:^",
-    "@deepseek-ai/dsh-api-gateway": "workspace:^",
-    "@deepseek-ai/dsh-app-boot": "workspace:^",
-    "@deepseek-ai/dsh-client-connection": "workspace:^",
-    "@deepseek-ai/dsh-client-modules": "workspace:^",
-    "@deepseek-ai/dsh-client-ui-directory-picker-native": "workspace:^",
-    "@deepseek-ai/dsh-cmdline": "workspace:^",
-    "@deepseek-ai/dsh-host-directory-picker-native": "workspace:^",
-    "@deepseek-ai/dsh-host-webserver": "workspace:^",
-    "@deepseek-ai/dsh-launch-environment": "workspace:^",
-    "@deepseek-ai/dsh-web-frontend": "workspace:^"
+    "@eddym06/traceagent-web-frontend": "workspace:^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
+    "@eddym06/dsh": "workspace:@deepseek-ai/dsh@^",
+    "@eddym06/traceagent-api-gateway": "workspace:@deepseek-ai/dsh-api-gateway@^",
+    "@eddym06/traceagent-app-boot": "workspace:@deepseek-ai/dsh-app-boot@^",
+    "@eddym06/traceagent-client-connection": "workspace:@deepseek-ai/dsh-client-connection@^",
+    "@eddym06/traceagent-client-modules": "workspace:@deepseek-ai/dsh-client-modules@^",
+    "@eddym06/traceagent-client-ui-directory-picker-native": "workspace:@deepseek-ai/dsh-client-ui-directory-picker-native@^",
+    "@eddym06/traceagent-cmdline": "workspace:@deepseek-ai/dsh-cmdline@^",
+    "@eddym06/traceagent-host-directory-picker-native": "workspace:@deepseek-ai/dsh-host-directory-picker-native@^",
+    "@eddym06/traceagent-host-webserver": "workspace:@deepseek-ai/dsh-host-webserver@^",
+    "@eddym06/traceagent-launch-environment": "workspace:@deepseek-ai/dsh-launch-environment@^"
   }
 }

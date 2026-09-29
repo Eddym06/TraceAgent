@@ -27,25 +27,25 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-compaction": "workspace:^",
-    "@deepseek-ai/dsh-llm": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-token-meter": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-compaction": "workspace:@deepseek-ai/dsh-compaction@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-token-meter": "workspace:@deepseek-ai/dsh-token-meter@^"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-util-values": "workspace:^",
-    "@deepseek-ai/schemastery": "workspace:^"
+    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^",
+    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/cordis-plugin-include": "workspace:^",
-    "@deepseek-ai/cordis-plugin-loader": "workspace:^",
-    "@deepseek-ai/dsh-compaction": "workspace:^",
-    "@deepseek-ai/dsh-invariants": "workspace:^",
-    "@deepseek-ai/dsh-llm": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-session-projection": "workspace:^",
-    "@deepseek-ai/dsh-token-meter": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
+    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
+    "@eddym06/traceagent-compaction": "workspace:@deepseek-ai/dsh-compaction@^",
+    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
+    "@eddym06/traceagent-token-meter": "workspace:@deepseek-ai/dsh-token-meter@^"
   }
 }

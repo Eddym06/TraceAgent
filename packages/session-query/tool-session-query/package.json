@@ -27,35 +27,35 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-agent": "workspace:^",
-    "@deepseek-ai/dsh-llm": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-session-projection": "workspace:^",
-    "@deepseek-ai/dsh-session-query": "workspace:^",
-    "@deepseek-ai/dsh-system-prompt": "workspace:^",
-    "@deepseek-ai/dsh-timeout": "workspace:^",
-    "@deepseek-ai/dsh-tools": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
+    "@eddym06/traceagent-session-query": "workspace:@deepseek-ai/dsh-session-query@^",
+    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
+    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
+    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:^",
-    "@deepseek-ai/schemastery": "workspace:^"
+    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
+    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-agent": "workspace:^",
-    "@deepseek-ai/dsh-agent-loop": "workspace:^",
-    "@deepseek-ai/dsh-llm": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-session-persistence": "workspace:^",
-    "@deepseek-ai/dsh-session-persistence-jsonl": "workspace:^",
-    "@deepseek-ai/dsh-session-projection": "workspace:^",
-    "@deepseek-ai/dsh-session-query": "workspace:^",
-    "@deepseek-ai/dsh-session-query-sqlite": "workspace:^",
-    "@deepseek-ai/dsh-session-title": "workspace:^",
-    "@deepseek-ai/dsh-system-prompt": "workspace:^",
-    "@deepseek-ai/dsh-timeout": "workspace:^",
-    "@deepseek-ai/dsh-tool-call-timeout-policy": "workspace:^",
-    "@deepseek-ai/dsh-tools": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
+    "@eddym06/traceagent-agent-loop": "workspace:@deepseek-ai/dsh-agent-loop@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
+    "@eddym06/traceagent-session-persistence-jsonl": "workspace:@deepseek-ai/dsh-session-persistence-jsonl@^",
+    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
+    "@eddym06/traceagent-session-query": "workspace:@deepseek-ai/dsh-session-query@^",
+    "@eddym06/traceagent-session-query-sqlite": "workspace:@deepseek-ai/dsh-session-query-sqlite@^",
+    "@eddym06/traceagent-session-title": "workspace:@deepseek-ai/dsh-session-title@^",
+    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
+    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
+    "@eddym06/traceagent-tool-call-timeout-policy": "workspace:@deepseek-ai/dsh-tool-call-timeout-policy@^",
+    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^"
   }
 }

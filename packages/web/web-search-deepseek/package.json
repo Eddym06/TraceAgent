@@ -27,26 +27,26 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:^",
-    "@deepseek-ai/dsh-credentials": "workspace:^",
-    "@deepseek-ai/dsh-launch-environment": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-web": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-settings": "workspace:^"
+    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
+    "@eddym06/traceagent-credentials": "workspace:@deepseek-ai/dsh-credentials@^",
+    "@eddym06/traceagent-launch-environment": "workspace:@deepseek-ai/dsh-launch-environment@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-web": "workspace:@deepseek-ai/dsh-web@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:^"
+    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-agent": "workspace:^",
-    "@deepseek-ai/dsh-credentials": "workspace:^",
-    "@deepseek-ai/dsh-credentials-local": "workspace:^",
-    "@deepseek-ai/dsh-launch-environment": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-web": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-settings": "workspace:^",
-    "@deepseek-ai/dsh-http-proxy": "workspace:^"
+    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
+    "@eddym06/traceagent-credentials": "workspace:@deepseek-ai/dsh-credentials@^",
+    "@eddym06/traceagent-credentials-local": "workspace:@deepseek-ai/dsh-credentials-local@^",
+    "@eddym06/traceagent-launch-environment": "workspace:@deepseek-ai/dsh-launch-environment@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-web": "workspace:@deepseek-ai/dsh-web@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^",
+    "@eddym06/traceagent-http-proxy": "workspace:@deepseek-ai/dsh-http-proxy@^"
   }
 }

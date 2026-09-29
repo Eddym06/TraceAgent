@@ -1,0 +1,4 @@
+name: Creator
+description: Full access to the machine for creating Cordis plugins and modifying TraceAgent itself.
+order: 4
+access: danger-full-access

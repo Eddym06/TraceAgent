@@ -8,8 +8,8 @@
  * select one by name.
  *
  * This package owns the Service Definition role of the capability seam. Service Providers
- * (`@deepseek-ai/dsh-subagent-spawn-in-process`, `-fork`, `-acp`) and the model-facing
- * consumer (`@deepseek-ai/dsh-tool-subagent`) are separate packages.
+ * (`@eddym06/traceagent-subagent-spawn-in-process`, `-fork`, `-acp`) and the model-facing
+ * consumer (`@eddym06/traceagent-tool-subagent`) are separate packages.
  *
  * Public operations express caller intent: `start` returns one published owned
  * one-shot run, `startContinuable` establishes a durable continuable child, and
@@ -26,19 +26,19 @@
  * serialization and hostile-input validation belong at real process, worker,
  * persistence, and model boundaries.
  *
- * @module @deepseek-ai/dsh-subagent
+ * @module @eddym06/traceagent-subagent
  */
 
-import { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-attachment'
-import { scopeTarget } from '@deepseek-ai/dsh-scope'
-import type { Scoped } from '@deepseek-ai/dsh-scope'
-import { assertObjectJsonSchema } from '@deepseek-ai/dsh-tools'
-import type { ContentBlock, MessageId, MessageSource } from '@deepseek-ai/dsh-llm'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import { canonicalClientTimeZone } from '@deepseek-ai/dsh-util-time'
-import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { Context } from '@eddym06/cordis'
+import type {} from '@eddym06/traceagent-attachment'
+import { scopeTarget } from '@eddym06/traceagent-scope'
+import type { Scoped } from '@eddym06/traceagent-scope'
+import { assertObjectJsonSchema } from '@eddym06/traceagent-tools'
+import type { ContentBlock, MessageId, MessageSource } from '@eddym06/traceagent-llm'
+import type { Agent } from '@eddym06/traceagent-agent'
+import type { SessionId } from '@eddym06/traceagent-session'
+import { canonicalClientTimeZone } from '@eddym06/traceagent-util-time'
+import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
 import {
   catalogView, rejectCatalogRead, rejectPrompt, validateControlRequest,
 } from './control.ts'
@@ -130,7 +130,7 @@ export type { SubagentDescendantListEntry } from './list-children.ts'
 export type { SubagentRunEndInfo, SubagentRunInfo } from './types.ts'
 export type { SubagentIdentityProjection, SubagentTimingProjection } from './projection-types.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Context {
     subagents: SubagentRuntime
   }

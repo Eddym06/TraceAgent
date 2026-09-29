@@ -4,28 +4,28 @@
  * `ctx.settings`, owned by the class below; and `credentials`, mounted from
  * here as its own plugin.
  *
- * @module @deepseek-ai/dsh-api-settings-controller
+ * @module @eddym06/traceagent-api-settings-controller
  */
 
 import { dirname } from 'node:path'
-import { Context } from '@deepseek-ai/cordis'
-import Schema from '@deepseek-ai/schemastery'
+import { Context } from '@eddym06/cordis'
+import Schema from '@eddym06/schemastery'
 // Type-only: resolves the `agentPresets` Context augmentation this controller reads.
-import type {} from '@deepseek-ai/dsh-agent-presets'
+import type {} from '@eddym06/traceagent-agent-presets'
 import {
   canOpenNativePath,
   openNativePath,
   openNativeTextFile,
-} from '@deepseek-ai/dsh-native-command'
-import type { SettingsDescriptor, SettingsPathOp, SettingsProvider } from '@deepseek-ai/dsh-settings'
+} from '@eddym06/traceagent-native-command'
+import type { SettingsDescriptor, SettingsPathOp, SettingsProvider } from '@eddym06/traceagent-settings'
 import type {
   SettingsDescribeValue, SettingsNamespaceView, SettingsPathOpView,
-} from '@deepseek-ai/dsh-settings/types'
-import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+} from '@eddym06/traceagent-settings/types'
+import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
+import type { JsonValue } from '@eddym06/traceagent-util-values'
 import { z } from 'zod'
 import { CredentialsController } from './credentials.ts'
-import type { AgentPresetDirectoryOpenValue, SettingsDocumentOpenValue } from './types.ts'
+import type { AgentPresetDirectoryOpenValue, SettingsDocumentOpenValue, SettingsJsonValue } from './types.ts'
 
 export { CredentialsController } from './credentials.ts'
 export type * from './types.ts'
@@ -71,7 +71,7 @@ function namespaceView(descriptor: SettingsDescriptor): SettingsNamespaceView {
   }
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Context {
     /** Host owner of the `settings` Remote namespace. */
     settingsController: SettingsController
@@ -143,7 +143,7 @@ export class SettingsController extends TypertRemoteService {
   @Remote
   update(
     ns: string,
-    patch: Record<string, JsonValue>,
+    patch: Record<string, SettingsJsonValue>,
     expectedRevision: number | undefined,
   ): Promise<SettingsNamespaceView> {
     return this.write(ns, 'update', patch, expectedRevision)
@@ -160,7 +160,7 @@ export class SettingsController extends TypertRemoteService {
   @Remote
   replace(
     ns: string,
-    section: Record<string, JsonValue>,
+    section: Record<string, SettingsJsonValue>,
     expectedRevision: number | undefined,
   ): Promise<SettingsNamespaceView> {
     return this.write(ns, 'replace', section, expectedRevision)
@@ -291,7 +291,7 @@ export class SettingsController extends TypertRemoteService {
     if (settings === undefined) {
       throw new RemoteError(
         'gateway/internal',
-        'settings service is absent: this deployment does not mount a settings provider (e.g. @deepseek-ai/dsh-settings-file) in its composition',
+        'settings service is absent: this deployment does not mount a settings provider (e.g. @eddym06/traceagent-settings-file) in its composition',
         {},
       )
     }

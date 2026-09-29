@@ -17,10 +17,10 @@ import {
 import type {
   ClientConnectionRpc, ConnectionRpcResult,
 } from '../src/rpc.ts'
-import type { DirectoryListing } from '@deepseek-ai/dsh-host-directory-picker/types'
+import type { DirectoryListing } from '@eddym06/traceagent-host-directory-picker/types'
 import type {
   ModelCatalog, ModelSelection, SessionAssistantStreamFrame,
-} from '@deepseek-ai/dsh-api-session-controller/types'
+} from '@eddym06/traceagent-api-session-controller/types'
 
 const sid = (id: string): SessionId => id as SessionId
 type WorkspaceId = string & { readonly __fixtureWorkspaceId: 'WorkspaceId' }

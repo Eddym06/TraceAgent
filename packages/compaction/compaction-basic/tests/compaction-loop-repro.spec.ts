@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { toolPairingBalancedAfter, toolPairingBalancedBefore } from '@deepseek-ai/dsh-compaction'
-import { createUserMessage, createSystemMessage, CONTEXT_WINDOW_EXCEEDED_CODE, LlmError, resolveRetryPolicy , createMessage } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, GenerateOptions, LlmResolvedModelInfo, ResolvedRetryPolicy, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { ToolCallId, LlmAdapter } from '@deepseek-ai/dsh-llm'
-import { defineContentToolFixture } from '@deepseek-ai/dsh-tools'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import InvariantRegistry from '@deepseek-ai/dsh-invariants'
-import * as SessionInvariant from '@deepseek-ai/dsh-session/invariant'
-import * as AgentInvariant from '@deepseek-ai/dsh-agent/invariant'
-import * as AgentLoopInvariant from '@deepseek-ai/dsh-agent-loop/invariant'
-import { BasicCompactionEngine } from '@deepseek-ai/dsh-compaction-basic'
-import TokenMeter from '@deepseek-ai/dsh-token-meter'
-import * as LlmRetry from '@deepseek-ai/dsh-llm-retry'
-import { Session, SessionId, type SessionEvent, type SurfaceEvent } from '@deepseek-ai/dsh-session'
+import { Context } from '@eddym06/cordis'
+import { toolPairingBalancedAfter, toolPairingBalancedBefore } from '@eddym06/traceagent-compaction'
+import { createUserMessage, createSystemMessage, CONTEXT_WINDOW_EXCEEDED_CODE, LlmError, resolveRetryPolicy , createMessage } from '@eddym06/traceagent-llm'
+import type { ContentBlock, GenerateOptions, LlmResolvedModelInfo, ResolvedRetryPolicy, StreamChunk } from '@eddym06/traceagent-llm'
+import { ToolCallId, LlmAdapter } from '@eddym06/traceagent-llm'
+import { defineContentToolFixture } from '@eddym06/traceagent-tools'
+import type { Agent } from '@eddym06/traceagent-agent'
+import AgentLoop from '@eddym06/traceagent-agent-loop'
+import { mountAgentLoopTestDependencies } from '@eddym06/traceagent-agent-loop-testkit'
+import InvariantRegistry from '@eddym06/traceagent-invariants'
+import * as SessionInvariant from '@eddym06/traceagent-session/invariant'
+import * as AgentInvariant from '@eddym06/traceagent-agent/invariant'
+import * as AgentLoopInvariant from '@eddym06/traceagent-agent-loop/invariant'
+import { BasicCompactionEngine } from '@eddym06/traceagent-compaction-basic'
+import TokenMeter from '@eddym06/traceagent-token-meter'
+import * as LlmRetry from '@eddym06/traceagent-llm-retry'
+import { Session, SessionId, type SessionEvent, type SurfaceEvent } from '@eddym06/traceagent-session'
 
 /**
  * CBR-001 regression through the real loop. A replacement checkpoint has a high
@@ -336,7 +336,7 @@ describe('token pressure after loop-admitted system prompts', () => {
         agent.session.append('system/message', {
           turn,
           step,
-          message: createSystemMessage('retry guidance', '@deepseek-ai/dsh-system-prompt'),
+          message: createSystemMessage('retry guidance', '@eddym06/traceagent-system-prompt'),
         }, { surfaceOp: { op: 'replace', startSeq: node, endSeq: node }, sourceEventSeqs: [node] })
         return { kind: 'retry' }
       })

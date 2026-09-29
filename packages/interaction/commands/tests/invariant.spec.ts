@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import * as CommandInvariant from '@deepseek-ai/dsh-commands/invariant'
-import InvariantRegistry, { InvariantError } from '@deepseek-ai/dsh-invariants'
-import SessionStore, { SessionId, SessionSeq, type Session } from '@deepseek-ai/dsh-session'
-import { CommandId } from '@deepseek-ai/dsh-commands'
+import { Context } from '@eddym06/cordis'
+import * as CommandInvariant from '@eddym06/traceagent-commands/invariant'
+import InvariantRegistry, { InvariantError } from '@eddym06/traceagent-invariants'
+import SessionStore, { SessionId, SessionSeq, type Session } from '@eddym06/traceagent-session'
+import { CommandId } from '@eddym06/traceagent-commands'
 
 async function mount(installCompanion = true): Promise<{ ctx: Context; session: Session }> {
   const ctx = new Context()
@@ -50,7 +50,7 @@ describe('command lifecycle invariants', () => {
       })
     }).toThrow(expect.objectContaining<Partial<InvariantError>>({
       code: 'INVARIANT',
-      packageName: '@deepseek-ai/dsh-commands',
+      packageName: '@eddym06/traceagent-commands',
     }))
   })
 
@@ -68,7 +68,7 @@ describe('command lifecycle invariants', () => {
       })
     }).toThrow(expect.objectContaining<Partial<InvariantError>>({
       code: 'INVARIANT',
-      packageName: '@deepseek-ai/dsh-commands',
+      packageName: '@eddym06/traceagent-commands',
     }))
   })
 
@@ -83,7 +83,7 @@ describe('command lifecycle invariants', () => {
 
     await expect(ctx.plugin(CommandInvariant)).rejects.toMatchObject({
       code: 'INVARIANT',
-      packageName: '@deepseek-ai/dsh-commands',
+      packageName: '@eddym06/traceagent-commands',
     })
   })
 })

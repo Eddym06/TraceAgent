@@ -449,7 +449,12 @@ function collectVendored(): VendoredRow[] {
   for (const entry of readdirSync(resolve(root, 'vendor'), { withFileTypes: true })) {
     if (!entry.isDirectory()) continue
     const manifest = readManifest(`vendor/${entry.name}/package.json`)
-    if (manifest.name !== undefined) onDisk.set(manifest.name, entry.name)
+    if (manifest.name !== undefined) {
+      // Vendored packages retain their upstream package.json name, while this
+      // repository publishes and imports them through the TraceAgent scope.
+      const productName = manifest.name.replace(/^@deepseek-ai\//, '@eddym06/')
+      onDisk.set(productName, entry.name)
+    }
   }
 
   const parsed = new Set(rows.map(row => row.npmName))

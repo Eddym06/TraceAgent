@@ -1,10 +1,10 @@
 /**
  * Strict Schedule decoding, replay, time validation, and framing.
- * @module @deepseek-ai/dsh-schedule
+ * @module @eddym06/traceagent-schedule
  */
 
-import { SessionLogOffset } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionLogOffset as SessionLogOffsetType } from '@deepseek-ai/dsh-session'
+import { SessionLogOffset } from '@eddym06/traceagent-session'
+import type { SessionEvent, SessionLogOffset as SessionLogOffsetType } from '@eddym06/traceagent-session'
 import type {
   AfterScheduleRecord,
   AtInput,

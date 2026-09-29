@@ -9,13 +9,13 @@
  * broken compile does not also pay for the test suite. Process execution stays with
  * `ctx.subprocess`, so environment scrubbing, output bounds, cancellation, and teardown
  * remain owned by that seam.
- * @module @deepseek-ai/dsh-edit-validation
+ * @module @eddym06/traceagent-edit-validation
  */
 
-import { Context, Service } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { hostBinaryContainment } from '@deepseek-ai/dsh-subprocess'
-import type {} from '@deepseek-ai/dsh-subprocess'
+import { Context, Service } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
+import type {} from '@eddym06/traceagent-subprocess'
 
 /** One configured check. */
 export interface ValidationCommand {
@@ -82,7 +82,7 @@ export function formatValidationFailure(outcome: ValidationOutcome): string {
   return `validation failed: ${failure.name} exited with ${code}${detail} (the change was not published)`
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Context {
     editValidation: EditValidation
   }

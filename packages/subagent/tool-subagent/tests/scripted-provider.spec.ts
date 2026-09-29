@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { type Agent } from '@deepseek-ai/dsh-agent'
-import SubagentRuntime, { type SubagentStartRequest } from '@deepseek-ai/dsh-subagent'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { SessionId } from '@deepseek-ai/dsh-session'
+import { Context } from '@eddym06/cordis'
+import { type Agent } from '@eddym06/traceagent-agent'
+import SubagentRuntime, { type SubagentStartRequest } from '@eddym06/traceagent-subagent'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import { SessionId } from '@eddym06/traceagent-session'
 import * as scripted from './scripted-provider.ts'
 
 /** A minimal parent; the scripted provider only reads its id. */

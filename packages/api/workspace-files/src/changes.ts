@@ -7,9 +7,9 @@
  * root with `ready` before emitting any queued or live changes.
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import { Deque } from '@deepseek-ai/dsh-deque'
-import type { FsObservation, FsTarget } from '@deepseek-ai/dsh-fs'
+import type { Context } from '@eddym06/cordis'
+import { Deque } from '@eddym06/traceagent-deque'
+import type { FsObservation, FsTarget } from '@eddym06/traceagent-fs'
 import type { WorkspaceFileWatchFrame } from './types.ts'
 
 /** One `fs/observed` emission as received, before any generation filters it. */

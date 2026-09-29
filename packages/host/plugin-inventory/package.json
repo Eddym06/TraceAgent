@@ -47,22 +47,22 @@
     "zod": "^4.4.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis-plugin-loader": "workspace:^",
-    "@deepseek-ai/dsh-agent-presets": "workspace:^",
-    "@deepseek-ai/dsh-brand": "workspace:^",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
+    "@eddym06/traceagent-agent-presets": "workspace:@deepseek-ai/dsh-agent-presets@^",
+    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-agent-presets": {
+    "@eddym06/traceagent-agent-presets": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@deepseek-ai/cordis-plugin-loader": "workspace:^",
-    "@deepseek-ai/dsh-agent-presets": "workspace:^",
-    "@deepseek-ai/dsh-brand": "workspace:^",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
+    "@eddym06/traceagent-agent-presets": "workspace:@deepseek-ai/dsh-agent-presets@^",
+    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   }
 }

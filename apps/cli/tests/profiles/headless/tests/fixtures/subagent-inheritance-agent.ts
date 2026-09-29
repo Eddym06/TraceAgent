@@ -3,8 +3,8 @@
  * @module subagent-inheritance-agent
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import type { Context } from '@eddym06/cordis'
+import type { SessionId } from '@eddym06/traceagent-session'
 
 /** Fixture plugin name. */
 export const name = 'subagent-inheritance-agent'

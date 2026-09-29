@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry, { agentEvents } from '@deepseek-ai/dsh-agent'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { createUserMessage, HarnessError } from '@deepseek-ai/dsh-llm'
-import SessionStore, { Session, SessionId, type UserMessage } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { Context } from '@eddym06/cordis'
+import AgentRegistry, { agentEvents } from '@eddym06/traceagent-agent'
+import type { Agent } from '@eddym06/traceagent-agent'
+import { createUserMessage, HarnessError } from '@eddym06/traceagent-llm'
+import SessionStore, { Session, SessionId, type UserMessage } from '@eddym06/traceagent-session'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
 import GoalService, {
   GoalError,
   GoalId,
   decodeGoalChange,
   foldGoal,
-} from '@deepseek-ai/dsh-goal'
-import type { GoalChangeMeta, GoalRef, GoalSnapshotChangeMeta } from '@deepseek-ai/dsh-goal'
-import { createInboxStub } from '@deepseek-ai/dsh-agent-loop-testkit'
+} from '@eddym06/traceagent-goal'
+import type { GoalChangeMeta, GoalRef, GoalSnapshotChangeMeta } from '@eddym06/traceagent-goal'
+import { createInboxStub } from '@eddym06/traceagent-agent-loop-testkit'
 
 interface StubAgent {
   agent: Agent
@@ -71,7 +71,7 @@ function stubAgentForSession(session: Session, suppliedCtx?: Context): StubAgent
 /** Build a registry-compatible agent around a fresh session. */
 function stubAgent(
   rawId: string,
-  seed?: readonly import('@deepseek-ai/dsh-session').SessionEvent[],
+  seed?: readonly import('@eddym06/traceagent-session').SessionEvent[],
   ctx?: Context,
 ): StubAgent {
   const session = ctx === undefined

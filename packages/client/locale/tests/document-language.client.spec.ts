@@ -9,12 +9,12 @@
  * document language rather than merely looking untidy.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { apply as settingsApply, inject as settingsInject } from '@deepseek-ai/dsh-client-ui-settings/client'
-import { TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
-import { apply, inject } from '@deepseek-ai/dsh-client-locale/client'
-import type { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+import { Context } from '@eddym06/cordis'
+import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
+import { apply as settingsApply, inject as settingsInject } from '@eddym06/traceagent-client-ui-settings/client'
+import { TestRemote } from '@eddym06/traceagent-client-test-runtime'
+import { apply, inject } from '@eddym06/traceagent-client-locale/client'
+import type { LocaleRuntime } from '@eddym06/traceagent-client-locale/client'
 import { LOCALE_SETTINGS_NAMESPACE, LocaleSettingsSchema } from '../src/locale-settings.ts'
 
 /** Boot the plugin over a stub Host settings document. */

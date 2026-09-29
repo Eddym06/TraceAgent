@@ -4,25 +4,25 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import Include from '@deepseek-ai/cordis-plugin-include'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { SESSION_FORMAT_VERSION, Session, SessionId } from '@deepseek-ai/dsh-session'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import TerminalSessionService from '@deepseek-ai/dsh-terminal'
-import * as TerminalBash from '@deepseek-ai/dsh-terminal-bash'
-import SandboxProvider from '@deepseek-ai/dsh-sandbox'
-import type { ConfinedArgv, SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
-import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
-import LocalSubprocessService from '@deepseek-ai/dsh-subprocess-local'
-import { resolvePwshPath } from '@deepseek-ai/dsh-pwsh-local/src/resolve.ts'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRegistry from '@deepseek-ai/dsh-tools'
-import * as ToolPwshPersistent from '@deepseek-ai/dsh-tool-pwsh-persistent'
-import { unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@eddym06/cordis'
+import Loader from '@eddym06/cordis-plugin-loader'
+import Include from '@eddym06/cordis-plugin-include'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import { SESSION_FORMAT_VERSION, Session, SessionId } from '@eddym06/traceagent-session'
+import AgentRegistry from '@eddym06/traceagent-agent'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import type { Agent } from '@eddym06/traceagent-agent'
+import TerminalSessionService from '@eddym06/traceagent-terminal'
+import * as TerminalBash from '@eddym06/traceagent-terminal-bash'
+import SandboxProvider from '@eddym06/traceagent-sandbox'
+import type { ConfinedArgv, SandboxPolicy } from '@eddym06/traceagent-sandbox'
+import SandboxPolicyService from '@eddym06/traceagent-sandbox-policy'
+import LocalSubprocessService from '@eddym06/traceagent-subprocess-local'
+import { resolvePwshPath } from '@eddym06/traceagent-pwsh-local/src/resolve.ts'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import ToolRegistry from '@eddym06/traceagent-tools'
+import * as ToolPwshPersistent from '@eddym06/traceagent-tool-pwsh-persistent'
+import { unsupportedInbox } from '@eddym06/traceagent-agent-loop-testkit'
 
 const hasPwsh = spawnSync(
   resolvePwshPath(), ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', '$true'],
@@ -79,18 +79,18 @@ describe.skipIf(!hasPwsh)('persistent pwsh through a real cordis.yml Loader comp
     root = await realpath(await mkdtemp(join(tmpdir(), 'dsh-persistent-pwsh-loader-')))
     const configPath = join(root, 'cordis.yml')
     await writeFile(configPath, [
-      "- name: '@deepseek-ai/dsh-agent'",
-      "- name: '@deepseek-ai/dsh-system-prompt'",
-      "- name: '@deepseek-ai/dsh-tools'",
-      "- name: '@deepseek-ai/dsh-terminal'",
-      "- name: '@deepseek-ai/dsh-test-sandbox'",
-      "- name: '@deepseek-ai/dsh-session-projection'",
-      "- name: '@deepseek-ai/dsh-sandbox-policy'",
+      "- name: '@eddym06/traceagent-agent'",
+      "- name: '@eddym06/traceagent-system-prompt'",
+      "- name: '@eddym06/traceagent-tools'",
+      "- name: '@eddym06/traceagent-terminal'",
+      "- name: '@eddym06/traceagent-test-sandbox'",
+      "- name: '@eddym06/traceagent-session-projection'",
+      "- name: '@eddym06/traceagent-sandbox-policy'",
       '  config:',
       '    mode: danger-full-access',
       `    workspaceRoot: ${JSON.stringify(root)}`,
-      "- name: '@deepseek-ai/dsh-subprocess-local'",
-      "- name: '@deepseek-ai/dsh-terminal-bash'",
+      "- name: '@eddym06/traceagent-subprocess-local'",
+      "- name: '@eddym06/traceagent-terminal-bash'",
       '  config:',
       '    shellDialect: pwsh',
       '    pollIntervalMs: 10',
@@ -108,7 +108,7 @@ describe.skipIf(!hasPwsh)('persistent pwsh through a real cordis.yml Loader comp
       // would not).
       '    timeoutMs: 300000',
       '    disposeGraceMs: 500',
-      "- name: '@deepseek-ai/dsh-tool-pwsh-persistent'",
+      "- name: '@eddym06/traceagent-tool-pwsh-persistent'",
       '  config:',
       '    timeoutMs: 300000',
       '',
@@ -119,16 +119,16 @@ describe.skipIf(!hasPwsh)('persistent pwsh through a real cordis.yml Loader comp
     await context.plugin(Loader)
     context.loader.builtins.include = Include
     const modules = new Map<string, unknown>([
-      ['@deepseek-ai/dsh-agent', AgentRegistry],
-      ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
-      ['@deepseek-ai/dsh-tools', ToolRegistry],
-      ['@deepseek-ai/dsh-terminal', TerminalSessionService],
-      ['@deepseek-ai/dsh-test-sandbox', PassthroughSandbox],
-      ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
-      ['@deepseek-ai/dsh-sandbox-policy', SandboxPolicyService],
-      ['@deepseek-ai/dsh-subprocess-local', LocalSubprocessService],
-      ['@deepseek-ai/dsh-terminal-bash', TerminalBash],
-      ['@deepseek-ai/dsh-tool-pwsh-persistent', ToolPwshPersistent],
+      ['@eddym06/traceagent-agent', AgentRegistry],
+      ['@eddym06/traceagent-system-prompt', SystemPrompt],
+      ['@eddym06/traceagent-tools', ToolRegistry],
+      ['@eddym06/traceagent-terminal', TerminalSessionService],
+      ['@eddym06/traceagent-test-sandbox', PassthroughSandbox],
+      ['@eddym06/traceagent-session-projection', SessionProjectionRegistry],
+      ['@eddym06/traceagent-sandbox-policy', SandboxPolicyService],
+      ['@eddym06/traceagent-subprocess-local', LocalSubprocessService],
+      ['@eddym06/traceagent-terminal-bash', TerminalBash],
+      ['@eddym06/traceagent-tool-pwsh-persistent', ToolPwshPersistent],
     ])
     context.loader.internal = {
       version: 'v2',

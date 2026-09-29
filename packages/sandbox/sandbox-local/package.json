@@ -27,21 +27,21 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-llm": "workspace:^",
-    "@deepseek-ai/dsh-sandbox": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-sandbox-windows-acl": "workspace:^",
-    "@deepseek-ai/dsh-util-values": "workspace:^",
-    "@deepseek-ai/node-addon-system": "workspace:^",
-    "@deepseek-ai/schemastery": "workspace:^"
+    "@eddym06/traceagent-sandbox-windows-acl": "workspace:@deepseek-ai/dsh-sandbox-windows-acl@^",
+    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^",
+    "@eddym06/node-addon-system": "workspace:@deepseek-ai/node-addon-system@^",
+    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-llm": "workspace:^",
-    "@deepseek-ai/dsh-sandbox": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^"
   }
 }

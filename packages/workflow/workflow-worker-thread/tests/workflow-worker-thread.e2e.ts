@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { SessionId } from '@deepseek-ai/dsh-session'
+import { Context } from '@eddym06/cordis'
+import { SessionId } from '@eddym06/traceagent-session'
 
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek'
-import SubagentRuntime from '@deepseek-ai/dsh-subagent'
-import * as Spawn from '@deepseek-ai/dsh-subagent-spawn-in-process'
+import AgentLoop from '@eddym06/traceagent-agent-loop'
+import { mountAgentLoopTestDependencies } from '@eddym06/traceagent-agent-loop-testkit'
+import * as LlmDeepSeek from '@eddym06/traceagent-llm-deepseek'
+import SubagentRuntime from '@eddym06/traceagent-subagent'
+import * as Spawn from '@eddym06/traceagent-subagent-spawn-in-process'
 import WorkerThreadWorkflowEngine from '../src/index.ts'
 
 /**

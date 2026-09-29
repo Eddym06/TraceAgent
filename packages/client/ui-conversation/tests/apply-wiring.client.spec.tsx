@@ -2,11 +2,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   SlotTestRuntime, stubSettingsScope, usePinnedBrowserLanguages,
-} from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { apply, inject, type ViewTab } from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@eddym06/traceagent-client-test-runtime'
+import { LocaleRuntime } from '@eddym06/traceagent-client-locale/client'
+import type { ObservableSnapshot } from '@eddym06/traceagent-client-store'
+import type { SessionId } from '@eddym06/traceagent-session/types'
+import { apply, inject, type ViewTab } from '@eddym06/traceagent-client-ui-conversation/client'
 
 usePinnedBrowserLanguages('zh-CN')
 

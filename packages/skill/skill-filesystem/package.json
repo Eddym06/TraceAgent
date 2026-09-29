@@ -27,20 +27,20 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-fs": "workspace:^",
-    "@deepseek-ai/dsh-home-paths": "workspace:^",
-    "@deepseek-ai/dsh-skill": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
+    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
+    "@eddym06/traceagent-skill": "workspace:@deepseek-ai/dsh-skill@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "dependencies": {
     "chokidar": "^5.0.0",
-    "@deepseek-ai/schemastery": "workspace:^",
-    "yaml": "^2.4.2"
+    "yaml": "^2.4.2",
+    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-fs": "workspace:^",
-    "@deepseek-ai/dsh-home-paths": "workspace:^",
-    "@deepseek-ai/dsh-skill": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
+    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
+    "@eddym06/traceagent-skill": "workspace:@deepseek-ai/dsh-skill@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   }
 }

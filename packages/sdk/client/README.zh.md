@@ -3,7 +3,7 @@ description: "面向以子进程方式启动 TraceAgent 运行时、并通过 st
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-sdk-client
+# @eddym06/traceagent-sdk-client
 
 [English](README.md) | 中文
 
@@ -30,8 +30,8 @@ kind: "package-library"
 ### 用 DeepSeekHarness 运行 agent 轮次
 
 ```ts
-import { DeepSeekHarness } from '@deepseek-ai/dsh-sdk-client'
-import { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import { DeepSeekHarness } from '@eddym06/traceagent-sdk-client'
+import { ReasoningEffortId } from '@eddym06/traceagent-llm'
 
 await using harness = new DeepSeekHarness({
   profile: 'sdk',

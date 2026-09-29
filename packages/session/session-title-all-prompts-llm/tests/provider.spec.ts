@@ -1,12 +1,12 @@
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@eddym06/cordis'
 import { describe, expect, it } from 'vitest'
-import LlmRuntime, { createUserMessage, LlmAdapter  } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
-import SessionStore, { Session, SessionId } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { turnBoundaryProjectionDefinition } from '@deepseek-ai/dsh-agent-loop'
-import SessionTitleService from '@deepseek-ai/dsh-session-title'
-import * as providerPlugin from '@deepseek-ai/dsh-session-title-all-prompts-llm'
+import LlmRuntime, { createUserMessage, LlmAdapter  } from '@eddym06/traceagent-llm'
+import type { GenerateOptions, StreamChunk } from '@eddym06/traceagent-llm'
+import SessionStore, { Session, SessionId } from '@eddym06/traceagent-session'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import { turnBoundaryProjectionDefinition } from '@eddym06/traceagent-agent-loop'
+import SessionTitleService from '@eddym06/traceagent-session-title'
+import * as providerPlugin from '@eddym06/traceagent-session-title-all-prompts-llm'
 
 class RecordingAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []

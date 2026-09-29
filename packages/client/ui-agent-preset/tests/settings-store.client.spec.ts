@@ -6,11 +6,11 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { RemoteErrorCode } from '@deepseek-ai/dsh-api-remotes/client'
-import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
-import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { Context as ClientContext } from '@eddym06/cordis'
+import type { RemoteErrorCode } from '@eddym06/traceagent-api-remotes/client'
+import { RemoteError } from '@eddym06/traceagent-client-test-runtime'
+import type { SessionSummary } from '@eddym06/traceagent-api-session-controller/client'
+import type { SessionId } from '@eddym06/traceagent-session/types'
 import {
   AGENT_PRESET_SETTINGS_NS, AgentPresetSettingsController,
   writeDefaultPreset, writeModeSelectionEnabled,

@@ -27,13 +27,13 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:^",
-    "@deepseek-ai/dsh-home-paths": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
+    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:^",
-    "@deepseek-ai/dsh-home-paths": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
+    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   }
 }

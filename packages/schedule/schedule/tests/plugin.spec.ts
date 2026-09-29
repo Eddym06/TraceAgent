@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { agentEvents } from '@deepseek-ai/dsh-agent'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { SessionLogOffset, SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
+import { Context } from '@eddym06/cordis'
+import Loader from '@eddym06/cordis-plugin-loader'
+import { agentEvents } from '@eddym06/traceagent-agent'
+import AgentLoop from '@eddym06/traceagent-agent-loop'
+import { mountAgentLoopTestDependencies } from '@eddym06/traceagent-agent-loop-testkit'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import { SessionLogOffset, SessionId } from '@eddym06/traceagent-session'
+import type { SessionEvent, SessionHeader } from '@eddym06/traceagent-session'
 import {
   SessionPersistence,
   SessionPersistenceNotFoundError,
   SessionPersistenceRevision,
-} from '@deepseek-ai/dsh-session-persistence'
-import type { SessionAccess, SessionHandle, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
+} from '@eddym06/traceagent-session-persistence'
+import type { SessionAccess, SessionHandle, SessionPersistenceSnapshot } from '@eddym06/traceagent-session-persistence'
 import * as toolSchedule from '../src/index.ts'
 
 interface StoredProbeSession {

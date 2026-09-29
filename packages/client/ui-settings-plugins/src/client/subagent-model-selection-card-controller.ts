@@ -1,9 +1,9 @@
 /** Staged editor for the Host-owned subagent model allowlist. */
 
-import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { ModelProviderGroup } from '@deepseek-ai/dsh-api-remotes/client'
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { SettingsScope } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { Context as ClientContext } from '@eddym06/cordis'
+import type { ModelProviderGroup } from '@eddym06/traceagent-api-remotes/client'
+import { createSnapshotStore, type SnapshotStore } from '@eddym06/traceagent-client-store'
+import type { SettingsScope } from '@eddym06/traceagent-client-ui-settings/client'
 import type { CardShell } from './card-form.ts'
 
 /** Namespace of the Host-owned subagent model-selection preference. */

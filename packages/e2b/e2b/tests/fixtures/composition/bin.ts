@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { boot } from '@deepseek-ai/dsh-app-boot'
-import { type Agent } from '@deepseek-ai/dsh-agent'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
-import type {} from '@deepseek-ai/dsh-fs-e2b'
-import type {} from '@deepseek-ai/dsh-bash-local'
-import type {} from '@deepseek-ai/dsh-lsp-stdio'
-import type {} from '@deepseek-ai/dsh-terminal-bash'
+import { boot } from '@eddym06/traceagent-app-boot'
+import { type Agent } from '@eddym06/traceagent-agent'
+import { Session, SessionId } from '@eddym06/traceagent-session'
+import type {} from '@eddym06/traceagent-fs-e2b'
+import type {} from '@eddym06/traceagent-bash-local'
+import type {} from '@eddym06/traceagent-lsp-stdio'
+import type {} from '@eddym06/traceagent-terminal-bash'
 
 const configPath = process.argv[2]
 if (configPath === undefined) throw new Error('usage: bin.ts <cordis.yml>')

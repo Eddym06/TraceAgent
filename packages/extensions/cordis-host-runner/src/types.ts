@@ -1,11 +1,13 @@
 /**
  * Client-safe wire vocabulary of the dynamic Cordis plugin runner.
- * @module @deepseek-ai/dsh-cordis-host-runner/types
+ * @module @eddym06/traceagent-cordis-host-runner/types
  */
 
-import type { Branded } from '@deepseek-ai/dsh-brand'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import type { Branded } from '@eddym06/traceagent-brand'
+import type { SessionId } from '@eddym06/traceagent-session/types'
+
+/** JSON-safe wire value accepted by dynamic Cordis handlers. */
+export type CordisJsonValue = null | boolean | number | string | CordisJsonValue[] | { [key: string]: CordisJsonValue }
 
 /** Stable identity of one dynamic plugin instance. */
 export type CordisDynamicPluginId = Branded<'CordisDynamicPluginId'>
@@ -32,9 +34,9 @@ export interface CordisInspectMethodManifest {
   /** What the query returns and when to use it. */
   description: string
   /** JSON Schema accepted by the query. */
-  inputSchema: JsonValue
+  inputSchema: CordisJsonValue
   /** JSON Schema produced by the query. */
-  outputSchema: JsonValue
+  outputSchema: CordisJsonValue
 }
 
 /** Serializable directory entry for one inspect provider. */
@@ -64,12 +66,12 @@ export interface CordisInspectQueryRequest {
   /** Method selected from the provider manifest. */
   method: string
   /** JSON query input, omitted when the method has no fields. */
-  input?: JsonValue
+  input?: CordisJsonValue
 }
 
 /** Result sent from a Client provider to the waiting Host query. */
 export type CordisInspectQueryResolution =
-  | { ok: true; data: JsonValue }
+  | { ok: true; data: CordisJsonValue }
   | {
     ok: false
     reason: 'provider-missing' | 'method-missing' | 'invalid-input' | 'provider-error' | 'cancelled'
@@ -355,10 +357,10 @@ export interface DynamicCordisResolveAck {
 
 /** Result of routing one Client call to the active Host half. */
 export type DynamicCordisInvokeResult =
-  | { ok: true; value: JsonValue }
+  | { ok: true; value: CordisJsonValue }
   | ({ ok: false; code: 'plugin-not-running' | 'stale-run' | 'method-not-found' | 'handler-error' } & CordisErrorDetails)
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Events {
     /**
      * A Client-bearing activation needs a browser page, and may require a user decision.

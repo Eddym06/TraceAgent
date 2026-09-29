@@ -1,19 +1,19 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { AttachmentId } from '@deepseek-ai/dsh-attachment'
-import BasicCompactionEngine from '@deepseek-ai/dsh-compaction-basic'
-import type { BasicCompactionConfig } from '@deepseek-ai/dsh-compaction-basic'
-import { selectCompactableRange } from '@deepseek-ai/dsh-compaction-basic/src/region.ts'
-import { frameSummary } from '@deepseek-ai/dsh-compaction-basic/src/summarizer.ts'
-import type { SummarizationInput, SummaryResult } from '@deepseek-ai/dsh-compaction-basic/src/summarizer.ts'
-import { CompactionId, toolPairingBalancedAfter, toolPairingBalancedBefore } from '@deepseek-ai/dsh-compaction'
+import { Context } from '@eddym06/cordis'
+import { AttachmentId } from '@eddym06/traceagent-attachment'
+import BasicCompactionEngine from '@eddym06/traceagent-compaction-basic'
+import type { BasicCompactionConfig } from '@eddym06/traceagent-compaction-basic'
+import { selectCompactableRange } from '@eddym06/traceagent-compaction-basic/src/region.ts'
+import { frameSummary } from '@eddym06/traceagent-compaction-basic/src/summarizer.ts'
+import type { SummarizationInput, SummaryResult } from '@eddym06/traceagent-compaction-basic/src/summarizer.ts'
+import { CompactionId, toolPairingBalancedAfter, toolPairingBalancedBefore } from '@eddym06/traceagent-compaction'
 import {
   resolveCompactSpec,
   resolveConfig,
   resolveTargetPolicy,
-} from '@deepseek-ai/dsh-compaction-basic/src/config.ts'
-import type { CompactionResult } from '@deepseek-ai/dsh-compaction'
-import LlmRuntime, { createUserMessage, ToolCallId, CONTEXT_WINDOW_EXCEEDED_CODE, createSystemMessage, createToolResultMessage, LlmAdapter , createMessage } from '@deepseek-ai/dsh-llm'
+} from '@eddym06/traceagent-compaction-basic/src/config.ts'
+import type { CompactionResult } from '@eddym06/traceagent-compaction'
+import LlmRuntime, { createUserMessage, ToolCallId, CONTEXT_WINDOW_EXCEEDED_CODE, createSystemMessage, createToolResultMessage, LlmAdapter , createMessage } from '@eddym06/traceagent-llm'
 import type {
   ContentBlock,
   GenerateOptions,
@@ -22,12 +22,12 @@ import type {
   Message,
   StreamChunk,
   TokenUsage,
-} from '@deepseek-ai/dsh-llm'
-import SessionStore, { Session, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import TokenMeter from '@deepseek-ai/dsh-token-meter'
-import { agentEvents, type Agent, type RequestErrorAction } from '@deepseek-ai/dsh-agent'
-import ToolResultPruner from '@deepseek-ai/dsh-compaction-tool-result-pruner'
+} from '@eddym06/traceagent-llm'
+import SessionStore, { Session, SessionId, SessionSeq } from '@eddym06/traceagent-session'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import TokenMeter from '@eddym06/traceagent-token-meter'
+import { agentEvents, type Agent, type RequestErrorAction } from '@eddym06/traceagent-agent'
+import ToolResultPruner from '@eddym06/traceagent-compaction-tool-result-pruner'
 
 const SIGNAL = new AbortController().signal
 const MODEL = 'test-model'
@@ -107,7 +107,7 @@ function promptInput(text: string): SummarizationInput {
   })] }
 }
 
-const SYSTEM_PROMPT_PLUGIN = '@deepseek-ai/dsh-system-prompt'
+const SYSTEM_PROMPT_PLUGIN = '@eddym06/traceagent-system-prompt'
 
 /**
  * Closed two-message turns followed by one open turn for durable compaction events.

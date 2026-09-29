@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { SessionFormatEventCollector } from '@deepseek-ai/dsh-session-format'
+import { SessionFormatEventCollector } from '@eddym06/traceagent-session-format'
 import type {
   SessionFormatArtifact,
   SessionFormatArtifactDecoder,
   SessionFormatEvent,
   SessionFormatJsonObject,
   SessionFormatRecovery,
-} from '@deepseek-ai/dsh-session-format'
-import { decodeSeqRanges as decodeCurrentSeqRanges } from '@deepseek-ai/dsh-session'
-import { releasedV2SessionFormatCodec } from '@deepseek-ai/dsh-session-format-v1-to-v2'
+} from '@eddym06/traceagent-session-format'
+import { decodeSeqRanges as decodeCurrentSeqRanges } from '@eddym06/traceagent-session'
+import { releasedV2SessionFormatCodec } from '@eddym06/traceagent-session-format-v1-to-v2'
 
 const minimalPhysicalHeader = {
   type: 'session', version: 2, id: 'codec', createdAt: 1, isSeeded: false, delegationDepth: 0,

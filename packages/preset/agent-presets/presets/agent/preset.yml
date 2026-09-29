@@ -1,0 +1,4 @@
+name: Agent
+description: "Autonomous lead agent: explores, edits, runs commands, and delegates to subagents. Reach is set by the access selector."
+order: 3
+access: default

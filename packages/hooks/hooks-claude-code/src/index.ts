@@ -5,18 +5,18 @@
  * mapping; shared execution and parsing live in `dsh-hook-protocol`.
  * `updatedInput` is logged and warned but not honored. Bespoke behavior should
  * use typed native plugins on the same extension points.
- * @module @deepseek-ai/dsh-hooks-claude-code
+ * @module @eddym06/traceagent-hooks-claude-code
  */
 
 import { readFileSync } from 'node:fs'
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import type { Agent, PreStepDecision, TurnBoundaryProjection } from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-session-projection'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, MessageSource } from '@deepseek-ai/dsh-llm'
-import type { UserMessage } from '@deepseek-ai/dsh-session'
-import type { PostToolDecision, PreToolDecision, ToolExecution, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import type { Agent, PreStepDecision, TurnBoundaryProjection } from '@eddym06/traceagent-agent'
+import type {} from '@eddym06/traceagent-session-projection'
+import { createUserMessage } from '@eddym06/traceagent-llm'
+import type { ContentBlock, MessageSource } from '@eddym06/traceagent-llm'
+import type { UserMessage } from '@eddym06/traceagent-session'
+import type { PostToolDecision, PreToolDecision, ToolExecution, ToolExecutionResult } from '@eddym06/traceagent-tools'
 import {
   appendHookInvoked,
   appendHookResult,
@@ -29,10 +29,10 @@ import {
   type HookOutput,
   type MatcherGroup,
   type MergedHookOutcome,
-} from '@deepseek-ai/dsh-hook-protocol'
+} from '@eddym06/traceagent-hook-protocol'
 // Pulls in the declaration-merged subagent events and the identity pairing their
 // start/end edges.
-import type { SubagentRunId } from '@deepseek-ai/dsh-subagent'
+import type { SubagentRunId } from '@eddym06/traceagent-subagent'
 import { parseClaudeCodeConfig, type ClaudeCodeHookConfig } from './config.ts'
 
 export const name = 'hooks-claude-code'

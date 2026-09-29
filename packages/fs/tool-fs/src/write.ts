@@ -2,14 +2,14 @@
  * Model-facing full-file write. It obtains an optional intent from the single policy slot, calls
  * `ctx.fs.writeText` without a stat, then records the resulting version; no policy means an
  * unconditional atomic create-or-overwrite.
- * @module @deepseek-ai/dsh-tool-fs/src/write
+ * @module @eddym06/traceagent-tool-fs/src/write
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { DiffCallView, DiffResultView, ToolResult } from '@deepseek-ai/dsh-tools'
-import type { FsWriteOutcome } from '@deepseek-ai/dsh-fs'
-import type {} from '@deepseek-ai/dsh-fs'
+import type { Context } from '@eddym06/cordis'
+import { defineTool } from '@eddym06/traceagent-tools'
+import type { DiffCallView, DiffResultView, ToolResult } from '@eddym06/traceagent-tools'
+import type { FsWriteOutcome } from '@eddym06/traceagent-fs'
+import type {} from '@eddym06/traceagent-fs'
 import { computeHunkDiffs, diffsFromMeta } from './diff.ts'
 import { remediateFsError } from './error.ts'
 import { describeMutations, runMutation, validatesMutations } from './mutation.ts'

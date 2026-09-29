@@ -11,15 +11,15 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { StreamChunk, TokenUsage } from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import * as SessionStatsPlugin from '@deepseek-ai/dsh-session-stats'
-import { sessionStatsProjectionDefinition } from '@deepseek-ai/dsh-session-stats/src/projection.ts'
-import type { SessionStatsProjection } from '@deepseek-ai/dsh-session-stats/types'
+import { Context } from '@eddym06/cordis'
+import { createMessage, ToolCallId } from '@eddym06/traceagent-llm'
+import type { StreamChunk, TokenUsage } from '@eddym06/traceagent-llm'
+import SessionStore, { SessionId } from '@eddym06/traceagent-session'
+import type { Session, SessionEvent } from '@eddym06/traceagent-session'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import * as SessionStatsPlugin from '@eddym06/traceagent-session-stats'
+import { sessionStatsProjectionDefinition } from '@eddym06/traceagent-session-stats/src/projection.ts'
+import type { SessionStatsProjection } from '@eddym06/traceagent-session-stats/types'
 
 async function harness(withStatsPlugin: boolean): Promise<{ ctx: Context; session: Session }> {
   const ctx = new Context()

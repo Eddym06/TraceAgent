@@ -17,14 +17,14 @@
  * undo, which is worse than not checking: the file would stay broken and the
  * model would be told so. So the gate is "a check list AND a way to roll back",
  * and a deployment that has neither pays nothing at all.
- * @module @deepseek-ai/dsh-tool-fs/src/mutation
+ * @module @eddym06/traceagent-tool-fs/src/mutation
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { FsTarget } from '@deepseek-ai/dsh-fs'
-import type {} from '@deepseek-ai/dsh-execution-safety'
-import type {} from '@deepseek-ai/dsh-edit-validation'
-import { formatValidationFailure } from '@deepseek-ai/dsh-edit-validation'
+import type { Context } from '@eddym06/cordis'
+import type { FsTarget } from '@eddym06/traceagent-fs'
+import type {} from '@eddym06/traceagent-execution-safety'
+import type {} from '@eddym06/traceagent-edit-validation'
+import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
 
 /** What one mutation produced, whatever the tool's own result value is. */
 export interface MutationResult<T> {

@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { carrierKeyOf, createScope } from '@deepseek-ai/dsh-scope'
-import type { Scope } from '@deepseek-ai/dsh-scope'
-import SessionStore, { Session, SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ApprovalService, { ApprovalOutcome, ApprovalRequest, setApprovalPolicy } from '@deepseek-ai/dsh-user-approval'
+import { Context } from '@eddym06/cordis'
+import type { Agent } from '@eddym06/traceagent-agent'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import { carrierKeyOf, createScope } from '@eddym06/traceagent-scope'
+import type { Scope } from '@eddym06/traceagent-scope'
+import SessionStore, { Session, SessionId } from '@eddym06/traceagent-session'
+import type { SessionEvent } from '@eddym06/traceagent-session'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import ApprovalService, { ApprovalOutcome, ApprovalRequest, setApprovalPolicy } from '@eddym06/traceagent-user-approval'
 
 /**
  * A minimal Agent stand-in — the service only reaches `agent.session.append`

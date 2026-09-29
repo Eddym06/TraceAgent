@@ -1,19 +1,19 @@
 /**
  * Persistent shell PTY backend over the subprocess terminal primitive, shared
  * sandbox policy, bounded output, and provider-owned session cleanup.
- * @module @deepseek-ai/dsh-terminal-bash
+ * @module @eddym06/traceagent-terminal-bash
  */
 
-import { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
-import { TerminalBackendCleanupError } from '@deepseek-ai/dsh-terminal'
-import type { TerminalBackend, TerminalBackendSpawnSpec, TerminalSendOperation } from '@deepseek-ai/dsh-terminal'
-import type { SubprocessTerminalHandle, SubprocessTerminalSpawnSpec } from '@deepseek-ai/dsh-subprocess'
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
-import type {} from '@deepseek-ai/dsh-sandbox-policy'
-import type {} from '@deepseek-ai/dsh-session-projection'
-import { ENCODING_PREAMBLE } from '@deepseek-ai/dsh-pwsh-local'
+import { Context } from '@eddym06/cordis'
+import type { Agent } from '@eddym06/traceagent-agent'
+import type { Session, SessionEvent } from '@eddym06/traceagent-session'
+import { TerminalBackendCleanupError } from '@eddym06/traceagent-terminal'
+import type { TerminalBackend, TerminalBackendSpawnSpec, TerminalSendOperation } from '@eddym06/traceagent-terminal'
+import type { SubprocessTerminalHandle, SubprocessTerminalSpawnSpec } from '@eddym06/traceagent-subprocess'
+import type { SandboxExecutionPolicy } from '@eddym06/traceagent-sandbox'
+import type {} from '@eddym06/traceagent-sandbox-policy'
+import type {} from '@eddym06/traceagent-session-projection'
+import { ENCODING_PREAMBLE } from '@eddym06/traceagent-pwsh-local'
 import { type Config, type ResolvedConfig, resolveConfig, type ShellDialect, validateConfig } from './config.ts'
 import { LocalPtySession } from './session.ts'
 import { CONTROLLED_PROMPT } from './sanitize.ts'

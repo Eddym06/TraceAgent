@@ -1,16 +1,16 @@
 /**
  * Model-facing `get_goal`, `create_goal`, and `update_goal` tools over the
  * persisted same-session goal domain.
- * @module @deepseek-ai/dsh-tool-goal
+ * @module @eddym06/traceagent-tool-goal
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { GoalId } from '@deepseek-ai/dsh-goal'
-import type { GoalRef, GoalView } from '@deepseek-ai/dsh-goal'
-import { boundContextSummary, createUserMessage, HarnessError } from '@deepseek-ai/dsh-llm'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { GenericCallView } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import { GoalId } from '@eddym06/traceagent-goal'
+import type { GoalRef, GoalView } from '@eddym06/traceagent-goal'
+import { boundContextSummary, createUserMessage, HarnessError } from '@eddym06/traceagent-llm'
+import { defineTool } from '@eddym06/traceagent-tools'
+import type { GenericCallView } from '@eddym06/traceagent-tools'
 import {
   completionAuthority,
   goalToolExecution,

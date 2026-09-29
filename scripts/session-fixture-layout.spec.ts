@@ -1,8 +1,8 @@
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { createAssistantMessage } from '@deepseek-ai/dsh-llm'
-import { SESSION_FORMAT_VERSION, SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session'
-import { parseSessionLog } from '@deepseek-ai/dsh-llm-replay'
+import { createAssistantMessage } from '@eddym06/traceagent-llm'
+import { SESSION_FORMAT_VERSION, SessionSeq, type SessionEvent } from '@eddym06/traceagent-session'
+import { parseSessionLog } from '@eddym06/traceagent-llm-replay'
 import {
   canonicalSessionFixture,
   inspectSessionFixtureLayouts,

@@ -3,7 +3,7 @@ description: "Abstract code-execution seam (`ctx.codeRuntime`) for users and mai
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-code-runtime
+# @eddym06/traceagent-code-runtime
 
 English | [中文](README.zh.md)
 

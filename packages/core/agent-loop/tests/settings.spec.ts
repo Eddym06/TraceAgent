@@ -1,17 +1,17 @@
 /** The `agent-loop` settings section layered over the composition entry. */
 
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import type { Fiber } from '@deepseek-ai/cordis'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
-import SessionStore from '@deepseek-ai/dsh-session'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { SettingsProvider } from '@deepseek-ai/dsh-settings'
-import type { SettingsNamespace } from '@deepseek-ai/dsh-settings'
-import AgentLoop, { AGENT_LOOP_SETTINGS_NAMESPACE } from '@deepseek-ai/dsh-agent-loop'
+import { Context } from '@eddym06/cordis'
+import type { Fiber } from '@eddym06/cordis'
+import LlmRuntime from '@eddym06/traceagent-llm'
+import SessionStore from '@eddym06/traceagent-session'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import ToolRuntime from '@eddym06/traceagent-tools'
+import AgentRegistry from '@eddym06/traceagent-agent'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import { SettingsProvider } from '@eddym06/traceagent-settings'
+import type { SettingsNamespace } from '@eddym06/traceagent-settings'
+import AgentLoop, { AGENT_LOOP_SETTINGS_NAMESPACE } from '@eddym06/traceagent-agent-loop'
 
 /** The smallest real provider: one in-memory document, always writable. */
 class MemorySettings extends SettingsProvider {

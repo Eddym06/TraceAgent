@@ -4,17 +4,17 @@
  * instance owns one `(provider id, canonical workspace)` process. Queries serialize through a single
  * queue so a cancellation that fails to stop the server can terminate it without killing unrelated
  * work; distinct instances run in parallel.
- * @module @deepseek-ai/dsh-lsp-stdio/instance
+ * @module @eddym06/traceagent-lsp-stdio/instance
  */
 
-import { LspError, isPositionalOperation } from '@deepseek-ai/dsh-lsp'
+import { LspError, isPositionalOperation } from '@eddym06/traceagent-lsp'
 import type {
   LspOperation,
   LspPosition,
   LspProviderQuery,
   LspQueryResult,
-} from '@deepseek-ai/dsh-lsp'
-import { deadline } from '@deepseek-ai/dsh-timeout'
+} from '@eddym06/traceagent-lsp'
+import { deadline } from '@eddym06/traceagent-timeout'
 import { abortable, abortError } from './abort.ts'
 import { LspConnection } from './connection.ts'
 import type { ConnectionSpawner, ConnectionSpec, ConnectionWriter } from './connection.ts'

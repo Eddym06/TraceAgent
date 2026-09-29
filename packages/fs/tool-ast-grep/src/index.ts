@@ -4,22 +4,22 @@
  * execution goes through `ctx.subprocess`, so environment scrubbing, cancellation,
  * output bounds, and teardown stay owned by that seam. `ast_search` is read-only;
  * `ast_replace` publishes through an `executionSafety` transaction and rolls back whole.
- * @module @deepseek-ai/dsh-tool-ast-grep
+ * @module @eddym06/traceagent-tool-ast-grep
  */
 
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { GenericCallView, ToolExecution } from '@deepseek-ai/dsh-tools'
-import type { FsBytesWriteOutcome, FsTarget, FsVersion, FsWriteIntent } from '@deepseek-ai/dsh-fs'
-import type {} from '@deepseek-ai/dsh-execution-safety'
-import type {} from '@deepseek-ai/dsh-edit-validation'
-import { formatValidationFailure } from '@deepseek-ai/dsh-edit-validation'
-import { hostBinaryContainment } from '@deepseek-ai/dsh-subprocess'
-import type { SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
+import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import { defineTool } from '@eddym06/traceagent-tools'
+import type { GenericCallView, ToolExecution } from '@eddym06/traceagent-tools'
+import type { FsBytesWriteOutcome, FsTarget, FsVersion, FsWriteIntent } from '@eddym06/traceagent-fs'
+import type {} from '@eddym06/traceagent-execution-safety'
+import type {} from '@eddym06/traceagent-edit-validation'
+import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
+import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
+import type { SubprocessSpawnSpec } from '@eddym06/traceagent-subprocess'
+import { MAX_TIMER_DELAY_MS } from '@eddym06/traceagent-timeout'
 import { boundMatches, formatSearch, parseAstStream } from './render.ts'
 import {
   applyRewrites,

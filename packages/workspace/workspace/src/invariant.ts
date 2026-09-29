@@ -1,14 +1,14 @@
 /**
- * Package-owned invariant companion for `@deepseek-ai/dsh-workspace`.
- * @module @deepseek-ai/dsh-workspace/invariant
+ * Package-owned invariant companion for `@eddym06/traceagent-workspace`.
+ * @module @eddym06/traceagent-workspace/invariant
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { InvariantInstaller } from '@deepseek-ai/dsh-invariants'
-import type { DomainChanged } from '@deepseek-ai/dsh-storage-domain'
-import { WorkspaceId } from '@deepseek-ai/dsh-workspace'
+import type { Context } from '@eddym06/cordis'
+import type { InvariantInstaller } from '@eddym06/traceagent-invariants'
+import type { DomainChanged } from '@eddym06/traceagent-storage-domain'
+import { WorkspaceId } from '@eddym06/traceagent-workspace'
 
-const PACKAGE_NAME = '@deepseek-ai/dsh-workspace'
+const PACKAGE_NAME = '@eddym06/traceagent-workspace'
 
 /** Cordis companion plugin name. */
 export const name = 'workspace-invariant'

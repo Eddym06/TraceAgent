@@ -37,19 +37,19 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-subprocess": "workspace:^",
-    "@deepseek-ai/dsh-timeout": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
+    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-win32-process": "workspace:^",
     "koffi": "^3.1.0",
-    "node-pty": "1.2.0-beta.15"
+    "node-pty": "1.2.0-beta.15",
+    "@eddym06/traceagent-win32-process": "workspace:@deepseek-ai/dsh-win32-process@^"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-loader-smoke": "workspace:^",
-    "@deepseek-ai/dsh-subprocess": "workspace:^",
-    "@deepseek-ai/dsh-timeout": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/traceagent-loader-smoke": "workspace:@deepseek-ai/dsh-loader-smoke@^",
+    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
+    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   }
 }

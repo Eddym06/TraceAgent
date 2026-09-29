@@ -30,11 +30,11 @@
   "author": "Shigma <shigma10826@gmail.com>",
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis-plugin-loader": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "dependencies": {
-    "@deepseek-ai/cosmokit": "workspace:^",
-    "js-yaml": "^4.1.0"
+    "js-yaml": "^4.1.0",
+    "@eddym06/cosmokit": "workspace:@deepseek-ai/cosmokit@^"
   }
 }

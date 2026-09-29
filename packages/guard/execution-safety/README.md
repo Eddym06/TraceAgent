@@ -3,7 +3,7 @@ description: "Native recovery guard for multi-file agent operations: bounded fil
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-execution-safety
+# @eddym06/traceagent-execution-safety
 
 English | [中文](README.zh.md)
 

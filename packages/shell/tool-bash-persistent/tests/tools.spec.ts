@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { SESSION_FORMAT_VERSION, Session, SessionId } from '@deepseek-ai/dsh-session'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import TerminalSessionService from '@deepseek-ai/dsh-terminal'
+import { Context } from '@eddym06/cordis'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import { SESSION_FORMAT_VERSION, Session, SessionId } from '@eddym06/traceagent-session'
+import AgentRegistry from '@eddym06/traceagent-agent'
+import type { Agent } from '@eddym06/traceagent-agent'
+import TerminalSessionService from '@eddym06/traceagent-terminal'
 import type {
   TerminalBackend,
   TerminalBackendSession,
@@ -14,11 +14,11 @@ import type {
   TerminalSessionStatus,
   TerminalSignal,
   TerminalWaitReason,
-} from '@deepseek-ai/dsh-terminal'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as ToolBashPersistent from '@deepseek-ai/dsh-tool-bash-persistent'
-import { unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
+} from '@eddym06/traceagent-terminal'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import ToolRuntime from '@eddym06/traceagent-tools'
+import * as ToolBashPersistent from '@eddym06/traceagent-tool-bash-persistent'
+import { unsupportedInbox } from '@eddym06/traceagent-agent-loop-testkit'
 
 const contexts: Context[] = []
 let callNumber = 0

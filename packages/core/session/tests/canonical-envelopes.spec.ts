@@ -1,5 +1,5 @@
-import { Context } from '@deepseek-ai/cordis'
-import { createMessage, createSystemMessage, createToolResultMessage, createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
+import { Context } from '@eddym06/cordis'
+import { createMessage, createSystemMessage, createToolResultMessage, createUserMessage, ToolCallId } from '@eddym06/traceagent-llm'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import SessionStore, {
   adoptSessionEvent,
@@ -14,7 +14,7 @@ import SessionStore, {
   type SurfaceEventType,
   type SurfaceIntent,
   type SurfaceOp,
-} from '@deepseek-ai/dsh-session'
+} from '@eddym06/traceagent-session'
 
 const id = SessionId('canonical-envelopes')
 const header = { version: SESSION_FORMAT_VERSION, id, createdAt: 1, isSeeded: false } as const

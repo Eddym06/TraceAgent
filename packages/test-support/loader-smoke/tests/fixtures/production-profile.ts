@@ -4,16 +4,16 @@ import { writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { Context } from '@deepseek-ai/cordis'
-import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
-import type { PatchOptions } from '@deepseek-ai/cordis-plugin-include'
+import type { Context } from '@eddym06/cordis'
+import type { EntryOptions } from '@eddym06/cordis-plugin-loader'
+import type { PatchOptions } from '@eddym06/cordis-plugin-include'
 import {
   boot,
   healProfilesModuleFallback,
   loadOverlayPatches,
   loadProfile,
   type ProfileLayer,
-} from '@deepseek-ai/dsh-app-boot'
+} from '@eddym06/traceagent-app-boot'
 
 const installAnchor = fileURLToPath(new URL('../../../../../apps/cli/package.json', import.meta.url))
 

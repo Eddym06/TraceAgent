@@ -22,7 +22,7 @@ import {
 describe('verify-cordis-config metadata expressions', () => {
   it('accepts a disabled !!js expression', () => {
     const problems = metadataExpressionErrors(
-      { id: 'tool-bash', name: '@deepseek-ai/dsh-tool-bash', disabled: { __jsExpr: "process.platform === 'win32'" } },
+      { id: 'tool-bash', name: '@eddym06/traceagent-tool-bash', disabled: { __jsExpr: "process.platform === 'win32'" } },
       '[0]',
     )
     expect(problems).toEqual([])
@@ -66,9 +66,9 @@ describe('shipped agent preset synchronization', () => {
     try {
       const presetRoot = join(fixture, 'packages/preset/agent-presets/presets')
       for (const [id, body] of [
-        ['standard', "- id: shared-tool\n  name: '@deepseek-ai/dsh-shared'\n"],
+        ['standard', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
         ['ptc', ''],
-        ['cordis', "- id: shared-tool\n  name: '@deepseek-ai/dsh-shared'\n"],
+        ['cordis', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
       ] as const) {
         mkdirSync(join(presetRoot, id), { recursive: true })
         writeFileSync(join(presetRoot, id, 'agent.cordis.yml'), body)
@@ -95,17 +95,17 @@ describe('shipped agent preset synchronization', () => {
       // preset, so the other stays active and must not also sit in a preset.
       write('packages/bundle/base/cordis.patch.yml', [
         '- id: shared-tool',
-        "  name: '@deepseek-ai/dsh-shared'",
+        "  name: '@eddym06/traceagent-shared'",
         '- id: leaked-tool',
-        "  name: '@deepseek-ai/dsh-leaked'",
+        "  name: '@eddym06/traceagent-leaked'",
         '',
       ].join('\n'))
       write('packages/bundle/web-app/cordis.patch.yml', '- id: shared-tool\n  disabled: true\n')
       write('packages/preset/agent-presets/presets/standard/agent.cordis.yml', [
         '- id: shared-tool',
-        "  name: '@deepseek-ai/dsh-shared'",
+        "  name: '@eddym06/traceagent-shared'",
         '- id: leaked-tool',
-        "  name: '@deepseek-ai/dsh-leaked'",
+        "  name: '@eddym06/traceagent-leaked'",
         '',
       ].join('\n'))
 
@@ -128,11 +128,11 @@ describe('workspace Bundle discovery and product dependency closures', () => {
       mkdirSync(bundleDir, { recursive: true })
       mkdirSync(plainDir, { recursive: true })
       writeFileSync(join(bundleDir, 'package.json'), JSON.stringify({
-        name: '@deepseek-ai/dsh-subagent-example',
+        name: '@eddym06/traceagent-subagent-example',
         dsh: { bundle: { patch: './cordis.patch.yml' } },
       }))
       writeFileSync(join(plainDir, 'package.json'), JSON.stringify({
-        name: '@deepseek-ai/dsh-plain',
+        name: '@eddym06/traceagent-plain',
       }))
 
       expect(bundleManifestPaths(fixture)).toEqual([
@@ -147,16 +147,16 @@ describe('workspace Bundle discovery and product dependency closures', () => {
     const manifestPath = 'packages/subagent/example/package.json'
     const file = 'packages/subagent/example/cordis.patch.yml'
     const manifest = {
-      name: '@deepseek-ai/dsh-subagent-example',
+      name: '@eddym06/traceagent-subagent-example',
       dependencies: {},
     }
-    const self = { file, name: '@deepseek-ai/dsh-subagent-example' }
+    const self = { file, name: '@eddym06/traceagent-subagent-example' }
     expect(bundlePluginDependencyErrors(manifestPath, manifest, [self])).toEqual([])
     expect(bundlePluginDependencyErrors(manifestPath, manifest, [
       self,
-      { file, name: '@deepseek-ai/dsh-missing-plugin' },
+      { file, name: '@eddym06/traceagent-missing-plugin' },
     ])).toEqual([
-      `${file}: @deepseek-ai/dsh-missing-plugin must be declared in ${manifestPath} dependencies`,
+      `${file}: @eddym06/traceagent-missing-plugin must be declared in ${manifestPath} dependencies`,
     ])
   })
 })
@@ -166,18 +166,18 @@ describe('package-owned Loader test dependency closures', () => {
     const manifestPath = 'packages/example/owner/package.json'
     const file = 'packages/example/owner/tests/fixtures/cordis.yml'
     const manifest = {
-      name: '@deepseek-ai/dsh-owner',
+      name: '@eddym06/traceagent-owner',
       dependencies: {},
       devDependencies: {
-        '@deepseek-ai/dsh-declared': 'workspace:^',
+        '@eddym06/traceagent-declared': 'workspace:^',
       },
     }
     expect(packageTestPluginDependencyErrors(manifestPath, manifest, [
-      { file, name: '@deepseek-ai/dsh-owner' },
-      { file, name: '@deepseek-ai/dsh-declared' },
-      { file, name: '@deepseek-ai/dsh-missing' },
+      { file, name: '@eddym06/traceagent-owner' },
+      { file, name: '@eddym06/traceagent-declared' },
+      { file, name: '@eddym06/traceagent-missing' },
     ])).toEqual([
-      `${file}: @deepseek-ai/dsh-missing must be declared in ${manifestPath} dependencies or devDependencies`,
+      `${file}: @eddym06/traceagent-missing must be declared in ${manifestPath} dependencies or devDependencies`,
     ])
   })
 
@@ -188,25 +188,25 @@ describe('package-owned Loader test dependency closures', () => {
       const driverDir = join(packageDir, 'tests/fixtures/loader')
       mkdirSync(driverDir, { recursive: true })
       writeFileSync(join(packageDir, 'package.json'), JSON.stringify({
-        name: '@deepseek-ai/dsh-owner',
+        name: '@eddym06/traceagent-owner',
         devDependencies: {
-          '@deepseek-ai/dsh-declared': 'workspace:^',
+          '@eddym06/traceagent-declared': 'workspace:^',
         },
       }))
       writeFileSync(join(driverDir, 'driver.ts'), [
-        "import '@deepseek-ai/dsh-owner'",
-        "import '@deepseek-ai/dsh-declared'",
-        "import '@deepseek-ai/dsh-missing'",
+        "import '@eddym06/traceagent-owner'",
+        "import '@eddym06/traceagent-declared'",
+        "import '@eddym06/traceagent-missing'",
       ].join('\n'))
       writeFileSync(join(driverDir, 'cordis.yml'), '[]\n')
-      writeFileSync(join(driverDir, 'fixture.mjs'), "import '@deepseek-ai/dsh-declared'\n")
+      writeFileSync(join(driverDir, 'fixture.mjs'), "import '@eddym06/traceagent-declared'\n")
       const unrelatedDir = join(packageDir, 'tests/fixtures/unrelated')
       mkdirSync(unrelatedDir, { recursive: true })
-      writeFileSync(join(unrelatedDir, 'driver.ts'), "import '@deepseek-ai/dsh-unrelated'\n")
+      writeFileSync(join(unrelatedDir, 'driver.ts'), "import '@eddym06/traceagent-unrelated'\n")
 
       expect(packageTestFixtureDependencyErrors(fixture)).toEqual([
         'packages/example/owner/tests/fixtures/loader/driver.ts: '
-        + '@deepseek-ai/dsh-missing must be declared in '
+        + '@eddym06/traceagent-missing must be declared in '
         + 'packages/example/owner/package.json dependencies or devDependencies',
       ])
     } finally {
@@ -231,7 +231,7 @@ describe('Cordis config root resolution', () => {
     const fixture = mkdtempSync(join(tmpdir(), 'dsh-root-array-'))
     try {
       mkdirSync(join(fixture, 'cfg'), { recursive: true })
-      writeFileSync(join(fixture, 'cfg', 'cordis.yml'), "- id: a\n  name: '@deepseek-ai/dsh-a'\n")
+      writeFileSync(join(fixture, 'cfg', 'cordis.yml'), "- id: a\n  name: '@eddym06/traceagent-a'\n")
       const problems: string[] = []
       expect(resolveConfigRoot('cfg/cordis.yml', fixture, problems)).toHaveLength(1)
       expect(problems).toEqual([])
@@ -248,11 +248,11 @@ describe('Cordis config root resolution', () => {
       mkdirSync(join(fixture, 'profile'), { recursive: true })
       mkdirSync(join(fixture, 'shared'), { recursive: true })
       writeFileSync(join(fixture, 'profile', 'cordis.yml'), '../shared/real.yml\n')
-      writeFileSync(join(fixture, 'shared', 'real.yml'), "- id: real\n  name: '@deepseek-ai/dsh-real'\n")
+      writeFileSync(join(fixture, 'shared', 'real.yml'), "- id: real\n  name: '@eddym06/traceagent-real'\n")
       const problems: string[] = []
       const document = resolveConfigRoot('profile/cordis.yml', fixture, problems)
       expect(problems).toEqual([])
-      expect(document).toEqual([{ id: 'real', name: '@deepseek-ai/dsh-real' }])
+      expect(document).toEqual([{ id: 'real', name: '@eddym06/traceagent-real' }])
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }

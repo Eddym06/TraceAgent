@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage, ToolCallId  } from '@deepseek-ai/dsh-llm'
-import { createScope } from '@deepseek-ai/dsh-scope'
-import type { Scope } from '@deepseek-ai/dsh-scope'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import { CodeRuntime } from '@deepseek-ai/dsh-code-runtime'
-import type { CodeRunRequest, CodeRunResult } from '@deepseek-ai/dsh-code-runtime'
-import ToolRuntime, { CodeRunFailedError, RUN_CODE_NAME, TOOL_ABORTED_BEFORE_DISPATCH, defineContentToolFixture, defineTool } from '@deepseek-ai/dsh-tools'
-import type { Config, JsonSchemaNode, PostToolDecision, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionEventMap } from '@deepseek-ai/dsh-session'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import { Context } from '@eddym06/cordis'
+import { createUserMessage, ToolCallId  } from '@eddym06/traceagent-llm'
+import { createScope } from '@eddym06/traceagent-scope'
+import type { Scope } from '@eddym06/traceagent-scope'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import { CodeRuntime } from '@eddym06/traceagent-code-runtime'
+import type { CodeRunRequest, CodeRunResult } from '@eddym06/traceagent-code-runtime'
+import ToolRuntime, { CodeRunFailedError, RUN_CODE_NAME, TOOL_ABORTED_BEFORE_DISPATCH, defineContentToolFixture, defineTool } from '@eddym06/traceagent-tools'
+import type { Config, JsonSchemaNode, PostToolDecision, ToolExecutionResult } from '@eddym06/traceagent-tools'
+import type { Agent } from '@eddym06/traceagent-agent'
+import { Session, SessionId } from '@eddym06/traceagent-session'
+import type { SessionEventMap } from '@eddym06/traceagent-session'
+import type { JsonValue } from '@eddym06/traceagent-util-values'
 
 const testToolSignal = new AbortController().signal
 
@@ -1749,7 +1749,7 @@ describe('per-agent presentation', () => {
   })
 
   it('inherits a STANDING preset scope\'s mode down the chain, agents beside it unaffected', async () => {
-    const { bindScopeParent } = await import('@deepseek-ai/dsh-scope')
+    const { bindScopeParent } = await import('@eddym06/traceagent-scope')
     const { ctx, systemPrompt } = await setup({ mode: 'native' })
     const calls = registerEcho(ctx)
     // The preset's standing scope declares once; the agent only PARENTS to it

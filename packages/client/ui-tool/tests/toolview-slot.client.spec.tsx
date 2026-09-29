@@ -2,18 +2,18 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
-import type { ISession } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+import type { ISession } from '@eddym06/traceagent-api-session-controller/client'
+import type { SessionId } from '@eddym06/traceagent-session/types'
+import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import {
   apply as applyChat, inject as injectChat, type ToolResultNode,
-} from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
-import { SlotTestRuntime, TestRemote, stubSettingsScope } from '@deepseek-ai/dsh-client-test-runtime'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { apply as applyConversation, inject as injectConversation } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { apply as applyTool, inject as injectTool } from '@deepseek-ai/dsh-client-ui-tool/client'
-import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
+} from '@eddym06/traceagent-client-ui-chat/client'
+import type { PropsRenderSlots } from '@eddym06/traceagent-client-ui-slots'
+import { SlotTestRuntime, TestRemote, stubSettingsScope } from '@eddym06/traceagent-client-test-runtime'
+import { LocaleRuntime } from '@eddym06/traceagent-client-locale/client'
+import { apply as applyConversation, inject as injectConversation } from '@eddym06/traceagent-client-ui-conversation/client'
+import { apply as applyTool, inject as injectTool } from '@eddym06/traceagent-client-ui-tool/client'
+import type { ToolCallViewProps } from '@eddym06/traceagent-client-ui-tool/client'
 import { toolSessionEvents } from './tool-fixtures.client.ts'
 
 const SID = 's1' as SessionId

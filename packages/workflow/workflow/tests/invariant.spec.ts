@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import { WorkflowRunId } from '@deepseek-ai/dsh-workflow'
+import { Context } from '@eddym06/cordis'
+import { SessionId } from '@eddym06/traceagent-session'
+import { WorkflowRunId } from '@eddym06/traceagent-workflow'
 import type {
   WorkflowAgentEndInfo,
   WorkflowAgentInfo,
   WorkflowResultInfo,
   WorkflowRunInfo,
-} from '@deepseek-ai/dsh-workflow'
-import * as WorkflowInvariant from '@deepseek-ai/dsh-workflow/invariant'
-import InvariantRegistry from '@deepseek-ai/dsh-invariants'
+} from '@eddym06/traceagent-workflow'
+import * as WorkflowInvariant from '@eddym06/traceagent-workflow/invariant'
+import InvariantRegistry from '@eddym06/traceagent-invariants'
 
 async function setup(): Promise<Context> {
   const ctx = new Context()

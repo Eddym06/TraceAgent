@@ -47,7 +47,7 @@ describe.skipIf(!requiredArtifacts)('Goal Remote built LIB chain', () => {
     }).map(([key, path]) => [key, artifactUrl(path)]))
     const script = `
       import { createServer } from 'node:http'
-      import * as cordis from '@deepseek-ai/cordis'
+      import * as cordis from '@eddym06/cordis'
       import * as zod from 'zod'
 
       const urls = ${JSON.stringify(urls)}
@@ -157,17 +157,17 @@ describe.skipIf(!requiredArtifacts)('Goal Remote built LIB chain', () => {
         const handoff = handoffs.get(id)
         if (handoff === undefined) throw new Error('missing Client bundle handoff ' + id)
         return handoff.factory(specifier => {
-          if (specifier === '@deepseek-ai/cordis') return cordis
+          if (specifier === '@eddym06/cordis') return cordis
           if (specifier === 'zod') return zod
           throw new Error('unexpected Client external ' + specifier)
         })
       }
       const client = new Context()
       for (const id of [
-        '@deepseek-ai/dsh-typert-registry',
-        '@deepseek-ai/dsh-client-connection',
-        '@deepseek-ai/dsh-api-gateway',
-        '@deepseek-ai/dsh-api-remotes',
+        '@eddym06/traceagent-typert-registry',
+        '@eddym06/traceagent-client-connection',
+        '@eddym06/traceagent-api-gateway',
+        '@eddym06/traceagent-api-remotes',
       ]) {
         const plugin = instantiate(id)
         await client.plugin({ inject: plugin.inject, apply: plugin.apply })

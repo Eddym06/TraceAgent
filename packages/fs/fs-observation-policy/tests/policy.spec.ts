@@ -1,11 +1,11 @@
 /** Event-level policy tests; no filesystem provider is needed because the plugin performs no I/O. */
 
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
-import type { FsObservation, FsTarget, FsWriteIntent } from '@deepseek-ai/dsh-fs'
-import * as FsPolicy from '@deepseek-ai/dsh-fs-observation-policy'
-import type { FsObservationActor } from '@deepseek-ai/dsh-fs-observation-policy'
+import { Context } from '@eddym06/cordis'
+import { FsTargetKey, FsVersion } from '@eddym06/traceagent-fs'
+import type { FsObservation, FsTarget, FsWriteIntent } from '@eddym06/traceagent-fs'
+import * as FsPolicy from '@eddym06/traceagent-fs-observation-policy'
+import type { FsObservationActor } from '@eddym06/traceagent-fs-observation-policy'
 
 function target(path: string): FsTarget {
   return { targetKey: FsTargetKey(path), displayPath: path }

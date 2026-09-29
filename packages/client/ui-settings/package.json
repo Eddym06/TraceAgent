@@ -28,7 +28,7 @@
   "dsh": {
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-api-remotes"
+        "@eddym06/traceagent-api-remotes"
       ],
       "platform": "web"
     }
@@ -39,19 +39,19 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-api-remotes": "workspace:^",
-    "@deepseek-ai/dsh-client-store": "workspace:^",
-    "@deepseek-ai/dsh-client-test-runtime": "workspace:^",
-    "@deepseek-ai/dsh-client-ui-slots": "workspace:^",
-    "@deepseek-ai/dsh-settings": "workspace:^",
     "@types/react": "~18.3.1",
     "react": "^18.2.0",
-    "@deepseek-ai/schemastery": "workspace:^",
-    "@deepseek-ai/dsh-util-values": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-api-remotes": "workspace:@deepseek-ai/dsh-api-remotes@^",
+    "@eddym06/traceagent-client-store": "workspace:@deepseek-ai/dsh-client-store@^",
+    "@eddym06/traceagent-client-test-runtime": "workspace:@deepseek-ai/dsh-client-test-runtime@^",
+    "@eddym06/traceagent-client-ui-slots": "workspace:@deepseek-ai/dsh-client-ui-slots@^",
+    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^",
+    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
+    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
   },
   "files": [
     "lib/index.js",

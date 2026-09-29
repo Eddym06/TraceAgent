@@ -1,15 +1,15 @@
 /** ui-subagent browser half: catalog actions and read-only composer routing. */
-import { Context } from '@deepseek-ai/cordis'
-import { stubSettingsScope } from '@deepseek-ai/dsh-client-test-runtime'
+import { Context } from '@eddym06/cordis'
+import { stubSettingsScope } from '@eddym06/traceagent-client-test-runtime'
 import { describe, expect, it } from 'vitest'
 import type {
   SessionListState, SessionSnapshot, SessionSummary,
-} from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
-import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { ComposerChainProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { apply as applyLocale, inject as localeInject } from '@deepseek-ai/dsh-client-locale/client'
+} from '@eddym06/traceagent-api-session-controller/client'
+import type { SubagentAddress } from '@eddym06/traceagent-subagent/client'
+import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
+import type { SessionId } from '@eddym06/traceagent-session/types'
+import type { ComposerChainProps } from '@eddym06/traceagent-client-ui-conversation/client'
+import { apply as applyLocale, inject as localeInject } from '@eddym06/traceagent-client-locale/client'
 import {
   SubagentHeaderLineage, type SubagentCatalogInjected,
 } from '../src/client/SubagentHeaderLineage.tsx'

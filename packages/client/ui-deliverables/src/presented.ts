@@ -1,7 +1,7 @@
 /** Validate declared workspace paths and address their native-open actions. */
-import type { PresentedFile } from '@deepseek-ai/dsh-tool-present/types'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm/brand'
+import type { PresentedFile } from '@eddym06/traceagent-tool-present/types'
+import type { SessionId } from '@eddym06/traceagent-session/types'
+import type { ToolCallId } from '@eddym06/traceagent-llm/brand'
 
 /** Authenticated POST route for opening a workspace file on the Host desktop. */
 export const PRESENT_OPEN_PATH = '/api/present.open'

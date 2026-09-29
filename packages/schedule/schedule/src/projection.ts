@@ -1,12 +1,12 @@
 /**
  * Strict Session projection of the Schedule domain's active reminder set.
- * @module @deepseek-ai/dsh-schedule/projection
+ * @module @eddym06/traceagent-schedule/projection
  */
 
 import { z } from 'zod'
-import { SessionLogOffset } from '@deepseek-ai/dsh-session'
-import type { SessionLogOffset as SessionLogOffsetType } from '@deepseek-ai/dsh-session'
-import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
+import { SessionLogOffset } from '@eddym06/traceagent-session'
+import type { SessionLogOffset as SessionLogOffsetType } from '@eddym06/traceagent-session'
+import type { ProjectionDefinition } from '@eddym06/traceagent-session-projection'
 import { applyScheduleChanges, decodeScheduleChange } from './domain.ts'
 import type { FoldedSchedules } from './domain.ts'
 import type { ScheduleChange, ScheduleId, ScheduleRecord } from './types.ts'
@@ -84,7 +84,7 @@ export const scheduleProjectionDefinition = {
   stateVersion: 2,
 } satisfies ProjectionDefinition<'schedule', ScheduleProjectionState>
 
-declare module '@deepseek-ai/dsh-session-projection/types' {
+declare module '@eddym06/traceagent-session-projection/types' {
   interface SessionProjectionStateMap {
     schedule: ScheduleProjectionState
   }

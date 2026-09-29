@@ -10,16 +10,16 @@
  * throw (`gateway/internal`, or `gateway/cancelled` once the caller's signal
  * aborted), so product code that never awaits a rejection sees none; stream
  * items and failures pass through as the stream yields them.
- * @module @deepseek-ai/dsh-client-test-runtime/src/assembly/remote-proxies
+ * @module @eddym06/traceagent-client-test-runtime/src/assembly/remote-proxies
  */
-import type { Context } from '@deepseek-ai/cordis'
-import { cancelledFailure, carrierFailure } from '@deepseek-ai/dsh-api-gateway/client'
-import type { ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
-import type { RemoteMock } from '@deepseek-ai/dsh-remote-mock'
+import type { Context } from '@eddym06/cordis'
+import { cancelledFailure, carrierFailure } from '@eddym06/traceagent-api-gateway/client'
+import type { ConnectionHandle } from '@eddym06/traceagent-client-connection/client'
+import type { RemoteMock } from '@eddym06/traceagent-remote-mock'
 import type { ClientPluginModule } from './roster.ts'
 
 /** The assembly row the proxies stand in for; its generated clients exist only in built `lib/`. */
-export const REMOTES_PACKAGE = '@deepseek-ai/dsh-api-remotes'
+export const REMOTES_PACKAGE = '@eddym06/traceagent-api-remotes'
 
 const PREFIX = 'remote.'
 

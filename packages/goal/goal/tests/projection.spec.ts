@@ -9,16 +9,16 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry, { agentEvents } from '@deepseek-ai/dsh-agent'
-import type { Agent, AgentStatus } from '@deepseek-ai/dsh-agent'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import SessionStore from '@deepseek-ai/dsh-session'
-import type { Session } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import GoalService, { GoalId, applyGoalProjection, foldGoal, goalProjectionDefinition } from '@deepseek-ai/dsh-goal'
-import type { GoalProjection, GoalProjectionState, GoalRef } from '@deepseek-ai/dsh-goal'
-import { unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@eddym06/cordis'
+import AgentRegistry, { agentEvents } from '@eddym06/traceagent-agent'
+import type { Agent, AgentStatus } from '@eddym06/traceagent-agent'
+import { createUserMessage } from '@eddym06/traceagent-llm'
+import SessionStore from '@eddym06/traceagent-session'
+import type { Session } from '@eddym06/traceagent-session'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import GoalService, { GoalId, applyGoalProjection, foldGoal, goalProjectionDefinition } from '@eddym06/traceagent-goal'
+import type { GoalProjection, GoalProjectionState, GoalRef } from '@eddym06/traceagent-goal'
+import { unsupportedInbox } from '@eddym06/traceagent-agent-loop-testkit'
 
 interface Bench {
   ctx: Context

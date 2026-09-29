@@ -34,15 +34,15 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-acp": "workspace:^",
-    "@deepseek-ai/dsh-cmdline": "workspace:^",
-    "commander": "^15.0.0"
+    "commander": "^15.0.0",
+    "@eddym06/traceagent-acp": "workspace:@deepseek-ai/dsh-acp@^",
+    "@eddym06/traceagent-cmdline": "workspace:@deepseek-ai/dsh-cmdline@^"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis-plugin-include": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   }
 }

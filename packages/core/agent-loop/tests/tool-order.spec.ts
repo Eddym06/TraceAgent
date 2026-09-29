@@ -1,4 +1,4 @@
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage } from '@eddym06/traceagent-llm'
 /**
  * Loop-level tool-order determinism: the request/header event — and therefore the frozen
  * request the adapter receives — carries the assembly's canonical tool order (system-prompt's
@@ -8,16 +8,16 @@ import { createUserMessage } from '@deepseek-ai/dsh-llm'
  */
 
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionId, foldRequestHeader } from '@deepseek-ai/dsh-session'
-import SystemPrompt, { TOOL_ORDER_REST } from '@deepseek-ai/dsh-system-prompt'
-import type { Config as SystemPromptConfig } from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime, { defineContentToolFixture } from '@deepseek-ai/dsh-tools'
-import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
+import { Context } from '@eddym06/cordis'
+import LlmRuntime from '@eddym06/traceagent-llm'
+import SessionStore, { SessionId, foldRequestHeader } from '@eddym06/traceagent-session'
+import SystemPrompt, { TOOL_ORDER_REST } from '@eddym06/traceagent-system-prompt'
+import type { Config as SystemPromptConfig } from '@eddym06/traceagent-system-prompt'
+import ToolRuntime, { defineContentToolFixture } from '@eddym06/traceagent-tools'
+import AgentRegistry, { type Agent } from '@eddym06/traceagent-agent'
 
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import AgentLoop from '@eddym06/traceagent-agent-loop'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
 import { MockAdapter, textResponse } from './mock-adapter.ts'
 
 async function harness(adapter: MockAdapter, toolOrder?: SystemPromptConfig['toolOrder']) {

@@ -5,21 +5,21 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import Include from '@deepseek-ai/cordis-plugin-include'
-import { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
-import { createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
-import * as systemPromptPlugin from '@deepseek-ai/dsh-system-prompt'
-import * as toolsPlugin from '@deepseek-ai/dsh-tools'
-import * as fsPlugin from '@deepseek-ai/dsh-fs-local'
-import * as toolFsPlugin from '@deepseek-ai/dsh-tool-fs'
-import * as sessionPlugin from '@deepseek-ai/dsh-session'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
-import * as queryPlugin from '@deepseek-ai/dsh-session-query-sqlite'
-import * as referencePlugin from '@deepseek-ai/dsh-session-reference'
-import * as spillPlugin from '@deepseek-ai/dsh-spill-local'
-import { sessionDir } from '@deepseek-ai/dsh-spill-local'
+import { Context } from '@eddym06/cordis'
+import Loader from '@eddym06/cordis-plugin-loader'
+import Include from '@eddym06/cordis-plugin-include'
+import { agentEvents, type Agent } from '@eddym06/traceagent-agent'
+import { createUserMessage, ToolCallId } from '@eddym06/traceagent-llm'
+import * as systemPromptPlugin from '@eddym06/traceagent-system-prompt'
+import * as toolsPlugin from '@eddym06/traceagent-tools'
+import * as fsPlugin from '@eddym06/traceagent-fs-local'
+import * as toolFsPlugin from '@eddym06/traceagent-tool-fs'
+import * as sessionPlugin from '@eddym06/traceagent-session'
+import { Session, SessionId } from '@eddym06/traceagent-session'
+import * as queryPlugin from '@eddym06/traceagent-session-query-sqlite'
+import * as referencePlugin from '@eddym06/traceagent-session-reference'
+import * as spillPlugin from '@eddym06/traceagent-spill-local'
+import { sessionDir } from '@eddym06/traceagent-spill-local'
 import * as sourcePlugin from './fixtures/source-session.ts'
 
 let context: Context | undefined
@@ -44,14 +44,14 @@ describe('session-reference real Loader composition', () => {
     await ctx.plugin(Loader)
     ctx.loader.builtins.include = Include
     const modules = new Map<string, unknown>([
-      ['@deepseek-ai/dsh-session', sessionPlugin],
-      ['@deepseek-ai/dsh-system-prompt', systemPromptPlugin],
-      ['@deepseek-ai/dsh-tools', toolsPlugin],
-      ['@deepseek-ai/dsh-fs-local', fsPlugin],
-      ['@deepseek-ai/dsh-tool-fs', toolFsPlugin],
-      ['@deepseek-ai/dsh-session-query-sqlite', queryPlugin],
-      ['@deepseek-ai/dsh-session-reference', referencePlugin],
-      ['@deepseek-ai/dsh-spill-local', spillPlugin],
+      ['@eddym06/traceagent-session', sessionPlugin],
+      ['@eddym06/traceagent-system-prompt', systemPromptPlugin],
+      ['@eddym06/traceagent-tools', toolsPlugin],
+      ['@eddym06/traceagent-fs-local', fsPlugin],
+      ['@eddym06/traceagent-tool-fs', toolFsPlugin],
+      ['@eddym06/traceagent-session-query-sqlite', queryPlugin],
+      ['@eddym06/traceagent-session-reference', referencePlugin],
+      ['@eddym06/traceagent-spill-local', spillPlugin],
       ['./source-session.ts', sourcePlugin],
     ])
     ctx.loader.internal = {

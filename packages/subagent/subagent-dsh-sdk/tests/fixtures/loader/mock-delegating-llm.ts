@@ -1,7 +1,7 @@
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@eddym06/cordis'
 import { appendFileSync } from 'node:fs'
-import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { ToolCallId, LlmAdapter, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import type { GenerateOptions, LlmResolvedModelInfo, StreamChunk } from '@eddym06/traceagent-llm'
+import { ToolCallId, LlmAdapter, ReasoningEffortId } from '@eddym06/traceagent-llm'
 
 /**
  * Test adapter for the `mock-delegate` model: the first request calls the

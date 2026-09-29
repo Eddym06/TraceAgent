@@ -1,0 +1,47 @@
+{
+  "name": "@eddym06/traceagent-tool-extras",
+  "description": "Model-facing document reading through markitdown and local port inspection",
+  "version": "0.1.5-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/fs/tool-extras"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
+    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
+    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
+    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^"
+  },
+  "devDependencies": {
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
+    "@eddym06/traceagent-fs-local": "workspace:@deepseek-ai/dsh-fs-local@^",
+    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
+    "@eddym06/traceagent-subprocess-local": "workspace:@deepseek-ai/dsh-subprocess-local@^",
+    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
+    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^"
+  }
+}

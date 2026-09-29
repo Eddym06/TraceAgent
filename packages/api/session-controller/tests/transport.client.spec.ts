@@ -3,11 +3,11 @@ import {
   RemoteStream,
   RemoteStreamCarrierError,
   type RemoteStreamOptions,
-} from '@deepseek-ai/dsh-api-gateway/client'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import { LlmAttemptId } from '@deepseek-ai/dsh-llm'
-import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session/types'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+} from '@eddym06/traceagent-api-gateway/client'
+import { RemoteError } from '@eddym06/traceagent-typert-protocol'
+import { LlmAttemptId } from '@eddym06/traceagent-llm'
+import { SESSION_FORMAT_VERSION } from '@eddym06/traceagent-session/types'
+import type { RemoteResult } from '@eddym06/traceagent-typert-protocol'
 import {
   createSessionControlStream,
   SessionEventStream,

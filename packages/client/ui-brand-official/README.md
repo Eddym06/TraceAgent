@@ -3,7 +3,7 @@ description: "Official TraceAgent brand occupants for the sidebar, active only i
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-brand-official
+# @eddym06/traceagent-client-ui-brand-official
 
 English | [中文](README.zh.md)
 

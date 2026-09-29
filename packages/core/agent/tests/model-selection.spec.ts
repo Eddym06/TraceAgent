@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import { Context } from '@eddym06/cordis'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
 import {
   agentEvents,
   installModelSelection,
@@ -13,8 +13,8 @@ import {
   ReasoningEffortId,
   type LlmCallConfig,
   type UserMessage,
-} from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+} from '@eddym06/traceagent-llm'
+import { Session, SessionId } from '@eddym06/traceagent-session'
 
 const SIGNAL = new AbortController().signal
 const INPUT = createUserMessage({

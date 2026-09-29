@@ -3,13 +3,13 @@
  * {@link agentEvents} couples the agent subject to its scope carrier, so the
  * scope key and the payload's `agent` cannot diverge; repeat dispatchers (the
  * loop driver) build it once in the agent's constructor and reuse it.
- * @module @deepseek-ai/dsh-agent/dispatch
+ * @module @eddym06/traceagent-agent/dispatch
  */
 
-import type { Context, Events } from '@deepseek-ai/cordis'
-import { scopeTarget } from '@deepseek-ai/dsh-scope'
-import type { Scoped } from '@deepseek-ai/dsh-scope'
-import type { AssembleContext } from '@deepseek-ai/dsh-system-prompt'
+import type { Context, Events } from '@eddym06/cordis'
+import { scopeTarget } from '@eddym06/traceagent-scope'
+import type { Scoped } from '@eddym06/traceagent-scope'
+import type { AssembleContext } from '@eddym06/traceagent-system-prompt'
 import type { Agent } from './types.ts'
 
 /** Extract the parameter tuple from an event handler type (its `this` is not part of the tuple). */
@@ -52,6 +52,8 @@ type PayloadRest<K extends AgentSubjectEvent> = Omit<PayloadOf<K> & object, 'age
  * the agent itself injected into the payload.
  */
 export interface AgentEventDispatch {
+  /** Whether any Cordis listener is registered for this agent event. */
+  has<K extends AgentSubjectEvent>(name: K): boolean
   /**
    * Fire-and-forget notification in the agent's scope. Every listener is
    * invoked; synchronous throws and returned-promise rejections are logged and
@@ -117,6 +119,9 @@ export function agentEvents(ctx: Context, agent: Agent, carrier: Scoped<Agent> =
     // `agent` field can never override the injected subject.
     ({ ...payload, agent } as PayloadOf<K>)
   return {
+    has(name) {
+      return (ctx.events._hooks[name] ?? []).length > 0
+    },
     emit(name, payload) {
       // Cordis emit invokes callbacks through Array.map: one synchronous throw
       // starves later listeners, and returned promises are discarded. Agent

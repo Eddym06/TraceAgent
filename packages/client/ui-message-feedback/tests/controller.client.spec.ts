@@ -6,12 +6,12 @@
  * serialize per Session, and a disposed controller stops publishing.
  */
 import { describe, expect, it, vi } from 'vitest'
-import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { MessageId, SessionId } from '@deepseek-ai/dsh-api-remotes/client'
-import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
+import type { Context as ClientContext } from '@eddym06/cordis'
+import type { MessageId, SessionId } from '@eddym06/traceagent-api-remotes/client'
+import { RemoteError } from '@eddym06/traceagent-client-test-runtime'
 import type {
   MessageFeedbackItem, MessageFeedbackVersion,
-} from '@deepseek-ai/dsh-message-feedback/types'
+} from '@eddym06/traceagent-message-feedback/types'
 import { MessageFeedbackController } from '../src/client/controller.ts'
 
 const SESSION = 's-1' as SessionId

@@ -1,23 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { ToolCallId , createMessage, createToolResultMessage } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import { Context } from '@eddym06/cordis'
+import { ToolCallId , createMessage, createToolResultMessage } from '@eddym06/traceagent-llm'
+import type { ContentBlock } from '@eddym06/traceagent-llm'
 import SessionStore, {
   Session,
   SessionId,
-} from '@deepseek-ai/dsh-session'
-import type { SurfaceEvent } from '@deepseek-ai/dsh-session'
-import * as SessionInvariant from '@deepseek-ai/dsh-session/invariant'
-import InvariantRegistry from '@deepseek-ai/dsh-invariants'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import TokenMeter from '@deepseek-ai/dsh-token-meter'
+} from '@eddym06/traceagent-session'
+import type { SurfaceEvent } from '@eddym06/traceagent-session'
+import * as SessionInvariant from '@eddym06/traceagent-session/invariant'
+import InvariantRegistry from '@eddym06/traceagent-invariants'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import TokenMeter from '@eddym06/traceagent-token-meter'
 import ToolResultPruner, {
   codePointLength,
   DEFAULTS,
   PRUNE_MARKER,
   resolveConfig,
-} from '@deepseek-ai/dsh-compaction-tool-result-pruner'
-import type { ToolResultPruneConfig } from '@deepseek-ai/dsh-compaction-tool-result-pruner'
+} from '@eddym06/traceagent-compaction-tool-result-pruner'
+import type { ToolResultPruneConfig } from '@eddym06/traceagent-compaction-tool-result-pruner'
 
 const MODEL = 'test-model'
 const SMALL: ToolResultPruneConfig = {

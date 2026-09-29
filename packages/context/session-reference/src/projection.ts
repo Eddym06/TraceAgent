@@ -1,11 +1,11 @@
 /** Current-surface projection and byte-bounded rendering. */
 
-import { isCompactCheckpointSource } from '@deepseek-ai/dsh-compaction'
-import type { SessionSurfaceSnapshot } from '@deepseek-ai/dsh-session-query'
-import { TextRetainer } from '@deepseek-ai/dsh-output-retention'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
-import { SessionSeq } from '@deepseek-ai/dsh-session'
-import type { OptionalSessionSeq, SessionId } from '@deepseek-ai/dsh-session'
+import { isCompactCheckpointSource } from '@eddym06/traceagent-compaction'
+import type { SessionSurfaceSnapshot } from '@eddym06/traceagent-session-query'
+import { TextRetainer } from '@eddym06/traceagent-output-retention'
+import { assertNever } from '@eddym06/traceagent-util-values'
+import { SessionSeq } from '@eddym06/traceagent-session'
+import type { OptionalSessionSeq, SessionId } from '@eddym06/traceagent-session'
 import { stringifyTagSafeJson } from './serialization.ts'
 import type { ReferencedConversationItem } from './types.ts'
 

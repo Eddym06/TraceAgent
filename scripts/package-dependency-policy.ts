@@ -5,36 +5,36 @@ const CLIENT_FACE_INCLUDE: readonly string[] = []
 
 /** Packages exempted from automatic Client/Host treatment despite declaring `dsh.client`. */
 const CLIENT_FACE_EXCLUDE: readonly string[] = [
-  '@deepseek-ai/dsh-api-session-controller',
-  '@deepseek-ai/dsh-api-workspace-controller',
+  '@eddym06/traceagent-api-session-controller',
+  '@eddym06/traceagent-api-workspace-controller',
 ]
 
 /** Host-only packages whose peer relays are deliberately flattened. */
 const HOST_DEPENDENCY_PACKAGES: readonly string[] = [
-  '@deepseek-ai/dsh-llm',
-  '@deepseek-ai/dsh-session',
+  '@eddym06/traceagent-llm',
+  '@eddym06/traceagent-session',
 ]
 
 /** Development-only package relationships not represented by source imports. */
 const CONFIGURATION_ONLY_DEV_DEPENDENCIES = {
-  '@deepseek-ai/dsh-client-locale': ['@deepseek-ai/dsh-api-remotes'],
-  '@deepseek-ai/dsh-client-ui-conversation': [
-    '@deepseek-ai/dsh-api-remotes',
-    '@deepseek-ai/dsh-client-ui-workspace',
+  '@eddym06/traceagent-client-locale': ['@eddym06/traceagent-api-remotes'],
+  '@eddym06/traceagent-client-ui-conversation': [
+    '@eddym06/traceagent-api-remotes',
+    '@eddym06/traceagent-client-ui-workspace',
   ],
-  '@deepseek-ai/dsh-client-ui-model-selection': ['@deepseek-ai/dsh-client-ui-input-trigger'],
-  '@deepseek-ai/dsh-client-ui-sidebar': ['@deepseek-ai/dsh-client-ui-workspace'],
-  '@deepseek-ai/dsh-client-ui-subagent': ['@deepseek-ai/dsh-client-ui-input-trigger'],
-  '@deepseek-ai/dsh-client-ui-theme': ['@deepseek-ai/dsh-api-remotes'],
-  '@deepseek-ai/dsh-client-ui-tool': ['@deepseek-ai/dsh-api-remotes'],
+  '@eddym06/traceagent-client-ui-model-selection': ['@eddym06/traceagent-client-ui-input-trigger'],
+  '@eddym06/traceagent-client-ui-sidebar': ['@eddym06/traceagent-client-ui-workspace'],
+  '@eddym06/traceagent-client-ui-subagent': ['@eddym06/traceagent-client-ui-input-trigger'],
+  '@eddym06/traceagent-client-ui-theme': ['@eddym06/traceagent-api-remotes'],
+  '@eddym06/traceagent-client-ui-tool': ['@eddym06/traceagent-api-remotes'],
 } as const satisfies Readonly<Record<string, readonly string[]>>
 
 /** Workspace packages whose complete runtime surface is safe across duplicate installations. */
 const DUPLICATE_SAFE_PACKAGES: readonly string[] = [
-  '@deepseek-ai/dsh-brand',
-  '@deepseek-ai/dsh-typert-protocol',
-  '@deepseek-ai/dsh-util-crypto',
-  '@deepseek-ai/dsh-util-values',
+  '@eddym06/traceagent-brand',
+  '@eddym06/traceagent-typert-protocol',
+  '@eddym06/traceagent-util-crypto',
+  '@eddym06/traceagent-util-values',
 ]
 
 /**
@@ -44,19 +44,19 @@ const DUPLICATE_SAFE_PACKAGES: readonly string[] = [
  * prominent heading in the pull request description.
  */
 const SAFE_HOST_DEPENDENCY_EXPORTS = {
-  '@deepseek-ai/dsh-credentials': ['credentialKey'],
-  '@deepseek-ai/dsh-deque': ['Deque'],
-  '@deepseek-ai/dsh-llm': ['callConfigEquals'],
-  '@deepseek-ai/dsh-session-format': ['sessionFormatLogFilename'],
-  '@deepseek-ai/dsh-timeout': ['MAX_TIMER_DELAY_MS'],
-  '@deepseek-ai/schemastery': ['default'],
+  '@eddym06/traceagent-credentials': ['credentialKey'],
+  '@eddym06/traceagent-deque': ['Deque'],
+  '@eddym06/traceagent-llm': ['callConfigEquals'],
+  '@eddym06/traceagent-session-format': ['sessionFormatLogFilename'],
+  '@eddym06/traceagent-timeout': ['MAX_TIMER_DELAY_MS'],
+  '@eddym06/schemastery': ['default'],
 } as const satisfies HostDependencyExports
 
 /** Runtime exports that require every consumer to resolve the provider's shared peer instance. */
 const PEER_REQUIRED_HOST_EXPORTS = {
-  '@deepseek-ai/dsh-scope': ['carrierKeyOf', 'scopeOf', 'scopeTarget'],
-  '@deepseek-ai/dsh-session': ['SESSION_FORMAT_VERSION'],
-  '@deepseek-ai/dsh-session-persistence': ['SessionPersistenceNotFoundError'],
+  '@eddym06/traceagent-scope': ['carrierKeyOf', 'scopeOf', 'scopeTarget'],
+  '@eddym06/traceagent-session': ['SESSION_FORMAT_VERSION'],
+  '@eddym06/traceagent-session-persistence': ['SessionPersistenceNotFoundError'],
 } as const satisfies HostDependencyExports
 
 /** Exact import specifier to reviewed runtime exports. */

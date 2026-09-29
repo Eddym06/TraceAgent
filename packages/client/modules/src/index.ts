@@ -20,7 +20,7 @@
  * the browser module; distinct active Loader sources for that package are a
  * composition error. Bundle content changes reach the graph only through
  * {@link ClientModuleRegistry.rebuilt}.
- * @module @deepseek-ai/dsh-client-modules
+ * @module @eddym06/traceagent-client-modules
  */
 
 import { createHash, randomBytes } from 'node:crypto'
@@ -29,10 +29,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Service } from '@deepseek-ai/cordis'
-import type { Context } from '@deepseek-ai/cordis'
-import type { Entry } from '@deepseek-ai/cordis-plugin-loader'
-import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver'
+import { Service } from '@eddym06/cordis'
+import type { Context } from '@eddym06/cordis'
+import type { Entry } from '@eddym06/cordis-plugin-loader'
+import type { IndexInjection } from '@eddym06/traceagent-host-webserver'
 import { exactPackageSpecifier, parseDshClient, stripClientSuffix } from './client/manifest.ts'
 import type { WebBootBatch, WebBootBatchPhase, WebBootEntry, WebBootGraph } from './client/manifest.ts'
 
@@ -41,7 +41,7 @@ export type {
   BootManifest, BootModuleRow, BootPluginRow, WebBootBatch, WebBootBatchPhase, WebBootEntry, WebBootGraph,
 } from './client/manifest.ts'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Context {
     /** The web plugin table (provided by the client-modules node half). */
     clientModules: ClientModuleRegistry
@@ -80,6 +80,8 @@ interface ResolvedPkgMeta {
 interface ClientPackageSource extends ResolvedPkgMeta {
   /** Loader specifier from the active row. */
   loaderName: string
+  /** Browser identity; bare Loader aliases may differ from the published npm name. */
+  browserId: string
   /** Resolution base of the config tree that owns the row. */
   baseUrl: string
   /** Stable cache and contribution key for this source. */
@@ -130,6 +132,8 @@ class ClientPackageCompositionError extends AggregateError {
 /** One composed table row: the wire entry plus the resolved package metadata behind it. */
 interface WebPluginRecord {
   entry: WebBootEntry
+  /** Published npm identity resolved behind the product-facing Loader alias. */
+  packageName: string
   /** Loader specifier whose active row contributes this browser module. */
   loaderName: string
   /** Loader resolution input that selected this package instance. */
@@ -422,7 +426,7 @@ export function orderByModuleGraph(entries: readonly WebBootEntry[]): WebBootEnt
 }
 
 /** Bootstrap package whose ordinary client bundle supplies the module-system implementation. */
-const CLIENT_MODULES_ID = '@deepseek-ai/dsh-client-modules'
+const CLIENT_MODULES_ID = '@eddym06/traceagent-client-modules'
 
 /** Dynamic bundles grouped into the parser bootstrap batch before the Vite shell. */
 const PARSER_PRELOAD_IDS = [CLIENT_MODULES_ID] as const
@@ -769,10 +773,8 @@ export class ClientModuleRegistry extends Service {
         return this.nearestPackage(moduleUrl)
       }
       try {
-        return {
-          path: createRequire(baseUrl).resolve(`${expectedPackageName}/package.json`),
-          packageName: expectedPackageName,
-        }
+        const manifestPath = createRequire(baseUrl).resolve(`${expectedPackageName}/package.json`)
+        return this.nearestPackage(pathToFileURL(manifestPath).href)
       } catch {
         // Without Node internals the owning tree is the only resolver; an
         // unresolvable name is classified exactly as below.
@@ -789,7 +791,9 @@ export class ClientModuleRegistry extends Service {
       // the name is permanently not a client row.
       return undefined
     }
-    return this.nearestPackage(moduleUrl, expectedPackageName)
+    // The Loader alias is the resolution request; the nearest package owns
+    // the actual module even when its published npm name is retained.
+    return this.nearestPackage(moduleUrl)
   }
 
   private nearestPackage(
@@ -908,7 +912,11 @@ export class ClientModuleRegistry extends Service {
     }
     const resolved = this.resolveMeta(loaderName, baseUrl)
     if (resolved === null) return undefined
-    return { ...resolved, loaderName, baseUrl, sourceKey: this.sourceKey(loaderName, baseUrl) }
+    const requestedPackage = exactPackageSpecifier(loaderName)
+    const browserId = requestedPackage !== undefined && requestedPackage !== resolved.packageName
+      ? loaderName
+      : resolved.packageName
+    return { ...resolved, loaderName, browserId, baseUrl, sourceKey: this.sourceKey(loaderName, baseUrl) }
   }
 
   private reconcilePackage(packageName: string): boolean {
@@ -925,14 +933,30 @@ export class ClientModuleRegistry extends Service {
       )
     }
     const source = sources[0]
-    if (source === undefined) return this.table.delete(packageName)
-    if (this.table.get(packageName)?.sourceKey === source.sourceKey) return false
+    if (source === undefined) {
+      let changed = false
+      for (const [id, record] of this.table) {
+        if (record.packageName !== packageName) continue
+        this.table.delete(id)
+        changed = true
+      }
+      return changed
+    }
+    const id = source.browserId
+    let changed = false
+    for (const [existingId, record] of this.table) {
+      if (record.packageName !== packageName || existingId === id) continue
+      this.table.delete(existingId)
+      changed = true
+    }
+    if (this.table.get(id)?.sourceKey === source.sourceKey) return changed
     // The opaque initial rev rides the row until HMR observes a file change;
     // a fiber restart from the same source reuses the existing row.
     const snapshot = this.initialBundleSnapshot(packageName, source.meta.clientPath)
     const rev = this.allocateInitialRevision()
-    this.table.set(packageName, {
-      entry: graphRow(packageName, rev, source.meta),
+    this.table.set(id, {
+      entry: graphRow(id, rev, source.meta),
+      packageName,
       loaderName: source.loaderName,
       sourceKey: source.sourceKey,
       meta: source.meta,

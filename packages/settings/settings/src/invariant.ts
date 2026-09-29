@@ -1,13 +1,13 @@
 /**
- * Package-owned invariant companion for `@deepseek-ai/dsh-settings`.
- * @module @deepseek-ai/dsh-settings/invariant
+ * Package-owned invariant companion for `@eddym06/traceagent-settings`.
+ * @module @eddym06/traceagent-settings/invariant
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { InvariantFailure, InvariantInstaller } from '@deepseek-ai/dsh-invariants'
-import { deepEqualJson } from '@deepseek-ai/dsh-util-values'
+import type { Context } from '@eddym06/cordis'
+import type { InvariantFailure, InvariantInstaller } from '@eddym06/traceagent-invariants'
+import { deepEqualJson } from '@eddym06/traceagent-util-values'
 
-const PACKAGE_NAME = '@deepseek-ai/dsh-settings'
+const PACKAGE_NAME = '@eddym06/traceagent-settings'
 
 /** Cordis companion plugin name. */
 export const name = 'settings-invariant'

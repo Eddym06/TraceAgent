@@ -27,16 +27,16 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:^",
     "compression": "^1.8.1",
-    "negotiator": "^1.0.0"
+    "negotiator": "^1.0.0",
+    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
     "@types/compression": "^1.8.1",
-    "@types/negotiator": "^0.6.5"
+    "@types/negotiator": "^0.6.5",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   }
 }

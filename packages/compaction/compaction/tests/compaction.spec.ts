@@ -1,17 +1,17 @@
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage } from '@eddym06/traceagent-llm'
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@eddym06/cordis'
 import {
   CompactionId,
   CompactionEngine,
   compactCheckpointSource,
   isCompactCheckpointSource,
-} from '@deepseek-ai/dsh-compaction'
-import type { CompactionResult, CompactionTrigger } from '@deepseek-ai/dsh-compaction'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionSeq } from '@deepseek-ai/dsh-session'
-import type { CompactionAgentContext } from '@deepseek-ai/dsh-compaction'
-import type { ManualCompactAgentContext } from '@deepseek-ai/dsh-compaction'
+} from '@eddym06/traceagent-compaction'
+import type { CompactionResult, CompactionTrigger } from '@eddym06/traceagent-compaction'
+import { Session, SessionId } from '@eddym06/traceagent-session'
+import type { SessionSeq } from '@eddym06/traceagent-session'
+import type { CompactionAgentContext } from '@eddym06/traceagent-compaction'
+import type { ManualCompactAgentContext } from '@eddym06/traceagent-compaction'
 
 /**
  * A trivial concrete CompactionEngine implementing the abstract contract. The

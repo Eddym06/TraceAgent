@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { CodeRuntime } from '@deepseek-ai/dsh-code-runtime'
-import type { CodeRunRequest, CodeRunResult } from '@deepseek-ai/dsh-code-runtime'
+import { Context } from '@eddym06/cordis'
+import { CodeRuntime } from '@eddym06/traceagent-code-runtime'
+import type { CodeRunRequest, CodeRunResult } from '@eddym06/traceagent-code-runtime'
 
 /**
  * Minimal concrete runtime: records requests, "executes" by invoking every

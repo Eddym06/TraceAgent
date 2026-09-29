@@ -53,86 +53,86 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/dsh-brand": "workspace:^",
-    "@deepseek-ai/dsh-chunked-list": "workspace:^",
-    "@deepseek-ai/dsh-util-values": "workspace:^",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
+    "@eddym06/traceagent-chunked-list": "workspace:@deepseek-ai/dsh-chunked-list@^",
+    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-agent": "workspace:^",
-    "@deepseek-ai/dsh-agent-presets": "workspace:^",
-    "@deepseek-ai/dsh-attachment": "workspace:^",
-    "@deepseek-ai/dsh-invariants": "workspace:^",
-    "@deepseek-ai/dsh-jobs": "workspace:^",
-    "@deepseek-ai/dsh-llm": "workspace:^",
-    "@deepseek-ai/dsh-sandbox": "workspace:^",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:^",
-    "@deepseek-ai/dsh-scope": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-session-persistence": "workspace:^",
-    "@deepseek-ai/dsh-session-projection": "workspace:^",
-    "@deepseek-ai/dsh-session-projection-cache": "workspace:^",
-    "@deepseek-ai/dsh-session-query": "workspace:^",
-    "@deepseek-ai/dsh-system-prompt": "workspace:^",
-    "@deepseek-ai/dsh-tools": "workspace:^",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:^",
-    "@deepseek-ai/dsh-user-approval": "workspace:^",
-    "@deepseek-ai/dsh-util-time": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
+    "@eddym06/traceagent-agent-presets": "workspace:@deepseek-ai/dsh-agent-presets@^",
+    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^",
+    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
+    "@eddym06/traceagent-jobs": "workspace:@deepseek-ai/dsh-jobs@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
+    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
+    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
+    "@eddym06/traceagent-session-projection-cache": "workspace:@deepseek-ai/dsh-session-projection-cache@^",
+    "@eddym06/traceagent-session-query": "workspace:@deepseek-ai/dsh-session-query@^",
+    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
+    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^",
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
+    "@eddym06/traceagent-user-approval": "workspace:@deepseek-ai/dsh-user-approval@^",
+    "@eddym06/traceagent-util-time": "workspace:@deepseek-ai/dsh-util-time@^"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-agent-presets": {
+    "@eddym06/traceagent-agent-presets": {
       "optional": true
     },
-    "@deepseek-ai/dsh-sandbox": {
+    "@eddym06/traceagent-sandbox": {
       "optional": true
     },
-    "@deepseek-ai/dsh-sandbox-policy": {
+    "@eddym06/traceagent-sandbox-policy": {
       "optional": true
     },
-    "@deepseek-ai/dsh-session-persistence": {
+    "@eddym06/traceagent-session-persistence": {
       "optional": true
     },
-    "@deepseek-ai/dsh-session-projection": {
+    "@eddym06/traceagent-session-projection": {
       "optional": true
     },
-    "@deepseek-ai/dsh-session-projection-cache": {
+    "@eddym06/traceagent-session-projection-cache": {
       "optional": true
     },
-    "@deepseek-ai/dsh-session-query": {
+    "@eddym06/traceagent-session-query": {
       "optional": true
     },
-    "@deepseek-ai/dsh-jobs": {
+    "@eddym06/traceagent-jobs": {
       "optional": true
     },
-    "@deepseek-ai/dsh-user-approval": {
+    "@eddym06/traceagent-user-approval": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "@deepseek-ai/dsh-agent": "workspace:^",
-    "@deepseek-ai/dsh-agent-presets": "workspace:^",
-    "@deepseek-ai/dsh-attachment": "workspace:^",
-    "@deepseek-ai/dsh-invariants": "workspace:^",
-    "@deepseek-ai/dsh-jobs": "workspace:^",
-    "@deepseek-ai/dsh-llm": "workspace:^",
-    "@deepseek-ai/dsh-sandbox": "workspace:^",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:^",
-    "@deepseek-ai/dsh-schedule": "workspace:^",
-    "@deepseek-ai/dsh-scope": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-session-persistence": "workspace:^",
-    "@deepseek-ai/dsh-session-projection": "workspace:^",
-    "@deepseek-ai/dsh-session-projection-cache": "workspace:^",
-    "@deepseek-ai/dsh-session-query": "workspace:^",
-    "@deepseek-ai/dsh-storage": "workspace:^",
-    "@deepseek-ai/dsh-storage-domain": "workspace:^",
-    "@deepseek-ai/dsh-storage-json": "workspace:^",
-    "@deepseek-ai/dsh-system-prompt": "workspace:^",
-    "@deepseek-ai/dsh-tools": "workspace:^",
-    "@deepseek-ai/dsh-typert-protocol": "workspace:^",
-    "@deepseek-ai/dsh-user-approval": "workspace:^",
-    "@deepseek-ai/dsh-util-time": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
+    "@eddym06/traceagent-agent-presets": "workspace:@deepseek-ai/dsh-agent-presets@^",
+    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^",
+    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
+    "@eddym06/traceagent-jobs": "workspace:@deepseek-ai/dsh-jobs@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
+    "@eddym06/traceagent-schedule": "workspace:@deepseek-ai/dsh-schedule@^",
+    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
+    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
+    "@eddym06/traceagent-session-projection-cache": "workspace:@deepseek-ai/dsh-session-projection-cache@^",
+    "@eddym06/traceagent-session-query": "workspace:@deepseek-ai/dsh-session-query@^",
+    "@eddym06/traceagent-storage": "workspace:@deepseek-ai/dsh-storage@^",
+    "@eddym06/traceagent-storage-domain": "workspace:@deepseek-ai/dsh-storage-domain@^",
+    "@eddym06/traceagent-storage-json": "workspace:@deepseek-ai/dsh-storage-json@^",
+    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
+    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^",
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
+    "@eddym06/traceagent-user-approval": "workspace:@deepseek-ai/dsh-user-approval@^",
+    "@eddym06/traceagent-util-time": "workspace:@deepseek-ai/dsh-util-time@^"
   }
 }

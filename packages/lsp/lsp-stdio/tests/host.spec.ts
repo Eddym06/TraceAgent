@@ -6,10 +6,10 @@ import { realpath } from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
-import { Context } from '@deepseek-ai/cordis'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
-import { deadline } from '@deepseek-ai/dsh-timeout'
-import { canonicalizeWorkspace, readHostSource } from '@deepseek-ai/dsh-lsp-stdio'
+import { Context } from '@eddym06/cordis'
+import LocalFileSystem from '@eddym06/traceagent-fs-local'
+import { deadline } from '@eddym06/traceagent-timeout'
+import { canonicalizeWorkspace, readHostSource } from '@eddym06/traceagent-lsp-stdio'
 
 const execFileAsync = promisify(execFile)
 

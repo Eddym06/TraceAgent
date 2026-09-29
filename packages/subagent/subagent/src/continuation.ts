@@ -10,19 +10,19 @@
  * execution. No continuable path creates a Task or an intermediate
  * result-bearing wrapper.
  *
- * @module @deepseek-ai/dsh-subagent
+ * @module @eddym06/traceagent-subagent
  */
 
 import { randomUUID } from 'node:crypto'
-import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { ReasoningEffortId, contentHasImage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, MessageId, MessageSource } from '@deepseek-ai/dsh-llm'
-import { SessionLogOffset } from '@deepseek-ai/dsh-session'
-import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
-import type { SessionObservation, SessionQueryEngine } from '@deepseek-ai/dsh-session-query'
+import type { Context } from '@eddym06/cordis'
+import type { Agent } from '@eddym06/traceagent-agent'
+import { brandString } from '@eddym06/traceagent-brand'
+import { ReasoningEffortId, contentHasImage, createUserMessage } from '@eddym06/traceagent-llm'
+import type { ContentBlock, MessageId, MessageSource } from '@eddym06/traceagent-llm'
+import { SessionLogOffset } from '@eddym06/traceagent-session'
+import type { SessionId } from '@eddym06/traceagent-session'
+import type { SessionPersistence } from '@eddym06/traceagent-session-persistence'
+import type { SessionObservation, SessionQueryEngine } from '@eddym06/traceagent-session-query'
 import {
   childSessionMeta,
   captureDelegatedPolicyOverrides,
@@ -539,7 +539,7 @@ export class SubagentContinuationManager {
     const query = this.ctx.get('sessionQuery')
     if (query === undefined) {
       throw new SubagentError(
-        'continuable subagents require session query (load @deepseek-ai/dsh-session-query)',
+        'continuable subagents require session query (load @eddym06/traceagent-session-query)',
         'CONTINUATION_UNAVAILABLE',
       )
     }

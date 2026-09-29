@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createScope, scopeOf } from '@deepseek-ai/dsh-scope'
-import type { Scope, ScopeKey } from '@deepseek-ai/dsh-scope'
-import SystemPrompt, { TOOL_ORDER_REST, renderContextSnapshot, renderPrompt } from '@deepseek-ai/dsh-system-prompt'
-import type { Config, PromptAssembly } from '@deepseek-ai/dsh-system-prompt'
+import { Context } from '@eddym06/cordis'
+import { createScope, scopeOf } from '@eddym06/traceagent-scope'
+import type { Scope, ScopeKey } from '@eddym06/traceagent-scope'
+import SystemPrompt, { TOOL_ORDER_REST, renderContextSnapshot, renderPrompt } from '@eddym06/traceagent-system-prompt'
+import type { Config, PromptAssembly } from '@eddym06/traceagent-system-prompt'
 
 async function mount(config: Config = {}): Promise<Context> {
   const ctx = new Context()

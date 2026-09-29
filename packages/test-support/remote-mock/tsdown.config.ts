@@ -1,6 +1,6 @@
 import { clientLibrary } from '../../client/tsdown.client.ts'
 
 export default clientLibrary(
-  '@deepseek-ai/dsh-remote-mock',
+  '@eddym06/traceagent-remote-mock',
   ['lib/types/index.js'],
 )

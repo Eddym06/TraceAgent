@@ -3,7 +3,7 @@ description: "带有明确目标、有限预览与 execution-safety 回滚的原
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-multi-file-edit
+# @eddym06/traceagent-tool-multi-file-edit
 
 [English](README.md) | 中文
 

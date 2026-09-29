@@ -3,7 +3,7 @@ description: "The TypeScript SDK client for callers that spawn a TraceAgent runt
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-sdk-client
+# @eddym06/traceagent-sdk-client
 
 English | [中文](README.zh.md)
 
@@ -30,8 +30,8 @@ Use this client when TypeScript code must drive a complete Harness runtime from 
 ### Running agent turns with DeepSeekHarness
 
 ```ts
-import { DeepSeekHarness } from '@deepseek-ai/dsh-sdk-client'
-import { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import { DeepSeekHarness } from '@eddym06/traceagent-sdk-client'
+import { ReasoningEffortId } from '@eddym06/traceagent-llm'
 
 await using harness = new DeepSeekHarness({
   profile: 'sdk',

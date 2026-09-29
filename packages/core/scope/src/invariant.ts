@@ -1,11 +1,11 @@
-/** Package-owned scoped-dispatch invariants. @module @deepseek-ai/dsh-scope/invariant */
+/** Package-owned scoped-dispatch invariants. @module @eddym06/traceagent-scope/invariant */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { InvariantInstaller } from '@deepseek-ai/dsh-invariants'
-import { carrierKeyOf, isScopeCarrier } from '@deepseek-ai/dsh-scope'
+import type { Context } from '@eddym06/cordis'
+import type { InvariantInstaller } from '@eddym06/traceagent-invariants'
+import { carrierKeyOf, isScopeCarrier } from '@eddym06/traceagent-scope'
 import { scopedSubjectResolverFor } from './scoped-events.generated.ts'
 
-const PACKAGE_NAME = '@deepseek-ai/dsh-scope'
+const PACKAGE_NAME = '@eddym06/traceagent-scope'
 
 /** Cordis companion plugin name. */
 export const name = 'scope-invariant'

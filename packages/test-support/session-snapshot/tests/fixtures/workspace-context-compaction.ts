@@ -1,8 +1,8 @@
-import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-agent'
-import { CompactionId, compactCheckpointSource } from '@deepseek-ai/dsh-compaction'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type {} from '@deepseek-ai/dsh-tools'
+import type { Context } from '@eddym06/cordis'
+import type {} from '@eddym06/traceagent-agent'
+import { CompactionId, compactCheckpointSource } from '@eddym06/traceagent-compaction'
+import { createUserMessage } from '@eddym06/traceagent-llm'
+import type {} from '@eddym06/traceagent-tools'
 
 export const name = 'workspace-context-compaction'
 

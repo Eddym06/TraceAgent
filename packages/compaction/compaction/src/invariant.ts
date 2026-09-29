@@ -1,16 +1,16 @@
-/** Package-owned compaction log-stream invariants. @module @deepseek-ai/dsh-compaction/invariant */
+/** Package-owned compaction log-stream invariants. @module @eddym06/traceagent-compaction/invariant */
 
-import type { Context } from '@deepseek-ai/cordis'
-import { isReplacementSurfaceEvent, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
-import { SurfaceManager } from '@deepseek-ai/dsh-session/surface'
-import type { InvariantFailure, InvariantInstaller } from '@deepseek-ai/dsh-invariants'
+import type { Context } from '@eddym06/cordis'
+import { isReplacementSurfaceEvent, SessionSeq } from '@eddym06/traceagent-session'
+import type { Session, SessionEvent } from '@eddym06/traceagent-session'
+import { SurfaceManager } from '@eddym06/traceagent-session/surface'
+import type { InvariantFailure, InvariantInstaller } from '@eddym06/traceagent-invariants'
 import type { CompactionId } from './brand.ts'
 import { isCompactCheckpointSource } from './checkpoint.ts'
 import type { CompactionCheckpointSource } from './checkpoint.ts'
 import type {} from './types.ts'
 
-const PACKAGE_NAME = '@deepseek-ai/dsh-compaction'
+const PACKAGE_NAME = '@eddym06/traceagent-compaction'
 
 /** Cordis companion plugin name. */
 export const name = 'compaction-invariant'

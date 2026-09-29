@@ -9,6 +9,6 @@ if (selection === undefined) {
   await runCli()
 } else {
   Reflect.deleteProperty(process.env, selectorName)
-  const { runSelectedSubprocessRunner } = await import('@deepseek-ai/dsh-subprocess-local/runner')
+  const { runSelectedSubprocessRunner } = await import('@eddym06/traceagent-subprocess-local/runner')
   await runSelectedSubprocessRunner(selection)
 }

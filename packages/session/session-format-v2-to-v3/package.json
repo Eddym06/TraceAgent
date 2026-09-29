@@ -39,14 +39,14 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-session-format": "workspace:^",
-    "@deepseek-ai/dsh-session-format-v0-to-v1": "workspace:^",
-    "@deepseek-ai/dsh-session-format-v1-to-v2": "workspace:^"
+    "@eddym06/traceagent-session-format": "workspace:@deepseek-ai/dsh-session-format@^",
+    "@eddym06/traceagent-session-format-v0-to-v1": "workspace:@deepseek-ai/dsh-session-format-v0-to-v1@^",
+    "@eddym06/traceagent-session-format-v1-to-v2": "workspace:@deepseek-ai/dsh-session-format-v1-to-v2@^"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   }
 }

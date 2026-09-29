@@ -9,19 +9,19 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime, { defineContentToolFixture } from '@deepseek-ai/dsh-tools'
-import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
-import type { PostToolDecision, ToolExecution, ToolExecutionToken } from '@deepseek-ai/dsh-tools'
-import { SpillLocator, SpillStore } from '@deepseek-ai/dsh-spill'
-import type { SaveTextSpill, SpillRef } from '@deepseek-ai/dsh-spill'
-import * as SpillPolicy from '@deepseek-ai/dsh-spill-policy'
-import { WorkerThreadCodeRuntime } from '@deepseek-ai/dsh-code-runtime-worker-thread'
+import { Context } from '@eddym06/cordis'
+import Loader from '@eddym06/cordis-plugin-loader'
+import { createUserMessage, ToolCallId } from '@eddym06/traceagent-llm'
+import type { ContentBlock } from '@eddym06/traceagent-llm'
+import { SessionId } from '@eddym06/traceagent-session'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import ToolRuntime, { defineContentToolFixture } from '@eddym06/traceagent-tools'
+import type { ToolDefinition } from '@eddym06/traceagent-tools'
+import type { PostToolDecision, ToolExecution, ToolExecutionToken } from '@eddym06/traceagent-tools'
+import { SpillLocator, SpillStore } from '@eddym06/traceagent-spill'
+import type { SaveTextSpill, SpillRef } from '@eddym06/traceagent-spill'
+import * as SpillPolicy from '@eddym06/traceagent-spill-policy'
+import { WorkerThreadCodeRuntime } from '@eddym06/traceagent-code-runtime-worker-thread'
 
 const testToolSignal = new AbortController().signal
 

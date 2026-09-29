@@ -2,17 +2,18 @@
 
 import type {
   AttachmentIdType, ImageAttachmentLimits, ImageAttachmentRef, ImageMediaType,
-} from '@deepseek-ai/dsh-attachment'
-import type { Branded } from '@deepseek-ai/dsh-brand'
-import type { LlmAttemptId, MessageId } from '@deepseek-ai/dsh-llm/brand'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { SessionId, SessionSeqCursor } from '@deepseek-ai/dsh-session/types'
-import type { SessionProjectionMap } from '@deepseek-ai/dsh-session-projection/types'
-import type { JobId } from '@deepseek-ai/dsh-jobs/brand'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+} from '@eddym06/traceagent-attachment'
+import type { Branded } from '@eddym06/traceagent-brand'
+import type { LlmAttemptId, MessageId } from '@eddym06/traceagent-llm/brand'
+import type { ContentBlock } from '@eddym06/traceagent-llm'
+import type { SessionId, SessionSeqCursor } from '@eddym06/traceagent-session/types'
+import type { SessionProjectionMap } from '@eddym06/traceagent-session-projection/types'
+import type { JobId } from '@eddym06/traceagent-jobs/brand'
+import type { JsonValue } from '@eddym06/traceagent-util-values'
+import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
+import type { ApprovedConflict, ConflictProposal, MergePlan } from '@eddym06/traceagent-workspace-merge'
 
-declare module '@deepseek-ai/dsh-session-projection/types' {
+declare module '@eddym06/traceagent-session-projection/types' {
   interface SessionProjectionStateMap {
     /** Host state persisted for cold Session list summaries. */
     sessionListMetadata: SessionListMetadata
@@ -31,7 +32,7 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
   }
 }
 
-declare module '@deepseek-ai/dsh-session/types' {
+declare module '@eddym06/traceagent-session/types' {
   interface SessionEventMap {
     /**
      * Complete validated model selection requested for subsequent prompt
@@ -183,7 +184,7 @@ export const SESSION_SEARCH_RESULT_LIMIT = 20
 /** Maximum search snippet length in Unicode code points. */
 export const SESSION_SEARCH_SNIPPET_MAX_CODE_POINTS = 240
 
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@eddym06/traceagent-typert-protocol' {
   interface RemoteErrorDetailsMap {
     'session/model-unavailable': { readonly provider: string; readonly model: string }
     'session/conflict': {
@@ -204,6 +205,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'session/steer-unavailable': { readonly itemId: MessageId }
     'session/title-invalid': { readonly sessionId: SessionId }
     'session/fork-unavailable': { readonly sessionId: SessionId }
+    'session/merge-unavailable': Record<string, never>
+    'session/prompt-timeout': { readonly sessionId: SessionId; readonly timeoutMs: number }
     'subagent/not-found': {
       readonly parentSessionId: SessionId
       readonly childSessionId: SessionId
@@ -301,6 +304,43 @@ export interface SessionRenameValue {
 export interface SessionForkRequest {
   readonly sessionId: SessionId
   readonly atSeq?: number
+  /** Fork from the state immediately before this completed turn and rewind its workspace. */
+  readonly rewindTurn?: number
+}
+
+/** Checkpoint-store usage exposed to the local settings surface. */
+export interface SessionCheckpointUsageValue {
+  readonly available: boolean
+  readonly blobs: number
+  readonly manifests: number
+  readonly bytesTotal: number
+}
+
+export interface SessionMergePreviewRequest { readonly childSessionId: SessionId }
+export interface SessionMergePreviewValue { readonly parentSessionId: SessionId; readonly plan: MergePlan }
+export interface SessionMergeProposalRequest {
+  readonly childSessionId: SessionId
+  readonly plan: MergePlan
+  readonly context: string
+}
+export interface SessionMergeProposalValue { readonly proposals: readonly ConflictProposal[] }
+export interface SessionMergeApplyRequest {
+  readonly childSessionId: SessionId
+  readonly plan: MergePlan
+  readonly approvedConflicts: readonly ApprovedConflict[]
+}
+export interface SessionMergeApplyValue { readonly resultManifestId: string }
+
+export interface SessionPromptTestRequest {
+  readonly sessionId: SessionId
+  readonly prompt: string
+  readonly timeoutMs?: number
+}
+export interface SessionPromptTestValue {
+  readonly turn: number
+  readonly response: string
+  readonly rewindable: boolean
+  readonly manifestId?: string
 }
 
 /** Identity of a newly forked Session. */
@@ -374,7 +414,7 @@ export interface SessionOpenWorkspacePathValue {
 /** Client-minted prompt identity used to reconcile optimistic and durable messages. */
 export type SessionRequestId = Branded<'session-request-id'>
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@eddym06/traceagent-llm' {
   interface MessageSourceMap {
     /** Browser prompt correlation and optional Host-validated time zone. */
     'user-rpc': { kind: 'user'; rpcId: SessionRequestId; clientTimeZone?: string }
@@ -571,7 +611,7 @@ export type SessionControlFrame =
   | { readonly type: 'jobs'; readonly sessionId: SessionId; readonly jobs: readonly SessionJob[] }
   | ({ readonly type: 'projection' } & SessionProjectionUpdate)
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Events {
     /**
      * A Session became visible to Session list consumers.

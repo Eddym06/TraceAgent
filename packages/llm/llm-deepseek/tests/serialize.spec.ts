@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { AttachmentId, ImageVariantId } from '@deepseek-ai/dsh-attachment'
-import type { ImageAttachmentRef, ImageMediaType, RequestImageAttachment } from '@deepseek-ai/dsh-attachment'
-import { createUserMessage, ToolCallId, ReasoningEffortId, createMessage } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, GenerateOptions, Message } from '@deepseek-ai/dsh-llm'
+import { AttachmentId, ImageVariantId } from '@eddym06/traceagent-attachment'
+import type { ImageAttachmentRef, ImageMediaType, RequestImageAttachment } from '@eddym06/traceagent-attachment'
+import { createUserMessage, ToolCallId, ReasoningEffortId, createMessage } from '@eddym06/traceagent-llm'
+import type { ContentBlock, GenerateOptions, Message } from '@eddym06/traceagent-llm'
 import {
   serializeMessages,
   serializeMessagesWithImages,
@@ -253,7 +253,7 @@ describe('serializeRequest', () => {
     const systemMessage = createMessage({
       role: 'system',
       content: [{ type: 'text', text: 'be helpful' }],
-      source: { kind: 'plugin', plugin: '@deepseek-ai/dsh-system-prompt' },
+      source: { kind: 'plugin', plugin: '@eddym06/traceagent-system-prompt' },
     })
     const tools = [{ name: 'f', description: 'F', parameters: { type: 'object', properties: {} } }]
     const fromHistory = serializeRequest(request({ messages: [systemMessage, ...history], tools }))

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { AttachmentId, ImageVariantId } from '@deepseek-ai/dsh-attachment'
-import type { AttachmentStore, ImageMediaType } from '@deepseek-ai/dsh-attachment'
+import { AttachmentId, ImageVariantId } from '@eddym06/traceagent-attachment'
+import type { AttachmentStore, ImageMediaType } from '@eddym06/traceagent-attachment'
 import {
   ToolCallId,
   contentHasFile,

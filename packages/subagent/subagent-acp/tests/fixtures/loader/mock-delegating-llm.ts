@@ -1,6 +1,6 @@
-import type { Context } from '@deepseek-ai/cordis'
-import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { ToolCallId, LlmAdapter } from '@deepseek-ai/dsh-llm'
+import type { Context } from '@eddym06/cordis'
+import type { GenerateOptions, StreamChunk } from '@eddym06/traceagent-llm'
+import { ToolCallId, LlmAdapter } from '@eddym06/traceagent-llm'
 
 /**
  * Test adapter for the `mock-delegate` model: the first request calls the

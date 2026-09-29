@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context, FiberState, type Plugin } from '@deepseek-ai/cordis'
-import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { remoteMethods } from '@deepseek-ai/dsh-typert-protocol'
-import type { AgentPresets } from '@deepseek-ai/dsh-agent-presets'
+import { Context, FiberState, type Plugin } from '@eddym06/cordis'
+import Loader from '@eddym06/cordis-plugin-loader'
+import { remoteMethods } from '@eddym06/traceagent-typert-protocol'
+import type { AgentPresets } from '@eddym06/traceagent-agent-presets'
 import PluginInventoryGateway from '../src/index.ts'
 
 const contexts: Context[] = []

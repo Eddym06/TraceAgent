@@ -3,7 +3,7 @@ description: "面向侧栏的官方 TraceAgent 品牌填充，仅在官方构建
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-brand-official
+# @eddym06/traceagent-client-ui-brand-official
 
 [English](README.md) | 中文
 

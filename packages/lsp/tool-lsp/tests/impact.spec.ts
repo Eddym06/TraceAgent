@@ -7,14 +7,14 @@
 import { describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { Context } from '@deepseek-ai/cordis'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import Lsp, { LspProviderId } from '@deepseek-ai/dsh-lsp'
-import type { LspDocumentSymbol, LspPosition, LspProvider, LspQueryResult, LspRange } from '@deepseek-ai/dsh-lsp'
-import * as ToolLsp from '@deepseek-ai/dsh-tool-lsp'
-import { collectImpact, enclosingSymbol, formatImpact, parseImpactArgs } from '@deepseek-ai/dsh-tool-lsp'
-import type { ImpactGraph } from '@deepseek-ai/dsh-tool-lsp'
+import { Context } from '@eddym06/cordis'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import ToolRuntime from '@eddym06/traceagent-tools'
+import Lsp, { LspProviderId } from '@eddym06/traceagent-lsp'
+import type { LspDocumentSymbol, LspPosition, LspProvider, LspQueryResult, LspRange } from '@eddym06/traceagent-lsp'
+import * as ToolLsp from '@eddym06/traceagent-tool-lsp'
+import { collectImpact, enclosingSymbol, formatImpact, parseImpactArgs } from '@eddym06/traceagent-tool-lsp'
+import type { ImpactGraph } from '@eddym06/traceagent-tool-lsp'
 
 const pos = (line: number, character: number): LspPosition => ({ line, character })
 

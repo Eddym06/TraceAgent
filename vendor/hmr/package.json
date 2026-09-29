@@ -41,15 +41,17 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis-plugin-timer": "workspace:^",
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis-plugin-timer": "workspace:@deepseek-ai/cordis-plugin-timer@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "dependencies": {
     "@babel/code-frame": "^7.29.0",
     "chokidar": "^4.0.3",
-    "@deepseek-ai/cosmokit": "workspace:^",
     "picomatch": "^4.0.3",
-    "@deepseek-ai/schemastery": "workspace:^"
+    "@eddym06/cosmokit": "workspace:@deepseek-ai/cosmokit@^",
+    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
+    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
+    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^"
   },
   "devDependencies": {
     "@types/babel__code-frame": "^7.27.0",

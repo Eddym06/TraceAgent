@@ -7,7 +7,7 @@
  * `replacement` text for every match, so a rewrite is an exact splice of the
  * matched node rather than a re-search for its text. Positions are bytes into
  * the raw file, which is why the applier works on bytes and never decodes.
- * @module @deepseek-ai/dsh-tool-ast-grep/replace
+ * @module @eddym06/traceagent-tool-ast-grep/replace
  */
 
 import { relativePath, requireInteger, requireObject, requireString, streamRecords } from './wire.ts'

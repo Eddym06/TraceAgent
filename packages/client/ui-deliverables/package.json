@@ -28,13 +28,13 @@
   "dsh": {
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-api-remotes",
-        "@deepseek-ai/dsh-client-connection",
-        "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-chat",
-        "@deepseek-ai/dsh-client-ui-conversation",
-        "@deepseek-ai/dsh-client-ui-renderer",
-        "@deepseek-ai/dsh-client-ui-tool"
+        "@eddym06/traceagent-api-remotes",
+        "@eddym06/traceagent-client-connection",
+        "@eddym06/traceagent-client-locale",
+        "@eddym06/traceagent-client-ui-chat",
+        "@eddym06/traceagent-client-ui-conversation",
+        "@eddym06/traceagent-client-ui-renderer",
+        "@eddym06/traceagent-client-ui-tool"
       ],
       "platform": "web"
     }
@@ -45,35 +45,35 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-api-remotes": "workspace:^",
-    "@deepseek-ai/dsh-client-connection": "workspace:^",
-    "@deepseek-ai/dsh-client-locale": "workspace:^",
-    "@deepseek-ai/dsh-client-store": "workspace:^",
-    "@deepseek-ai/dsh-client-test-runtime": "workspace:^",
-    "@deepseek-ai/dsh-client-ui-chat": "workspace:^",
-    "@deepseek-ai/dsh-client-ui-conversation": "workspace:^",
-    "@deepseek-ai/dsh-client-ui-renderer": "workspace:^",
-    "@deepseek-ai/dsh-client-ui-slots": "workspace:^",
     "@types/react": "~18.3.1",
-    "@deepseek-ai/cordis": "workspace:^",
     "react": "^18.2.0",
-    "@deepseek-ai/dsh-client-ui-primitives": "workspace:^",
-    "@deepseek-ai/dsh-session": "workspace:^",
-    "@deepseek-ai/dsh-system-prompt": "workspace:^",
-    "@deepseek-ai/dsh-session-query": "workspace:^",
-    "@deepseek-ai/dsh-llm": "workspace:^",
-    "@deepseek-ai/dsh-client-ui-tool": "workspace:^",
-    "@deepseek-ai/dsh-tool-present": "workspace:^",
-    "@deepseek-ai/dsh-api-session-controller": "workspace:^",
-    "@deepseek-ai/dsh-util-workspace-path": "workspace:^",
-    "@deepseek-ai/dsh-api-workspace-files": "workspace:^",
-    "@deepseek-ai/dsh-fs": "workspace:^",
-    "@deepseek-ai/dsh-fs-local": "workspace:^",
-    "@deepseek-ai/dsh-agent": "workspace:^",
-    "@deepseek-ai/dsh-sandbox-policy": "workspace:^"
+    "@eddym06/traceagent-api-session-controller": "workspace:^",
+    "@eddym06/traceagent-api-remotes": "workspace:@deepseek-ai/dsh-api-remotes@^",
+    "@eddym06/traceagent-client-connection": "workspace:@deepseek-ai/dsh-client-connection@^",
+    "@eddym06/traceagent-client-locale": "workspace:@deepseek-ai/dsh-client-locale@^",
+    "@eddym06/traceagent-client-store": "workspace:@deepseek-ai/dsh-client-store@^",
+    "@eddym06/traceagent-client-test-runtime": "workspace:@deepseek-ai/dsh-client-test-runtime@^",
+    "@eddym06/traceagent-client-ui-chat": "workspace:@deepseek-ai/dsh-client-ui-chat@^",
+    "@eddym06/traceagent-client-ui-conversation": "workspace:@deepseek-ai/dsh-client-ui-conversation@^",
+    "@eddym06/traceagent-client-ui-renderer": "workspace:@deepseek-ai/dsh-client-ui-renderer@^",
+    "@eddym06/traceagent-client-ui-slots": "workspace:@deepseek-ai/dsh-client-ui-slots@^",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
+    "@eddym06/traceagent-client-ui-primitives": "workspace:@deepseek-ai/dsh-client-ui-primitives@^",
+    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
+    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
+    "@eddym06/traceagent-session-query": "workspace:@deepseek-ai/dsh-session-query@^",
+    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
+    "@eddym06/traceagent-client-ui-tool": "workspace:@deepseek-ai/dsh-client-ui-tool@^",
+    "@eddym06/traceagent-tool-present": "workspace:@deepseek-ai/dsh-tool-present@^",
+    "@eddym06/traceagent-util-workspace-path": "workspace:@deepseek-ai/dsh-util-workspace-path@^",
+    "@eddym06/traceagent-api-workspace-files": "workspace:@deepseek-ai/dsh-api-workspace-files@^",
+    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
+    "@eddym06/traceagent-fs-local": "workspace:@deepseek-ai/dsh-fs-local@^",
+    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^"
   },
   "files": [
     "lib/index.js",
@@ -81,6 +81,6 @@
     "lib/types/**/*.d.ts"
   ],
   "dependencies": {
-    "@deepseek-ai/dsh-typert-protocol": "workspace:^"
+    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^"
   }
 }

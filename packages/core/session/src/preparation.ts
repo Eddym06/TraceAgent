@@ -1,6 +1,6 @@
 /**
  * Ownership of one unpublished Session before registry publication.
- * @module @deepseek-ai/dsh-session/preparation
+ * @module @eddym06/traceagent-session/preparation
  */
 
 import type { Session } from './index.ts'

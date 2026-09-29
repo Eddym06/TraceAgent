@@ -2,15 +2,15 @@
  * Named wire types for the TraceAgent SDK runtime protocol: the three
  * request/result pairs and the four server-to-client notification payloads
  * exchanged over the newline-delimited JSON-RPC stdio transport. The server
- * plugin (`@deepseek-ai/dsh-sdk-jsonrpc-server`) and SDK clients share these shapes;
+ * plugin (`@eddym06/traceagent-sdk-jsonrpc-server`) and SDK clients share these shapes;
  * `serverInfo.name` stays the wire-stable `traceagent-sdk-runtime`.
  *
- * @module @deepseek-ai/dsh-sdk-protocol/types
+ * @module @eddym06/traceagent-sdk-protocol/types
  */
 
-import type { ContentBlock, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import type { SubagentStopReason } from '@deepseek-ai/dsh-subagent'
+import type { ContentBlock, ReasoningEffortId } from '@eddym06/traceagent-llm'
+import type { SessionEvent } from '@eddym06/traceagent-session'
+import type { SubagentStopReason } from '@eddym06/traceagent-subagent'
 
 /** Parameters for the process-wide SDK handshake. */
 export interface InitializeParams {

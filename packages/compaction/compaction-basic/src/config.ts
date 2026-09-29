@@ -1,11 +1,11 @@
 /**
  * Load-time validation and routed-model policy resolution for compaction-basic.
  *
- * @module @deepseek-ai/dsh-compaction-basic/config
+ * @module @eddym06/traceagent-compaction-basic/config
  */
 
-import type { LlmCallConfig } from '@deepseek-ai/dsh-llm'
-import { deepFreeze } from '@deepseek-ai/dsh-util-values'
+import type { LlmCallConfig } from '@eddym06/traceagent-llm'
+import { deepFreeze } from '@eddym06/traceagent-util-values'
 import type {
   BasicCompactionConfig,
   CompactionPolicyConfig,

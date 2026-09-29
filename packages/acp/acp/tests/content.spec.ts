@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Context } from '@deepseek-ai/cordis'
-import { AttachmentError, AttachmentId } from '@deepseek-ai/dsh-attachment'
-import type { ImageAttachmentRef, SaveImageAttachment } from '@deepseek-ai/dsh-attachment'
-import type { ModelSelection } from '@deepseek-ai/dsh-agent'
+import type { Context } from '@eddym06/cordis'
+import { AttachmentError, AttachmentId } from '@eddym06/traceagent-attachment'
+import type { ImageAttachmentRef, SaveImageAttachment } from '@eddym06/traceagent-attachment'
+import type { ModelSelection } from '@eddym06/traceagent-agent'
 import {
   AcpContentError,
   admitAcpPrompt,

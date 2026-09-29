@@ -3,7 +3,7 @@ description: "The shell executor seam for developers and maintainers choosing, c
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-shell
+# @eddym06/traceagent-shell
 
 English | [中文](README.zh.md)
 
@@ -50,7 +50,7 @@ The seam is not an executor: mount exactly one provider per composition, and the
 
 ```yaml
 - id: bash
-  name: '@deepseek-ai/dsh-bash-local'
+  name: '@eddym06/traceagent-bash-local'
   config:
     cwd: /path/to/workspace
 ```

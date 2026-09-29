@@ -22,18 +22,18 @@
  * that do not use a `./typert` artifact (hand-written wire schemas,
  * tests, non-loader compositions).
  *
- * @module @deepseek-ai/dsh-typert-loader
+ * @module @eddym06/traceagent-typert-loader
  */
 
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import type {} from '@deepseek-ai/cordis-plugin-loader'
-import type {} from '@deepseek-ai/dsh-typert-registry'
-import type { TypertContribution } from '@deepseek-ai/dsh-typert-registry/types'
+import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import type {} from '@eddym06/cordis-plugin-loader'
+import type {} from '@eddym06/traceagent-typert-registry'
+import type { TypertContribution } from '@eddym06/traceagent-typert-registry/types'
 
 /** The package.json exports key naming a package's host-face typert artifact. */
 export const TYPERT_HOST_EXPORT = './typert'
@@ -73,19 +73,24 @@ function typertExportOf(pkgName: string, exportsField: unknown): string | undefi
 
 /**
  * Narrow a dynamically imported typert module's `TYPERT` export to a
- * contribution owned by `pkgName`. This is the module/file boundary: the
+ * contribution owned by the resolved package behind `pkgName`. This is the module/file boundary: the
  * manifest crosses from a build artifact into the typed registry, so every
  * field is checked and every failure names the package and the defect.
  * @param pkgName - the package whose typert face was imported.
  * @param exported - the module's `TYPERT` export.
+ * @param publishedPackageName - manifest name when `pkgName` is a workspace alias.
  * @returns the validated contribution.
  */
-export function validateTypertManifest(pkgName: string, exported: unknown): TypertContribution {
+export function validateTypertManifest(
+  pkgName: string,
+  exported: unknown,
+  publishedPackageName: string = pkgName,
+): TypertContribution {
   if (typeof exported !== 'object' || exported === null) {
     throw new Error(`typert-loader: ${pkgName} exports "${TYPERT_HOST_EXPORT}" but its module has no TYPERT manifest object`)
   }
   const manifest = exported as Record<string, unknown>
-  if (manifest.package !== pkgName) {
+  if (manifest.package !== publishedPackageName) {
     throw new Error(
       `typert-loader: ${pkgName} TYPERT manifest names package ${JSON.stringify(manifest.package)} — the manifest must be owned by the package that exports it`,
     )
@@ -300,6 +305,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // loader builtins, subpath rows — or no typert export) are cached as null and
   // never expire: plugin-set changes take effect on restart.
   const artifactPath = new Map<string, string | null>()
+  const publishedPackageNames = new Map<string, string>()
   // Imported+validated manifests by package name (one import per package per process).
   const manifests = new Map<string, Promise<TypertContribution>>()
   const dirty = new Set<string>()
@@ -331,6 +337,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       return null
     }
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as Record<string, unknown>
+    if (typeof pkg.name === 'string') publishedPackageNames.set(pkgName, pkg.name)
     const rel = typertExportOf(pkgName, pkg.exports)
     if (rel === undefined && configured.has(pkgName)) {
       throw new Error(`typert-loader: configured package "${pkgName}" does not export "${TYPERT_HOST_EXPORT}"`)
@@ -344,7 +351,11 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     let loading = manifests.get(pkgName)
     if (loading === undefined) {
       loading = import(pathToFileURL(path).href).then(
-        (mod: Record<string, unknown>) => validateTypertManifest(pkgName, mod.TYPERT),
+        (mod: Record<string, unknown>) => validateTypertManifest(
+          pkgName,
+          mod.TYPERT,
+          publishedPackageNames.get(pkgName) ?? pkgName,
+        ),
         (cause: unknown) => {
           throw new Error(
             `typert-loader: ${pkgName} exports "${TYPERT_HOST_EXPORT}" but importing ${path} failed: ${String(cause)}`,

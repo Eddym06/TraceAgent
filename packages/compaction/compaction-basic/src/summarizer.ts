@@ -1,15 +1,15 @@
 /**
  * Default one-shot summarization and durable checkpoint framing.
  *
- * @module @deepseek-ai/dsh-compaction-basic/summarizer
+ * @module @eddym06/traceagent-compaction-basic/summarizer
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import { contentHasImage, createUserMessage, BlockAssembler, LlmError } from '@deepseek-ai/dsh-llm'
+import type { Context } from '@eddym06/cordis'
+import { contentHasImage, createUserMessage, BlockAssembler, LlmError } from '@eddym06/traceagent-llm'
 import type {
   ContentBlock, FinishReason, GenerateOptions, Message, TokenUsage, ToolSchema,
-} from '@deepseek-ai/dsh-llm'
-import type { Agent } from '@deepseek-ai/dsh-agent'
+} from '@eddym06/traceagent-llm'
+import type { Agent } from '@eddym06/traceagent-agent'
 
 interface SummaryConfig {
   readonly summarizationProvider: string

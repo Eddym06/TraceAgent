@@ -1,0 +1,45 @@
+.block {
+  position: relative;
+  margin: 16px 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-markdown-code-block);
+  border-radius: 12px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  font: 11px/18px var(--dsw-font-family);
+  background: var(--dsw-alias-markdown-code-block-banner);
+}
+
+.label {
+  font-family: var(--ds-font-family-code);
+  font-size: 11px;
+}
+
+.copy {
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.diagram {
+  display: flex;
+  justify-content: center;
+  padding: 18px 16px;
+  overflow-x: auto;
+}
+
+.diagram :where(svg) {
+  max-width: 100%;
+  height: auto;
+}

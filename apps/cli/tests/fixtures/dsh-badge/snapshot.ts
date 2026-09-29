@@ -1,11 +1,11 @@
 import { fileURLToPath } from 'node:url'
-import { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { boot, loadOverlayPatches } from '@deepseek-ai/dsh-app-boot'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import type {} from '@deepseek-ai/dsh-skill'
-import type {} from '@deepseek-ai/dsh-tools'
-import { unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { agentEvents, type Agent } from '@eddym06/traceagent-agent'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import { boot, loadOverlayPatches } from '@eddym06/traceagent-app-boot'
+import { SessionId } from '@eddym06/traceagent-session'
+import type {} from '@eddym06/traceagent-skill'
+import type {} from '@eddym06/traceagent-tools'
+import { unsupportedInbox } from '@eddym06/traceagent-agent-loop-testkit'
 
 const overlayPath = process.argv[2]
 if (overlayPath === undefined) throw new Error('dsh-badge snapshot requires an overlay path')

@@ -30,8 +30,8 @@
   "author": "Shigma <shigma10826@gmail.com>",
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
-    "node-addon-require-builtin": "^0.1.4"
+    "node-addon-require-builtin": "^0.1.4",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "peerDependenciesMeta": {
     "node-addon-require-builtin": {
@@ -39,6 +39,6 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/cosmokit": "workspace:^"
+    "@eddym06/cosmokit": "workspace:@deepseek-ai/cosmokit@^"
   }
 }

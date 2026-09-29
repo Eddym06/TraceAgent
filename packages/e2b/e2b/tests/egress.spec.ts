@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
+import { installProxyFromEnvironment } from '@eddym06/traceagent-http-proxy'
 
 let seen: string[] = []
 let proxy: Server
@@ -31,7 +31,7 @@ async function observe(run: () => Promise<unknown>): Promise<string[]> {
   try { await run().catch(() => undefined) } finally { await dispose() }
   return seen
 }
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@eddym06/cordis'
 import E2bRuntime from '../src/index.ts'
 
 describe('e2b egress', () => {
@@ -58,8 +58,8 @@ describe('e2b control-plane URL', () => {
 
   it('keeps the loopback debug plane direct instead of sending its API key to a proxy', async () => {
     const { e2bApiUrl } = await import('../src/api-url.ts')
-    const { proxyRouteFor } = await import('@deepseek-ai/dsh-http-proxy')
-    const { createLaunchEnvironmentSnapshot } = await import('@deepseek-ai/dsh-launch-environment')
+    const { proxyRouteFor } = await import('@eddym06/traceagent-http-proxy')
+    const { createLaunchEnvironmentSnapshot } = await import('@eddym06/traceagent-launch-environment')
     // A real launch installs from the environment, and the resolved policy always bypasses loopback.
     const dispose = await installProxyFromEnvironment(
       createLaunchEnvironmentSnapshot([{ source: 'process', values: { HTTP_PROXY: proxyUrl } }]),

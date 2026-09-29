@@ -3,7 +3,7 @@ description: "Incremental canonical session-log upload for deployments enabling 
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-session-log-deepseek
+# @eddym06/traceagent-session-log-deepseek
 
 English | [中文](README.zh.md)
 

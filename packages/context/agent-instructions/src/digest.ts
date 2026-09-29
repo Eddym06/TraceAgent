@@ -1,7 +1,7 @@
 /**
  * Content identity for workspace instruction duplicate suppression.
  *
- * @module @deepseek-ai/dsh-agent-instructions/digest
+ * @module @eddym06/traceagent-agent-instructions/digest
  */
 
 import { createHash } from 'node:crypto'

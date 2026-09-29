@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Context } from '@deepseek-ai/cordis'
-import { AttachmentId, ImageVariantId } from '@deepseek-ai/dsh-attachment'
-import type { AttachmentStore, ImageAttachmentRef, RequestImageAttachment } from '@deepseek-ai/dsh-attachment'
-import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
+import { Context } from '@eddym06/cordis'
+import { AttachmentId, ImageVariantId } from '@eddym06/traceagent-attachment'
+import type { AttachmentStore, ImageAttachmentRef, RequestImageAttachment } from '@eddym06/traceagent-attachment'
+import { createLaunchEnvironmentSnapshot } from '@eddym06/traceagent-launch-environment'
 import LlmRuntime, { ToolCallId, createUserMessage,
   CONTEXT_WINDOW_EXCEEDED_CODE,
   LlmError,
@@ -13,14 +13,14 @@ import LlmRuntime, { ToolCallId, createUserMessage,
   QUOTA_EXCEEDED_CODE,
   ReasoningEffortId,
   userAgent,
-} from '@deepseek-ai/dsh-llm'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import { getOrCreateAnonymousUserId, type AnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import DeepSeekLlmApiExtensionRegistry from '@deepseek-ai/dsh-deepseek-llm-api-extensions'
-import type { PreparedDeepSeekLlmApiExtensions } from '@deepseek-ai/dsh-deepseek-llm-api-extensions'
-import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek'
-import { DeepSeekAdapter, resolveAdapterOptions } from '@deepseek-ai/dsh-llm-deepseek'
+} from '@eddym06/traceagent-llm'
+import { MAX_TIMER_DELAY_MS } from '@eddym06/traceagent-timeout'
+import { getOrCreateAnonymousUserId, type AnonymousUserId } from '@eddym06/traceagent-anonymous-user-id'
+import { SessionId } from '@eddym06/traceagent-session'
+import DeepSeekLlmApiExtensionRegistry from '@eddym06/traceagent-deepseek-llm-api-extensions'
+import type { PreparedDeepSeekLlmApiExtensions } from '@eddym06/traceagent-deepseek-llm-api-extensions'
+import * as LlmDeepSeek from '@eddym06/traceagent-llm-deepseek'
+import { DeepSeekAdapter, resolveAdapterOptions } from '@eddym06/traceagent-llm-deepseek'
 import { httpErrorCode } from '../src/adapter.ts'
 import { resolveRequestImagePolicy } from '../src/request-pricing.ts'
 import { assemble } from './assemble.ts'

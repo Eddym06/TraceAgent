@@ -11,8 +11,8 @@ import type {
   RequestView,
   ToolCallBlock,
   ToolResultNode,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
+} from '@eddym06/traceagent-client-ui-conversation/client'
+import type { ImageAttachmentRef } from '@eddym06/traceagent-attachment'
 import type {
   TrajectoryCellProps,
   TrajectorySourceBlock,

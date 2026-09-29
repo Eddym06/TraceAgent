@@ -1,7 +1,7 @@
 /**
  * Shared filesystem path helpers for TraceAgent user data.
  *
- * @module @deepseek-ai/dsh-home-paths
+ * @module @eddym06/traceagent-home-paths
  */
 
 import { opendir, realpath } from 'node:fs/promises'

@@ -1,8 +1,8 @@
 /** One Host-generation model catalog shared by every Session selector. */
 
-import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { ModelCatalog } from '@deepseek-ai/dsh-api-remotes/client'
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { Context as ClientContext } from '@eddym06/cordis'
+import type { ModelCatalog } from '@eddym06/traceagent-api-remotes/client'
+import { createSnapshotStore, type SnapshotStore } from '@eddym06/traceagent-client-store'
 
 /** Observable lifecycle of the shared model catalog. */
 export interface ModelCatalogState {

@@ -23,12 +23,12 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "workspace:^",
     "zustand": "~4.4.7",
-    "immer": "^10.1.1"
+    "immer": "^10.1.1",
+    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "files": [
     "lib/index.js",

@@ -1,10 +1,10 @@
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@eddym06/cordis'
 import { describe, expect, it } from 'vitest'
-import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver'
-import { SettingsProvider, type SettingsNamespace } from '@deepseek-ai/dsh-settings'
+import type { IndexInjection } from '@eddym06/traceagent-host-webserver'
+import { SettingsProvider, type SettingsNamespace } from '@eddym06/traceagent-settings'
 import {
   DEFAULT_PREFERENCE, THEME_SETTINGS_NAMESPACE, apply,
-} from '@deepseek-ai/dsh-client-ui-theme'
+} from '@eddym06/traceagent-client-ui-theme'
 
 class MemorySettings extends SettingsProvider {
   readonly writable = true

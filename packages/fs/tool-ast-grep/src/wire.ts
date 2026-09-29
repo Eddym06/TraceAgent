@@ -3,7 +3,7 @@
  * non-empty line; required fields are read through one code path so the search
  * and rewrite readers reject malformed input with the same diagnostics and the
  * same names for the same fields.
- * @module @deepseek-ai/dsh-tool-ast-grep/wire
+ * @module @eddym06/traceagent-tool-ast-grep/wire
  */
 
 /**

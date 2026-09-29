@@ -8,7 +8,7 @@ import {
   launchAcpTestAgent,
   type AgentUnderTest,
   type LaunchedAcpTestAgent,
-} from '@deepseek-ai/dsh-session-snapshot'
+} from '@eddym06/traceagent-session-snapshot'
 import { cleanupAcpExampleTest } from './cleanup.ts'
 
 /**

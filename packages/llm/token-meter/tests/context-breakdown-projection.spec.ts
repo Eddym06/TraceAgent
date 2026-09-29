@@ -2,15 +2,15 @@
 // plus the shared estimator's pricing branches.
 
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createMessage, createSystemMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, ToolSchema } from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { Session, SessionEvent, SessionSeq as SessionSeqType } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import TokenMeter from '@deepseek-ai/dsh-token-meter'
-import type { ContextBreakdownProjection } from '@deepseek-ai/dsh-token-meter/client'
-import { CompactionId } from '@deepseek-ai/dsh-compaction'
+import { Context } from '@eddym06/cordis'
+import { createMessage, createSystemMessage, createUserMessage } from '@eddym06/traceagent-llm'
+import type { ContentBlock, ToolSchema } from '@eddym06/traceagent-llm'
+import SessionStore, { SessionLogOffset, SessionSeq } from '@eddym06/traceagent-session'
+import type { Session, SessionEvent, SessionSeq as SessionSeqType } from '@eddym06/traceagent-session'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import TokenMeter from '@eddym06/traceagent-token-meter'
+import type { ContextBreakdownProjection } from '@eddym06/traceagent-token-meter/client'
+import { CompactionId } from '@eddym06/traceagent-compaction'
 import { contextBreakdownProjectionDefinition } from '../src/breakdown-projection.ts'
 import {
   estimateContent,
@@ -54,7 +54,7 @@ function appendUser(session: Session, text: string): SessionSeqType {
   }), { surfaceOp: 'append' }).seq
 }
 
-const SYSTEM_PLUGIN = '@deepseek-ai/dsh-system-prompt'
+const SYSTEM_PLUGIN = '@eddym06/traceagent-system-prompt'
 
 /** Append the rendered system prompt as surface node 0, the way the loop does before the first user message. */
 function appendSystem(session: Session, text: string): SessionSeqType {

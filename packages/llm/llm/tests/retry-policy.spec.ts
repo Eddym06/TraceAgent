@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   resolveRetryPolicy,
   RetryPolicySchema,
-} from '@deepseek-ai/dsh-llm'
-import type { RetryPolicyConfig } from '@deepseek-ai/dsh-llm'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
+} from '@eddym06/traceagent-llm'
+import type { RetryPolicyConfig } from '@eddym06/traceagent-llm'
+import { MAX_TIMER_DELAY_MS } from '@eddym06/traceagent-timeout'
 
 describe('provider retry policy', () => {
   it('resolves immutable normal defaults', () => {

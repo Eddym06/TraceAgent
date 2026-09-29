@@ -2,7 +2,7 @@
  * Pure `ast_search` result handling: ast-grep `--json=stream` records become bounded,
  * workspace-relative matches with one-based coordinates, and matches render back to
  * model-facing text. No I/O, so a UI may re-render a recorded result.
- * @module @deepseek-ai/dsh-tool-ast-grep/render
+ * @module @eddym06/traceagent-tool-ast-grep/render
  */
 
 import { relativePath, requireInteger, requireObject, requireString, streamRecords } from './wire.ts'

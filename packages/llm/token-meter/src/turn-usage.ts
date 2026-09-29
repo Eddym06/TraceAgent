@@ -1,7 +1,7 @@
-import { lastAssistantStreamChunk } from '@deepseek-ai/dsh-llm/assistant-stream'
-import type { AssistantMessage, TokenUsage } from '@deepseek-ai/dsh-llm/types'
-import type {} from '@deepseek-ai/dsh-llm-retry/types'
-import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
+import { lastAssistantStreamChunk } from '@eddym06/traceagent-llm/assistant-stream'
+import type { AssistantMessage, TokenUsage } from '@eddym06/traceagent-llm/types'
+import type {} from '@eddym06/traceagent-llm-retry/types'
+import type { SessionEvent } from '@eddym06/traceagent-session/types'
 
 /** One provider/model route that contributed a billed request attempt. */
 export interface TurnTokenUsageRoute {

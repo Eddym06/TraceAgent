@@ -3,7 +3,7 @@ description: "Browser-worker harness hosting for maintainers building or debuggi
 kind: "package-library"
 ---
 
-# `@deepseek-ai/dsh-experimental-webworker-runtime`
+# `@eddym06/traceagent-experimental-webworker-runtime`
 
 English | [中文](README.zh.md)
 

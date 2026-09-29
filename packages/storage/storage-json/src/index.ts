@@ -3,14 +3,14 @@
  * configured root — a whole-unit file (`single` layout) or one document per
  * record (`per-record` layout), published by atomic rewrite. Registers as
  * backend `json` on the storage hub.
- * @module @deepseek-ai/dsh-storage-json
+ * @module @eddym06/traceagent-storage-json
  */
 
 import { mkdir } from 'node:fs/promises'
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { StorageError, UNIT_NAME_RE, storageBackendServiceKey } from '@deepseek-ai/dsh-storage'
-import type { KvFacet, KvUnit, KvUnitDescriptor, StorageBackend } from '@deepseek-ai/dsh-storage'
+import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import { StorageError, UNIT_NAME_RE, storageBackendServiceKey } from '@eddym06/traceagent-storage'
+import type { KvFacet, KvUnit, KvUnitDescriptor, StorageBackend } from '@eddym06/traceagent-storage'
 import { openSingleUnit } from './single-unit.ts'
 import { openPerRecordUnit } from './per-record-unit.ts'
 

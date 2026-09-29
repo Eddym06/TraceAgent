@@ -12,7 +12,7 @@
  * another's.
  */
 
-import type { Branded } from '@deepseek-ai/dsh-brand'
+import type { Branded } from '@eddym06/traceagent-brand'
 
 /** Identifies one physically separate agent platform joined to an InterAgent network. */
 export type PlatformId = Branded<'PlatformId'>

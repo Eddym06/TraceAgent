@@ -1,0 +1,89 @@
+/* Composer outline. Three inks (cyan → sky → violet) read on both schemes:
+   the deeper set on light, the luminous set on dark, switched by the
+   document color-scheme the theme presenter owns. */
+.border {
+  --ring-a: light-dark(#0891b2, #22d3ee);
+  --ring-b: light-dark(#2563eb, #38bdf8);
+  --ring-c: light-dark(#7c3aed, #a78bfa);
+  --ring-rest-opacity: 0.5;
+  --ring-glow: light-dark(rgb(37 99 235 / 0.45), rgb(56 189 248 / 0.6));
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  border-radius: 22px;
+}
+
+/* Focus lifts the resting stroke; :focus-within follows the editor inside the card. */
+:global([data-composer-card]):focus-within > .border {
+  --ring-rest-opacity: 0.95;
+}
+
+.stopA { stop-color: var(--ring-a); }
+.stopB { stop-color: var(--ring-b); }
+.stopC { stop-color: var(--ring-c); }
+
+/* Geometry as CSS: the stroke is centered on a half-pixel inset so the 1.25px
+   line sits fully inside the card and keeps the 22px corner. */
+.rest,
+.beam {
+  x: 0.75px;
+  y: 0.75px;
+  width: calc(100% - 1.5px);
+  height: calc(100% - 1.5px);
+  rx: 21.25px;
+  ry: 21.25px;
+  fill: none;
+}
+
+.rest {
+  stroke-width: 1.25px;
+  opacity: var(--ring-rest-opacity);
+  transition: opacity 240ms ease;
+}
+
+/* The traveling beam: a 24% arc of the normalized perimeter, soft-edged by
+   round caps and a colored halo; hidden until processing. */
+.beam {
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-dasharray: 24 76;
+  stroke-dashoffset: 0;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px var(--ring-glow));
+  transition: opacity 320ms ease;
+}
+
+.processing .beam {
+  opacity: 1;
+  animation: composer-beam 2.8s linear infinite;
+}
+
+.processing .rest {
+  opacity: 0.32;
+}
+
+@keyframes composer-beam {
+  to { stroke-dashoffset: -100; }
+}
+
+/* Reduced motion: no travel; processing is a slow breathing of the full ring. */
+@media (prefers-reduced-motion: reduce) {
+  .processing .beam {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-width: 1.25px;
+    opacity: 0.7;
+  }
+
+  .processing .rest {
+    animation: composer-breathe 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes composer-breathe {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}

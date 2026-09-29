@@ -6,14 +6,15 @@
  * touches the same world the mutations did — a local backend, a sandbox backend, and a
  * remote sandbox each restore through their own provider. Process execution stays with
  * `ctx.subprocess`; this service spawns nothing except Git.
- * @module @deepseek-ai/dsh-execution-safety
+ * @module @eddym06/traceagent-execution-safety
  */
 
-import { Context, Service } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import type { FsTarget } from '@deepseek-ai/dsh-fs'
-import { hostBinaryContainment } from '@deepseek-ai/dsh-subprocess'
-import type {} from '@deepseek-ai/dsh-subprocess'
+import { Context, Service } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import type { FsTarget } from '@eddym06/traceagent-fs'
+import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
+import type {} from '@eddym06/traceagent-subprocess'
+import { randomUUID } from '@eddym06/traceagent-util-crypto'
 
 /** Plugin configuration for the execution-safety service. */
 export interface Config {
@@ -112,7 +113,7 @@ export interface GitCheckpoint extends GitObservation {
   readonly root: string
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Context {
     executionSafety: ExecutionSafety
   }
@@ -222,7 +223,7 @@ export class ExecutionSafety extends Service {
       files.push({ target, existed: true, content })
     }
 
-    const id = crypto.randomUUID()
+    const id = randomUUID()
     let state: TransactionState = 'active'
     let rollbackResult: Promise<RollbackOutcome> | undefined
 

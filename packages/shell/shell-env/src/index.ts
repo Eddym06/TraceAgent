@@ -5,17 +5,17 @@
  * the registry itself while plugins can register additional, enumerable facts
  * with effect-scoped disposal.
  *
- * @module @deepseek-ai/dsh-shell-env
+ * @module @eddym06/traceagent-shell-env
  */
 
-import { Service, type Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { DSH_ENV_PREFIX } from '@deepseek-ai/dsh-shell'
-import type { DshEnvironment, DshEnvironmentKey } from '@deepseek-ai/dsh-shell'
-import { DSH_HOME_ENV, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
-import type { ToolExecution } from '@deepseek-ai/dsh-tools'
+import { Service, type Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import { DSH_ENV_PREFIX } from '@eddym06/traceagent-shell'
+import type { DshEnvironment, DshEnvironmentKey } from '@eddym06/traceagent-shell'
+import { DSH_HOME_ENV, resolveDshHome } from '@eddym06/traceagent-home-paths'
+import type { ToolExecution } from '@eddym06/traceagent-tools'
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Context {
     shellEnv: ShellEnvRegistry
   }

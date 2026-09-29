@@ -3,13 +3,13 @@
  * row both the listing and the browser catalog answer with, plus the
  * browser-facing control surface's prompt, receipts, and failures.
  *
- * @module @deepseek-ai/dsh-subagent/control-types
+ * @module @eddym06/traceagent-subagent/control-types
  */
 
-import type { PromptContentPart } from '@deepseek-ai/dsh-attachment/types'
-import type { Branded } from '@deepseek-ai/dsh-brand'
-import type { MessageId } from '@deepseek-ai/dsh-llm/brand'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { PromptContentPart } from '@eddym06/traceagent-attachment/types'
+import type { Branded } from '@eddym06/traceagent-brand'
+import type { MessageId } from '@eddym06/traceagent-llm/brand'
+import type { SessionId } from '@eddym06/traceagent-session/types'
 
 /**
  * Client-minted identity of one browser prompt, persisted on the exact accepted
@@ -128,7 +128,7 @@ export interface SubagentInterruptReceipt {
  * Failure details the control surface answers with. Catalog reads, prompts,
  * and interrupts share this vocabulary with the Client Remote result.
  */
-declare module '@deepseek-ai/dsh-typert-protocol' {
+declare module '@eddym06/traceagent-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** A browser-supplied zone is neither UTC nor a canonical IANA name. */
     'subagent/invalid-time-zone': { readonly value: string }

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { createScope } from '@deepseek-ai/dsh-scope'
-import type { Scope } from '@deepseek-ai/dsh-scope'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
-import CommandRuntime, { CommandDefinitionId, parseCommand, type CommandDefinition } from '@deepseek-ai/dsh-commands'
-import { AttachmentStore } from '@deepseek-ai/dsh-attachment'
+import { Context } from '@eddym06/cordis'
+import { createScope } from '@eddym06/traceagent-scope'
+import type { Scope } from '@eddym06/traceagent-scope'
+import type { Agent } from '@eddym06/traceagent-agent'
+import SessionStore, { SessionId } from '@eddym06/traceagent-session'
+import CommandRuntime, { CommandDefinitionId, parseCommand, type CommandDefinition } from '@eddym06/traceagent-commands'
+import { AttachmentStore } from '@eddym06/traceagent-attachment'
 
 function command(name: string, text = `ran:${name}`): CommandDefinition {
   return {

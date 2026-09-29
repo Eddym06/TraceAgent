@@ -1,9 +1,9 @@
-import { Context } from '@deepseek-ai/cordis'
-import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
-import { createScope, type ScopeKey } from '@deepseek-ai/dsh-scope'
+import { Context } from '@eddym06/cordis'
+import SystemPrompt, { renderPrompt } from '@eddym06/traceagent-system-prompt'
+import { createScope, type ScopeKey } from '@eddym06/traceagent-scope'
 import { describe, expect, it } from 'vitest'
-import * as Persona from '@deepseek-ai/dsh-persona'
-import { PERSONA_SUFFIX_SECTION, PERSONA_PREFIX_SECTION } from '@deepseek-ai/dsh-persona'
+import * as Persona from '@eddym06/traceagent-persona'
+import { PERSONA_SUFFIX_SECTION, PERSONA_PREFIX_SECTION } from '@eddym06/traceagent-persona'
 
 async function harness(deploymentPersona: string): Promise<Context> {
   const ctx = new Context()

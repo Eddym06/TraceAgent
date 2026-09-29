@@ -1,14 +1,14 @@
 /** Test-only direct Remote face over the Session Controller's internal controllers. */
 
-import { SessionLogOffset } from '@deepseek-ai/dsh-session'
-import type { Context } from '@deepseek-ai/cordis'
-import type { ModelSelection as AgentModelSelection } from '@deepseek-ai/dsh-agent'
+import { SessionLogOffset } from '@eddym06/traceagent-session'
+import type { Context } from '@eddym06/cordis'
+import type { ModelSelection as AgentModelSelection } from '@eddym06/traceagent-agent'
 import type {
   AdmittedPromptContentPart,
   AttachmentAdmissionPart,
   ImageAttachmentLimits,
-} from '@deepseek-ai/dsh-attachment'
-import type { SessionEvent, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
+} from '@eddym06/traceagent-attachment'
+import type { SessionEvent, SessionHeader, SessionId } from '@eddym06/traceagent-session'
 import {
   SessionPersistenceNotFoundError,
   SessionPersistenceRevision,
@@ -20,15 +20,15 @@ import {
   type SessionPersistenceOpenOptions,
   type SessionPersistenceSnapshot,
   type SessionPersistenceStatOptions,
-} from '@deepseek-ai/dsh-session-persistence'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
+} from '@eddym06/traceagent-session-persistence'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import SessionQueryEngine from '@eddym06/traceagent-session-query'
 import { vi } from 'vitest'
 import {
   RemoteError,
   remoteErrorOf,
   type RemoteResult,
-} from '@deepseek-ai/dsh-typert-protocol'
+} from '@eddym06/traceagent-typert-protocol'
 import SessionController from '../src/index.ts'
 import type {
   ModelCatalog,

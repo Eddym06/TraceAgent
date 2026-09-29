@@ -1,11 +1,11 @@
 /** Standard ACP MCP-server declarations translated into Agent-scoped DSH MCP clients. */
 
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@eddym06/cordis'
 import { createHash } from 'node:crypto'
 import { validateHeaderName, validateHeaderValue } from 'node:http'
 import { isAbsolute } from 'node:path'
 import type { McpServer } from '@agentclientprotocol/sdk'
-import * as McpClient from '@deepseek-ai/dsh-mcp-client'
+import * as McpClient from '@eddym06/traceagent-mcp-client'
 
 const VALID_SERVER_NAME = /^[A-Za-z0-9_-]{1,32}$/
 

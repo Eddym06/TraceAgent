@@ -7,17 +7,17 @@
  * imports no provider.
  *
  * Namespace plugin (named exports, no default export).
- * @module @deepseek-ai/dsh-tool-lsp
+ * @module @eddym06/traceagent-tool-lsp
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { GenericCallView } from '@deepseek-ai/dsh-tools'
-import { LspError } from '@deepseek-ai/dsh-lsp'
-import type {} from '@deepseek-ai/dsh-lsp'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import { assertNever } from '@deepseek-ai/dsh-util-values'
+import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import { defineTool } from '@eddym06/traceagent-tools'
+import type { GenericCallView } from '@eddym06/traceagent-tools'
+import { LspError } from '@eddym06/traceagent-lsp'
+import type {} from '@eddym06/traceagent-lsp'
+import { MAX_TIMER_DELAY_MS } from '@eddym06/traceagent-timeout'
+import { assertNever } from '@eddym06/traceagent-util-values'
 import {
   DEFAULT_MAX_IMPACT_SYMBOLS,
   DEFAULT_MAX_LOCATIONS,

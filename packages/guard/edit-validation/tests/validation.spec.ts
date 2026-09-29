@@ -2,10 +2,10 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
-import EditValidation, { formatValidationFailure } from '@deepseek-ai/dsh-edit-validation'
-import type { ValidationOutcome } from '@deepseek-ai/dsh-edit-validation'
+import { Context } from '@eddym06/cordis'
+import LocalSubprocessRuntime from '@eddym06/traceagent-subprocess-local'
+import EditValidation, { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
+import type { ValidationOutcome } from '@eddym06/traceagent-edit-validation'
 
 const roots: string[] = []
 

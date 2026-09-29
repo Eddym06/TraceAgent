@@ -3,7 +3,7 @@ description: "Low-level Win32 process primitives for maintainers implementing or
 kind: "package-library"
 ---
 
-# @deepseek-ai/dsh-win32-process
+# @eddym06/traceagent-win32-process
 
 English | [中文](README.zh.md)
 

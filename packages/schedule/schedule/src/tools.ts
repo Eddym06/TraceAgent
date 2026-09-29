@@ -1,13 +1,13 @@
 /**
  * Agent-scoped Schedule management tools over the durable session fold.
- * @module @deepseek-ai/dsh-schedule
+ * @module @eddym06/traceagent-schedule
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { GenericCallView } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@eddym06/cordis'
+import type { Agent } from '@eddym06/traceagent-agent'
+import type { ContentBlock } from '@eddym06/traceagent-llm'
+import { defineTool } from '@eddym06/traceagent-tools'
+import type { GenericCallView } from '@eddym06/traceagent-tools'
 import {
   allocateScheduleId,
   createAfterScheduleRecord,

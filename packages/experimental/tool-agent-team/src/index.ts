@@ -1,12 +1,12 @@
 /** Scoped model-facing tools for the opt-in Agent Teams runtime. */
 
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { TeamTaskId } from '@deepseek-ai/dsh-experimental-agent-team'
-import type { TeamMemberView } from '@deepseek-ai/dsh-experimental-agent-team'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { InferValue, ValueSchemaSpec } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import type { Agent } from '@eddym06/traceagent-agent'
+import { TeamTaskId } from '@eddym06/traceagent-experimental-agent-team'
+import type { TeamMemberView } from '@eddym06/traceagent-experimental-agent-team'
+import { defineTool } from '@eddym06/traceagent-tools'
+import type { InferValue, ValueSchemaSpec } from '@eddym06/traceagent-tools'
 
 /** Cordis plugin name. */
 export const name = 'tool-agent-team'

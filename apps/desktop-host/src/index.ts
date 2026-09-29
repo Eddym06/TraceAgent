@@ -1,7 +1,7 @@
 /**
  * Electron child-process entry: boots the desktop project without a listening
  * socket and carries API plus validated Web assets over framed byte pipes.
- * @module @deepseek-ai/dsh-desktop-host
+ * @module @eddym06/traceagent-desktop-host
  */
 
 import { createRequire } from 'node:module'
@@ -10,21 +10,21 @@ import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { Context } from '@deepseek-ai/cordis'
-import type { PatchOptions } from '@deepseek-ai/cordis-plugin-include'
+import type { Context } from '@eddym06/cordis'
+import type { PatchOptions } from '@eddym06/cordis-plugin-include'
 import {
   boot,
   composeEntries,
   loadLayeredEnv,
   loadProfileDirectory,
   loadOverlayPatches,
-} from '@deepseek-ai/dsh-app-boot'
-import { provideCmdline } from '@deepseek-ai/dsh-cmdline'
-import { DSH_LAUNCH_ENVIRONMENT_KEY } from '@deepseek-ai/dsh-launch-environment'
-import type {} from '@deepseek-ai/dsh-api-gateway'
-import type { ConnectionFetchHandler } from '@deepseek-ai/dsh-client-connection'
-import type {} from '@deepseek-ai/dsh-client-modules'
-import { renderIndexInjections, type IndexInjection } from '@deepseek-ai/dsh-host-webserver'
+} from '@eddym06/traceagent-app-boot'
+import { provideCmdline } from '@eddym06/traceagent-cmdline'
+import { DSH_LAUNCH_ENVIRONMENT_KEY } from '@eddym06/traceagent-launch-environment'
+import type {} from '@eddym06/traceagent-api-gateway'
+import type { ConnectionFetchHandler } from '@eddym06/traceagent-client-connection'
+import type {} from '@eddym06/traceagent-client-modules'
+import { renderIndexInjections, type IndexInjection } from '@eddym06/traceagent-host-webserver'
 import {
   DESKTOP_HOST_PROTOCOL_VERSION,
   DESKTOP_PIPE_CHUNK_BYTES,
@@ -184,7 +184,7 @@ function dshVersion(runtimeDir: string): string {
 
 function assetHandler(ctx: Context, runtimeDir: string): ConnectionFetchHandler {
   const require = createRequire(join(runtimeDir, 'package.json'))
-  const distIndex = require.resolve('@deepseek-ai/dsh-web-frontend/dist/index.html')
+  const distIndex = require.resolve('@eddym06/traceagent-web-frontend/dist/index.html')
   const distRoot = realpathSync(dirname(distIndex))
   const renderIndex = async (): Promise<Response> => {
     const rows: IndexInjection[] = [{ kind: 'script', placement: 'head', text: DESKTOP_TRANSPORT_SCRIPT }]

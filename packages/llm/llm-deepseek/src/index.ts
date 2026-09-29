@@ -8,20 +8,20 @@
  * anything, while an in-flight stream keeps the facts it started with. The
  * one registration-captured fact — the retry policy — re-registers the route
  * in place when it changes.
- * @module @deepseek-ai/dsh-llm-deepseek
+ * @module @eddym06/traceagent-llm-deepseek
  */
 
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import { assertUsableApiKey, LlmError, resolveImageAttachmentAccess, resolveRetryPolicy, RetryPolicySchema } from '@deepseek-ai/dsh-llm'
-import type { ModelModality, RetryPolicyConfig } from '@deepseek-ai/dsh-llm'
-import type {} from '@deepseek-ai/dsh-fs'
-import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import { launchEnvironmentOf, type LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
-import type {} from '@deepseek-ai/dsh-settings'
-import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import { deepEqualJson } from '@deepseek-ai/dsh-util-values'
-import { getOrCreateAnonymousUserId, type AnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'
+import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import { assertUsableApiKey, LlmError, resolveImageAttachmentAccess, resolveRetryPolicy, RetryPolicySchema } from '@eddym06/traceagent-llm'
+import type { ModelModality, RetryPolicyConfig } from '@eddym06/traceagent-llm'
+import type {} from '@eddym06/traceagent-fs'
+import { credentialRef } from '@eddym06/traceagent-credentials'
+import { launchEnvironmentOf, type LaunchEnvironmentSnapshot } from '@eddym06/traceagent-launch-environment'
+import type {} from '@eddym06/traceagent-settings'
+import { MAX_TIMER_DELAY_MS } from '@eddym06/traceagent-timeout'
+import { deepEqualJson } from '@eddym06/traceagent-util-values'
+import { getOrCreateAnonymousUserId, type AnonymousUserId } from '@eddym06/traceagent-anonymous-user-id'
 import {
   DEFAULT_CONTEXT_WINDOW,
   DEFAULT_FILE_EXPIRY_SECONDS,

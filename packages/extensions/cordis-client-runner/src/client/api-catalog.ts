@@ -9,7 +9,7 @@
  * the same AST walk as docs/cordis-catalog, so this data and the rendered
  * docs cannot diverge.
  *
- * @module @deepseek-ai/dsh-cordis-client-runner/client/api-catalog
+ * @module @eddym06/traceagent-cordis-client-runner/client/api-catalog
  */
 
 /* jscpd:ignore-start */

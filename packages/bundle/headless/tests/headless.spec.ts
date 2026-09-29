@@ -1,15 +1,15 @@
 /** Direct one-shot Agent driving, durable aggregation, flushing, and exit mapping. */
 
 import { afterEach, describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import AgentRegistry from '@deepseek-ai/dsh-agent'
-import type { Agent, AgentHandle, AssistantStreamFrame, CreateAgentOptions } from '@deepseek-ai/dsh-agent'
-import AgentDefaultModelConfig from '@deepseek-ai/dsh-agent-default-model'
-import { LlmAttemptId, createAssistantMessage, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import SessionStore from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { Session, UserMessage } from '@deepseek-ai/dsh-session'
-import { createInboxStub } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { Context } from '@eddym06/cordis'
+import AgentRegistry from '@eddym06/traceagent-agent'
+import type { Agent, AgentHandle, AssistantStreamFrame, CreateAgentOptions } from '@eddym06/traceagent-agent'
+import AgentDefaultModelConfig from '@eddym06/traceagent-agent-default-model'
+import { LlmAttemptId, createAssistantMessage, type StreamChunk } from '@eddym06/traceagent-llm'
+import SessionStore from '@eddym06/traceagent-session'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import type { Session, UserMessage } from '@eddym06/traceagent-session'
+import { createInboxStub } from '@eddym06/traceagent-agent-loop-testkit'
 import { apply, Config, internals } from '../src/index.ts'
 
 const originalInternals = { ...internals }

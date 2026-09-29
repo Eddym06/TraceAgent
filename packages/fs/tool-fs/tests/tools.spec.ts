@@ -4,17 +4,17 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { CodeRuntime } from '@deepseek-ai/dsh-code-runtime'
-import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
+import { Context } from '@eddym06/cordis'
+import { CodeRuntime } from '@eddym06/traceagent-code-runtime'
+import { createScope, type Scope } from '@eddym06/traceagent-scope'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
-import { turnBoundaryProjectionDefinition } from '@deepseek-ai/dsh-agent-loop'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime, { type ToolResult } from '@deepseek-ai/dsh-tools'
-import { FileSystem, FsError, FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
+import { turnBoundaryProjectionDefinition } from '@eddym06/traceagent-agent-loop'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import SystemPrompt, { renderPrompt } from '@eddym06/traceagent-system-prompt'
+import ToolRuntime, { type ToolResult } from '@eddym06/traceagent-tools'
+import { FileSystem, FsError, FsTargetKey, FsVersion } from '@eddym06/traceagent-fs'
 import type {
   FsDirEntry,
   FsEditOutcome,
@@ -25,18 +25,18 @@ import type {
   FsWriteIntent,
   FsBytesWriteOutcome,
   FsWriteOutcome,
-} from '@deepseek-ai/dsh-fs'
-import * as FsPolicy from '@deepseek-ai/dsh-fs-observation-policy'
-import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
+} from '@eddym06/traceagent-fs'
+import * as FsPolicy from '@eddym06/traceagent-fs-observation-policy'
+import * as ToolFs from '@eddym06/traceagent-tool-fs'
 import { STREAM_MIN_SIZE } from '../src/read.ts'
 import { formatReadOutput } from '../src/read-render.ts'
 import type { FileReadOutcome } from '../src/read-render.ts'
 import { sessionCwd } from '../src/session-cwd.ts'
-import ApprovalService from '@deepseek-ai/dsh-user-approval'
-import type { SandboxExecutionPolicy, SandboxMode } from '@deepseek-ai/dsh-sandbox'
-import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
-import { SessionId, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import ApprovalService from '@eddym06/traceagent-user-approval'
+import type { SandboxExecutionPolicy, SandboxMode } from '@eddym06/traceagent-sandbox'
+import SandboxPolicyService from '@eddym06/traceagent-sandbox-policy'
+import { SessionId, SessionLogOffset, SessionSeq } from '@eddym06/traceagent-session'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
 
 const testToolSignal = new AbortController().signal
 

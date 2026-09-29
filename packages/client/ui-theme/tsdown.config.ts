@@ -1,6 +1,6 @@
 import { clientBundle } from '../tsdown.client.ts'
 
 export default clientBundle(
-  '@deepseek-ai/dsh-client-ui-theme',
+  '@eddym06/traceagent-client-ui-theme',
   ['lib/types/index.js'],
 )

@@ -1,12 +1,12 @@
 /**
- * Package-owned invariant companion for `@deepseek-ai/dsh-client-hmr`.
- * @module @deepseek-ai/dsh-client-hmr/invariant
+ * Package-owned invariant companion for `@eddym06/traceagent-client-hmr`.
+ * @module @eddym06/traceagent-client-hmr/invariant
  */
 
-import type { Context, Fiber } from '@deepseek-ai/cordis'
-import type { InvariantInstaller } from '@deepseek-ai/dsh-invariants'
+import type { Context, Fiber } from '@eddym06/cordis'
+import type { InvariantInstaller } from '@eddym06/traceagent-invariants'
 
-const PACKAGE_NAME = '@deepseek-ai/dsh-client-hmr'
+const PACKAGE_NAME = '@eddym06/traceagent-client-hmr'
 
 /** Cordis companion plugin name. */
 export const name = 'client-hmr-invariant'

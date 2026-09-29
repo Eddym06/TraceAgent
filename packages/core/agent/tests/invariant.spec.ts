@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import * as AgentInvariant from '@deepseek-ai/dsh-agent/invariant'
-import { scopeTarget } from '@deepseek-ai/dsh-scope'
-import InvariantRegistry from '@deepseek-ai/dsh-invariants'
+import { Context } from '@eddym06/cordis'
+import type { Agent } from '@eddym06/traceagent-agent'
+import * as AgentInvariant from '@eddym06/traceagent-agent/invariant'
+import { scopeTarget } from '@eddym06/traceagent-scope'
+import InvariantRegistry from '@eddym06/traceagent-invariants'
 
 async function setup(): Promise<Context> {
   const ctx = new Context()

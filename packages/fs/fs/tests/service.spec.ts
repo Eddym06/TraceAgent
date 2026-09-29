@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { FileSystem, FsError, FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
+import { Context } from '@eddym06/cordis'
+import { FileSystem, FsError, FsTargetKey, FsVersion } from '@eddym06/traceagent-fs'
 import type {
   FsDirEntry,
   FsEditOutcome,
@@ -18,7 +18,7 @@ import type {
   FsWriteIntent,
   FsBytesWriteOutcome,
   FsWriteOutcome,
-} from '@deepseek-ai/dsh-fs'
+} from '@eddym06/traceagent-fs'
 
 /** A minimal in-memory fake implementing the provider primitives. */
 class FakeFileSystem extends FileSystem {

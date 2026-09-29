@@ -6,13 +6,13 @@
  * deferral — the stage follows list.current), binding identity, breadcrumb
  * projection, create.
  */
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@eddym06/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import { LlmAttemptId } from '@deepseek-ai/dsh-llm'
-import { RemoteStreamCarrierError } from '@deepseek-ai/dsh-api-gateway/client'
-import { SESSION_FORMAT_VERSION, SessionSeq } from '@deepseek-ai/dsh-session/types'
+import type { SessionId } from '@eddym06/traceagent-api-remotes/client'
+import { RemoteError } from '@eddym06/traceagent-typert-protocol'
+import { LlmAttemptId } from '@eddym06/traceagent-llm'
+import { RemoteStreamCarrierError } from '@eddym06/traceagent-api-gateway/client'
+import { SESSION_FORMAT_VERSION, SessionSeq } from '@eddym06/traceagent-session/types'
 import { ClientSessions, SessionCreateError } from '../src/client/sessions/service.ts'
 import { scopeOf } from '../src/client/scope.ts'
 import type { SessionFollowFrame } from '../src/types.ts'

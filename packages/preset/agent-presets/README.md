@@ -3,7 +3,7 @@ description: "Per-session agent composition from preset cordis.yml files, for us
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-agent-presets
+# @eddym06/traceagent-agent-presets
 
 English | [中文](README.zh.md)
 
@@ -57,7 +57,7 @@ The presets you can choose from come from three sources: the presets shipped ins
 The plugin needs a `default` preset id and scans `roots` for presets:
 
 ```yaml
-- name: '@deepseek-ai/dsh-agent-presets'
+- name: '@eddym06/traceagent-agent-presets'
   config:
     default: standard
     roots:

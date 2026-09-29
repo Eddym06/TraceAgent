@@ -1,16 +1,16 @@
 /**
  * Dynamic Cordis Plugin service: immutable package definitions, one active run
  * per Plugin, human-approved Client activation, and Host/Client invocation.
- * @module @deepseek-ai/dsh-cordis-host-runner
+ * @module @eddym06/traceagent-cordis-host-runner
  */
 
-import { Context } from '@deepseek-ai/cordis'
-import type { Fiber } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { TypertRemoteService, Remote } from '@deepseek-ai/dsh-typert-protocol'
-import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import { Context } from '@eddym06/cordis'
+import type { Fiber } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import type { Agent } from '@eddym06/traceagent-agent'
+import { createUserMessage } from '@eddym06/traceagent-llm'
+import { TypertRemoteService, Remote } from '@eddym06/traceagent-typert-protocol'
+import type { CordisJsonValue } from './types.ts'
 import { isPlugin, normalizeHandler } from './guard.ts'
 import { CordisInspectRegistryService } from './inspect-registry.ts'
 import { missingServices, startHostHalf } from './lifecycle.ts'
@@ -77,7 +77,7 @@ export function ApprovalRequestId(id: string): ApprovalRequestId {
   return id as ApprovalRequestId
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Context {
     /** Process-local dynamic Plugin registry and lifecycle service. */
     dynamicCordisRunner: DynamicCordisRunnerService
@@ -742,7 +742,7 @@ export class DynamicCordisRunnerService extends TypertRemoteService {
     pluginId: CordisDynamicPluginId,
     pluginRunId: CordisDynamicPluginRunId,
     method: string,
-    args: JsonValue,
+    args: CordisJsonValue,
   ): Promise<DynamicCordisInvokeResult> {
     const plugin = this.registry.get(pluginId)
     if (plugin === undefined || plugin.run === undefined) {
@@ -757,7 +757,7 @@ export class DynamicCordisRunnerService extends TypertRemoteService {
       return { ok: false, code: 'method-not-found', message: `dynamic plugin "${pluginId}" registered no Host method "${method}"` }
     }
     try {
-      return { ok: true, value: await handler(args) as JsonValue }
+      return { ok: true, value: await handler(args) as CordisJsonValue }
     } catch (error) {
       const failure = errorDetails(error)
       this.steerHostHandlerFailure(plugin, run, method, failure)

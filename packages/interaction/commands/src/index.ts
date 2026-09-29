@@ -1,19 +1,19 @@
 /**
  * Plugin-owned human-command registry shared by interactive UI adapters.
- * @module @deepseek-ai/dsh-commands
+ * @module @eddym06/traceagent-commands
  */
 
-import { Context } from '@deepseek-ai/cordis'
-import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { AttachmentError, admitEncodedImages } from '@deepseek-ai/dsh-attachment'
-import type { EncodedImageAttachment, FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
-import type { FileBlock, ImageBlock } from '@deepseek-ai/dsh-llm'
-import { NamedEntries, ScopedLayers } from '@deepseek-ai/dsh-scope'
-import type { ScopeKey, ScopeLayer } from '@deepseek-ai/dsh-scope'
-import { SessionSeq } from '@deepseek-ai/dsh-session'
-import type { Session, SessionEvent, SessionEventMap } from '@deepseek-ai/dsh-session'
-import { TypertRemoteService, Remote } from '@deepseek-ai/dsh-typert-protocol'
+import { Context } from '@eddym06/cordis'
+import { randomUUID } from '@eddym06/traceagent-util-crypto'
+import type { Agent } from '@eddym06/traceagent-agent'
+import { AttachmentError, admitEncodedImages } from '@eddym06/traceagent-attachment'
+import type { EncodedImageAttachment, FileAttachmentRef, ImageAttachmentRef } from '@eddym06/traceagent-attachment/types'
+import type { FileBlock, ImageBlock } from '@eddym06/traceagent-llm'
+import { NamedEntries, ScopedLayers } from '@eddym06/traceagent-scope'
+import type { ScopeKey, ScopeLayer } from '@eddym06/traceagent-scope'
+import { SessionSeq } from '@eddym06/traceagent-session'
+import type { Session, SessionEvent, SessionEventMap } from '@eddym06/traceagent-session'
+import { TypertRemoteService, Remote } from '@eddym06/traceagent-typert-protocol'
 import { CommandId } from './brand.ts'
 import type { CommandDefinitionId } from './brand.ts'
 import type {
@@ -110,7 +110,7 @@ class CommandLayer implements ScopeLayer {
   }
 }
 
-declare module '@deepseek-ai/cordis' {
+declare module '@eddym06/cordis' {
   interface Context {
     commands: CommandRuntime
   }

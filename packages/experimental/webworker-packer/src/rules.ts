@@ -63,9 +63,9 @@ export const PAGE_ASSETS: readonly string[] = [
  * `worker-host.ts`.
  */
 export const IMAGE_ENTRY_SEEDS: readonly string[] = [
-  '@deepseek-ai/dsh-app-boot',
-  '@deepseek-ai/dsh-cmdline',
-  '@deepseek-ai/cordis',
-  '@deepseek-ai/cordis-plugin-include',
+  '@eddym06/traceagent-app-boot',
+  '@eddym06/traceagent-cmdline',
+  '@eddym06/cordis',
+  '@eddym06/cordis-plugin-include',
   'js-yaml',
 ]

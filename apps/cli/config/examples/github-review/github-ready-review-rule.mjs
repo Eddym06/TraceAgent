@@ -1,5 +1,5 @@
-import z from '@deepseek-ai/schemastery'
-import { WebhookRuleId } from '@deepseek-ai/dsh-webhook'
+import z from '@eddym06/schemastery'
+import { WebhookRuleId } from '@eddym06/traceagent-webhook'
 
 export const name = 'github-ready-review-rule'
 export const inject = ['webhookRuntime']

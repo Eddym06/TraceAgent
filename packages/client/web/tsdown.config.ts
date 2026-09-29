@@ -1,6 +1,6 @@
 import { staticLinked } from '../tsdown.client.ts'
 
 export default staticLinked(
-  '@deepseek-ai/dsh-client-web',
+  '@eddym06/traceagent-client-web',
   ['lib/types/index.js'],
 )

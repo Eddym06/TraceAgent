@@ -7,7 +7,7 @@ import type {
   SlotRendererHost,
   SnapshotSelectorHook,
   StandardSourceBinding,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@eddym06/traceagent-client-ui-slots'
 import { bindSnapshotSelector } from './bind.ts'
 
 /** Missing renderer assembly dependency. */

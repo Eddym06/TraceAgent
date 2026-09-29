@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
-import type { FsTarget } from '@deepseek-ai/dsh-fs'
-import * as FsInvariant from '@deepseek-ai/dsh-fs/invariant'
-import InvariantRegistry from '@deepseek-ai/dsh-invariants'
+import { Context } from '@eddym06/cordis'
+import { FsTargetKey, FsVersion } from '@eddym06/traceagent-fs'
+import type { FsTarget } from '@eddym06/traceagent-fs'
+import * as FsInvariant from '@eddym06/traceagent-fs/invariant'
+import InvariantRegistry from '@eddym06/traceagent-invariants'
 
 async function setup(): Promise<Context> {
   const ctx = new Context()

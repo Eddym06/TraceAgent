@@ -3,7 +3,7 @@ description: "使用官方 ast-grep CLI 对源代码执行结构化搜索，并�
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-tool-ast-grep
+# @eddym06/traceagent-tool-ast-grep
 
 [English](README.md) | 中文
 

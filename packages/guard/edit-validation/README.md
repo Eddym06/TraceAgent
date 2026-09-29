@@ -3,7 +3,7 @@ description: "Post-edit validation service that runs a deployment's configured c
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-edit-validation
+# @eddym06/traceagent-edit-validation
 
 ## Summary
 
@@ -39,7 +39,7 @@ The base bundle mounts the service with no checks, so validation starts disabled
 
 ```yaml
 - id: edit-validation
-  name: '@deepseek-ai/dsh-edit-validation'
+  name: '@eddym06/traceagent-edit-validation'
   config:
     root: !!js process.cwd()
     commands:

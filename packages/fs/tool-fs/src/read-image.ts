@@ -8,17 +8,17 @@
  * image-reading tool is useful only when the exact calling route can inspect
  * its result, so unknown capability refuses instead of relying on an adapter
  * failure after filesystem and attachment work.
- * @module @deepseek-ai/dsh-tool-fs/src/read-image
+ * @module @eddym06/traceagent-tool-fs/src/read-image
  */
 
 import { basename, extname } from 'node:path'
-import type { Context } from '@deepseek-ai/cordis'
-import { AttachmentError, AttachmentId } from '@deepseek-ai/dsh-attachment'
-import type { AttachmentStore, ImageAttachmentRef, ImageMediaType } from '@deepseek-ai/dsh-attachment'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { GenericCallView, ToolExecution } from '@deepseek-ai/dsh-tools'
-import type {} from '@deepseek-ai/dsh-fs'
+import type { Context } from '@eddym06/cordis'
+import { AttachmentError, AttachmentId } from '@eddym06/traceagent-attachment'
+import type { AttachmentStore, ImageAttachmentRef, ImageMediaType } from '@eddym06/traceagent-attachment'
+import type { ContentBlock } from '@eddym06/traceagent-llm'
+import { defineTool } from '@eddym06/traceagent-tools'
+import type { GenericCallView, ToolExecution } from '@eddym06/traceagent-tools'
+import type {} from '@eddym06/traceagent-fs'
 import { resolveRegularReadTarget } from './read-target.ts'
 
 /** Extensions `read_image` accepts; magic-byte validation at the attachment service stays authoritative. */

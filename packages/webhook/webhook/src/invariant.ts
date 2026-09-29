@@ -1,13 +1,13 @@
 /** Package-owned relationship invariant for webhook-origin prompt admission. */
 
-import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-agent'
-import type { InvariantFailure, InvariantInstaller } from '@deepseek-ai/dsh-invariants'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
-import type {} from '@deepseek-ai/dsh-workspace'
+import type { Context } from '@eddym06/cordis'
+import type {} from '@eddym06/traceagent-agent'
+import type { InvariantFailure, InvariantInstaller } from '@eddym06/traceagent-invariants'
+import type { Session, SessionEvent } from '@eddym06/traceagent-session'
+import type {} from '@eddym06/traceagent-workspace'
 import type {} from './types.ts'
 
-const PACKAGE_NAME = '@deepseek-ai/dsh-webhook'
+const PACKAGE_NAME = '@eddym06/traceagent-webhook'
 
 /** Cordis invariant-companion plugin name. */
 export const name = 'webhook-invariant'

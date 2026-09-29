@@ -1,16 +1,16 @@
 /**
  * Host-filesystem implementation of `ctx.fs`. Realpath-derived target identity makes aliases
  * share stale guards, and writes through a symlink update its target without replacing the link.
- * @module @deepseek-ai/dsh-fs-local
+ * @module @eddym06/traceagent-fs-local
  */
 
-import { Context } from '@deepseek-ai/cordis'
+import { Context } from '@eddym06/cordis'
 import { constants as bufferConstants } from 'node:buffer'
 import { unlink } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import z from '@deepseek-ai/schemastery'
-import { FileSystem, FsError, FsVersion } from '@deepseek-ai/dsh-fs'
+import z from '@eddym06/schemastery'
+import { FileSystem, FsError, FsVersion } from '@eddym06/traceagent-fs'
 import type {
   FsBytesWriteOutcome,
   FsDirEntry,
@@ -21,7 +21,7 @@ import type {
   FsTarget,
   FsWriteIntent,
   FsWriteOutcome,
-} from '@deepseek-ai/dsh-fs'
+} from '@eddym06/traceagent-fs'
 import {
   applyLiteralEdit,
   listDirectory,

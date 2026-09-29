@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
-import { scopeTarget } from '@deepseek-ai/dsh-scope'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import SessionStore, { Session, SessionId } from '@deepseek-ai/dsh-session'
-import type { ToolExecution, ToolExecutionResult, ToolExecutionToken } from '@deepseek-ai/dsh-tools'
-import * as ToolsInvariant from '@deepseek-ai/dsh-tools/invariant'
-import InvariantRegistry from '@deepseek-ai/dsh-invariants'
+import { Context } from '@eddym06/cordis'
+import { scopeTarget } from '@eddym06/traceagent-scope'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import SessionStore, { Session, SessionId } from '@eddym06/traceagent-session'
+import type { ToolExecution, ToolExecutionResult, ToolExecutionToken } from '@eddym06/traceagent-tools'
+import * as ToolsInvariant from '@eddym06/traceagent-tools/invariant'
+import InvariantRegistry from '@eddym06/traceagent-invariants'
 
 const testToolSignal = new AbortController().signal
 

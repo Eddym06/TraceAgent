@@ -14,24 +14,24 @@ import type {
   InboxTarget,
   PreStepDecision,
   RequestErrorAction,
-} from '@deepseek-ai/dsh-agent'
-import { agentEvents, assembleContextFor } from '@deepseek-ai/dsh-agent'
-import type { GenerateOptions, LlmCallConfig, Message, PreparedLlmCall } from '@deepseek-ai/dsh-llm'
+} from '@eddym06/traceagent-agent'
+import { agentEvents, assembleContextFor } from '@eddym06/traceagent-agent'
+import type { GenerateOptions, LlmCallConfig, Message, PreparedLlmCall } from '@eddym06/traceagent-llm'
 import {
   LlmError,
   createAssistantMessage,
   errorChain,
   markAgentLoopRequest,
-} from '@deepseek-ai/dsh-llm'
-import { deepFreeze } from '@deepseek-ai/dsh-util-values'
-import type { Scope } from '@deepseek-ai/dsh-scope'
-import { createScope } from '@deepseek-ai/dsh-scope'
-import type { EpochHeader, RequestContext, Session, SessionId, TurnEndReason, UserMessage } from '@deepseek-ai/dsh-session'
-import { canonicalHeader, headerEquals } from '@deepseek-ai/dsh-session'
-import { joinContextSections, renderContextSections, renderPrompt } from '@deepseek-ai/dsh-system-prompt'
-import type { PromptAssembly } from '@deepseek-ai/dsh-system-prompt'
-import type {} from '@deepseek-ai/dsh-session-projection'
-import type { Context } from '@deepseek-ai/cordis'
+} from '@eddym06/traceagent-llm'
+import { deepFreeze } from '@eddym06/traceagent-util-values'
+import type { Scope } from '@eddym06/traceagent-scope'
+import { createScope } from '@eddym06/traceagent-scope'
+import type { EpochHeader, RequestContext, Session, SessionId, TurnEndReason, UserMessage, WorkspaceTurnCheckpoint } from '@eddym06/traceagent-session'
+import { canonicalHeader, headerEquals } from '@eddym06/traceagent-session'
+import { joinContextSections, renderContextSections, renderPrompt } from '@eddym06/traceagent-system-prompt'
+import type { PromptAssembly } from '@eddym06/traceagent-system-prompt'
+import type {} from '@eddym06/traceagent-session-projection'
+import type { Context } from '@eddym06/cordis'
 import { ReactLoopInbox } from './inbox.ts'
 import { RuntimeContextProjection } from './runtime-context.ts'
 import { AssistantStreamAttempt } from './assistant-stream.ts'
@@ -274,9 +274,29 @@ export class ReactLoopAgent implements Agent {
     const { signal } = phase.abort
     signal.throwIfAborted()
     const turn = phase.turn + 1
+    let checkpoint: WorkspaceTurnCheckpoint | undefined
+    if (this.dispatch.has('agent/workspace-checkpoint')) {
+      try {
+        checkpoint = await this.dispatch.waterfall(
+          'agent/workspace-checkpoint', { turn },
+          () => Promise.resolve(undefined),
+        )
+      } catch (error: unknown) {
+        this.throwError(error)
+      }
+    }
+    const checkpointReasons = new Set(checkpoint?.nonRewindableReasons ?? [])
     try {
-      this.session.append('turn/start', { turn })
+      this.session.append('turn/start', {
+        turn,
+        ...checkpoint === undefined ? {} : {
+          ...(checkpoint.manifestId === undefined ? {} : { checkpointManifestId: checkpoint.manifestId }),
+          rewindable: checkpoint.rewindable,
+          ...(checkpointReasons.size === 0 ? {} : { nonRewindableReasons: [...checkpointReasons] }),
+        },
+      })
     } catch (error: unknown) {
+      await checkpoint?.release()
       this.throwError(error)
     }
     phase.turn = turn
@@ -335,10 +355,27 @@ export class ReactLoopAgent implements Agent {
       this.throwError(error)
     } finally {
       try {
-        // oxlint-disable-next-line typescript/no-non-null-assertion -- every exit assigns a turn ending
-        this.session.append('turn/end', { turn, reason: turnEnds! })
+        if (checkpoint !== undefined) {
+          try {
+            checkpoint.assertHealthy()
+            for (const reason of await checkpoint.auditExcludedPaths?.() ?? []) checkpointReasons.add(reason)
+          } catch {
+            checkpointReasons.add('checkpoint-unhealthy')
+          }
+        }
+        if (turnEnds === null) throw new Error('agent turn exited without a terminal reason')
+        this.session.append('turn/end', {
+          turn,
+          reason: turnEnds,
+          ...checkpoint === undefined ? {} : {
+            rewindable: checkpoint.rewindable && checkpointReasons.size === 0,
+            ...(checkpointReasons.size === 0 ? {} : { nonRewindableReasons: [...checkpointReasons] }),
+          },
+        })
       } catch (error: unknown) {
         this.throwError(error)
+      } finally {
+        await checkpoint?.release()
       }
     }
     if (!this.inbox.hasPending) return false

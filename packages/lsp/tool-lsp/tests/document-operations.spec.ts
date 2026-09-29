@@ -10,14 +10,14 @@ import {
   formatDiagnostics,
   formatSymbols,
   parseLspArgs,
-} from '@deepseek-ai/dsh-tool-lsp'
+} from '@eddym06/traceagent-tool-lsp'
 import {
   normalizeDiagnostics,
   normalizeDocumentSymbols,
   requestMethod,
   supportsOperation,
-} from '@deepseek-ai/dsh-lsp-stdio/src/translate.ts'
-import type { LspDocumentSymbol } from '@deepseek-ai/dsh-lsp'
+} from '@eddym06/traceagent-lsp-stdio/src/translate.ts'
+import type { LspDocumentSymbol } from '@eddym06/traceagent-lsp'
 
 const range = (line: number, character: number) => ({
   start: { line, character },
