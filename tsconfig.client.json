@@ -13,6 +13,20 @@
     // scripts/client-bundle-purity.spec.ts.
     "types": ["node"]
   },
+  "files": [
+    "packages/client/ui-inter-agent/src/client/index.ts",
+    "packages/client/ui-inter-agent/src/client/InterAgentAction.tsx",
+    "packages/client/ui-inter-agent/src/client/locales.ts",
+    "packages/client/ui-settings-mcp/src/index.ts",
+    "packages/client/ui-settings-mcp/src/client/index.ts",
+    "packages/client/ui-settings-mcp/src/client/McpSettingsTab.tsx",
+    "packages/client/ui-settings-mcp/src/client/locales.ts",
+    "packages/client/ui-settings-skills/src/index.ts",
+    "packages/client/ui-settings-skills/src/client/index.ts",
+    "packages/client/ui-settings-skills/src/client/SkillsSettingsTab.tsx",
+    "packages/client/ui-settings-skills/src/client/locales.ts",
+    "packages/client/ui-layout/src/client/theme-presenter.ts"
+  ],
   "include": [
     // Source-subpath test imports can arrive through workspace links whose
     // realpath semantics vary by host. Load package CSS declarations directly.

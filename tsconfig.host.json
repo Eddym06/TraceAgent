@@ -110,6 +110,13 @@
     "apps/desktop/tests/**/*.ts",
     "benchmarks/**/*.ts",
     "packages/*/*/tests/**/*.ts",
+    "packages/api/workspace-git/src/**/*.ts",
+    "packages/fs/tool-extras/src/**/*.ts",
+    "packages/host/agent-memory-manager/src/**/*.ts",
+    "packages/host/inter-agent-link/src/**/*.ts",
+    "packages/host/mcp-manager/src/**/*.ts",
+    "packages/host/skill-manager/src/**/*.ts",
+    "packages/memory/agent-memory/src/**/*.ts",
     "scripts/**/*.ts",
     "website/**/*.ts",
     "website/.vitepress/**/*.ts"
