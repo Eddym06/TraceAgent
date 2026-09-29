@@ -122,5 +122,5 @@ export function apply(ctx: Context, config: Config): void {
       handler: createViewerHandler(manager),
     }), 'tool-browser: live view routes')
   })
-  ctx.effect(() => () => { void manager.dispose() }, 'tool-browser: shut down the browser')
+  ctx.effect(() => async () => { await manager.dispose() }, 'tool-browser: shut down the browser')
 }

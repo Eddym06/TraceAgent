@@ -134,6 +134,21 @@ const idOf = (text: string, pattern: RegExp): number => {
   return Number(match[1])
 }
 
+async function removeProfile(home: string): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rm(home, { recursive: true, force: true })
+      return
+    } catch (error: unknown) {
+      const code = typeof error === 'object' && error !== null && 'code' in error
+        ? error.code
+        : undefined
+      if (process.platform !== 'win32' || (code !== 'EBUSY' && code !== 'EPERM') || attempt >= 39) throw error
+      await new Promise<void>(resolve => setTimeout(resolve, 50))
+    }
+  }
+}
+
 describe('grid and policy (pure)', () => {
   it('addresses cells and regions', () => {
     const grid = makeGrid(1280, 800)
@@ -368,7 +383,7 @@ describe('approval and eval (real Chromium)', () => {
     } finally {
       await ctx.fiber.dispose()
     }
-  })
+  }, 30_000)
 
   it('does not ask, and never asked, when the sandbox is fully open', async () => {
     const ctx = await setup({ decision: 'rejected', sandboxMode: 'danger-full-access' })
@@ -380,7 +395,7 @@ describe('approval and eval (real Chromium)', () => {
     } finally {
       await ctx.fiber.dispose()
     }
-  })
+  }, 30_000)
 
   it('still asks under a restricted sandbox mode', async () => {
     const ctx = await setup({ decision: 'rejected', sandboxMode: 'workspace-write' })
@@ -511,9 +526,9 @@ describe('upload, drag and a persistent profile (real Chromium)', () => {
       await ctx.fiber.dispose()
       if (previous === undefined) delete process.env.DSH_HOME
       else process.env.DSH_HOME = previous
-      await rm(home, { recursive: true, force: true })
+      await removeProfile(home)
     }
-  })
+  }, 30_000)
 
   it('starts each session clean without a persistent profile', async () => {
     const ctx = await setup()
