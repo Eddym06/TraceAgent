@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
-import type { ReactNode } from 'react'
+import type { ComponentType } from 'react'
 import { Context } from '@eddym06/cordis'
 import { SidebarRightTabRegistry } from '@eddym06/traceagent-client-ui-sidebar-right/src/client/tab-registry.ts'
 import { BROWSER_ID, BROWSER_KIND } from '../src/client/definition.tsx'
@@ -103,21 +103,21 @@ describe('ui-sidebar-browser apply', () => {
 
   it('starts the registered body in the resolved scheme and follows theme/change', async () => {
     const { ctx, registered, theme } = await boot('light')
-    const Body = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.component as (props: never) => ReactNode
-    const { container } = render(<Body {...({ sessionId: 's-1', t: makeTranslate(en) } as never)} />)
+    const Body = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.component as unknown as ComponentType<Record<string, unknown>>
+    const { container } = render(<Body sessionId="s-1" t={makeTranslate(en)} />)
     const frame = container.querySelector('iframe') as HTMLIFrameElement
     expect(frame.getAttribute('src')).toBe('/_ta/browser/s/s-1/viewer?theme=light')
     const post = vi.fn()
     Object.defineProperty(frame, 'contentWindow', { value: { postMessage: post } })
     theme.current = 'dark'
-    act(() => { ctx.emit('theme/change' as never) })
+    act(() => { ctx.emit('theme/change', {} as never) })
     expect(post).toHaveBeenLastCalledWith({ type: 'ta-theme', theme: 'dark' }, window.location.origin)
   })
 
   it('opens the Browser tab once per session when a live browser_* row mounts', async () => {
     const { registered, openTab } = await boot()
-    const Row = registered.find(entry => entry.name === 'tool.call.toolview')?.component as (props: never) => ReactNode
-    const live = (sessionId: string) => ({ toolName: 'browser_observe', block: { argsRaw: '{}' }, sessionId, t: makeTranslate(en) }) as never
+    const Row = registered.find(entry => entry.name === 'tool.call.toolview')?.component as unknown as ComponentType<Record<string, unknown>>
+    const live = (sessionId: string) => ({ toolName: 'browser_observe', block: { argsRaw: '{}' }, sessionId, t: makeTranslate(en) })
     render(<Row {...live('s-1')} />)
     render(<Row {...live('s-1')} />)
     render(<Row {...live('s-2')} />)

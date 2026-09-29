@@ -43,12 +43,17 @@ describe('describeCall', () => {
   })
 })
 
+/** The row reads a handful of its props; the rest of the owner kit is framework-injected. */
+function rowProps(value: Record<string, unknown>): Parameters<ReturnType<typeof createBrowserRow>>[0] {
+  return value as unknown as Parameters<ReturnType<typeof createBrowserRow>>[0]
+}
+
 function row(argsRaw: string, overrides: Record<string, unknown> = {}) {
   const open = vi.fn()
   const Row = createBrowserRow(open)
   const settled = 'kind' in overrides
   const block = settled ? { call: { argsRaw }, ...overrides } : { argsRaw, ...overrides }
-  const utils = render(<Row {...({ toolName: 'browser_type', block, sessionId: 's-1', t } as never)} />)
+  const utils = render(<Row {...rowProps({ toolName: 'browser_type', block, sessionId: 's-1', t })} />)
   return { ...utils, open }
 }
 
@@ -81,7 +86,7 @@ describe('BrowserRow', () => {
     const inspect = vi.fn()
     const Row = createBrowserRow(open)
     const block = { kind: 'result', call: { argsRaw: '{}' }, isError: false, content: [] }
-    const { getAllByRole } = render(<Row {...({ toolName: 'browser_close', block, sessionId: 's-2', t, inspect } as never)} />)
+    const { getAllByRole } = render(<Row {...rowProps({ toolName: 'browser_close', block, sessionId: 's-2', t, inspect })} />)
     const [openButton, inspectButton] = getAllByRole('button')
     fireEvent.click(openButton as HTMLElement)
     expect(open).toHaveBeenCalledWith('s-2')

@@ -45,6 +45,7 @@
     "@eddym06/traceagent-client-ui-sidebar-files": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-right": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-documentpreview": "workspace:^",
+    "@eddym06/traceagent-tool-browser": "workspace:^",
     "@eddym06/traceagent-web-frontend": "workspace:^",
     "commander": "^15.0.0",
     "open": "^11.0.0",

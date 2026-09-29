@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** The body frames the session viewer, starts in the current scheme, and pushes later schemes by message. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ComponentProps } from 'react'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import { createBrowserBody, viewerUrl, type BrowserBodyProps, type BrowserTheme } from '../src/client/BrowserBody.tsx'
@@ -79,7 +80,7 @@ describe('BrowserBody', () => {
 
 describe('BrowserTitle', () => {
   it('draws the globe before the title text, sized to the chip line', () => {
-    const title = { useTabInfo: () => ({ tab: { title: 'Browser' } }) } as never
+    const title = { useTabInfo: () => ({ tab: { title: 'Browser' } }) } as unknown as ComponentProps<typeof BrowserTitle>
     const { container } = render(<BrowserTitle {...title} />)
     expect(container.querySelector('svg')?.getAttribute('width')).toBe('16')
     expect(container.textContent).toBe('Browser')
