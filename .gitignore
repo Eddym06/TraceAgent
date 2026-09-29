@@ -46,3 +46,11 @@ worktrees/
 native/system/test/bin/
 
 .tgrep/
+
+# tsc emit that lands beside sources when a project reference is missing
+packages/*/*/src/**/*.js
+packages/*/*/src/**/*.js.map
+packages/*/*/src/**/*.d.ts.map
+vendor/*/src/**/*.js
+vendor/*/src/**/*.js.map
+vendor/*/src/**/*.d.ts.map

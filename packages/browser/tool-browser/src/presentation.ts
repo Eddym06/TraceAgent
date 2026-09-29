@@ -46,6 +46,8 @@ export function presentBrowserCall(tool: string, args: unknown): GenericCallView
     case 'browser_extract': return { card: 'generic', title: join('Read', a.id === undefined ? 'the page text' : `[${str(a.id)}]`), kind: 'read' }
     case 'browser_tabs': return { card: 'generic', title: join('Tabs:', str(a.action)), kind: 'other' }
     case 'browser_wait': return { card: 'generic', title: join('Wait for', str(a.text) || str(a.gone_text) || (a.ms === undefined ? '' : `${str(a.ms)} ms`)), kind: 'other' }
+    case 'browser_upload': return { card: 'generic', title: join('Upload', str(a.path).split(/[\\/]/).at(-1) ?? ''), kind: 'other', rawInput: str(a.path) }
+    case 'browser_drag': return { card: 'generic', title: join('Drag', `${str(a.from)} to ${str(a.to)}`), kind: 'other' }
     case 'browser_eval': return { card: 'generic', title: 'Run script in the page', kind: 'execute', rawInput: str(a.expression) }
     case 'browser_close': return { card: 'generic', title: 'Close the browser', kind: 'other' }
     default: return { card: 'generic', title: 'Browser action', kind: 'other' }

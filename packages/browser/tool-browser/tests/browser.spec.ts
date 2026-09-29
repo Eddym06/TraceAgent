@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -10,6 +11,7 @@ import ToolRuntime from '@eddym06/traceagent-tools'
 import { ToolCallId } from '@eddym06/traceagent-llm'
 import * as BrowserPlugin from '../src/index.ts'
 import * as BrowserService from '../src/service.ts'
+import LocalFileSystem from '@eddym06/traceagent-fs-local'
 import { cellName, checkUrl, makeGrid, pointIn, regionOf } from '../src/index.ts'
 
 const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
@@ -60,7 +62,11 @@ beforeAll(async () => {
   dataDir = await mkdtemp(join(tmpdir(), 'ta-browser-'))
   server = createServer((req, res) => {
     res.setHeader('content-type', 'text/html; charset=utf-8')
-    if (req.url?.startsWith('/other')) res.end('<title>Other</title><h1>Other page</h1><a href="/">Home</a>')
+    if (req.url?.startsWith('/upload')) res.end('<title>Upload</title><h1>Upload</h1><label for="f">Resume</label><input id="f" type="file"><div id="picked" aria-live="polite"></div><script>document.getElementById("f").addEventListener("change",e=>{document.getElementById("picked").textContent="picked:"+e.target.files[0].name+":"+e.target.files[0].size})</script>')
+    else if (req.url?.startsWith('/drag')) res.end('<title>Drag</title><style>#src{width:60px;height:40px;background:#9cf;display:inline-block}#zone{width:160px;height:80px;border:2px dashed #333;display:inline-block;margin-left:120px}</style><h1>Drag</h1><div id="src" draggable="true" role="button" tabindex="0">drag me</div><div id="zone" role="button" tabindex="0">drop here</div><div id="out" aria-live="polite"></div><script>const z=document.getElementById("zone");document.getElementById("src").addEventListener("dragstart",e=>e.dataTransfer.setData("text","x"));z.addEventListener("dragover",e=>e.preventDefault());z.addEventListener("drop",e=>{e.preventDefault();document.getElementById("out").textContent="dropped"})</script>')
+    else if (req.url?.startsWith('/login-cookie')) { res.setHeader('set-cookie', 'ta_sid=abc123; Max-Age=3600; Path=/'); res.end('<title>Cookie set</title><h1>Cookie set</h1>') }
+    else if (req.url?.startsWith('/whoami')) res.end(`<title>Whoami</title><h1>cookie:${req.headers.cookie ?? 'none'}</h1>`)
+    else if (req.url?.startsWith('/other')) res.end('<title>Other</title><h1>Other page</h1><a href="/">Home</a>')
     else if (req.url?.startsWith('/submitted')) res.end(`<title>Submitted</title><h1>Submitted</h1><p>${req.url}</p>`)
     else res.end(PAGE)
   })
@@ -80,9 +86,12 @@ const saved: Array<{ name: string; bytes: number }> = []
 let asked: string[] = []
 
 interface SetupOptions {
+  readonly workspace?: string
   readonly decision?: 'allowed-once' | 'rejected'
   readonly allowEval?: boolean
   readonly sandboxMode?: string
+  readonly profileDir?: string
+  readonly maxUploadBytes?: number
 }
 
 async function setup(options: SetupOptions = {}): Promise<Context> {
@@ -104,15 +113,18 @@ async function setup(options: SetupOptions = {}): Promise<Context> {
     },
   })
   if (options.sandboxMode !== undefined) ctx.provide('sandboxPolicy', { resolve: () => ({ mode: options.sandboxMode }) })
-  await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false })
-  await ctx.plugin(BrowserPlugin, { allowEval: options.allowEval === true })
+  await ctx.plugin(LocalFileSystem)
+  const persistentProfile = options.profileDir === undefined ? {} : { persistentProfile: true }
+  await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false, ...persistentProfile })
+  await ctx.plugin(BrowserPlugin, { allowEval: options.allowEval === true, maxUploadBytes: options.maxUploadBytes ?? 1024 * 1024 })
   return ctx
 }
 
-const agent = { session: { id: 'sess-1', requestHeader: () => ({ config: { provider: 'p', model: 'm' } }) }, options: {} }
+const agentFor = (id: string) => ({ session: { id, header: { get cwd() { return dataDir } }, requestHeader: () => ({ config: { provider: 'p', model: 'm' } }) }, options: {} })
+const agent = agentFor('sess-1')
 let n = 0
-const run = async (ctx: Context, name: string, args: Record<string, unknown> = {}) => {
-  const result = await ctx.tools.execute({ callId: ToolCallId(`c${String(++n)}`), name, arguments: args, signal: new AbortController().signal, agent } as never)
+const run = async (ctx: Context, name: string, args: Record<string, unknown> = {}, who: unknown = agent) => {
+  const result = await ctx.tools.execute({ callId: ToolCallId(`c${String(++n)}`), name, arguments: args, signal: new AbortController().signal, agent: who } as never)
   const text = result.content.map(block => (block.type === 'text' ? block.text : '[image]')).join('\n')
   return { isError: result.isError, text, content: result.content }
 }
@@ -412,6 +424,104 @@ describe('approval and eval (real Chromium)', () => {
       } finally {
         await denied.fiber.dispose()
       }
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+})
+
+describe('upload, drag and a persistent profile (real Chromium)', () => {
+  it('uploads a workspace file to a file input after approval, and refuses anything else', async () => {
+    const ctx = await setup({ maxUploadBytes: 64 })
+    try {
+      await writeFile(join(dataDir, 'cv.txt'), 'hello resume')
+      await writeFile(join(dataDir, 'big.bin'), 'x'.repeat(200))
+      await run(ctx, 'browser_navigate', { url: `${base}/upload` })
+      const input = idOf((await run(ctx, 'browser_observe')).text, /\[(\d+)\][^\n]*type=file/)
+      const missing = await run(ctx, 'browser_upload', { id: input, path: 'nope.txt' })
+      expect(missing.isError).toBe(true)
+      const outside = await run(ctx, 'browser_upload', { id: input, path: '/etc/hostname' })
+      expect(outside.text).toMatch(/outside the workspace/)
+      const dir = await run(ctx, 'browser_upload', { id: input, path: '.' })
+      expect(dir.text).toMatch(/not a file/)
+      const big = await run(ctx, 'browser_upload', { id: input, path: 'big.bin' })
+      expect(big.text).toMatch(/limit is 64/)
+      const link = await run(ctx, 'browser_upload', { id: 9999, path: 'cv.txt' })
+      expect(link.isError).toBe(true)
+      const ok = await run(ctx, 'browser_upload', { id: input, path: 'cv.txt' })
+      expect(ok.isError).toBe(false)
+      expect(ok.text).toContain('picked:cv.txt:12')
+      expect(asked).toHaveLength(6)
+      expect(asked.at(-1)).toBe('Upload "cv.txt" to 127.0.0.1')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('refuses to upload into an element that is not a file input', async () => {
+    const ctx = await setup()
+    try {
+      await writeFile(join(dataDir, 'cv.txt'), 'hello resume')
+      await run(ctx, 'browser_navigate', { url: base })
+      const search = idOf((await run(ctx, 'browser_observe')).text, /\[(\d+)\] textbox "Search products"/)
+      const result = await run(ctx, 'browser_upload', { id: search, path: 'cv.txt' })
+      expect(result.isError).toBe(true)
+      expect(result.text).toMatch(/not a file input/)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('drags between elements and between grid cells', async () => {
+    const ctx = await setup()
+    try {
+      await run(ctx, 'browser_navigate', { url: `${base}/drag` })
+      const view = (await run(ctx, 'browser_observe')).text
+      expect(view).toContain('drag me')
+      const src = idOf(view, /\[(\d+)\][^\n]*drag me/)
+      const zone = idOf(view, /\[(\d+)\][^\n]*drop here/)
+      const dropped = await run(ctx, 'browser_drag', { from: src, to: zone })
+      expect(dropped.isError).toBe(false)
+      expect(dropped.text).toContain('dropped')
+      const cells = await run(ctx, 'browser_drag', { from: 'A1', to: 'H5' })
+      expect(cells.isError).toBe(false)
+      const bad = await run(ctx, 'browser_drag', { from: 9999, to: 'A1' })
+      expect(bad.isError).toBe(true)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('keeps cookies between sessions with a persistent profile, and serves it to one session at a time', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'ta-profile-'))
+    const previous = process.env.DSH_HOME
+    process.env.DSH_HOME = home
+    const ctx = await setup({ profileDir: home })
+    try {
+      await run(ctx, 'browser_navigate', { url: `${base}/login-cookie` })
+      const busy = await run(ctx, 'browser_navigate', { url: `${base}/whoami` }, agentFor('sess-2'))
+      expect(busy.isError).toBe(true)
+      expect(busy.text).toMatch(/persistent browser profile is in use by session "sess-1"/)
+      await run(ctx, 'browser_close')
+      const again = await run(ctx, 'browser_navigate', { url: `${base}/whoami` }, agentFor('sess-2'))
+      expect(again.isError).toBe(false)
+      expect(again.text).toContain('cookie:ta_sid=abc123')
+      expect(existsSync(join(home, 'browser', 'profile'))).toBe(true)
+    } finally {
+      await ctx.fiber.dispose()
+      if (previous === undefined) delete process.env.DSH_HOME
+      else process.env.DSH_HOME = previous
+      await rm(home, { recursive: true, force: true })
+    }
+  })
+
+  it('starts each session clean without a persistent profile', async () => {
+    const ctx = await setup()
+    try {
+      await run(ctx, 'browser_navigate', { url: `${base}/login-cookie` })
+      await run(ctx, 'browser_close')
+      const again = await run(ctx, 'browser_navigate', { url: `${base}/whoami` })
+      expect(again.text).toContain('cookie:none')
     } finally {
       await ctx.fiber.dispose()
     }
