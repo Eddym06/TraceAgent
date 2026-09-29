@@ -1,5 +1,5 @@
 import { composeError, Context } from '@eddym06/cordis'
-import { isNonNullable, type Dict } from '@deepseek-ai/cosmokit'
+import { isNonNullable, type Dict } from '@eddym06/cosmokit'
 import { Entry, type EntryOptions } from './entry.ts'
 import { EntryGroup } from './group.ts'
 

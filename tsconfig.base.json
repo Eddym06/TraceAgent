@@ -29,7 +29,7 @@
     // under its own tsconfig boundary.
     "paths": {
       "@eddym06/cordis": ["./vendor/cordis/src"],
-      "@deepseek-ai/cosmokit": ["./vendor/cosmokit/src"],
+      "@eddym06/cosmokit": ["./vendor/cosmokit/src"],
       "@eddym06/schemastery": ["./vendor/schemastery/src"],
       "@eddym06/cordis-plugin-loader": ["./vendor/loader/src"],
       "@eddym06/cordis-plugin-include": ["./vendor/include/src"],
