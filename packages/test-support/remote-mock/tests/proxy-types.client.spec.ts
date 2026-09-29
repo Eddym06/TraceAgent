@@ -41,7 +41,7 @@ function compile(source: string, artifact?: string) {
     paths: {
       '@eddym06/cordis': [cordisEntry],
       '@eddym06/traceagent-typert-protocol': [protocolEntry],
-      '@deepseek-ai/fixture/remote': [artifactPath],
+      '@fixture/remote': [artifactPath],
     },
   }
   // The real protocol and Mock alias are compiled; only unrelated Cordis/runtime assembly is excluded.
@@ -99,7 +99,7 @@ void loose
   it('preserves generated arguments, results and native spy overrides', () => {
     compile(`
 import type { MockedRemote } from '../src/remote-proxy.ts'
-import type {} from '@deepseek-ai/fixture/remote'
+import type {} from '@fixture/remote'
 type IsAny<T> = 0 extends (1 & T) ? true : false
 declare const local: MockedRemote
 const spy = local.fixture.echo
@@ -124,7 +124,7 @@ void [argumentIsTyped, resultIsTyped, result]
     compile(`
 import type { TypertClientRemote, TypertRemoteNamespace } from '@eddym06/traceagent-typert-protocol'
 import type { MockedRemote } from '../src/remote-proxy.ts'
-import type {} from '@deepseek-ai/fixture/remote'
+import type {} from '@fixture/remote'
 type PartialMap = { fixture: Pick<TypertRemoteNamespace<'fixture'>, 'echo'>; empty: {} }
 declare const local: MockedRemote<PartialMap>
 declare const production: TypertClientRemote

@@ -30,7 +30,7 @@ import {
   LAUNCHER_FAILURE_EXIT,
   launcherPath as landlockLauncherPath,
   probe as defaultProbeLandlock,
-} from '@deepseek-ai/node-addon-system/landlock-run'
+} from '@eddym06/node-addon-system/landlock-run'
 import { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { SandboxProvider, SandboxUnavailableError } from '@eddym06/traceagent-sandbox'

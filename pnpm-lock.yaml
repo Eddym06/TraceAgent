@@ -942,6 +942,9 @@ importers:
       '@eddym06/traceagent-goal':
         specifier: workspace:@deepseek-ai/dsh-goal@^
         version: link:../../goal/goal
+      '@eddym06/traceagent-host-agent-memory-manager':
+        specifier: workspace:^
+        version: link:../../host/agent-memory-manager
       '@eddym06/traceagent-host-inter-agent-link':
         specifier: workspace:^
         version: link:../../host/inter-agent-link

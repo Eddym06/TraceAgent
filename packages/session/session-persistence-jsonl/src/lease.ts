@@ -31,7 +31,7 @@
 import { mkdir, open, stat } from 'node:fs/promises'
 import type { FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
-import { tryLockExclusive } from '@deepseek-ai/node-addon-system/flock'
+import { tryLockExclusive } from '@eddym06/node-addon-system/flock'
 import { SessionAlreadyOwnedError } from '@eddym06/traceagent-session-persistence'
 import type { SessionId } from '@eddym06/traceagent-session'
 import { acquireLockHandleWin32, releaseLockHandleWin32 } from './win32.ts'

@@ -81,6 +81,9 @@
       "path": "../workspace-git"
     },
     {
+      "path": "../../host/agent-memory-manager"
+    },
+    {
       "path": "../../host/mcp-manager"
     },
     {
