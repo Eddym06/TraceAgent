@@ -9,6 +9,7 @@ import SystemPrompt from '@eddym06/traceagent-system-prompt'
 import ToolRuntime from '@eddym06/traceagent-tools'
 import { ToolCallId } from '@eddym06/traceagent-llm'
 import * as BrowserPlugin from '../src/index.ts'
+import * as BrowserService from '../src/service.ts'
 import { cellName, checkUrl, makeGrid, pointIn, regionOf } from '../src/index.ts'
 
 const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
@@ -86,7 +87,8 @@ async function setup(): Promise<Context> {
       return { attachmentId: `att-${String(saved.length)}`, mediaType: input.mediaType, bytes: input.data.byteLength, width: 1280, height: 800, name: input.name }
     },
   })
-  await ctx.plugin(BrowserPlugin, { paceMs: 0, recordToDisk: false })
+  await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false })
+  await ctx.plugin(BrowserPlugin)
   return ctx
 }
 
@@ -262,7 +264,7 @@ describe('agent browser (real Chromium)', () => {
     try {
       const nav = await run(ctx, 'browser_navigate', { url: base })
       await run(ctx, 'browser_click', { id: idOf(nav.text, /\[(\d+)\] button "Add to cart"/) })
-      const live = (ctx as unknown as { browserLive: BrowserPlugin.BrowserLive }).browserLive
+      const live = ctx.browser.live
       const status = live.status('sess-1')
       expect(status.open).toBe(true)
       expect(status.tabs).toHaveLength(1)

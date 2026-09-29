@@ -18,6 +18,10 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./service": {
+      "types": "./lib/types/service.d.ts",
+      "default": "./lib/service.js"
+    },
     "./types": {
       "types": "./lib/types/contract.d.ts",
       "default": "./lib/types/contract.js"
@@ -27,6 +31,7 @@
   },
   "files": [
     "lib/index.js",
+    "lib/service.js",
     "lib/types/**/*.d.ts",
     "lib/types/contract.js"
   ],

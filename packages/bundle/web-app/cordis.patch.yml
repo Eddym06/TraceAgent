@@ -140,6 +140,15 @@
         port: !!js ctx.webStartup.port ?? 3080
         compression: gzip
         compressionLevel: 1
+
+    # The shared agent browser: one Chromium per process, and the live-view routes
+    # the Browser tab frames. Presets list only the `tool-browser` tools over it.
+    - id: browser
+      name: '@eddym06/traceagent-tool-browser/service'
+      config:
+        headless: true
+        paceMs: 260
+        recordToDisk: true
         compressionThresholdBytes: 1024
 
     # Web glue owned by this bundle: resolves the built frontend dist (an

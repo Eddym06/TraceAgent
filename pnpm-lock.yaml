@@ -2095,6 +2095,9 @@ importers:
       '@eddym06/traceagent-subprocess':
         specifier: workspace:@deepseek-ai/dsh-subprocess@^
         version: link:../../subprocess/subprocess
+      '@eddym06/traceagent-tool-browser':
+        specifier: workspace:^
+        version: link:../../browser/tool-browser
       '@eddym06/traceagent-tool-subagent':
         specifier: workspace:@deepseek-ai/dsh-tool-subagent@^
         version: link:../../subagent/tool-subagent
