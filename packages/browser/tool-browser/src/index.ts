@@ -31,6 +31,7 @@ export type { BrowserLive, BrowserService } from './service.ts'
 export { makeGrid, pointIn, regionOf, cellName } from './grid.ts'
 export { checkUrl } from './policy.ts'
 export { reviewBrowserCall } from './approval.ts'
+export { presentBrowserCall, presentBrowserResult } from './presentation.ts'
 export type { ApprovalEnv, BrowserDecision } from './approval.ts'
 export { VIEWER_PREFIX } from './viewer.ts'
 

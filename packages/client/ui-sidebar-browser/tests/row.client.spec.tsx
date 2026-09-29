@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** The shared browser_* row: what it says for each call, that it never shows typed text, and when it opens the tab. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import { createBrowserRow, describeCall } from '../src/client/BrowserRow.tsx'
 import { en } from '../src/client/locales.ts'
@@ -97,5 +97,48 @@ describe('BrowserRow', () => {
   it('falls back to empty arguments when a settled call carries none', () => {
     const { container } = row('', { kind: 'result', isError: false, content: [], call: undefined })
     expect(container.textContent).toContain(en['action.type'])
+  })
+})
+
+describe('BrowserRow screenshots', () => {
+  const ref = (id: string) => ({ type: 'image', attachment: { attachmentId: id, mediaType: 'image/jpeg', bytes: 1, width: 1, height: 1 } })
+  const shot = (content: unknown[]) => ({ kind: 'result', call: { argsRaw: '{}' }, isError: false, content })
+
+  function mount(loadImage: (ref: unknown) => Promise<string>, content: unknown[], toolName = 'browser_screenshot') {
+    const Row = createBrowserRow(vi.fn())
+    return render(<Row {...rowProps({ toolName, block: shot(content), sessionId: 's-1', t, loadImage })} />)
+  }
+
+  it('shows the thumbnails of a settled screenshot, loaded through the session loader', async () => {
+    const loadImage = vi.fn(async (attachment: unknown) => `blob:${(attachment as { attachmentId: string }).attachmentId}`)
+    const { container } = mount(loadImage, [{ type: 'text', text: 'ok' }, ref('a1'), ref('a2')])
+    await waitFor(() => { expect(container.querySelectorAll('img')).toHaveLength(2) })
+    expect([...container.querySelectorAll('img')].map(img => img.getAttribute('src'))).toEqual(['blob:a1', 'blob:a2'])
+    expect(container.querySelector('img')?.getAttribute('alt')).toBe(en['row.screenshot'])
+  })
+
+  it('shows no thumbnail while loading, when loading fails, or for a call that made none', async () => {
+    const failing = vi.fn(async () => { throw new Error('gone') })
+    const { container } = mount(failing, [ref('a1')])
+    await waitFor(() => { expect(failing).toHaveBeenCalled() })
+    expect(container.querySelector('img')).toBeNull()
+    expect(mount(vi.fn(), [{ type: 'text', text: 'no image' }]).container.querySelector('img')).toBeNull()
+    expect(mount(vi.fn(), [ref('a1')], 'browser_observe').container.querySelector('img')).toBeNull()
+  })
+
+  it('ignores a load that settles after the row has gone', async () => {
+    let finish: (url: string) => void = () => {}
+    const loadImage = vi.fn(() => new Promise<string>((resolve) => { finish = resolve }))
+    const { container, unmount } = mount(loadImage, [ref('a1')])
+    unmount()
+    finish('blob:late')
+    await Promise.resolve()
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('does not draw thumbnails for a call still running', () => {
+    const Row = createBrowserRow(vi.fn())
+    const { container } = render(<Row {...rowProps({ toolName: 'browser_screenshot', block: { argsRaw: '{}' }, sessionId: 's-1', t, loadImage: vi.fn() })} />)
+    expect(container.querySelector('img')).toBeNull()
   })
 })
