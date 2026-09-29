@@ -159,7 +159,7 @@ const SCRIPT = String.raw`
   }
   function newPlayer(events, live) {
     destroyPlayer()
-    var p = new rrweb.Replayer(events, { root: stageEl, liveMode: !!live, mouseTail: false, showWarning: false, showDebug: false, skipInactive: false, speed: st.speed })
+    var p = new rrweb.Replayer(events, { root: stageEl, liveMode: !!live, mouseTail: false, showWarning: false, showDebug: false, skipInactive: false, useVirtualDom: false, speed: st.speed })
     p.on('resize', function (d) { if (d && d.width) { st.vp = { width: d.width, height: d.height }; fit() } })
     st.player = p
     if (live) p.startLive()
@@ -250,7 +250,7 @@ const SCRIPT = String.raw`
           st.cursor = d.next || st.cursor
           setTimeout(loop, d.events && d.events.length ? 0 : 150)
         })
-        .catch(function () { if (!ctl.signal.aborted) setTimeout(loop, 1200) })
+        .catch(function (err) { if (ctl.signal.aborted) return; console.error('live loop failed: ' + (err && err.stack || err)); setTimeout(loop, 1200) })
     })()
   }
 
@@ -369,6 +369,7 @@ export function viewerPage(config: ViewerConfig): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agent browser</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="${config.assets}/rrweb.css">
 <style>${CSS}</style></head>
 <body data-mode="live"><div class="app">

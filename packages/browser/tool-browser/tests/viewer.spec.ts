@@ -96,7 +96,7 @@ describe('viewer', () => {
     const run = (name: string, args: Record<string, unknown> = {}) => ctx.tools.execute({ callId: ToolCallId('c' + String(Math.random())), name, arguments: args, signal: new AbortController().signal, agent } as never)
     expect(routes).toHaveLength(1)
 
-    const browser = await chromium.launch()
+    const browser = await chromium.launch().catch(async () => chromium.launch({ channel: 'chrome' }))
     try {
       await run('browser_navigate', { url: siteBase })
       const view = await browser.newPage({ viewport: { width: 480, height: 900 } })
@@ -105,8 +105,6 @@ describe('viewer', () => {
       view.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
       await view.goto(`${appBase}/_ta/browser/s/sess-9/viewer?theme=dark`)
       await view.waitForFunction(() => document.querySelector('.replayer-wrapper iframe') !== null, undefined, { timeout: 15_000 })
-      const csp = (await view.evaluate(() => document.location.origin))
-      expect(csp).toBe('null')
       await view.waitForFunction(() => {
         const f = document.querySelector('.replayer-wrapper iframe') as HTMLIFrameElement | null
         return f?.contentDocument?.body?.innerText.includes('Fixture Shop') === true

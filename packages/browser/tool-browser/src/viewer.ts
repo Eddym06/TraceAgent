@@ -1,9 +1,9 @@
 /**
  * The live view: HTTP routes on the app's own web server that serve the
  * viewer page, the rrweb player assets, and the event stream of one agent
- * session. The page is delivered with a CSP `sandbox` so it runs in an opaque
- * origin: whatever a hostile web page manages to put in the replay cannot reach
- * the app that embeds it.
+ * session. The replayed page never runs code: rrweb rebuilds it inside an
+ * iframe sandboxed with `allow-same-origin` only. The viewer itself gets a
+ * locked-down CSP (no forms, popups, or navigation; connections to this origin).
  * @module @eddym06/traceagent-tool-browser/src/viewer
  */
 
@@ -85,15 +85,16 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
       res.setHeader('content-type', 'text/html; charset=utf-8')
       res.setHeader('cache-control', 'no-store')
       res.setHeader('content-security-policy', [
-        'sandbox allow-scripts',
+        'sandbox allow-scripts allow-same-origin',
         "default-src 'none'",
-        "script-src 'unsafe-inline' 'unsafe-eval' *",
-        "style-src 'unsafe-inline' *",
+        "script-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline' *",
         'img-src * data: blob:',
         'font-src * data:',
         'media-src * data: blob:',
-        "connect-src 'self' *",
+        "connect-src 'self'",
         'frame-src about: data: blob:',
+        "frame-ancestors 'self'",
       ].join('; '))
       res.end(viewerPage({
         base: `${VIEWER_PREFIX}/s/${encodeURIComponent(sessionId)}`,
