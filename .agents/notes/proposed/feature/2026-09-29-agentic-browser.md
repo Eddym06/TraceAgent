@@ -34,6 +34,12 @@ The Browser tab embeds `/_ta/browser/s/<session>/viewer` in an iframe with `sand
 
 This is safe for a specific reason: the two documents involved are not the recorded page. The viewer is first-party HTML and script served by the app. The replayed page lives in the Replayer's child iframe, which rrweb creates with `sandbox="allow-same-origin"` and no `allow-scripts`, so nothing recorded can execute; the recorder also slims `<script>` and related nodes out of the stream. The viewer routes are GET-only and refuse a `Host` header that is a domain name, which closes DNS rebinding from a hostile page the agent visited. What the arrangement does not protect against is a bug in the viewer's own code, which is why the CSP denies every fetch except to its own origin.
 
+### A readable, watch-only browser surface
+
+The Browser tab presents the agent's current page, action, and history in one view. The selected tab is distinct from the agent's active tab: a person can inspect another tab without taking control, then return with Follow agent. Fit starts at the available width, while viewer-only zoom makes a full desktop page readable in a narrow sidebar without changing the agent's viewport. Replay and timeline selection show recorded moments; short transitions emphasize real action and connection changes, and reduced-motion preferences suppress decorative animation.
+
+The viewer keeps the page and activity list visible together on wide screens. We chose an inspectable mirror over interactive browsing in the replayed DOM: allowing clicks there to control the agent would blur who made a decision, and rrweb's script-free replay cannot safely act as the original site.
+
 ### `useVirtualDom: false`
 
 The viewer constructs the `Replayer` with `useVirtualDom: false`. With rrweb's virtual DOM enabled, incremental mutations arriving in live mode did not reach the mirrored page when the viewer was built, so the mirror did not follow the page. Turning it off applies mutations directly to the replay DOM. The cost is that replay does not use rrweb's virtual-tree diffing; the effect on very large recorded pages is not measured.

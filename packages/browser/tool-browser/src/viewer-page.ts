@@ -55,7 +55,8 @@ body{background:var(--bg);color:var(--text);font:13px/1.4 ui-sans-serif,system-u
 .spin{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--accent);opacity:0;animation:spin .7s linear infinite}
 .bar[data-busy=true] .spin{opacity:1}
 @keyframes spin{to{transform:rotate(360deg)}}
-.stagewrap{margin:8px 10px 0;position:relative;border-radius:11px;background:var(--stage);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;flex:none;width:calc(100% - 20px)}
+.stagewrap{margin:8px 10px 0;position:relative;border-radius:11px;background:var(--stage);border:1px solid var(--line);box-shadow:var(--shadow);overflow:auto;flex:none;width:calc(100% - 20px);scrollbar-color:var(--line2) transparent}
+.canvas{position:relative;min-width:100%;min-height:100%}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0}
 .stage .replayer-wrapper{box-shadow:none}
 .stage iframe{border:0;background:#fff}
@@ -107,6 +108,64 @@ body[data-mode=replay] .ctl{display:flex}
 .speed[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 .golive{flex:none;height:28px;padding:0 11px;border-radius:999px;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font:600 12px inherit;font-family:inherit;cursor:pointer}
 .replayer-mouse,.replayer-mouse-tail{display:none!important}
+.app{background:radial-gradient(ellipse 90% 40% at 52% -10%,rgba(37,99,235,.09),transparent 75%),var(--bg)}
+.top{padding-top:10px}
+.badge{border-color:var(--line2);box-shadow:0 1px 3px rgba(0,0,0,.035)}
+.badge[data-state=live]{color:var(--accent)}
+.badge[data-state=live] i{background:var(--accent);animation:pulse 2.4s ease-out infinite}
+.badge[data-state=offline]{color:var(--warn)}
+.badge[data-state=offline] i{background:var(--warn)}
+.tab,.mode,.btn,.speed,.golive,.zoom button,.follow,.row,.open{
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease
+}
+.tab:hover,.mode:hover,.btn:hover,.speed:hover,.zoom button:hover,.follow:hover{
+  transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,.08)
+}
+.tab[aria-selected=true]{box-shadow:0 -2px 0 var(--accent) inset,0 2px 8px rgba(0,0,0,.05)}
+.tab[data-agent=true]:not([aria-selected=true]) b{background:var(--ok)}
+.bar{box-shadow:0 2px 10px rgba(0,0,0,.025)}
+.stagewrap{border-radius:12px;transition:box-shadow .3s ease;border-color:var(--line2);max-height:50vh}
+.stagewrap[data-active=true]{box-shadow:var(--shadow),0 0 0 1px rgba(37,99,235,.12),0 0 28px rgba(37,99,235,.08)}
+.toolbar{display:flex;align-items:center;gap:6px;margin:7px 10px 0;min-height:25px;color:var(--faint);font-size:11px}
+.toolbar .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.follow{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--accent);
+  font-size:11px;font-weight:600;font-family:inherit;padding:3px 8px;cursor:pointer}
+.follow[hidden]{display:none}
+.zoom{display:flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--line);
+  border-radius:8px;background:var(--panel);flex:none}
+.zoom button{border:0;border-radius:6px;background:transparent;color:var(--dim);
+  font-size:12px;font-weight:600;font-family:inherit;min-width:23px;height:20px;cursor:pointer}
+.zoom button:hover{background:var(--raised);color:var(--text)}
+.zoom .value{min-width:39px;text-align:center;color:var(--dim);font-variant-numeric:tabular-nums;font-size:10px}
+.pill{border-radius:10px;box-shadow:0 2px 9px rgba(0,0,0,.025)}
+.pill[data-run=true]{animation:flow 3s linear infinite}
+.list{scrollbar-color:var(--line2) transparent}
+.list h4{margin-top:3px;font-size:11px;letter-spacing:.07em}
+.row{height:34px;border-left:2px solid transparent}
+.row:hover{background:var(--panel);transform:translateX(2px)}
+.row[data-latest=true]{border-left-color:var(--accent)}
+.row[data-state=error]{border-left-color:var(--bad)}
+.row{width:100%;border-top:0;border-right:0;border-bottom:0;background:transparent;
+  text-align:left;font:inherit}
+.row .lbl{font-size:11.5px}
+.row .state{font-weight:600}
+.none{line-height:1.5}
+button:focus-visible,.row:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:460px){
+  .top{gap:5px;padding-inline:8px}
+  .bar,.stagewrap,.toolbar,.pill{margin-left:8px;margin-right:8px}
+  .stagewrap{width:calc(100% - 16px)}
+  .tabs{gap:2px}
+  .tab{max-width:100px;padding:0 7px}
+  .mode{padding:0 7px}
+  .ctl{gap:5px;margin-inline:8px}
+  .speed[data-s="4"]{display:none}
+  .row .t{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
 `
 
 const SCRIPT = String.raw`
@@ -128,7 +187,7 @@ const SCRIPT = String.raw`
     browser_close: 'M6 6l12 12M18 6L6 18',
     browser_dialog: 'M4 5h16v12H8l-4 3zM8 10h8M8 13h5'
   }
-  var st = { tab: '', cursor: 0, mode: 'live', player: null, vp: { width: 1280, height: 800 }, actions: [], seen: {}, tabs: [], active: '', t0: 0, replay: null, raf: 0, speed: 1, busyUntil: 0, url: '' }
+  var st = { tab: '', cursor: 0, mode: 'live', player: null, vp: { width: 1280, height: 800 }, actions: [], seen: {}, tabs: [], active: '', follow: true, zoom: 1, t0: 0, replay: null, raf: 0, speed: 1, busyUntil: 0, url: '', connected: true }
 
   function svg(tool) {
     var d = ICONS[tool] || ICONS.browser_click
@@ -143,15 +202,19 @@ const SCRIPT = String.raw`
   document.documentElement.setAttribute('data-theme', theme)
   window.addEventListener('message', function (e) { if (e.data && e.data.type === 'ta-theme') document.documentElement.setAttribute('data-theme', e.data.theme === 'light' ? 'light' : 'dark') })
 
-  var stageWrap = $('#stagewrap'), stageEl = $('#stage'), emptyEl = $('#empty')
+  var stageWrap = $('#stagewrap'), stageEl = $('#stage'), emptyEl = $('#empty'), canvasEl = $('#canvas')
 
   function fit() {
-    var w = stageWrap.clientWidth
-    var k = Math.min(1, w / st.vp.width)
-    stageWrap.style.height = Math.round(st.vp.height * k) + 'px'
+    var w = stageWrap.clientWidth - 2
+    var base = Math.min(1, w / st.vp.width)
+    var k = base * st.zoom
+    stageWrap.style.height = Math.round(st.vp.height * base) + 'px'
+    canvasEl.style.width = Math.round(st.vp.width * k) + 'px'
+    canvasEl.style.height = Math.round(st.vp.height * k) + 'px'
     stageEl.style.width = st.vp.width + 'px'
     stageEl.style.height = st.vp.height + 'px'
     stageEl.style.transform = 'scale(' + k + ')'
+    $('#zoom-value').textContent = Math.round(k * 100) + '%'
   }
   new ResizeObserver(fit).observe(stageWrap)
 
@@ -161,6 +224,7 @@ const SCRIPT = String.raw`
     if (st.player) { try { st.player.pause() } catch (e) {} try { st.player.destroy() } catch (e2) {} }
     st.player = null
     stageEl.innerHTML = ''
+    stageWrap.setAttribute('data-active', 'false')
   }
   function newPlayer(events, live) {
     destroyPlayer()
@@ -175,18 +239,23 @@ const SCRIPT = String.raw`
     st.mode = mode
     document.body.setAttribute('data-mode', mode)
     var b = $('#badge')
-    b.setAttribute('data-state', mode === 'replay' ? 'replay' : 'live')
-    $('#badge-text').textContent = mode === 'replay' ? 'Replay' : 'Live'
+    b.setAttribute('data-state', mode === 'replay' ? 'replay' : st.connected ? 'live' : 'offline')
+    $('#badge-text').textContent = mode === 'replay' ? 'Replay' : st.connected ? 'Live' : 'Reconnecting'
     $('#mode').textContent = mode === 'replay' ? 'Back to live' : 'Replay'
   }
 
+  function renderFollow() {
+    $('#follow').hidden = st.follow || !st.active || st.tab === st.active
+    $('#view-hint').textContent = st.mode === 'replay' ? 'Watching a recorded moment' : st.follow ? 'Following the agent' : 'Inspecting another tab'
+  }
   function renderTabs() {
     var el = $('#tabs')
     el.innerHTML = st.tabs.map(function (t) {
-      return '<button class="tab" role="tab" data-id="' + esc(t.id) + '" aria-selected="' + (t.id === st.active) + '"><b></b><span>' + esc(t.title || hostOf(t.url)) + '</span></button>'
+      return '<button class="tab" role="tab" data-id="' + esc(t.id) + '" data-agent="' + (t.id === st.active) + '" aria-selected="' + (t.id === st.tab) + '" title="' + (t.id === st.active ? 'Agent tab: ' : '') + esc(t.title || hostOf(t.url)) + '"><b></b><span>' + esc(t.title || hostOf(t.url)) + '</span></button>'
     }).join('')
-    var a = st.tabs.filter(function (t) { return t.id === st.active })[0]
+    var a = st.tabs.filter(function (t) { return t.id === st.tab })[0]
     if (a) setUrl(a.url)
+    renderFollow()
   }
   function setUrl(u) {
     st.url = u
@@ -203,7 +272,7 @@ const SCRIPT = String.raw`
       var a = rows[i]
       var state = a.state || (a.ok ? 'done' : 'error')
       var stateText = state === 'running' ? 'Working' : state === 'waiting' ? 'Needs a choice' : state === 'unchanged' ? 'No change' : state === 'error' ? 'Failed' : 'Done'
-      html += '<div class="row" title="' + esc(a.detail || '') + '" aria-label="' + esc(a.label + ': ' + stateText + (a.detail ? '. ' + a.detail : '')) + '" data-seq="' + a.seq + '" data-state="' + state + '" data-ok="' + a.ok + '" data-latest="' + (i === 0) + '">' + svg(a.tool) + '<span class="lbl">' + esc(a.label) + '</span><span class="state">' + stateText + '</span><span class="t">' + (state === 'running' || state === 'waiting' ? '…' : fmtMs(a.ms)) + '</span></div>'
+      html += '<button type="button" class="row" title="' + esc(a.detail || '') + '" aria-label="' + esc(a.label + ': ' + stateText + (a.detail ? '. ' + a.detail : '')) + '" data-seq="' + a.seq + '" data-state="' + state + '" data-ok="' + a.ok + '" data-latest="' + (i === 0) + '">' + svg(a.tool) + '<span class="lbl">' + esc(a.label) + '</span><span class="state">' + stateText + '</span><span class="t">' + (state === 'running' || state === 'waiting' ? '…' : fmtMs(a.ms)) + '</span></button>'
     }
     list.innerHTML = html
     var last = st.actions[st.actions.length - 1]
@@ -214,19 +283,25 @@ const SCRIPT = String.raw`
     $('#pill-txt').textContent = last.label
     $('#pill-ms').textContent = fmtMs(last.ms)
     $('#bar').setAttribute('data-busy', last.tool === 'browser_navigate' && running)
+    stageWrap.setAttribute('data-active', running)
     $('#pill-ico').innerHTML = ''
   }
   function addAction(a) {
+    var changed = true
     if (st.seen[a.seq]) {
       for (var i = 0; i < st.actions.length; i++) {
-        if (st.actions[i].seq === a.seq) { st.actions[i] = a; break }
+        if (st.actions[i].seq === a.seq) {
+          changed = JSON.stringify(st.actions[i]) !== JSON.stringify(a)
+          if (changed) st.actions[i] = a
+          break
+        }
       }
     } else {
       st.seen[a.seq] = 1
       st.actions.push(a)
     }
-    if (st.actions.length > 200) st.actions.shift()
-    renderActions()
+    if (st.actions.length > 200) { var removed = st.actions.shift(); if (removed) delete st.seen[removed.seq] }
+    if (changed) renderActions()
   }
 
   function ingest(events) {
@@ -253,43 +328,43 @@ const SCRIPT = String.raw`
     ;(function loop() {
       if (ctl.signal.aborted) return
       fetch(V.base + '/events?tab=' + encodeURIComponent(st.tab) + '&since=' + st.cursor + '&wait=20000', { signal: ctl.signal })
-        .then(function (r) { return r.json() })
+        .then(function (r) { if (!r.ok) throw new Error('Events unavailable'); return r.json() })
         .then(function (d) {
           if (ctl.signal.aborted) return
+          if (!st.connected) { st.connected = true; setMode(st.mode) }
           if (d.tabId && !st.tab) st.tab = d.tabId
           if (d.reset && st.mode === 'live') { destroyPlayer(); emptyEl.hidden = false }
           if (d.events && d.events.length) ingest(d.events)
           st.cursor = d.next || st.cursor
           setTimeout(loop, d.events && d.events.length ? 0 : 150)
         })
-        .catch(function (err) { if (ctl.signal.aborted) return; console.error('live loop failed: ' + (err && err.stack || err)); setTimeout(loop, 1200) })
+        .catch(function () { if (ctl.signal.aborted) return; st.connected = false; setMode(st.mode); setTimeout(loop, 1200) })
     })()
   }
 
   function refreshStatus() {
-    fetch(V.base + '/status').then(function (r) { return r.json() }).then(function (s) {
+    fetch(V.base + '/status').then(function (r) { if (!r.ok) throw new Error('Status unavailable'); return r.json() }).then(function (s) {
       st.tabs = s.tabs || []
-      var seen = false
-      for (var i = 0; i < (s.actions || []).length; i++) { seen = true; addAction(s.actions[i]) }
+      for (var i = 0; i < (s.actions || []).length; i++) addAction(s.actions[i])
       if (s.activeTabId && s.activeTabId !== st.active) {
         var first = !st.active
         st.active = s.activeTabId
-        if (!first || st.tab !== s.activeTabId) { st.tab = s.activeTabId; st.cursor = 0; poll() }
+        if (st.follow && (!first || st.tab !== s.activeTabId)) { st.tab = s.activeTabId; st.cursor = 0; poll() }
       }
       if (s.viewport && (!st.player)) { st.vp = s.viewport; fit() }
       renderTabs()
       if (!s.open && !st.player) emptyEl.hidden = false
-      if (st.actions.length) renderActions()
-    }).catch(function () {})
+    }).catch(function () { st.connected = false; setMode(st.mode) })
   }
 
-  function stopReplay() { setMode('live'); destroyPlayer(); st.cursor = 0; emptyEl.hidden = false; poll() }
+  function stopReplay() { setMode('live'); destroyPlayer(); st.cursor = 0; emptyEl.hidden = false; renderFollow(); poll() }
   function startReplay(seekMs) {
     fetch(V.base + '/history?tab=' + encodeURIComponent(st.tab)).then(function (r) { return r.json() }).then(function (d) {
       var evs = d.events || []
       var snaps = evs.filter(function (e) { return e.type !== 5 })
-      if (snaps.length < 2) return
+      if (snaps.length < 2) { $('#view-hint').textContent = 'Replay is available after the first page loads'; return }
       setMode('replay')
+      renderFollow()
       if (pollAbort) pollAbort.abort()
       st.t0 = snaps[0].timestamp
       var total = snaps[snaps.length - 1].timestamp - st.t0
@@ -307,7 +382,7 @@ const SCRIPT = String.raw`
         }
       })
       $('#ticks').innerHTML = ticks
-      var start = Math.max(0, Math.min(total, seekMs == null ? 0 : seekMs))
+      var start = Math.max(0, Math.min(total, seekMs == null ? 0 : seekMs - st.t0))
       p.play(start)
       $('#play').innerHTML = pauseIcon
       var tick = function () {
@@ -318,7 +393,7 @@ const SCRIPT = String.raw`
         st.raf = requestAnimationFrame(tick)
       }
       tick()
-    })
+    }).catch(function () { $('#view-hint').textContent = 'Replay could not load. Try again.' })
   }
 
   var playIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>'
@@ -350,8 +425,19 @@ const SCRIPT = String.raw`
     var t = e.target.closest ? e.target.closest('.tab') : null
     if (!t) return
     st.tab = t.getAttribute('data-id'); st.cursor = 0
+    st.follow = st.tab === st.active
+    renderTabs()
     if (st.mode === 'replay') stopReplay(); else { destroyPlayer(); emptyEl.hidden = false; poll() }
   })
+  $('#follow').addEventListener('click', function () {
+    if (!st.active) return
+    st.follow = true; st.tab = st.active; st.cursor = 0
+    renderTabs()
+    if (st.mode === 'replay') stopReplay(); else { destroyPlayer(); emptyEl.hidden = false; poll() }
+  })
+  $('#zoom-out').addEventListener('click', function () { st.zoom = Math.max(1, st.zoom / 1.5); fit() })
+  $('#zoom-in').addEventListener('click', function () { st.zoom = Math.min(6, st.zoom * 1.5); fit() })
+  $('#zoom-fit').addEventListener('click', function () { st.zoom = 1; fit(); stageWrap.scrollTo(0, 0) })
   $('#list').addEventListener('click', function (e) {
     var r = e.target.closest ? e.target.closest('.row') : null
     if (!r) return
@@ -359,7 +445,7 @@ const SCRIPT = String.raw`
     var a = st.actions.filter(function (x) { return x.seq === seq })[0]
     if (!a) return
     if (st.mode === 'replay' && st.player) { var off = Math.max(0, a.time - st.t0 - 700); st.player.play(off); $('#play').innerHTML = pauseIcon }
-    else startReplay(null)
+    else startReplay(a.time - 700)
   })
 
   setMode('live')
@@ -367,7 +453,6 @@ const SCRIPT = String.raw`
   refreshStatus()
   poll()
   setInterval(refreshStatus, 1000)
-  setInterval(function () { if (st.actions.length) renderActions() }, 900)
 })()
 `
 
@@ -395,9 +480,10 @@ export function viewerPage(config: ViewerConfig): string {
     <div class="url" id="url">about:blank</div><i class="spin"></i>
   </div>
   <div class="stagewrap" id="stagewrap" style="height:220px">
-    <div class="stage" id="stage"></div>
+    <div class="canvas" id="canvas"><div class="stage" id="stage"></div></div>
     <div class="empty" id="empty"><div class="orbit"><i></i><i></i><i></i><b></b></div><p>The agent browser is idle. Pages the agent opens appear here, live.</p></div>
   </div>
+  <div class="toolbar"><span class="hint" id="view-hint">Following the agent</span><button class="follow" id="follow" type="button" hidden>Follow agent</button><div class="zoom" aria-label="Page zoom"><button id="zoom-out" type="button" aria-label="Zoom out">−</button><span class="value" id="zoom-value">100%</span><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-fit" type="button" aria-label="Fit page">Fit</button></div></div>
   <div class="ctl">
     <button class="btn" id="play" type="button" aria-label="Play or pause"></button>
     <div class="scrub"><div class="ticks" id="ticks"></div><input id="scrub" type="range" min="0" max="1" value="0" aria-label="Position"></div>

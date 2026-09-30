@@ -130,6 +130,11 @@ describe('viewer', () => {
       expect(await view.textContent('.row .state')).toBe('Done')
       expect(await view.textContent('.tab[aria-selected=true] span')).toBe('Fixture Shop')
       expect(await view.textContent('#url')).toContain('127.0.0.1')
+      const fittedZoom = await view.textContent('#zoom-value')
+      await view.click('#zoom-in')
+      expect(await view.textContent('#zoom-value')).not.toBe(fittedZoom)
+      await view.click('#zoom-fit')
+      expect(await view.textContent('#zoom-value')).toBe(fittedZoom)
 
       const afterAdd = (await run('browser_observe')).content.map(block => block.type === 'text' ? block.text : '').join('')
       const alertMatch = /\[(\d+)\] button "Open browser dialog"/.exec(afterAdd)
@@ -142,9 +147,34 @@ describe('viewer', () => {
       await run('browser_dialog', { action: 'dismiss' })
       await view.waitForFunction(() => document.querySelector('.row[data-state=done]') !== null, undefined, { timeout: 10_000 })
 
+      await run('browser_tabs', { action: 'new' })
+      await view.waitForFunction(() => document.querySelectorAll('.tab').length === 2, undefined, { timeout: 10_000 })
+      const fixtureTab = view.locator('.tab').filter({ hasText: 'Fixture Shop' })
+      const fixtureId = await fixtureTab.getAttribute('data-id')
+      await fixtureTab.click()
+      expect(await view.textContent('#view-hint')).toBe('Inspecting another tab')
+      expect(await fixtureTab.getAttribute('aria-selected')).toBe('true')
+      const blankTab = view.locator('.tab').filter({ hasText: 'blank' })
+      expect(await blankTab.getAttribute('data-agent')).toBe('true')
+      await view.click('#follow')
+      expect(await blankTab.getAttribute('aria-selected')).toBe('true')
+      const fixtureIndex = await view.evaluate(async () => {
+        const cfg = (window as unknown as { __V: { base: string } }).__V
+        const status = await fetch(`${cfg.base}/status`).then(r => r.json()) as { tabs: { title: string }[] }
+        return status.tabs.findIndex(tab => tab.title === 'Fixture Shop') + 1
+      })
+      await run('browser_tabs', { action: 'switch', tab: fixtureIndex })
+      await view.waitForFunction((id) => {
+        const selected = document.querySelector('.tab[aria-selected=true]')
+        return selected?.getAttribute('data-id') === id && selected?.getAttribute('data-agent') === 'true'
+      }, fixtureId, { timeout: 10_000 })
+
       await view.click('#mode')
       await view.waitForFunction(() => document.body.getAttribute('data-mode') === 'replay', undefined, { timeout: 10_000 })
-      await view.waitForTimeout(800)
+      await view.waitForFunction(() => {
+        const frame = document.querySelector('.replayer-wrapper iframe') as HTMLIFrameElement | null
+        return frame?.contentDocument?.body?.innerText.includes('Fixture Shop') === true
+      }, undefined, { timeout: 10_000 })
       const shot = process.env.VIS_OUT
       if (shot !== undefined) {
         for (const theme of ['light', 'dark'] as const) {
