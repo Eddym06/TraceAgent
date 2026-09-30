@@ -1879,6 +1879,9 @@ importers:
       '@eddym06/schemastery':
         specifier: workspace:@deepseek-ai/schemastery@^
         version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-agent-memory':
+        specifier: workspace:^
+        version: link:../../memory/agent-memory
       '@eddym06/traceagent-agent-presets':
         specifier: workspace:@deepseek-ai/dsh-agent-presets@^
         version: link:../../preset/agent-presets
@@ -1957,6 +1960,9 @@ importers:
       '@eddym06/traceagent-client-ui-input-trigger':
         specifier: workspace:@deepseek-ai/dsh-client-ui-input-trigger@^
         version: link:../../client/ui-input-trigger
+      '@eddym06/traceagent-client-ui-inter-agent':
+        specifier: workspace:^
+        version: link:../../client/ui-inter-agent
       '@eddym06/traceagent-client-ui-jobs':
         specifier: workspace:@deepseek-ai/dsh-client-ui-jobs@^
         version: link:../../client/ui-jobs
@@ -1996,6 +2002,12 @@ importers:
       '@eddym06/traceagent-client-ui-settings-general':
         specifier: workspace:@deepseek-ai/dsh-client-ui-settings-general@^
         version: link:../../client/ui-settings-general
+      '@eddym06/traceagent-client-ui-settings-mcp':
+        specifier: workspace:^
+        version: link:../../client/ui-settings-mcp
+      '@eddym06/traceagent-client-ui-settings-memory':
+        specifier: workspace:^
+        version: link:../../client/ui-settings-memory
       '@eddym06/traceagent-client-ui-settings-models':
         specifier: workspace:@deepseek-ai/dsh-client-ui-settings-models@^
         version: link:../../client/ui-settings-models
@@ -2005,6 +2017,9 @@ importers:
       '@eddym06/traceagent-client-ui-settings-plugins':
         specifier: workspace:@deepseek-ai/dsh-client-ui-settings-plugins@^
         version: link:../../client/ui-settings-plugins
+      '@eddym06/traceagent-client-ui-settings-skills':
+        specifier: workspace:^
+        version: link:../../client/ui-settings-skills
       '@eddym06/traceagent-client-ui-sidebar':
         specifier: workspace:^
         version: link:../../client/ui-sidebar
@@ -2062,6 +2077,9 @@ importers:
       '@eddym06/traceagent-file-reference-local':
         specifier: workspace:@deepseek-ai/dsh-file-reference-local@^
         version: link:../../context/file-reference-local
+      '@eddym06/traceagent-host-agent-memory-manager':
+        specifier: workspace:^
+        version: link:../../host/agent-memory-manager
       '@eddym06/traceagent-host-directory-picker-auto':
         specifier: workspace:@deepseek-ai/dsh-host-directory-picker-auto@^
         version: link:../../host/directory-picker-auto
@@ -2074,12 +2092,21 @@ importers:
       '@eddym06/traceagent-host-frontend-static':
         specifier: workspace:@deepseek-ai/dsh-host-frontend-static@^
         version: link:../../host/frontend-static
+      '@eddym06/traceagent-host-inter-agent-link':
+        specifier: workspace:^
+        version: link:../../host/inter-agent-link
+      '@eddym06/traceagent-host-mcp-manager':
+        specifier: workspace:^
+        version: link:../../host/mcp-manager
       '@eddym06/traceagent-host-open-in-app':
         specifier: workspace:@deepseek-ai/dsh-host-open-in-app@^
         version: link:../../host/open-in-app
       '@eddym06/traceagent-host-plugin-inventory':
         specifier: workspace:@deepseek-ai/dsh-host-plugin-inventory@^
         version: link:../../host/plugin-inventory
+      '@eddym06/traceagent-host-skill-manager':
+        specifier: workspace:^
+        version: link:../../host/skill-manager
       '@eddym06/traceagent-host-webserver':
         specifier: workspace:@deepseek-ai/dsh-host-webserver@^
         version: link:../../host/webserver

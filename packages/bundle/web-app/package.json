@@ -39,6 +39,15 @@
     }
   },
   "dependencies": {
+    "@eddym06/traceagent-agent-memory": "workspace:^",
+    "@eddym06/traceagent-client-ui-inter-agent": "workspace:^",
+    "@eddym06/traceagent-client-ui-settings-mcp": "workspace:^",
+    "@eddym06/traceagent-client-ui-settings-memory": "workspace:^",
+    "@eddym06/traceagent-client-ui-settings-skills": "workspace:^",
+    "@eddym06/traceagent-host-agent-memory-manager": "workspace:^",
+    "@eddym06/traceagent-host-inter-agent-link": "workspace:^",
+    "@eddym06/traceagent-host-mcp-manager": "workspace:^",
+    "@eddym06/traceagent-host-skill-manager": "workspace:^",
     "@eddym06/traceagent-api-session-controller": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-browser": "workspace:^",

@@ -151,6 +151,21 @@
         recordToDisk: true
         compressionThresholdBytes: 1024
 
+    - id: agent-memory-store
+      name: '@eddym06/traceagent-agent-memory/store'
+
+    - id: agent-memory-manager
+      name: '@eddym06/traceagent-host-agent-memory-manager'
+
+    - id: mcp-manager
+      name: '@eddym06/traceagent-host-mcp-manager'
+
+    - id: skill-manager
+      name: '@eddym06/traceagent-host-skill-manager'
+
+    - id: inter-agent-link
+      name: '@eddym06/traceagent-host-inter-agent-link'
+
     # Web glue owned by this bundle: resolves the built frontend dist (an
     # assembly fact of dsh-web-app, never user config), mounts the
     # frontend-static fallback owner, registers the web-surface prompt
@@ -350,6 +365,18 @@
     # cards. A namespace this deployment does not expose renders nothing.
     - id: ui-settings-plugins
       name: '@eddym06/traceagent-client-ui-settings-plugins'
+
+    - id: ui-settings-mcp
+      name: '@eddym06/traceagent-client-ui-settings-mcp'
+
+    - id: ui-settings-skills
+      name: '@eddym06/traceagent-client-ui-settings-skills'
+
+    - id: ui-settings-memory
+      name: '@eddym06/traceagent-client-ui-settings-memory'
+
+    - id: ui-inter-agent
+      name: '@eddym06/traceagent-client-ui-inter-agent'
 
     # Plan control: the composer plan seat over the plan projection + /plan channel.
     - id: ui-plan

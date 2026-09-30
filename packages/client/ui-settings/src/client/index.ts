@@ -23,6 +23,7 @@ import type {} from '@eddym06/traceagent-settings/types'
 import { SettingsSchemaService } from './schema.ts'
 import { SettingsScopeBinder } from './settings-scope.ts'
 import { SettingsDescribeMirror } from './settings-mirror.ts'
+import { SettingsNavigation } from './settings-navigation.ts'
 
 export type {
   SettingsGeneralItemOwnerProps, SettingsHeaderOwnerProps, SettingsOnboardingOwnerProps,
@@ -53,6 +54,7 @@ export const inject = ['remote', 'remote.settings']
  * @param ctx - client root context.
  */
 export function apply(ctx: Context): void {
+  new SettingsNavigation(ctx)
   const schema = new SettingsSchemaService(ctx)
   // Resolved once here, where `remote` is declared in this plugin's own
   // `inject`; the binder hands the same answer to every scope it binds.
