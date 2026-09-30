@@ -8189,6 +8189,15 @@ importers:
       '@eddym06/schemastery':
         specifier: workspace:@deepseek-ai/schemastery@^
         version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-agent-memory':
+        specifier: workspace:^
+        version: link:../../memory/agent-memory
+      '@eddym06/traceagent-tool-extras':
+        specifier: workspace:^
+        version: link:../../fs/tool-extras
+      '@eddym06/traceagent-tool-lsp':
+        specifier: workspace:@deepseek-ai/dsh-tool-lsp@^
+        version: link:../../lsp/tool-lsp
       js-yaml:
         specifier: ^4.1.0
         version: 4.2.0
