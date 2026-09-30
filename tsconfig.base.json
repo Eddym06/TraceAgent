@@ -260,7 +260,8 @@
       "@eddym06/traceagent-tool-extras": ["./packages/fs/tool-extras/src/index.ts"],
       "@eddym06/traceagent-tool-browser": ["./packages/browser/tool-browser/src/index.ts"],
       "@eddym06/traceagent-tool-browser/service": ["./packages/browser/tool-browser/src/service.ts"],
-      "@eddym06/traceagent-client-ui-sidebar-browser": ["./packages/client/ui-sidebar-browser/src/client/index.ts"],
+      "@eddym06/traceagent-client-ui-sidebar-browser": ["./packages/client/ui-sidebar-browser/src"],
+      "@eddym06/traceagent-client-ui-sidebar-browser/client": ["./packages/client/ui-sidebar-browser/src/client"],
       // BEGIN generated package aliases — pnpm run gen-tsconfig-paths
       "@eddym06/traceagent-acp": ["./packages/acp/acp/src"],
       "@eddym06/traceagent-acp-app": ["./packages/bundle/acp-app/src"],
