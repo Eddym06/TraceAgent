@@ -2035,7 +2035,10 @@ export interface Config {
   storePath?: string
   /** Directory holding the per-branch workspace views; defaults to `branch-views` under the data home. */
   viewsRoot?: string
-  /** JSONL file that receives checkpoint timing records; defaults to a log beside the store. */
+  /**
+   * JSONL file that receives checkpoint timing records; defaults to
+   * `logs/checkpoint-perf.jsonl` under the data home, or beside a custom store.
+   */
   performanceLogPath?: string
 }
 ```

@@ -727,6 +727,46 @@ inspect( sessionId: SessionId, signal?: AbortSignal, ): Promise<SessionInspectio
 @Remote('list') async list(_request: SessionListRequest, signal: AbortSignal): Promise<SessionListValue>
 
 /**
+ * Read checkpoint storage usage without changing retention or workspace state.
+ * @returns store-wide blob, manifest and byte totals, or an unavailable marker without a store.
+ */
+@Remote('checkpointUsage') async checkpointUsage(): Promise<SessionCheckpointUsageValue>
+
+/**
+ * Compare two retained checkpoints owned by the requested Session.
+ * @param request - the Session and the base and head manifests to compare.
+ * @returns the changed entries with their added and removed line totals.
+ */
+@Remote('checkpointDiff') async checkpointDiff(request: SessionCheckpointDiffRequest): Promise<SessionCheckpointDiffValue>
+
+/**
+ * Read logical retained checkpoint size grouped by persisted Session.
+ * @returns per-Session manifest, file and byte counts, newest first.
+ */
+@Remote('checkpointStorageBySession') async checkpointStorageBySession(): Promise<SessionCheckpointStorageBySessionValue>
+
+/**
+ * Capture and preview a three-way merge from a rewind branch into its parent.
+ * @param request - the child Session whose branch is merged.
+ * @returns the parent Session and the merge plan.
+ */
+@Remote('workspaceMergePreview') async workspaceMergePreview(request: SessionMergePreviewRequest): Promise<SessionMergePreviewValue>
+
+/**
+ * Ask the configured model for file proposals; no workspace content is changed.
+ * @param request - the child Session, the reviewed plan and the user context for the proposal.
+ * @returns one proposal per conflicting file.
+ */
+@Remote('workspaceMergePropose') async workspaceMergePropose(request: SessionMergeProposalRequest): Promise<SessionMergeProposalValue>
+
+/**
+ * Apply only the reviewed plan and explicit approvals to the parent view.
+ * @param request - the child Session, the reviewed plan and the approved conflict resolutions.
+ * @returns the manifest that records the merged result.
+ */
+@Remote('workspaceMergeApply') async workspaceMergeApply(request: SessionMergeApplyRequest): Promise<SessionMergeApplyValue>
+
+/**
  * Search visible Session content without resuming an Agent.
  * @param request - literal message-content query.
  * @param signal - cancellation for list and search reads.
@@ -798,6 +838,14 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 @Remote('prompt') prompt(request: SessionPromptRequest, signal: AbortSignal): Promise<SessionPromptValue>
 
 /**
+ * Admit one text prompt and await the response for the turn carrying its durable rpcId.
+ * @param request - the Session, the prompt text and an optional wait limit.
+ * @param signal - aborts the wait when the caller goes away.
+ * @returns the turn number, the response text and whether the turn can be rewound.
+ */
+@Remote('testPrompt') async testPrompt( request: SessionPromptTestRequest, signal: AbortSignal, ): Promise<SessionPromptTestValue>
+
+/**
  * Read one image proven reachable from the addressed Session log.
  * @param request - Session and attachment identities used for authorization.
  * @returns the durable attachment reference and base64-encoded bytes.
@@ -843,7 +891,7 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 @Remote({ mode: 'stream' }) control(signal: AbortSignal): AsyncIterable<SessionControlFrame>
 ```
 
-Types: [SessionId](core.md) · [SessionInspection](persistence.md) · [SessionSearchRequest](session-query.md)
+Types: [SessionId](core.md) · [SessionInspection](persistence.md) · [SessionMergeApplyRequest](workspace.md) · [SessionMergeApplyValue](workspace.md) · [SessionMergePreviewRequest](workspace.md) · [SessionMergePreviewValue](workspace.md) · [SessionMergeProposalRequest](workspace.md) · [SessionMergeProposalValue](workspace.md) · [SessionPromptTestRequest](system-prompt.md) · [SessionPromptTestValue](system-prompt.md) · [SessionSearchRequest](session-query.md)
 
 Source: [`packages/api/session-controller/src/index.ts`](../../packages/api/session-controller/src/index.ts)
 

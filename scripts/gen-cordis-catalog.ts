@@ -54,6 +54,7 @@ export { REGION_BEGIN, REGION_END }
  * errors, so the partition can never silently drift from the service API.
  */
 export const SERVICE_PAGE: Record<string, string> = {
+  browser: 'web.md',
   agentLoop: 'core.md',
   agentDefaultModel: 'core.md',
   // A related but independent seam (durable KV over the storage domain form,
@@ -188,6 +189,8 @@ export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
   sidebarRight: 'client-side right-Sidebar navigation face — packages/client/ui-sidebar-right/README.md owns the API',
   sidebarRightTabs: 'client-side right-Sidebar tab-type registry — packages/client/ui-sidebar-right/README.md owns the API',
   documentPreviews: 'client-side document renderer registry — docs/subsystems/sidebar-right.md owns the API',
+  workspaceCheckpointStore: 'optional Host checkpoint persistence service — packages/session/workspace-checkpoint-store/README.md owns the contract',
+  workspaceBranchViews: 'optional Host workspace branch view registry — packages/session/workspace-branch-view/README.md owns the contract',
 }
 
 /**
@@ -337,6 +340,18 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SessionForkRequest: 'session.md',
   SessionForkValue: 'session.md',
   SessionId: 'core.md',
+  SessionCheckpointUsageValue: 'session.md',
+  SessionCheckpointDiffRequest: 'session.md',
+  SessionCheckpointDiffValue: 'session.md',
+  SessionCheckpointStorageBySessionValue: 'session.md',
+  SessionMergePreviewRequest: 'workspace.md',
+  SessionMergePreviewValue: 'workspace.md',
+  SessionMergeProposalRequest: 'workspace.md',
+  SessionMergeProposalValue: 'workspace.md',
+  SessionMergeApplyRequest: 'workspace.md',
+  SessionMergeApplyValue: 'workspace.md',
+  SessionPromptTestRequest: 'system-prompt.md',
+  SessionPromptTestValue: 'system-prompt.md',
   SessionLogOffset: 'session.md',
   SessionSeq: 'session.md',
   SessionSeqCursor: 'session.md',
@@ -589,6 +604,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SettingsDescriptor: 'settings.md',
   SettingsDescribeValue: 'settings.md',
   SettingsDocumentOpenValue: 'settings.md',
+  SettingsJsonValue: 'settings.md',
   AgentPresetDirectoryOpenValue: 'settings.md',
   SettingsNamespaceView: 'settings.md',
   SettingsPathOpView: 'settings.md',
@@ -710,6 +726,8 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   WorkspaceTurnCheckpoint: 'turn checkpoint lease is owned by packages/core/session/src/types.ts',
   MemoryEntry: 'durable memory entry view is owned by packages/memory/agent-memory/README.md',
   WorkspaceGitStatus: 'workspace Git status view is owned by packages/api/workspace-git/README.md',
+  WorkspaceGitHistory: 'workspace Git history view is owned by packages/api/workspace-git/README.md',
+  WorkspaceGitCommitDetails: 'workspace Git commit details are owned by packages/api/workspace-git/README.md',
   WorkspaceGitDiff: 'workspace Git per-file diff view is owned by packages/api/workspace-git/README.md',
   WorkspaceGitApplyOp: 'workspace Git staging mutations are owned by packages/api/workspace-git/README.md',
   WorkspaceGitCommit: 'workspace Git commit result is owned by packages/api/workspace-git/README.md',
@@ -759,6 +777,7 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   DynamicCordisRunResponse: 'dynamic-package payload contract is owned by packages/extensions/cordis-host-runner/src/types.ts',
   DynamicCordisSnapshotRow: 'dynamic-package payload contract is owned by packages/extensions/cordis-host-runner/src/types.ts',
   DynamicCordisStopResponse: 'dynamic Plugin stop result is owned by packages/extensions/cordis-host-runner/src/types.ts',
+  CordisJsonValue: 'dynamic Plugin JSON transport value is owned by packages/extensions/cordis-host-runner/src/types.ts',
   DynamicCordisUndefineReceipt: 'dynamic-package payload contract is owned by packages/extensions/cordis-host-runner/src/types.ts',
   HostCordisInspectProviderRegistration: 'Host inspect provider registration is owned by packages/extensions/cordis-host-runner/src/inspect-registry.ts',
   DomainImpl: 'domain implementation contract is owned by packages/storage/storage-domain/README.md',
