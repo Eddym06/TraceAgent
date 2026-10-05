@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-host-directory-picker-browse",
+  "name": "@eddym06/traceagent-host-directory-picker-browse",
   "description": "In-app browsing backend of the directory-picker seam (listing/creation primitives over the host filesystem)",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,13 +27,13 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@eddym06/traceagent-host-directory-picker": "workspace:@deepseek-ai/dsh-host-directory-picker@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/traceagent-host-directory-picker": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   }
 }

@@ -208,7 +208,7 @@ describe('loadProfile', () => {
       .toThrow('profile "custom" does not exist')
     // The web template auto-initializes on first load. Bundle resolution
     // cannot be asserted to fail here: the source-plane test runner resolves
-    // @deepseek-ai/* through tsconfig paths regardless of the staged anchor.
+    // @eddym06/* through tsconfig paths regardless of the staged anchor.
     expect(PROFILE_TEMPLATES.web?.bundles).toContain('@eddym06/traceagent-base')
     expect(PROFILE_TEMPLATES.web?.patchReload).toBe('live')
     expect(PROFILE_TEMPLATES.headless?.patchReload).toBe('startup')
@@ -836,7 +836,7 @@ describe('healProfilesModuleFallback', () => {
       const anchor = stageInstallation({ 'bundle-a': { patch: '[]\n' } })
       const manifest = JSON.parse(readFileSync(anchor, 'utf8')) as Record<string, unknown>
       delete manifest.main
-      manifest[marker] = marker === 'bin' ? { dsh: './lib/bin.js' } : './index.d.ts'
+      manifest[marker] = marker === 'bin' ? { traceagent: './lib/bin.js' } : './index.d.ts'
       if (marker === 'types') manifest.main = ''
       writeFileSync(anchor, JSON.stringify(manifest))
       rmSync(join(anchor, '..', 'index.js'))

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-code-runtime-python",
+  "name": "@eddym06/traceagent-experimental-code-runtime-python",
   "description": "CPython subprocess implementation of the TraceAgent code-execution seam",
   "version": "0.1.5-rc.2",
   "repository": {
@@ -24,19 +24,19 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-code-runtime": "workspace:@deepseek-ai/dsh-code-runtime@^",
-    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/traceagent-code-runtime": "workspace:^",
+    "@eddym06/traceagent-timeout": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-util-values": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-code-runtime": "workspace:@deepseek-ai/dsh-code-runtime@^",
-    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/traceagent-code-runtime": "workspace:^",
+    "@eddym06/traceagent-timeout": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-util-values": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/schemastery": "workspace:^"
   },
   "private": true
 }

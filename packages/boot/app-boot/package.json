@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-app-boot",
+  "name": "@eddym06/traceagent-app-boot",
   "description": "Shared boot glue for the app bins: .env loading, fail-loud Loader guards, snapshot-aware config resolution, and the Loader boot sequence",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -29,18 +29,18 @@
   "dependencies": {
     "js-yaml": "^4.2.0",
     "resolve.exports": "^2.0.3",
-    "@eddym06/traceagent-atomic-write": "workspace:@deepseek-ai/dsh-atomic-write@^",
-    "@eddym06/traceagent-package-manifest": "workspace:@deepseek-ai/dsh-package-manifest@^"
+    "@eddym06/traceagent-atomic-write": "workspace:^",
+    "@eddym06/traceagent-package-manifest": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis-plugin-group": "workspace:@deepseek-ai/cordis-plugin-group@^",
-    "@eddym06/cordis-plugin-hmr": "workspace:@deepseek-ai/cordis-plugin-hmr@^",
-    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-launch-environment": "workspace:@deepseek-ai/dsh-launch-environment@^",
-    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
-    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis-plugin-group": "workspace:^",
+    "@eddym06/cordis-plugin-hmr": "workspace:^",
+    "@eddym06/cordis-plugin-include": "workspace:^",
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-launch-environment": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@eddym06/cordis-plugin-hmr": {
@@ -50,14 +50,14 @@
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
     "chokidar": "4.0.3",
-    "@eddym06/cordis-plugin-group": "workspace:@deepseek-ai/cordis-plugin-group@^",
-    "@eddym06/cordis-plugin-hmr": "workspace:@deepseek-ai/cordis-plugin-hmr@^",
-    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/cordis-plugin-timer": "workspace:@deepseek-ai/cordis-plugin-timer@^",
-    "@eddym06/traceagent-launch-environment": "workspace:@deepseek-ai/dsh-launch-environment@^",
-    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
-    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis-plugin-group": "workspace:^",
+    "@eddym06/cordis-plugin-hmr": "workspace:^",
+    "@eddym06/cordis-plugin-include": "workspace:^",
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/cordis-plugin-timer": "workspace:^",
+    "@eddym06/traceagent-launch-environment": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

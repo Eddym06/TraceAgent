@@ -1,9 +1,9 @@
 /**
- * Config-dump entry for `dsh --profile <name> --dump-config`: compose the
+ * Config-dump entry for `traceagent --profile <name> --dump-config`: compose the
  * profile's patch layers through the include plugin's patch algorithm without
  * booting or evaluating `!!js`, with one source layer per bundle, the
  * profile's own patch file, and each `--patch` overlay.
- * @module @deepseek-ai/dsh/dump-config
+ * @module @eddym06/traceagent/dump-config
  */
 
 import { existsSync } from 'node:fs'
@@ -16,7 +16,7 @@ import {
 } from '@eddym06/traceagent-app-boot'
 import { homePatchPath, prepareProfile, PROFILE_ROOT_FILENAME } from './profile-boot.ts'
 
-const NAME = 'dsh'
+const NAME = 'traceagent'
 
 /* v8 ignore start -- built-bin acceptance drives this boot-free dispatch */
 /**

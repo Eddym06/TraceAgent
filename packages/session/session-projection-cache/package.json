@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-projection-cache",
+  "name": "@eddym06/traceagent-session-projection-cache",
   "description": "Persisted projection cache (ctx.sessionProjectionCache): durable per-session checkpoint records on the session_projcache storage domain (per-record layout), throttled write-behind, and the cached listing read",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -28,21 +28,21 @@
   "license": "MIT",
   "dependencies": {
     "zod": "^4.4.3",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/traceagent-util-values": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
-    "@eddym06/traceagent-storage-domain": "workspace:@deepseek-ai/dsh-storage-domain@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-storage-domain": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
-    "@eddym06/traceagent-storage": "workspace:@deepseek-ai/dsh-storage@^",
-    "@eddym06/traceagent-storage-domain": "workspace:@deepseek-ai/dsh-storage-domain@^",
-    "@eddym06/traceagent-storage-json": "workspace:@deepseek-ai/dsh-storage-json@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-storage": "workspace:^",
+    "@eddym06/traceagent-storage-domain": "workspace:^",
+    "@eddym06/traceagent-storage-json": "workspace:^"
   }
 }

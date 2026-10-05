@@ -18,12 +18,12 @@ afterEach(() => {
   for (const path of cleanups.splice(0)) rmSync(path, { recursive: true, force: true })
 })
 
-function manifestPair(dsh: object, client: object): { dshUrl: string; clientUrl: string; root: string } {
+function manifestPair(traceagent: object, client: object): { dshUrl: string; clientUrl: string; root: string } {
   const root = mkdtempSync(join(tmpdir(), 'dsh-sdk-manifests-'))
   cleanups.push(root)
   const dshPath = join(root, 'dsh-package.json')
   const clientPath = join(root, 'client-package.json')
-  writeFileSync(dshPath, JSON.stringify(dsh))
+  writeFileSync(dshPath, JSON.stringify(traceagent))
   writeFileSync(clientPath, JSON.stringify(client))
   return {
     dshUrl: pathToFileURL(dshPath).href,
@@ -163,7 +163,7 @@ describe('SDK dsh launch resolution', () => {
     (bin) => {
       const pair = manifestPair({ version: '1.0.0', bin }, { version: '1.0.0' })
       expect(() => resolveDshBinFromManifests(pair.dshUrl, pair.clientUrl))
-        .toThrow('declares no dsh executable')
+        .toThrow('declares no traceagent executable')
     },
   )
 })

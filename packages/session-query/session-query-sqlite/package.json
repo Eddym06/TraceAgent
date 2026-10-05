@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-query-sqlite",
+  "name": "@eddym06/traceagent-session-query-sqlite",
   "description": "Concrete ctx.sessionQuery backend with SQLite FTS5 search",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,10 +27,10 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/traceagent-session-query": "workspace:@deepseek-ai/dsh-session-query@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/traceagent-session-query": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@eddym06/traceagent-session-persistence": {
@@ -38,15 +38,15 @@
     }
   },
   "dependencies": {
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/traceagent-session-persistence-jsonl": "workspace:@deepseek-ai/dsh-session-persistence-jsonl@^",
-    "@eddym06/traceagent-session-query": "workspace:@deepseek-ai/dsh-session-query@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^"
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/traceagent-session-persistence-jsonl": "workspace:^",
+    "@eddym06/traceagent-session-query": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^"
   }
 }

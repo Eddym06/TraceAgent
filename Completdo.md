@@ -205,7 +205,7 @@ El renombrado se aplicó con un script que protege por centinela una lista expl�
 | `traceragent#1406` | referencia de issue en un comentario de regresión de navegador |
 | `workspace/traceragent/packages/client/ui-primitives/.../render.tsx/` | token de camino sin romper cuyo **propósito entero** es ejercitar el envolvimiento de markdown: su grafía exacta *es* la aserción |
 
-**Lo ya decidido y no reabierto**: el scope npm `@deepseek-ai/dsh-*` (296 manifiestos y el lockfile), el binario `dsh` (toda invocación documentada), los módulos de importación Python `deepseek_harness` / `deepseek_harness_runtime` (romper imports por una ganancia cosmética) y el nombre de proyecto `deepseek`.
+**Lo ya decidido y no reabierto**: el scope npm `@eddym06/traceagent-*` (296 manifiestos y el lockfile), el binario `dsh` (toda invocación documentada), los módulos de importación Python `deepseek_harness` / `deepseek_harness_runtime` (romper imports por una ganancia cosmética) y el nombre de proyecto `deepseek`.
 
 ### 6.3 Artefactos generados: regenerados, no editados
 

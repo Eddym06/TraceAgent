@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-inspector",
+  "name": "@eddym06/traceagent-experimental-inspector",
   "description": "Experimental cross-realm CDP hub for Host debugging and Client Runtime inspection",
   "version": "0.1.5-rc.2",
   "private": true,
@@ -38,23 +38,23 @@
   "license": "MIT",
   "dependencies": {
     "ws": "^8.21.0",
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-util-crypto": "workspace:@deepseek-ai/dsh-util-crypto@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-util-crypto": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-client-modules": "workspace:@deepseek-ai/dsh-client-modules@^",
-    "@eddym06/traceagent-host-webserver": "workspace:@deepseek-ai/dsh-host-webserver@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-client-modules": "workspace:^",
+    "@eddym06/traceagent-host-webserver": "workspace:^"
   },
   "devDependencies": {
     "@types/ws": "^8.18.1",
     "playwright": "^1.49.0",
     "tsx": "^4.19.2",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-host-webserver": "workspace:@deepseek-ai/dsh-host-webserver@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/cordis-plugin-include": "workspace:^",
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-host-webserver": "workspace:^"
   }
 }

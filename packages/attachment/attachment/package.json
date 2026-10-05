@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-attachment",
+  "name": "@eddym06/traceagent-attachment",
   "description": "Durable immutable attachment storage seam for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -32,11 +32,11 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

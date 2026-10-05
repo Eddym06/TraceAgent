@@ -190,3 +190,54 @@ The process-local owner derives its earliest timer from the durable fold and rer
 Due work waits for the Agent to become fully idle and claims the maintenance phase before it refolds state, samples the decision, queues one `followup()`, and appends the corresponding dispatch changes. It never calls `steer()` and never interrupts a current turn.
 
 The admitted one-shot or fixed-rate batch starts one normal later turn and appears only through the ordinary conversation transcript; Schedule has no independent durable Web receipt. The read-only active catalog above never represents delivery success. If framing or synchronous queue admission fails, no dispatch is recorded and the reminder stays active. The narrow crash interval after admission but before durable dispatch can repeat reminder content after recovery, so the boundary is best-effort at-least-once rather than exactly-once delivery.
+
+## Cross-session agent notebook
+
+A related but independent seam ships from the same package group: [`dsh-agent-memory`](../../packages/memory/agent-memory) (`ctx.agentMemory`) is a durable notebook the model writes to itself with `memory_remember`/`memory_list`/`memory_forget`, scoped by the owning session's raw `header.cwd` and stored as ordinary KV records over the [storage domain form](storage.md) — not the session event log, since entries must outlive the one session that wrote them, unlike a Schedule reminder. An `agent/pre-step` listener re-injects every entry in scope once per session, at turn 1 step 1, framed explicitly as the agent's own past notes rather than new user instructions. Argument and error schemas: [tool catalog](../tool-catalog.md#deepseek-aidsh-agent-memory).
+
+<!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
+
+<a id="cordis-surface"></a>
+
+## Cordis API
+
+Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
+
+<a id="ctxagentmemory--agentmemorystore"></a>
+
+### `ctx.agentMemory` — `AgentMemoryStore`
+
+Durable cross-session notebook, one flat table over the domain data form. Entries are addressed by an opaque id and tagged with the caller's scope string; every public method takes that scope explicitly.
+
+```ts cordis-catalog
+/**
+ * Every entry tagged with `scope`, most recently updated first.
+ * @param scope - Caller's scope string (typically the session's raw `header.cwd`).
+ * @returns a fresh array; safe to hold across later writes.
+ */
+list(scope: string): MemoryEntry[]
+
+/**
+ * Create a new entry, or overwrite an existing one's text when `id` is given.
+ * @param scope - Caller's scope string.
+ * @param text - Entry text; trimmed, must be non-empty and within {@link MAX_ENTRY_TEXT_LENGTH}.
+ * @param id - When given, the exact existing entry (in this scope) to overwrite instead of creating one.
+ * @returns the stored entry.
+ * @throws {MemoryTextInvalidError} `text` is empty or too long after trimming.
+ * @throws {MemoryEntryNotFoundError} `id` was given but names no entry in this scope.
+ * @throws {MemoryCapacityError} a new entry would exceed {@link MAX_ENTRIES_PER_SCOPE} for this scope.
+ */
+async remember(scope: string, text: string, id?: string): Promise<MemoryEntry>
+
+/**
+ * Delete one entry. Idempotent: an id absent from this scope, or absent
+ * entirely, simply reports `false` rather than failing.
+ * @param scope - Caller's scope string.
+ * @param id - Entry id to remove.
+ * @returns whether an entry was actually deleted.
+ */
+async forget(scope: string, id: string): Promise<boolean>
+```
+
+Source: [`packages/memory/agent-memory/src/store.ts`](../../packages/memory/agent-memory/src/store.ts)
+<!-- END GENERATED cordis-surface -->

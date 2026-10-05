@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-dockkit",
+  "name": "@eddym06/traceagent-client-ui-dockkit",
   "description": "Docking layout kit: split-tree engine with invertible operations, and the React components that render and drive it (zero cordis)",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -29,9 +29,9 @@
     "react-dom": "^18.2.0",
     "react": "^18.2.0",
     "clsx": "^2.0.0",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-client-ui-primitives": "workspace:@deepseek-ai/dsh-client-ui-primitives@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-client-ui-primitives": "workspace:^"
   },
   "files": [
     "lib/index.js",
@@ -39,6 +39,6 @@
     "lib/types/**/*.d.ts"
   ],
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   }
 }

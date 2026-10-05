@@ -48,7 +48,7 @@ export type DesktopHostCommand = {
 export type DesktopHostEvent = {
   readonly type: 'ready'
   readonly protocolVersion: typeof DESKTOP_HOST_PROTOCOL_VERSION
-  readonly dshVersion: string
+  readonly traceagentVersion: string
 } | {
   readonly type: 'fatal'
   readonly message: string

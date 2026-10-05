@@ -1,5 +1,5 @@
 ---
-description: "Settings domain base plugin: the settings-namespace scope service, schema service, and the canonical settings slot-type contract for the dsh web client."
+description: "Settings domain base plugin: the settings-namespace scope service, schema service, and the canonical settings slot-type contract for the traceagent web client."
 kind: "package-reference"
 ---
 
@@ -34,6 +34,10 @@ A feature calls `ctx.settingsScope.bind(spec)` with a per-namespace spec and get
 ### Filling the settings slots
 
 A settings surface registers into the slot types this package declares. The shell (`sidebar.settings` occupant, navigation, chrome) lives in ui-settings-general; feature pages register `settings.section` contributions; the Plugins section hosts `settings.plugins.tab` pages; onboarding steps register `settings.onboarding`. Cross-namespace surfaces (schema introspection, the served-namespace directory, `hasDocument`) read the same mirror through `ctx.settingsScope.describe()`.
+
+### Opening Settings from a feature
+
+`ctx.settingsNavigation.open(section, tab?)` asks the browser to open Settings on a section, and on one of that section's tabs when it names one. The shell takes the section and the section takes the tab, each once; a request nobody claims within three seconds is dropped, and a newer request replaces an unclaimed one. Nothing is stored: the shell and its sections keep their own open and selected state.
 
 ### Observable success and failures
 

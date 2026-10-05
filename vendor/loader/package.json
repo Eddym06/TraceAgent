@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/cordis-plugin-loader",
+  "name": "@eddym06/cordis-plugin-loader",
   "description": "Plugin loader for cordis",
   "version": "1.0.3",
   "publishConfig": {
@@ -31,7 +31,7 @@
   "license": "MIT",
   "peerDependencies": {
     "node-addon-require-builtin": "^0.1.4",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "peerDependenciesMeta": {
     "node-addon-require-builtin": {
@@ -39,6 +39,6 @@
     }
   },
   "dependencies": {
-    "@eddym06/cosmokit": "workspace:@deepseek-ai/cosmokit@^"
+    "@eddym06/cosmokit": "workspace:^"
   }
 }

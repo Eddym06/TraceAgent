@@ -9,7 +9,7 @@ description = "Python SDK for TraceAgent"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-authors = [{ name = "DeepSeek" }]
+authors = [{ name = "TraceAgent contributors" }]
 dependencies = [
   "pydantic>=2.12,<3",
   "traceagent-runtime-bin==0.0.0.dev0",
@@ -29,7 +29,7 @@ addopts = "-q"
 testpaths = ["tests"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/deepseek_harness"]
+packages = ["src/traceagent"]
 
 # Editable installs see runtime executables injected after installation instead
 # of freezing a wheel snapshot.

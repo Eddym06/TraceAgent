@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-api-gateway",
+  "name": "@eddym06/traceagent-api-gateway",
   "description": "Typert Remote Host dispatcher and Client API endpoint",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -52,22 +52,22 @@
   "license": "MIT",
   "dependencies": {
     "ws": "^8.21.0",
-    "@eddym06/traceagent-deque": "workspace:@deepseek-ai/dsh-deque@^",
-    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^"
+    "@eddym06/traceagent-deque": "workspace:^",
+    "@eddym06/traceagent-timeout": "workspace:^",
+    "@eddym06/schemastery": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
     "@types/ws": "^8.18.1",
     "zod": "^4.4.3",
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-client-connection": "workspace:@deepseek-ai/dsh-client-connection@^",
-    "@eddym06/traceagent-host-webserver": "workspace:@deepseek-ai/dsh-host-webserver@^",
-    "@eddym06/traceagent-typert-registry": "workspace:@deepseek-ai/dsh-typert-registry@^",
-    "@eddym06/traceagent-util-crypto": "workspace:@deepseek-ai/dsh-util-crypto@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-client-connection": "workspace:^",
+    "@eddym06/traceagent-host-webserver": "workspace:^",
+    "@eddym06/traceagent-typert-registry": "workspace:^",
+    "@eddym06/traceagent-util-crypto": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

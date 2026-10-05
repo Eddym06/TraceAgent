@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-snapshot",
+  "name": "@eddym06/traceagent-session-snapshot",
   "description": "Session-log snapshot core with an ACP protocol adapter, expected-output normalization, and fixture invariants",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -30,29 +30,29 @@
     "@agentclientprotocol/sdk": "1.4.0",
     "js-yaml": "^4.2.0",
     "vitest": "^4.1.8",
-    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@*",
-    "@eddym06/traceagent-llm-replay": "workspace:@deepseek-ai/dsh-llm-replay@^",
-    "@eddym06/traceagent-loader-smoke": "workspace:@deepseek-ai/dsh-loader-smoke@*",
-    "@eddym06/traceagent-session-format": "workspace:@deepseek-ai/dsh-session-format@^"
+    "@eddym06/cordis-plugin-include": "workspace:*",
+    "@eddym06/traceagent-llm-replay": "workspace:^",
+    "@eddym06/traceagent-loader-smoke": "workspace:*",
+    "@eddym06/traceagent-session-format": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-http-proxy": "workspace:@deepseek-ai/dsh-http-proxy@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-http-proxy": "workspace:^"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-agent-loop": "workspace:@deepseek-ai/dsh-agent-loop@^",
-    "@eddym06/traceagent-compaction": "workspace:@deepseek-ai/dsh-compaction@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
-    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-subagent": "workspace:@deepseek-ai/dsh-subagent@^",
-    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^",
-    "@eddym06/traceagent-user-questions": "workspace:@deepseek-ai/dsh-user-questions@^",
-    "@eddym06/traceagent-http-proxy": "workspace:@deepseek-ai/dsh-http-proxy@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-agent-loop": "workspace:^",
+    "@eddym06/traceagent-compaction": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-subagent": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-user-questions": "workspace:^",
+    "@eddym06/traceagent-http-proxy": "workspace:^"
   }
 }

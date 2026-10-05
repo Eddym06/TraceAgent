@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-remote-mock",
+  "name": "@eddym06/traceagent-remote-mock",
   "description": "Endpoint-named mock for Typert Remote traffic: unary answers and stream scripts per <namespace>/<method>, live stream control, a log, and the Connection carrier face whole-client specs install",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -26,14 +26,14 @@
     "@vitest/spy": "^4.1.8"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-api-settings-controller": "workspace:@deepseek-ai/dsh-api-settings-controller@^",
-    "@eddym06/traceagent-client-connection": "workspace:@deepseek-ai/dsh-client-connection@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-api-settings-controller": "workspace:^",
+    "@eddym06/traceagent-client-connection": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^"
   },
   "files": [
     "lib/index.js",

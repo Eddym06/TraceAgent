@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-bash-sandbox",
+  "name": "@eddym06/traceagent-bash-sandbox",
   "description": "Sandbox-consuming implementation of the TraceAgent bash executor seam (confines every command via ctx.sandbox, reports denial/enforcement result facts)",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,21 +27,21 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-shell": "workspace:@deepseek-ai/dsh-shell@^",
-    "@eddym06/traceagent-bash-local": "workspace:@deepseek-ai/dsh-bash-local@^",
-    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
-    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-shell": "workspace:^",
+    "@eddym06/traceagent-bash-local": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-shell": "workspace:@deepseek-ai/dsh-shell@^",
-    "@eddym06/traceagent-bash-local": "workspace:@deepseek-ai/dsh-bash-local@^",
-    "@eddym06/traceagent-subprocess-local": "workspace:@deepseek-ai/dsh-subprocess-local@^",
-    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
-    "@eddym06/traceagent-sandbox-local": "workspace:@deepseek-ai/dsh-sandbox-local@^",
-    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/node-addon-system": "workspace:@deepseek-ai/node-addon-system@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^"
+    "@eddym06/traceagent-shell": "workspace:^",
+    "@eddym06/traceagent-bash-local": "workspace:^",
+    "@eddym06/traceagent-subprocess-local": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/traceagent-sandbox-local": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/node-addon-system": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^"
   }
 }

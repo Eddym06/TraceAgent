@@ -104,14 +104,14 @@ teardown 独立报告顶层进程退出与存活进程清理。PTY 会话不会�
 
 ```yaml
 plugins:
-  '@deepseek-ai/dsh-sandbox-local':
-  '@deepseek-ai/dsh-sandbox-policy':
+  '@eddym06/traceagent-sandbox-local':
+  '@eddym06/traceagent-sandbox-policy':
     config:
       mode: workspace-write
       workspaceRoot: .
-  '@deepseek-ai/dsh-terminal':
-  '@deepseek-ai/dsh-subprocess-local':
-  '@deepseek-ai/dsh-terminal-bash':
+  '@eddym06/traceagent-terminal':
+  '@eddym06/traceagent-subprocess-local':
+  '@eddym06/traceagent-terminal-bash':
     config:
       scrollbackLines: 10000
       scrollbackMaxBytes: 4194304
@@ -122,7 +122,7 @@ plugins:
       handoffGraceMs: 500
       timeoutMs: 30000
       disposeGraceMs: 3000
-  '@deepseek-ai/dsh-tool-terminal':
+  '@eddym06/traceagent-tool-terminal':
     config:
       enableRunInBackground: true
       maxResultBytes: 262144

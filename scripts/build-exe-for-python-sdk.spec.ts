@@ -43,7 +43,7 @@ describe('Python runtime executable builder CLI', () => {
     expect(cliManifest.dependencies).not.toHaveProperty('@eddym06/traceagent-subprocess-local')
     expect(cliManifest.devDependencies).toHaveProperty('@eddym06/traceagent-subprocess-local')
     expect(runtimeManifest.dependencies).toHaveProperty('@eddym06/traceagent-subprocess-local')
-    expect(bootstrap).toContain("import('@deepseek-ai/dsh/lib/bin.js')")
+    expect(bootstrap).toContain("import('@eddym06/traceagent/lib/bin.js')")
     expect(bootstrap).toContain('await runCli()')
     expect(bootstrap).toContain("import('@eddym06/traceagent-subprocess-local/runner')")
     expect(bootstrap).toContain('await runSelectedSubprocessRunner(selection)')

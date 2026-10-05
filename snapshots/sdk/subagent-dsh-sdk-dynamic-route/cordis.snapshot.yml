@@ -2,7 +2,7 @@
 
 - insert:
     - id: llm-replay
-      name: '@deepseek-ai/dsh-llm-replay'
+      name: '@eddym06/traceagent-llm-replay'
       config:
         providers:
           - id: deepseek-official
@@ -16,7 +16,7 @@
                 reasoningEfforts: [max]
 
     - id: sdk-jsonrpc-server-dynamic-replay
-      name: '@deepseek-ai/dsh-sdk-jsonrpc-server'
+      name: '@eddym06/traceagent-sdk-jsonrpc-server'
       inject: [sdkAppStartup, loader]
       config:
         maxTokensAsSuccess: true

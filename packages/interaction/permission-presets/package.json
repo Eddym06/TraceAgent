@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-permission-presets",
+  "name": "@eddym06/traceagent-permission-presets",
   "description": "User-facing permission presets (ctx.permissionPresets) for the TraceAgent: one product-level Permissions select bundling the sandbox-mode and approval-policy knobs, written through to their own session events",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -41,31 +41,31 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-shell": "workspace:@deepseek-ai/dsh-shell@^",
-    "@eddym06/traceagent-commands": "workspace:@deepseek-ai/dsh-commands@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
-    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
-    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^",
-    "@eddym06/traceagent-user-approval": "workspace:@deepseek-ai/dsh-user-approval@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-shell": "workspace:^",
+    "@eddym06/traceagent-commands": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^",
+    "@eddym06/traceagent-user-approval": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
     "zod": "^4.4.3",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-shell": "workspace:@deepseek-ai/dsh-shell@^",
-    "@eddym06/traceagent-commands": "workspace:@deepseek-ai/dsh-commands@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
-    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
-    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^",
-    "@eddym06/traceagent-user-approval": "workspace:@deepseek-ai/dsh-user-approval@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-shell": "workspace:^",
+    "@eddym06/traceagent-commands": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^",
+    "@eddym06/traceagent-user-approval": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

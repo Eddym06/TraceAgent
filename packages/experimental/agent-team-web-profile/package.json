@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-agent-team-web-profile",
+  "name": "@eddym06/traceagent-experimental-agent-team-web-profile",
   "description": "Experimental Web profile layer for Agent Teams Remote and UI plugins",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -34,14 +34,14 @@
     }
   },
   "dependencies": {
-    "@eddym06/traceagent-experimental-client-ui-agent-team": "workspace:@deepseek-ai/dsh-experimental-client-ui-agent-team@^"
+    "@eddym06/traceagent-experimental-client-ui-agent-team": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
     "js-yaml": "^4.2.0",
-    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis-plugin-include": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

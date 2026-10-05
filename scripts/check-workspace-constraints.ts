@@ -24,7 +24,7 @@ const workspaceGlobs = [
 ] as const
 const vendoredPackages = new Set([
   '@eddym06/cordis',
-  '@deepseek-ai/cosmokit',
+  '@eddym06/cosmokit',
   '@eddym06/schemastery',
   '@eddym06/cordis-plugin-loader',
   '@eddym06/cordis-plugin-include',
@@ -34,15 +34,15 @@ const vendoredPackages = new Set([
   '@eddym06/cordis-plugin-logger-console',
 ])
 const publicNativePackages = new Set([
-  '@deepseek-ai/node-addon-system',
-  '@deepseek-ai/node-addon-system-darwin-arm64',
-  '@deepseek-ai/node-addon-system-darwin-x64',
-  '@deepseek-ai/node-addon-system-linux-arm64',
-  '@deepseek-ai/node-addon-system-linux-x64',
+  '@eddym06/node-addon-system',
+  '@eddym06/node-addon-system-darwin-arm64',
+  '@eddym06/node-addon-system-darwin-x64',
+  '@eddym06/node-addon-system-linux-arm64',
+  '@eddym06/node-addon-system-linux-x64',
 ])
 /** Deliberate source payloads whose exact bytes are part of the package's audit surface. */
 const publicationSourceAllowlist: Readonly<Record<string, readonly string[]>> = {
-  '@deepseek-ai/node-addon-system': ['src/main.c', 'src/flock.c'],
+  '@eddym06/node-addon-system': ['src/main.c', 'src/flock.c'],
 }
 const repositoryUrl = 'git+https://github.com/Eddym06/TraceAgent.git'
 /**
@@ -61,7 +61,7 @@ const standardReleaseMemberDirectory = /^(?:packages\/(?!experimental\/)[^/]+\/[
 const desktopApplicationDirectory = 'apps/desktop'
 const localArtifactDirs = new Set(['node_modules'])
 const appPackageFiles: Readonly<Record<string, readonly string[]>> = {
-  '@deepseek-ai/dsh': ['lib/*.js'],
+  '@eddym06/traceagent': ['lib/*.js'],
   '@eddym06/traceagent-desktop-host': [
     'lib/index.js',
     'config/desktop.cordis.patch.yml',
@@ -296,7 +296,7 @@ function isReleaseMemberDirectory(dir: string): boolean {
  * Require a dsh-family manifest to carry the workspace version.
  *
  * The dsh release sequence publishes packages/ and apps/ members and every
- * private dsh package on one shared version, written by `release:dsh` and
+ * private dsh package on one shared version, written by `release:traceagent` and
  * shared with the workspace root. This name test is that boundary: it covers
  * the family wherever the manifest lives, so apps/ members cannot drift with
  * only the release lane noticing.
@@ -307,7 +307,7 @@ function isReleaseMemberDirectory(dir: string): boolean {
  */
 export function checkDshFamilyVersion(manifest: PackageManifest, expected: string | undefined): string | undefined {
   const name = manifest.name
-  if (name !== '@deepseek-ai/dsh' && name?.startsWith('@eddym06/traceagent-') !== true) return undefined
+  if (name !== '@eddym06/traceagent' && name?.startsWith('@eddym06/traceagent-') !== true) return undefined
   if (manifest.version !== expected) {
     return `${name}: package.json version must match root version ${expected ?? '(missing)'}`
   }
@@ -376,7 +376,7 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
     errors.push(`${label}: package.json must set "private": true`)
   }
 
-  if (manifest.name?.startsWith('@deepseek-ai/')) {
+  if (manifest.name?.startsWith('@eddym06/')) {
     const allowedSources = publicationSourceAllowlist[manifest.name] ?? []
     for (const file of manifest.files ?? []) {
       if (isForbiddenPublicationFile(file) && !allowedSources.includes(file)) {
@@ -385,7 +385,7 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
     }
   }
 
-  if (dir.startsWith('apps/') && dir !== desktopApplicationDirectory && manifest.name?.startsWith('@deepseek-ai/')) {
+  if (dir.startsWith('apps/') && dir !== desktopApplicationDirectory && manifest.name?.startsWith('@eddym06/')) {
     const expectedFiles = appPackageFiles[manifest.name]
     if (expectedFiles === undefined) {
       errors.push(`${label}: app package has no publication files policy`)
@@ -477,7 +477,7 @@ function checkHierarchyShape(): string[] {
 
 function checkRepositoryVersion(): string[] {
   // The root carries the dsh release family's version, so a prerelease such as
-  // 0.0.1-rc.1 is a valid state between `release:dsh` and its publication.
+  // 0.0.1-rc.1 is a valid state between `release:traceagent` and its publication.
   if (repositoryVersion && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(repositoryVersion)) return []
   return ['package.json: version must be X.Y.Z with an optional prerelease segment']
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-desktop",
+  "name": "@eddym06/traceagent-desktop",
   "description": "Electron desktop shell for a bundled dsh runtime and external plugins",
   "version": "0.1.5-rc.2",
   "private": true,
@@ -12,7 +12,7 @@
     "start": "tsx scripts/dev.ts --skip-build",
     "prepare:runtime": "tsx scripts/prepare-runtime.ts",
     "prepare:packages": "tsx scripts/prepare-package-set.ts",
-    "prepare:dsh": "tsx scripts/prepare-dsh.ts",
+    "prepare:traceagent": "tsx scripts/prepare-traceagent.ts",
     "prepare:package": "tsx scripts/package-target.ts --prepare-only",
     "verify:mac-signature": "node scripts/verify-macos-signature.mjs",
     "package": "tsx scripts/package-target.ts",
@@ -46,6 +46,6 @@
     "pnpm": "11.7.0",
     "tar": "^7.5.0",
     "typescript": "^6.0.3",
-    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^"
+    "@eddym06/traceagent-home-paths": "workspace:^"
   }
 }

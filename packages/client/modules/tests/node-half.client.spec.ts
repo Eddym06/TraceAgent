@@ -242,7 +242,7 @@ describe('HTML bootstrap facade', () => {
 describe('client bundle activation', () => {
   it('keeps the TraceAgent Loader alias as the browser id when the npm package name is retained', () => {
     const alias = MODULES_ID
-    const publishedName = '@deepseek-ai/dsh-client-modules'
+    const publishedName = '@eddym06/traceagent-client-modules'
     const clientPath = writePackage(alias, {
       name: publishedName,
       dsh: { client: { platform: 'web', immediately: true } },

@@ -55,21 +55,21 @@ function styleInjectionModule(
 /**
  * Contract layers and pure folds a client bundle may inline: browser-safe
  * values with no runtime identity to share (no Symbol/instanceof/singleton state).
- * Everything else under @deepseek-ai/* is either a module-table entry
+ * Everything else under @eddym06/* is either a module-table entry
  * (external) or a leak the purity gate rejects.
  */
-export const INLINE_SAFE = /^(?:@deepseek-ai\/dsh-(?:file-reference|session|llm|tools|brand|deque|output-retention|typert-protocol|util-crypto|util-values|util-workspace-path)(?:\/|$)|@deepseek-ai\/dsh-token-meter\/client$|@deepseek-ai\/dsh-host-open-in-app\/shared$|@deepseek-ai\/dsh-agent-presets\/display$|@deepseek-ai\/dsh-spill-policy\/notice$)/
+export const INLINE_SAFE = /^(?:@eddym06\/traceagent-(?:file-reference|session|llm|tools|brand|deque|output-retention|typert-protocol|util-crypto|util-values|util-workspace-path)(?:\/|$)|@eddym06\/traceagent-token-meter\/client$|@eddym06\/traceagent-host-open-in-app\/shared$|@eddym06\/traceagent-agent-presets\/display$|@eddym06\/traceagent-spill-policy\/notice$)/
 
 /**
- * Vendored framework libraries: rescoped into @deepseek-ai, so the gate below
+ * Vendored framework libraries: rescoped into @eddym06, so the gate below
  * would read them as plugin packages. They carry no cross-plugin runtime
  * identity to share — the framework itself is a requested module-table row
  * (external), while these are ordinary libraries a browser bundle inlines.
  */
-const VENDORED_LIBRARY = /^@deepseek-ai\/(cosmokit|schemastery)(\/|$)/
+const VENDORED_LIBRARY = /^@eddym06\/(cosmokit|schemastery)(\/|$)/
 
 /** Generated descriptor/codec contribution with no shared runtime identity. */
-const GENERATED_REMOTE = /^@deepseek-ai\/dsh-[a-z0-9]+(?:-[a-z0-9]+)*\/remote$/
+const GENERATED_REMOTE = /^@eddym06\/traceagent-[a-z0-9]+(?:-[a-z0-9]+)*\/remote$/
 
 /**
  * Workspace mode replaces an empty config array with the root defaults. A
@@ -367,7 +367,7 @@ function workspaceManifest(id: string): WorkspaceManifest {
   const legacyId = id.startsWith('@eddym06/traceagent-')
     ? `@eddym06/traceagent-${id.slice('@eddym06/traceagent-'.length)}`
     : id.startsWith('@eddym06/')
-      ? `@deepseek-ai/${id.slice('@eddym06/'.length)}`
+      ? `@eddym06/${id.slice('@eddym06/'.length)}`
       : id
   for (const manifestPath of globSync('packages/*/*/package.json', { cwd: REPOSITORY_ROOT })) {
     const manifest = JSON.parse(
@@ -375,10 +375,10 @@ function workspaceManifest(id: string): WorkspaceManifest {
     ) as WorkspaceManifest
     const name = manifest.name
     if (typeof name !== 'string') continue
-    const manifestAlias = name.startsWith('@deepseek-ai/dsh-')
-      ? `@eddym06/traceagent-${name.slice('@deepseek-ai/dsh-'.length)}`
-      : name.startsWith('@deepseek-ai/')
-        ? `@eddym06/${name.slice('@deepseek-ai/'.length)}`
+    const manifestAlias = name.startsWith('@eddym06/traceagent-')
+      ? `@eddym06/traceagent-${name.slice('@eddym06/traceagent-'.length)}`
+      : name.startsWith('@eddym06/')
+        ? `@eddym06/${name.slice('@eddym06/'.length)}`
         : name
     if (name !== id && name !== legacyId && manifestAlias !== id) continue
     manifestCache.set(id, manifest)
@@ -509,13 +509,13 @@ function clientConfig(id: string, entry: string): UserConfig {
     plugins: [{
       // Bundle purity gate (build-time mirror of the module-edge rules): the
       // baseline and package-specific requests stay external, inline-safe wire layers
-      // inline, and every other @deepseek-ai value import is a build error — a
+      // inline, and every other @eddym06 value import is a build error — a
       // cross-plugin value import either inlines a duplicate runtime instance
       // or requires a specifier the module table cannot answer for this package.
       // Cross-plugin collaboration goes through cordis services instead.
       name: 'dsh-client-bundle-purity',
       resolveId(source: string) {
-        if (!source.startsWith('@deepseek-ai/')) return null
+        if (!source.startsWith('@eddym06/')) return null
         if (isRequested(source)) return null // requested module-table row: external wins
         if (VENDORED_LIBRARY.test(source)) return null // vendored library: inline, no shared identity
         if (INLINE_SAFE.test(source) || GENERATED_REMOTE.test(source)) return null // wire contribution: inline is the point

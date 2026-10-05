@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-inter-agent",
+  "name": "@eddym06/traceagent-experimental-inter-agent",
   "description": "InterAgent seam vocabulary for coordinating edits across physically separate agent platforms",
   "version": "0.1.5-rc.2",
   "private": true,
@@ -25,12 +25,12 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^"
+    "@eddym06/traceagent-brand": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   }
 }
