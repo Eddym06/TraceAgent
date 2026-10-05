@@ -17,7 +17,7 @@ export const SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]{1,32}$/
 export const MAX_DESCRIPTION_LENGTH = 1400
 
 const ROW_ID = /^(\s*)- id:\s*([A-Za-z0-9_-]+)\s*$/
-const MODULE_NAME = /^\s*name:\s*['"]?@deepseek-ai\/dsh-mcp-client['"]?\s*$/
+const MODULE_NAME = /^\s*name:\s*['"]?@eddym06\/traceagent-mcp-client['"]?\s*$/
 const NEXT_ROW = /^\s*-(?:\s*id:|\s*insert:)/
 const INSERT_WRAPPER = /^\s*-\s*insert:\s*$/
 const KEY_VALUE = /^(\s*)([A-Za-z0-9_.-]+):\s*(.*)$/
