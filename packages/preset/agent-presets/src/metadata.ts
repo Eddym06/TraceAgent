@@ -36,6 +36,13 @@ export interface PresetMetadata {
    * can read in capability order while authored ones stay alphabetical.
    */
   readonly order?: number
+  /**
+   * The permission preset a session moves to when this mode is selected
+   * (`read-only`, `workspace-write`, `danger-full-access`, or `default` for
+   * the user's own sticky permission default). The mode
+   * decides behaviour; this only seeds the separate access selector.
+   */
+  readonly access?: string
 }
 
 /** A non-empty trimmed string, or undefined for anything else. */
@@ -77,10 +84,12 @@ export async function readPresetMetadata(directory: string): Promise<PresetMetad
   const order = typeof record.order === 'number' && Number.isFinite(record.order)
     ? record.order
     : undefined
+  const access = text(record.access)
   return {
     ...name === undefined ? {} : { name },
     ...description === undefined ? {} : { description },
     ...order === undefined ? {} : { order },
+    ...access === undefined ? {} : { access },
   }
 }
 
@@ -96,10 +105,12 @@ export function renderPresetMetadata(metadata: PresetMetadata): string | undefin
   const name = text(metadata.name)
   const description = text(metadata.description)
   const { order } = metadata
-  if (name === undefined && description === undefined && order === undefined) return undefined
+  const access = text(metadata.access)
+  if (name === undefined && description === undefined && order === undefined && access === undefined) return undefined
   return yaml.dump({
     ...name === undefined ? {} : { name },
     ...description === undefined ? {} : { description },
     ...order === undefined ? {} : { order },
+    ...access === undefined ? {} : { access },
   }, { lineWidth: -1 })
 }

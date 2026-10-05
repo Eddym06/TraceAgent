@@ -271,9 +271,25 @@ export class PermissionPresetService extends Service {
             return { kind: 'error', text: `unknown preset "${name}" (available: ${this.names.join(', ')})` }
           }
           this.apply(agent.session, name, (policy) =>{  this.ctx.approval.setPolicy(agent, policy) })
+          this.rememberChoice(name)
           return { kind: 'success', text: `preset ${name}` }
         },
       })
+    })
+  }
+
+  /**
+   * Persist an explicit user choice as the default for new sessions, so a
+   * person who picks Full access keeps it until they pick something else.
+   * Best effort: a missing settings service or a failed write only means the
+   * choice applies to this session alone.
+   */
+  private rememberChoice(name: string): void {
+    if (this.defaultPreset === name) return
+    const settings = this.ctx.get('settings')
+    if (settings === undefined) return
+    settings.update(PERMISSION_SETTINGS_NAMESPACE, { defaultPreset: name }).catch((error: unknown) => {
+      this.ctx.logger.warn('permission: could not remember the chosen preset as the default: %o', error)
     })
   }
 

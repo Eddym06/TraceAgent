@@ -18,8 +18,9 @@ import type {
   TrajectorySourceBlock,
 } from './trajectory-record.ts'
 import type { TrajectorySnapshot } from './trajectory-contract.ts'
+import type { TrajectoryCheckpointState } from './trajectory-contract.ts'
 import { formatElapsedSeconds } from './trajectory-record.ts'
-import type { TrajectoryTranslate } from './locales.ts'
+import type { TrajectoryKey, TrajectoryTranslate } from './locales.ts'
 import { COMPACTION_INTERRUPTED_ERROR } from './copy-codes.ts'
 
 /** One Message or Step group inside a turn. */
@@ -44,6 +45,7 @@ export interface TrajectoryLayoutInput {
   runningCalls: TrajectorySnapshot['runningCalls']
   requests?: readonly RequestView[]
   callSchemas?: RequestInspectionSnapshot['callSchemas']
+  checkpoints?: TrajectorySnapshot['checkpoints']
 }
 
 interface UsageLike {
@@ -80,6 +82,15 @@ type InputNode = Extract<
   { kind: 'user' | 'steering' | 'context' }
 >
 
+const CHECKPOINT_REASON_KEYS: Record<string, TrajectoryKey> = {
+  'node-modules-excluded': 'checkpoint.reason.nodeModulesExcluded',
+  'workspace-not-configured': 'checkpoint.reason.workspaceNotConfigured',
+  'workspace-unstable': 'checkpoint.reason.workspaceUnstable',
+  'capture-failed': 'checkpoint.reason.captureFailed',
+  'lease-unavailable': 'checkpoint.reason.leaseUnavailable',
+  'workspace-symlink-outside-root': 'checkpoint.reason.externalSymlink',
+}
+
 type OrderedLayoutEntry =
   | {
     kind: 'node'
@@ -103,6 +114,12 @@ type OrderedLayoutEntry =
     kind: 'request'
     seq: number
     request: AssistantRequestView
+  }
+  | {
+    kind: 'checkpoint'
+    seq: number
+    checkpoint: TrajectoryCheckpointState
+    checkpointDiff?: { baseManifestId: string; headManifestId: string }
   }
 
 function layoutEntryOrder(entry: OrderedLayoutEntry): number {
@@ -157,7 +174,7 @@ export function deriveTrajectoryLayout(
   t: TrajectoryTranslate,
 ): readonly TrajectoryTurnModel[] {
   const {
-    nodes, eventLocations, partial, runningCalls, requests = [], callSchemas,
+    nodes, eventLocations, partial, runningCalls, requests = [], callSchemas, checkpoints = [],
   } = input
   const resultByCall = indexResults(nodes)
   const callById = new Map<string, ToolCallBlock>(resultByCall)
@@ -275,9 +292,56 @@ export function deriveTrajectoryLayout(
         seq: request.startSeq,
         request,
       })),
+    ...(() => {
+      let previousManifestId: string | undefined
+      return [...checkpoints].sort((left, right) => left.seq - right.seq).map((checkpoint) => {
+        const checkpointDiff = checkpoint.rewindable && checkpoint.manifestId !== undefined
+          && previousManifestId !== undefined
+          ? { baseManifestId: previousManifestId, headManifestId: checkpoint.manifestId }
+          : undefined
+        if (checkpoint.rewindable && checkpoint.manifestId !== undefined) {
+          previousManifestId = checkpoint.manifestId
+        }
+        return {
+          kind: 'checkpoint' as const,
+          seq: checkpoint.seq,
+          checkpoint,
+          ...(checkpointDiff === undefined ? {} : { checkpointDiff }),
+        }
+      })
+    })(),
   ].sort((left, right) => layoutEntryOrder(left) - layoutEntryOrder(right))
 
   for (const entry of entries) {
+    if (entry.kind === 'checkpoint') {
+      const { checkpoint } = entry
+      const reason = checkpoint.nonRewindableReasons?.[0]
+      const detail = reason === undefined
+        ? ''
+        : ` · ${t(CHECKPOINT_REASON_KEYS[reason] ?? 'checkpoint.reason.unknown')}`
+      const manifest = checkpoint.manifestId === undefined ? '' : ` · ${checkpoint.manifestId.slice(0, 8)}`
+      const fileCount = checkpoint.fileCount === undefined
+        ? ''
+        : ` · ${t('checkpoint.fileCount', { count: checkpoint.fileCount })}`
+      pushMessage(checkpoint.turn, {
+        absTime: finiteTime(checkpoint.time),
+        cell: {
+          index: ++index,
+          kind: 'context',
+          text: checkpoint.rewindable
+            ? `${t('checkpoint.rewindable')}${manifest}${fileCount}`
+            : `${t('checkpoint.nonRewindable')}${detail}`,
+          sourceSeq: checkpoint.seq,
+          checkpointTurn: checkpoint.turn,
+          ...(entry.checkpointDiff === undefined ? {} : { checkpointDiff: entry.checkpointDiff }),
+          timeSeconds: 0,
+          startedAt: finiteTime(checkpoint.time),
+          ...checkpoint.rewindable ? {} : { isError: true },
+        },
+      })
+      prevAbsTime = finiteTime(checkpoint.time) ?? prevAbsTime
+      continue
+    }
     if (entry.kind === 'request') {
       const { request } = entry
       pushStep(request.turn, request.step, [{

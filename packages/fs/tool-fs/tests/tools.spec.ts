@@ -146,16 +146,23 @@ function text(result: { content: { type: string; text?: string }[] }): string {
 }
 
 describe('session cwd resolution', () => {
+  const context = (view?: { physicalRoot: string; logicalRoot: string; sessionId: string }) => ({
+    get: () => view === undefined ? undefined : { get: async (id: string) => id === view.sessionId ? view : undefined },
+  })
   const execution = (cwd?: string) => cwd === undefined
     ? {}
-    : { agent: { session: { header: { cwd } } } }
+    : { agent: { session: { id: 'session', header: { cwd } } } }
 
-  it('retains ordinary spelling but resolves the cwd before parent traversal', () => {
+  it('retains ordinary spelling, resolves parent traversal, and selects the session physical root', async () => {
     const cwd = process.cwd()
     const throughParent = `${cwd}${sep}..`
-    expect(sessionCwd(execution() as never, 'file.txt')).toBeUndefined()
-    expect(sessionCwd(execution(cwd) as never, 'file.txt')).toBe(cwd)
-    expect(sessionCwd(execution(throughParent) as never, 'file.txt')).toBe(realpathSync.native(throughParent))
+    expect(await sessionCwd(context() as never, execution() as never, 'file.txt')).toBeUndefined()
+    expect(await sessionCwd(context() as never, execution(cwd) as never, 'file.txt')).toBe(cwd)
+    expect(await sessionCwd(context() as never, execution(throughParent) as never, 'file.txt')).toBe(realpathSync.native(throughParent))
+    const physicalRoot = join(cwd, 'isolated-view')
+    expect(await sessionCwd(context({ physicalRoot, logicalRoot: cwd, sessionId: 'session' }) as never, execution(cwd) as never, 'file.txt')).toBe(physicalRoot)
+    await expect(sessionCwd(context({ physicalRoot, logicalRoot: join(cwd, 'other'), sessionId: 'session' }) as never, execution(cwd) as never, 'file.txt'))
+      .rejects.toThrow('does not match session')
 
     const root = mkdtempSync(join(tmpdir(), 'dsh-tool-fs-session-cwd-'))
     const physical = join(root, 'physical')
@@ -163,8 +170,8 @@ describe('session cwd resolution', () => {
     try {
       mkdirSync(physical)
       symlinkSync(physical, link, process.platform === 'win32' ? 'junction' : 'dir')
-      expect(sessionCwd(execution(link) as never, 'child.txt')).toBe(link)
-      expect(sessionCwd(execution(link) as never, `..${sep}parent.txt`)).toBe(realpathSync.native(link))
+      expect(await sessionCwd(context() as never, execution(link) as never, 'child.txt')).toBe(link)
+      expect(await sessionCwd(context() as never, execution(link) as never, `..${sep}parent.txt`)).toBe(realpathSync.native(link))
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
@@ -420,6 +427,10 @@ describe('write tool', () => {
     if (result.isError) throw new Error('expected write success')
     expect(result.value).toEqual({ path: '/abs/a.txt', operation: 'create', before: null, after: 'hi' })
     expect(text(result)).toContain('Created file')
+    expect(result.meta).toEqual({
+      diffs: [],
+      fileDeltas: [{ path: 'a.txt', linesAdded: 1, linesRemoved: 0 }],
+    })
     expect(fs.writeIntents).toEqual([{ kind: 'createIfAbsent' }])
   })
 
@@ -622,7 +633,7 @@ describe('result-time contextual diff (meta + presentResult)', () => {
   // presentResult narrows it back into a replayable `diff` result card.
   const withContext = 'a\nb\nc\nOLD\nd\ne\nf\n'
 
-  it('edit: execute attaches the applied hunk as meta { diffs }', async () => {
+  it('edit: execute attaches the applied hunk and its line delta as meta', async () => {
     const { ctx, fs } = await setup()
     const session = { header: {} }
     fs.files.set('key:a.txt', withContext)
@@ -631,6 +642,7 @@ describe('result-time contextual diff (meta + presentResult)', () => {
     expect(result.isError).toBe(false)
     expect(result.meta).toEqual({
       diffs: [{ path: 'a.txt', oldText: 'a\nb\nc\nOLD\nd\ne\nf', newText: 'a\nb\nc\nNEW\nd\ne\nf' }],
+      fileDeltas: [{ path: 'a.txt', linesAdded: 1, linesRemoved: 1 }],
     })
   })
 
@@ -654,7 +666,10 @@ describe('result-time contextual diff (meta + presentResult)', () => {
     await call(ctx, 'read', { file_path: 'a.txt' }, { session })
     const result = await call(ctx, 'write', { file_path: 'a.txt', content: 'a\nb\nc\nNEW\nd\ne\nf\n' }, { session })
     expect(result.isError).toBe(false)
-    expect(result.meta).toEqual({ diffs: [{ path: 'a.txt', oldText: 'a\nb\nc\nOLD\nd\ne\nf', newText: 'a\nb\nc\nNEW\nd\ne\nf' }] })
+    expect(result.meta).toEqual({
+      diffs: [{ path: 'a.txt', oldText: 'a\nb\nc\nOLD\nd\ne\nf', newText: 'a\nb\nc\nNEW\nd\ne\nf' }],
+      fileDeltas: [{ path: 'a.txt', linesAdded: 1, linesRemoved: 1 }],
+    })
     const view = ctx.tools.get('write')?.presentResult?.({ file_path: 'a.txt', content: 'x' }, result)
     expect(view).toEqual({ card: 'diff', title: 'Write a.txt', diffs: [{ path: 'a.txt', oldText: 'a\nb\nc\nOLD\nd\ne\nf', newText: 'a\nb\nc\nNEW\nd\ne\nf' }] })
   })
@@ -666,7 +681,7 @@ describe('result-time contextual diff (meta + presentResult)', () => {
     const session = { header: {} }
     const result = await call(ctx, 'write', { file_path: 'new.txt', content: 'fresh\n' }, { session })
     expect(result.isError).toBe(false)
-    expect(result.meta).toEqual({ diffs: [] })
+    expect(result.meta).toEqual({ diffs: [], fileDeltas: [{ path: 'new.txt', linesAdded: 1, linesRemoved: 0 }] })
     const view = ctx.tools.get('write')?.presentResult?.({ file_path: 'new.txt', content: 'fresh\n' }, result)
     expect(view).toEqual({ card: 'diff', title: 'Write new.txt', diffs: [{ path: 'new.txt', oldText: null, newText: 'fresh\n' }] })
   })
@@ -678,7 +693,7 @@ describe('result-time contextual diff (meta + presentResult)', () => {
     await call(ctx, 'read', { file_path: 'a.txt' }, { session })
     const result = await call(ctx, 'write', { file_path: 'a.txt', content: 'same\n' }, { session })
     expect(result.isError).toBe(false)
-    expect(result.meta).toEqual({ diffs: [] })
+    expect(result.meta).toEqual({ diffs: [], fileDeltas: [{ path: 'a.txt', linesAdded: 0, linesRemoved: 0 }] })
     const view = ctx.tools.get('write')?.presentResult?.({ file_path: 'a.txt', content: 'same\n' }, result)
     expect(view).toEqual({ card: 'diff', title: 'Write a.txt', diffs: [{ path: 'a.txt', oldText: null, newText: 'same\n' }] })
   })
@@ -822,6 +837,19 @@ describe('sandbox escalation API (write/edit)', () => {
     await ctx.plugin(ToolFs)
     return { ctx, fs: ctx.fs as SandboxingFakeFs }
   }
+
+  it('uses the isolated physical root for both filesystem mutation and sandbox policy', async () => {
+    const { ctx, fs } = await setupConfining()
+    const logicalRoot = resolve('/session-project')
+    const physicalRoot = resolve('/isolated/session-project')
+    const agent = escalationAgent() as { id: SessionId; session: { id: SessionId; header: { cwd: string } } }
+    ctx.provide('workspaceBranchViews', { get: async (id: string) => id === 'sess-fs-esc'
+      ? { branchId: id, sessionId: id, logicalRoot, physicalRoot }
+      : undefined } as never)
+    const result = await call(ctx, 'write', { file_path: 'new.txt', content: 'isolated' }, agent)
+    expect(result.isError).toBe(false)
+    expect(fs.stamped[0]?.workspaceRoot).toBe(physicalRoot)
+  })
 
   /** A fake agent whose session records appends (the approval audit trail), mid-turn, carrying the given events for the fold. */
   function escalationAgent(records: Array<{ type: string; data?: Record<string, unknown> }> = []): object {

@@ -9,7 +9,7 @@ import type { Context } from '@eddym06/cordis'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { DiffCallView, DiffResultView, ToolResult } from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-fs'
-import { computeHunkDiffs, diffsFromMeta } from './diff.ts'
+import { changedLineCounts, computeHunkDiffs, diffsFromMeta } from './diff.ts'
 import { remediateFsError } from './error.ts'
 import { describeMutations, runMutation, validatesMutations } from './mutation.ts'
 import { sessionResolveOptions } from './session-cwd.ts'
@@ -107,17 +107,24 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
         type: 'text',
         text: formatEditOutput(value.path, args.replace_all ?? false),
       }],
-      presentationMeta: (args, value) => ({
-        diffs: computeHunkDiffs(args.file_path, value.before, value.after)
-          .map(({ path, oldText, newText }) => ({ path, oldText, newText })),
-      }),
+      presentationMeta: (args, value) => {
+        const delta = changedLineCounts(value.before, value.after)
+        return {
+          diffs: computeHunkDiffs(args.file_path, value.before, value.after)
+            .map(({ path, oldText, newText }) => ({ path, oldText, newText })),
+          fileDeltas: [{ path: args.file_path, linesAdded: delta.added, linesRemoved: delta.removed }],
+        }
+      },
     },
     async execute(args: EditToolArgs, exec) {
       const input = parseEditArgs(args)
       // Resolve the per-call sandbox policy (approved mode > session override
       // > backend default, plus the session cwd root) BEFORE anything executes.
       const sandboxPolicy = await sandbox.resolvePolicy('edit', args, exec)
-      const target = await ctx.fs.resolve(input.filePath, sessionResolveOptions(exec, input.filePath, sandboxPolicy?.workspaceRoot))
+      const target = await ctx.fs.resolve(
+        input.filePath,
+        await sessionResolveOptions(ctx, exec, input.filePath, sandboxPolicy?.workspaceRoot),
+      )
       // Single-slot decision: the policy plugin returns { version: vObserved } or
       // throws FS_NOT_OBSERVED; the bare default is undefined (unconditional edit).
       // No stat — the bare default never manufactures a version basis. The intent

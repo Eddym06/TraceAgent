@@ -258,6 +258,20 @@ describe('ToolRow', () => {
     expect(view.getByText('List files')).toBeTruthy()
   })
 
+  it('shows persisted file line-count pills below the result when expanded', () => {
+    const view = render(<ToolRow {...rowProps} output="updated" fileDeltas={[
+      { path: 'src/a.ts', linesAdded: 2, linesRemoved: 1 },
+      { path: 'src/new.ts', linesAdded: 3, linesRemoved: 0 },
+    ]} />)
+    expect(view.queryByLabelText('src/a.ts, +2, -1')).toBeNull()
+    fireEvent.click(view.getByRole('button'))
+    expect(view.getByLabelText('src/a.ts, +2, -1')).toBeTruthy()
+    expect(view.getByText('src/a.ts')).toBeTruthy()
+    expect(view.getByText('+2')).toBeTruthy()
+    expect(view.getByText('-1')).toBeTruthy()
+    expect(view.getByLabelText('src/new.ts, +3, -0')).toBeTruthy()
+  })
+
   it('formats the argument body only while expanding it', () => {
     const stringify = vi.spyOn(JSON, 'stringify')
     const bodyFormatCalls = () => stringify.mock.calls.filter(

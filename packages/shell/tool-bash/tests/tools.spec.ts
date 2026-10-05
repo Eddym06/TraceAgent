@@ -820,12 +820,27 @@ describe('processOutcome', () => {
 describe('session-cwd routing (per-session workdir)', () => {
   // An agent whose session header carries a cwd (what session/new records).
   const agentInCwd = (cwd: string) =>
-    ({ inject: () => undefined, session: { header: { version: 0, id: 'c', createdAt: 0, cwd } } }) as unknown as Agent
+    ({ inject: () => undefined, id: 'c', session: { id: 'c', header: { version: 0, id: 'c', createdAt: 0, cwd } } }) as unknown as Agent
 
   it('defaults bash to the agent\'s session cwd (not the server launch dir)', async () => {
     const ctx = await setup()
     const result = await call(ctx, 'bash', { command: 'pwd', description: 'pwd' }, agentInCwd('/tmp'))
     expect(text(result).trim()).toMatch(/\/tmp$/)
+  })
+
+  it('uses the isolated branch root for command cwd and sandbox boundary', async () => {
+    const ctx = await setup()
+    const isolated = mkdtempSync(join(tmpdir(), 'ta-bash-branch-'))
+    const logical = mkdtempSync(join(tmpdir(), 'ta-bash-logical-'))
+    const agent = agentInCwd(logical)
+    ctx.provide('workspaceBranchViews', { get: async (id: string) => id === 'c'
+      ? { branchId: 'c', sessionId: 'c', logicalRoot: logical, physicalRoot: isolated }
+      : undefined } as never)
+    const result = await call(ctx, 'bash', { command: 'pwd', description: 'pwd' }, agent)
+    expect(result.isError).toBe(false)
+    expect(text(result).trim()).toBe(isolated)
+    rmSync(isolated, { recursive: true, force: true })
+    rmSync(logical, { recursive: true, force: true })
   })
 
   it('an explicit absolute workdir overrides the session cwd', async () => {

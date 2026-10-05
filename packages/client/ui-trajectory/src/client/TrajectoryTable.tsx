@@ -15,6 +15,7 @@ import {
 import type { JsonTreeLabels, MarkdownLabels } from '@eddym06/traceagent-client-ui-primitives'
 import { structuredPatch } from 'diff'
 import type { ImageAttachmentRef } from '@eddym06/traceagent-attachment'
+import type { SessionCheckpointDiffValue } from '@eddym06/traceagent-api-session-controller/types'
 import type {
   AssistantRequestConfig, ConversationPromptSnapshot, RenderMessageImages,
 } from '@eddym06/traceagent-client-ui-conversation/client'
@@ -398,6 +399,10 @@ export interface TrajectoryTableProps {
   recordSelection?: { readonly index: number } | null
   /** One externally requested record focus without changing inspector selection. */
   recordFocus?: { readonly index: number } | null
+  /** Compare two retained workspace manifests for a selected checkpoint. */
+  loadCheckpointDiff?: (baseManifestId: string, headManifestId: string) => Promise<SessionCheckpointDiffValue>
+  /** Fork the current Session from the prefix preceding one checkpoint turn. */
+  forkFromCheckpoint?: (turn: number) => Promise<void>
   /** Whether the initial history tail is still loading. */
   historyLoading?: boolean
   /** Whether one older history page request is pending anywhere. */
@@ -1809,6 +1814,8 @@ export function TrajectoryTable({
   timelineFocusIndexes = null,
   searchMatchIndexes = null,
   onSelectedIndexChange,
+  loadCheckpointDiff,
+  forkFromCheckpoint,
   onRecordSelect,
   recordSelection = null,
   recordFocus = null,
@@ -1860,6 +1867,34 @@ export function TrajectoryTable({
   const selected = selectedTemplate === undefined
     ? undefined
     : currentRecord(selectedTemplate)
+  const selectedCheckpointDiff = selected?.cell.checkpointDiff
+  const [checkpointDiff, setCheckpointDiff] = useState<SessionCheckpointDiffValue | null>(null)
+  const [checkpointDiffLoading, setCheckpointDiffLoading] = useState(false)
+  const [checkpointDiffFailed, setCheckpointDiffFailed] = useState(false)
+  const [forkingCheckpointTurn, setForkingCheckpointTurn] = useState<number | null>(null)
+  const [forkCheckpointFailed, setForkCheckpointFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    setCheckpointDiff(null)
+    setCheckpointDiffFailed(false)
+    if (selectedCheckpointDiff === undefined) {
+      setCheckpointDiffLoading(false)
+      return () => { active = false }
+    }
+    setCheckpointDiffLoading(true)
+    if (loadCheckpointDiff === undefined) {
+      setCheckpointDiffLoading(false)
+      return () => { active = false }
+    }
+    void loadCheckpointDiff(
+      selectedCheckpointDiff.baseManifestId,
+      selectedCheckpointDiff.headManifestId,
+    ).then(
+      (value) => { if (active) setCheckpointDiff(value) },
+      () => { if (active) setCheckpointDiffFailed(true) },
+    ).finally(() => { if (active) setCheckpointDiffLoading(false) })
+    return () => { active = false }
+  }, [loadCheckpointDiff, selectedCheckpointDiff?.baseManifestId, selectedCheckpointDiff?.headManifestId])
   const selectedIndex = selected?.cell.index ?? null
   useEffect(() => {
     onSelectedIndexChange?.(selectedIndex)
@@ -2063,6 +2098,19 @@ export function TrajectoryTable({
     tabHistory.current.delete(tab)
     tabHistory.current.add(tab)
     setActiveTab(tab)
+  }
+
+  const createCheckpointFork = async (turn: number) => {
+    if (!window.confirm(t('checkpoint.confirmFork', { turn }))) return
+    setForkingCheckpointTurn(turn)
+    setForkCheckpointFailed(false)
+    try {
+      if (forkFromCheckpoint === undefined) throw new Error('Checkpoint branching is unavailable')
+      await forkFromCheckpoint(turn)
+    } catch {
+      setForkCheckpointFailed(true)
+      setForkingCheckpointTurn(null)
+    }
   }
 
   const clearInspectorSelection = () => {
@@ -3161,6 +3209,48 @@ export function TrajectoryTable({
                     </OverviewSection>
                   )}
                 </div>
+                {selected.cell.checkpointTurn !== undefined && (
+                  <section className={css.checkpointPanel} aria-label={t('checkpoint.changes')}>
+                    <header className={css.checkpointPanelHeader}>
+                      <h3>{t('checkpoint.changes')}</h3>
+                      <button
+                        type="button"
+                        className={css.checkpointForkButton}
+                        disabled={forkingCheckpointTurn !== null}
+                        onClick={() => {
+                          const turn = selected.cell.checkpointTurn
+                          if (turn !== undefined) void createCheckpointFork(turn)
+                        }}
+                      >
+                        {forkingCheckpointTurn === selected.cell.checkpointTurn
+                          ? t('checkpoint.forking')
+                          : t('checkpoint.fork')}
+                      </button>
+                    </header>
+                    {checkpointDiffLoading && <p>{t('checkpoint.diffLoading')}</p>}
+                    {checkpointDiffFailed && <p className={css.error}>{t('checkpoint.diffError')}</p>}
+                    {selectedCheckpointDiff === undefined && <p>{t('checkpoint.diffUnavailable')}</p>}
+                    {checkpointDiff !== null && checkpointDiff.entries.length === 0 && (
+                      <p>{t('checkpoint.noChanges')}</p>
+                    )}
+                    {checkpointDiff !== null && checkpointDiff.entries.length > 0 && (
+                      <ul className={css.checkpointChanges}>
+                        {checkpointDiff.entries.map((entry, entryIndex) => (
+                          <li key={`${entry.rootIndex}:${entry.path}:${entryIndex}`}>
+                            <span className={css.checkpointChangeStatus}>{t(`checkpoint.status.${entry.status}`)}</span>
+                            <code>{entry.oldPath === undefined ? entry.path : `${entry.oldPath} → ${entry.path}`}</code>
+                            {(entry.linesAdded !== undefined || entry.linesRemoved !== undefined) && (
+                              <span className={css.checkpointLineDelta}>
+                                +{entry.linesAdded ?? 0} −{entry.linesRemoved ?? 0}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {forkCheckpointFailed && <p className={css.error}>{t('checkpoint.forkError')}</p>}
+                  </section>
+                )}
               </>
             )}
             {!promptSelected && selected !== undefined && activeTab === 'rendered' && (

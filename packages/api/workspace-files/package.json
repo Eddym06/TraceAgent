@@ -61,6 +61,7 @@
     "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
   },
   "devDependencies": {
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
     "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
     "@eddym06/traceagent-api-gateway": "workspace:@deepseek-ai/dsh-api-gateway@^",
     "@eddym06/traceagent-client-resources": "workspace:@deepseek-ai/dsh-client-resources@^",

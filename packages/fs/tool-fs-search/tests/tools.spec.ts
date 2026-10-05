@@ -37,6 +37,9 @@ import {
   resolveRgPath,
   runRipgrep,
   sampleAcrossTopLevel,
+  normalizeSearchRoot,
+  parseGlobArgs,
+  parseGrepArgs,
   toWorkdirRelative,
 } from '@eddym06/traceagent-tool-fs-search'
 
@@ -1193,6 +1196,40 @@ describe('helpers', () => {
     expect(toWorkdirRelative('rel/b.ts', '/w')).toBe('rel/b.ts')
     // Normalization makes this land OUTSIDE the workdir → original path kept.
     expect(toWorkdirRelative('/w/../up.ts', '/w')).toBe('/w/../up.ts')
+  })
+
+  it('normalizeSearchRoot fixes a model-style "/C:/..." or "/c/..." root on win32 only', () => {
+    const platform = process.platform
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    try {
+      expect(normalizeSearchRoot('/C:/Users/eddym/app')).toBe('C:/Users/eddym/app')
+      expect(normalizeSearchRoot('C:/Users/eddym/app')).toBe('C:/Users/eddym/app')
+      expect(normalizeSearchRoot('/home/eddy/app')).toBe('/home/eddy/app')
+      // Colon-less, e.g. Git-Bash "/c/...", is deliberately NOT rewritten: it
+      // collides with a real drive-relative path whose first segment is one
+      // letter, like this suite's own "\w\..." fixture root.
+      expect(normalizeSearchRoot('/c/Users/eddym/app')).toBe('/c/Users/eddym/app')
+      expect(normalizeSearchRoot(String.raw`\w\workspace`)).toBe(String.raw`\w\workspace`)
+    } finally {
+      Object.defineProperty(process, 'platform', { value: platform })
+    }
+    Object.defineProperty(process, 'platform', { value: 'linux' })
+    try {
+      expect(normalizeSearchRoot('/C:/Users/eddym/app')).toBe('/C:/Users/eddym/app')
+    } finally {
+      Object.defineProperty(process, 'platform', { value: platform })
+    }
+  })
+
+  it('parseGlobArgs and parseGrepArgs normalize a given path the same way', () => {
+    const platform = process.platform
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    try {
+      expect(parseGlobArgs({ pattern: '*.ts', path: '/C:/Users/eddym/app' }).path).toBe('C:/Users/eddym/app')
+      expect(parseGrepArgs({ pattern: 'x', path: '/C:/Users/eddym/app' }).path).toBe('C:/Users/eddym/app')
+    } finally {
+      Object.defineProperty(process, 'platform', { value: platform })
+    }
   })
 
   it('previewLine keeps a within-budget line untouched', () => {

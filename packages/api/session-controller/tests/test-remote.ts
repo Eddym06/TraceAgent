@@ -36,6 +36,7 @@ import type {
   SessionAttachmentValue,
   SessionCancelRequest,
   SessionCancelValue,
+  SessionCheckpointDiffRequest,
   SessionControlFrame,
   SessionCreateRequest,
   SessionCreateValue,
@@ -72,6 +73,11 @@ import type {
 export interface TestSessionRemote {
   canOpenWorkspacePath(): Promise<RemoteResult<boolean>>
   checkpointUsage(): Promise<RemoteResult<SessionCheckpointUsageValue>>
+  checkpointDiff(request: SessionCheckpointDiffRequest): Promise<RemoteResult<{
+    entries: readonly import('@eddym06/traceagent-workspace-checkpoint-store').CheckpointDiffEntry[]
+    totalLinesAdded: number
+    totalLinesRemoved: number
+  }>>
   workspaceMergePreview(request: SessionMergePreviewRequest): Promise<RemoteResult<SessionMergePreviewValue>>
   workspaceMergePropose(request: SessionMergeProposalRequest): Promise<RemoteResult<SessionMergeProposalValue>>
   workspaceMergeApply(request: SessionMergeApplyRequest): Promise<RemoteResult<SessionMergeApplyValue>>
@@ -344,6 +350,7 @@ export function createSessionTestRemote(
   return {
     canOpenWorkspacePath: () => remoteResult(() => direct.canOpenWorkspacePath()),
     checkpointUsage: () => remoteResult(() => direct.checkpointUsage()),
+    checkpointDiff: request => remoteResult(() => direct.checkpointDiff(request)),
     workspaceMergePreview: request => remoteResult(() => direct.workspaceMergePreview(request)),
     workspaceMergePropose: request => remoteResult(() => direct.workspaceMergePropose(request)),
     workspaceMergeApply: request => remoteResult(() => direct.workspaceMergeApply(request)),

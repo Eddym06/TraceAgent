@@ -38,6 +38,7 @@ afterEach(async () => {
  */
 async function harness(
   extraRoots: readonly { path: string; trust: 'system' | 'user' }[] = [],
+  defaultPreset = 'standard',
 ): Promise<{ ctx: Context; settingsFile: string; settingsFiber: { dispose: () => unknown } }> {
   const home = await mkdtemp(join(tmpdir(), 'dsh-preset-settings-'))
   roots.push(home)
@@ -57,7 +58,9 @@ async function harness(
   await ctx.plugin(AgentLoop, { agents: [] })
   const settingsFiber = ctx.plugin(FileSettingsProvider, { path: settingsFile, watch: false })
   await settingsFiber
-  await ctx.plugin(AgentPresets, { default: 'standard', roots: [...ROOTS, ...extraRoots], includeShippedRoot: false, includeUserRoot: false })
+  await ctx.plugin(AgentPresets, {
+    default: defaultPreset, roots: [...ROOTS, ...extraRoots], includeShippedRoot: false, includeUserRoot: false,
+  })
   return { ctx, settingsFile, settingsFiber }
 }
 
@@ -65,6 +68,13 @@ const toolNames = (ctx: Context, agent?: unknown): string[] =>
   ctx.tools.schemas(agent as never).map(schema => schema.name).sort()
 
 describe('the default preset as a user setting', () => {
+  it('maps a saved Standard default to Agent for the TraceAgent profile', async () => {
+    const { ctx } = await harness([], 'agent')
+    await ctx.settings.update(NS, { default: 'standard' })
+
+    expect(ctx.agentPresets.defaultId).toBe('agent')
+  })
+
   it('shows mode selection on the composition default by default', async () => {
     const { ctx } = await harness()
 

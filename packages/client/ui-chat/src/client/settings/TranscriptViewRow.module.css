@@ -31,6 +31,28 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
+.checkpointSessions {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  max-width: 620px;
+}
+
+.checkpointSession {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(160px, 2fr) minmax(120px, 1fr);
+  gap: 10px;
+  color: var(--ds-color-muted, #82858c);
+  font-size: 11px;
+}
+
+.checkpointSessionName {
+  overflow: hidden;
+  color: var(--ds-color-text, #d9dce2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .selector {
   display: inline-flex;
   align-items: center;

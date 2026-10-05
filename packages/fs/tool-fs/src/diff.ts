@@ -56,6 +56,25 @@ export function computeHunkDiffs(path: string, before: string, after: string): F
   return diffs
 }
 
+/**
+ * Count added and removed lines from the same complete contents used for the applied diff.
+ * @param before - complete file contents before mutation.
+ * @param after - complete file contents after mutation.
+ * @returns inserted and deleted line counts.
+ */
+export function changedLineCounts(before: string, after: string): { added: number; removed: number } {
+  const patch = structuredPatch('', '', before, after, undefined, undefined, { context: 0 })
+  let added = 0
+  let removed = 0
+  for (const hunk of patch.hunks) {
+    for (const line of hunk.lines) {
+      if (line.startsWith('+')) added++
+      else if (line.startsWith('-')) removed++
+    }
+  }
+  return { added, removed }
+}
+
 /** Whether `value` is a valid {@link FileDiff} (defensive narrowing from opaque `meta`). */
 function isFileDiff(value: unknown): value is FileDiff {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false

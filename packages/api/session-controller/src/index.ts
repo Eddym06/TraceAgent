@@ -2,6 +2,7 @@
 
 import { hostname } from 'node:os'
 import { randomUUID } from 'node:crypto'
+import { basename } from 'node:path'
 import { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { errorChain } from '@eddym06/traceagent-llm'
@@ -10,7 +11,9 @@ import { canOpenNativePath, nativeFileManager, openNativePath, revealNativePath 
 import type { SessionId } from '@eddym06/traceagent-session'
 import type { SessionInspection } from '@eddym06/traceagent-session-persistence'
 import type { SessionObservation } from '@eddym06/traceagent-session-query'
-import type { CheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
+import {
+  diffManifests, type CheckpointStore,
+} from '@eddym06/traceagent-workspace-checkpoint-store'
 import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
 import {
   ApiSessionAgentController,
@@ -36,6 +39,9 @@ import type {
   SessionCancelRequest,
   SessionCancelValue,
   SessionCheckpointUsageValue,
+  SessionCheckpointDiffRequest,
+  SessionCheckpointDiffValue,
+  SessionCheckpointStorageBySessionValue,
   SessionControlFrame,
   SessionCreateRequest,
   SessionCreateValue,
@@ -250,6 +256,60 @@ export class SessionController extends TypertRemoteService {
     const store = this.ctx.get('workspaceCheckpointStore')
     if (store === undefined) return { available: false, blobs: 0, manifests: 0, bytesTotal: 0 }
     return { available: true, ...await store.usage() }
+  }
+
+  /** Compare two retained checkpoints owned by the requested Session. */
+  @Remote('checkpointDiff')
+  async checkpointDiff(request: SessionCheckpointDiffRequest): Promise<SessionCheckpointDiffValue> {
+    const store = this.ctx.get('workspaceCheckpointStore')
+    if (store === undefined) throw new RemoteError(
+      'session/merge-unavailable', 'workspace checkpoints are unavailable', {},
+    )
+    const [base, head] = await Promise.all([
+      store.get(request.baseManifestId), store.get(request.headManifestId),
+    ])
+    if (base.sessionId !== request.sessionId || head.sessionId !== request.sessionId
+      || base.branchId !== request.sessionId || head.branchId !== request.sessionId) {
+      throw new RemoteError('session/fork-unavailable', 'checkpoint does not belong to this session', {
+        sessionId: request.sessionId,
+      })
+    }
+    return await diffManifests(store, base, head)
+  }
+
+  /** Read logical retained checkpoint size grouped by persisted Session. */
+  @Remote('checkpointStorageBySession')
+  async checkpointStorageBySession(): Promise<SessionCheckpointStorageBySessionValue> {
+    const store = this.ctx.get('workspaceCheckpointStore')
+    const persistence = this.ctx.get('sessionPersistence')
+    if (store === undefined || persistence === undefined) {
+      return { available: false, totalBytesStore: 0, sessions: [] }
+    }
+    const [usage, snapshots] = await Promise.all([store.usage(), persistence.list()])
+    const sessions = await Promise.all(snapshots.map(async (snapshot) => {
+      const manifests = await store.list(snapshot.header.id)
+      if (manifests.length === 0) return undefined
+      const entries = manifests.flatMap(manifest => manifest.roots.flatMap(root => root.entries))
+      const files = entries.filter(entry => entry.kind === 'file')
+      const timestamps = manifests.map(manifest => manifest.capturedAt)
+      return {
+        sessionId: snapshot.header.id,
+        sessionName: snapshot.header.cwd === undefined
+          ? String(snapshot.header.id)
+          : basename(snapshot.header.cwd),
+        manifestCount: manifests.length,
+        fileCount: files.length,
+        bytesTotal: files.reduce((sum, entry) => sum + (entry.size ?? 0), 0),
+        oldestCapturedAt: Math.min(...timestamps),
+        newestCapturedAt: Math.max(...timestamps),
+      }
+    }))
+    return {
+      available: true,
+      totalBytesStore: usage.bytesTotal,
+      sessions: sessions.filter(session => session !== undefined)
+        .sort((left, right) => right.newestCapturedAt - left.newestCapturedAt),
+    }
   }
 
   private workspaceMerger(): SessionWorkspaceMerger {

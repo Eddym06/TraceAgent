@@ -224,6 +224,8 @@ function standaloneProps(
   return {
     sessionId: SID,
     rewindAt: async () => {},
+    loadCheckpointDiff: async () => ({ entries: [], totalLinesAdded: 0, totalLinesRemoved: 0 }),
+    forkFromCheckpoint: async () => {},
     useChat: bindSnapshotSelector(createSnapshotStore(EMPTY_CHAT_SNAPSHOT)),
     useSessions: emptySessions(),
     usePanelInfo, useResource,

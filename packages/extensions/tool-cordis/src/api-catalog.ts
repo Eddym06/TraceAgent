@@ -131,6 +131,32 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'agentMemory',
+    summary: 'Durable cross-session notebook, one flat table over the domain data form.',
+    description: 'Durable cross-session notebook, one flat table over the domain data form. Entries are addressed by an opaque id and tagged with the caller\'s scope string; every public method takes that scope explicitly.',
+    methods: [
+      {
+        signature: 'list(scope: string): MemoryEntry[]',
+        description: 'Every entry tagged with `scope`, most recently updated first.',
+        parameters: [{ name: 'scope', description: 'Caller\'s scope string (typically the session\'s raw `header.cwd`).' }],
+        returns: 'a fresh array; safe to hold across later writes.',
+      },
+      {
+        signature: 'async remember(scope: string, text: string, id?: string): Promise<MemoryEntry>',
+        description: 'Create a new entry, or overwrite an existing one\'s text when `id` is given.',
+        parameters: [{ name: 'scope', description: 'Caller\'s scope string.' }, { name: 'text', description: 'Entry text; trimmed, must be non-empty and within {@link MAX_ENTRY_TEXT_LENGTH}.' }, { name: 'id', description: 'When given, the exact existing entry (in this scope) to overwrite instead of creating one.' }],
+        returns: 'the stored entry.',
+        throws: ['{MemoryTextInvalidError} `text` is empty or too long after trimming.', '{MemoryEntryNotFoundError} `id` was given but names no entry in this scope.', '{MemoryCapacityError} a new entry would exceed {@link MAX_ENTRIES_PER_SCOPE} for this scope.'],
+      },
+      {
+        signature: 'async forget(scope: string, id: string): Promise<boolean>',
+        description: 'Delete one entry. Idempotent: an id absent from this scope, or absent entirely, simply reports `false` rather than failing.',
+        parameters: [{ name: 'scope', description: 'Caller\'s scope string.' }, { name: 'id', description: 'Entry id to remove.' }],
+        returns: 'whether an entry was actually deleted.',
+      },
+    ],
+  },
+  {
     key: 'agentPresets',
     summary: 'Registry over the deployment\'s agent presets.',
     description: 'Registry over the deployment\'s agent presets.\n\nDiscovery is unmemoized: `list()` and `resolve()` re-read the roots on every call so a preset authored while the process runs is visible immediately, and a preset deleted underneath a picker disappears from the next read.',
@@ -3029,6 +3055,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'workspaceGit',
+    summary: 'Host Remote for non-destructive Git observations over the composed filesystem.',
+    description: 'Host Remote for non-destructive Git observations over the composed filesystem.',
+    methods: [
+      {
+        signature: '@Remote async status(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceGitStatus>',
+        description: 'Report every path that differs from the last commit inside the Session\'s workspace.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the status, or `available: false` when the workspace is not a readable repository.',
+      },
+      {
+        signature: '@Remote async diff(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceGitDiff>',
+        description: 'Show one workspace file\'s change against the last commit.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'path', description: 'workspace-relative path (as `status` reports it).' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the unified patch and its line counts, or the reason it has none.',
+      },
+    ],
+  },
+  {
     key: 'workspaceRegistry',
     summary: 'Durable workspace registry.',
     description: 'Durable workspace registry. Startup waits for `sessionPersistence`, builds one canonical-cwd header index, and completes the one-time history bootstrap before the service becomes active. The persistence dependency is mandatory so an unavailable peer can never be mistaken for an empty history and commit the initialized marker.',
@@ -3659,7 +3704,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AgentPreset',
-    declaration: 'export interface AgentPreset {\n    readonly id: string;\n    readonly trust: PresetTrust;\n    readonly path: string;\n    readonly name?: string;\n    readonly description?: string;\n    readonly order?: number;\n    readonly broken?: string;\n}',
+    declaration: 'export interface AgentPreset {\n    readonly id: string;\n    readonly trust: PresetTrust;\n    readonly path: string;\n    readonly name?: string;\n    readonly description?: string;\n    readonly order?: number;\n    readonly access?: string;\n    readonly broken?: string;\n}',
   },
   {
     name: 'AgentPresetComposition',
@@ -3679,11 +3724,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AgentPresetRoster',
-    declaration: 'export interface AgentPresetRoster {\n    readonly presets: readonly AgentPresetRow[];\n    readonly authorable: boolean;\n    readonly modeSelectionEnabled: boolean;\n}',
+    declaration: 'export interface AgentPresetRoster {\n    readonly presets: readonly AgentPresetRow[];\n    readonly authorable: boolean;\n    readonly modeSelectionEnabled: boolean;\n    readonly instructions: Readonly<Record<string, string>>;\n}',
   },
   {
     name: 'AgentPresetRow',
-    declaration: 'export interface AgentPresetRow {\n    readonly id: string;\n    readonly trust: PresetTrust;\n    readonly isDefault: boolean;\n    readonly name?: string;\n    readonly description?: string;\n    readonly broken?: string;\n}',
+    declaration: 'export interface AgentPresetRow {\n    readonly id: string;\n    readonly trust: PresetTrust;\n    readonly isDefault: boolean;\n    readonly name?: string;\n    readonly description?: string;\n    readonly access?: string;\n    readonly broken?: string;\n}',
   },
   {
     name: 'AgentResolver',
@@ -4708,6 +4753,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ManualCompactAgentContext',
     declaration: 'export interface ManualCompactAgentContext extends CompactionAgentContext {\n    runMaintenance<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T>;\n}',
+  },
+  {
+    name: 'MemoryEntry',
+    declaration: 'export interface MemoryEntry {\n    readonly id: MemoryEntryId;\n    readonly text: string;\n    readonly createdAt: string;\n    readonly updatedAt: string;\n}',
+  },
+  {
+    name: 'MemoryEntryId',
+    declaration: 'export type MemoryEntryId = Branded<\'MemoryEntryId\'>;',
   },
   {
     name: 'Message',
@@ -6612,6 +6665,26 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkspaceFollowIncrement',
     declaration: 'export type WorkspaceFollowIncrement = {\n    readonly type: \'upsert\';\n    readonly workspace: WorkspaceView;\n} | {\n    readonly type: \'remove\';\n    readonly workspaceId: WorkspaceId;\n} | {\n    readonly type: \'order\';\n    readonly workspaceIds: readonly WorkspaceId[];\n} | {\n    readonly type: \'archived\';\n    readonly archivedSessionIds: readonly SessionId[];\n};',
+  },
+  {
+    name: 'WorkspaceGitDiff',
+    declaration: 'export interface WorkspaceGitDiff {\n    readonly available: boolean;\n    readonly path: string;\n    readonly kind: WorkspaceGitDiffKind;\n    readonly patch: string;\n    readonly added: number;\n    readonly removed: number;\n    readonly truncated: boolean;\n}',
+  },
+  {
+    name: 'WorkspaceGitDiffKind',
+    declaration: 'export type WorkspaceGitDiffKind = \'text\' | \'binary\' | \'added\' | \'unchanged\';',
+  },
+  {
+    name: 'WorkspaceGitEntry',
+    declaration: 'export interface WorkspaceGitEntry {\n    readonly path: string;\n    readonly kind: WorkspaceGitStatusKind;\n    readonly staged: boolean;\n    readonly index: string;\n    readonly worktree: string;\n    readonly from?: string;\n}',
+  },
+  {
+    name: 'WorkspaceGitStatus',
+    declaration: 'export interface WorkspaceGitStatus {\n    readonly available: boolean;\n    readonly root?: string;\n    readonly entries: readonly WorkspaceGitEntry[];\n    readonly truncated: boolean;\n}',
+  },
+  {
+    name: 'WorkspaceGitStatusKind',
+    declaration: 'export type WorkspaceGitStatusKind = \'added\' | \'modified\' | \'deleted\' | \'renamed\' | \'untracked\' | \'conflicted\';',
   },
   {
     name: 'WorkspaceInsertBeforeRequest',

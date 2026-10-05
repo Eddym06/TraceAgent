@@ -210,33 +210,38 @@ export function validatePresetPlaneSeparation(repoRoot: string = root): string[]
   return problems
 }
 
+/** Rows whose tools act on the outside world, so only the acting modes mount them. */
+const ACTING_MODE_ROWS: ReadonlySet<string> = new Set(['tool-browser'])
+/** Modes that answer or plan without acting. */
+const READ_ONLY_MODES: ReadonlySet<string> = new Set(['ask', 'plan'])
+
 /**
- * Every row the `standard` preset declares must also appear in `ptc` and
- * `cordis`.
+ * Every row the `agent` preset declares must also appear in `ask`, `plan` and
+ * `creator`. Rows in {@link ACTING_MODE_ROWS} are exempt for the read-only modes.
  *
- * The three shipped code presets are near-copies: `ptc` adds the presentation
- * row that generates its SDK, and `cordis` adds the plugin-authoring toolset.
- * That shape makes a PARTIAL fix the normal failure, which the sibling check
- * cannot see: a row added to `standard` and forgotten in the other two mounts
- * cleanly, contributes nothing for those modes, and changes no host-plane
- * relationship. `minimal` is deliberately outside this rule — it is a fixed
- * two-tool training configuration rather than a code preset.
+ * The four shipped modes are near-copies: `ask`, `plan` and `agent` share one
+ * tool catalog (a session may switch between them, and the access selector, not
+ * the catalog, decides what each may touch), and `creator` adds the
+ * plugin-authoring toolset. That shape makes a PARTIAL fix the normal failure,
+ * which the sibling check cannot see: a row added to `agent` and forgotten in
+ * another mode mounts cleanly, contributes nothing for that mode, and changes
+ * no host-plane relationship.
  * @param repoRoot - repository root the preset files resolve against.
- * @returns one diagnostic per row `standard` declares and a sibling omits.
+ * @returns one diagnostic per row `agent` declares and a sibling omits.
  */
 export function validateShippedPresetParity(repoRoot: string = root): string[] {
   const problems: string[] = []
   const presetFile = (id: string): string =>
     `packages/preset/agent-presets/presets/${id}/agent.cordis.yml`
-  const baseline = rowIds(presetFile('standard'), repoRoot)
-  for (const sibling of ['ptc', 'cordis']) {
+  const baseline = rowIds(presetFile('agent'), repoRoot)
+  for (const sibling of ['ask', 'plan', 'creator']) {
     const file = presetFile(sibling)
     const declared = rowIds(file, repoRoot)
     for (const id of baseline) {
-      if (declared.has(id)) continue
+      if (declared.has(id) || (ACTING_MODE_ROWS.has(id) && READ_ONLY_MODES.has(sibling))) continue
       problems.push(
-        `${file}: row "${id}" is declared by the \`standard\` preset but missing here; `
-        + 'a shipped code preset is `standard` plus its own mode surface',
+        `${file}: row "${id}" is declared by the \`agent\` preset but missing here; `
+        + 'a shipped mode is `agent` plus its own mode surface',
       )
     }
   }

@@ -207,6 +207,8 @@ export class FakeApiClient {
       session: {
         canOpenWorkspacePath: () => Promise.resolve(ok(true)),
         checkpointUsage: () => Promise.resolve(ok({ available: false, blobs: 0, manifests: 0, bytesTotal: 0 })),
+        checkpointDiff: () => Promise.resolve(ok({ entries: [], totalLinesAdded: 0, totalLinesRemoved: 0 })),
+        checkpointStorageBySession: () => Promise.resolve(ok({ available: false, totalBytesStore: 0, sessions: [] })),
         testPrompt: () => Promise.resolve(err(new RemoteError(
           'gateway/internal', 'testPrompt is not configured in this fake', {},
         ))),

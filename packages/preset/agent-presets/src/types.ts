@@ -19,6 +19,8 @@ export interface AgentPresetRow {
   readonly name?: string
   /** One sentence on what this preset is for. */
   readonly description?: string
+  /** Permission preset seeded when this mode is selected, when it declares one. */
+  readonly access?: string
   /** Why this preset cannot compose a session; absent when it can. */
   readonly broken?: string
 }
@@ -31,6 +33,8 @@ export interface AgentPresetRoster {
   readonly authorable: boolean
   /** Whether visible mode selection is enabled for unnamed new sessions. */
   readonly modeSelectionEnabled: boolean
+  /** The user's own instructions per preset id, appended to that mode's prompt. */
+  readonly instructions: Readonly<Record<string, string>>
 }
 
 declare module '@eddym06/traceagent-typert-protocol' {

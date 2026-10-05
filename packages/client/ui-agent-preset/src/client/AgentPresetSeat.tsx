@@ -21,6 +21,7 @@ import {
 // Type-only: pulls the ui-conversation SlotMap merge (the hero seat).
 import type {} from '@eddym06/traceagent-client-ui-conversation/client'
 import type { AgentPresetSeatState } from './seat-store.ts'
+import { modeOptions } from './settings-store.ts'
 import { presetDisplayText } from './locales.ts'
 import css from './AgentPresetSeat.module.css'
 
@@ -105,10 +106,12 @@ export function AgentPresetSeat({ load, select, introduced, useAgentPresetSeat, 
     setToast(null)
   }, [state.showPicker])
 
-  const chosen = state.options.find(option => option.id === state.current)
+  const options = modeOptions(state.options)
+  const selectedId = state.current === 'standard' ? 'agent' : state.current
+  const chosen = options.find(option => option.id === selectedId)
   const chosenText = chosen === undefined ? undefined : presetDisplayText(chosen, t)
   const label = chosenText?.name ?? state.current
-  const ready = state.options.length > 0 && state.current !== ''
+  const ready = options.length > 0 && state.current !== ''
 
   // The introduce cue: the pick was staged from another screen (the settings
   // creator entry), so the chip announces it — the icon eases in and each
@@ -159,7 +162,7 @@ export function AgentPresetSeat({ load, select, introduced, useAgentPresetSeat, 
       <Menu
         open={open}
         onClose={() => { setOpen(false) }}
-        items={state.options.map((option) => {
+        items={options.map((option) => {
           const text = presetDisplayText(option, t)
           return {
             id: option.id,
@@ -173,12 +176,12 @@ export function AgentPresetSeat({ load, select, introduced, useAgentPresetSeat, 
             ),
           }
         })}
-        selectedId={state.current}
+        selectedId={selectedId}
         onSelect={(id) => {
           setOpen(false)
-          const picked = state.options.find(option => option.id === id)
+          const picked = options.find(option => option.id === id)
           // The fallback is for the row shape `find` cannot promise; the menu's
-          // items ARE `state.options`, so an emitted id is always one of them.
+          // items are the supported modes, so every emitted id resolves.
           /* v8 ignore next */
           const name = picked === undefined ? id : presetDisplayText(picked, t).name
           void select(id).then((refusal) => {

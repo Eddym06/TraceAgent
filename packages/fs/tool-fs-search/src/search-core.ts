@@ -285,6 +285,26 @@ export async function runRipgrep(
 }
 
 /**
+ * A model routinely writes a Windows path as `/C:/Users/...` (a POSIX habit).
+ * ripgrep does not resolve that the way the model meant on Windows, so a
+ * search root spelled that way reports an IO error instead of searching.
+ * Strip the redundant leading slash so the root resolves as the caller
+ * meant. Only this unambiguous `/X:` form is handled; a colon-less form such
+ * as `/c/Users/...` is left alone because it collides with a real, if
+ * unusual, drive-relative Windows path whose first segment happens to be one
+ * letter.
+ * @param path - a possibly slash-prefixed search root.
+ * @returns `path` with a redundant leading slash before a drive letter removed.
+ */
+export function normalizeSearchRoot(path: string): string {
+  if (process.platform !== 'win32') return path
+  // ':' is illegal in a real Windows path component (reserved for the drive
+  // separator), so "/X:" is unambiguous — unlike "/x/...", which collides with
+  // a genuine drive-relative Windows path whose first segment is one letter.
+  return /^[/\\][A-Za-z]:(?:[/\\]|$)/.test(path) ? path.slice(1) : path
+}
+
+/**
  * Map an `rg` output path to its display form: absolute paths inside the
  * resolved workdir become workdir-relative; everything else (relative output,
  * paths outside the workdir) passes through unchanged. Display-only —

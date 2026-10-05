@@ -22,6 +22,7 @@ import type { SandboxExecutionPolicy, SandboxMode } from '@eddym06/traceagent-sa
 import { ESCALATION_TARGETS, approveEscalation, canonicalPath, validateEscalationArgs } from '@eddym06/traceagent-sandbox'
 import type { SandboxPolicyService } from '@eddym06/traceagent-sandbox-policy'
 import { DSH_ENV_PREFIX } from '@eddym06/traceagent-shell'
+import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 import type { ShellRunResult } from '@eddym06/traceagent-shell'
 import { processOutcome } from './background.ts'
 import { parseExitStatus, renderProcessRead, renderResult } from './render.ts'
@@ -329,14 +330,20 @@ export function apply(ctx: Context, config: Config = {}): void {
     async execute(args: BashToolArgs, exec) {
       validateBashArgs(args)
       // Description is display metadata; workdir defaults to the caller's session.
-      const standingPolicy = resolveSandboxPolicy(exec)
+      const resolvedPolicy = resolveSandboxPolicy(exec)
+      const isolatedRoot = exec.agent === undefined
+        ? undefined
+        : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), exec.agent.session.id, exec.agent.session.header.cwd)
+      const standingPolicy = resolvedPolicy === undefined || isolatedRoot === undefined
+        ? resolvedPolicy
+        : { ...resolvedPolicy, workspaceRoot: isolatedRoot }
       const approvedMode = args.sandbox_permissions !== undefined && args.justification !== undefined
         ? await approveBashEscalation(args.sandbox_permissions, args.justification, exec, standingPolicy)
         : undefined
       const policy = approvedMode === undefined
         ? standingPolicy
         : { ...(standingPolicy as SandboxExecutionPolicy), mode: approvedMode }
-      const workdir = resolveWorkdir(args.workdir, exec, standingPolicy?.workspaceRoot)
+      const workdir = resolveWorkdir(args.workdir, exec, standingPolicy?.workspaceRoot ?? isolatedRoot)
       const dshEnv = ctx.shellEnv.collect(exec)
       const request = {
         command: args.command,

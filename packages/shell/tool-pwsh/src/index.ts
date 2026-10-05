@@ -34,6 +34,7 @@ import { ESCALATION_TARGETS, approveEscalation, validateEscalationArgs } from '@
 import type { SandboxPolicyService } from '@eddym06/traceagent-sandbox-policy'
 import type { ShellRunResult } from '@eddym06/traceagent-shell'
 import { parseExitStatus } from '@eddym06/traceagent-shell'
+import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 import { processOutcome } from './background.ts'
 import { renderPwshProcessRead, renderPwshResult } from './render.ts'
 import type { RenderablePwshResult } from './render.ts'
@@ -146,8 +147,8 @@ function pwshDescription(backgroundEnabled: boolean, escalationModes: readonly S
  * Resolve an explicit workdir first, making a relative one session-workspace-relative;
  * otherwise use the session header cwd and leave executor defaulting as the fallback.
  */
-function resolveWorkdir(modelWorkdir: string | undefined, exec: { agent?: Agent }): string | undefined {
-  const headerCwd = exec.agent?.session.header.cwd
+function resolveWorkdir(modelWorkdir: string | undefined, exec: { agent?: Agent }, workspaceRoot?: string): string | undefined {
+  const headerCwd = workspaceRoot ?? exec.agent?.session.header.cwd
   if (modelWorkdir === undefined) return headerCwd
   if (headerCwd !== undefined && !isAbsolute(modelWorkdir)) {
     return resolvePath(headerCwd, modelWorkdir)
@@ -346,14 +347,20 @@ export function apply(ctx: Context, config: Config = {}): void {
     async execute(args: PwshToolArgs, exec) {
       validatePwshArgs(args)
       // Description is display metadata; workdir defaults to the caller's session.
-      const standingPolicy = resolveSandboxPolicy(exec)
+      const resolvedPolicy = resolveSandboxPolicy(exec)
+      const isolatedRoot = exec.agent === undefined
+        ? undefined
+        : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), exec.agent.session.id, exec.agent.session.header.cwd)
+      const standingPolicy = resolvedPolicy === undefined || isolatedRoot === undefined
+        ? resolvedPolicy
+        : { ...resolvedPolicy, workspaceRoot: isolatedRoot }
       const approvedMode = args.sandbox_permissions !== undefined && args.justification !== undefined
         ? await approvePwshEscalation(args.sandbox_permissions, args.justification, exec, standingPolicy)
         : undefined
       const policy = approvedMode === undefined
         ? standingPolicy
         : { ...(standingPolicy as SandboxExecutionPolicy), mode: approvedMode }
-      const workdir = resolveWorkdir(args.workdir, exec)
+      const workdir = resolveWorkdir(args.workdir, exec, isolatedRoot)
       const request = {
         command: args.command,
         ...workdir !== undefined ? { workdir } : {},

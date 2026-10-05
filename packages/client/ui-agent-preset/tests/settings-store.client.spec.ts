@@ -13,7 +13,7 @@ import type { SessionSummary } from '@eddym06/traceagent-api-session-controller/
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import {
   AGENT_PRESET_SETTINGS_NS, AgentPresetSettingsController,
-  writeDefaultPreset, writeModeSelectionEnabled,
+  modeOptions, writeDefaultPreset, writeModeSelectionEnabled,
 } from '../src/client/settings-store.ts'
 
 /** The roster store over a scripted context. */
@@ -86,9 +86,21 @@ function fakeApi(
 }
 
 describe('the agent-preset roster store', () => {
+  it('offers the four shipped modes and custom ones, never a retired built-in', () => {
+    const options = [
+      { id: 'ask', trust: 'system' as const },
+      { id: 'standard', trust: 'system' as const },
+      { id: 'plan', trust: 'system' as const },
+      { id: 'agent', trust: 'system' as const },
+      { id: 'creator', trust: 'system' as const },
+      { id: 'mine', trust: 'user' as const },
+    ]
+    expect(modeOptions(options).map(option => option.id)).toEqual(['ask', 'plan', 'agent', 'creator', 'mine'])
+  })
+
   it('derives the display options from one roster call', async () => {
     const controller = derivedController(fakeApi([
-      { id: 'standard', trust: 'system', isDefault: true },
+      { id: 'agent', trust: 'system', isDefault: true },
       { id: 'mine', trust: 'user', isDefault: false },
     ]))
 
@@ -97,14 +109,14 @@ describe('the agent-preset roster store', () => {
     const state = controller.store.getSnapshot()
     expect(state.status).toBe('ready')
     expect(state.options).toEqual([
-      { id: 'standard', trust: 'system' },
+      { id: 'agent', trust: 'system' },
       { id: 'mine', trust: 'user' },
     ])
   })
 
   it('offers no broken preset: the pickers choose the NEXT session\'s composition', async () => {
     const controller = derivedController(fakeApi([
-      { id: 'standard', trust: 'system', isDefault: true },
+      { id: 'agent', trust: 'system', isDefault: true },
       { id: 'damaged', trust: 'user', isDefault: false, broken: 'the composition is not valid YAML' },
     ] as never))
 
@@ -113,12 +125,12 @@ describe('the agent-preset roster store', () => {
     // A broken preset cannot compose a session; listing it here would defer
     // that discovery to a failed session start. The management section shows
     // (and deletes) it from its own store instead.
-    expect(controller.store.getSnapshot().options.map(option => option.id)).toEqual(['standard'])
+    expect(controller.store.getSnapshot().options.map(option => option.id)).toEqual(['agent'])
   })
 
   it('carries the display metadata a preset published', async () => {
     const controller = derivedController(fakeApi([
-      { id: 'standard', trust: 'system', isDefault: true, name: '标准模式', description: '完整的编码 agent。' },
+      { id: 'agent', trust: 'system', isDefault: true, name: '标准模式', description: '完整的编码 agent。' },
     ] as never))
 
     await controller.load()
@@ -126,7 +138,7 @@ describe('the agent-preset roster store', () => {
     // Surfaces beyond this row read the same options; the id alone never said
     // what a preset does.
     expect(controller.store.getSnapshot().options).toEqual([
-      { id: 'standard', trust: 'system', name: '标准模式', description: '完整的编码 agent。' },
+      { id: 'agent', trust: 'system', name: '标准模式', description: '完整的编码 agent。' },
     ])
   })
 
@@ -155,24 +167,24 @@ describe('the agent-preset roster store', () => {
   it('writeDefaultPreset writes only the default field, into the agent-presets namespace', async () => {
     const writes: Recorded[] = []
     const ctx = fakeApi([
-      { id: 'standard', trust: 'system', isDefault: true },
-      { id: 'minimal', trust: 'system', isDefault: false },
+      { id: 'agent', trust: 'system', isDefault: true },
+      { id: 'plan', trust: 'system', isDefault: false },
     ], { writes })
 
-    expect(await writeDefaultPreset(ctx, 'minimal')).toBeUndefined()
+    expect(await writeDefaultPreset(ctx, 'plan')).toBeUndefined()
 
     expect(writes).toEqual([{
       ns: AGENT_PRESET_SETTINGS_NS,
-      ops: { default: 'minimal' },
+      ops: { default: 'plan' },
     }])
   })
 
   it('writeDefaultPreset surfaces the refusal message when the write fails', async () => {
     const ctx = fakeApi([
-      { id: 'standard', trust: 'system', isDefault: true },
+      { id: 'agent', trust: 'system', isDefault: true },
     ], { failWrite: 'read-only settings' })
 
-    expect(await writeDefaultPreset(ctx, 'minimal')).toBe('read-only settings')
+    expect(await writeDefaultPreset(ctx, 'plan')).toBe('read-only settings')
   })
 
   it('writeModeSelectionEnabled writes only the picker policy field', async () => {
@@ -198,7 +210,7 @@ describe('the agent-preset roster store', () => {
   it('ignores a load while one is already in flight', async () => {
     const writes: Recorded[] = []
     const controller = derivedController(fakeApi(
-      [{ id: 'standard', trust: 'system', isDefault: true }], { writes }))
+      [{ id: 'agent', trust: 'system', isDefault: true }], { writes }))
 
     await Promise.all([controller.load(), controller.load()])
 
@@ -258,8 +270,8 @@ describe('the new-session chip controller', () => {
   }
 
   const ROSTER: { id: string; trust: 'system' | 'user'; isDefault: boolean }[] = [
-    { id: 'standard', trust: 'system', isDefault: true },
-    { id: 'minimal', trust: 'system', isDefault: false },
+    { id: 'agent', trust: 'system', isDefault: true },
+    { id: 'plan', trust: 'system', isDefault: false },
   ]
 
   it('opens on the deployment default', async () => {
@@ -269,10 +281,10 @@ describe('the new-session chip controller', () => {
 
     // The chip names the session about to start, and nothing about it is
     // decided yet — the default is the honest opening value.
-    expect(controller.store.getSnapshot().current).toBe('standard')
+    expect(controller.store.getSnapshot().current).toBe('agent')
     expect(controller.store.getSnapshot().options).toEqual([
-      { id: 'standard', trust: 'system' },
-      { id: 'minimal', trust: 'system' },
+      { id: 'agent', trust: 'system' },
+      { id: 'plan', trust: 'system' },
     ])
   })
 
@@ -290,29 +302,29 @@ describe('the new-session chip controller', () => {
     await older
 
     expect(controller.store.getSnapshot()).toMatchObject({
-      showPicker: false, current: 'standard', error: null,
+      showPicker: false, current: 'agent', error: null,
     })
   })
 
   it('shows the first preset when the roster marks none default', async () => {
-    const controller = chip([{ id: 'minimal', trust: 'system', isDefault: false }], undefined)
+    const controller = chip([{ id: 'plan', trust: 'system', isDefault: false }], undefined)
 
     await controller.load()
 
     // Settings can name a preset that was since deleted; the chip still has
     // to open on something rather than render nothing.
-    expect(controller.store.getSnapshot().current).toBe('minimal')
+    expect(controller.store.getSnapshot().current).toBe('plan')
   })
 
   it('carries the display metadata into the menu rows', async () => {
     const controller = chip([
-      { id: 'standard', trust: 'system', isDefault: true, name: '标准模式', description: '完整的编码 agent。' },
+      { id: 'agent', trust: 'system', isDefault: true, name: '标准模式', description: '完整的编码 agent。' },
     ] as never, undefined)
 
     await controller.load()
 
     expect(controller.store.getSnapshot().options).toEqual([
-      { id: 'standard', trust: 'system', name: '标准模式', description: '完整的编码 agent。' },
+      { id: 'agent', trust: 'system', name: '标准模式', description: '完整的编码 agent。' },
     ])
   })
 
@@ -342,30 +354,30 @@ describe('the new-session chip controller', () => {
     const controller = chip(ROSTER, undefined, { writes })
     await controller.load()
 
-    await controller.select('minimal')
+    await controller.select('plan')
 
     // Nothing to switch yet: the new-session screen precedes the session.
     expect(writes).toEqual([])
-    expect(controller.store.getSnapshot().current).toBe('minimal')
+    expect(controller.store.getSnapshot().current).toBe('plan')
   })
 
   it('replaces the default display when an existing blank session arrives after roster load', async () => {
     const state: { current?: SeatSession } = {}
     const controller = chip([
-      { id: 'standard', trust: 'system', isDefault: false },
-      { id: 'minimal', trust: 'system', isDefault: true },
+      { id: 'agent', trust: 'system', isDefault: false },
+      { id: 'plan', trust: 'system', isDefault: true },
     ], () => state.current)
     await controller.load()
-    expect(controller.store.getSnapshot().current).toBe('minimal')
+    expect(controller.store.getSnapshot().current).toBe('plan')
 
     state.current = {
       id: 's1' as SessionId,
       blank: true,
-      projectionValues: { agentPreset: 'standard' },
+      projectionValues: { agentPreset: 'agent' },
     }
     await controller.apply()
 
-    expect(controller.store.getSnapshot().current).toBe('standard')
+    expect(controller.store.getSnapshot().current).toBe('agent')
   })
 
   it('applies the stage to the blank session the flow lands on', async () => {
@@ -373,14 +385,14 @@ describe('the new-session chip controller', () => {
     const current = {
       id: 's1' as SessionId,
       blank: true,
-      projectionValues: { agentPreset: 'standard' },
+      projectionValues: { agentPreset: 'agent' },
     }
     const controller = chip(ROSTER, current, { writes })
     await controller.load()
-    await controller.select('minimal')
+    await controller.select('plan')
 
-    expect(writes).toEqual([{ ns: 'select', ops: 'minimal' }])
-    expect(controller.store.getSnapshot().current).toBe('minimal')
+    expect(writes).toEqual([{ ns: 'select', ops: 'plan' }])
+    expect(controller.store.getSnapshot().current).toBe('plan')
   })
 
   it('spends the stage exactly once', async () => {
@@ -388,17 +400,17 @@ describe('the new-session chip controller', () => {
     const controller = chip(ROSTER, {
       id: 's1' as SessionId,
       blank: true,
-      projectionValues: { agentPreset: 'standard' },
+      projectionValues: { agentPreset: 'agent' },
     }, { writes })
     await controller.load()
-    await controller.select('minimal')
+    await controller.select('plan')
 
     await controller.apply()
     await controller.apply()
 
     // Every later list movement calls apply(); an unspent stage would keep
     // switching sessions the user never picked for.
-    expect(writes).toEqual([{ ns: 'select', ops: 'minimal' }])
+    expect(writes).toEqual([{ ns: 'select', ops: 'plan' }])
   })
 
   it('drops the stage against a session that already started', async () => {
@@ -406,11 +418,11 @@ describe('the new-session chip controller', () => {
     const controller = chip(ROSTER, {
       id: 's1' as SessionId,
       blank: false,
-      projectionValues: { agentPreset: 'standard' },
+      projectionValues: { agentPreset: 'agent' },
     }, { writes })
     await controller.load()
 
-    await controller.select('minimal')
+    await controller.select('plan')
 
     // The host enforces the same rule; the chip simply never asks.
     expect(writes).toEqual([])
@@ -421,11 +433,11 @@ describe('the new-session chip controller', () => {
     const controller = chip(ROSTER, {
       id: 's1' as SessionId,
       blank: true,
-      projectionValues: { agentPreset: 'minimal' },
+      projectionValues: { agentPreset: 'plan' },
     }, { writes })
     await controller.load()
 
-    await controller.select('minimal')
+    await controller.select('plan')
 
     expect(writes).toEqual([])
   })
@@ -436,17 +448,17 @@ describe('the new-session chip controller', () => {
       {
         id: 's1' as SessionId,
         blank: true,
-        projectionValues: { agentPreset: 'standard' },
+        projectionValues: { agentPreset: 'agent' },
       },
       { failSelect: 'already started' },
     )
     await controller.load()
 
-    await controller.select('minimal')
+    await controller.select('plan')
 
     // Showing `minimal` after a refusal would claim a composition the session
     // never got.
-    expect(controller.store.getSnapshot()).toMatchObject({ current: 'standard', error: 'already started' })
+    expect(controller.store.getSnapshot()).toMatchObject({ current: 'agent', error: 'already started' })
   })
 
   it('ignores a pick while a switch is in flight', async () => {
@@ -454,27 +466,27 @@ describe('the new-session chip controller', () => {
     const controller = chip(ROSTER, {
       id: 's1' as SessionId,
       blank: true,
-      projectionValues: { agentPreset: 'standard' },
+      projectionValues: { agentPreset: 'agent' },
     }, { writes })
     await controller.load()
 
-    const first = controller.select('minimal')
-    await controller.select('standard')
+    const first = controller.select('plan')
+    await controller.select('agent')
     await first
 
-    expect(writes).toEqual([{ ns: 'select', ops: 'minimal' }])
+    expect(writes).toEqual([{ ns: 'select', ops: 'plan' }])
   })
 
   it('keeps a staged pick across a roster refresh', async () => {
     const controller = chip(ROSTER, undefined)
     await controller.load()
-    await controller.select('minimal')
+    await controller.select('plan')
 
     await controller.load()
 
     // A settings push re-reads the roster; it must not silently discard what
     // the user picked for the session they are about to start.
-    expect(controller.store.getSnapshot().current).toBe('minimal')
+    expect(controller.store.getSnapshot().current).toBe('plan')
   })
 
   it('clears an unconsumed stage when the Host hides the picker', async () => {
@@ -482,9 +494,9 @@ describe('the new-session chip controller', () => {
     const controller = chip(ROSTER, {
       id: 's1' as SessionId,
       blank: false,
-      projectionValues: { agentPreset: 'standard' },
+      projectionValues: { agentPreset: 'agent' },
     }, { writes, showPicker: false })
-    controller.stage('minimal', true)
+    controller.stage('plan', true)
 
     await controller.load()
     await controller.apply()
@@ -492,7 +504,7 @@ describe('the new-session chip controller', () => {
     expect(writes).toEqual([])
     expect(controller.store.getSnapshot()).toMatchObject({
       showPicker: false,
-      current: 'standard',
+      current: 'agent',
       introduce: false,
     })
   })
@@ -511,7 +523,7 @@ function remoteRoster(modeSelectionEnabled: boolean) {
   return {
     ok: true as const,
     value: {
-      presets: [{ id: 'standard', trust: 'system' as const, isDefault: true }],
+      presets: [{ id: 'agent', trust: 'system' as const, isDefault: true }],
       authorable: true,
       modeSelectionEnabled,
     },

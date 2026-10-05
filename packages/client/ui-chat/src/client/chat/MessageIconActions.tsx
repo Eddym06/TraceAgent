@@ -3,7 +3,8 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
-  IconBranchOutline16, IconCheckOutline16, IconCopyOutline16, Tooltip, writeClipboard,
+  IconBranchOutline16, IconCheckOutline16, IconCopyOutline16, IconEditOutline16,
+  IconRefreshOutline16, Tooltip, writeClipboard,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import { formatMessageClock } from './message-chrome.ts'
@@ -17,6 +18,12 @@ export interface MessageIconActionsProps {
   time?: number | undefined
   /** Clock before icons (user) or after (assistant). */
   clock: 'start' | 'end'
+  /** Edit this user message and resend it in a branch; omission hides the edit action. */
+  onEdit?: (() => void) | undefined
+  /** Re-run this user turn unchanged in a branch; omission hides the retry action. */
+  onRetry?: (() => void) | undefined
+  /** Localized explanation shown while edit and rerun are unavailable. */
+  resubmitUnavailable?: string | undefined
   /** Fork the session at this message; omission hides the branch action. */
   onBranch?: (() => void) | undefined
   /** The message is not a completed transcript tail, so branch stays visible but unavailable. */
@@ -43,7 +50,7 @@ export interface MessageIconActionsProps {
  * @returns The actions row element.
  */
 export function MessageIconActions({
-  text, time, clock, onBranch, branchUnavailable = false, className,
+  text, time, clock, onEdit, onRetry, resubmitUnavailable, onBranch, branchUnavailable = false, className,
   extraActions, usageAction, t,
 }: MessageIconActionsProps) {
   const day = useCalendarDay()
@@ -87,6 +94,26 @@ export function MessageIconActions({
           {copied ? <IconCheckOutline16 /> : <IconCopyOutline16 />}
         </button>
       </Tooltip>
+      {onEdit !== undefined && (
+        <Tooltip label={resubmitUnavailable ?? t('message.edit')} side="bottom">
+          <button type="button" className={css.action} aria-label={t('message.edit')}
+            aria-disabled={resubmitUnavailable === undefined ? undefined : true}
+            data-unavailable={resubmitUnavailable === undefined ? undefined : true}
+            onClick={resubmitUnavailable === undefined ? onEdit : undefined}>
+            <IconEditOutline16 />
+          </button>
+        </Tooltip>
+      )}
+      {onRetry !== undefined && (
+        <Tooltip label={resubmitUnavailable ?? t('message.retryResend')} side="bottom">
+          <button type="button" className={css.action} aria-label={t('message.retryResend')}
+            aria-disabled={resubmitUnavailable === undefined ? undefined : true}
+            data-unavailable={resubmitUnavailable === undefined ? undefined : true}
+            onClick={resubmitUnavailable === undefined ? onRetry : undefined}>
+            <IconRefreshOutline16 />
+          </button>
+        </Tooltip>
+      )}
       {extraActions}
       {onBranch !== undefined && (
         <Tooltip label={branchUnavailable ? t('message.branchUnavailable') : t('message.branch')} side="bottom">

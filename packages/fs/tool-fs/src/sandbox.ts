@@ -16,6 +16,7 @@ import type { SandboxExecutionPolicy, SandboxMode } from '@eddym06/traceagent-sa
 import { ESCALATION_TARGETS, approveEscalation, escalationHintMarker, sandboxDenialMarker, validateEscalationArgs } from '@eddym06/traceagent-sandbox'
 import type { SandboxPolicyService } from '@eddym06/traceagent-sandbox-policy'
 import { FsError } from '@eddym06/traceagent-fs'
+import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 
 /** The two escalation arguments a mutating tool may carry (advertised only under a confining backend). */
 export interface FsEscalationArgs {
@@ -87,13 +88,23 @@ export class FsSandboxController {
   async resolvePolicy(toolName: string, args: FsEscalationArgs, exec: ToolExecution): Promise<SandboxExecutionPolicy | undefined> {
     validateEscalationArgs(args.sandbox_permissions, args.justification)
     const standingPolicy = this.policy?.resolve({ ...exec.agent ? { session: exec.agent.session } : {} })
+    const isolatedRoot = exec.agent === undefined
+      ? undefined
+      : await resolveBranchWorkspaceRoot(
+        this.ctx.get('workspaceBranchViews'),
+        exec.agent.session.id,
+        standingPolicy?.workspaceRoot,
+      )
+    const effectivePolicy = standingPolicy === undefined || isolatedRoot === undefined
+      ? standingPolicy
+      : { ...standingPolicy, workspaceRoot: isolatedRoot }
     if (args.sandbox_permissions === undefined || args.justification === undefined) {
-      return standingPolicy
+      return effectivePolicy
     }
     if (this.escalationModes.length === 0) {
       throw new Error('sandbox_permissions is not available in this composition (no sandboxing filesystem to escalate)')
     }
-    const policy = standingPolicy as SandboxExecutionPolicy
+    const policy = effectivePolicy as SandboxExecutionPolicy
     const approvedMode = await approveEscalation(
       { requestedMode: args.sandbox_permissions, justification: args.justification, effectiveMode: policy.mode, subject: 'operation' },
       {

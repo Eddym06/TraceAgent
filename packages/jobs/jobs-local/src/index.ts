@@ -192,7 +192,7 @@ export class LocalJobRegistry extends JobRegistry {
   list(caller?: Agent): JobSnapshot[] {
     const session = caller?.id
     return [...this.store.values()]
-      .filter(job => job.owner === undefined || job.owner.id === session)
+      .filter(job => job.owner === undefined || job.owner.id === session || this.leads(caller, job.owner))
       .map(job => this.snapshot(job))
   }
 
@@ -354,9 +354,28 @@ export class LocalJobRegistry extends JobRegistry {
    * open, and a no-agent caller can never match an owned one).
    */
   private assertAccess(job: TrackedTask, caller?: Agent): void {
-    if (job.owner !== undefined && job.owner.id !== caller?.id) {
+    if (job.owner !== undefined && job.owner.id !== caller?.id && !this.leads(caller, job.owner)) {
       throw new Error(`job ${job.id} belongs to another session`)
     }
+  }
+
+  /**
+   * Whether `leader` deployed `agent`, directly or through intermediate agents.
+   * A leader may read, wait for and stop the jobs of everything it deployed;
+   * agents that merely coexist stay fenced from each other.
+   */
+  private leads(leader: Agent | undefined, agent: Agent): boolean {
+    if (leader === undefined) return false
+    const agents = this.selfCtx.get('agents')
+    if (agents === undefined) return false
+    const seen = new Set<Agent>()
+    for (let current: Agent | undefined = agent; current !== undefined && !seen.has(current);) {
+      seen.add(current)
+      if (agents.isOwnedBy(current.id, leader)) return true
+      const child: Agent = current
+      current = agents.list().find(candidate => agents.isOwnedBy(child.id, candidate))
+    }
+    return false
   }
 
   /** Project a fresh read-only snapshot from the mutable record. */

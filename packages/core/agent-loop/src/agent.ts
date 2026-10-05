@@ -291,6 +291,7 @@ export class ReactLoopAgent implements Agent {
         turn,
         ...checkpoint === undefined ? {} : {
           ...(checkpoint.manifestId === undefined ? {} : { checkpointManifestId: checkpoint.manifestId }),
+          ...(checkpoint.fileCount === undefined ? {} : { checkpointFileCount: checkpoint.fileCount }),
           rewindable: checkpoint.rewindable,
           ...(checkpointReasons.size === 0 ? {} : { nonRewindableReasons: [...checkpointReasons] }),
         },

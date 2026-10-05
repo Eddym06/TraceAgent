@@ -11,7 +11,8 @@
     { "path": "../../guard/execution-safety" },
     { "path": "../../guard/edit-validation" },
     { "path": "../fs" },
-    { "path": "../../core/tools" },
-    { "path": "../../util/home-paths" }
+    { "path": "../../util/home-paths" },
+    { "path": "../../llm/llm" },
+    { "path": "../../core/tools" }
   ]
 }

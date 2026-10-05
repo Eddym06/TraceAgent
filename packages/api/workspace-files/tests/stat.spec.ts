@@ -1,9 +1,9 @@
 /** The `stat` endpoint: the same gates as `read`, answering identity and freshness without content. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdir, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { FsVersion } from '@eddym06/traceagent-fs'
-import { failureOf, openWorkspace, signal, type Harness } from './harness.ts'
+import { createSymlink, failureOf, openWorkspace, signal, type Harness } from './harness.ts'
 
 let harness: Harness
 
@@ -63,7 +63,7 @@ describe('workspaceFiles.stat', () => {
 
   it('accepts outside files and refuses symlinks, directories, missing and empty paths', async () => {
     await writeFile(join(harness.outside, 'secret.txt'), 'no', 'utf8')
-    await symlink(join(harness.outside, 'secret.txt'), join(harness.workspace, 'link.txt'))
+    if (!await createSymlink(join(harness.outside, 'secret.txt'), join(harness.workspace, 'link.txt'))) return
     await mkdir(join(harness.workspace, 'src'))
     const endpoint = harness.endpoint()
     expect(await failureOf(endpoint.stat(harness.scope, 'link.txt', signal()))).toMatchObject({

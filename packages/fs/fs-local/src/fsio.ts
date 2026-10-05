@@ -136,6 +136,27 @@ export interface LocalDirEntry {
 }
 
 /**
+ * A model routinely writes a Windows path as `/C:/Users/...` (a POSIX habit).
+ * Node's `path.win32.resolve` does not recognize the leading slash before the
+ * drive letter as redundant — it treats it as root-relative on the current
+ * drive and re-prepends that drive, doubling the prefix into
+ * `C:\C:\Users\...` instead of erroring cleanly. Strip the slash so the path
+ * resolves as the caller meant. Only this unambiguous `/X:` form is handled;
+ * a colon-less form such as `/c/Users/...` is left alone because it collides
+ * with a real, if unusual, drive-relative Windows path whose first segment
+ * happens to be one letter.
+ * @param path - a possibly slash-prefixed path.
+ * @returns `path` with a redundant leading slash before a drive letter removed.
+ */
+export function stripPosixDriveSlash(path: string): string {
+  if (process.platform !== 'win32') return path
+  // ':' is illegal in a real Windows path component (reserved for the drive
+  // separator), so "/X:" is unambiguous — unlike "/x/...", which collides with
+  // a genuine drive-relative Windows path whose first segment is one letter.
+  return /^[/\\][A-Za-z]:(?:[/\\]|$)/.test(path) ? path.slice(1) : path
+}
+
+/**
  * Resolve a path to its absolute display path and realpath identity. For a missing target,
  * realpath the nearest existing ancestor and append the missing suffix, preserving identity
  * across symlinked ancestors before and after creation.
@@ -143,8 +164,9 @@ export interface LocalDirEntry {
  * @param path - absolute or relative path; empty/whitespace-only throws `FS_NOT_FOUND`.
  * @returns the absolute display path plus the realpath-derived stable target key.
  */
-export async function resolveLocalTarget(cwd: string, path: string): Promise<LocalTarget> {
-  if (path.trim().length === 0) throw new FsError('file_path must be a non-empty string', 'FS_NOT_FOUND')
+export async function resolveLocalTarget(cwd: string, rawPath: string): Promise<LocalTarget> {
+  if (rawPath.trim().length === 0) throw new FsError('file_path must be a non-empty string', 'FS_NOT_FOUND')
+  const path = stripPosixDriveSlash(rawPath)
   const displayPath = resolve(cwd, path)
   try {
     // Prefer the file's own realpath (resolves a symlinked file to its target).

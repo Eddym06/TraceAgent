@@ -29,7 +29,17 @@ export interface CommandResult {
  * @returns The exit status and captured streams.
  */
 export function attempt(command: string, args: readonly string[], options: RunOptions = {}): CommandResult {
-  const result = spawnSync(command, [...args], { cwd: options.cwd, env: options.env, encoding: 'utf8' })
+  // Windows installs npm and pnpm as .cmd shims. Node cannot launch those
+  // directly without a shell, while the same command names resolve normally
+  // on POSIX.
+  const windowsShim = process.platform === 'win32' && (command === 'npm' || command === 'pnpm')
+  const executable = windowsShim ? `${command}.cmd` : command
+  const result = spawnSync(executable, [...args], {
+    cwd: options.cwd,
+    env: options.env,
+    encoding: 'utf8',
+    ...(windowsShim ? { shell: true } : {}),
+  })
   if (result.error !== undefined) throw result.error
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }

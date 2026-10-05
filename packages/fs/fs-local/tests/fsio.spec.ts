@@ -21,6 +21,7 @@ import {
   resolveLocalTarget,
   restoreLineEndings,
   streamWholeText,
+  stripPosixDriveSlash,
   writeFileAtomic,
 } from '../src/fsio.ts'
 import type { LocalTarget } from '../src/fsio.ts'
@@ -43,6 +44,37 @@ async function collect(chunks: AsyncIterable<string>): Promise<string> {
   return out
 }
 
+describe('stripPosixDriveSlash', () => {
+  it('drops a redundant leading slash before a drive letter (POSIX and Git-Bash spellings), only on win32', () => {
+    const platform = process.platform
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    try {
+      expect(stripPosixDriveSlash('/C:/Users/eddym/app.js')).toBe('C:/Users/eddym/app.js')
+      expect(stripPosixDriveSlash(String.raw`\C:\Users\eddym`)).toBe(String.raw`C:\Users\eddym`)
+      expect(stripPosixDriveSlash('C:/Users/eddym')).toBe('C:/Users/eddym')
+      expect(stripPosixDriveSlash('relative/app.js')).toBe('relative/app.js')
+      expect(stripPosixDriveSlash('/home/eddy/app.js')).toBe('/home/eddy/app.js')
+      // Colon-less, e.g. Git-Bash "/c/Users/...", is deliberately NOT rewritten:
+      // it is indistinguishable from a real drive-relative path whose first
+      // segment happens to be one letter (like the fixture root "\w\..." below).
+      expect(stripPosixDriveSlash('/c/Users/eddym/app.js')).toBe('/c/Users/eddym/app.js')
+      expect(stripPosixDriveSlash(String.raw`\w\workspace`)).toBe(String.raw`\w\workspace`)
+    } finally {
+      Object.defineProperty(process, 'platform', { value: platform })
+    }
+  })
+
+  it('leaves paths untouched off win32', () => {
+    const platform = process.platform
+    Object.defineProperty(process, 'platform', { value: 'linux' })
+    try {
+      expect(stripPosixDriveSlash('/C:/Users/eddym/app.js')).toBe('/C:/Users/eddym/app.js')
+    } finally {
+      Object.defineProperty(process, 'platform', { value: platform })
+    }
+  })
+})
+
 describe('resolveLocalTarget', () => {
   it('resolves a relative path from cwd and realpaths it', async () => {
     const file = join(dir, 'a.txt')
@@ -50,6 +82,16 @@ describe('resolveLocalTarget', () => {
     const target = await resolveLocalTarget(dir, 'a.txt')
     expect(target.displayPath).toBe(file)
     expect(target.targetKey).toBe(await realpath(file))
+  })
+
+  it('resolves a model-style "/C:/..." path the same as the plain Windows path', async () => {
+    if (process.platform !== 'win32') return
+    const file = join(dir, 'b.txt')
+    await writeFile(file, 'hi')
+    const plain = await resolveLocalTarget(dir, file)
+    const slashed = await resolveLocalTarget(dir, `/${file.replaceAll('\\', '/')}`)
+    expect(String(slashed.targetKey)).toBe(String(plain.targetKey))
+    expect(slashed.displayPath).toBe(plain.displayPath)
   })
 
   it('uses the realpathed parent + basename when the file does not exist (stable across create)', async () => {

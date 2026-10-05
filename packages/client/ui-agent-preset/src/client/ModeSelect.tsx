@@ -15,7 +15,7 @@ import {
 } from '@eddym06/traceagent-client-ui-primitives'
 // Type-only: pulls the ui-conversation SlotMap merge (the composer's left row).
 import type {} from '@eddym06/traceagent-client-ui-conversation/client'
-import type { AgentPresetSettingsState } from './settings-store.ts'
+import { modeOptions, type AgentPresetSettingsState } from './settings-store.ts'
 import { presetDisplayText } from './locales.ts'
 import css from './ModeSelect.module.css'
 
@@ -66,7 +66,7 @@ export function ModeSelect({
   const roster = useAgentPresets(state => state.options)
   const stored = useAgentPresets(state => state.instructions)
   const rank = (id: string): number => { const i = ORDER.indexOf(id); return i < 0 ? ORDER.length : i }
-  const options = [...roster].sort((a, b) => rank(a.id) - rank(b.id))
+  const options = modeOptions(roster).sort((a, b) => rank(a.id) - rank(b.id))
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<string | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)

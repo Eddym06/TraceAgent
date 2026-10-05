@@ -28,13 +28,15 @@ import type { Context as ClientContext } from '@eddym06/cordis'
 import { AgentPresetLabel } from './AgentPresetLabel.tsx'
 import type { AgentPresetLabelInjected } from './AgentPresetLabel.tsx'
 import { AgentPresetSeat } from './AgentPresetSeat.tsx'
+import { ModeSelect } from './ModeSelect.tsx'
+import type { ModeSelectInjected } from './ModeSelect.tsx'
 import type { AgentPresetSeatInjected } from './AgentPresetSeat.tsx'
 import { AgentPresetSection } from './AgentPresetSection.tsx'
 import type { AgentPresetSectionInjected } from './AgentPresetSection.tsx'
 import { AgentPresetSeatController } from './seat-store.ts'
 import { AgentPresetSectionController } from './section-store.ts'
-import { en, zh, type AgentPresetSettingsKey } from './locales.ts'
-import { AGENT_PRESET_SETTINGS_NS, AgentPresetSettingsController } from './settings-store.ts'
+import { en, es, zh, type AgentPresetSettingsKey } from './locales.ts'
+import { AGENT_PRESET_SETTINGS_NS, AgentPresetSettingsController, writeInstructions } from './settings-store.ts'
 
 declare module '@eddym06/traceagent-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -73,6 +75,7 @@ export function apply(ctx: ClientContext): void {
   })
 
   ctx.effect(() => ctx.locale.register('settings.agentPreset', { zh, en }), 'ui-agent-preset: settings row dictionaries')
+  ctx.effect(() => ctx.locale.register('settings.agentPreset', 'es', es as never), 'ui-agent-preset: Spanish dictionary')
 
   ctx.effect(() => {
     // The roster is a live directory and the default is a settings field, so
@@ -152,7 +155,7 @@ export function apply(ctx: ClientContext): void {
         if (!section.store.getSnapshot().showPicker) return
         // The introduce cue makes the chip announce the pick the user never
         // made on this screen — the stage happened back in settings.
-        seat.stage('cordis', true)
+        seat.stage('creator', true)
         scope.uiWorkspace.startSession()
       }
       const chip = scope.slots.register({
@@ -160,6 +163,23 @@ export function apply(ctx: ClientContext): void {
         locale: 'settings.agentPreset',
         inject: seatInjected,
       }, AgentPresetSeat)
+      const modeSelect = scope.slots.register({
+        name: 'conversation.input.left',
+        id: 'agent-mode',
+        order: 5,
+        locale: 'settings.agentPreset',
+        inject: (): ModeSelectInjected => ({
+          hooks: { agentPresets: controller.store },
+          load: () => controller.load(),
+          saveInstructions: instructions => writeInstructions(scope, instructions),
+          select: async (sessionId, id) => {
+            const result = await scope.remote.agentPresets.select(sessionId as never, id)
+            return result.ok ? undefined : ('reason' in result.error.details && typeof result.error.details.reason === 'string'
+              ? result.error.details.reason
+              : result.error.message)
+          },
+        }),
+      }, ModeSelect)
       const label = scope.slots.register({
         name: 'conversation.session.header.actions',
         id: 'agent-preset',
@@ -171,6 +191,7 @@ export function apply(ctx: ClientContext): void {
       return () => {
         stop()
         settingsMoved()
+        modeSelect()
         rosterReaders.delete(readRoster)
         creatorDraft = undefined
         activeSeat = undefined

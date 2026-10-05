@@ -957,8 +957,8 @@ function buildAlphaLog(): SessionEvent[] {
   toolTurn(
     70,
     'web_search',
-    '{"queries":["deepseek harness architecture"]}',
-    'Search results for deepseek harness architecture.',
+    '{"queries":["traceagent architecture"]}',
+    'Search results for traceagent architecture.',
     WEB_SEARCH_META,
   )
   toolTurn(
@@ -1975,7 +1975,7 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
     ['minimal', { trust: 'system', content: "- id: tool-web-search\n  name: '@eddym06/traceagent-tool-web-search'\n" }],
     ['my-agent', { trust: 'user', content: "- id: tool-read\n  name: '@eddym06/traceagent-tool-read'\n" }],
   ])
-  let fixtureDefaultPreset = 'standard'
+  let fixtureDefaultPreset = 'agent'
   const nextTurn = new Map<SessionId, number>([[sid('fx-alpha'), 75]])
   let nextSession = 1
   // Workspace entities mirroring the host registry: the fixture sessions all
@@ -2739,6 +2739,7 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
       presets: { id: string; trust: 'system' | 'user'; isDefault: boolean }[]
       authorable: boolean
       modeSelectionEnabled: boolean
+      instructions: Record<string, string>
     }> {
       return {
         ok: true,
@@ -2750,6 +2751,7 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
           })),
           authorable: true,
           modeSelectionEnabled: true,
+          instructions: {},
         },
       }
     },

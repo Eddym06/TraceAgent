@@ -163,6 +163,77 @@ describe('Schedule tool protocol', () => {
     expect(test.agent.session.snapshotEvents().filter(event => event.type === 'schedule/change')).toEqual([])
   })
 
+  it('rejects an empty or padded replace_id before persistence', async () => {
+    const test = await harness()
+    for (const replace_id of ['', ' schedule-1']) {
+      expect(value(await execute(test, 'schedule_create', { prompt: 'x', after_seconds: 1, replace_id })))
+        .toEqual({ code: 'invalid_rule', message: 'replace_id must be non-empty without surrounding whitespace.' })
+    }
+    expect(test.flushes.count).toBe(0)
+  })
+
+  it('marks a create as silent only when requested, and the flag never leaks onto a plain create', async () => {
+    const test = await harness()
+    expect(value(await execute(test, 'schedule_create', { prompt: 'quiet check', after_seconds: 30, silent: true })))
+      .toMatchObject({ id: 'schedule-1', silent: true })
+    expect(value(await execute(test, 'schedule_create', { prompt: 'loud', after_seconds: 30 })))
+      .not.toHaveProperty('silent')
+  })
+
+  it('replace_id atomically retires the old reminder and installs the new one in its place', async () => {
+    const test = await harness()
+    const first = value(await execute(test, 'schedule_create', { prompt: 'first', after_seconds: 30 })) as { id: string }
+    expect(first.id).toBe('schedule-1')
+    test.flushes.count = 0
+    test.changes.count = 0
+
+    expect(value(await execute(test, 'schedule_create', {
+      prompt: 'second', after_seconds: 60, replace_id: first.id, silent: true,
+    }))).toEqual({
+      id: 'schedule-2',
+      kind: 'after',
+      prompt: 'second',
+      afterSeconds: 60,
+      scheduledAt: '2026-08-05T12:01:00.000Z',
+      state: 'scheduled',
+      deliveryMode: 'session-local',
+      silent: true,
+    })
+    // One replace costs exactly what one plain create costs: one preflight, two appends, one barrier.
+    expect(test.flushes.count).toBe(2)
+    expect(test.changes.count).toBe(2)
+
+    expect(value(await execute(test, 'schedule_list', {}))).toEqual([
+      expect.objectContaining({ id: 'schedule-2' }),
+    ])
+    // The replaced id is gone, not merely overdue.
+    expect(value(await execute(test, 'schedule_delete', { id: first.id })))
+      .toEqual({ id: first.id, deleted: false, code: 'schedule_not_found' })
+  })
+
+  it('refuses to replace an id that is not active, and leaves the existing reminder untouched', async () => {
+    const test = await harness()
+    const first = value(await execute(test, 'schedule_create', { prompt: 'first', after_seconds: 30 })) as { id: string }
+
+    expect(value(await execute(test, 'schedule_create', {
+      prompt: 'second', after_seconds: 60, replace_id: 'schedule-999',
+    }))).toEqual({
+      code: 'replace_not_found',
+      message: 'replace_id does not name an active reminder in this session.',
+    })
+    expect(value(await execute(test, 'schedule_list', {}))).toEqual([
+      expect.objectContaining({ id: first.id, prompt: 'first' }),
+    ])
+
+    await execute(test, 'schedule_delete', { id: first.id })
+    expect(value(await execute(test, 'schedule_create', {
+      prompt: 'third', after_seconds: 60, replace_id: first.id,
+    }))).toEqual({
+      code: 'replace_not_found',
+      message: 'replace_id does not name an active reminder in this session.',
+    })
+  })
+
   it('creates, lists, marks overdue, deletes, and never reuses an id', async () => {
     const test = await harness()
     expect(value(await execute(test, 'schedule_create', {

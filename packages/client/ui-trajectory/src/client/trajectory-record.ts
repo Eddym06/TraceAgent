@@ -47,6 +47,9 @@ export interface TrajectoryCellProps extends HTMLAttributes<HTMLDivElement> {
   previewMarkdown?: string
   /** Whether this user record opens a new model turn. */
   opensTurn?: boolean
+  /** Turn identity and adjacent-manifest range carried by a checkpoint record. */
+  checkpointTurn?: number
+  checkpointDiff?: { readonly baseManifestId: string; readonly headManifestId: string }
   /** Source session-event seq for cross-record navigation. */
   sourceSeq?: number
   /** Producer role and name from a user-role message or context injection. */

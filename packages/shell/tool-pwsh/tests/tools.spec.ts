@@ -418,14 +418,28 @@ describe('execution through the bash seam', () => {
   })
 
   it('resolves a relative workdir against the session cwd, absolute ones verbatim', async () => {
-    const { ctx, bash } = await setup()
-    bash.handler = () => runResult('ok\n')
+    const { ctx, bash } = await setupSandboxed()
     const agent = registerFakeAgent(ctx, 'session-cwd')
     Object.assign(agent.session.header, { cwd: '/sessions/s1' })
     await call(ctx, 'pwsh', { command: 'pwd', description: 'cwd', workdir: 'sub/dir' }, agent)
     expect(bash.requests[0]?.workdir).toBe(resolvePath('/sessions/s1', 'sub/dir'))
     await call(ctx, 'pwsh', { command: 'pwd', description: 'cwd', workdir: resolvePath('/abs/path') }, agent)
     expect(bash.requests[1]?.workdir).toBe(resolvePath('/abs/path'))
+  })
+
+  it('uses the branch physical root for command cwd and sandbox boundary', async () => {
+    const { ctx, bash } = await setupSandboxed()
+    const agent = registerFakeAgent(ctx, 'branch-session')
+    const logicalRoot = '/sessions/logical'
+    const physicalRoot = '/isolated/branch/workspace'
+    Object.assign(agent.session.header, { cwd: logicalRoot })
+    ctx.provide('workspaceBranchViews', { get: async (id: string) => id === 'branch-session'
+      ? { branchId: id, sessionId: id, logicalRoot, physicalRoot }
+      : undefined } as never)
+    const result = await call(ctx, 'pwsh', { command: 'Write-Output ok', description: 'ok' }, agent)
+    expect(result.isError).toBe(false)
+    expect(bash.requests[0]?.workdir).toBe(physicalRoot)
+    expect(bash.requests[0]?.sandboxPolicy?.workspaceRoot).toBe(physicalRoot)
   })
 
   it('omits workdir and the session id without an agent, so executor defaulting applies', async () => {

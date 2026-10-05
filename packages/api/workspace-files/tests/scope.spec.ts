@@ -31,6 +31,7 @@ describe('Workspace Files Session scope lookup', () => {
     const missingId = SessionId('missing')
     const liveRoot = resolve('live-workspace')
     const coldRoot = resolve('cold-workspace')
+    const livePhysicalRoot = resolve('isolated-live-workspace')
     const fallbackRoot = resolve('fallback-workspace')
     const stat = vi.fn(async (id: SessionId) => {
       if (id === coldId) return { header: header(coldId, coldRoot) }
@@ -41,6 +42,11 @@ describe('Workspace Files Session scope lookup', () => {
     ctx.provide('fs', {} as never)
     ctx.provide('sandboxPolicy', { workspaceRoot: fallbackRoot } as never)
     ctx.provide('sessionPersistence', { stat } as never)
+    ctx.provide('workspaceBranchViews', {
+      get: async (id: string) => id === liveId ? {
+        branchId: liveId, sessionId: liveId, logicalRoot: liveRoot, physicalRoot: livePhysicalRoot,
+      } : undefined,
+    } as never)
     const sessions = await ctx.plugin(SessionStore)
     const typert = await ctx.plugin(TypertRegistry)
     const workspaceFiles = await ctx.plugin(WorkspaceFiles, CAPS)
@@ -57,7 +63,7 @@ describe('Workspace Files Session scope lookup', () => {
       })
       if (lookup === undefined) throw new Error('workspaceFileScope lookup did not register')
 
-      await expect(lookup.resolve(liveId)).resolves.toEqual({ sessionId: liveId, workspaceRoot: liveRoot })
+      await expect(lookup.resolve(liveId)).resolves.toEqual({ sessionId: liveId, workspaceRoot: livePhysicalRoot })
       expect(stat).not.toHaveBeenCalled()
       await expect(lookup.resolve(coldId)).resolves.toEqual({ sessionId: coldId, workspaceRoot: coldRoot })
       await expect(lookup.resolve(fallbackId)).resolves.toEqual({ sessionId: fallbackId, workspaceRoot: fallbackRoot })

@@ -43,6 +43,7 @@
     "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
   },
   "devDependencies": {
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
     "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
     "@eddym06/traceagent-agent-loop": "workspace:@deepseek-ai/dsh-agent-loop@^",
     "@eddym06/traceagent-agent-loop-testkit": "workspace:@deepseek-ai/dsh-agent-loop-testkit@^",

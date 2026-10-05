@@ -19,6 +19,7 @@ import {
 import type { SnapshotStore } from '@eddym06/traceagent-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
 import { draftBlocker, type AgentPresetSectionState } from './section-store.ts'
+import { TRACEAGENT_MODE_IDS } from './settings-store.ts'
 import { presetDisplayText, type AgentPresetSettingsKey } from './locales.ts'
 import css from './AgentPresetSection.module.css'
 
@@ -212,7 +213,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps): ReactNode {
      Offered only where that preset is actually on the roster and a
      session can be landed; without a writable root the draft could
      never be discovered, so the reason rides the disabled button. */
-  const creatorButton = props.startCreatorDraft !== undefined && state.rows.some(row => row.id === 'cordis')
+  const creatorButton = props.startCreatorDraft !== undefined && state.rows.some(row => row.id === 'creator')
     ? (
       <button
         type="button"
@@ -254,7 +255,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps): ReactNode {
       {state.error === null ? null : <p className={css.error} role="alert">{state.error}</p>}
       {([['system', t('builtInGroup')], ['user', t('customGroup')]] as const).map(([trust, heading]) => {
         const group = state.rows
-          .filter(row => row.trust === trust)
+          .filter(row => row.trust === trust && (row.trust === 'user' || TRACEAGENT_MODE_IDS.has(row.id)))
           .map(row => ({
             row,
             text: presetDisplayText(row, t),

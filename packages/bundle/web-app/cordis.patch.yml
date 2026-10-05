@@ -110,6 +110,12 @@
     - id: workspace-files
       name: '@eddym06/traceagent-api-workspace-files'
 
+    # Non-destructive git status and per-file diff for the file tree's change
+    # colouring; reuses workspace-files' session-scope lookup, so it is placed
+    # after it. Reports unavailable (not an error) outside a git repository.
+    - id: workspace-git
+      name: '@eddym06/traceagent-api-workspace-git'
+
     # Configuration-surface reads and writes over Typert Remote. Each method
     # reports an actionable error when its settings-domain provider is absent.
     - id: settings-controller
@@ -328,12 +334,12 @@
     - id: ui-reference
       name: '@eddym06/traceagent-client-ui-reference'
 
-    # Read-only active Schedule catalog. The shipped Web graph resolves the
-    # client package but leaves it disabled; the explicit Schedule overlay
-    # enables this same row together with the host Schedule services.
+    # Read-only active Schedule catalog. The shipped four modes mount the host
+    # Schedule services (packages/preset/agent-presets/presets/*/agent.cordis.yml),
+    # so this row is on by default; it renders nothing extra for a preset that
+    # does not mount `schedule`.
     - id: ui-schedule
       name: '@eddym06/traceagent-client-ui-schedule'
-      disabled: true
 
     # Background jobs: the session-header list over the jobsBySession mirror.
     - id: ui-jobs
@@ -532,4 +538,4 @@
     - id: agent-presets
       name: '@eddym06/traceagent-agent-presets'
       config:
-        default: standard
+        default: agent

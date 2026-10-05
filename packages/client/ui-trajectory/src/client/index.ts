@@ -103,6 +103,15 @@ export function apply(ctx: Context): void {
           (attachment: ImageAttachmentRef) => ctx.uiConversation.imageUrl(sessionId, attachment),
           { peek: (attachment: ImageAttachmentRef) => ctx.uiConversation.peekImageUrl(sessionId, attachment) },
         ),
+        loadCheckpointDiff: async (baseManifestId, headManifestId) => {
+          const result = await ctx.remote.session.checkpointDiff({ sessionId, baseManifestId, headManifestId })
+          if (!result.ok) throw result.error
+          return result.value
+        },
+        forkFromCheckpoint: async (turn) => {
+          const child = await ctx.sessions.fork({ sessionId, rewindTurn: turn })
+          ctx.sessions.open(child)
+        },
         setActualDuration: (value) => { duration.set(value) },
         rewindAt: async (turn: number) => {
           await ctx.sessions.fork({ sessionId, rewindTurn: turn })

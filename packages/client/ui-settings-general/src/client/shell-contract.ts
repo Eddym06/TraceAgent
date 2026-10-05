@@ -37,6 +37,8 @@ export interface SettingsOnboardingStep {
 export type SettingsRootInjected = {
   /** Request a fresh logical generation and physical WebSocket immediately. */
   reconnect: () => void
+  /** Take the section a feature asked Settings to open on, once. */
+  claimSection: () => string | undefined
   hooks: {
     /** Connection-owned state for the current Host connection. */
     connectionState: HostObservable<ConnectionState | undefined>
@@ -44,6 +46,8 @@ export type SettingsRootInjected = {
     sections: HostObservable<readonly SettingsSectionRow[]>
     /** settings.onboarding ledger projected into coordinator order. */
     onboardingSteps: HostObservable<readonly SettingsOnboardingStep[]>
+    /** Navigation-request tick; a change means a feature posted a request. */
+    navigation: HostObservable<{ readonly seq: number }>
   }
 }
 
