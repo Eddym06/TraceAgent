@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-llm-mock-server",
+  "name": "@eddym06/traceagent-llm-mock-server",
   "description": "Scriptable OpenAI-compatible HTTP/SSE fault server for LLM recovery tests",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,9 +27,9 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   }
 }

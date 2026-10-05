@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-sandbox",
+  "name": "@eddym06/traceagent-sandbox",
   "description": "Abstract process-sandbox seam (ctx.sandbox) for the TraceAgent: same-world confinement vocabulary and the SandboxProvider contract",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,16 +27,16 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/traceagent-util-values": "workspace:^"
   }
 }

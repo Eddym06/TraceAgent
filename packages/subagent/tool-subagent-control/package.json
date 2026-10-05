@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-tool-subagent-control",
+  "name": "@eddym06/traceagent-tool-subagent-control",
   "description": "Globally named send_message, interrupt_agent, and list_agents tools over ctx.subagents continuations",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -32,30 +32,30 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-subagent": "workspace:@deepseek-ai/dsh-subagent@^",
-    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-subagent": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-agent-loop": "workspace:@deepseek-ai/dsh-agent-loop@^",
-    "@eddym06/traceagent-agent-loop-testkit": "workspace:@deepseek-ai/dsh-agent-loop-testkit@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/traceagent-session-persistence-jsonl": "workspace:@deepseek-ai/dsh-session-persistence-jsonl@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
-    "@eddym06/traceagent-session-query": "workspace:@deepseek-ai/dsh-session-query@^",
-    "@eddym06/traceagent-subagent": "workspace:@deepseek-ai/dsh-subagent@^",
-    "@eddym06/traceagent-subagent-fork-in-process": "workspace:@deepseek-ai/dsh-subagent-fork-in-process@^",
-    "@eddym06/traceagent-subagent-spawn-in-process": "workspace:@deepseek-ai/dsh-subagent-spawn-in-process@^",
-    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-agent-loop": "workspace:^",
+    "@eddym06/traceagent-agent-loop-testkit": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/traceagent-session-persistence-jsonl": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-session-query": "workspace:^",
+    "@eddym06/traceagent-subagent": "workspace:^",
+    "@eddym06/traceagent-subagent-fork-in-process": "workspace:^",
+    "@eddym06/traceagent-subagent-spawn-in-process": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-util-values": "workspace:^"
   }
 }

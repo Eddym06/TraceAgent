@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-e2b",
+  "name": "@eddym06/traceagent-e2b",
   "description": "Shared E2B sandbox lifecycle for TraceAgent provider adapters",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,30 +27,30 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-http-proxy": "workspace:@deepseek-ai/dsh-http-proxy@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-http-proxy": "workspace:^"
   },
   "dependencies": {
     "e2b": "2.29.1",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-agent-loop-testkit": "workspace:@deepseek-ai/dsh-agent-loop-testkit@^",
-    "@eddym06/traceagent-app-boot": "workspace:@deepseek-ai/dsh-app-boot@^",
-    "@eddym06/traceagent-bash-local": "workspace:@deepseek-ai/dsh-bash-local@^",
-    "@eddym06/traceagent-fs-e2b": "workspace:@deepseek-ai/dsh-fs-e2b@^",
-    "@eddym06/traceagent-loader-smoke": "workspace:@deepseek-ai/dsh-loader-smoke@^",
-    "@eddym06/traceagent-lsp": "workspace:@deepseek-ai/dsh-lsp@^",
-    "@eddym06/traceagent-lsp-stdio": "workspace:@deepseek-ai/dsh-lsp-stdio@^",
-    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
-    "@eddym06/traceagent-subprocess-e2b": "workspace:@deepseek-ai/dsh-subprocess-e2b@^",
-    "@eddym06/traceagent-terminal": "workspace:@deepseek-ai/dsh-terminal@^",
-    "@eddym06/traceagent-terminal-bash": "workspace:@deepseek-ai/dsh-terminal-bash@^",
-    "@eddym06/traceagent-http-proxy": "workspace:@deepseek-ai/dsh-http-proxy@^",
-    "@eddym06/traceagent-launch-environment": "workspace:@deepseek-ai/dsh-launch-environment@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-agent-loop-testkit": "workspace:^",
+    "@eddym06/traceagent-app-boot": "workspace:^",
+    "@eddym06/traceagent-bash-local": "workspace:^",
+    "@eddym06/traceagent-fs-e2b": "workspace:^",
+    "@eddym06/traceagent-loader-smoke": "workspace:^",
+    "@eddym06/traceagent-lsp": "workspace:^",
+    "@eddym06/traceagent-lsp-stdio": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-subprocess-e2b": "workspace:^",
+    "@eddym06/traceagent-terminal": "workspace:^",
+    "@eddym06/traceagent-terminal-bash": "workspace:^",
+    "@eddym06/traceagent-http-proxy": "workspace:^",
+    "@eddym06/traceagent-launch-environment": "workspace:^"
   }
 }

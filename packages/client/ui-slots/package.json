@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-slots",
+  "name": "@eddym06/traceagent-client-ui-slots",
   "description": "Slot registry pure core: SlotMap declaration merging, single register composition API, four-share props types, store-seat types, renderer install seam",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -24,14 +24,14 @@
   "license": "MIT",
   "devDependencies": {
     "@types/react": "~18.3.1",
-    "@eddym06/traceagent-client-store": "workspace:@deepseek-ai/dsh-client-store@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-client-store": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "files": [
     "lib/index.js",
     "lib/types/**/*.d.ts"
   ],
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-settings",
+  "name": "@eddym06/traceagent-settings",
   "description": "Abstract user-settings seam (ctx.settings) for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -37,20 +37,20 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/traceagent-util-values": "workspace:^"
   }
 }

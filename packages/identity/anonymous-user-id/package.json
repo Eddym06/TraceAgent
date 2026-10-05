@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-anonymous-user-id",
+  "name": "@eddym06/traceagent-anonymous-user-id",
   "description": "Shared anonymous user identity for TraceAgent telemetry and feedback correlation",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,13 +27,13 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

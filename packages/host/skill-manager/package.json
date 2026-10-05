@@ -44,26 +44,26 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
+    "@eddym06/schemastery": "workspace:^",
     "zod": "^4.4.3"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-agent-default-model": "workspace:@deepseek-ai/dsh-agent-default-model@^",
-    "@eddym06/traceagent-atomic-write": "workspace:@deepseek-ai/dsh-atomic-write@^",
-    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
-    "@eddym06/traceagent-skill": "workspace:@deepseek-ai/dsh-skill@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent-default-model": "workspace:^",
+    "@eddym06/traceagent-atomic-write": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^",
+    "@eddym06/traceagent-skill": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-agent-default-model": "workspace:@deepseek-ai/dsh-agent-default-model@^",
-    "@eddym06/traceagent-atomic-write": "workspace:@deepseek-ai/dsh-atomic-write@^",
-    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
-    "@eddym06/traceagent-skill": "workspace:@deepseek-ai/dsh-skill@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-agent-default-model": "workspace:^",
+    "@eddym06/traceagent-atomic-write": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^",
+    "@eddym06/traceagent-skill": "workspace:^"
   }
 }

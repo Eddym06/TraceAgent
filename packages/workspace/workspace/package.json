@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-workspace",
+  "name": "@eddym06/traceagent-workspace",
   "description": "Workspace entity registry (ctx.workspaceRegistry): durable workspace records with validated session attachment over the domain data form for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -37,25 +37,25 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/traceagent-storage": "workspace:@deepseek-ai/dsh-storage@^",
-    "@eddym06/traceagent-storage-domain": "workspace:@deepseek-ai/dsh-storage-domain@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/traceagent-storage": "workspace:^",
+    "@eddym06/traceagent-storage-domain": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^"
   },
   "dependencies": {
     "zod": "^4.4.3",
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^"
+    "@eddym06/traceagent-brand": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/traceagent-storage": "workspace:@deepseek-ai/dsh-storage@^",
-    "@eddym06/traceagent-storage-domain": "workspace:@deepseek-ai/dsh-storage-domain@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/traceagent-storage": "workspace:^",
+    "@eddym06/traceagent-storage-domain": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^"
   }
 }

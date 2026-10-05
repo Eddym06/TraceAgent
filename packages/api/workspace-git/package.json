@@ -44,25 +44,25 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
+    "@eddym06/schemastery": "workspace:^",
     "zod": "^4.4.3"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-api-workspace-files": "workspace:@deepseek-ai/dsh-api-workspace-files@^",
-    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-api-workspace-files": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-api-workspace-files": "workspace:@deepseek-ai/dsh-api-workspace-files@^",
-    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
-    "@eddym06/traceagent-fs-local": "workspace:@deepseek-ai/dsh-fs-local@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
-    "@eddym06/traceagent-subprocess-local": "workspace:@deepseek-ai/dsh-subprocess-local@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-api-workspace-files": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-fs-local": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-subprocess-local": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-settings",
+  "name": "@eddym06/traceagent-client-ui-settings",
   "description": "Settings domain base plugin: the settings-namespace scope service and the canonical settings slot-type contract",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -39,19 +39,19 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
     "@types/react": "~18.3.1",
     "react": "^18.2.0",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-api-remotes": "workspace:@deepseek-ai/dsh-api-remotes@^",
-    "@eddym06/traceagent-client-store": "workspace:@deepseek-ai/dsh-client-store@^",
-    "@eddym06/traceagent-client-test-runtime": "workspace:@deepseek-ai/dsh-client-test-runtime@^",
-    "@eddym06/traceagent-client-ui-slots": "workspace:@deepseek-ai/dsh-client-ui-slots@^",
-    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-api-remotes": "workspace:^",
+    "@eddym06/traceagent-client-store": "workspace:^",
+    "@eddym06/traceagent-client-test-runtime": "workspace:^",
+    "@eddym06/traceagent-client-ui-slots": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^",
+    "@eddym06/schemastery": "workspace:^",
+    "@eddym06/traceagent-util-values": "workspace:^"
   },
   "files": [
     "lib/index.js",

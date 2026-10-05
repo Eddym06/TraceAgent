@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-attachment-local",
+  "name": "@eddym06/traceagent-attachment-local",
   "description": "Private content-addressed DSH_HOME attachment storage",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,17 +27,17 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^",
-    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-attachment": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
     "sharp": "^0.35.3",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^",
-    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-attachment": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

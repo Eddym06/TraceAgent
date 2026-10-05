@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-web-fetch-http",
+  "name": "@eddym06/traceagent-web-fetch-http",
   "description": "Anonymous public HTTP(S) fetch provider for the TraceAgent web capability seam (ctx.web)",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,20 +27,20 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
-    "@eddym06/traceagent-web": "workspace:@deepseek-ai/dsh-web@^",
-    "@eddym06/traceagent-http-proxy": "workspace:@deepseek-ai/dsh-http-proxy@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-timeout": "workspace:^",
+    "@eddym06/traceagent-web": "workspace:^",
+    "@eddym06/traceagent-http-proxy": "workspace:^"
   },
   "dependencies": {
     "ipaddr.js": "^2.5.0",
     "undici": "^8.10.0",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
-    "@eddym06/traceagent-web": "workspace:@deepseek-ai/dsh-web@^",
-    "@eddym06/traceagent-http-proxy": "workspace:@deepseek-ai/dsh-http-proxy@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-timeout": "workspace:^",
+    "@eddym06/traceagent-web": "workspace:^",
+    "@eddym06/traceagent-http-proxy": "workspace:^"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-webhook-github",
+  "name": "@eddym06/traceagent-webhook-github",
   "description": "Signed GitHub HTTP webhook adapter for the TraceAgent webhook runtime",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -32,24 +32,24 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-credentials": "workspace:@deepseek-ai/dsh-credentials@^",
-    "@eddym06/traceagent-host-webserver": "workspace:@deepseek-ai/dsh-host-webserver@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-webhook": "workspace:@deepseek-ai/dsh-webhook@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-credentials": "workspace:^",
+    "@eddym06/traceagent-host-webserver": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-webhook": "workspace:^"
   },
   "dependencies": {
     "@octokit/webhooks": "^14.2.0",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/traceagent-util-values": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-credentials": "workspace:@deepseek-ai/dsh-credentials@^",
-    "@eddym06/traceagent-host-webserver": "workspace:@deepseek-ai/dsh-host-webserver@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-webhook": "workspace:@deepseek-ai/dsh-webhook@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/cordis-plugin-include": "workspace:^",
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-credentials": "workspace:^",
+    "@eddym06/traceagent-host-webserver": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-webhook": "workspace:^"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-llm-replay",
+  "name": "@eddym06/traceagent-llm-replay",
   "description": "Replay LLM plugin: short-circuits llm/stream with model chunks reconstructed from a recorded session JSONL (keyless snapshot tests)",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,11 +27,11 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-compaction": "workspace:@deepseek-ai/dsh-compaction@^",
-    "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:@deepseek-ai/dsh-deepseek-llm-api-extensions@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-compaction": "workspace:^",
+    "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@eddym06/traceagent-deepseek-llm-api-extensions": {
@@ -39,14 +39,14 @@
     }
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-compaction": "workspace:@deepseek-ai/dsh-compaction@^",
-    "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:@deepseek-ai/dsh-deepseek-llm-api-extensions@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-compaction": "workspace:^",
+    "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/traceagent-session-format-catalog": "workspace:@deepseek-ai/dsh-session-format-catalog@^",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/traceagent-session-format-catalog": "workspace:^",
+    "@eddym06/traceagent-util-values": "workspace:^"
   }
 }

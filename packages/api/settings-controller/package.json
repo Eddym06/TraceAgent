@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-api-settings-controller",
+  "name": "@eddym06/traceagent-api-settings-controller",
   "description": "Remote owner for the configuration surfaces over the settings-domain seams",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -45,25 +45,25 @@
   "license": "MIT",
   "dependencies": {
     "zod": "^4.4.3",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/schemastery": "workspace:^",
+    "@eddym06/traceagent-util-values": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-agent-presets": "workspace:@deepseek-ai/dsh-agent-presets@^",
-    "@eddym06/traceagent-credentials": "workspace:@deepseek-ai/dsh-credentials@^",
-    "@eddym06/traceagent-native-command": "workspace:@deepseek-ai/dsh-native-command@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent-presets": "workspace:^",
+    "@eddym06/traceagent-credentials": "workspace:^",
+    "@eddym06/traceagent-native-command": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-agent-presets": "workspace:@deepseek-ai/dsh-agent-presets@^",
-    "@eddym06/traceagent-credentials": "workspace:@deepseek-ai/dsh-credentials@^",
-    "@eddym06/traceagent-native-command": "workspace:@deepseek-ai/dsh-native-command@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent-presets": "workspace:^",
+    "@eddym06/traceagent-credentials": "workspace:^",
+    "@eddym06/traceagent-native-command": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^"
   }
 }

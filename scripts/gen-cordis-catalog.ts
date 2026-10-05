@@ -707,6 +707,7 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   ConsumeTokenRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
   InsertTextRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
   AgentHandle: 'agent ownership handle is owned by packages/core/agent/README.md',
+  WorkspaceTurnCheckpoint: 'turn checkpoint lease is owned by packages/core/session/src/types.ts',
   MemoryEntry: 'durable memory entry view is owned by packages/memory/agent-memory/README.md',
   WorkspaceGitStatus: 'workspace Git status view is owned by packages/api/workspace-git/README.md',
   WorkspaceGitDiff: 'workspace Git per-file diff view is owned by packages/api/workspace-git/README.md',

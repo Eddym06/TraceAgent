@@ -56,7 +56,7 @@ interface DesktopProjectManifest {
 export interface DesktopRuntimeExecutables {
   readonly node: string
   readonly pnpm: string
-  readonly dsh: string
+  readonly traceagent: string
 }
 
 /** Hooks that stop the backend before profile writes and restart it after success. */
@@ -76,7 +76,7 @@ export type DesktopProjectMutation =
   | { readonly type: 'plugins-disable-all' }
 
 const PROJECT_NAME = '@eddym06/traceagent-desktop-runtime'
-const DSH_PACKAGE = '@deepseek-ai/dsh'
+const DSH_PACKAGE = '@eddym06/traceagent'
 const CORE_BUILD_PACKAGE = '@eddym06/traceagent-subprocess-local'
 const DESKTOP_PROFILE_BUNDLES = ['@eddym06/traceagent-base', '@eddym06/traceagent-web-app'] as const
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\nstrictDepBuilds: true\n'
@@ -260,7 +260,7 @@ export class DesktopProjectManager {
   }
 
   /** Read the dsh version supplied by this application's verified resources. */
-  dshVersion(): string {
+  traceagentVersion(): string {
     return this.currentRuntime().release.version
   }
 
@@ -281,7 +281,7 @@ export class DesktopProjectManager {
 
   /** @returns Whether application resources support profile recovery. */
   canRecoverProfile(): boolean {
-    return this.descriptor !== undefined && existsSync(this.runtime.node) && existsSync(this.runtime.dsh)
+    return this.descriptor !== undefined && existsSync(this.runtime.node) && existsSync(this.runtime.traceagent)
   }
 
   private get pendingPackages(): string { return join(this.paths.profile, 'desktop-packages-pending') }
@@ -293,13 +293,13 @@ export class DesktopProjectManager {
 
   private readRuntime(): DesktopRuntimeDescriptor {
     this.descriptor = undefined
-    return readDesktopRuntime(this.runtime.dsh)
+    return readDesktopRuntime(this.runtime.traceagent)
   }
 
   private prepareProfile(projectDir: string): void {
     const runtime = this.currentRuntime()
-    linkDesktopHostPackages(projectDir, this.runtime.dsh, runtime)
-    validateDesktopPluginGraph(projectDir, this.runtime.dsh, runtime, profilePluginNames(projectDir))
+    linkDesktopHostPackages(projectDir, this.runtime.traceagent, runtime)
+    validateDesktopPluginGraph(projectDir, this.runtime.traceagent, runtime, profilePluginNames(projectDir))
   }
 
   /** Read release metadata and reconcile its external profile without installing core packages. */
@@ -313,7 +313,7 @@ export class DesktopProjectManager {
         && previous.links.length === target.sharedPackages.length
         && previous.links.every(link => existsSync(link.target)
           && existsSync(join(this.paths.profile, 'node_modules', link.name))
-          && realpathSync.native(link.target) === realpathSync.native(join(this.runtime.dsh, 'node_modules', link.name)))) {
+          && realpathSync.native(link.target) === realpathSync.native(join(this.runtime.traceagent, 'node_modules', link.name)))) {
         return false
       }
       if (previous === undefined) createPluginProfile(this.paths.profile)
@@ -344,7 +344,7 @@ export class DesktopProjectManager {
       try {
         await this.applyMutation(this.paths.profile, mutation)
       } finally {
-        if (packagesChanged) linkDesktopHostPackages(this.paths.profile, this.runtime.dsh, this.currentRuntime())
+        if (packagesChanged) linkDesktopHostPackages(this.paths.profile, this.runtime.traceagent, this.currentRuntime())
       }
       await this.reconcileProfile(this.paths.profile, previous, packagesChanged)
       await hooks.afterChange()
@@ -438,7 +438,7 @@ export class DesktopProjectManager {
     const npmrc = join(this.paths.pnpm.config, 'npmrc')
     if (!existsSync(npmrc)) writeFileSync(npmrc, '', { mode: 0o600 })
     const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => (
-      name !== 'NODE_OPTIONS' && name !== 'NODE_PATH' && !/^DSH_DESKTOP_/u.test(name) && !/^(?:npm|pnpm|corepack)_/iu.test(name)
+      name !== 'NODE_OPTIONS' && name !== 'NODE_PATH' && !/^TRACEAGENT_DESKTOP_/u.test(name) && !/^(?:npm|pnpm|corepack)_/iu.test(name)
     )))
     writeFileSync(this.pendingPackages, '')
     await new Promise<void>((settle, reject) => {

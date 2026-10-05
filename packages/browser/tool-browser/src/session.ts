@@ -106,7 +106,7 @@ export class Tab {
   /** One-line notices (dialogs, downloads, console errors) to show with the next result. */
   readonly notes: string[] = []
   lastObservation: Observation | undefined
-  title = ''
+  title: string = ''
   pendingDialog: Dialog | undefined
   pendingAction: { readonly seq: number; readonly started: number } | undefined
   private readonly dialogWaiters = new Set<(dialog: Dialog) => void>()

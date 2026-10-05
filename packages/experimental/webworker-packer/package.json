@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-experimental-webworker-packer",
+  "name": "@eddym06/traceagent-experimental-webworker-packer",
   "description": "Build-time packer for the browser runtime's base VFS image and ordered data-overlay archives",
   "version": "0.1.5-rc.2",
   "private": true,
@@ -33,16 +33,16 @@
   "dependencies": {
     "js-yaml": "^4.2.0",
     "picomatch": "^4.0.4",
-    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
-    "@eddym06/traceagent-experimental-webworker-runtime": "workspace:@deepseek-ai/dsh-experimental-webworker-runtime@^",
-    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^"
+    "@eddym06/cordis-plugin-include": "workspace:^",
+    "@eddym06/traceagent-experimental-webworker-runtime": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
     "@types/picomatch": "^3.0.2",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   }
 }

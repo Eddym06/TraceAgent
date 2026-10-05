@@ -25,8 +25,14 @@ export const inject = ['llm', 'sessionPersistence', 'sessions', 'tools']
 
 /** Private storage roots; normal application profiles use the TraceAgent data home. */
 export interface Config {
+  /** Directory holding checkpoint blobs and manifests; defaults to `checkpoints` under the data home. */
   storePath?: string
+  /** Directory holding the per-branch workspace views; defaults to `branch-views` under the data home. */
   viewsRoot?: string
+  /**
+   * JSONL file that receives checkpoint timing records; defaults to
+   * `logs/checkpoint-perf.jsonl` under the data home, or beside a custom store.
+   */
   performanceLogPath?: string
 }
 

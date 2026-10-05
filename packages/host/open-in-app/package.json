@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-host-open-in-app",
+  "name": "@eddym06/traceagent-host-open-in-app",
   "description": "Host half of open-in-app: resolved application catalog, icons, and the launch endpoint as three webServer routes",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -36,17 +36,17 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@eddym06/traceagent-launch-environment": "workspace:@deepseek-ai/dsh-launch-environment@^",
-    "@eddym06/traceagent-native-command": "workspace:@deepseek-ai/dsh-native-command@^",
-    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/traceagent-launch-environment": "workspace:^",
+    "@eddym06/traceagent-native-command": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-host-webserver": "workspace:@deepseek-ai/dsh-host-webserver@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-host-webserver": "workspace:^"
   }
 }

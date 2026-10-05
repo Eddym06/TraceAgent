@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-TraceAgent (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
+TraceAgent is an open-source agent harness based on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
 
 It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 
@@ -21,7 +21,7 @@ Review the [safety notice](SAFETY.md) before running the project.
 Install `Node.js`, then run:
 
 ```sh
-npx @deepseek-ai/dsh web
+npx @eddym06/traceagent web
 ```
 
 The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it in the default browser for a local launch. An SSH launch only prints the host URL because the SSH client or editor owns the local forwarded address. Pass `--no-open` to run the server without opening a browser. See [Web UI guide](docs/user/guide/index.md).
@@ -32,13 +32,16 @@ To run from a repository checkout:
 
 ```sh
 git clone https://github.com/Eddym06/TraceAgent.git
-cd traceagent
-pnpm install
-pnpm run build
-pnpm dsh web
+cd TraceAgent
+node install.mjs
+pnpm traceagent web
 ```
 
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
+`node install.mjs` (or `install.cmd` on Windows, `./install.sh` elsewhere) prepares everything TraceAgent needs: it checks Node, gets `pnpm`, installs the dependencies, builds the project, and installs the optional helper tools into `~/.ta/tools` (markitdown for reading PDF and Office files, and the TypeScript language server for code navigation). Nothing is installed globally, and a helper that fails to install only produces a warning. `node install.mjs --check` reports what is present without changing anything; `--skip-tools`, `--skip-deps`, `--skip-build` and `--home <dir>` narrow it.
+
+To do the steps by hand instead: `pnpm install`, `pnpm run build`, then `pnpm traceagent web`. `pnpm traceagent web` uses the built artifacts without rebuilding.
+
+TraceAgent keeps its data (sessions, settings, tools) in `~/.ta`. Set `TA_HOME` to use another folder.
 
 ## Community and support
 
@@ -59,7 +62,7 @@ For agents, follow [AGENTS.md](AGENTS.md).
 ## Citation
 
 ```bibtex
-@misc{traceragent2026,
+@misc{traceagent2026,
   title={TraceAgent: Everything is a Plugin},
   author={DeepSeek-AI},
   year={2026},

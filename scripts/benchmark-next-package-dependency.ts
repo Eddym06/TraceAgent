@@ -19,7 +19,7 @@ import {
   type WorkspacePackageManifest,
 } from './verify-package-dependencies.ts'
 
-const TARGET_PACKAGE = '@deepseek-ai/dsh'
+const TARGET_PACKAGE = '@eddym06/traceagent'
 const CORDIS = '@eddym06/cordis'
 
 interface Options {

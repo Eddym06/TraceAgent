@@ -1,4 +1,4 @@
-const api = window.dshDesktop
+const api = window.traceagentDesktop
 
 async function main() {
   const { id, messages } = await api.locale()

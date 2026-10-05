@@ -250,7 +250,10 @@ export class SessionController extends TypertRemoteService {
     return { items: await this.listState.list(signal) }
   }
 
-  /** Read checkpoint storage usage without changing retention or workspace state. */
+  /**
+   * Read checkpoint storage usage without changing retention or workspace state.
+   * @returns store-wide blob, manifest and byte totals, or an unavailable marker without a store.
+   */
   @Remote('checkpointUsage')
   async checkpointUsage(): Promise<SessionCheckpointUsageValue> {
     const store = this.ctx.get('workspaceCheckpointStore')
@@ -258,7 +261,11 @@ export class SessionController extends TypertRemoteService {
     return { available: true, ...await store.usage() }
   }
 
-  /** Compare two retained checkpoints owned by the requested Session. */
+  /**
+   * Compare two retained checkpoints owned by the requested Session.
+   * @param request - the Session and the base and head manifests to compare.
+   * @returns the changed entries with their added and removed line totals.
+   */
   @Remote('checkpointDiff')
   async checkpointDiff(request: SessionCheckpointDiffRequest): Promise<SessionCheckpointDiffValue> {
     const store = this.ctx.get('workspaceCheckpointStore')
@@ -277,7 +284,10 @@ export class SessionController extends TypertRemoteService {
     return await diffManifests(store, base, head)
   }
 
-  /** Read logical retained checkpoint size grouped by persisted Session. */
+  /**
+   * Read logical retained checkpoint size grouped by persisted Session.
+   * @returns per-Session manifest, file and byte counts, newest first.
+   */
   @Remote('checkpointStorageBySession')
   async checkpointStorageBySession(): Promise<SessionCheckpointStorageBySessionValue> {
     const store = this.ctx.get('workspaceCheckpointStore')
@@ -328,20 +338,32 @@ export class SessionController extends TypertRemoteService {
     })
   }
 
-  /** Capture and preview a three-way merge from a rewind branch into its parent. */
+  /**
+   * Capture and preview a three-way merge from a rewind branch into its parent.
+   * @param request - the child Session whose branch is merged.
+   * @returns the parent Session and the merge plan.
+   */
   @Remote('workspaceMergePreview')
   async workspaceMergePreview(request: SessionMergePreviewRequest): Promise<SessionMergePreviewValue> {
     const preview = await this.workspaceMerger().preview(request.childSessionId)
     return { parentSessionId: preview.parentSessionId as SessionId, plan: preview.plan }
   }
 
-  /** Ask the configured model for file proposals; no workspace content is changed. */
+  /**
+   * Ask the configured model for file proposals; no workspace content is changed.
+   * @param request - the child Session, the reviewed plan and the user context for the proposal.
+   * @returns one proposal per conflicting file.
+   */
   @Remote('workspaceMergePropose')
   async workspaceMergePropose(request: SessionMergeProposalRequest): Promise<SessionMergeProposalValue> {
     return { proposals: await this.workspaceMerger().propose(request.childSessionId, request.plan, request.context) }
   }
 
-  /** Apply only the reviewed plan and explicit approvals to the parent view. */
+  /**
+   * Apply only the reviewed plan and explicit approvals to the parent view.
+   * @param request - the child Session, the reviewed plan and the approved conflict resolutions.
+   * @returns the manifest that records the merged result.
+   */
   @Remote('workspaceMergeApply')
   async workspaceMergeApply(request: SessionMergeApplyRequest): Promise<SessionMergeApplyValue> {
     return await this.workspaceMerger().apply(request.childSessionId, request.plan, request.approvedConflicts)
@@ -471,7 +493,12 @@ export class SessionController extends TypertRemoteService {
     return this.commands.prompt(request)
   }
 
-  /** Admit one text prompt and await the response for the turn carrying its durable rpcId. */
+  /**
+   * Admit one text prompt and await the response for the turn carrying its durable rpcId.
+   * @param request - the Session, the prompt text and an optional wait limit.
+   * @param signal - aborts the wait when the caller goes away.
+   * @returns the turn number, the response text and whether the turn can be rewound.
+   */
   @Remote('testPrompt')
   async testPrompt(
     request: SessionPromptTestRequest,

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-tool-multi-file-edit",
+  "name": "@eddym06/traceagent-tool-multi-file-edit",
   "description": "Atomic literal multi-file editing over the filesystem and execution-safety seams",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,24 +27,28 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-edit-validation": "workspace:@deepseek-ai/dsh-edit-validation@^",
-    "@eddym06/traceagent-execution-safety": "workspace:@deepseek-ai/dsh-execution-safety@^",
-    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
-    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-edit-validation": "workspace:^",
+    "@eddym06/traceagent-execution-safety": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-edit-validation": "workspace:@deepseek-ai/dsh-edit-validation@^",
-    "@eddym06/traceagent-execution-safety": "workspace:@deepseek-ai/dsh-execution-safety@^",
-    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
-    "@eddym06/traceagent-fs-local": "workspace:@deepseek-ai/dsh-fs-local@^",
-    "@eddym06/traceagent-subprocess-local": "workspace:@deepseek-ai/dsh-subprocess-local@^",
-    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
-    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-edit-validation": "workspace:^",
+    "@eddym06/traceagent-execution-safety": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-fs-local": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-subprocess-local": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-home-paths": "workspace:@deepseek-ai/dsh-home-paths@^"
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^"
   }
 }

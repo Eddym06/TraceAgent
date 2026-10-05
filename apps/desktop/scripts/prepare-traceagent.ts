@@ -29,11 +29,11 @@ import { desktopRuntimeFileExclusion } from './runtime-file-policy.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const BUILD_PATHS = resolveDesktopTargetBuildPaths()
-const TRACEAGENT_OUTPUT_ROOT = BUILD_PATHS.dsh
+const TRACEAGENT_OUTPUT_ROOT = BUILD_PATHS.traceagent
 const BUILD_ROOT = mkdtempSync(join(tmpdir(), 'dsh-desktop-runtime-'))
 const STORE_ROOT = join(BUILD_ROOT, 'store')
 const RUNTIME_ROOT = BUILD_PATHS.runtime
-const PNPM_BUILD_STATE = BUILD_PATHS.dshPnpm
+const PNPM_BUILD_STATE = BUILD_PATHS.traceagentPnpm
 const PACKAGE_SET_ROOT = BUILD_PATHS.packageSet
 const NODE = join(RUNTIME_ROOT, 'node', process.platform === 'win32' ? 'node.exe' : 'node')
 const PNPM = join(RUNTIME_ROOT, 'pnpm', 'bin', 'pnpm.mjs')

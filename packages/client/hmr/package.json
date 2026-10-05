@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-hmr",
+  "name": "@eddym06/traceagent-client-hmr",
   "description": "Dev-only hot-reload driver for script-loaded client entries: SSE rebuilt frames → invalidate/prefetch → fiber swap through the vendored Loader entry",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -40,17 +40,17 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/schemastery": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-client-modules": "workspace:@deepseek-ai/dsh-client-modules@^",
-    "@eddym06/traceagent-host-webserver": "workspace:@deepseek-ai/dsh-host-webserver@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-client-modules": "workspace:^",
+    "@eddym06/traceagent-host-webserver": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "files": [
     "lib/index.js",

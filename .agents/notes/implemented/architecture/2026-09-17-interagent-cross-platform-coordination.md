@@ -12,7 +12,7 @@ The vocabulary that would cross that boundary had to be fixed before any provide
 
 ## Decision
 
-Three or more agent platforms joined by a private link coordinate their edits through one Service Definition, declared in the private package `@deepseek-ai/dsh-experimental-inter-agent`. The package ships the vocabulary and nothing else: no provider, no link, no file mirroring, no tool.
+Three or more agent platforms joined by a private link coordinate their edits through one Service Definition, declared in the private package `@eddym06/traceagent-experimental-inter-agent`. The package ships the vocabulary and nothing else: no provider, no link, no file mirroring, no tool.
 
 ### Seam roles
 

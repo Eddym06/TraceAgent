@@ -30,11 +30,11 @@ English | [中文](README.zh.md)
 Add the Host and Web Agent Teams layers to an initialized `web` profile in this order:
 
 ```sh
-dsh plugin --profile web add @eddym06/traceagent-experimental-agent-team-profile
-dsh plugin --profile web add @eddym06/traceagent-experimental-agent-team-web-profile
+traceagent plugin --profile web add @eddym06/traceagent-experimental-agent-team-profile
+traceagent plugin --profile web add @eddym06/traceagent-experimental-agent-team-web-profile
 ```
 
-The first command supplies the Team domain, generated Remote methods, and model tools. The second command activates this package's declared patch and its browser presentation. Removing the package with `dsh plugin --profile web remove @eddym06/traceagent-experimental-agent-team-web-profile` removes the Web layer from the profile's ordered bundle list.
+The first command supplies the Team domain, generated Remote methods, and model tools. The second command activates this package's declared patch and its browser presentation. Removing the package with `traceagent plugin --profile web remove @eddym06/traceagent-experimental-agent-team-web-profile` removes the Web layer from the profile's ordered bundle list.
 
 ### What you get
 

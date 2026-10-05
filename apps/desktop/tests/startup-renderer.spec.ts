@@ -29,7 +29,7 @@ function startup(locale = 'en', status: Promise<DesktopBackendState> = Promise.r
     },
     disablePlugins, resetConfiguration, restart,
   }
-  Object.defineProperty(dom.window, 'dshDesktop', { value: api })
+  Object.defineProperty(dom.window, 'traceagentDesktop', { value: api })
   runInContext(readFileSync(new URL('../renderer/startup.js', import.meta.url), 'utf8'), dom.getInternalVMContext())
   const document = dom.window.document
   const element = (selector: string): HTMLElement => {
@@ -163,13 +163,13 @@ it('keeps emergency diagnostics inert without shell assets', () => {
   expect(dom.window.document.querySelector('pre')?.textContent).toBe('<script>alert(1)</script>')
   expect(dom.window.document.querySelector('p')?.textContent).toContain('重新安装')
   expect([...dom.window.document.querySelectorAll('form')].map(form => form.action)).toEqual([
-    'dsh-recovery://restart', 'dsh-recovery://plugins', 'dsh-recovery://reset',
+    'traceagent-recovery://restart', 'traceagent-recovery://plugins', 'traceagent-recovery://reset',
   ])
   dom.window.close()
 })
 
 it('offers only restart before emergency profile recovery is available', () => {
   const dom = new JSDOM(startupFailureDocument(resolveDesktopLocale('en'), 'Resources unavailable'))
-  expect([...dom.window.document.querySelectorAll('form')].map(form => form.action)).toEqual(['dsh-recovery://restart'])
+  expect([...dom.window.document.querySelectorAll('form')].map(form => form.action)).toEqual(['traceagent-recovery://restart'])
   dom.window.close()
 })

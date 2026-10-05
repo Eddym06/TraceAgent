@@ -321,6 +321,33 @@ Host Remote file reads and workspace directory observations over the composed fi
 
 Source: [`packages/api/workspace-files/src/index.ts`](../../packages/api/workspace-files/src/index.ts)
 
+<a id="ctxworkspacegit--workspacegit"></a>
+
+### `ctx.workspaceGit` — `WorkspaceGit`
+
+Host Remote for non-destructive Git observations over the composed filesystem.
+
+```ts cordis-catalog
+/**
+ * Report every path that differs from the last commit inside the Session's workspace.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param signal - caller cancellation.
+ * @returns the status, or `available: false` when the workspace is not a readable repository.
+ */
+@Remote async status(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceGitStatus>
+
+/**
+ * Show one workspace file's change against the last commit.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param path - workspace-relative path (as `status` reports it).
+ * @param signal - caller cancellation.
+ * @returns the unified patch and its line counts, or the reason it has none.
+ */
+@Remote async diff(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceGitDiff>
+```
+
+Source: [`packages/api/workspace-git/src/index.ts`](../../packages/api/workspace-git/src/index.ts)
+
 <a id="ctxworkspaceregistry--workspaceregistry"></a>
 
 ### `ctx.workspaceRegistry` — `WorkspaceRegistry`

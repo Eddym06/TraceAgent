@@ -30,11 +30,11 @@ English | [中文](README.zh.md)
 Add the package to an initialized profile, then run a task that asks the Lead to delegate work:
 
 ```sh
-dsh plugin --profile headless add @eddym06/traceagent-experimental-agent-team-profile
-dsh --profile headless "Use Agent Teams to split this task between two teammates, wait, and summarize."
+traceagent plugin --profile headless add @eddym06/traceagent-experimental-agent-team-profile
+traceagent --profile headless "Use Agent Teams to split this task between two teammates, wait, and summarize."
 ```
 
-The profile must already contain `@eddym06/traceagent-base`, whose Subagent services and provider rows this layer consumes. Removing the package with `dsh plugin --profile <name> remove @eddym06/traceagent-experimental-agent-team-profile` removes the bundle from the profile's ordered layer list.
+The profile must already contain `@eddym06/traceagent-base`, whose Subagent services and provider rows this layer consumes. Removing the package with `traceagent plugin --profile <name> remove @eddym06/traceagent-experimental-agent-team-profile` removes the bundle from the profile's ordered layer list.
 
 ### What you get
 

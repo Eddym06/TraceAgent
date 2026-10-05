@@ -34,7 +34,7 @@ const client: DshClientManifest = { platform: 'web' }
 const manifest: DshPackageManifest = {
   name: 'example-dsh-plugin',
   version: '1.0.0',
-  engines: { node: '>=24', dsh: '0.1.5-alpha.1' },
+  engines: { node: '>=24', traceagent: '0.1.5-alpha.1' },
   dsh: {
     manifestVersion: 1,
     bundle: { patch: './cordis.patch.yml' },

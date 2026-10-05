@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-fs-e2b",
+  "name": "@eddym06/traceagent-fs-e2b",
   "description": "E2B filesystem implementation for TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,13 +27,13 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-e2b": "workspace:@deepseek-ai/dsh-e2b@^",
-    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-e2b": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-e2b": "workspace:@deepseek-ai/dsh-e2b@^",
-    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-e2b": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

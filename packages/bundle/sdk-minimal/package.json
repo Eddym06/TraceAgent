@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-sdk-minimal",
+  "name": "@eddym06/traceagent-sdk-minimal",
   "description": "The standalone minimal SDK profile bundle: JSON-RPC, one DeepSeek adapter, persistent shell, and JSONL sessions",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -34,38 +34,38 @@
     }
   },
   "dependencies": {
-    "@eddym06/cordis-plugin-timer": "workspace:@deepseek-ai/cordis-plugin-timer@^",
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-agent-loop": "workspace:@deepseek-ai/dsh-agent-loop@^",
-    "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:@deepseek-ai/dsh-deepseek-llm-api-extensions@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-jobs-local": "workspace:@deepseek-ai/dsh-jobs-local@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-llm-deepseek": "workspace:@deepseek-ai/dsh-llm-deepseek@^",
-    "@eddym06/traceagent-llm-retry": "workspace:@deepseek-ai/dsh-llm-retry@^",
-    "@eddym06/traceagent-plugin-package-inventory-deepseek": "workspace:@deepseek-ai/dsh-plugin-package-inventory-deepseek@^",
-    "@eddym06/traceagent-sandbox-local": "workspace:@deepseek-ai/dsh-sandbox-local@^",
-    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
-    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^",
-    "@eddym06/traceagent-sdk-app": "workspace:@deepseek-ai/dsh-sdk-app@^",
-    "@eddym06/traceagent-sdk-jsonrpc-server": "workspace:@deepseek-ai/dsh-sdk-jsonrpc-server@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-log-deepseek": "workspace:@deepseek-ai/dsh-session-log-deepseek@^",
-    "@eddym06/traceagent-session-persistence-jsonl": "workspace:@deepseek-ai/dsh-session-persistence-jsonl@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
-    "@eddym06/traceagent-session-title": "workspace:@deepseek-ai/dsh-session-title@^",
-    "@eddym06/traceagent-subprocess-local": "workspace:@deepseek-ai/dsh-subprocess-local@^",
-    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
-    "@eddym06/traceagent-terminal": "workspace:@deepseek-ai/dsh-terminal@^",
-    "@eddym06/traceagent-terminal-bash": "workspace:@deepseek-ai/dsh-terminal-bash@^",
-    "@eddym06/traceagent-tool-bash-persistent": "workspace:@deepseek-ai/dsh-tool-bash-persistent@^",
-    "@eddym06/traceagent-tool-pwsh-persistent": "workspace:@deepseek-ai/dsh-tool-pwsh-persistent@^",
-    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^"
+    "@eddym06/cordis-plugin-timer": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-agent-loop": "workspace:^",
+    "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-jobs-local": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-llm-deepseek": "workspace:^",
+    "@eddym06/traceagent-llm-retry": "workspace:^",
+    "@eddym06/traceagent-plugin-package-inventory-deepseek": "workspace:^",
+    "@eddym06/traceagent-sandbox-local": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-scope": "workspace:^",
+    "@eddym06/traceagent-sdk-app": "workspace:^",
+    "@eddym06/traceagent-sdk-jsonrpc-server": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-log-deepseek": "workspace:^",
+    "@eddym06/traceagent-session-persistence-jsonl": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-session-title": "workspace:^",
+    "@eddym06/traceagent-subprocess-local": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
+    "@eddym06/traceagent-terminal": "workspace:^",
+    "@eddym06/traceagent-terminal-bash": "workspace:^",
+    "@eddym06/traceagent-tool-bash-persistent": "workspace:^",
+    "@eddym06/traceagent-tool-pwsh-persistent": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-log-export",
+  "name": "@eddym06/traceagent-session-log-export",
   "description": "Web Session-log export command and shared download dialog",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -37,35 +37,35 @@
   "license": "MIT",
   "dependencies": {
     "fflate": "^0.8.2",
-    "@eddym06/traceagent-session-format": "workspace:@deepseek-ai/dsh-session-format@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^"
+    "@eddym06/traceagent-session-format": "workspace:^",
+    "@eddym06/schemastery": "workspace:^",
+    "@eddym06/traceagent-brand": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^"
   },
   "devDependencies": {
     "@types/react": "~18.3.1",
     "react": "^18.2.0",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^",
-    "@eddym06/traceagent-client-connection": "workspace:@deepseek-ai/dsh-client-connection@^",
-    "@eddym06/traceagent-client-locale": "workspace:@deepseek-ai/dsh-client-locale@^",
-    "@eddym06/traceagent-client-store": "workspace:@deepseek-ai/dsh-client-store@^",
-    "@eddym06/traceagent-client-ui-commands": "workspace:@deepseek-ai/dsh-client-ui-commands@^",
-    "@eddym06/traceagent-client-ui-conversation": "workspace:@deepseek-ai/dsh-client-ui-conversation@^",
-    "@eddym06/traceagent-client-ui-primitives": "workspace:@deepseek-ai/dsh-client-ui-primitives@^",
-    "@eddym06/traceagent-client-ui-renderer": "workspace:@deepseek-ai/dsh-client-ui-renderer@^",
-    "@eddym06/traceagent-client-ui-session": "workspace:@deepseek-ai/dsh-client-ui-session@^",
-    "@eddym06/traceagent-client-ui-slots": "workspace:@deepseek-ai/dsh-client-ui-slots@^",
-    "@eddym06/traceagent-commands": "workspace:@deepseek-ai/dsh-commands@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/traceagent-session-query": "workspace:@deepseek-ai/dsh-session-query@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-attachment": "workspace:^",
+    "@eddym06/traceagent-client-connection": "workspace:^",
+    "@eddym06/traceagent-client-locale": "workspace:^",
+    "@eddym06/traceagent-client-store": "workspace:^",
+    "@eddym06/traceagent-client-ui-commands": "workspace:^",
+    "@eddym06/traceagent-client-ui-conversation": "workspace:^",
+    "@eddym06/traceagent-client-ui-primitives": "workspace:^",
+    "@eddym06/traceagent-client-ui-renderer": "workspace:^",
+    "@eddym06/traceagent-client-ui-session": "workspace:^",
+    "@eddym06/traceagent-client-ui-slots": "workspace:^",
+    "@eddym06/traceagent-commands": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/traceagent-session-query": "workspace:^"
   },
   "dsh": {
     "client": {

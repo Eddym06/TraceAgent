@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-util-values",
+  "name": "@eddym06/traceagent-util-values",
   "description": "Duplicate-install-safe value primitives for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -31,9 +31,9 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   }
 }
