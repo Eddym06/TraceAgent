@@ -218,6 +218,13 @@ describe('viewer', () => {
       const errors: string[] = []
       view.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
       await view.goto(`${appBase}/_ta/browser/s/sess-a/viewer`)
+      // Privacy block lists drop a request for the replay library's own file name, so the viewer
+      // must not ask for it under that name.
+      const assetUrls = await view.evaluate(() => [...document.querySelectorAll('script[src], link[href]')]
+        .map(node => node.getAttribute('src') ?? node.getAttribute('href') ?? '')
+        .filter(address => address.startsWith('/')))
+      expect(assetUrls).toEqual(['/_ta/browser/assets/replay-player.css', '/_ta/browser/assets/replay-player.js'])
+      for (const asset of assetUrls) expect((await fetch(appBase + asset)).status).toBe(200)
       expect(await get('sess-a', 'events?tab=&since=0&wait=0')).toEqual({
         status: 200, body: { tabId: '', events: [], next: 0, reset: false },
       })

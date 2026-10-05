@@ -12,6 +12,9 @@ export interface ViewerConfig {
   readonly base: string
   /** Path prefix of the shared player assets. */
   readonly assets: string
+  /** File names of the player's script and stylesheet under {@link assets}. */
+  readonly playerScript: string
+  readonly playerStyle: string
   readonly theme: 'dark' | 'light' | 'auto'
 }
 
@@ -470,7 +473,7 @@ export function viewerPage(config: ViewerConfig): string {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agent browser</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="${config.assets}/rrweb.css">
+<link rel="stylesheet" href="${config.assets}/${config.playerStyle}">
 <style>${CSS}</style></head>
 <body data-mode="live"><div class="app">
   <div class="top">
@@ -500,7 +503,7 @@ export function viewerPage(config: ViewerConfig): string {
   <div class="list" id="list"><h4>Activity</h4><div class="none">Nothing yet. Actions the agent takes in the browser are listed here.</div></div>
 </div>
 <script>window.__V=${cfg}</script>
-<script src="${config.assets}/rrweb.js"></script>
+<script src="${config.assets}/${config.playerScript}"></script>
 <script>${SCRIPT}</script>
 </body></html>`
 }

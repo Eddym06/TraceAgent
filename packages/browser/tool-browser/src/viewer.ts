@@ -18,6 +18,10 @@ import type { BrowserStatus } from './contract.ts'
 /** URL prefix of every route this module owns. */
 export const VIEWER_PREFIX = '/_ta/browser'
 
+/** Asset names of the replay player's script and stylesheet under `<prefix>/assets/`. */
+export const PLAYER_SCRIPT = 'replay-player.js'
+export const PLAYER_STYLE = 'replay-player.css'
+
 let cachedPlayer: string | undefined
 let cachedStyle: string | undefined
 
@@ -58,7 +62,10 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
     const url = new URL(String(req.url), 'http://localhost')
     const rest = url.pathname.slice(VIEWER_PREFIX.length).replace(/^\/+/, '').split('/')
 
-    if (rest[0] === 'assets' && rest[1] === 'rrweb.js') {
+    // The player is served under a neutral name: privacy block lists (EasyPrivacy's `/rrweb.js` rule,
+    // which Ghostery and others apply) drop a request for the library's own file name, and the viewer
+    // then shows nothing.
+    if (rest[0] === 'assets' && rest[1] === PLAYER_SCRIPT) {
       cachedPlayer ??= distFile('rrweb.umd.min.cjs')
       res.setHeader('content-type', 'text/javascript; charset=utf-8')
       res.setHeader('cache-control', 'public, max-age=3600')
@@ -66,7 +73,7 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
       res.end(cachedPlayer)
       return
     }
-    if (rest[0] === 'assets' && rest[1] === 'rrweb.css') {
+    if (rest[0] === 'assets' && rest[1] === PLAYER_STYLE) {
       cachedStyle ??= distFile('style.min.css')
       res.setHeader('content-type', 'text/css; charset=utf-8')
       res.setHeader('cache-control', 'public, max-age=3600')
@@ -101,6 +108,8 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
       res.end(viewerPage({
         base: `${VIEWER_PREFIX}/s/${encodeURIComponent(sessionId)}`,
         assets: `${VIEWER_PREFIX}/assets`,
+        playerScript: PLAYER_SCRIPT,
+        playerStyle: PLAYER_STYLE,
         theme: url.searchParams.get('theme') === 'light' ? 'light' : url.searchParams.get('theme') === 'dark' ? 'dark' : 'auto',
       }))
       return
