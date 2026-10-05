@@ -45,9 +45,14 @@ function cardActions() {
   return { edit: vi.fn(), resetField: vi.fn(), save: vi.fn(), discard: vi.fn() }
 }
 
-function renderSection(rows: readonly PluginsSettingsTabEntry[]) {
+function renderSection(
+  rows: readonly PluginsSettingsTabEntry[],
+  navigation: { claimTab?: () => string | undefined; store?: ReturnType<typeof createSnapshotStore<{ seq: number }>> } = {},
+) {
   const props = {
     t,
+    claimTab: navigation.claimTab ?? (() => undefined),
+    useNavigation: bindSnapshotSelector(navigation.store ?? createSnapshotStore({ seq: 0 })),
     useTabs: (selector: (value: readonly PluginsSettingsTabEntry[]) => unknown) => selector(rows),
     renderSlot: (_name: string, _owner: unknown, options: { only?: string }) => (
       <span>{options.only}</span>
@@ -140,6 +145,30 @@ describe('PluginsSettingsSection', () => {
     fireEvent.click(configurable)
     expect(configurable.getAttribute('aria-selected')).toBe('true')
     expect(screen.getByText('all').closest('[role="tabpanel"]')).toHaveProperty('hidden', true)
+  })
+
+  it('opens on the tab a feature asked for when it mounts', () => {
+    renderSection(
+      [{ id: 'configurable', order: 0, label: en.configurableTab }, { id: 'mcp', order: 20, label: 'MCP' }],
+      { claimTab: () => 'mcp' },
+    )
+    expect(screen.getByRole('tab', { name: 'MCP' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText('mcp')).toBeTruthy()
+  })
+
+  it('moves to the requested tab while already showing when a new request arrives', () => {
+    const store = createSnapshotStore({ seq: 0 })
+    let requested: string | undefined
+    renderSection(
+      [{ id: 'configurable', order: 0, label: en.configurableTab }, { id: 'mcp', order: 20, label: 'MCP' }],
+      { store, claimTab: () => { const tab = requested; requested = undefined; return tab } },
+    )
+    expect(screen.getByRole('tab', { name: en.configurableTab }).getAttribute('aria-selected')).toBe('true')
+    act(() => {
+      requested = 'mcp'
+      store.update((draft) => { draft.seq += 1 })
+    })
+    expect(screen.getByRole('tab', { name: 'MCP' }).getAttribute('aria-selected')).toBe('true')
   })
 
   it('leads with its own heading and intro', () => {

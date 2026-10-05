@@ -67,12 +67,18 @@ export interface AgentPresetSettings {
   default: string
   /** Whether visible mode selection and the saved user default govern unnamed new sessions. */
   modeSelectionEnabled: boolean
+  /** The user's own instructions per preset id, appended to that mode's prompt. */
+  instructions: Record<string, string>
 }
+
+/** Longest custom instruction text kept per mode. */
+export const MAX_MODE_INSTRUCTION_CHARS = 8000
 
 /** Runtime schema for the user-writable slice. */
 export const AgentPresetSettingsSchema: z<AgentPresetSettings> = z.object({
   default: z.string(),
   modeSelectionEnabled: z.boolean(),
+  instructions: z.dict(z.string()),
 })
 
 export { COMPOSITION_FILE, discoverPresets, scanRoot, SHIPPED_PRESET_ROOT } from './discovery.ts'
@@ -192,7 +198,7 @@ export class AgentPresets extends TypertRemoteService {
       this.settings = settingsCtx.settings.register(
         SETTINGS_NAMESPACE,
         AgentPresetSettingsSchema,
-        { base: { default: config.default, modeSelectionEnabled: true } },
+        { base: { default: config.default, modeSelectionEnabled: true, instructions: {} } },
       )
       this.settingsService = settingsCtx.settings
       settingsCtx.effect(() => () => {
@@ -202,6 +208,24 @@ export class AgentPresets extends TypertRemoteService {
     })
 
     ctx.sessionProjections.register(agentPresetProjectionDefinition)
+
+    // The user's own instructions for the mode a session runs, appended after
+    // the mode's persona. Absent or blank instructions add nothing.
+    ctx.inject(['systemPrompt'], (promptCtx) => {
+      promptCtx.effect(() => promptCtx.systemPrompt.section({
+        name: 'mode:custom-instructions',
+        order: promptCtx.systemPrompt.getSectionOrder('PLAN_POLICY') + 1,
+        text: (context) => {
+          const agent = context.agent
+          if (agent === undefined) return ''
+          const stored = this.selfCtx.sessionProjections.stateOf(agent.session, 'agentPreset')
+          const id = typeof stored === 'string' ? LEGACY_PRESETS[stored] ?? stored : undefined
+          const text = id === undefined ? undefined : this.settings?.get().instructions[id]?.trim()
+          return text === undefined || text === '' ? '' : `Additional instructions from the user for this mode:
+${text.slice(0, MAX_MODE_INSTRUCTION_CHARS)}`
+        },
+      }), 'agentPresets custom mode instructions')
+    })
 
     // Advisory, not fatal: a synchronous `agent/created` listener that throws
     // VETOES publication, and this service must not, because composing an agent
@@ -254,7 +278,12 @@ export class AgentPresets extends TypertRemoteService {
     const enabled = settings.modeSelectionEnabled
     return {
       enabled,
-      defaultId: enabled ? settings.default : this.config.default,
+      // `standard` was the former full-agent default. The TraceAgent web
+      // profile now calls that mode `agent`; honor stored settings without
+      // continuing to expose the retired id as the default.
+      defaultId: enabled
+        ? settings.default === 'standard' && this.config.default === 'agent' ? 'agent' : settings.default
+        : this.config.default,
     }
   }
 
@@ -288,10 +317,12 @@ export class AgentPresets extends TypertRemoteService {
         isDefault: preset.id === policy.defaultId,
         ...preset.name === undefined ? {} : { name: preset.name },
         ...preset.description === undefined ? {} : { description: preset.description },
+        ...preset.access === undefined ? {} : { access: preset.access },
         ...preset.broken === undefined ? {} : { broken: preset.broken },
       })),
       authorable: this.authorable,
       modeSelectionEnabled: policy.enabled,
+      instructions: this.settings?.get().instructions ?? {},
     }
   }
 
@@ -363,15 +394,18 @@ export class AgentPresets extends TypertRemoteService {
    * @throws when no configured root supplies that id.
    */
   async resolve(id?: string): Promise<AgentPreset> {
-    const wanted = id ?? this.defaultId
+    const requested = id ?? this.defaultId
     const presets = await this.list()
+    // Sessions recorded under the retired Standard, PTC, Minimal and Cordis
+    // presets keep opening: each maps to the mode that replaced it.
+    const wanted = presets.some(preset => preset.id === requested) ? requested : LEGACY_PRESETS[requested] ?? requested
     const found = presets.find(preset => preset.id === wanted)
     if (found === undefined) {
       const available = presets.map(preset => preset.id)
       throw new RemoteError(
         'agent-preset/not-found',
-        `agent-presets: preset "${wanted}" not found (available: ${available.join(', ') || 'none'})`,
-        { agentPreset: wanted, available },
+        `agent-presets: preset "${requested}" not found (available: ${available.join(', ') || 'none'})`,
+        { agentPreset: requested, available },
       )
     }
     return found
@@ -734,8 +768,22 @@ export class AgentPresets extends TypertRemoteService {
     // model-loop execution; standalone plugin events never open one, so a
     // session that has only run commands is still blank.
     const boundary = this.selfCtx.sessionProjections.stateOf(agent.session, 'turnBoundary')
-    if (boundary !== undefined
-      && (boundary.openTurnStartSeq !== null || boundary.lastTurn > 0)) {
+    const started = boundary !== undefined
+      && (boundary.openTurnStartSeq !== null || boundary.lastTurn > 0)
+    // The shipped Ask, Plan and Agent modes mount the same tool catalog and
+    // differ only in persona, so a started session may move between them; any
+    // other preset (Creator adds tools) stays fixed once the conversation began.
+    const current = this.selfCtx.sessionProjections.stateOf(agent.session, 'agentPreset')
+    const modeSwitch = typeof current === 'string' && SWITCHABLE_MODES.has(current)
+      && SWITCHABLE_MODES.has(agentPreset)
+    if (started && modeSwitch && boundary?.openTurnStartSeq !== null) {
+      throw new RemoteError(
+        'agent-preset/locked',
+        `session "${agent.id}" is mid-turn; wait for the turn to finish before switching mode`,
+        { sessionId: agent.id, agentPreset },
+      )
+    }
+    if (started && !modeSwitch) {
       throw new RemoteError(
         'agent-preset/locked',
         `session "${agent.id}" has already started; its agent preset is fixed`,
@@ -746,6 +794,18 @@ export class AgentPresets extends TypertRemoteService {
     // Recorded only after the swap committed: the log states what the agent
     // runs, and a rejected mount leaves the previous composition.
     agent.session.append('agent-preset/selected', { agentPreset: preset.id })
+    // The mode seeds the separate access selector; the user may change it after.
+    if (preset.access !== undefined) {
+      const permissions = (this.selfCtx as unknown as {
+        get(name: 'permissionPresets'): {
+          set(session: Agent['session'], name: string): void
+          readonly defaultPreset: string
+        } | undefined
+      }).get('permissionPresets')
+      // `default` follows the user's own sticky choice (the permission
+      // default), so a person who picked Full access keeps it across modes.
+      permissions?.set(agent.session, preset.access === 'default' ? permissions.defaultPreset : preset.access)
+    }
     return preset.id
   }
 
@@ -816,6 +876,14 @@ export class AgentPresets extends TypertRemoteService {
     return created
   }
 }
+
+/** Retired preset ids and the mode that replaced each. */
+const LEGACY_PRESETS: Readonly<Record<string, string>> = {
+  standard: 'agent', ptc: 'agent', minimal: 'ask', cordis: 'creator',
+}
+
+/** Shipped modes that share one tool catalog, so a started session may switch between them. */
+const SWITCHABLE_MODES: ReadonlySet<string> = new Set(['ask', 'plan', 'agent'])
 
 /** The composition file identity one standing generation was mounted from. */
 interface CompositionStamp {

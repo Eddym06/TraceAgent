@@ -8,7 +8,7 @@
  * text. A fake provider would let a string-prefix containment check pass this
  * file, which is exactly the defect the gate exists to prevent.
  */
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@eddym06/cordis'
@@ -23,6 +23,18 @@ function fileScope(workspaceRoot: string): WorkspaceFileScope {
 }
 
 export const signal = (): AbortSignal => new AbortController().signal
+
+/** Return false only when the host denies symlink creation (common on unprivileged Windows). */
+export async function createSymlink(target: string, path: string): Promise<boolean> {
+  try {
+    await symlink(target, path)
+    return true
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (code === 'EPERM' || code === 'EACCES' || code === 'ENOTSUP' || code === 'EINVAL') return false
+    throw error
+  }
+}
 
 /** One temp workspace and the context serving it. */
 export interface Harness {

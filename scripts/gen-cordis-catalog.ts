@@ -56,6 +56,10 @@ export { REGION_BEGIN, REGION_END }
 export const SERVICE_PAGE: Record<string, string> = {
   agentLoop: 'core.md',
   agentDefaultModel: 'core.md',
+  // A related but independent seam (durable KV over the storage domain form,
+  // not the session event log), documented on the same page as its nearest
+  // relative rather than a brand-new subsystems page + zh pairing for three tools.
+  agentMemory: 'schedule.md',
   agentPresets: 'core.md',
   agents: 'core.md',
   approval: 'approval.md',
@@ -127,6 +131,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   workspaceRegistry: 'workspace.md',
   workspaceController: 'workspace.md',
   workspaceFiles: 'workspace.md',
+  workspaceGit: 'workspace.md',
   directoryPickerController: 'workspace.md',
 }
 
@@ -164,6 +169,7 @@ export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
   uiWorkspace: 'client-side Workspace navigation adapter — packages/client/ui-workspace/README.md owns the API',
   settingsSchema: 'client-side schema introspection service — packages/client/ui-settings/README.md owns the API',
   settingsScope: 'client-side settings-namespace transport service — packages/client/ui-settings/README.md owns the API',
+  settingsNavigation: 'client-side Settings navigation-request service — packages/client/ui-settings/README.md owns the API',
   chatFileMentions: 'client-side slot-contract accessor (ChatFileMentions) — packages/client/ui-chat/README.md owns the API',
   commandUi: 'client-side interface-typed browser service — packages/client/ui-commands/README.md owns the API',
   conversation: 'client-side interface-typed browser service — packages/client/ui-conversation/README.md owns the API',
@@ -701,6 +707,14 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   ConsumeTokenRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
   InsertTextRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
   AgentHandle: 'agent ownership handle is owned by packages/core/agent/README.md',
+  MemoryEntry: 'durable memory entry view is owned by packages/memory/agent-memory/README.md',
+  WorkspaceGitStatus: 'workspace Git status view is owned by packages/api/workspace-git/README.md',
+  WorkspaceGitDiff: 'workspace Git per-file diff view is owned by packages/api/workspace-git/README.md',
+  WorkspaceGitApplyOp: 'workspace Git staging mutations are owned by packages/api/workspace-git/README.md',
+  WorkspaceGitCommit: 'workspace Git commit result is owned by packages/api/workspace-git/README.md',
+  WorkspaceGitSync: 'workspace Git push/pull result is owned by packages/api/workspace-git/README.md',
+  WorkspaceGitSyncDirection: 'workspace Git push/pull direction is owned by packages/api/workspace-git/README.md',
+  WorkspaceGitBranch: 'workspace Git branch view is owned by packages/api/workspace-git/README.md',
   AgentPreset: 'discovered preset record is owned by packages/preset/agent-presets/README.md',
   AgentPresetRoster: 'path-free preset roster is owned by packages/preset/agent-presets/README.md',
   AgentPresetDocument: 'preset composition view is owned by packages/preset/agent-presets/README.md',

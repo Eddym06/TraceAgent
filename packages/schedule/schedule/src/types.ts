@@ -21,6 +21,8 @@ export interface AfterScheduleRecord {
   readonly afterSeconds: number
   /** Four-digit-year RFC 3339 UTC target. */
   readonly scheduledAt: string
+  /** A silent check-in: dispatch framing tells the model to stay quiet unless something changed. */
+  readonly silent?: true
 }
 
 /** Durable one-shot reminder created from an absolute instant. */
@@ -33,6 +35,8 @@ export interface AtScheduleRecord {
   readonly prompt: string
   /** Four-digit-year RFC 3339 UTC target. */
   readonly scheduledAt: string
+  /** A silent check-in: dispatch framing tells the model to stay quiet unless something changed. */
+  readonly silent?: true
 }
 
 /** Durable fixed-rate reminder whose next target remains creation-anchor-aligned. */
@@ -47,6 +51,8 @@ export interface EveryScheduleRecord {
   readonly everySeconds: number
   /** Earliest anchor-aligned occurrence not yet dispatched. */
   readonly scheduledAt: string
+  /** A silent check-in: dispatch framing tells the model to stay quiet unless something changed. */
+  readonly silent?: true
 }
 
 /** Structured local-calendar input accepted by `schedule_create`. */
@@ -169,6 +175,12 @@ export interface CorruptScheduleLogError {
   readonly message: string
 }
 
+/** Stable error returned when `replace_id` does not name a currently active reminder. */
+export interface ReplaceNotFoundError {
+  readonly code: 'replace_not_found'
+  readonly message: string
+}
+
 /** Stable error returned when a required persistence checkpoint did not complete. */
 export interface PersistenceUncertainError {
   readonly code: 'persistence_uncertain'
@@ -193,6 +205,7 @@ export type ScheduleToolError =
   | TimeOutOfRangeError
   | FrequencyTooHighError
   | CorruptScheduleLogError
+  | ReplaceNotFoundError
   | PersistenceUncertainError
   | InternalScheduleError
 

@@ -22,6 +22,7 @@ export const EMPTY_TRAJECTORY_SNAPSHOT: TrajectorySnapshot = {
   callSchemas: new Map(),
   partial: null,
   runningCalls: EMPTY_LIST,
+  checkpoints: EMPTY_LIST,
 }
 
 function stepKey(turn: number, step: number): string {
@@ -264,12 +265,12 @@ export class TrajectorySnapshotBuilder implements ConversationViewBuilder<
         requests.push(data.request)
         continue
       }
-      if (data.kind === 'session-end') {
-        boundaries.push({ seq: data.seq, time: data.time })
-        continue
-      }
       if (data.kind === 'checkpoint') {
         checkpoints.push(data.checkpoint)
+        continue
+      }
+      if (data.kind === 'session-end') {
+        boundaries.push({ seq: data.seq, time: data.time })
         continue
       }
       turnEndings.push({

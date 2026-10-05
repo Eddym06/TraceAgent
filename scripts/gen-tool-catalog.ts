@@ -56,6 +56,7 @@ import TerminalSessionService from '@eddym06/traceagent-terminal'
 import * as ToolPty from '@eddym06/traceagent-tool-terminal'
 import * as ToolGoal from '@eddym06/traceagent-tool-goal'
 import * as ToolSchedule from '@eddym06/traceagent-schedule'
+import * as ToolAgentMemory from '@eddym06/traceagent-agent-memory'
 import Lsp from '@eddym06/traceagent-lsp'
 import * as ToolLsp from '@eddym06/traceagent-tool-lsp'
 import * as ToolSkill from '@eddym06/traceagent-tool-skill'
@@ -415,6 +416,26 @@ const TOOL_PACKAGES: ToolPackage[] = [
       + 'management reads and mutations require the shared Session persistence barrier.',
   },
   {
+    pkg: '@eddym06/traceagent-agent-memory',
+    dir: 'agent-memory',
+    source: 'packages/memory/agent-memory/src/tools.ts',
+    requires: ['ctx.tools', 'ctx.agentMemory', 'a future live root Agent'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(SessionStore)
+      const session = ctx.sessions.create(SessionId('tool-catalog-agent-memory'))
+      const agent = { id: session.id, session } as Agent
+      await mountCatalogChildScope(ctx, (childCtx) => {
+        ToolAgentMemory.registerAgentMemoryTools(ctx, childCtx, agent)
+      }, agent, ['tools'])
+    },
+    scope: ctx => catalogChildScopes.get(ctx) as Agent,
+    note:
+      'Registered only inside live root Agent scopes created after the opt-in agent-memory plugin loads. '
+      + 'Entries are durable KV records over the storage domain data form (not the session event log), '
+      + 'scoped by the raw cwd of the owning session; each scope holds at most 40 entries of at most 2000 characters.',
+  },
+  {
     pkg: '@eddym06/traceagent-tool-lsp',
     dir: 'tool-lsp',
     source: 'packages/lsp/tool-lsp/src/index.ts',
@@ -500,6 +521,9 @@ const TOOL_PACKAGES: ToolPackage[] = [
       interrupt_agent: 'packages/subagent/tool-subagent-control/src/index.ts',
       list_agents: 'packages/subagent/tool-subagent-control/src/list-agents.ts',
       send_message: 'packages/subagent/tool-subagent-control/src/index.ts',
+      agent_status: 'packages/subagent/tool-subagent-control/src/lead.ts',
+      agent_restrict: 'packages/subagent/tool-subagent-control/src/lead.ts',
+      agent_delete: 'packages/subagent/tool-subagent-control/src/lead.ts',
     },
     requires: ['ctx.tools', 'ctx.subagents', 'ctx.agents and ctx.sessionProjections (list_agents only)'],
     writes: ['tool/call', 'tool/result', 'child session events through ctx.subagents'],
@@ -512,7 +536,7 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(ToolSubagentListAgents)
     },
     note:
-      'The globally named control tools over continuable background subagents: provider-bound `tool-subagent` instances register distinct delegation tools, while this package registers `send_message` and `interrupt_agent` once, plus `list_agents` from its separately loaded `/list-agents` plugin (whose catalog rows use the sessionProjections and live Agent registries).',
+      'The globally named control tools over continuable background subagents: provider-bound `tool-subagent` instances register distinct delegation tools, while this package registers `send_message` and `interrupt_agent` once, plus `list_agents` from its separately loaded `/list-agents` plugin (whose catalog rows use the sessionProjections and live Agent registries). `agent_status`, `agent_restrict`, and `agent_delete` (from `/lead.ts`) let any agent manage exactly the agents it deployed, directly or through other agents; an agent that merely coexists with another is invisible to it.',
   },
   {
     pkg: '@eddym06/traceagent-tool-jobs',
@@ -673,6 +697,20 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-extras',
+    dir: 'tool-extras',
+    source: 'packages/fs/tool-extras/src/index.ts',
+    requires: ['ctx.tools', 'ctx.subprocess', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(LocalSubprocessRuntime)
+      await ctx.plugin(ToolExtras)
+    },
+    note:
+      'read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). port_status and port_free inspect or free a busy local TCP port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure.',
   },
 ]
 

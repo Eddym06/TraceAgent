@@ -12,6 +12,7 @@ import type { JobId } from '@eddym06/traceagent-jobs/brand'
 import type { JsonValue } from '@eddym06/traceagent-util-values'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import type { ApprovedConflict, ConflictProposal, MergePlan } from '@eddym06/traceagent-workspace-merge'
+import type { CheckpointDiffEntry } from '@eddym06/traceagent-workspace-checkpoint-store'
 
 declare module '@eddym06/traceagent-session-projection/types' {
   interface SessionProjectionStateMap {
@@ -193,6 +194,7 @@ declare module '@eddym06/traceagent-typert-protocol' {
       readonly existingCwd?: string
     }
     'session/agent-busy': { readonly reason: string }
+    'session/prompt-timeout': { readonly sessionId: SessionId; readonly timeoutMs: number }
     'session/invalid-time-zone': { readonly value: string }
     'session/workspace-attach-failed': { readonly sessionId: SessionId; readonly workspaceId: string }
     'agent-preset/conflict': {
@@ -206,7 +208,6 @@ declare module '@eddym06/traceagent-typert-protocol' {
     'session/title-invalid': { readonly sessionId: SessionId }
     'session/fork-unavailable': { readonly sessionId: SessionId }
     'session/merge-unavailable': Record<string, never>
-    'session/prompt-timeout': { readonly sessionId: SessionId; readonly timeoutMs: number }
     'subagent/not-found': {
       readonly parentSessionId: SessionId
       readonly childSessionId: SessionId
@@ -252,6 +253,58 @@ export interface SessionListRequest {
 export interface SessionListValue {
   readonly items: readonly SessionSummary[]
 }
+
+/** Read-only usage of the local workspace checkpoint store. */
+export interface SessionCheckpointUsageValue {
+  readonly available: boolean
+  readonly blobs: number
+  readonly manifests: number
+  readonly bytesTotal: number
+}
+
+/** Two checkpoints from one session branch to compare in Trajectory. */
+export interface SessionCheckpointDiffRequest {
+  readonly sessionId: SessionId
+  readonly baseManifestId: string
+  readonly headManifestId: string
+}
+
+/** File changes and available line totals between two Session checkpoints. */
+export interface SessionCheckpointDiffValue {
+  readonly entries: readonly CheckpointDiffEntry[]
+  readonly totalLinesAdded: number
+  readonly totalLinesRemoved: number
+}
+
+/** Logical checkpoint size grouped by persisted Session. */
+export interface SessionCheckpointStorageBySessionValue {
+  readonly available: boolean
+  readonly totalBytesStore: number
+  readonly sessions: readonly {
+    readonly sessionId: SessionId
+    readonly sessionName: string
+    readonly manifestCount: number
+    readonly fileCount: number
+    readonly bytesTotal: number
+    readonly oldestCapturedAt: number
+    readonly newestCapturedAt: number
+  }[]
+}
+
+export interface SessionMergePreviewRequest { readonly childSessionId: SessionId }
+export interface SessionMergePreviewValue { readonly parentSessionId: SessionId; readonly plan: MergePlan }
+export interface SessionMergeProposalRequest {
+  readonly childSessionId: SessionId
+  readonly plan: MergePlan
+  readonly context: string
+}
+export interface SessionMergeProposalValue { readonly proposals: readonly ConflictProposal[] }
+export interface SessionMergeApplyRequest {
+  readonly childSessionId: SessionId
+  readonly plan: MergePlan
+  readonly approvedConflicts: readonly ApprovedConflict[]
+}
+export interface SessionMergeApplyValue { readonly resultManifestId: string }
 
 /** Session search request. */
 export interface SessionSearchRequest {
@@ -362,6 +415,22 @@ export interface SessionPromptRequest {
 /** Receipt after one prompt enters the target Agent inbox. */
 export interface SessionPromptValue {
   readonly accepted: true
+}
+
+/** Prompt request for the headless turn-completion test API. */
+export interface SessionPromptTestRequest {
+  readonly sessionId: SessionId
+  readonly prompt: string
+  /** Maximum wait for admission and the completed response; defaults to 30 seconds and is capped at 5 minutes. */
+  readonly timeoutMs?: number
+}
+
+/** Assistant response and checkpoint status for one completed test turn. */
+export interface SessionPromptTestValue {
+  readonly turn: number
+  readonly response: string
+  readonly rewindable: boolean
+  readonly manifestId?: string
 }
 
 /** Durable image read request. */

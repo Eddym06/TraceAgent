@@ -3,7 +3,8 @@ import type { GlobalStandardProps } from '@eddym06/traceagent-client-ui-slots'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useEffect, useState } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
+import { bindSnapshotSelector, makeTranslate } from '@eddym06/traceagent-client-test-runtime'
+import { createSnapshotStore } from '@eddym06/traceagent-client-store'
 import type { SettingsRootComponentProps } from '../src/client/shell-contract.ts'
 import { SettingsRoot } from '../src/client/SettingsRoot.tsx'
 import { en, zh } from '../src/client/locales.ts'
@@ -38,6 +39,7 @@ function mount({
   dictionary = en,
   connectionState = 'connected',
   onboardingActive = true,
+  claim = () => undefined as string | undefined,
   rows = [
     { id: 'general', order: 0, label: 'General' },
     { id: 'models', order: 10, label: 'Models' },
@@ -52,6 +54,7 @@ function mount({
   dictionary?: typeof en | typeof zh
   connectionState?: ConnectionSnapshot
   onboardingActive?: boolean
+  claim?: () => string | undefined
   rows?: Row[]
   steps?: Step[]
 } = {}) {
@@ -62,6 +65,7 @@ function mount({
   const listeners = new Set<() => void>()
   const connectionListeners = new Set<() => void>()
   const reconnect = vi.fn()
+  const navigation = createSnapshotStore({ seq: 0 })
   const renderSlot = vi.fn(
     ((key: string, _owner: unknown, opts?: { only?: string }) => {
       if (key === 'settings.section') return <div data-testid={`section-${opts?.only ?? 'all'}`} />
@@ -83,6 +87,8 @@ function mount({
     useWorkspaces: unusedHook,
     wide,
     reconnect,
+    claimSection: claim,
+    useNavigation: bindSnapshotSelector(navigation),
     t: makeTranslate(dictionary),
     useConnectionState: (select) => {
       const [, force] = useState(0)
@@ -118,7 +124,8 @@ function mount({
       for (const fn of [...connectionListeners]) fn()
     })
   }
-  return { view, renderSlot, bump, listeners, reconnect, setConnectionState }
+  const request = () => { act(() => { navigation.update((draft) => { draft.seq += 1 }) }) }
+  return { view, renderSlot, bump, listeners, reconnect, setConnectionState, request }
 }
 
 function openPanel() {
@@ -176,6 +183,22 @@ describe('SettingsRoot trigger', () => {
   it('keeps the reconnect indicator out of the collapsed rail', () => {
     mount({ wide: false, connectionState: 'disconnected' })
     expect(screen.queryByRole('button', { name: 'Disconnected, reconnect now' })).toBeNull()
+  })
+})
+
+describe('SettingsRoot navigation requests', () => {
+  it('opens on the section a feature asked for, once, and stays closed without a request', () => {
+    let requested: string | undefined
+    const claim = () => { const section = requested; requested = undefined; return section }
+    const mounted = mount({ claim })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    requested = 'agent-presets'
+    mounted.request()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByTestId('section-agent-presets')).toBeTruthy()
+    // A tick with nothing pending leaves the open panel alone.
+    mounted.request()
+    expect(screen.getByTestId('section-agent-presets')).toBeTruthy()
   })
 })
 
@@ -262,19 +285,20 @@ describe('SettingsPanel navigation', () => {
         { id: 'models', order: 10, label: 'Models' },
         { id: 'agent-presets', order: 20, label: 'Agent presets' },
         { id: 'plugins', order: 30, label: 'Plugins' },
+        { id: 'agent-memory', order: 35, label: 'Memory' },
         { id: 'contributed', order: 40, label: 'Contributed' },
       ],
     })
     openPanel()
     // Glyphs carry no id of their own, so the drawn paths are what tells them apart.
-    const glyphs = ['General', 'Models', 'Agent presets', 'Plugins', 'Contributed']
+    const glyphs = ['General', 'Models', 'Agent presets', 'Plugins', 'Memory', 'Contributed']
       .map(name => screen.getByRole('button', { name }).querySelector('svg')?.innerHTML)
 
     expect(glyphs.every(glyph => glyph !== undefined && glyph !== '')).toBe(true)
-    // The three ids the shell names get their own glyph; every other section —
+    // The four ids the shell names get their own glyph; every other section —
     // including one this package never heard of — shares the gear.
-    expect(new Set(glyphs.slice(0, 4)).size).toBe(4)
-    expect(glyphs[4]).toBe(glyphs[0])
+    expect(new Set(glyphs.slice(0, 5)).size).toBe(5)
+    expect(glyphs[5]).toBe(glyphs[0])
   })
 
   it('switches the rendered section on nav click', () => {

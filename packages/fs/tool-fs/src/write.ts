@@ -10,7 +10,7 @@ import { defineTool } from '@eddym06/traceagent-tools'
 import type { DiffCallView, DiffResultView, ToolResult } from '@eddym06/traceagent-tools'
 import type { FsWriteOutcome } from '@eddym06/traceagent-fs'
 import type {} from '@eddym06/traceagent-fs'
-import { computeHunkDiffs, diffsFromMeta } from './diff.ts'
+import { changedLineCounts, computeHunkDiffs, diffsFromMeta } from './diff.ts'
 import { remediateFsError } from './error.ts'
 import { describeMutations, runMutation, validatesMutations } from './mutation.ts'
 import { sessionResolveOptions } from './session-cwd.ts'
@@ -97,12 +97,16 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
         },
       },
       render: (_args, value) => [{ type: 'text', text: formatWriteOutput(value.path, value) }],
-      presentationMeta: (args, value) => ({
-        diffs: value.before === null
-          ? []
-          : computeHunkDiffs(args.file_path, value.before, value.after)
-            .map(({ path, oldText, newText }) => ({ path, oldText, newText })),
-      }),
+      presentationMeta: (args, value) => {
+        const delta = changedLineCounts(value.before ?? '', value.after)
+        return {
+          diffs: value.before === null
+            ? []
+            : computeHunkDiffs(args.file_path, value.before, value.after)
+              .map(({ path, oldText, newText }) => ({ path, oldText, newText })),
+          fileDeltas: [{ path: args.file_path, linesAdded: delta.added, linesRemoved: delta.removed }],
+        }
+      },
     },
     async execute(args: WriteToolArgs, exec) {
       const input = parseWriteArgs(args)
@@ -110,7 +114,10 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
       // > backend default, plus the session cwd root) BEFORE anything executes;
       // an escalating call throws its distinct text on any non-grant.
       const sandboxPolicy = await sandbox.resolvePolicy('write', args, exec)
-      const target = await ctx.fs.resolve(input.filePath, sessionResolveOptions(exec, input.filePath, sandboxPolicy?.workspaceRoot))
+      const target = await ctx.fs.resolve(
+        input.filePath,
+        await sessionResolveOptions(ctx, exec, input.filePath, sandboxPolicy?.workspaceRoot),
+      )
       // Single-slot decision: the policy plugin produces createIfAbsent/
       // replaceIfVersion; the bare default is undefined (unconditional). No stat.
       const intent = await ctx.waterfall('fs/write-intent', target, exec, () => undefined)

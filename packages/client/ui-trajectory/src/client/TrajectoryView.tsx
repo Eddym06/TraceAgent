@@ -7,6 +7,7 @@ import type {
 } from '@eddym06/traceagent-client-ui-conversation/client'
 import type { InjectFace, PropsLocale, PropsRenderSlots } from '@eddym06/traceagent-client-ui-slots'
 import type { SnapshotStore } from '@eddym06/traceagent-client-store'
+import type { SessionCheckpointDiffValue } from '@eddym06/traceagent-api-session-controller/types'
 import {
   TrajectoryTable,
   type TrajectoryRequestNumber,
@@ -82,6 +83,8 @@ export interface TrajectoryViewInjected {
   /** Fork the session and rewind to before this turn's checkpoint. */
   rewindAt: (turn: number) => Promise<void>
   loadImage: MessageImageLoader
+  loadCheckpointDiff: (baseManifestId: string, headManifestId: string) => Promise<SessionCheckpointDiffValue>
+  forkFromCheckpoint: (turn: number) => Promise<void>
   setActualDuration: (actualDuration: boolean) => void
 }
 
@@ -131,7 +134,7 @@ function addUsage(
 
 export function TrajectoryView({
   useSession, useTrajectory, useDuration, loadOlder, loadImage, setActualDuration,
-  rewindAt, viewRequest, completeViewRequest, renderSlot, t,
+  rewindAt, loadCheckpointDiff, forkFromCheckpoint, viewRequest, completeViewRequest, renderSlot, t,
 }: ConvViewProps
   & PropsRenderSlots<'conversation.trajectory.images'>
   & InjectFace<TrajectoryViewInjected>
@@ -323,13 +326,14 @@ export function TrajectoryView({
         : { turn: partialTurn, step: partialStep, blocks: [] },
       runningCalls,
       requests,
+      checkpoints: inspection.checkpoints,
       systemPrompts: inspection.systemPrompts,
       callSchemas,
     }, t)
     return { turns, lastIndex: lastCellIndex(turns) }
   }, [
     nodes, eventLocations, partialTurn, partialStep,
-    runningCalls, requests, inspection.systemPrompts, callSchemas, t,
+    runningCalls, requests, inspection.checkpoints, inspection.systemPrompts, callSchemas, t,
   ])
   const timelinePartialSignature = partialStructureSignature(partial)
   const timelinePartial = useMemo<TrajectorySnapshot['partial']>(() => partial === null
@@ -551,6 +555,8 @@ export function TrajectoryView({
           streamingCells={streamingCells}
           timelineFocusIndexes={timelineFocusIndexes}
           searchMatchIndexes={searchMatchIndexes}
+          loadCheckpointDiff={loadCheckpointDiff}
+          forkFromCheckpoint={forkFromCheckpoint}
           onSelectedIndexChange={setSelectedTimelineIndex}
           onRecordSelect={handleRecordSelect}
           recordSelection={timelineRecordSelection}

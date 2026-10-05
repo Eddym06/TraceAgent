@@ -14,7 +14,7 @@ import { sep } from 'node:path'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { GenericCallView, SearchResultView, ToolResult } from '@eddym06/traceagent-tools'
 import type { SpillRef } from '@eddym06/traceagent-spill'
-import { runRipgrep, toWorkdirRelative, trySaveFormattedResult } from './search-core.ts'
+import { normalizeSearchRoot, runRipgrep, toWorkdirRelative, trySaveFormattedResult } from './search-core.ts'
 import { globSearchMeta, searchViewFromMeta } from './presentation.ts'
 import { acceptedDirectCallValue } from './direct-call.ts'
 
@@ -71,7 +71,7 @@ export interface GlobInput {
 export function parseGlobArgs(args: { pattern: string; path?: string }): GlobInput {
   if (args.pattern.trim().length === 0) throw new Error('pattern must be a non-empty string')
   if (args.path !== undefined && args.path.trim().length === 0) throw new Error('path must be a non-empty string when given')
-  return { pattern: args.pattern, ...args.path !== undefined ? { path: args.path } : {} }
+  return { pattern: args.pattern, ...args.path !== undefined ? { path: normalizeSearchRoot(args.path) } : {} }
 }
 
 /**

@@ -18,7 +18,7 @@ export const AGENT_PRESET_SETTINGS_NS = 'agent-presets'
 /** Write only the named agent-preset settings fields. */
 async function writeAgentPresetSettings(
   ctx: ClientContext,
-  patch: { default?: string; modeSelectionEnabled?: boolean },
+  patch: { default?: string; modeSelectionEnabled?: boolean; instructions?: Record<string, string> },
 ): Promise<string | undefined> {
   const response = await ctx.remote.settings.update(AGENT_PRESET_SETTINGS_NS, patch, undefined)
   return response.ok ? undefined : response.error.message
@@ -39,6 +39,19 @@ export function writeDefaultPreset(
   id: string,
 ): Promise<string | undefined> {
   return writeAgentPresetSettings(ctx, { default: id })
+}
+
+/**
+ * Persist the user's own instructions for each mode.
+ * @param ctx - the browser plugin context carrying the Remote namespaces.
+ * @param instructions - the complete preset-id to instruction-text map.
+ * @returns the failure message, or undefined once the write landed.
+ */
+export function writeInstructions(
+  ctx: ClientContext,
+  instructions: Record<string, string>,
+): Promise<string | undefined> {
+  return writeAgentPresetSettings(ctx, { instructions })
 }
 
 /**
@@ -68,13 +81,21 @@ export interface AgentPresetOption {
   access?: string
 }
 
+/** Modes exposed in the TraceAgent session controls. */
+export const TRACEAGENT_MODE_IDS = new Set(['ask', 'plan', 'agent'])
+
+/** Keep retired built-ins and authoring presets out of the session mode menu. */
+export function modeOptions(options: readonly AgentPresetOption[]): AgentPresetOption[] {
+  return options.filter(option => option.trust === 'user' || TRACEAGENT_MODE_IDS.has(option.id))
+}
+
 /** One roster entry exactly as the host reports it. */
 export type RosterPreset = AgentPresetRoster['presets'][number]
 
 /** The roster, or the message to show in its place. */
 export type RosterRead = { ok: true; value: AgentPresetRoster } | { ok: false; error: string }
 
-const EMPTY_ROSTER: AgentPresetRoster = { presets: [], authorable: false, modeSelectionEnabled: false }
+const EMPTY_ROSTER: AgentPresetRoster = { presets: [], authorable: false, modeSelectionEnabled: false, instructions: {} }
 
 /**
  * Read the roster, turning a refusal into the message every surface shows.
@@ -192,6 +213,7 @@ export class AgentPresetSettingsController {
       status: 'ready',
       error: null,
       options: presetOptions(presets),
+      instructions: roster.instructions,
     })
   }
 

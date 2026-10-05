@@ -54,7 +54,7 @@ const NS = 'settings.plugins'
 
 /** Required services (cordis fiber inject). */
 export const inject = [
-  'slots', 'locale', 'remote', 'remote.credentials', 'remote.session', 'settingsScope',
+  'slots', 'locale', 'remote', 'remote.credentials', 'remote.session', 'settingsScope', 'settingsNavigation',
 ]
 
 /**
@@ -109,7 +109,9 @@ export function apply(ctx: ClientContext): void {
   let tabsRevision = -1
   let tabs: readonly PluginsSettingsTabEntry[] = []
   const sectionInjected = (): PluginsSettingsSectionInjected => ({
+    claimTab: () => ctx.settingsNavigation.claimTab('plugins'),
     hooks: {
+      navigation: ctx.settingsNavigation.store,
       tabs: {
         getSnapshot: () => {
           const version = ctx.slots.getVersion('settings.plugins.tab')

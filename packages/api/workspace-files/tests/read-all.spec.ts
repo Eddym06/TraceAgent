@@ -1,9 +1,9 @@
 /** Full-file reads retain the ordinary file gates and never return a silently truncated result. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdir, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { FsVersion } from '@eddym06/traceagent-fs'
-import { failureOf, openWorkspace, signal, type Harness } from './harness.ts'
+import { createSymlink, failureOf, openWorkspace, signal, type Harness } from './harness.ts'
 
 let harness: Harness
 
@@ -107,7 +107,7 @@ describe('workspaceFiles.readRelated', () => {
   it('rejects a related symlink rather than following it', async () => {
     await writeFile(join(harness.workspace, 'base'), 'base')
     await writeFile(join(harness.workspace, 'target'), 'target')
-    await symlink('target', join(harness.workspace, 'link'))
+    if (!await createSymlink('target', join(harness.workspace, 'link'))) return
     expect((await failureOf(harness.endpoint().readRelated(harness.scope, 'base', 'link', signal()))).code).toBe('workspace-file/not-regular-file')
   })
 })

@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { computeHunkDiffs, diffsFromMeta, DIFF_CONTEXT } from '../src/diff.ts'
+import { changedLineCounts, computeHunkDiffs, diffsFromMeta, DIFF_CONTEXT } from '../src/diff.ts'
 import type { JsonValue } from '@eddym06/traceagent-util-values'
 
 const lines = (n: number): string => Array.from({ length: n }, (_, i) => `line${i + 1}`).join('\n') + '\n'
@@ -69,6 +69,18 @@ describe('computeHunkDiffs', () => {
     expect(diff?.oldText?.split('\n')).toHaveLength(7)
     expect(diff?.newText.split('\n')).toHaveLength(7)
     expect(diff?.oldText?.split('\n')[0]).toBe('line7')
+  })
+})
+
+describe('changedLineCounts', () => {
+  it('counts inserted and deleted lines independently across replacements', () => {
+    expect(changedLineCounts('one\ntwo\nkeep\n', 'one\nnew\nkeep\nextra\n')).toEqual({ added: 2, removed: 1 })
+  })
+
+  it('counts complete file creation and deletion, including empty content', () => {
+    expect(changedLineCounts('', 'new\nfile\n')).toEqual({ added: 2, removed: 0 })
+    expect(changedLineCounts('old\nfile\n', '')).toEqual({ added: 0, removed: 2 })
+    expect(changedLineCounts('', '')).toEqual({ added: 0, removed: 0 })
   })
 })
 

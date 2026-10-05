@@ -93,6 +93,49 @@ async function bench() {
 }
 
 describe('Chat inject API', () => {
+  it('resubmits through the server rewind fork before prompting the child', async () => {
+    const b = await bench()
+    const { injected } = b.chatViewApi(ROOT)
+    injected.resubmit?.(1, '   ')
+    expect(b.runtime.sessions.calls.some(call => call.method === 'fork')).toBe(false)
+
+    injected.resubmit?.(2, 'revised prompt')
+    await vi.waitFor(() => {
+      expect(b.runtime.sessions.calls).toContainEqual({
+        method: 'fork', args: [{ sessionId: ROOT, rewindTurn: 2, increaseTitle: true }],
+      })
+      expect(b.session.prompt).toHaveBeenCalledWith([{ type: 'text', text: 'revised prompt' }], 'queue')
+    })
+    await b.runtime.dispose()
+  })
+
+  it('waits for a rewound child binding before sending', async () => {
+    const b = await bench()
+    const { injected } = b.chatViewApi(ROOT)
+    const originalBinding = b.runtime.sessions.binding.bind(b.runtime.sessions)
+    let bindingAttempts = 0
+    let ready = false
+    vi.spyOn(b.runtime.sessions, 'binding').mockImplementation((id) => {
+      bindingAttempts += 1
+      return ready ? originalBinding(id) : undefined
+    })
+    injected.resubmit?.(1, 'after wait')
+    await new Promise<void>((resolve) => { setTimeout(resolve, 50) })
+    ready = true
+    await vi.waitFor(() => { expect(b.session.prompt).toHaveBeenCalledOnce() })
+    expect(bindingAttempts).toBeGreaterThan(2)
+    await b.runtime.dispose()
+  })
+
+  it('leaves the source visible when the rewind fork fails', async () => {
+    const b = await bench()
+    const { injected } = b.chatViewApi(ROOT)
+    const fork = vi.spyOn(b.runtime.sessions, 'fork').mockRejectedValueOnce(new Error('checkpoint unavailable'))
+    injected.resubmit?.(1, 'revised')
+    await vi.waitFor(() => { expect(fork).toHaveBeenCalledOnce() })
+    expect(b.session.prompt).not.toHaveBeenCalled()
+    await b.runtime.dispose()
+  })
   it('loads older history and forks through the Session Controller', async () => {
     const b = await bench()
     const { injected } = b.chatViewApi(ROOT)
@@ -191,6 +234,8 @@ describe('Chat inject API', () => {
   it('owns image loading, scroll memory, and optional closing-file mentions', async () => {
     const b = await bench()
     const { injected } = b.chatViewApi(ROOT)
+    expect(injected.keyedHooks.chatNode('unknown').getSnapshot()).toBeUndefined()
+    expect(injected.keyedHooks.chatNodeProcess('unknown').getSnapshot()).toBeUndefined()
     const owner = {} as never
 
     expect(injected.fileMentions(owner)).toBeUndefined()

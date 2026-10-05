@@ -1258,6 +1258,9 @@ importers:
       '@eddym06/traceagent-util-workspace-path':
         specifier: workspace:@deepseek-ai/dsh-util-workspace-path@^
         version: link:../../util/workspace-path
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/api/workspace-git:
     dependencies:
@@ -1900,6 +1903,9 @@ importers:
       '@eddym06/traceagent-api-workspace-files':
         specifier: workspace:@deepseek-ai/dsh-api-workspace-files@^
         version: link:../../api/workspace-files
+      '@eddym06/traceagent-api-workspace-git':
+        specifier: workspace:^
+        version: link:../../api/workspace-git
       '@eddym06/traceagent-app-boot':
         specifier: workspace:@deepseek-ai/dsh-app-boot@^
         version: link:../../boot/app-boot
@@ -3552,6 +3558,9 @@ importers:
       mdast-util-math:
         specifier: ^3.0.0
         version: 3.0.0
+      mermaid:
+        specifier: 11.16.0
+        version: 11.16.0
       micromark-core-commonmark:
         specifier: ^2.0.3
         version: 2.0.3
@@ -6589,6 +6598,9 @@ importers:
       '@eddym06/traceagent-user-approval':
         specifier: workspace:@deepseek-ai/dsh-user-approval@^
         version: link:../../interaction/user-approval
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/fs/tool-fs-search:
     dependencies:
@@ -9559,6 +9571,9 @@ importers:
       '@eddym06/traceagent-user-approval':
         specifier: workspace:@deepseek-ai/dsh-user-approval@^
         version: link:../../interaction/user-approval
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/shell/tool-bash-persistent:
     dependencies:
@@ -9620,6 +9635,9 @@ importers:
       '@eddym06/schemastery':
         specifier: workspace:@deepseek-ai/schemastery@^
         version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
     devDependencies:
       '@eddym06/cordis':
         specifier: workspace:@deepseek-ai/cordis@^

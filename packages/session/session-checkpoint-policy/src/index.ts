@@ -126,6 +126,10 @@ export function createWorkspaceTurnCheckpointService(
         previousBySession.set(sessionId, lease.manifest)
         return {
           manifestId: lease.manifest.id,
+          fileCount: lease.manifest.roots.reduce(
+            (sum, root) => sum + root.entries.filter(entry => entry.kind === 'file').length,
+            0,
+          ),
           rewindable: true,
           assertHealthy: () => { lease.assertHealthy() },
           auditExcludedPaths: async () => {
@@ -189,6 +193,14 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     store,
   })
   ctx.provide('workspaceBranchViews', workspaceBranchViews)
+  void ctx.sessionPersistence.list().then(async (snapshots) => {
+    const sessionIds = new Set(snapshots.map(snapshot => snapshot.header.id))
+    return await workspaceBranchViews.scanAndDropOrphans(sessionId => sessionIds.has(sessionId as SessionId))
+  }).then((dropped) => {
+    if (dropped.length > 0) ctx.logger.info('GC: dropped %d orphan workspace branch views', dropped.length)
+  }).catch((error) => {
+    ctx.logger.warn('GC: could not scan orphan workspace branch views: %s', error)
+  })
   const workspaceTurnCheckpoint = createWorkspaceTurnCheckpointService(store, workspaceBranchViews)
   ctx.on('agent/workspace-checkpoint', async ({ agent }) =>
     await workspaceTurnCheckpoint.beginTurn(agent.session.id, agent.session.header.cwd))

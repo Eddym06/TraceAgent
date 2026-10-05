@@ -1,13 +1,13 @@
-import { BrandWordmark, FishLogo } from '@eddym06/traceagent-client-ui-primitives'
+import { BrandWordmark, TraceAgentMark } from '@eddym06/traceagent-client-ui-primitives'
 import type { SidebarBrandMarkOwnerProps } from '@eddym06/traceagent-client-ui-sidebar/client'
 
 /**
  * Render the official mark with the presentation requested by its host surface.
  * @param props - Host-supplied mark presentation.
- * @returns the official whale mark.
+ * @returns the TraceAgent mark, filled with the current foreground color.
  */
 export function OfficialBrandMark({ size }: SidebarBrandMarkOwnerProps) {
-  return <FishLogo size={size} />
+  return <TraceAgentMark size={size} />
 }
 
 /**

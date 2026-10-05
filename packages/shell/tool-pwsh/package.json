@@ -27,6 +27,7 @@
   ],
   "license": "MIT",
   "peerDependencies": {
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
     "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
     "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
     "@eddym06/traceagent-jobs": "workspace:@deepseek-ai/dsh-jobs@^",

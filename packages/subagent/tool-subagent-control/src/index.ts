@@ -15,16 +15,19 @@ import { defineTool } from '@eddym06/traceagent-tools'
 import type { ContentBlock } from '@eddym06/traceagent-llm'
 import type { SessionId } from '@eddym06/traceagent-session'
 import type {} from '@eddym06/traceagent-subagent'
+import { registerLeadTools } from './lead.ts'
 import { markAdjacentAgentSendMessageTool } from '@eddym06/traceagent-subagent/internal'
 
 export const name = 'tool-subagent-control'
-export const inject = ['tools', 'subagents']
+export const inject = ['tools', 'subagents', 'agents']
 
 /**
  * Register the `send_message` and `interrupt_agent` tools.
  * @param ctx - context carrying the tool registry and subagent service.
  */
 export function apply(ctx: Context): void {
+  registerLeadTools(ctx)
+
   ctx.tools.register(markAdjacentAgentSendMessageTool(defineTool({
     name: 'send_message',
     description:

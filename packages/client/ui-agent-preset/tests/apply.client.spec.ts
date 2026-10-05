@@ -18,6 +18,7 @@ import { AgentPresetLabel } from '../src/client/AgentPresetLabel.tsx'
 import type { AgentPresetLabelInjected } from '../src/client/AgentPresetLabel.tsx'
 import { AgentPresetSection } from '../src/client/AgentPresetSection.tsx'
 import type { AgentPresetSectionInjected } from '../src/client/AgentPresetSection.tsx'
+import { ModeSelect } from '../src/client/ModeSelect.tsx'
 import { AgentPresetSeat } from '../src/client/AgentPresetSeat.tsx'
 import type { AgentPresetSeatInjected } from '../src/client/AgentPresetSeat.tsx'
 import { AgentPresetSeatController } from '../src/client/seat-store.ts'
@@ -30,7 +31,7 @@ import { apply as hostApply } from '../src/index.ts'
 const ROSTER_ONE = {
   ok: true as const,
   value: {
-    presets: [{ id: 'standard', trust: 'system', isDefault: true }],
+    presets: [{ id: 'agent', trust: 'system', isDefault: true }],
     authorable: true,
     modeSelectionEnabled: true,
   },
@@ -41,7 +42,7 @@ const ROSTER_AUTHORED = {
   ok: true as const,
   value: {
     presets: [
-      { id: 'standard', trust: 'system', isDefault: true },
+      { id: 'agent', trust: 'system', isDefault: true },
       { id: 'mine', trust: 'user', isDefault: false },
     ],
     authorable: true,
@@ -54,8 +55,8 @@ const ROSTER_MOVED = {
   ok: true as const,
   value: {
     presets: [
-      { id: 'standard', trust: 'system', isDefault: false },
-      { id: 'minimal', trust: 'system', isDefault: true },
+      { id: 'agent', trust: 'system', isDefault: false },
+      { id: 'plan', trust: 'system', isDefault: true },
     ],
     authorable: true,
     modeSelectionEnabled: true,
@@ -66,7 +67,7 @@ const ROSTER_MOVED = {
 const ROSTER_HIDDEN = {
   ok: true as const,
   value: {
-    presets: [{ id: 'standard', trust: 'system', isDefault: true }],
+    presets: [{ id: 'agent', trust: 'system', isDefault: true }],
     authorable: true,
     modeSelectionEnabled: false,
   },
@@ -85,7 +86,7 @@ async function bench(options: {
   locale.setLocale('zh')
   ctx.provide('locale', locale)
   const calls: string[] = []
-  let savedDefault = 'standard'
+  let savedDefault = 'agent'
   let selectionEnabled = true
   // The row reads `describe` to learn whether this browser may write at all,
   // and its default write is the one op this spec records.
@@ -111,7 +112,7 @@ async function bench(options: {
       }
       ROSTER = !selectionEnabled
         ? ROSTER_HIDDEN
-        : savedDefault === 'minimal' ? ROSTER_MOVED : ROSTER_ONE
+        : savedDefault === 'plan' ? ROSTER_MOVED : ROSTER_ONE
       return Promise.resolve({ ok: true as const, value: {} })
     },
     openAgentPresetDirectory: (agentPreset: string) => {
@@ -129,7 +130,7 @@ async function bench(options: {
     list: () => { calls.push('list'); return Promise.resolve(ROSTER) },
     read: () => Promise.resolve({
       ok: true as const,
-      value: { agentPreset: 'standard', trust: 'system', content: '' },
+      value: { agentPreset: 'agent', trust: 'system', content: '' },
     }),
     copy: (_from: string, id: string) => {
       calls.push(`copy:${id}`)
@@ -168,6 +169,7 @@ function declareConversation(slots: SlotRegistry): () => void {
     children: {
       'conversation.hero.agentPreset': { kind: 'single', scope: 'root' },
       'conversation.session.header.actions': { kind: 'list', scope: 'session' },
+      'conversation.input.left': { kind: 'list', scope: 'session' },
     },
   } as never, () => null)
 }
@@ -248,9 +250,9 @@ describe('ui-agent-preset apply', () => {
     const section = (slots.entries('settings.section')[0]!.inject as unknown as () => AgentPresetSectionInjected)()
 
     await section.load()
-    await section.makeDefault('standard')
+    await section.makeDefault('agent')
     expect(section.hooks.agentPresetSection.getSnapshot().rows)
-      .toEqual([{ id: 'standard', trust: 'system', isDefault: true }])
+      .toEqual([{ id: 'agent', trust: 'system', isDefault: true }])
   })
 
   it('routes the section actions to one controller', async () => {
@@ -260,13 +262,13 @@ describe('ui-agent-preset apply', () => {
     const section = (slots.entries('settings.section')[0]!.inject as unknown as () => AgentPresetSectionInjected)()
 
     await section.load()
-    section.beginCopy('standard')
+    section.beginCopy('agent')
     section.cancelCopy()
-    section.beginCopy('standard')
+    section.beginCopy('agent')
     section.setCopyId('mine')
     section.setCopyName('我的模式')
     await section.confirmCopy()
-    await section.view('standard')
+    await section.view('agent')
     section.closeView()
     section.confirmDelete('mine')
     await Promise.all([section.openLocation('mine'), section.remove()])
@@ -347,7 +349,11 @@ describe('ui-agent-preset apply', () => {
     const label = slots.entries('conversation.session.header.actions')[0]!
     expect(label.component).toBe(AgentPresetLabel)
     expect(label.options).toMatchObject({ id: 'agent-preset', order: -10 })
+    const modes = slots.entries('conversation.input.left')[0]!
+    expect(modes.component).toBe(ModeSelect)
+    expect(modes.options).toMatchObject({ id: 'agent-mode' })
     await fiber.dispose()
+    expect(slots.entries('conversation.input.left')).toHaveLength(0)
     expect(slots.entries('conversation.hero.agentPreset')).toHaveLength(0)
     expect(slots.entries('conversation.session.header.actions')).toHaveLength(0)
     expect(slots.entries('settings.section')).toHaveLength(0)
@@ -366,7 +372,7 @@ describe('ui-agent-preset apply', () => {
     const chip = slots.entries('conversation.hero.agentPreset')[0]!
     const seat = (chip.inject as unknown as () => AgentPresetSeatInjected)()
     await seat.load()
-    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('standard')
+    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('agent')
 
     // The chip opens on the deployment default, and the setting it comes from
     // lives on another screen: without this the next session — the very one
@@ -377,11 +383,11 @@ describe('ui-agent-preset apply', () => {
     moveDefault()
     remote.emit('settings/document-updated', ['llm-deepseek', 1])
     await Promise.resolve()
-    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('standard')
+    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('agent')
 
     remote.emit('settings/document-updated', ['agent-presets', 1])
     await vi.waitFor(() => {
-      expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('minimal')
+      expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('plan')
     })
     conversation()
   })
@@ -394,7 +400,7 @@ describe('ui-agent-preset apply', () => {
     const sessionState = {
       current: 's1',
       byId: {
-        s1: { id: 's1', blank: true, projectionValues: { agentPreset: 'standard' } },
+        s1: { id: 's1', blank: true, projectionValues: { agentPreset: 'agent' } },
       },
     }
     const sessions = sessionsDouble(sessionState)
@@ -407,31 +413,31 @@ describe('ui-agent-preset apply', () => {
       .inject as unknown as () => AgentPresetSeatInjected)()
     await Promise.all([section.load(), seat.load()])
 
-    await section.makeDefault('minimal')
-    expect(calls.filter(call => call.startsWith('select:'))).toEqual(['select:minimal'])
-    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('minimal')
-    sessionState.byId.s1.projectionValues.agentPreset = 'minimal'
+    await section.makeDefault('plan')
+    expect(calls.filter(call => call.startsWith('select:'))).toEqual(['select:plan'])
+    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('plan')
+    sessionState.byId.s1.projectionValues.agentPreset = 'plan'
 
     await section.setPickerVisible(false)
     expect(calls.filter(call => call.startsWith('select:'))).toEqual([
-      'select:minimal', 'select:standard',
+      'select:plan', 'select:agent',
     ])
     expect(section.hooks.agentPresetSection.getSnapshot().showPicker).toBe(false)
-    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('standard')
-    sessionState.byId.s1.projectionValues.agentPreset = 'standard'
+    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('agent')
+    sessionState.byId.s1.projectionValues.agentPreset = 'agent'
 
     await section.setPickerVisible(true)
     expect(calls.filter(call => call.startsWith('select:'))).toEqual([
-      'select:minimal', 'select:standard', 'select:minimal',
+      'select:plan', 'select:agent', 'select:plan',
     ])
     expect(section.hooks.agentPresetSection.getSnapshot().showPicker).toBe(true)
-    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('minimal')
-    sessionState.byId.s1.projectionValues.agentPreset = 'minimal'
+    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('plan')
+    sessionState.byId.s1.projectionValues.agentPreset = 'plan'
 
     sessionState.byId.s1.blank = false
-    await section.makeDefault('standard')
+    await section.makeDefault('agent')
     expect(calls.filter(call => call.startsWith('select:'))).toEqual([
-      'select:minimal', 'select:standard', 'select:minimal',
+      'select:plan', 'select:agent', 'select:plan',
     ])
     conversation()
   })
@@ -465,11 +471,11 @@ describe('ui-agent-preset apply', () => {
     const chip = slots.entries('conversation.hero.agentPreset')[0]!
     const seat = (chip.inject as unknown as () => AgentPresetSeatInjected)()
     await seat.load()
-    expect(seat.hooks.agentPresetSeat.getSnapshot().options.map(option => option.id)).toEqual(['standard'])
+    expect(seat.hooks.agentPresetSeat.getSnapshot().options.map(option => option.id)).toEqual(['agent'])
 
     const section = (slots.entries('settings.section')[0]!.inject as unknown as () => AgentPresetSectionInjected)()
     await section.load()
-    section.beginCopy('standard')
+    section.beginCopy('agent')
     section.setCopyId('mine')
     section.setCopyName('我的模式')
     await section.confirmCopy()
@@ -478,7 +484,7 @@ describe('ui-agent-preset apply', () => {
     // on the wire announces it: a preset created to be used must appear on
     // the one screen that starts sessions, without a reload.
     await vi.waitFor(() => {
-      expect(seat.hooks.agentPresetSeat.getSnapshot().options.map(option => option.id)).toEqual(['standard', 'mine'])
+      expect(seat.hooks.agentPresetSeat.getSnapshot().options.map(option => option.id)).toEqual(['agent', 'mine'])
     })
     conversation()
   })
@@ -505,17 +511,17 @@ describe('ui-agent-preset apply', () => {
 
     await chip.load()
     // Picked on the hero screen, where there is no session yet.
-    await chip.select('minimal')
-    expect(calls).not.toContain('select:minimal')
+    await chip.select('plan')
+    expect(calls).not.toContain('select:plan')
 
     state.current = 's1'
     state.byId['s1'] = {
-      id: 's1', blank: true, projectionValues: { agentPreset: 'standard' },
+      id: 's1', blank: true, projectionValues: { agentPreset: 'agent' },
     }
     sessions.notify()
 
     // Connecting a workspace produced the session; the stage reaches it there.
-    await vi.waitFor(() => { expect(calls).toContain('select:minimal') })
+    await vi.waitFor(() => { expect(calls).toContain('select:plan') })
   })
 
   it('applies the stage to a session that records no preset of its own', async () => {
@@ -534,11 +540,11 @@ describe('ui-agent-preset apply', () => {
       .inject as unknown as () => AgentPresetSeatInjected)()
 
     await chip.load()
-    await chip.select('minimal')
+    await chip.select('plan')
 
     // A session created before the deployment composed presets records none;
     // reading that as "already runs it" would drop the pick on the floor.
-    expect(calls).toContain('select:minimal')
+    expect(calls).toContain('select:plan')
   })
 
   it('forgets the stage once it has been spent', async () => {
@@ -549,7 +555,7 @@ describe('ui-agent-preset apply', () => {
     const state = {
       current: 's1',
       byId: {
-        s1: { id: 's1', blank: true, projectionValues: { agentPreset: 'standard' } },
+        s1: { id: 's1', blank: true, projectionValues: { agentPreset: 'agent' } },
       },
     }
     const sessions = sessionsDouble(state)
@@ -560,15 +566,15 @@ describe('ui-agent-preset apply', () => {
       .inject as unknown as () => AgentPresetSeatInjected)()
 
     await chip.load()
-    await chip.select('minimal')
-    const spent = calls.filter(call => call === 'select:minimal').length
+    await chip.select('plan')
+    const spent = calls.filter(call => call === 'select:plan').length
     sessions.notify()
     sessions.notify()
 
     // Every later list movement would re-apply a stage that was not cleared,
     // switching sessions the user never picked for.
     await Promise.resolve()
-    expect(calls.filter(call => call === 'select:minimal')).toHaveLength(spent)
+    expect(calls.filter(call => call === 'select:plan')).toHaveLength(spent)
   })
 
   it('loads the header label from the shared roster store', async () => {
@@ -584,7 +590,7 @@ describe('ui-agent-preset apply', () => {
 
     await label.load()
 
-    expect(label.hooks.agentPresets.getSnapshot().options).toEqual([{ id: 'standard', trust: 'system' }])
+    expect(label.hooks.agentPresets.getSnapshot().options).toEqual([{ id: 'agent', trust: 'system' }])
   })
 
   it('stages the creator preset and starts a session from the section', async () => {
@@ -611,7 +617,7 @@ describe('ui-agent-preset apply', () => {
     // workspace start produces is what the stage lands on — and exactly one
     // new-session flow began.
     expect(section.startCreatorDraft).toBeDefined()
-    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('cordis')
+    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('creator')
     expect(uiWorkspace.starts).toHaveLength(1)
 
     // A cross-screen stage carries the introduce cue; the chip acknowledges
@@ -651,17 +657,17 @@ describe('ui-agent-preset apply', () => {
     state.current = 's1'
     state.byId['s1'] = { id: 's1', blank: true }
     sessions.notify()
-    await vi.waitFor(() => { expect(calls).toContain('select:cordis') })
+    await vi.waitFor(() => { expect(calls).toContain('select:creator') })
 
     // The chip mounts with the flow's session, so its roster load can land
     // AFTER the stage was consumed; the session's own composition is what
     // the display must keep — not the deployment default.
     state.byId['s1'] = {
-      id: 's1', blank: true, projectionValues: { agentPreset: 'cordis' },
+      id: 's1', blank: true, projectionValues: { agentPreset: 'creator' },
     }
     await seat.load()
 
-    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('cordis')
+    expect(seat.hooks.agentPresetSeat.getSnapshot().current).toBe('creator')
     conversation()
   })
 
@@ -680,9 +686,9 @@ describe('ui-agent-preset apply', () => {
 
 describe('AgentPresetSeatController reconciliation', () => {
   it('does not retarget a different blank Session after a Settings write', async () => {
-    const select = vi.fn(() => Promise.resolve({ ok: true as const, value: 'minimal' }))
+    const select = vi.fn(() => Promise.resolve({ ok: true as const, value: 'plan' }))
     let current = {
-      id: SessionId('first'), blank: true, projectionValues: { agentPreset: 'standard' },
+      id: SessionId('first'), blank: true, projectionValues: { agentPreset: 'agent' },
     }
     const controller = new AgentPresetSeatController({
       remote: { agentPresets: { select } },
@@ -690,10 +696,10 @@ describe('AgentPresetSeatController reconciliation', () => {
     const captured = controller.blankSessionId()
     if (captured === undefined) throw new Error('expected a blank Session')
     current = {
-      id: SessionId('second'), blank: true, projectionValues: { agentPreset: 'standard' },
+      id: SessionId('second'), blank: true, projectionValues: { agentPreset: 'agent' },
     }
 
-    await controller.syncBlankSession(captured, 'minimal')
+    await controller.syncBlankSession(captured, 'plan')
 
     expect(select).not.toHaveBeenCalled()
   })
@@ -710,7 +716,7 @@ describe('AgentPresetSeatController reconciliation', () => {
 
     await controller.load()
     await controller.apply()
-    expect(controller.store.getSnapshot().current).toBe('standard')
+    expect(controller.store.getSnapshot().current).toBe('agent')
 
     state.current = { id: SessionId('uncomposed'), blank: true }
     await controller.apply()
@@ -725,7 +731,7 @@ describe('AgentPresetSeatController reconciliation', () => {
       remote: { agentPresets: { select } },
     } as never, () => ({ id: SessionId('uncomposed'), blank: true }))
 
-    await controller.select('minimal')
+    await controller.select('plan')
 
     expect(controller.store.getSnapshot()).toMatchObject({
       busy: false, current: '', error: 'selection rejected',

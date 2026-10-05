@@ -1,6 +1,9 @@
 /** Session Controller fork boundaries, lineage, and inherited model routing. */
 
 import { describe, expect, it, vi } from 'vitest'
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Context } from '@eddym06/cordis'
 import AgentRegistry, { agentEvents } from '@eddym06/traceagent-agent'
 import type { Agent, AgentHandle, CreateAgentOptions } from '@eddym06/traceagent-agent'
@@ -10,6 +13,8 @@ import SessionStore, { SESSION_FORMAT_VERSION, SessionLogOffset, SessionSeq } fr
 import type { Session, SessionEvent, SessionHeader, SessionId } from '@eddym06/traceagent-session'
 import SystemPrompt from '@eddym06/traceagent-system-prompt'
 import type { Workspace } from '@eddym06/traceagent-workspace'
+import { createBranchViewRegistry } from '@eddym06/traceagent-workspace-branch-view'
+import { createCheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
 import {
   createSessionTestRemote, installSessionReadTestServices, testSessionPersistence,
 } from './test-remote.ts'
@@ -88,6 +93,146 @@ const remote = (ctx: Context) => createSessionTestRemote(ctx, {
 })
 
 describe('sessions.fork', () => {
+  it('materializes an actual child workspace at the pre-turn state', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ta-resubmit-fork-'))
+    const ctx = await composed()
+    try {
+      const logicalRoot = join(root, 'logical')
+      await mkdir(logicalRoot)
+      await writeFile(join(logicalRoot, 'file.txt'), 'before')
+      const store = await createCheckpointStore({ storePath: join(root, 'checkpoints') })
+      const views = createBranchViewRegistry({ viewsRoot: join(root, 'views'), store })
+      ctx.provide('workspaceBranchViews', views)
+      const source = ctx.sessions.create(sid('real-rewind-source'), { meta: { cwd: logicalRoot } })
+      const sourceView = await views.create({ branchId: source.id, sessionId: source.id, logicalRoot })
+      const baseline = await store.capture({ roots: [sourceView.physicalRoot], branchId: source.id, sessionId: source.id })
+      source.append('turn/start', { turn: 1, checkpointManifestId: baseline.id, rewindable: true })
+      source.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'old' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
+      source.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+      ctx.agents.register({ id: source.id, session: source, status: 'idle', ctx } as Agent)
+      await writeFile(join(sourceView.physicalRoot, 'file.txt'), 'after')
+
+      const result = await remote(ctx).fork({ sessionId: source.id, rewindTurn: 1 })
+
+      expect(result.ok, result.ok ? undefined : result.error.message).toBe(true)
+      if (result.ok) {
+        const childView = await views.get(result.value.sessionId)
+        expect(await readFile(join(childView!.physicalRoot, 'file.txt'), 'utf8')).toBe('before')
+        expect(await readFile(join(sourceView.physicalRoot, 'file.txt'), 'utf8')).toBe('after')
+        expect(await readFile(join(logicalRoot, 'file.txt'), 'utf8')).toBe('before')
+      }
+      await mkdir(join(sourceView.physicalRoot, 'node_modules'))
+      await expect(remote(ctx).fork({ sessionId: source.id, rewindTurn: 1 }))
+        .resolves.toMatchObject({ ok: false, error: { code: 'session/fork-unavailable' } })
+    } finally {
+      await ctx.fiber.dispose()
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+  it('rewinds the first user turn before publishing a child and keeps its source intact', async () => {
+    const ctx = await composed()
+    const source = ctx.sessions.create(sid('first-rewind-source'), { meta: { cwd: '/proj' } })
+    source.append('turn/start', { turn: 1, checkpointManifestId: 'manifest-first', rewindable: true })
+    source.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'old' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
+    source.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    ctx.agents.register({ id: source.id, session: source, status: 'idle', ctx } as Agent)
+    const original = source.snapshotEvents()
+    const create = vi.fn().mockResolvedValue({ branchId: 'child', sessionId: 'child', logicalRoot: '/proj', physicalRoot: '/views/child' })
+    const drop = vi.fn().mockResolvedValue(undefined)
+    ctx.provide('workspaceBranchViews', { create, drop, get: vi.fn() })
+
+    const result = await remote(ctx).fork({ sessionId: source.id, rewindTurn: 1 })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(create).toHaveBeenCalledWith({
+        branchId: result.value.sessionId, sessionId: result.value.sessionId,
+        logicalRoot: '/proj', manifestId: 'manifest-first',
+      })
+      expect(ctx.sessions.get(result.value.sessionId)?.snapshotEvents().map(event => event.type))
+        .toEqual(['session/end-seed'])
+    }
+    expect(source.snapshotEvents()).toEqual(original)
+    expect(drop).not.toHaveBeenCalled()
+    await ctx.fiber.dispose()
+  })
+
+  it('rejects a turn invalidated after its checkpoint was captured', async () => {
+    const ctx = await composed()
+    const source = ctx.sessions.create(sid('invalidated-rewind-source'), { meta: { cwd: '/proj' } })
+    source.append('turn/start', { turn: 1, checkpointManifestId: 'manifest-first', rewindable: true })
+    source.append('turn/end', { turn: 1, reason: { kind: 'completed' }, nonRewindableReasons: ['node-modules-excluded'] })
+    ctx.agents.register({ id: source.id, session: source, status: 'idle', ctx } as Agent)
+    const create = vi.fn()
+    ctx.provide('workspaceBranchViews', { create, get: vi.fn(), drop: vi.fn() })
+    await expect(remote(ctx).fork({ sessionId: source.id, rewindTurn: 1 }))
+      .resolves.toMatchObject({ ok: false, error: { code: 'session/fork-unavailable' } })
+    expect(create).not.toHaveBeenCalled()
+    await ctx.fiber.dispose()
+  })
+
+  it('rewinds an intermediate turn from its prior end and rejects missing baselines', async () => {
+    const ctx = await composed()
+    const source = ctx.sessions.create(sid('middle-rewind-source'), { meta: { cwd: '/proj' } })
+    for (let turn = 1; turn <= 3; turn++) {
+      source.append('turn/start', { turn, checkpointManifestId: `manifest-${turn}`, rewindable: true })
+      source.append('user/message', createUserMessage({ content: [{ type: 'text', text: `old-${turn}` }], source: { kind: 'user' } }), { surfaceOp: 'append' })
+      source.append('turn/end', { turn, reason: { kind: 'completed' } })
+    }
+    ctx.agents.register({ id: source.id, session: source, status: 'idle', ctx } as Agent)
+    const create = vi.fn().mockResolvedValue({})
+    ctx.provide('workspaceBranchViews', { create, drop: vi.fn(), get: vi.fn() })
+
+    const result = await remote(ctx).fork({ sessionId: source.id, rewindTurn: 2 })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ manifestId: 'manifest-2' }))
+      expect(ctx.sessions.get(result.value.sessionId)?.snapshotEvents().map(event => event.type)).toEqual([
+        'turn/start', 'user/message', 'turn/end', 'session/end-seed',
+      ])
+    }
+    await expect(remote(ctx).fork({ sessionId: source.id, rewindTurn: 4 }))
+      .resolves.toMatchObject({ ok: false, error: { code: 'session/fork-unavailable' } })
+    await ctx.fiber.dispose()
+  })
+
+  it('rejects malformed rewinds and a turn without a completed predecessor', async () => {
+    const ctx = await composed()
+    const source = ctx.sessions.create(sid('invalid-rewind-source'), { meta: { cwd: '/proj' } })
+    source.append('turn/start', { turn: 2, checkpointManifestId: 'manifest-2', rewindable: true })
+    source.append('turn/end', { turn: 2, reason: { kind: 'completed' } })
+    ctx.agents.register({ id: source.id, session: source, status: 'idle', ctx } as Agent)
+    const proxy = remote(ctx)
+    for (const rewindTurn of [0, 1.5]) {
+      await expect(proxy.fork({ sessionId: source.id, rewindTurn }))
+        .resolves.toMatchObject({ ok: false, error: { code: 'gateway/bad-request' } })
+    }
+    await expect(proxy.fork({ sessionId: source.id, rewindTurn: 2, atSeq: 0 }))
+      .resolves.toMatchObject({ ok: false, error: { code: 'gateway/bad-request' } })
+    await expect(proxy.fork({ sessionId: source.id, rewindTurn: 2 }))
+      .resolves.toMatchObject({ ok: false, error: { code: 'session/fork-unavailable' } })
+    await ctx.fiber.dispose()
+  })
+
+  it('rejects an unavailable workspace view and drops an unpublished child view after agent creation fails', async () => {
+    const ctx = await composed()
+    const source = ctx.sessions.create(sid('failed-rewind-source'), { meta: { cwd: '/proj' } })
+    source.append('turn/start', { turn: 1, checkpointManifestId: 'manifest-1', rewindable: true })
+    source.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    ctx.agents.register({ id: source.id, session: source, status: 'idle', ctx } as Agent)
+    const proxy = remote(ctx)
+    await expect(proxy.fork({ sessionId: source.id, rewindTurn: 1 }))
+      .resolves.toMatchObject({ ok: false, error: { code: 'gateway/internal' } })
+    const create = vi.fn().mockResolvedValue({})
+    const drop = vi.fn().mockResolvedValue(undefined)
+    ctx.provide('workspaceBranchViews', { create, drop, get: vi.fn() })
+    vi.spyOn(ctx.agents, 'create').mockRejectedValueOnce(new Error('agent unavailable'))
+    await expect(proxy.fork({ sessionId: source.id, rewindTurn: 1 }))
+      .resolves.toMatchObject({ ok: false, error: { code: 'gateway/internal' } })
+    expect(create).toHaveBeenCalledOnce()
+    expect(drop).toHaveBeenCalledWith(expect.any(String))
+    await ctx.fiber.dispose()
+  })
   it('cuts at the anchored completed turn and records lineage and cwd', async () => {
     const ctx = await composed()
     const source = liveAgent(ctx, 'session-source', 2)

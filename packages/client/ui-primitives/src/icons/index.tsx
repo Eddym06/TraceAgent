@@ -984,6 +984,32 @@ export const SHIELD_OUTLINE_PATH = 'M8.20554 0.899994L14.7901 3.36857V7.01026C14
 /** Stroke width of {@link SHIELD_OUTLINE_PATH}. */
 export const SHIELD_OUTLINE_STROKE = '1.31831'
 
+/** MCP row glyph of the composer menu: a two-prong plug with its cable. */
+export const IconPlugOutline16 = ({ size = 16, className }: IconProps) => (
+  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M5.5 1.5V4.5M10.5 1.5V4.5M3.5 4.5H12.5V7C12.5 9.48528 10.4853 11.5 8 11.5C5.51472 11.5 3.5 9.48528 3.5 7V4.5ZM8 11.5V14.5"
+      stroke="currentColor"
+      strokeWidth="1.31831"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** InterAgent glyph: three agent nodes joined in a small network. */
+export const IconInterAgentOutline16 = ({ size = 16, className }: IconProps) => (
+  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M7.3 5.5L4.6 9.9M8.7 5.5L11.4 9.9M5.6 12.4H10.4M8 2.2A1.8 1.8 0 1 1 8 5.8A1.8 1.8 0 1 1 8 2.2ZM3.5 10.2A1.8 1.8 0 1 1 3.5 13.8A1.8 1.8 0 1 1 3.5 10.2ZM12.5 10.2A1.8 1.8 0 1 1 12.5 13.8A1.8 1.8 0 1 1 12.5 10.2Z"
+      stroke="currentColor"
+      strokeWidth="1.31831"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 /** Permission row glyph of the composer menu: the shield contour alone, without a mode mark. */
 export const IconShieldOutline16 = ({ size = 16, className }: IconProps) => (
   <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">

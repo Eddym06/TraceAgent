@@ -124,6 +124,49 @@ const FOLD_PROPS = {
 }
 
 describe('TrajectoryTable', () => {
+  it('loads checkpoint changes and branches before the selected turn after confirmation', async () => {
+    const loadCheckpointDiff = vi.fn(async () => ({
+      entries: [{ rootIndex: 0, path: 'src/app.ts', status: 'modified' as const, linesAdded: 2, linesRemoved: 1 }],
+      totalLinesAdded: 2,
+      totalLinesRemoved: 1,
+    }))
+    const forkFromCheckpoint = vi.fn(async () => {})
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const turns: readonly TrajectoryTurnModel[] = [{
+      turn: 2,
+      groups: [{
+        title: 'Step 1',
+        cells: [{
+          index: 1,
+          kind: 'context',
+          text: 'Workspace checkpoint captured',
+          checkpointTurn: 2,
+          checkpointDiff: { baseManifestId: 'base', headManifestId: 'head' },
+          timeSeconds: 0,
+        }],
+      }],
+    }]
+
+    render(
+      <TrajectoryTable
+        turns={turns}
+        {...FOLD_PROPS}
+        loadCheckpointDiff={loadCheckpointDiff}
+        forkFromCheckpoint={forkFromCheckpoint}
+      />,
+    )
+    fireEvent.click(screen.getByRole('row', { name: /CONTEXT, Workspace checkpoint captured/ }))
+
+    expect(await screen.findByText('Modified')).toBeTruthy()
+    expect(screen.getByText('src/app.ts')).toBeTruthy()
+    expect(screen.getByText('+2 −1')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Branch from here' }))
+    expect(window.confirm).toHaveBeenCalledWith(
+      'Create a branch before turn 2? The original session and workspace will remain unchanged.',
+    )
+    await waitFor(() => expect(forkFromCheckpoint).toHaveBeenCalledWith(2))
+  })
+
   it('shows known standalone prompt text without a fabricated tool catalog or request options', () => {
     const turns = deriveTrajectoryLayout({
       nodes: [], partial: null, runningCalls: [],
