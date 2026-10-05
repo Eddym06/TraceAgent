@@ -166,4 +166,24 @@ describe('Agent', () => {
       expect.stringContaining('agent event "agent/status" listener threw'),
     )
   })
+
+  it.each([
+    { fileCount: 3, expected: { checkpointManifestId: 'baseline', checkpointFileCount: 3, rewindable: true } },
+    { fileCount: undefined, expected: { checkpointManifestId: 'baseline', rewindable: true } },
+  ])('records the checkpoint file count on turn start only when the capture reports one ($fileCount)', async ({ fileCount, expected }) => {
+    const ctx = await harness(new MockAdapter([textResponse('ok')]))
+    ctx.on('agent/workspace-checkpoint', () => Promise.resolve({
+      manifestId: 'baseline',
+      ...(fileCount === undefined ? {} : { fileCount }),
+      rewindable: true,
+      assertHealthy() {},
+      async release() {},
+    }))
+    const agent = await ctx.agentLoop.create(SessionId(`checkpoint-files-${String(fileCount)}`), { provider: 'mock', model: 'mock' })
+    send(agent, 'go')
+    await agent.whenIdle()
+    const start = agent.session.snapshotEvents().find(event => event.type === 'turn/start')
+    expect(start?.data).toEqual({ turn: 1, ...expected })
+    await ctx.fiber.dispose()
+  })
 })

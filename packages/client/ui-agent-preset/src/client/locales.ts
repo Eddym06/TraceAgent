@@ -32,7 +32,7 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   headerHint: 'The agent preset this session runs, fixed when it started',
   nav: 'Agent presets',
   sectionIntro:
-    'Choose Ask, Plan, or Agent for each new task. You can also create custom modes from any of these presets.',
+    'Choose Ask, Plan, Agent, or Creator for each new task. You can also create custom modes from any of these presets.',
   builtIn: 'Built-in',
   setDefault: 'Set as default',
   view: 'View',
@@ -89,7 +89,7 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   showPicker: 'Allow switching Agent modes',
   showPickerBeta: 'Beta',
   showPickerDescription:
-    'Choose Ask, Plan, or Agent for a new task. Existing conversations keep the mode they started with.',
+    'Choose Ask, Plan, Agent, or Creator for a new task. Existing conversations keep the mode they started with.',
   enablePickerToSetDefault: 'Turn on Agent mode selection to choose a default',
   enablePickerToCreate: 'Turn on Agent mode selection to start Creator mode',
   modeSwitchFailed: 'Could not switch mode.',

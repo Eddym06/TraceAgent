@@ -633,7 +633,7 @@ describe('result-time contextual diff (meta + presentResult)', () => {
   // presentResult narrows it back into a replayable `diff` result card.
   const withContext = 'a\nb\nc\nOLD\nd\ne\nf\n'
 
-  it('edit: execute attaches the applied hunk as meta { diffs }', async () => {
+  it('edit: execute attaches the applied hunk and its line delta as meta', async () => {
     const { ctx, fs } = await setup()
     const session = { header: {} }
     fs.files.set('key:a.txt', withContext)
@@ -642,6 +642,7 @@ describe('result-time contextual diff (meta + presentResult)', () => {
     expect(result.isError).toBe(false)
     expect(result.meta).toEqual({
       diffs: [{ path: 'a.txt', oldText: 'a\nb\nc\nOLD\nd\ne\nf', newText: 'a\nb\nc\nNEW\nd\ne\nf' }],
+      fileDeltas: [{ path: 'a.txt', linesAdded: 1, linesRemoved: 1 }],
     })
   })
 

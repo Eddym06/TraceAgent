@@ -181,7 +181,7 @@ export function AgentPresetSeat({ load, select, introduced, useAgentPresetSeat, 
           setOpen(false)
           const picked = options.find(option => option.id === id)
           // The fallback is for the row shape `find` cannot promise; the menu's
-          // items are the three supported modes, so every emitted id resolves.
+          // items are the supported modes, so every emitted id resolves.
           /* v8 ignore next */
           const name = picked === undefined ? id : presetDisplayText(picked, t).name
           void select(id).then((refusal) => {

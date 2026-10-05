@@ -57,18 +57,19 @@ describe('shipped agent preset synchronization', () => {
     expect(validatePresetPlaneSeparation()).toEqual([])
   })
 
-  it('keeps `ptc` and `cordis` at least as complete as `standard`', () => {
+  it('keeps `ask`, `plan` and `creator` at least as complete as `agent`', () => {
     expect(validateShippedPresetParity()).toEqual([])
   })
 
-  it('rejects a code preset that omits a row `standard` declares', () => {
+  it('rejects a mode that omits a row `agent` declares', () => {
     const fixture = mkdtempSync(join(tmpdir(), 'dsh-preset-parity-'))
     try {
       const presetRoot = join(fixture, 'packages/preset/agent-presets/presets')
       for (const [id, body] of [
-        ['standard', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
-        ['ptc', ''],
-        ['cordis', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
+        ['agent', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
+        ['ask', ''],
+        ['plan', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
+        ['creator', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
       ] as const) {
         mkdirSync(join(presetRoot, id), { recursive: true })
         writeFileSync(join(presetRoot, id, 'agent.cordis.yml'), body)
@@ -77,7 +78,7 @@ describe('shipped agent preset synchronization', () => {
       const problems = validateShippedPresetParity(fixture)
 
       expect(problems).toHaveLength(1)
-      expect(problems[0]).toContain('presets/ptc/agent.cordis.yml: row "shared-tool" is declared by the `standard` preset but missing here')
+      expect(problems[0]).toContain('presets/ask/agent.cordis.yml: row "shared-tool" is declared by the `agent` preset but missing here')
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }
@@ -101,7 +102,7 @@ describe('shipped agent preset synchronization', () => {
         '',
       ].join('\n'))
       write('packages/bundle/web-app/cordis.patch.yml', '- id: shared-tool\n  disabled: true\n')
-      write('packages/preset/agent-presets/presets/standard/agent.cordis.yml', [
+      write('packages/preset/agent-presets/presets/agent/agent.cordis.yml', [
         '- id: shared-tool',
         "  name: '@eddym06/traceagent-shared'",
         '- id: leaked-tool',
