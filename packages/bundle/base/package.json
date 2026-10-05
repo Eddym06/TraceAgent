@@ -34,6 +34,15 @@
     }
   },
   "dependencies": {
+    "@eddym06/traceagent-time-context": "workspace:^",
+    "@eddym06/traceagent-workspace-checkpoint-store": "workspace:^",
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/traceagent-schedule": "workspace:^",
+    "@eddym06/traceagent-tool-lsp": "workspace:^",
+    "@eddym06/traceagent-tool-extras": "workspace:^",
+    "@eddym06/traceagent-lsp-stdio": "workspace:^",
+    "@eddym06/traceagent-lsp": "workspace:^",
+    "@eddym06/traceagent-agent-memory": "workspace:^",
     "@eddym06/traceagent-session-checkpoint-policy": "workspace:^",
     "@eddym06/cordis-plugin-hmr": "workspace:^",
     "@eddym06/cordis-plugin-timer": "workspace:^",

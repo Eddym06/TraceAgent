@@ -484,7 +484,12 @@ function resolveModuleFallbackEntries(
       // plugin; skip it rather than fail the whole boot.
       if (dir === undefined) continue
       links.set(dep, dir)
-      const manifestPath = join(dir, 'package.json')
+      // Continue the walk from the package's real location. A dependency
+      // reached through another package's node_modules link stays reachable
+      // that way only while every hop is an absolute link; pnpm writes
+      // relative symlinks where the platform allows them, and Windows
+      // resolves those against the path as traversed.
+      const manifestPath = realpathSync.native(join(dir, 'package.json'))
       queue.push({ anchor: manifestPath, manifest: readModuleFallbackManifest(manifestPath) })
     }
   }
