@@ -143,7 +143,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Verify release version
-        run: pnpm run release:verify --family dsh
+        run: pnpm run release:verify --family traceagent
 
       - name: Build
         run: pnpm run build:official
