@@ -36,6 +36,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  corner-shape: round;
   background: #10b981;
   box-shadow: 0 0 0 2px var(--dsw-alias-bg-layer-2, transparent);
 }
@@ -129,6 +130,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
 }
 

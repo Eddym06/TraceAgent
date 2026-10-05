@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 0;
   padding: 8px 0;
-  border-top: 1px solid var(--dsw-alias-border-l1);
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
 }
 
 .panelHeader {
@@ -44,6 +44,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  corner-shape: round;
   flex-shrink: 0;
   background: var(--dsw-alias-border-l3);
 }
