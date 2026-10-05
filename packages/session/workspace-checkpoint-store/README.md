@@ -1,6 +1,6 @@
 ---
 description: "Capture, retain, restore, and collect local workspace checkpoints for TraceAgent session branches."
-kind: "package-library"
+kind: "package-reference"
 ---
 
 # @eddym06/traceagent-workspace-checkpoint-store
@@ -8,6 +8,13 @@ kind: "package-library"
 ## Summary
 
 This package stores complete local workspace snapshots as SHA-256-addressed file blobs and path manifests. Callers capture declared roots, restore a retained checkpoint after checking the expected current state, and release manifests for later garbage collection. It never changes Git history or the staging index. The store must live outside every captured workspace root.
+
+## Table of Contents
+
+- [Use](#use)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 ## Use
 
@@ -30,3 +37,7 @@ None. The package provides local filesystem storage and does not call a model.
 - Process-start identity probing supports Windows PowerShell, Linux `/proc`, and macOS `ps`; other hosts fail closed until a reliable probe is implemented.
 - Restore applies files sequentially under a recovery journal; consumers must stop all managed writers for the affected roots first.
 - Checkpoint data can contain secrets from the workspace and should be stored in a user-private data directory.
+
+## Dev Note
+
+The store separates content-addressed blobs from retained manifests, so releasing a manifest makes its unreferenced blobs eligible for garbage collection.

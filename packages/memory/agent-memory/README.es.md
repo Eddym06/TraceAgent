@@ -50,3 +50,7 @@ Superficie completa de Cordis: [Cross-session agent notebook](../../../docs/subs
 - El ámbito se determina por igualdad exacta de cadenas sobre el `cwd` registrado, no por una ruta real canonicalizada — un symlink al mismo directorio, o el mismo directorio alcanzado por dos puntos de montaje distintos, se tratan como dos workspaces separados.
 - No hay desalojo por tamaño dentro del límite de 40 entradas: una vez lleno, `memory_remember` rechaza una entrada nueva hasta que se olvide algo explícitamente, en vez de descartar silenciosamente la más antigua.
 - Interfaz de configuración: `@eddym06/traceagent-client-ui-settings-memory` agrega una sección "Memory" a la Configuración web (justo debajo de Plugins), respaldada por `@eddym06/traceagent-host-agent-memory-manager`, así que ver, agregar, editar y borrar las notas de un workspace ya no requiere pedírselo al modelo. Su bundle de cliente actualmente se produce a mano (un pequeño script de esbuild que reproduce el wrapper `window.__ModuleLoader__`, no el `tsdown.config.ts` versionado) porque en este checkout `pnpm run build:lib:client` choca con un bug preexistente y no relacionado en la búsqueda `workspaceManifest()` de tsdown (también falla en paquetes no tocados como `@eddym06/traceagent-api-gateway`) — vuelve a correr el build canónico una vez que ese problema upstream esté resuelto.
+
+### Nota para desarrollo
+
+El almacén y las herramientas del agente son puntos de entrada separados: el host monta un único almacén y cada composición de agente raíz monta las herramientas que lo consultan.
