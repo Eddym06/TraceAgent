@@ -24,6 +24,8 @@ export interface Config {
   readonly viewportWidth?: number
   readonly viewportHeight?: number
   readonly idleMinutes?: number
+  /** How many closed sessions keep their last recording so the Browser tab can still show it. Default 8. */
+  readonly endedSessionsKept?: number
   readonly paceMs?: number
   readonly maskAllInputs?: boolean
   readonly allowedHosts?: string[]
@@ -40,6 +42,7 @@ export const Config: z<Config> = z.object({
   viewportWidth: z.number(),
   viewportHeight: z.number(),
   idleMinutes: z.number(),
+  endedSessionsKept: z.number(),
   paceMs: z.number(),
   maskAllInputs: z.boolean(),
   allowedHosts: z.array(z.string()),
@@ -87,6 +90,7 @@ export function apply(ctx: Context, config: Config): void {
       ? { viewport: { width: config.viewportWidth, height: config.viewportHeight } }
       : {},
     ...config.idleMinutes === undefined ? {} : { idleMs: config.idleMinutes * 60_000 },
+    ...config.endedSessionsKept === undefined ? {} : { endedSessionsKept: config.endedSessionsKept },
     ...config.paceMs === undefined ? {} : { paceMs: config.paceMs },
     ...config.maskAllInputs === undefined ? {} : { maskAllInputs: config.maskAllInputs },
     ...config.allowedHosts === undefined ? {} : { allowedHosts: config.allowedHosts },

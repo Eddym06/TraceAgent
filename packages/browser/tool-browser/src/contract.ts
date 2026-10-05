@@ -46,6 +46,8 @@ export interface BrowserActionEntry {
 /** Everything the UI needs besides the event stream. */
 export interface BrowserStatus {
   readonly open: boolean
+  /** The browser closed, and these are its last tabs and actions, kept so the viewer can still show them. */
+  readonly ended?: boolean
   readonly activeTabId: string | undefined
   readonly tabs: readonly BrowserTabInfo[]
   readonly actions: readonly BrowserActionEntry[]

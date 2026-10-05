@@ -192,4 +192,71 @@ describe('viewer', () => {
       await ctx.fiber.dispose()
     }
   }, 90_000)
+
+  it('waits quietly before a browser exists and keeps the last page after it closes', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    ctx.provide('webServer', { register: (route: Route) => { routes.push(route); return () => { routes.splice(routes.indexOf(route), 1) } }, host: '127.0.0.1', port: 0 })
+    await ctx.plugin(LocalFileSystem)
+    await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false, endedSessionsKept: 1 })
+    await ctx.plugin(BrowserPlugin)
+    const run = (sessionId: string, name: string, args: Record<string, unknown> = {}) => ctx.tools.execute({
+      callId: ToolCallId('c' + String(Math.random())), name, arguments: args, signal: new AbortController().signal,
+      agent: { session: { id: sessionId, requestHeader: () => undefined }, options: {} },
+    } as never)
+    const get = async (sessionId: string, action: string): Promise<{ status: number; body: Record<string, unknown> }> => {
+      const response = await fetch(`${appBase}/_ta/browser/s/${sessionId}/${action}`)
+      return { status: response.status, body: await response.json() as Record<string, unknown> }
+    }
+
+    const executablePath = process.env.TRACEAGENT_BROWSER_EXECUTABLE
+    const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath }).catch(async () => chromium.launch({ channel: 'chrome' }))
+    try {
+      // The Browser tab can be open before the agent touches the browser.
+      const view = await browser.newPage({ viewport: { width: 480, height: 900 } })
+      const errors: string[] = []
+      view.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
+      await view.goto(`${appBase}/_ta/browser/s/sess-a/viewer`)
+      expect(await get('sess-a', 'events?tab=&since=0&wait=0')).toEqual({
+        status: 200, body: { tabId: '', events: [], next: 0, reset: false },
+      })
+      await view.waitForFunction(() => document.querySelector('#badge-text')?.textContent === 'Live', undefined, { timeout: 10_000 })
+
+      await run('sess-a', 'browser_navigate', { url: siteBase })
+      await view.waitForFunction(() => {
+        const frame = document.querySelector('.replayer-wrapper iframe') as HTMLIFrameElement | null
+        return frame?.contentDocument?.body?.innerText.includes('Fixture Shop') === true
+      }, undefined, { timeout: 15_000 })
+
+      await run('sess-a', 'browser_close')
+      const closed = await get('sess-a', 'status')
+      expect(closed.body).toMatchObject({ open: false, ended: true, activeTabId: 't1' })
+      expect((closed.body.tabs as { title: string }[]).map(tab => tab.title)).toEqual(['Fixture Shop'])
+      await view.waitForFunction(() => document.querySelector('#badge-text')?.textContent === 'Closed', undefined, { timeout: 10_000 })
+      expect(await view.evaluate(() => (document.querySelector('#empty') as HTMLElement).hidden)).toBe(true)
+
+      // A viewer opened only now still gets the page and can replay it.
+      const late = await browser.newPage({ viewport: { width: 480, height: 900 } })
+      await late.goto(`${appBase}/_ta/browser/s/sess-a/viewer`)
+      await late.waitForFunction(() => {
+        const frame = document.querySelector('.replayer-wrapper iframe') as HTMLIFrameElement | null
+        return frame?.contentDocument?.body?.innerText.includes('Fixture Shop') === true
+      }, undefined, { timeout: 15_000 })
+      expect(((await get('sess-a', 'history')).body.events as unknown[]).length).toBeGreaterThan(0)
+
+      // Only the newest closed session is kept here, and reopening forgets the old recording.
+      await run('sess-b', 'browser_navigate', { url: siteBase })
+      await run('sess-b', 'browser_close')
+      expect((await get('sess-a', 'status')).body).toMatchObject({ open: false, tabs: [] })
+      expect((await get('sess-b', 'status')).body).toMatchObject({ ended: true })
+      await run('sess-b', 'browser_navigate', { url: siteBase })
+      expect((await get('sess-b', 'status')).body).toMatchObject({ open: true })
+      expect((await get('sess-b', 'status')).body.ended).toBeUndefined()
+      expect(errors.filter(error => !/favicon/i.test(error))).toEqual([])
+    } finally {
+      await browser.close()
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
 })

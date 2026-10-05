@@ -113,6 +113,8 @@ body[data-mode=replay] .ctl{display:flex}
 .badge{border-color:var(--line2);box-shadow:0 1px 3px rgba(0,0,0,.035)}
 .badge[data-state=live]{color:var(--accent)}
 .badge[data-state=live] i{background:var(--accent);animation:pulse 2.4s ease-out infinite}
+.badge[data-state=ended]{color:var(--dim)}
+.badge[data-state=ended] i{background:currentColor;animation:none;box-shadow:none}
 .badge[data-state=offline]{color:var(--warn)}
 .badge[data-state=offline] i{background:var(--warn)}
 .tab,.mode,.btn,.speed,.golive,.zoom button,.follow,.row,.open{
@@ -187,7 +189,7 @@ const SCRIPT = String.raw`
     browser_close: 'M6 6l12 12M18 6L6 18',
     browser_dialog: 'M4 5h16v12H8l-4 3zM8 10h8M8 13h5'
   }
-  var st = { tab: '', cursor: 0, mode: 'live', player: null, vp: { width: 1280, height: 800 }, actions: [], seen: {}, tabs: [], active: '', follow: true, zoom: 1, t0: 0, replay: null, raf: 0, speed: 1, busyUntil: 0, url: '', connected: true }
+  var st = { tab: '', cursor: 0, mode: 'live', ended: false, player: null, vp: { width: 1280, height: 800 }, actions: [], seen: {}, tabs: [], active: '', follow: true, zoom: 1, t0: 0, replay: null, raf: 0, speed: 1, busyUntil: 0, url: '', connected: true }
 
   function svg(tool) {
     var d = ICONS[tool] || ICONS.browser_click
@@ -239,8 +241,8 @@ const SCRIPT = String.raw`
     st.mode = mode
     document.body.setAttribute('data-mode', mode)
     var b = $('#badge')
-    b.setAttribute('data-state', mode === 'replay' ? 'replay' : st.connected ? 'live' : 'offline')
-    $('#badge-text').textContent = mode === 'replay' ? 'Replay' : st.connected ? 'Live' : 'Reconnecting'
+    b.setAttribute('data-state', mode === 'replay' ? 'replay' : !st.connected ? 'offline' : st.ended ? 'ended' : 'live')
+    $('#badge-text').textContent = mode === 'replay' ? 'Replay' : !st.connected ? 'Reconnecting' : st.ended ? 'Closed' : 'Live'
     $('#mode').textContent = mode === 'replay' ? 'Back to live' : 'Replay'
   }
 
@@ -345,6 +347,7 @@ const SCRIPT = String.raw`
   function refreshStatus() {
     fetch(V.base + '/status').then(function (r) { if (!r.ok) throw new Error('Status unavailable'); return r.json() }).then(function (s) {
       st.tabs = s.tabs || []
+      if (!!s.ended !== st.ended) { st.ended = !!s.ended; setMode(st.mode) }
       for (var i = 0; i < (s.actions || []).length; i++) addAction(s.actions[i])
       if (s.activeTabId && s.activeTabId !== st.active) {
         var first = !st.active

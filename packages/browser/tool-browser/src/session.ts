@@ -28,6 +28,8 @@ export interface BrowserConfig extends BrowserPolicy {
   readonly viewport?: { readonly width: number; readonly height: number }
   /** Close a session's browser after this long without a tool call. */
   readonly idleMs?: number
+  /** How many closed sessions keep their last recording for the viewer. */
+  readonly endedSessionsKept?: number
   /** Milliseconds the agent cursor glides before each click, so the action can be followed. */
   readonly paceMs?: number
   /** Blank every typed character in the recording, not only passwords. */
@@ -445,6 +447,18 @@ export class BrowserSession {
     return { open: tabs.length > 0, activeTabId: this.active?.id, tabs, actions: this.actions.slice(-60), viewport: this.viewport }
   }
 
+  /**
+   * What stays visible once this browser closes. Read it before {@link close}:
+   * closing the context drops every tab.
+   * @returns the final status and each tab's recording.
+   */
+  ended(): EndedBrowserSession {
+    return {
+      status: { ...this.status(), open: false, ended: true },
+      logs: new Map([...this.tabs.values()].map(tab => [tab.id, tab.log])),
+    }
+  }
+
   async close(): Promise<void> {
     if (this.idleTimer !== undefined) clearTimeout(this.idleTimer)
     for (const tab of this.tabs.values()) tab.log.close()
@@ -452,10 +466,18 @@ export class BrowserSession {
   }
 }
 
+/** The last state of a closed session: enough for the viewer to show and replay what the agent did. */
+export interface EndedBrowserSession {
+  readonly status: BrowserStatus
+  /** Recordings by tab id. Closed logs still answer {@link TabLog.pull} and {@link TabLog.history}. */
+  readonly logs: ReadonlyMap<string, TabLog>
+}
+
 /** The shared Chromium process and its per-agent sessions. */
 export class BrowserManager {
   private browser: Promise<Browser> | undefined
   readonly sessions: Map<string, BrowserSession> = new Map<string, BrowserSession>()
+  private readonly endedSessions = new Map<string, EndedBrowserSession>()
   private closing = false
 
   constructor(readonly config: BrowserConfig) {}
@@ -472,6 +494,7 @@ export class BrowserManager {
     const dir = this.config.dataDir === undefined ? undefined : join(this.config.dataDir, safe)
     const session = new BrowserSession(sessionId, context, this.config, dir, (idle) => { void this.closeSession(idle.id) })
     await session.init()
+    this.endedSessions.delete(sessionId)
     this.sessions.set(sessionId, session)
     return session
   }
@@ -479,7 +502,11 @@ export class BrowserManager {
   /** A fresh, isolated context in the shared Chromium, launching it on first use. */
   private async isolatedContext(): Promise<BrowserContext> {
     this.browser ??= launchBrowser(this.config).then((browser) => {
-      browser.on('disconnected', () => { this.browser = undefined; this.sessions.clear() })
+      browser.on('disconnected', () => {
+        this.browser = undefined
+        for (const session of this.sessions.values()) this.remember(session)
+        this.sessions.clear()
+      })
       return browser
     })
     const browser = await this.browser.catch((error: unknown) => { this.browser = undefined; throw error })
@@ -506,10 +533,31 @@ export class BrowserManager {
 
   peek(sessionId: string): BrowserSession | undefined { return this.sessions.get(sessionId) }
 
+  /**
+   * The last state of a session whose browser closed, until that session opens a browser again.
+   * @param sessionId - the agent session id.
+   */
+  ended(sessionId: string): EndedBrowserSession | undefined { return this.endedSessions.get(sessionId) }
+
+  /** Keep what a closing session showed; the oldest kept session makes room. */
+  private remember(session: BrowserSession): void {
+    const ended = session.ended()
+    // A browser that crashed has already dropped its tabs; there is nothing left to show.
+    if (ended.logs.size === 0) return
+    this.endedSessions.delete(session.id)
+    this.endedSessions.set(session.id, ended)
+    const kept = this.config.endedSessionsKept ?? 8
+    for (const oldest of this.endedSessions.keys()) {
+      if (this.endedSessions.size <= kept) break
+      this.endedSessions.delete(oldest)
+    }
+  }
+
   async closeSession(sessionId: string): Promise<void> {
     const session = this.sessions.get(sessionId)
     if (session === undefined) return
     this.sessions.delete(sessionId)
+    this.remember(session)
     await session.close()
     if (this.sessions.size === 0 && !this.closing) {
       const browser = this.browser
