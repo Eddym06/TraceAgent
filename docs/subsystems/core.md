@@ -1223,6 +1223,27 @@ Types: [Scoped](scope.md)
 
 Source: [`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
+<a id="agentworkspace-checkpoint--waterfall"></a>
+
+#### `agent/workspace-checkpoint` — waterfall
+
+Acquire and hold the workspace checkpoint for a turn before its start is recorded. Scope-filtered dispatch (`@eddym06/traceagent-scope`): agent-scoped listeners receive only that agent.
+
+```ts cordis-catalog
+/**
+ * Acquire and hold the workspace checkpoint for a turn before its start is recorded.
+ * Scope-filtered dispatch (`@eddym06/traceagent-scope`): agent-scoped listeners receive only that agent.
+ * @param payload.agent - agent whose workspace and session are being checkpointed.
+ * @param payload.turn - turn that is about to start.
+ * @mode waterfall
+ */
+'agent/workspace-checkpoint'( this: Scoped<Agent>, payload: { agent: Agent; turn: number }, next: () => Promise<WorkspaceTurnCheckpoint | undefined>, ): Promise<WorkspaceTurnCheckpoint | undefined>
+```
+
+Types: [Scoped](scope.md)
+
+Source: [`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
+
 <a id="agent-loop-events"></a>
 
 ### `agent-loop/*` events

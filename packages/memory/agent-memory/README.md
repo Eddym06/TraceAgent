@@ -50,3 +50,7 @@ Full Cordis surface: [Cross-session agent notebook](../../../docs/subsystems/sch
 - Scoping is exact string equality on the recorded `cwd`, not a canonicalized real path — a symlink to the same directory, or the same directory reached through two different mount points, is treated as two separate workspaces.
 - There is no size-based eviction inside the 40-entry cap: once full, `memory_remember` refuses a new entry until something is explicitly forgotten, rather than silently dropping the oldest one.
 - Settings UI: `@eddym06/traceagent-client-ui-settings-memory` adds a "Memory" section to Web Settings (right below Plugins) backed by `@eddym06/traceagent-host-agent-memory-manager`, so browsing, adding, editing, and deleting a workspace's notes no longer requires asking the model. Its client bundle currently has to be produced by hand (a small esbuild script reproducing the `window.__ModuleLoader__` wrapper, not the checked-in `tsdown.config.ts`) because this checkout's `pnpm run build:lib:client` hits a pre-existing, unrelated bug in tsdown's own `workspaceManifest()` externals lookup (it also fails on untouched packages such as `@eddym06/traceagent-api-gateway`) — re-run the canonical build once that upstream issue is fixed.
+
+### Dev Note
+
+The store and agent tools are separate entry points: the host mounts one store, and each root-agent composition mounts the tools that read it.

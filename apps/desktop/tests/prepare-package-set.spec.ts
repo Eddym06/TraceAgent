@@ -39,10 +39,10 @@ describe('desktop package-set selection', () => {
     ])
     expect(selectDesktopPackageClosure(available).map(entry => entry.manifest.name)).toEqual([
       '@eddym06/cordis',
+      '@eddym06/platform-package',
       '@eddym06/traceagent',
       '@eddym06/traceagent-base',
       '@eddym06/traceagent-desktop-host',
-      '@eddym06/platform-package',
     ])
   })
 

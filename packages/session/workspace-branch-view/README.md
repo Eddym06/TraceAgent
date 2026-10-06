@@ -1,6 +1,6 @@
 ---
 description: "Create, restore, resolve, and remove isolated workspace directories for TraceAgent session branches."
-kind: "package-library"
+kind: "package-reference"
 ---
 
 # @eddym06/traceagent-workspace-branch-view
@@ -8,6 +8,14 @@ kind: "package-library"
 ## Summary
 
 Each branch gets a physical workspace under `viewsRoot/<branchId>/workspace`, while session metadata keeps the original logical root. A new view either copies the current workspace or restores a retained checkpoint into an empty directory. The registry is durable across process restarts. Workspace file, Git, filesystem-tool, and shell-tool consumers resolve to the physical root when the host provides this registry.
+
+## Table of Contents
+
+- [Use](#use)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Measurement](#measurement)
+- [Dev Note](#dev-note)
 
 ## Use
 
@@ -27,3 +35,7 @@ None. The package manages local directories and does not call a model.
 ## Measurement
 
 `node scripts/benchmark-branch-view.mjs` creates two views of a 500-file workspace and writes different content to the same path in each view. On Windows with Node v24.21.0, creating the first view took 450.47 ms. The first branch read `A`, the second read `B`, and the original workspace retained its seed content.
+
+## Dev Note
+
+The registry maps branch IDs to physical roots while preserving each Session's logical workspace path.
