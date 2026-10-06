@@ -138,22 +138,14 @@ SRC 只解决 Host 源码进程的分发问题。Client 不会从运行中的 Ho
 
 ## 开发模式
 
-Web 开发只需一条命令：
-
-```sh
-pnpm traceagent dev
-```
-
-没有产物时它会先构建一次 Host、Client 与 Web 产物（`pnpm run build:lib`，然后 `pnpm run build:web`；`--rebuild` 强制重建，`--no-build` 跳过），随后同时运行三件事：Client plugin watcher（`pnpm run dev:web`）、从源码启动的 web 服务，以及监听各包服务端部分的 watcher。修改包 `src/` 下 `src/client/` 之外的文件，只会重建该包并重启服务；浏览器的签名 cookie 在重启后依然有效，所以已打开的标签页可继续使用。其余参数传给 web 应用（`--port`、`--no-open`），输出按系统语言使用西班牙语或英语（可用 `TRACEAGENT_LANG` 覆盖）。
-
-构建完成后，这些部分也可以在不同终端中分别运行：
+Web 开发先使用 `pnpm run build` 准备当前 Host、Client 与 Web 产物，然后在两个终端中分别运行源码 Host 和 Client plugin watcher：
 
 ```sh
 pnpm traceagent web
 pnpm run dev:web
 ```
 
-`dsh` 通过 tsx 启动 Host 源码，所以 Host 可以使用 SRC 回退；`dev:web` 只监听带 `dsh.client` 声明的 Client 插件并重写其 `lib/client.js`，这些 bundle 变化时 web 服务会通知已打开的页面刷新。它不会分析 Host decorator，也不会生成 Remote Client DTS。页面由 `apps/web/dist` 提供，其中打包了自己的一份 `ui-primitives`：在没有这些 watcher 的情况下修改 primitives 或插件后，必须同时执行 `pnpm run build:lib` 和 `pnpm run build:web`，否则页面会因插件加载失败而无法使用。
+`dsh` 通过 tsx 启动 Host 源码，所以 Host 可以使用 SRC 回退；`dev:web` 只监听带 `dsh.client` 声明的 Client 插件并重写其 `lib/client.js`，它不会分析 Host decorator，也不会生成 Remote Client DTS。
 
 只修改 Remote 方法实现体而不改变约定时，无需重新生成 Typert 文件。新增或删除 decorator、修改导出名、namespace、参数、返回值、lookup、Context 或取消签名时，重新执行有序 lib 构建，让 Host 先生成严格约定，再让 Client 编译并打包新的贡献：
 
