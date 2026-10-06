@@ -73,7 +73,11 @@ export const AssistantMarkdown = memo(function AssistantMarkdown({
   const hasVisible = streaming
     || interrupted === true
     || blocks.some(block => block.kind !== 'tool-call')
-  if (!hasVisible) return null
+  // Reasoning folded under the live pill leaves no shell behind, so the flow row stays empty
+  // (and takes no space) until the answer text starts.
+  const onlyFoldedReasoning = reasoningHidden && !interrupted
+    && blocks.every(block => block.kind === 'tool-call' || block.kind === 'reasoning')
+  if (!hasVisible || onlyFoldedReasoning) return null
   const rendered: ReactNode[] = []
   for (let i = 0; i < blocks.length; i++) {
     const block = blocks[i]

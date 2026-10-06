@@ -160,10 +160,15 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
   ])
   const controllerInactive = routedNode?.kind === 'turn-process'
     && !foldable
-  const compactAnswer = processAnswer
+  // The running Turn's candidate answer sits as close to the pill as the settled answer will.
+  const liveAnswer = live
+    && routedNode?.kind === 'assistant-step'
+    && routedNode.key === keepKey
+    && !processOpen
+  const compactAnswer = liveAnswer || (processAnswer
     && foldable
     && processPresentation.compactAnswer
-    && !processOpen
+    && !processOpen)
   // A member shows only when its Turn is open and its own group row is expanded.
   // Context injections land just before the pill exists; keep them out of a running Turn from the start.
   const earlyContext = compactTranscript

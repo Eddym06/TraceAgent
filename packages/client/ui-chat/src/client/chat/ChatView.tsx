@@ -166,10 +166,12 @@ function runningTurnStartTime(timeline: ConversationTimelineSnapshot): number | 
 }
 
 /** Turn-level model activity label retained across first-token, tool, and streaming phases. */
-function TurnStatus({ startTime, t }: {
+function TurnStatus({ startTime, quiet, t }: {
   /** The running turn's logged `turn/start` time; null falls back to mount
    *  time when that boundary is outside the window. */
   startTime: number | null
+  /** Keep the live region for assistive tech but draw nothing: the activity pill already shows the state. */
+  quiet: boolean
   /** The owning view's locale seat. */
   t: ChatViewSlotProps['t']
 }) {
@@ -190,7 +192,7 @@ function TurnStatus({ startTime, t }: {
   // has clearly been running for a while.
   const showClock = elapsedMs >= 15_000
   return (
-    <div className={css.turnStatus} role="status" aria-live="polite">
+    <div className={css.turnStatus} data-quiet={quiet || undefined} role="status" aria-live="polite">
       {t('chat.deepDiving')}
       {showClock && (
         <span className={css.turnStatusClock} aria-hidden>
@@ -243,6 +245,12 @@ export function ChatView({
   const hasMore = useSession(s => s.hasMore)
   const loadingOlder = useSession(s => s.loadingOlder)
   const compactTranscript = useTranscriptView(mode => mode === 'compact')
+  // The live activity pill already says what the agent is doing, so the generic status line steps aside.
+  const livePill = compactTranscript && !hasMore && (() => {
+    const key = order.findLast(candidate => nodeStore.get(candidate)?.kind === 'turn-process')
+    const location = key === undefined ? undefined : nodeStore.get(key)?.location
+    return (location?.kind === 'turn' || location?.kind === 'step') && location.turn.status !== 'closed'
+  })()
   const inspectCall = useCallback((callId: string) => {
     openView('trajectory', callId)
   }, [openView])
@@ -825,7 +833,7 @@ export function ChatView({
               double-render the same wait. */}
           {/* Turn-level loading signal: rides the whole running turn (first-token
               wait, tool execution, streaming) so it never flickers per step. */}
-          {running && <TurnStatus startTime={runningTurnStart} t={t} />}
+          {running && <TurnStatus startTime={runningTurnStart} quiet={livePill} t={t} />}
           {pendingSteering.map(item => (
             <PendingSteeringBubble
               key={item.id}

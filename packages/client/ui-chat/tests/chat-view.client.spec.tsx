@@ -1565,6 +1565,10 @@ describe('ChatView', () => {
     expect(turnProcessControl(view.container)?.getAttribute('aria-expanded')).toBe('false')
     const processRow = view.getByText('inspect').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
     expect(processRow.getAttribute('hidden')).toBe('until-found')
+    // The streaming answer sits at the settled distance from the pill, and the status line is not drawn twice.
+    expect(view.getByText('streaming answer').closest('[data-chat-flow-kind]')?.hasAttribute('data-turn-process-answer'))
+      .toBe(true)
+    expect(view.getByRole('status').hasAttribute('data-quiet')).toBe(true)
 
     act(() => {
       h.set({

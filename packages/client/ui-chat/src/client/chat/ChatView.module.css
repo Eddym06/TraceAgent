@@ -240,3 +240,13 @@
 .modalAction {
   min-width: 72px;
 }
+
+/* Under the live activity pill the status line is announced but not drawn. */
+.turnStatus[data-quiet] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
