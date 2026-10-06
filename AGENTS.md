@@ -95,6 +95,24 @@ Run checks before pushes via [dsh-pre-push-checks](.agents/skills/dsh-pre-push-c
 - Never default to the full suite or repeat a passing check for commit or push. CI owns exhaustive coverage and the platform matrix; rehearse all locally only by explicit request, for CI diagnosis, or for an irreducibly repository-wide change.
 - `test:coverage`, not `test`, is the CI coverage gate ([why](docs/testing.md)).
 
+## Start from source
+
+- **`pnpm traceagent dev`** (Node ^22.19 or >=24 first on `PATH`; the Windows default 22.17 silently skips `import.meta.main` scripts) builds once if needed, then watches: client edits reload the open page in about two seconds; an edit to a package's server half (`src/`, outside `src/client/`) rebuilds that package and restarts the server, and the signed cookie keeps the tab logged in. Flags: `--rebuild`, `--no-build`, `--port`, `--no-open`; messages follow the system language (`TRACEAGENT_LANG=es|en`). It prints the `traceagent web: http://127.0.0.1:3080/?token=…` URL.
+- Without `dev` the page is served from built `apps/web/dist`, which bundles its own `ui-primitives`: after changing primitives or a client plugin run `pnpm run build:lib` and `pnpm run build:web`, or the page fails with "Failed to load plugins … X is not a function". `pnpm traceagent web` serves the build; `node install.mjs` prepares a fresh checkout.
+- Data lives in `~/.ta` (`TA_HOME`); never touch `~/.dsh` (the old npm `dsh`, port 3085). Windows: `python` can hang on stdin (use Node scripts); GNU `tar` reads `C:` as a remote host.
+
+## Working safely
+
+Uncommitted edits to tracked files were wiped once (2026-09-28) and took a week to recover. Every agent follows these rules:
+
+- Commit early and often on a named branch; push straight to `main` or the working branch after `git fetch` and merging `origin/main`; never leave work uncommitted overnight.
+- Never discard the whole tree: no `git checkout -- .`, `git restore .`, `git reset --hard`, `git clean -fd`, `git stash` without an immediate `pop`, `git worktree remove --force`. Name the single file; read `git status` and `git diff --stat` first.
+- Do not delete or move tags `rescue/*` and `safe-before-*`, or branches `recovery/*` and `rebrand/*`, without the owner's word.
+- One checkout per task: check `git worktree list` and `git branch --show-current` before editing.
+- Never hand-edit `*.zh.md`, `*.i18n.yaml`, `THIRD_PARTY_NOTICES.md` (the pre-commit hook regenerates it), `lib/`, or `dist/`.
+- A check you did not see run is not green: say which checks ran and which did not.
+- TraceAgent workspaces keep a snapshot under `refs/traceagent/backup/*` every 10 minutes; list or restore it from the Files panel (Safety copies) before reaching for the reflog.
+
 ## Secrets / .env
 
 Real-API tests and demos read `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL`, and root `.env`. cordis.yml allows `!!js` (never `!js`) under plugin `config` and entry `disabled`; other metadata stays literal, so conditional composition also uses overlays ([primer](docs/cordis-primer.md#loader-configuration)). Never commit credentials. CI e2e skips without a key; [testing.md](docs/testing.md) owns key policy.
@@ -149,7 +167,7 @@ Docs accompany every code change: update affected README and JSDoc contracts tog
 
 ## Editing these instructions
 
-`CLAUDE.md` symlinks `AGENTS.md` at root and `packages/`; edit the real file. Keep each rule self-contained while linking high-level docs. Condense when clarity survives; raise a `verify-doc-budgets` ceiling when the required content genuinely needs more space.
+`CLAUDE.md` at root and in `packages/` imports `AGENTS.md` (`@AGENTS.md`, so Claude Code, Codex, and GitHub read one text); edit `AGENTS.md`. Keep each rule self-contained while linking high-level docs. Condense when clarity survives; raise a `verify-doc-budgets` ceiling when the required content genuinely needs more space.
 
 ## Vendoring policy
 
