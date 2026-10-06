@@ -803,6 +803,7 @@ export function ChatView({
             order={order}
             useChatNode={useChatNode}
             useChatNodeProcess={useChatNodeProcess}
+            useChat={useChat}
             historyIncomplete={hasMore}
             compactTranscript={compactTranscript}
             useStore={useStore}

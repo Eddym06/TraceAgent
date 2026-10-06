@@ -1,59 +1,136 @@
-import { memo } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { IconChevronDownOutline14 } from '@eddym06/traceagent-client-ui-primitives'
+import type { ChatNode } from '../contract/chat-nodes.ts'
 import type { ChatNodeViewProps } from '../contract/slots.ts'
+import {
+  activityAttention, activityItemFromNode, currentActivity, groupActivity, isProcessMember,
+  summarizeActivity, type ActivitySummaryPart,
+} from './activity-groups.ts'
+import { liveText, summaryText } from './activity-labels.ts'
+import { formatRunDuration } from './message-chrome.ts'
+import { pinDuringLayout } from './pin-scroll.ts'
+import { useActivityNodes } from './use-activity-nodes.ts'
 import css from './TurnProcessNodeView.module.css'
 
-/** Turn-level process disclosure controller. */
+const LEAVE_MS = 220
+
+/** Parts for a Turn whose process nodes are not loaded: the spec's own durable counts. */
+function fallbackParts(spec: ChatNode<'turn-process'>['data']): ActivitySummaryPart[] {
+  const parts: ActivitySummaryPart[] = []
+  if (spec.toolCallCount > 0) parts.push({ kind: 'tool', count: spec.toolCallCount })
+  if (spec.subagentCount > 0) parts.push({ kind: 'subagent', count: spec.subagentCount })
+  if (spec.messageCount > 0) parts.push({ kind: 'message', count: spec.messageCount })
+  return parts
+}
+
+/** The text that just left, kept for one animation so the live line cross-fades. */
+function useLeavingText(text: string, live: boolean): string | undefined {
+  const previous = useRef(text)
+  const [leaving, setLeaving] = useState<string | undefined>()
+  useEffect(() => {
+    if (!live || previous.current === text) {
+      previous.current = text
+      return
+    }
+    setLeaving(previous.current)
+    previous.current = text
+    const timer = setTimeout(() => { setLeaving(undefined) }, LEAVE_MS)
+    return () => { clearTimeout(timer) }
+  }, [text, live])
+  return leaving
+}
+
+/**
+ * Activity pill above the answer: the current action while the Turn runs, then
+ * a one-line summary of what it did. Clicking reveals the phase-group timeline.
+ */
 export const TurnProcessNodeView = memo(function TurnProcessNodeView({
-  node, turnProcess, t,
+  node, turnProcess, useChat, t,
 }: ChatNodeViewProps<'turn-process'>) {
   if (turnProcess === undefined) throw new Error('turn-process node requires Turn process owner state')
-  if (!turnProcess.foldable) return null
+  const spec = node.data
+  const live = turnProcess.live
+  const keys = useChat(snapshot => snapshot.locations.getTurn(spec.turn))
+  const nodeStore = useChat(snapshot => snapshot.nodes)
+  const nodes = useActivityNodes(nodeStore, keys)
+  const items = useMemo(() => {
+    const range = {
+      startSeq: live ? spec.controlAnchorSeq : spec.processStartSeq,
+      endSeq: live ? null : spec.answerAnchorSeq,
+    }
+    return nodes.filter(member => isProcessMember(member, range)).map(member => activityItemFromNode(member))
+  }, [nodes, live, spec.controlAnchorSeq, spec.processStartSeq, spec.answerAnchorSeq])
+  const groups = useMemo(() => groupActivity(items), [items])
+  const attention = activityAttention(items)
   const open = turnProcess.open
-  const labels: string[] = []
-  if (node.data.toolCallCount > 0) {
-    labels.push(t(
-      node.data.toolCallCount === 1
-        ? 'message.turnProcess.toolCalls.one'
-        : 'message.turnProcess.toolCalls.other',
-      { count: node.data.toolCallCount },
-    ))
-  }
-  if (node.data.messageCount > 0) {
-    labels.push(t(
-      node.data.messageCount === 1
-        ? 'message.turnProcess.messages.one'
-        : 'message.turnProcess.messages.other',
-      { count: node.data.messageCount },
-    ))
-  }
-  if (node.data.subagentCount > 0) {
-    labels.push(t(
-      node.data.subagentCount === 1
-        ? 'message.turnProcess.subagents.one'
-        : 'message.turnProcess.subagents.other',
-      { count: node.data.subagentCount },
-    ))
-  }
-  const label = labels.length === 0
-    ? t('message.turnProcess.thoughtForAWhile')
-    : labels.join(t('message.turnProcess.separator'))
+
+  // Failures that appear while the reader is watching open themselves; ones
+  // already present on mount (settled history) stay as they are.
+  const handled = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    const flagged = groups.filter(group => group.status === 'error' || group.status === 'pending')
+    if (handled.current === null) {
+      handled.current = new Set(flagged.map(group => group.id))
+      return
+    }
+    const seen = handled.current
+    const fresh = flagged.filter(group => !seen.has(group.id))
+    if (fresh.length === 0) return
+    for (const group of fresh) {
+      seen.add(group.id)
+      turnProcess.setGroupOpen(group.id, true)
+    }
+    turnProcess.setOpen(true)
+  }, [groups, turnProcess])
+
+  const label = useMemo(() => {
+    if (live) return liveText(t, currentActivity(items))
+    const parts = items.length === 0 ? fallbackParts(spec) : summarizeActivity(items)
+    const turn = node.location.kind === 'turn' || node.location.kind === 'step' ? node.location.turn : undefined
+    const runMs = turn?.start === undefined || turn.end === undefined
+      ? undefined
+      : Math.max(0, turn.end.time - turn.start.time)
+    if (parts.length === 0 && runMs === undefined) return t('message.turnProcess.thoughtForAWhile')
+    const worked = runMs === undefined
+      ? t('activity.workedBare')
+      : t('activity.worked', { duration: formatRunDuration(runMs, t) })
+    return [worked, ...parts.map(part => summaryText(t, part.kind, part.count))]
+      .join(t('message.turnProcess.separator'))
+  }, [live, items, spec, node.location, t])
+  const leaving = useLeavingText(label, live)
+
+  if (!turnProcess.foldable) return null
+  if (live && items.length === 0) return null
+  const state = attention.pending ? 'pending' : attention.error ? 'error' : live ? 'running' : 'ok'
   return (
     <button
       type="button"
       className={css.root}
       data-open={open || undefined}
-      data-turn-process={node.data.turn}
-      data-turn-process-messages={node.data.messageCount}
-      data-turn-process-tool-calls={node.data.toolCallCount}
-      data-turn-process-subagents={node.data.subagentCount}
+      data-state={state}
+      data-turn-process={spec.turn}
+      data-turn-process-messages={spec.messageCount}
+      data-turn-process-tool-calls={spec.toolCallCount}
+      data-turn-process-subagents={spec.subagentCount}
       aria-expanded={open}
       onClick={(event) => {
         event.currentTarget.focus()
+        pinDuringLayout(event.currentTarget)
         turnProcess.setOpen(!open)
       }}
     >
-      <span className={css.label}>{label}</span>
+      <svg className={css.spark} viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+        <path d="M8 1.5l1.6 4.4 4.4 1.6-4.4 1.6L8 13.5 6.4 9.1 2 7.5l4.4-1.6z" fill="currentColor" />
+      </svg>
+      <span className={css.labels}>
+        <span key={label} className={css.label} data-live={live || undefined}>{label}</span>
+        {leaving !== undefined && <span className={css.leaving} aria-hidden>{leaving}</span>}
+      </span>
+      {!live && state === 'ok' && (
+        <svg className={css.check} viewBox="0 0 16 16" width="12" height="12" aria-hidden>
+          <path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      )}
       <IconChevronDownOutline14 className={css.chevron} />
     </button>
   )

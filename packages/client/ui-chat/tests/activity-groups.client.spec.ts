@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest'
+import {
+  activityAttention, activityItemFromNode, currentActivity, groupActivity, groupMembership,
+  isProcessMember, phaseOf, summarizeActivity, type ActivityNodeLike,
+} from '../src/client/chat/activity-groups.ts'
+
+let counter = 0
+
+function tool(name: string, args: Record<string, unknown>, extra: Record<string, unknown> = {}): ActivityNodeLike {
+  counter += 1
+  const settled = extra.kind === 'tool-result'
+  return {
+    key: `tool:${counter}`,
+    kind: 'tool-call',
+    anchorSeq: counter,
+    data: {
+      root: settled
+        ? { callId: `c${counter}`, call: { name, argsRaw: JSON.stringify(args) }, ...extra }
+        : { callId: `c${counter}`, name, argsRaw: JSON.stringify(args), ...extra },
+    },
+  }
+}
+
+const done = { kind: 'tool-result', isError: false }
+const items = (nodes: ActivityNodeLike[]) => nodes.map(activityItemFromNode)
+
+describe('activity groups', () => {
+  it('merges consecutive calls of the same kind and counts distinct files', () => {
+    const groups = groupActivity(items([
+      tool('read', { path: 'a.ts' }, done),
+      tool('read', { path: 'b.ts' }, done),
+      tool('read', { path: 'a.ts' }, done),
+      tool('edit', { path: 'a.ts' }, done),
+      tool('read', { path: 'c.ts' }, done),
+    ]))
+    expect(groups.map(group => [group.kind, group.count])).toEqual([['read', 2], ['edit', 1], ['read', 1]])
+    expect(groups[0]!.items).toHaveLength(3)
+    expect(groups[0]!.id).toBe(groups[0]!.items[0]!.key)
+  })
+
+  it('classifies phases', () => {
+    const phase = (name: string, args: Record<string, unknown>) =>
+      phaseOf(activityItemFromNode(tool(name, args, done)))
+    expect(phase('grep', { pattern: 'x' })).toBe('explore')
+    expect(phase('read', { path: 'a' })).toBe('explore')
+    expect(phase('web_fetch', { url: 'https://x' })).toBe('explore')
+    expect(phase('edit', { path: 'a' })).toBe('change')
+    expect(phase('write', { path: 'a' })).toBe('change')
+    expect(phase('bash', { command: 'pnpm test' })).toBe('verify')
+    expect(phase('bash', { command: 'tsc -b' })).toBe('verify')
+    expect(phase('bash', { command: 'mkdir out' })).toBe('other')
+    expect(phase('todo_write', {})).toBe('other')
+  })
+
+  it('splits verifying and plain commands into separate groups', () => {
+    const groups = groupActivity(items([
+      tool('bash', { command: 'mkdir out' }, done),
+      tool('bash', { command: 'pnpm test' }, done),
+      tool('bash', { command: 'pnpm lint' }, done),
+    ]))
+    expect(groups.map(group => [group.phase, group.count])).toEqual([['other', 1], ['verify', 2]])
+  })
+
+  it('summarizes in a fixed order and ignores reasoning', () => {
+    const nodes = [
+      tool('bash', { command: 'ls' }, done),
+      tool('read', { path: 'a' }, done),
+      tool('write', { path: 'n' }, done),
+      tool('edit', { path: 'a' }, done),
+      tool('edit', { path: 'b' }, done),
+      { key: 'step:1', kind: 'assistant-step', anchorSeq: 99, data: { blocks: [{ kind: 'reasoning', text: 'hmm' }] } },
+    ]
+    expect(summarizeActivity(items(nodes))).toEqual([
+      { kind: 'read', count: 1 },
+      { kind: 'edit', count: 2 },
+      { kind: 'create', count: 1 },
+      { kind: 'command', count: 1 },
+    ])
+  })
+
+  it('sums line deltas of applied edits and drops them on failure', () => {
+    const meta = { fileDeltas: [{ path: 'a', linesAdded: 12, linesRemoved: 3 }] }
+    const [group] = groupActivity(items([
+      tool('edit', { path: 'a' }, { ...done, meta }),
+      tool('edit', { path: 'b' }, { kind: 'tool-result', isError: true, meta }),
+    ]))
+    expect([group!.linesAdded, group!.linesRemoved]).toEqual([12, 3])
+  })
+
+  it('detects running, error and approval states', () => {
+    const running = items([tool('read', { path: 'a' }, done), tool('edit', { path: 'b' })])
+    expect(currentActivity(running)).toMatchObject({ kind: 'edit', target: 'b', status: 'running' })
+    expect(groupActivity(running).map(group => group.status)).toEqual(['ok', 'running'])
+    expect(activityAttention(running)).toEqual({ error: false, pending: false })
+
+    const failed = items([tool('bash', { command: 'pnpm test' }, { kind: 'tool-result', isError: true })])
+    expect(activityAttention(failed)).toEqual({ error: true, pending: false })
+    expect(groupActivity(failed)[0]!.status).toBe('error')
+    expect(activityAttention([{ ...failed[0]!, status: 'pending' }])).toEqual({ error: false, pending: true })
+  })
+
+  it('classifies subagent delegation and unknown tools', () => {
+    const [sub, other] = items([tool('subagent', { description: 'dig' }, done), tool('mystery', {}, done)])
+    expect(sub).toMatchObject({ kind: 'subagent', target: 'dig' })
+    expect(other!.kind).toBe('tool')
+  })
+
+  it('summarizes assistant steps as message or reasoning one-liners', () => {
+    const reasoning = activityItemFromNode({
+      key: 's', kind: 'assistant-step', data: { blocks: [{ kind: 'reasoning', text: '\nplan it\nmore' }] },
+    })
+    expect(reasoning).toMatchObject({ kind: 'reasoning', text: 'plan it' })
+    const message = activityItemFromNode({
+      key: 's', kind: 'assistant-step', data: { status: 'running', blocks: [{ kind: 'text', text: 'Looking' }] },
+    })
+    expect(message).toMatchObject({ kind: 'message', text: 'Looking', status: 'running' })
+  })
+
+  it('selects process members by range and exposes group membership', () => {
+    const user: ActivityNodeLike = { key: 'u', kind: 'user', anchorSeq: 5, data: {} }
+    const call = tool('read', { path: 'a' }, done)
+    const closed = { startSeq: 1, endSeq: 1000 }
+    expect(isProcessMember(user, closed)).toBe(false)
+    expect(isProcessMember(call, closed)).toBe(true)
+    expect(isProcessMember(call, { startSeq: 1, endSeq: 0 })).toBe(false)
+    const step: ActivityNodeLike = { key: 'a', kind: 'assistant-step', anchorSeq: 7, data: {} }
+    expect(isProcessMember(step, closed)).toBe(true)
+    expect(isProcessMember(step, { startSeq: 1, endSeq: null })).toBe(false)
+    expect(isProcessMember(call, { startSeq: 1, endSeq: null })).toBe(true)
+
+    const second = tool('read', { path: 'b' }, done)
+    const membership = groupMembership(groupActivity(items([call, second])))
+    expect(membership.get(call.key)).toEqual({ groupId: call.key, first: true, keys: [call.key, second.key] })
+    expect(membership.get(second.key)).toEqual({ groupId: call.key, first: false, keys: [call.key, second.key] })
+  })
+})

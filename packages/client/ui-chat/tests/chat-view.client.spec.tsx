@@ -450,6 +450,13 @@ function turnProcessControl(container: HTMLElement): HTMLButtonElement | null {
   return container.querySelector<HTMLButtonElement>('[data-turn-process]')
 }
 
+/** Open every collapsed activity group row of an expanded Turn process. */
+function expandGroups(container: HTMLElement): void {
+  for (const row of container.querySelectorAll<HTMLButtonElement>('[data-activity-group]')) {
+    if (row.getAttribute('aria-expanded') === 'false') fireEvent.click(row)
+  }
+}
+
 function withSystemPrompt(
   snapshot: ChatSnapshot,
   builder = new ChatSnapshotBuilder(),
@@ -1359,7 +1366,7 @@ describe('ChatView', () => {
       turnEnds: new Map([[1, 6]]),
     })
     const view = render(<h.ChatView {...h.props} />)
-    const toggle = view.getByRole('button', { name: '1 次工具调用 · 1 条消息 · 1 个 subagent' })
+    const toggle = view.getByRole('button', { name: /^已工作.*运行 1 条命令.*委派 1 项任务/ })
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(toggle.getAttribute('data-turn-process-tool-calls')).toBe('1')
     expect(toggle.getAttribute('data-turn-process-messages')).toBe('1')
@@ -1373,24 +1380,30 @@ describe('ChatView', () => {
     expect(members[2]?.textContent).toContain('subagent:b')
     expect(view.getByText('final answer')).toBeTruthy()
 
+    // Opening the pill lists the phase groups; their detail cards stay folded until each row opens.
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(3)
+    expect(members.map(member => member.getAttribute('hidden')))
+      .toEqual(['until-found', 'until-found', 'until-found'])
+    expandGroups(view.container)
     expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null, null])
 
     fireEvent.click(toggle)
     expect(members.map(member => member.getAttribute('hidden')))
       .toEqual(['until-found', 'until-found', 'until-found'])
+    expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(0)
     fireEvent(members[1]!, new Event('beforematch'))
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null, null])
 
     act(() => { h.set({ nodes: [user(1, 'question'), first] }) })
-    expect(view.getByRole('button', { name: '已思考' }).getAttribute('aria-expanded')).toBe('false')
+    expect(view.getByRole('button', { name: '已工作 4秒' }).getAttribute('aria-expanded')).toBe('false')
     expect(members[0]?.getAttribute('hidden')).toBeNull()
     act(() => { h.set({
       nodes: [user(1, 'question'), first, toolResult(3, 'a'), toolResult(4, 'b', 'subagent'), second],
     }) })
-    const renewedToggle = view.getByRole('button', { name: '1 次工具调用 · 1 条消息 · 1 个 subagent' })
+    const renewedToggle = view.getByRole('button', { name: /^已工作.*运行 1 条命令.*委派 1 项任务/ })
     expect(renewedToggle.getAttribute('aria-expanded')).toBe('true')
     expect(members[0]?.getAttribute('hidden')).toBeNull()
   })
@@ -1415,6 +1428,8 @@ describe('ChatView', () => {
     expect(contextRow).not.toBeNull()
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
     fireEvent(contextRow!, new Event('beforematch'))
+    expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, 'until-found', 'until-found'])
+    expandGroups(view.container)
     expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null, null])
   })
 
@@ -1475,6 +1490,7 @@ describe('ChatView', () => {
     expect(members.map(member => member.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
 
     fireEvent.click(toggle)
+    expandGroups(view.container)
     expect(renderedFlowKinds(view.container)).toEqual([
       'system-prompt', 'user', 'turn-process', 'context', 'assistant-step', 'assistant-step', 'turn-tail',
     ])
@@ -1497,6 +1513,7 @@ describe('ChatView', () => {
     expect(toggle.getAttribute('data-turn-process-subagents')).toBe('0')
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
     fireEvent.click(toggle)
+    expandGroups(view.container)
     expect(contextRow?.getAttribute('hidden')).toBeNull()
   })
 
@@ -1729,6 +1746,7 @@ describe('ChatView', () => {
 
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expandGroups(view.container)
     expect(member?.getAttribute('hidden')).toBeNull()
   })
 
@@ -1807,6 +1825,31 @@ describe('ChatView', () => {
     } finally {
       host.remove()
     }
+  })
+
+  it('narrates the current action while the Turn runs and folds its Tool calls under the pill', () => {
+    const h = makeHarness({
+      nodes: [
+        user(1, 'question'),
+        reasoningAssistant(2, 'inspect the repository', 1, 1),
+        toolResult(3, 'a'),
+        toolResult(4, 'b', 'edit'),
+      ],
+    }, { running: true })
+    const view = render(<h.ChatView {...h.props} />)
+    const pill = turnProcessControl(view.container)!
+    expect(pill.getAttribute('data-state')).toBe('running')
+    expect(pill.textContent).toContain('正在编辑')
+    const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
+    expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
+    // Narration stays in the flow; only the Tool calls fold.
+    expect(view.container.querySelector('[data-chat-flow-kind="assistant-step"]')?.getAttribute('hidden')).toBeNull()
+
+    fireEvent.click(pill)
+    expect(pill.getAttribute('aria-expanded')).toBe('true')
+    expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(2)
+    expandGroups(view.container)
+    expect(calls.map(call => call.getAttribute('hidden'))).toEqual([null, null])
   })
 
   it('withholds assistant IconActions while the turn is still running', () => {

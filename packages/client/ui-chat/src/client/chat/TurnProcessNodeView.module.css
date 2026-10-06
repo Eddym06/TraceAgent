@@ -1,47 +1,145 @@
+/* Activity pill: one quiet line above the answer. */
 .root {
   box-sizing: border-box;
   display: flex;
   align-items: center;
+  gap: 8px;
   width: 100%;
   min-width: 0;
-  height: 33px;
-  padding: 0 0 8px;
+  height: 28px;
+  padding: 0;
   border: none;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
   background: none;
   color: var(--dsw-alias-label-secondary);
   cursor: pointer;
+  font-size: 13px;
   text-align: left;
 }
 
 .root:not([data-open]) {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
+}
+
+.spark {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.root[data-state='running'] .spark {
+  animation: dsh-activity-spark 1.6s ease-in-out infinite;
+}
+
+.root[data-state='error'] {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.root[data-state='pending'] {
+  color: var(--dsw-alias-state-warn-primary);
+}
+
+.root[data-state='error'] .spark,
+.root[data-state='pending'] .spark {
+  color: currentcolor;
+}
+
+/* The live line and the line it replaces share one grid cell, so the swap never moves layout. */
+.labels {
+  display: grid;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.label,
+.leaving {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label[data-live] {
+  animation: dsh-activity-line-in 220ms ease-out;
+}
+
+.leaving {
+  animation: dsh-activity-line-out 220ms ease-in forwards;
+  pointer-events: none;
+}
+
+/* Subtle moving highlight while the action is current. */
+.root[data-state='running'] .label[data-live] {
+  background: linear-gradient(
+    90deg,
+    var(--dsw-alias-label-tertiary) 0%,
+    var(--dsw-alias-label-primary) 50%,
+    var(--dsw-alias-label-tertiary) 100%
+  ) 0 0 / 200% 100%;
+  background-clip: text;
+  color: transparent;
+  animation:
+    dsh-activity-line-in 220ms ease-out,
+    dsh-activity-shimmer 2.2s linear infinite;
+}
+
+.check {
+  flex: none;
+  color: var(--dsw-alias-label-caption);
 }
 
 .chevron {
   flex: none;
   width: 16px;
   height: 16px;
-  margin-left: 6px;
   color: var(--dsw-alias-label-tertiary);
   transform: rotate(-90deg);
-  transition: transform 100ms ease;
+  transition: transform 160ms ease;
 }
 
 .root[data-open] .chevron {
   transform: rotate(0deg);
 }
 
-.label {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 14px;
-  line-height: 24px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+@keyframes dsh-activity-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes dsh-activity-line-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes dsh-activity-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes dsh-activity-spark {
+  50% {
+    opacity: 0.4;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .label[data-live],
+  .root[data-state='running'] .label[data-live],
+  .leaving,
+  .root[data-state='running'] .spark {
+    animation: none;
+  }
+
+  .leaving {
+    display: none;
+  }
+
   .chevron {
     transition: none;
   }

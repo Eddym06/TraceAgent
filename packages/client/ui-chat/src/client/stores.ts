@@ -9,6 +9,7 @@ type ChatActions = {
     answerStep: number,
     open: boolean,
   ) => void
+  setActivityGroupOpen: (draft: ChatStoreState, groupId: string, open: boolean) => void
 }
 
 /**
@@ -30,7 +31,7 @@ export function storedTurnProcessEntry(
  */
 export function createChatStore(): EngineStoreHandle<ChatStoreState, ChatActions> {
   return defineStore({
-    init: (): ChatStoreState => ({ turnProcesses: [] }),
+    init: (): ChatStoreState => ({ turnProcesses: [], openActivityGroups: [] }),
     actions: {
       setTurnProcessOpen: (draft, turn, answerStep, open) => {
         const index = draft.turnProcesses.findIndex(entry => entry.turn === turn)
@@ -41,6 +42,11 @@ export function createChatStore(): EngineStoreHandle<ChatStoreState, ChatActions
         const next = { turn, answerStep } satisfies TurnProcessViewEntry
         if (index < 0) draft.turnProcesses.push(next)
         else draft.turnProcesses[index] = next
+      },
+      setActivityGroupOpen: (draft, groupId, open) => {
+        const index = draft.openActivityGroups.indexOf(groupId)
+        if (open && index < 0) draft.openActivityGroups.push(groupId)
+        if (!open && index >= 0) draft.openActivityGroups.splice(index, 1)
       },
     },
   })

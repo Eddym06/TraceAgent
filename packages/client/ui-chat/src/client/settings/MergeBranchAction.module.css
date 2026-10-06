@@ -28,8 +28,6 @@
   border-radius: 14px;
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-module-platform);
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   box-shadow: 0 20px 60px rgb(0 0 0 / 25%);
 }
 

@@ -1,0 +1,216 @@
+/* One timeline row: a dot on the shared hairline, then title, summary and result. */
+.root {
+  --dsh-chat-flow-gap: 2px;
+
+  position: relative;
+  padding-left: 22px;
+  animation: dsh-activity-row-in 180ms ease-out;
+}
+
+/* The vertical timeline hairline; member cards continue it from ChatView.module.css. */
+.root::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 0.5px;
+  background: var(--dsw-alias-border-l2);
+}
+
+.dot {
+  position: absolute;
+  top: 50%;
+  left: 4.5px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--dsw-alias-label-caption);
+  box-shadow: 0 0 0 3px var(--dsw-alias-bg-base);
+}
+
+.root[data-status='running'] .dot {
+  background: var(--dsw-alias-state-business-primary);
+  animation: dsh-activity-pulse 1.4s ease-in-out infinite;
+}
+
+.root[data-status='error'] .dot {
+  background: var(--dsw-alias-state-error-primary);
+}
+
+.root[data-status='pending'] .dot {
+  background: var(--dsw-alias-state-warn-primary);
+}
+
+.row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  corner-shape: round;
+  background: none;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+}
+
+.row:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.title {
+  flex: none;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+.detail {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.summary {
+  flex: none;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.command {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-family: var(--dsh-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+/* Reasoning stays a dimmed one-liner until the group is opened. */
+.thought {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-style: italic;
+  text-overflow: ellipsis;
+}
+
+.chips {
+  display: flex;
+  min-width: 0;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.chip {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 1px 6px 1px 4px;
+  border-radius: 4px;
+  corner-shape: round;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.chipIcon {
+  flex: none;
+}
+
+.chipName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.more {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+
+.state {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.delta {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.added {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.removed {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.ok {
+  flex: none;
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.fail {
+  flex: none;
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--dsw-alias-label-tertiary);
+  transform: rotate(-90deg);
+  transition: transform 160ms ease;
+}
+
+.root[data-open] .chevron {
+  transform: rotate(0deg);
+}
+
+@keyframes dsh-activity-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes dsh-activity-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .root[data-status='running'] .dot {
+    animation: none;
+  }
+
+  .chevron {
+    transition: none;
+  }
+}

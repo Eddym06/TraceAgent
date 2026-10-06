@@ -107,8 +107,12 @@ export interface ChatNodeOwnerProps {
 export interface TurnProcessOwnerProps {
   readonly spec: TurnProcessSpec
   readonly foldable: boolean
+  /** Whether the Turn is still running, so its process is summarized live. */
+  readonly live: boolean
   readonly open: boolean
   setOpen(open: boolean): void
+  /** Expand or collapse one activity group row by its first member key. */
+  setGroupOpen(groupId: string, open: boolean): void
 }
 
 /** Full props of one keyed Chat renderer. */
