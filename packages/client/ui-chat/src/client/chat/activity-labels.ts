@@ -13,8 +13,14 @@ const LIVE_KEYS = {
   create: 'activity.live.create',
   command: 'activity.live.command',
   subagent: 'activity.live.subagent',
+  browser: 'activity.live.browser',
+  memory: 'activity.live.memory',
+  plan: 'activity.live.plan',
+  ask: 'activity.live.ask',
+  schedule: 'activity.live.schedule',
+  context: 'activity.live.context',
+  retry: 'activity.live.retry',
   tool: 'activity.live.tool',
-  message: 'activity.live.message',
   reasoning: 'activity.live.reasoning',
   other: 'activity.live.other',
 } as const satisfies Record<ActivityKind, ChatKey>
@@ -28,7 +34,13 @@ const SUMMARY_KEYS = {
   command: ['activity.summary.command.one', 'activity.summary.command.other'],
   subagent: ['activity.summary.subagent.one', 'activity.summary.subagent.other'],
   tool: ['activity.summary.tool.one', 'activity.summary.tool.other'],
-  message: ['activity.summary.message.one', 'activity.summary.message.other'],
+  browser: ['activity.summary.browser.one', 'activity.summary.browser.other'],
+  memory: ['activity.summary.memory.one', 'activity.summary.memory.other'],
+  plan: ['activity.summary.plan.one', 'activity.summary.plan.other'],
+  ask: ['activity.summary.ask.one', 'activity.summary.ask.other'],
+  schedule: ['activity.summary.schedule.one', 'activity.summary.schedule.other'],
+  context: ['activity.summary.context.one', 'activity.summary.context.other'],
+  retry: ['activity.summary.retry.one', 'activity.summary.retry.other'],
   reasoning: ['activity.summary.reasoning.one', 'activity.summary.reasoning.other'],
   other: ['activity.summary.other.one', 'activity.summary.other.other'],
 } as const satisfies Record<ActivityKind, readonly [ChatKey, ChatKey]>
@@ -80,9 +92,25 @@ export function groupTitle(t: Translate, group: ActivityGroup): string {
     case 'command': return t('activity.phase.run')
     case 'subagent': return t('activity.phase.delegate')
     case 'reasoning': return t('activity.phase.thinking')
-    case 'message': return t('activity.phase.message')
+    case 'memory': return t('activity.phase.memory')
+    case 'plan': return t('activity.phase.plan')
+    case 'ask': return t('activity.phase.ask')
+    case 'schedule': return t('activity.phase.schedule')
+    case 'context': return t('activity.phase.context')
+    case 'retry': return t('activity.phase.retry')
+    case 'tool': return group.tool === undefined ? t('activity.phase.tool') : humanizeTool(group.tool)
     default: return t('activity.phase.other')
   }
+}
+
+/**
+ * Readable name for a tool identifier, e.g. `list_agents` becomes `List agents`.
+ * @param name - wire tool name.
+ * @returns the humanized name.
+ */
+export function humanizeTool(name: string): string {
+  const words = name.replace(/[_\-.]+/g, ' ').trim()
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 /**

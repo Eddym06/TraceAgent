@@ -7,8 +7,8 @@ import { TURN_PROCESS_INDEPENDENT_KINDS, isSubagentDelegationTool } from '../con
 
 /** What one process node did, at the granularity the timeline merges on. */
 export type ActivityKind =
-  | 'read' | 'search' | 'web' | 'edit' | 'create' | 'command' | 'subagent' | 'tool'
-  | 'reasoning' | 'message' | 'other'
+  | 'read' | 'search' | 'web' | 'browser' | 'edit' | 'create' | 'command' | 'subagent'
+  | 'memory' | 'plan' | 'ask' | 'schedule' | 'tool' | 'reasoning' | 'context' | 'retry' | 'other'
 
 /** Coarse intent of a group; `verify` is a command that checks the work. */
 export type ActivityPhase = 'explore' | 'change' | 'verify' | 'other'
@@ -33,6 +33,8 @@ export interface ActivityItem {
   readonly target?: string
   readonly linesAdded: number
   readonly linesRemoved: number
+  /** Tool name, kept so unclassified tools merge by what they are. */
+  readonly tool?: string
   /** First non-empty line of reasoning or message text. */
   readonly text?: string
 }
@@ -43,6 +45,8 @@ export interface ActivityGroup {
   readonly id: string
   readonly phase: ActivityPhase
   readonly kind: ActivityKind
+  /** Shared tool name of a generic `tool` group. */
+  readonly tool?: string
   readonly items: readonly ActivityItem[]
   /** Distinct targets for file kinds (read/edit/create), otherwise the item count. */
   readonly count: number
@@ -60,7 +64,8 @@ export interface ActivitySummaryPart {
 const VERIFY_COMMAND = /\b(test|tests|vitest|jest|mocha|pytest|tsc|typecheck|lint|eslint|check|build|clippy|vet)\b/i
 const FILE_KINDS: ReadonlySet<ActivityKind> = new Set(['read', 'edit', 'create'])
 const SUMMARY_ORDER: readonly ActivityKind[] = [
-  'read', 'search', 'web', 'edit', 'create', 'command', 'subagent', 'tool',
+  'read', 'search', 'web', 'browser', 'edit', 'create', 'command', 'subagent',
+  'memory', 'plan', 'ask', 'schedule', 'tool',
 ]
 
 const TOOL_KINDS: Readonly<Record<string, ActivityKind>> = {
@@ -77,19 +82,37 @@ const TOOL_KINDS: Readonly<Record<string, ActivityKind>> = {
   bash: 'command',
   pwsh: 'command',
   run_code: 'command',
+  todo_write: 'plan',
+  ask_user_question: 'ask',
+}
+
+/** Tool families named by prefix, so new tools of a family classify without a table entry. */
+const TOOL_PREFIXES: readonly (readonly [string, ActivityKind])[] = [
+  ['browser_', 'browser'], ['memory_', 'memory'], ['schedule_', 'schedule'],
+]
+
+function toolKind(name: string): ActivityKind {
+  if (isSubagentDelegationTool(name)) return 'subagent'
+  return TOOL_KINDS[name] ?? TOOL_PREFIXES.find(([prefix]) => name.startsWith(prefix))?.[1] ?? 'tool'
 }
 
 const TARGET_KEYS: Readonly<Record<ActivityKind, readonly string[]>> = {
   read: ['path', 'file_path', 'url'],
   search: ['query', 'pattern', 'url'],
   web: ['url', 'query'],
+  browser: ['url', 'selector', 'text'],
+  memory: ['query', 'key'],
+  plan: [],
+  ask: ['question'],
+  schedule: ['name', 'description'],
   edit: ['path', 'file_path'],
   create: ['path', 'file_path'],
   command: ['command', 'description'],
   subagent: ['description', 'name', 'prompt'],
   tool: [],
   reasoning: [],
-  message: [],
+  context: [],
+  retry: [],
   other: [],
 }
 
@@ -153,7 +176,7 @@ function toolItem(key: string, root: ToolRootLike): ActivityItem {
   const settled = root.kind === 'tool-result'
   const name = root.name ?? root.call?.name ?? ''
   const argsRaw = root.argsRaw ?? root.call?.argsRaw ?? ''
-  const kind: ActivityKind = isSubagentDelegationTool(name) ? 'subagent' : TOOL_KINDS[name] ?? 'tool'
+  const kind = toolKind(name)
   const target = targetOf(kind, argsRaw)
   const delta = settled && root.isError !== true ? deltaOf(root.meta) : { added: 0, removed: 0 }
   return {
@@ -161,6 +184,7 @@ function toolItem(key: string, root: ToolRootLike): ActivityItem {
     kind,
     status: !settled ? 'running' : root.isError === true ? 'error' : 'ok',
     ...(target === undefined ? {} : { target }),
+    ...(kind === 'tool' && name !== '' ? { tool: name } : {}),
     linesAdded: delta.added,
     linesRemoved: delta.removed,
   }
@@ -177,10 +201,10 @@ function assistantItem(key: string, data: unknown): ActivityItem {
       if (block.kind === 'text' && message === '') message = firstLine(block.text)
     }
   }
-  const text = message !== '' ? message : reasoning
+  const text = reasoning !== '' ? reasoning : message
   return {
     key,
-    kind: message !== '' ? 'message' : 'reasoning',
+    kind: 'reasoning',
     status: record(data)?.status === 'running' ? 'running' : 'ok',
     linesAdded: 0,
     linesRemoved: 0,
@@ -199,24 +223,47 @@ export function activityItemFromNode(node: ActivityNodeLike): ActivityItem {
     if (root !== undefined) return toolItem(node.key, root)
   }
   if (node.kind === 'assistant-step') return assistantItem(node.key, node.data)
-  return { key: node.key, kind: 'other', status: 'ok', linesAdded: 0, linesRemoved: 0 }
+  const kind: ActivityKind = node.kind === 'context' ? 'context' : node.kind === 'model-retry' ? 'retry' : 'other'
+  return { key: node.key, kind, status: 'ok', linesAdded: 0, linesRemoved: 0 }
+}
+
+/** Process bounds of one Turn. */
+export interface ProcessRange {
+  /** First anchor of the range (inclusive). */
+  readonly startSeq: number
+  /** Answer anchor (exclusive), or null while the Turn runs. */
+  readonly endSeq: number | null
+  /** While running: the step that may still become the answer and stays outside the process. */
+  readonly keepKey?: string | undefined
 }
 
 /**
  * Decide whether a node belongs to its Turn's process range.
  * @param node - candidate node.
  * @param range - process bounds from the Turn-process spec.
- * @param range.startSeq - first anchor of the range (inclusive).
- * @param range.endSeq - answer anchor (exclusive), or null while the Turn runs.
  * @returns whether the node is process evidence rather than prompt, answer or tail.
  */
-export function isProcessMember(
-  node: ActivityNodeLike,
-  range: { readonly startSeq: number; readonly endSeq: number | null },
-): boolean {
+export function isProcessMember(node: ActivityNodeLike, range: ProcessRange): boolean {
   if (TURN_PROCESS_INDEPENDENT_KINDS.has(node.kind) || node.anchorSeq === undefined) return false
   if (node.anchorSeq < range.startSeq) return false
-  return range.endSeq === null ? node.kind === 'tool-call' : node.anchorSeq < range.endSeq
+  // A retry notice is live status, so it stays in the flow while the Turn runs.
+  if (range.endSeq === null) return node.key !== range.keepKey && node.kind !== 'model-retry'
+  return node.anchorSeq < range.endSeq
+}
+
+/**
+ * Find the step of a running Turn that may still turn out to be the answer:
+ * the latest assistant step, as long as it has not called a tool.
+ * @param nodes - every node of the Turn, in order.
+ * @returns that step's key, or undefined when the latest step is process.
+ */
+export function liveAnswerKey(nodes: readonly ActivityNodeLike[]): string | undefined {
+  const last = nodes.findLast(node => node.kind === 'assistant-step')
+  const blocks = record(last?.data)?.blocks
+  if (last === undefined || (Array.isArray(blocks) && (blocks as BlockLike[]).some(block => block.kind === 'tool-call'))) {
+    return undefined
+  }
+  return last.key
 }
 
 /**
@@ -226,7 +273,7 @@ export function isProcessMember(
  */
 export function phaseOf(item: ActivityItem): ActivityPhase {
   switch (item.kind) {
-    case 'read': case 'search': case 'web': return 'explore'
+    case 'read': case 'search': case 'web': case 'browser': return 'explore'
     case 'edit': case 'create': return 'change'
     case 'command': return item.target !== undefined && VERIFY_COMMAND.test(item.target) ? 'verify' : 'other'
     default: return 'other'
@@ -256,42 +303,51 @@ export function countItems(kind: ActivityKind, items: readonly ActivityItem[]): 
   return targets.size + untargeted
 }
 
-function toGroup(first: ActivityItem, items: readonly ActivityItem[]): ActivityGroup {
+function toGroup(lead: ActivityItem, items: readonly ActivityItem[]): ActivityGroup {
   return {
-    id: first.key,
-    phase: phaseOf(first),
-    kind: first.kind,
+    id: items[0]?.key ?? lead.key,
+    phase: phaseOf(lead),
+    kind: lead.kind,
+    ...(lead.tool === undefined ? {} : { tool: lead.tool }),
     items,
-    count: countItems(first.kind, items),
+    count: countItems(lead.kind, items.filter(item => item.kind === lead.kind)),
     status: groupStatus(items),
     linesAdded: items.reduce((sum, item) => sum + item.linesAdded, 0),
     linesRemoved: items.reduce((sum, item) => sum + item.linesRemoved, 0),
   }
 }
 
+function isLead(item: ActivityItem): boolean {
+  return item.kind !== 'context'
+}
+
 /**
- * Merge consecutive items of the same kind and phase.
+ * Merge consecutive items of the same kind, phase and (for generic tools) tool name.
+ * Context injections are not an action of their own: they ride with the group before
+ * them (or after, when the Turn opens with one), so they never become a row of noise.
  * @param items - items in chronological order.
  * @returns groups in chronological order.
  */
 export function groupActivity(items: readonly ActivityItem[]): ActivityGroup[] {
   const groups: ActivityGroup[] = []
   let run: ActivityItem[] = []
+  const flush = () => {
+    const lead = run.find(isLead) ?? run[0]
+    if (lead !== undefined) groups.push(toGroup(lead, run))
+    run = []
+  }
   for (const item of items) {
-    const head = run[0]
-    if (head !== undefined && (head.kind !== item.kind || phaseOf(head) !== phaseOf(item))) {
-      groups.push(toGroup(head, run))
-      run = []
-    }
+    const head = run.find(isLead)
+    if (isLead(item) && head !== undefined
+      && (head.kind !== item.kind || phaseOf(head) !== phaseOf(item) || head.tool !== item.tool)) flush()
     run.push(item)
   }
-  const last = run[0]
-  if (last !== undefined) groups.push(toGroup(last, run))
+  flush()
   return groups
 }
 
 /**
- * Count what the Turn did, in a fixed display order, ignoring reasoning and messages.
+ * Count what the Turn did, in a fixed display order, ignoring reasoning and context.
  * @param items - every item of the Turn.
  * @returns one part per kind that occurred.
  */
@@ -311,7 +367,7 @@ export function summarizeActivity(items: readonly ActivityItem[]): ActivitySumma
  */
 export function currentActivity(items: readonly ActivityItem[]): ActivityItem | undefined {
   return items.findLast(item => item.status === 'running' || item.status === 'pending')
-    ?? items.findLast(item => item.kind !== 'reasoning' && item.kind !== 'message')
+    ?? items.findLast(item => item.kind !== 'reasoning')
 }
 
 /**

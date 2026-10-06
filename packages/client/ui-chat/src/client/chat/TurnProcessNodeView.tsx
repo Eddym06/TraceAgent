@@ -3,8 +3,8 @@ import { IconChevronDownOutline14 } from '@eddym06/traceagent-client-ui-primitiv
 import type { ChatNode } from '../contract/chat-nodes.ts'
 import type { ChatNodeViewProps } from '../contract/slots.ts'
 import {
-  activityAttention, activityItemFromNode, currentActivity, groupActivity, isProcessMember,
-  summarizeActivity, type ActivitySummaryPart,
+  activityAttention, activityItemFromNode, groupActivity, isProcessMember, liveAnswerKey,
+  summarizeActivity, type ActivityItem, type ActivitySummaryPart,
 } from './activity-groups.ts'
 import { liveText, summaryText } from './activity-labels.ts'
 import { formatRunDuration } from './message-chrome.ts'
@@ -14,12 +14,15 @@ import css from './TurnProcessNodeView.module.css'
 
 const LEAVE_MS = 220
 
+function isActive(item: ActivityItem): boolean {
+  return item.status === 'running' || item.status === 'pending'
+}
+
 /** Parts for a Turn whose process nodes are not loaded: the spec's own durable counts. */
 function fallbackParts(spec: ChatNode<'turn-process'>['data']): ActivitySummaryPart[] {
   const parts: ActivitySummaryPart[] = []
   if (spec.toolCallCount > 0) parts.push({ kind: 'tool', count: spec.toolCallCount })
   if (spec.subagentCount > 0) parts.push({ kind: 'subagent', count: spec.subagentCount })
-  if (spec.messageCount > 0) parts.push({ kind: 'message', count: spec.messageCount })
   return parts
 }
 
@@ -55,11 +58,14 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   const nodes = useActivityNodes(nodeStore, keys)
   const items = useMemo(() => {
     const range = {
-      startSeq: live ? spec.controlAnchorSeq : spec.processStartSeq,
+      startSeq: live ? node.location.kind === 'turn' || node.location.kind === 'step'
+        ? node.location.turn.start?.seq ?? spec.controlAnchorSeq
+        : spec.controlAnchorSeq : spec.processStartSeq,
       endSeq: live ? null : spec.answerAnchorSeq,
+      keepKey: live ? liveAnswerKey(nodes) : undefined,
     }
     return nodes.filter(member => isProcessMember(member, range)).map(member => activityItemFromNode(member))
-  }, [nodes, live, spec.controlAnchorSeq, spec.processStartSeq, spec.answerAnchorSeq])
+  }, [nodes, live, node.location, spec.controlAnchorSeq, spec.processStartSeq, spec.answerAnchorSeq])
   const groups = useMemo(() => groupActivity(items), [items])
   const attention = activityAttention(items)
   const open = turnProcess.open
@@ -84,7 +90,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   }, [groups, turnProcess])
 
   const label = useMemo(() => {
-    if (live) return liveText(t, currentActivity(items))
+    if (live) return liveText(t, items.findLast(isActive))
     const parts = items.length === 0 ? fallbackParts(spec) : summarizeActivity(items)
     const turn = node.location.kind === 'turn' || node.location.kind === 'step' ? node.location.turn : undefined
     const runMs = turn?.start === undefined || turn.end === undefined
@@ -100,7 +106,6 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   const leaving = useLeavingText(label, live)
 
   if (!turnProcess.foldable) return null
-  if (live && items.length === 0) return null
   const state = attention.pending ? 'pending' : attention.error ? 'error' : live ? 'running' : 'ok'
   return (
     <button

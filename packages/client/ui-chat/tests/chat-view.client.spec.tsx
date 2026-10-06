@@ -1428,7 +1428,8 @@ describe('ChatView', () => {
     expect(contextRow).not.toBeNull()
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
     fireEvent(contextRow!, new Event('beforematch'))
-    expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, 'until-found', 'until-found'])
+    // The context injection rides with the thinking row after it, so one group opens both.
+    expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null, 'until-found'])
     expandGroups(view.container)
     expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null, null])
   })
@@ -1551,7 +1552,7 @@ describe('ChatView', () => {
     expect(answer?.hasAttribute('data-turn-process-answer')).toBe(false)
   })
 
-  it('keeps a live Turn expanded and folds it once at turn/end', () => {
+  it('keeps a live Turn folded under the pill and settles without re-expanding at turn/end', () => {
     const process = assistant(2, 'inspect', 1, 1)
     const h = makeHarness({
       nodes: [user(1, 'question'), process],
@@ -1559,8 +1560,11 @@ describe('ChatView', () => {
       running: true,
     })
     const view = render(<h.ChatView {...h.props} />)
-    expect(turnProcessControl(view.container)).toBeNull()
+    // The pill is there from the start and the earlier step stays folded under it.
+    expect(turnProcessControl(view.container)?.getAttribute('data-state')).toBe('running')
+    expect(turnProcessControl(view.container)?.getAttribute('aria-expanded')).toBe('false')
     const processRow = view.getByText('inspect').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
+    expect(processRow.getAttribute('hidden')).toBe('until-found')
 
     act(() => {
       h.set({
@@ -1662,16 +1666,14 @@ describe('ChatView', () => {
     expect(view.getByLabelText('回到底部')).toBeTruthy()
   })
 
-  it('keeps a focused process row visible when a live Turn completes', () => {
+  it('keeps injected Context folded through a live Turn and its completion', () => {
     const h = makeHarness({
       nodes: [user(1, 'question'), context(2, 'runtime policy', 1)],
       running: true,
     })
     const view = render(<h.ChatView {...h.props} />)
-    const contextToggle = view.getByRole('button', { name: '上下文注入' })
     const contextRow = view.container.querySelector<HTMLElement>('[data-chat-flow-kind="context"]')
-    contextToggle.focus()
-    expect(document.activeElement).toBe(contextToggle)
+    expect(contextRow?.getAttribute('hidden')).toBe('until-found')
 
     act(() => { h.set({
       nodes: [
@@ -1683,14 +1685,12 @@ describe('ChatView', () => {
       turnEnds: new Map([[1, 4]]),
     }) })
     const processToggle = turnProcessControl(view.container)!
-    expect(processToggle.getAttribute('aria-expanded')).toBe('true')
-    expect(contextRow?.getAttribute('hidden')).toBeNull()
-    expect(document.activeElement).toBe(contextToggle)
-
-    fireEvent.click(processToggle)
-    expect(document.activeElement).toBe(processToggle)
     expect(processToggle.getAttribute('aria-expanded')).toBe('false')
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
+
+    fireEvent.click(processToggle)
+    expandGroups(view.container)
+    expect(contextRow?.getAttribute('hidden')).toBeNull()
   })
 
   it('keeps a foldable closed Turn fully visible while history is partial', () => {
@@ -1827,7 +1827,7 @@ describe('ChatView', () => {
     }
   })
 
-  it('narrates the current action while the Turn runs and folds its Tool calls under the pill', () => {
+  it('shows a live pill while the Turn runs and folds its Tool calls under the pill', () => {
     const h = makeHarness({
       nodes: [
         user(1, 'question'),
@@ -1839,7 +1839,8 @@ describe('ChatView', () => {
     const view = render(<h.ChatView {...h.props} />)
     const pill = turnProcessControl(view.container)!
     expect(pill.getAttribute('data-state')).toBe('running')
-    expect(pill.textContent).toContain('正在编辑')
+    // Nothing is mid-flight, so the pill says the agent is thinking rather than naming a stale action.
+    expect(pill.textContent).toContain('正在思考')
     const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
     expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
     // Narration stays in the flow; only the Tool calls fold.

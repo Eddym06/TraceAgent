@@ -68,3 +68,19 @@
   /* Optical align with 28px icon hit targets that pad 6px past the glyph. */
   margin-left: -6px;
 }
+
+/* The answer's own thinking row sits on the activity timeline, like the groups above it. */
+.timelineReasoning {
+  position: relative;
+  padding-left: 22px;
+}
+
+.timelineReasoning::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 0.5px;
+  background: var(--dsw-alias-border-l2);
+}

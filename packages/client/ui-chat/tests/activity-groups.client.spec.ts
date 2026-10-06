@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   activityAttention, activityItemFromNode, currentActivity, groupActivity, groupMembership,
-  isProcessMember, phaseOf, summarizeActivity, type ActivityNodeLike,
+  isProcessMember, liveAnswerKey, phaseOf, summarizeActivity, type ActivityNodeLike,
 } from '../src/client/chat/activity-groups.ts'
 
 let counter = 0
@@ -105,7 +105,7 @@ describe('activity groups', () => {
     expect(other!.kind).toBe('tool')
   })
 
-  it('summarizes assistant steps as message or reasoning one-liners', () => {
+  it('turns assistant steps into one Thinking item, preferring the reasoning line', () => {
     const reasoning = activityItemFromNode({
       key: 's', kind: 'assistant-step', data: { blocks: [{ kind: 'reasoning', text: '\nplan it\nmore' }] },
     })
@@ -113,7 +113,42 @@ describe('activity groups', () => {
     const message = activityItemFromNode({
       key: 's', kind: 'assistant-step', data: { status: 'running', blocks: [{ kind: 'text', text: 'Looking' }] },
     })
-    expect(message).toMatchObject({ kind: 'message', text: 'Looking', status: 'running' })
+    expect(message).toMatchObject({ kind: 'reasoning', text: 'Looking', status: 'running' })
+  })
+
+  it('names tools by purpose and merges unclassified runs by tool name', () => {
+    const kinds = items([
+      tool('browser_click', {}, done), tool('memory_list', {}, done), tool('schedule_create', {}, done),
+      tool('todo_write', {}, done), tool('ask_user_question', { question: 'ok?' }, done),
+    ]).map(item => item.kind)
+    expect(kinds).toEqual(['browser', 'memory', 'schedule', 'plan', 'ask'])
+    const groups = groupActivity(items([
+      tool('list_agents', {}, done), tool('list_agents', {}, done), tool('send_message', {}, done),
+    ]))
+    expect(groups.map(group => [group.kind, group.tool, group.count])).toEqual([
+      ['tool', 'list_agents', 2], ['tool', 'send_message', 1],
+    ])
+  })
+
+  it('folds context injections into the neighbouring group instead of their own row', () => {
+    const context = (key: string): ActivityNodeLike => ({ key, kind: 'context', anchorSeq: 1, data: {} })
+    const read = tool('read', { path: 'a' }, done)
+    const groups = groupActivity(items([context('c1'), read, context('c2'), tool('edit', { path: 'a' }, done)]))
+    expect(groups.map(group => [group.kind, group.items.map(item => item.key).length])).toEqual([['read', 3], ['edit', 1]])
+    expect(groups[0]!.id).toBe('c1')
+    expect(groups[0]!.count).toBe(1)
+    expect(groupActivity(items([context('c1'), context('c2')])).map(group => [group.kind, group.count]))
+      .toEqual([['context', 2]])
+  })
+
+  it('keeps the step that may still become the answer out of a running Turn', () => {
+    const step = (key: string, blocks: unknown[]): ActivityNodeLike => ({
+      key, kind: 'assistant-step', anchorSeq: 3, data: { blocks },
+    })
+    expect(liveAnswerKey([step('a', [{ kind: 'text', text: 'hi' }])])).toBe('a')
+    expect(liveAnswerKey([step('a', [{ kind: 'tool-call', callId: '1', name: 'x', argsRaw: '' }])])).toBeUndefined()
+    expect(liveAnswerKey([step('a', []), tool('read', {}, done)])).toBe('a')
+    expect(liveAnswerKey([])).toBeUndefined()
   })
 
   it('selects process members by range and exposes group membership', () => {
@@ -125,8 +160,9 @@ describe('activity groups', () => {
     expect(isProcessMember(call, { startSeq: 1, endSeq: 0 })).toBe(false)
     const step: ActivityNodeLike = { key: 'a', kind: 'assistant-step', anchorSeq: 7, data: {} }
     expect(isProcessMember(step, closed)).toBe(true)
-    expect(isProcessMember(step, { startSeq: 1, endSeq: null })).toBe(false)
-    expect(isProcessMember(call, { startSeq: 1, endSeq: null })).toBe(true)
+    expect(isProcessMember(step, { startSeq: 1, endSeq: null })).toBe(true)
+    expect(isProcessMember(step, { startSeq: 1, endSeq: null, keepKey: 'a' })).toBe(false)
+    expect(isProcessMember(call, { startSeq: 1, endSeq: null, keepKey: 'a' })).toBe(true)
 
     const second = tool('read', { path: 'b' }, done)
     const membership = groupMembership(groupActivity(items([call, second])))

@@ -54,9 +54,9 @@ function Result({ group }: { group: ActivityGroup }): ReactNode {
 }
 
 function Detail({ group, t }: { group: ActivityGroup; t: ChatViewSlotProps['t'] }): ReactNode {
-  const first = group.items[0]
+  const first = group.items.find(item => item.kind === group.kind) ?? group.items[0]
   if (first === undefined) return null
-  if (group.kind === 'reasoning' || group.kind === 'message') {
+  if (group.kind === 'reasoning') {
     return group.count === 1 && first.text !== undefined
       ? <span className={css.thought}>{first.text}</span>
       : <span className={css.summary}>{summaryText(t, group.kind, group.count)}</span>

@@ -8,7 +8,8 @@ import { LIVE_ANSWER_STEP } from '../contract/store.ts'
 import { storedTurnProcessEntry } from '../stores.ts'
 import { ActivityGroupHeader } from './ActivityGroupHeader.tsx'
 import {
-  activityItemFromNode, groupActivity, groupMembership, isProcessMember, type GroupSeat,
+  activityItemFromNode, groupActivity, groupMembership, isProcessMember, liveAnswerKey,
+  type GroupSeat, type ProcessRange,
 } from './activity-groups.ts'
 import { useRevealAnimation } from './use-reveal-animation.ts'
 import { useSearchableHidden } from './searchable-hidden.ts'
@@ -38,9 +39,9 @@ const membershipCache = new WeakMap<readonly string[], Map<string, Map<string, G
 function membershipOf(
   keys: readonly string[],
   nodeStore: ChatNodeStore,
-  range: { readonly startSeq: number; readonly endSeq: number | null },
+  range: ProcessRange,
 ): Map<string, GroupSeat> {
-  const rangeKey = `${range.startSeq}:${range.endSeq}`
+  const rangeKey = `${range.startSeq}:${range.endSeq}:${range.keepKey ?? ''}`
   const byRange = membershipCache.get(keys) ?? new Map<string, Map<string, GroupSeat>>()
   membershipCache.set(keys, byRange)
   const cached = byRange.get(rangeKey)
@@ -52,6 +53,11 @@ function membershipOf(
   const membership = groupMembership(groupActivity(members))
   byRange.set(rangeKey, membership)
   return membership
+}
+
+function turnStartSeq(node: ChatNode | undefined): number | undefined {
+  const location = node?.location
+  return location?.kind === 'turn' || location?.kind === 'step' ? location.turn.start?.seq : undefined
 }
 
 function turnDataOf(node: ChatNode | undefined): ConversationLocationDataStore<ConversationTurnDataMap> | undefined {
@@ -104,10 +110,20 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     && compactTranscript
     && !historyIncomplete
     && !processPresentation.turnClosed
-  const range = processSpec === undefined
+  const nodeStore = useChat(snapshot => snapshot.nodes)
+  const turnKeys = useChat(snapshot => processSpec !== undefined && (live || processWindowReady)
+    ? snapshot.locations.getTurn(processSpec.turn)
+    : EMPTY_KEYS)
+  // The latest step of a running Turn may still become its answer, so it stays in the flow.
+  const keepKey = useMemo(
+    () => live ? liveAnswerKey(turnKeys.flatMap(key => nodeStore.get(key) ?? [])) : undefined,
+    // The Seat's own node is the change signal for the latest step gaining a Tool call.
+    [live, turnKeys, nodeStore, node],
+  )
+  const range: ProcessRange | undefined = processSpec === undefined
     ? undefined
     : live
-      ? { startSeq: processSpec.controlAnchorSeq, endSeq: null }
+      ? { startSeq: turnStartSeq(routedNode) ?? processSpec.controlAnchorSeq, endSeq: null, keepKey }
       : { startSeq: processSpec.processStartSeq, endSeq: processSpec.answerAnchorSeq }
   const processMember = routedNode !== undefined
     && range !== undefined
@@ -122,15 +138,11 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     && (processMember || (ownsDisclosure
       && (processPresentation.hasExternalProcess || processSpec.inlineReasoning))))
     || (live && (processMember || routedNode?.kind === 'turn-process'))
-  const turnKeys = useChat(snapshot => processMember
-    ? snapshot.locations.getTurn(processSpec.turn)
-    : EMPTY_KEYS)
-  const nodeStore = useChat(snapshot => snapshot.nodes)
   const groupSeat = useMemo(
     () => processMember && turnKeys.length > 0
       ? membershipOf(turnKeys, nodeStore, range).get(nodeKey)
       : undefined,
-    [processMember, range?.startSeq, range?.endSeq, turnKeys, nodeStore, nodeKey],
+    [processMember, range?.startSeq, range?.endSeq, keepKey, turnKeys, nodeStore, nodeKey],
   )
   const groupOpen = useStore(state => groupSeat !== undefined
     && state.openActivityGroups.includes(groupSeat.groupId))
@@ -153,7 +165,15 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     && processPresentation.compactAnswer
     && !processOpen
   // A member shows only when its Turn is open and its own group row is expanded.
-  const processHidden = controllerInactive || (foldable && processMember && !(processOpen && groupOpen))
+  // Context injections land just before the pill exists; keep them out of a running Turn from the start.
+  const earlyContext = compactTranscript
+    && !historyIncomplete
+    && processSpec === undefined
+    && routedNode?.kind === 'context'
+    && (routedNode.location.kind === 'turn' || routedNode.location.kind === 'step')
+    && routedNode.location.turn.status !== 'closed'
+  const processHidden = controllerInactive || earlyContext
+    || (foldable && processMember && !(processOpen && groupOpen))
   const showGroupHeader = foldable && processMember && processOpen && groupSeat?.first === true
   const revealProcess = useCallback(() => {
     if (!processMember) return

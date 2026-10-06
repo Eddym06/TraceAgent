@@ -34,6 +34,8 @@ export interface AssistantMarkdownProps {
   renderMessageImages: ChatNodeOwnerProps['renderMessageImages']
   /** Hide reasoning that belongs to the Turn-level process disclosure. */
   reasoningHidden?: boolean | undefined
+  /** Draw reasoning rows on the activity timeline hairline. */
+  reasoningInTimeline?: boolean | undefined
   /** Reveal the owning Turn-level process disclosure. */
   revealProcess?: (() => void) | undefined
   /** Resolved prose file mentions for this Assistant's closing turn. */
@@ -47,7 +49,7 @@ export interface AssistantMarkdownProps {
 /** Reasoning block as the Think variant summary row (figma 39:28304). */
 export const AssistantMarkdown = memo(function AssistantMarkdown({
   blocks, streaming, interrupted, renderMessageImages,
-  reasoningHidden = false, revealProcess, mentions, openFile, t,
+  reasoningHidden = false, reasoningInTimeline = false, revealProcess, mentions, openFile, t,
 }: AssistantMarkdownProps) {
   // Stable per locale revision (t identity changes on switch): a fresh object
   // per render would rebuild MarkdownText's component table every chunk.
@@ -95,6 +97,7 @@ export const AssistantMarkdown = memo(function AssistantMarkdown({
           <ProcessReasoning
             key={i}
             hidden={reasoningHidden}
+            timeline={reasoningInTimeline}
             reveal={revealProcess}
           >
             <ReasoningRow text={block.text} running={streaming && i === last} t={t} />
@@ -149,13 +152,22 @@ export const AssistantMarkdown = memo(function AssistantMarkdown({
   )
 })
 
-function ProcessReasoning({ hidden, reveal, children }: {
+function ProcessReasoning({ hidden, timeline, reveal, children }: {
   hidden: boolean
+  timeline: boolean
   reveal?: (() => void) | undefined
   children: ReactNode
 }) {
   const ref = useSearchableHidden(hidden, reveal ?? NOOP)
-  return <div ref={ref} data-turn-process-inline={hidden || undefined}>{children}</div>
+  return (
+    <div
+      ref={ref}
+      className={timeline ? css.timelineReasoning : undefined}
+      data-turn-process-inline={hidden || undefined}
+    >
+      {children}
+    </div>
+  )
 }
 
 const NOOP = (): void => {}
