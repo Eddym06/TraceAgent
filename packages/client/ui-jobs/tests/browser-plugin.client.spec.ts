@@ -4,7 +4,7 @@
  * removal — HMR safety), and the inert node entry.
  */
 import { Context } from '@eddym06/cordis'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
 import { stubSettingsScope } from '@eddym06/traceagent-client-test-runtime'
 import { apply as applyLocale, inject as localeInject } from '@eddym06/traceagent-client-locale/client'
@@ -20,7 +20,7 @@ function headerEntryIds(ctx: Context): (string | undefined)[] {
 }
 
 /** Boot the browser half over a real slot tree that declares the header list. */
-async function bench(): Promise<{ ctx: Context; fiber: ReturnType<Context['plugin']> }> {
+async function bench(sessions: object = {}): Promise<{ ctx: Context; fiber: ReturnType<Context['plugin']> }> {
   const ctx = new Context()
   await ctx.plugin(SlotRegistry).await()
   ctx.slots.register({
@@ -29,7 +29,7 @@ async function bench(): Promise<{ ctx: Context; fiber: ReturnType<Context['plugi
       'conversation.session.header.actions': { kind: 'list', scope: 'session' },
     },
   } as never, () => null)
-  ctx.provide('sessions', {})
+  ctx.provide('sessions', sessions)
   // The locale plugin binds a settings scope, which reads the connection handle
   // and the forwarded-event port.
   ctx.provide('connection', { api: { settings: {} }, isLoopback: false } as never)
@@ -71,6 +71,45 @@ describe('ui-job browser half', () => {
 
   it('keeps the English dictionary key-identical to the Chinese source of truth', () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(zh).sort())
+  })
+})
+
+describe('ui-job turn-finished notification', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  /** A session list whose snapshot the test moves by hand. */
+  function listOf(running: boolean) {
+    let snapshot = { byId: { s1: { running, displayTitle: 'Fix the build' } } }
+    const listeners = new Set<() => void>()
+    return {
+      list: { getSnapshot: () => snapshot, subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } } },
+      set(next: boolean) { snapshot = { byId: { s1: { running: next, displayTitle: 'Fix the build' } } }; for (const fn of listeners) fn() },
+    }
+  }
+
+  it('tells a user in another tab when a turn stops, once, and says nothing while the tab is visible', async () => {
+    const shown: [string, NotificationOptions][] = []
+    const Fake = vi.fn(function (this: unknown, title: string, options: NotificationOptions) { shown.push([title, options]) })
+    Object.assign(Fake, { permission: 'granted', requestPermission: vi.fn() })
+    vi.stubGlobal('Notification', Fake)
+    const visibility = { visibilityState: 'hidden', documentElement: {} }
+    vi.stubGlobal('document', visibility)
+
+    const sessions = listOf(true)
+    const { ctx } = await bench(sessions)
+    sessions.set(true)
+    expect(shown).toEqual([])
+    sessions.set(false)
+    expect(shown).toHaveLength(1)
+    expect(shown[0]?.[1].body).toBe(zh['notify.turnDone'].replace('{title}', 'Fix the build'))
+    sessions.set(false)
+    expect(shown).toHaveLength(1)
+
+    visibility.visibilityState = 'visible'
+    sessions.set(true)
+    sessions.set(false)
+    expect(shown).toHaveLength(1)
+    void ctx
   })
 })
 

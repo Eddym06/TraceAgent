@@ -24,6 +24,7 @@ export const zh = {
   'notify.failed': 'Job failed: {label}',
   'notify.killed': 'Job cancelled: {label}',
   'notify.title': 'TraceAgent',
+  'notify.turnDone': '任务已完成：{title}',
 } as const
 
 /** English dictionary, key-identical to the Chinese source of truth. */
@@ -47,6 +48,7 @@ export const en: Record<JobKey, string> = {
   'notify.failed': 'Job failed: {label}',
   'notify.killed': 'Job cancelled: {label}',
   'notify.title': 'TraceAgent',
+  'notify.turnDone': 'Finished: {title}',
 }
 
 /** Key domain of the `job` namespace (zh is the source of truth). */

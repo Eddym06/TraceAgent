@@ -88,4 +88,26 @@ export function apply(ctx: ClientContext): void {
     })
     return unsubscribe
   }, 'ui-job: browser notifications')
+
+  // A turn that ends while this tab is in the background: the user is elsewhere, so say so.
+  const wasRunning = new Map<string, boolean>()
+  ctx.effect(() => {
+    if (!ctx.sessions.list) return () => {}
+    const t = ctx.locale.bind(NS) as (key: JobKey, vars?: Record<string, unknown>) => string
+    return ctx.sessions.list.subscribe(() => {
+      const { byId } = ctx.sessions.list.getSnapshot()
+      for (const [id, summary] of Object.entries(byId)) {
+        const before = wasRunning.get(id)
+        wasRunning.set(id, summary.running)
+        if (before !== true || summary.running) continue
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') continue
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') continue
+        try {
+          new Notification(t('notify.title'), { body: t('notify.turnDone', { title: summary.displayTitle }), tag: `turn:${id}` })
+        } catch {
+          // Notification constructor can throw in some restricted contexts.
+        }
+      }
+    })
+  }, 'ui-job: turn-finished notifications')
 }

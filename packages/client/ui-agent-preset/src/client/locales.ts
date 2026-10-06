@@ -89,7 +89,7 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   showPicker: 'Allow switching Agent modes',
   showPickerBeta: 'Beta',
   showPickerDescription:
-    'Choose Ask, Plan, Agent, or Creator for a new task. Existing conversations keep the mode they started with.',
+    'When off, every new task uses the default mode instead of asking. Existing conversations keep the mode they started with.',
   enablePickerToSetDefault: 'Turn on Agent mode selection to choose a default',
   enablePickerToCreate: 'Turn on Agent mode selection to start Creator mode',
   modeSwitchFailed: 'Could not switch mode.',
