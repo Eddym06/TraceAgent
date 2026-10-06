@@ -41,6 +41,8 @@ pnpm traceagent web
 
 To do the steps by hand instead: `pnpm install`, `pnpm run build`, then `pnpm traceagent web`. `pnpm traceagent web` uses the built artifacts without rebuilding.
 
+To work on TraceAgent itself, run `pnpm traceagent dev` instead: one command starts the server and keeps everything rebuilt. Edits to the browser side reload the open page by themselves, and edits to the server side rebuild that package and restart the server. It builds once first if there is no build (`--rebuild` forces it, `--no-build` skips it), passes other flags to the web app, and prints in Spanish or English according to your system language (`TRACEAGENT_LANG=es` or `en` overrides it).
+
 TraceAgent keeps its data (sessions, settings, tools) in `~/.ta`. Set `TA_HOME` to use another folder.
 
 ## Community and support

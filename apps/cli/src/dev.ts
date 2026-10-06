@@ -92,6 +92,22 @@ export function hasServerHalf(root: string, dir: string): boolean {
   return existsSync(config) && !readFileSync(config, 'utf8').includes('tsdown.client.ts')
 }
 
+/**
+ * Whether the person running the command reads Spanish: `TRACEAGENT_LANG` decides when set, otherwise the usual
+ * locale variables, otherwise the system locale.
+ * @param env - the process environment.
+ * @param system - the system locale, for when no variable says.
+ */
+export function prefersSpanish(env: NodeJS.ProcessEnv, system: string): boolean {
+  const named = env.TRACEAGENT_LANG ?? env.LC_ALL ?? env.LC_MESSAGES ?? env.LANG
+  return /^es/iu.test(named !== undefined && named !== '' ? named : system)
+}
+
+const spanish = prefersSpanish(process.env, Intl.DateTimeFormat().resolvedOptions().locale)
+
+/** One message in the reader's language. */
+const say = (english: string, castellano: string): string => (spanish ? castellano : english)
+
 /** Everything `dev` has started, so one interrupt ends all of it. */
 const children = new Set<ChildProcess>()
 
@@ -145,10 +161,12 @@ async function firstBuild(root: string, options: DevOptions): Promise<boolean> {
     && existsSync(join(root, 'packages', 'client', 'ui-chat', 'lib', 'client.js'))
     && existsSync(join(root, 'packages', 'api', 'workspace-git', 'lib', 'index.js'))
   if (options.skipBuild || (built && !options.rebuild)) return true
-  console.log(built ? '[dev] rebuilding everything first (--rebuild)…' : '[dev] no build found: building everything once; this takes a while…')
+  console.log(built
+    ? say('[dev] rebuilding everything first (--rebuild)…', '[dev] reconstruyendo todo antes de empezar (--rebuild)…')
+    : say('[dev] no build found: building everything once; this takes a while…', '[dev] no hay compilación: se compila todo una vez; tarda un rato…'))
   for (const script of ['build:lib', 'build:web']) {
     if (await finished(run('build', 'pnpm', ['run', script], root)) !== 0) {
-      console.error(`[dev] pnpm run ${script} failed`)
+      console.error(say(`[dev] pnpm run ${script} failed`, `[dev] falló pnpm run ${script}`))
       return false
     }
   }
@@ -164,7 +182,10 @@ export async function runDev(args: readonly string[]): Promise<number> {
   const options = parseDevArgs(args)
   const root = findRepoRoot(dirname(fileURLToPath(import.meta.url)))
   if (root === undefined) {
-    console.error('traceagent dev: this command runs from a source checkout of TraceAgent (no scripts/dev-web.ts found above this install)')
+    console.error(say(
+      'traceagent dev: this command runs from a source checkout of TraceAgent (no scripts/dev-web.ts found above this install)',
+      'traceagent dev: este comando se ejecuta desde una copia del código fuente de TraceAgent (no se encontró scripts/dev-web.ts por encima de esta instalación)',
+    ))
     return 1
   }
   if (!await firstBuild(root, options)) return 1
@@ -200,15 +221,15 @@ export async function runDev(args: readonly string[]): Promise<number> {
         dirty.clear()
         let ok = true
         for (const dir of dirs) {
-          console.log(`[dev] ${dir}: rebuilding the server half…`)
+          console.log(say(`[dev] ${dir}: rebuilding the server half…`, `[dev] ${dir}: reconstruyendo la parte del servidor…`))
           const emit = await finished(run('build', 'pnpm', ['exec', 'tsc', '-b', `${dir}/tsconfig.json`], root))
           const bundle = emit === 0
             ? await finished(run('build', 'pnpm', ['exec', 'tsdown', '--env.DSH_BUILD_FACE', 'host'], join(root, dir)))
             : emit
-          if (bundle !== 0) { console.error(`[dev] ${dir}: build failed; keeping the running server`); ok = false }
+          if (bundle !== 0) { console.error(say(`[dev] ${dir}: build failed; keeping the running server`, `[dev] ${dir}: falló la compilación; el servidor en marcha se mantiene`)); ok = false }
         }
         if (ok) {
-          console.log('[dev] restarting the server…')
+          console.log(say('[dev] restarting the server…', '[dev] reiniciando el servidor…'))
           if (server !== undefined) {
             const previous = server
             stopTree(previous)
@@ -230,11 +251,14 @@ export async function runDev(args: readonly string[]): Promise<number> {
     timer = setTimeout(() => { void rebuildDirty() }, 800)
   })
 
-  console.log('[dev] watching: browser plugins and libraries (reload on change), server packages (rebuild and restart). Ctrl+C stops everything.')
+  console.log(say(
+    '[dev] watching: browser plugins and libraries (reload on change), server packages (rebuild and restart). Ctrl+C stops everything.',
+    '[dev] vigilando: plugins y librerías del navegador (la página se recarga sola) y paquetes del servidor (se reconstruyen y reinician). Ctrl+C detiene todo.',
+  ))
   // The loop ends when the client watchers do: they exit only on failure, which leaves the artifacts stale.
   const code = await finished(client)
   watcher.close()
   stopAll()
-  console.error('[dev] the client watchers stopped; ending')
+  console.error(say('[dev] the client watchers stopped; ending', '[dev] los vigilantes del cliente se detuvieron; terminando'))
   return code === 0 ? 1 : code
 }

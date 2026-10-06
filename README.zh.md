@@ -45,6 +45,8 @@ pnpm traceagent web
 
 如需手动执行：`pnpm install`、`pnpm run build`，然后 `pnpm traceagent web`。`pnpm traceagent web` 会直接使用已构建产物，不会重新构建。
 
+如需开发 TraceAgent 本身，请改用 `pnpm traceagent dev`：一条命令即可启动服务并让所有产物保持最新。浏览器端的修改会让已打开的页面自动刷新，服务端的修改会重建对应的包并重启服务。没有构建产物时会先构建一次（`--rebuild` 强制重建，`--no-build` 跳过），其余参数传给 web 应用，输出会按系统语言使用西班牙语或英语（可用 `TRACEAGENT_LANG=es` 或 `en` 覆盖）。
+
 TraceAgent 的数据（会话、设置、工具）保存在 `~/.ta`。设置 `TA_HOME` 可改用其他文件夹。
 
 ## 社区与支持

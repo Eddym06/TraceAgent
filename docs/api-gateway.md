@@ -138,14 +138,22 @@ SRC solves only dispatch for a Host process running from source. The Client does
 
 ## Development mode
 
-Web development prepares current Host, Client, and Web artifacts with `pnpm run build`, then runs the source Host and the Client plugin watcher in separate terminals:
+Web development is one command:
+
+```sh
+pnpm traceagent dev
+```
+
+It builds the Host, Client, and Web artifacts once when none exist (`pnpm run build:lib`, then `pnpm run build:web`; `--rebuild` forces it and `--no-build` skips it), then runs three things together: the Client plugin watcher (`pnpm run dev:web`), the web server started from source, and a watcher for the server half of packages. An edit under a package's `src/` outside `src/client/` rebuilds that package alone and restarts the server; the browser's signed cookie outlives the restart, so the open tab keeps working. Other flags go to the web app (`--port`, `--no-open`), and messages follow the system language (Spanish or English; `TRACEAGENT_LANG` overrides it).
+
+The pieces can also run apart, in separate terminals, after `pnpm run build`:
 
 ```sh
 pnpm traceagent web
 pnpm run dev:web
 ```
 
-`dsh` starts the Host source through tsx, so the Host can use the SRC fallback; `dev:web` watches only Client plugins with a `dsh.client` declaration and rewrites their `lib/client.js`. It does not analyze Host decorators or generate Remote Client DTS.
+`dsh` starts the Host source through tsx, so the Host can use the SRC fallback; `dev:web` watches only Client plugins with a `dsh.client` declaration and rewrites their `lib/client.js`, and the web server tells the open page to reload when those bundles change. It does not analyze Host decorators or generate Remote Client DTS. The page is served from `apps/web/dist`, which bundles its own copy of `ui-primitives`: after changing primitives or a plugin without these watchers, run both `pnpm run build:lib` and `pnpm run build:web`, or the page fails to load plugins.
 
 Changing only a Remote method's implementation body without changing its contract does not require regenerating the Typert files. After adding or removing a decorator or changing an export name, namespace, parameter, return value, lookup, Context, or cancellation signature, rerun the ordered lib build so the Host generates the strict contract before the Client compiles and bundles the new contribution:
 

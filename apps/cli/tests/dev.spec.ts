@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { findRepoRoot, hasServerHalf, isServerSource, packageOfChange, parseDevArgs } from '../src/dev.ts'
+import { findRepoRoot, hasServerHalf, isServerSource, packageOfChange, parseDevArgs, prefersSpanish } from '../src/dev.ts'
 
 const dirs: string[] = []
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }) })
@@ -15,6 +15,17 @@ function checkout(): string {
   writeFileSync(join(root, 'tsconfig.client.json'), '{}')
   return root
 }
+
+describe('prefersSpanish', () => {
+  it('follows TRACEAGENT_LANG first, then the locale variables, then the system locale', () => {
+    expect(prefersSpanish({ TRACEAGENT_LANG: 'es' }, 'en-US')).toBe(true)
+    expect(prefersSpanish({ TRACEAGENT_LANG: 'en', LANG: 'es_ES.UTF-8' }, 'es-MX')).toBe(false)
+    expect(prefersSpanish({ LANG: 'es_DO.UTF-8' }, 'en-US')).toBe(true)
+    expect(prefersSpanish({}, 'es-419')).toBe(true)
+    expect(prefersSpanish({}, 'en-US')).toBe(false)
+    expect(prefersSpanish({ LANG: '' }, 'zh-CN')).toBe(false)
+  })
+})
 
 describe('parseDevArgs', () => {
   it('takes its own flags and leaves the rest for the web app', () => {
