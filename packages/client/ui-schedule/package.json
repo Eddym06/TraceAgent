@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-schedule",
+  "name": "@eddym06/traceagent-client-ui-schedule",
   "description": "Read-only active Schedule catalog in the Web Session header",
   "version": "0.1.5-rc.2",
   "type": "module",
@@ -41,7 +41,7 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
     "@eddym06/traceagent-api-session-controller": "workspace:^",
@@ -50,16 +50,16 @@
     "@types/react-dom": "~18.3.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "@eddym06/traceagent-client-locale": "workspace:@deepseek-ai/dsh-client-locale@^",
-    "@eddym06/traceagent-client-test-runtime": "workspace:@deepseek-ai/dsh-client-test-runtime@^",
-    "@eddym06/traceagent-client-ui-conversation": "workspace:@deepseek-ai/dsh-client-ui-conversation@^",
-    "@eddym06/traceagent-client-ui-primitives": "workspace:@deepseek-ai/dsh-client-ui-primitives@^",
-    "@eddym06/traceagent-client-ui-renderer": "workspace:@deepseek-ai/dsh-client-ui-renderer@^",
-    "@eddym06/traceagent-client-ui-session": "workspace:@deepseek-ai/dsh-client-ui-session@^",
-    "@eddym06/traceagent-client-ui-slots": "workspace:@deepseek-ai/dsh-client-ui-slots@^",
-    "@eddym06/traceagent-schedule": "workspace:@deepseek-ai/dsh-schedule@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-client-locale": "workspace:^",
+    "@eddym06/traceagent-client-test-runtime": "workspace:^",
+    "@eddym06/traceagent-client-ui-conversation": "workspace:^",
+    "@eddym06/traceagent-client-ui-primitives": "workspace:^",
+    "@eddym06/traceagent-client-ui-renderer": "workspace:^",
+    "@eddym06/traceagent-client-ui-session": "workspace:^",
+    "@eddym06/traceagent-client-ui-slots": "workspace:^",
+    "@eddym06/traceagent-schedule": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "files": [
     "lib/index.js",

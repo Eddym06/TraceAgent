@@ -99,6 +99,30 @@ const GROUP_ORDER = [
 
 const SERVICE_ROLES: ServiceRole[] = [
   {
+    key: 'agentMemory',
+    pkg: 'agent-memory',
+    title: 'Workspace-scoped agent notebook',
+    mode: 'core',
+    consumers: ['tool-agent-memory', 'host-agent-memory-manager'],
+    note: 'Stores model-authored notes as durable workspace-scoped domain records; the per-agent tools and Settings-facing manager share the host-mounted store.',
+  },
+  {
+    key: 'browser',
+    pkg: 'tool-browser',
+    title: 'Shared browser session and live view',
+    mode: 'core',
+    consumers: ['tool-browser'],
+    note: 'Owns shared Chromium sessions, the read-only live surface, and viewer routes used by browser tools and the app.',
+  },
+  {
+    key: 'workspaceGit',
+    pkg: 'api-workspace-git',
+    title: 'Workspace Git operations',
+    mode: 'core',
+    consumers: ['api-remotes', 'client-ui-sidebar-files'],
+    note: 'Provides session-scoped Git status, diff, history, staging, commit, and sync operations through the workspaceGit Remote namespace.',
+  },
+  {
     key: 'attachments',
     pkg: 'attachment',
     title: 'Durable binary attachment storage',

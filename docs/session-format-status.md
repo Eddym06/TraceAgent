@@ -27,10 +27,10 @@ An alpha, beta, or release-candidate product publication establishes released Se
 
 ```yaml session-format-release
 latestReleasedVersion: 3
-evidenceTag: dsh-v0.1.5-alpha.1
+evidenceTag: traceagent-v0.1.5-alpha.1
 ```
 
-Evidence: [published release](https://github.com/Eddym06/TraceAgent/releases/tag/dsh-v0.1.5-alpha.1) and [its tagged writer source](https://github.com/Eddym06/TraceAgent/blob/dsh-v0.1.5-alpha.1/packages/core/session/src/types.ts).
+Evidence: [published release](https://github.com/Eddym06/TraceAgent/releases/tag/traceagent-v0.1.5-alpha.1) and [its tagged writer source](https://github.com/Eddym06/TraceAgent/blob/traceagent-v0.1.5-alpha.1/packages/core/session/src/types.ts).
 
 <a id="updating-the-record"></a>
 ## Updating the record

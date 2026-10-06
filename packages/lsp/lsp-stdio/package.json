@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-lsp-stdio",
+  "name": "@eddym06/traceagent-lsp-stdio",
   "description": "Generic stdio language-server provider for the TraceAgent LSP capability seam (ctx.lsp) — spawns configured servers, translates JSON-RPC, and serves transient-open goToDefinition/findReferences/goToImplementation/hover queries in the host filesystem namespace",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,29 +27,29 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-lsp": "workspace:@deepseek-ai/dsh-lsp@^",
-    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
-    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-lsp": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-timeout": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/traceagent-util-values": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
     "typescript-language-server": "^5.0.0",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
-    "@eddym06/traceagent-fs-local": "workspace:@deepseek-ai/dsh-fs-local@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-lsp": "workspace:@deepseek-ai/dsh-lsp@^",
-    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
-    "@eddym06/traceagent-subprocess-local": "workspace:@deepseek-ai/dsh-subprocess-local@^",
-    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-fs-local": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-lsp": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-subprocess-local": "workspace:^",
+    "@eddym06/traceagent-timeout": "workspace:^"
   }
 }

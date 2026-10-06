@@ -70,3 +70,7 @@ None; this package neither assembles nor sends a provider request.
 - **Scope is exact string equality** — the Session's `cwd` is matched against `git`'s toplevel by the shared `workspaceFileScope` lookup, without a separate path-canonicalization step; a symlinked root is a different scope.
 - **Diff is against `HEAD`** — `diff` shows the working tree (staged and unstaged) against the last commit; it does not expose staged-only or arbitrary-revision diffs.
 - **History is an inspector** — it does not checkout, reset, rebase, or compare arbitrary commits. Merge file lists compare against the first parent.
+
+### Dev Note
+
+Workspace Git operations share the Host subprocess and workspace-scope services. The browser consumes the typed `workspaceGit` Remote namespace; it does not execute Git locally.

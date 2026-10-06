@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/cordis-plugin-include",
+  "name": "@eddym06/cordis-plugin-include",
   "description": "Include files in cordis configurations",
   "version": "1.0.7",
   "publishConfig": {
@@ -30,11 +30,11 @@
   "author": "Shigma <shigma10826@gmail.com>",
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
     "js-yaml": "^4.1.0",
-    "@eddym06/cosmokit": "workspace:@deepseek-ai/cosmokit@^"
+    "@eddym06/cosmokit": "workspace:^"
   }
 }

@@ -9,9 +9,9 @@ function validLayout(): NpmPackageLock {
   return {
     lockfileVersion: 3,
     packages: {
-      '': { dependencies: { '@deepseek-ai/dsh': '0.2.0', 'dsh-previous': 'npm:@deepseek-ai/dsh@0.1.0' } },
+      '': { dependencies: { '@eddym06/traceagent': '0.2.0', 'dsh-previous': 'npm:@eddym06/traceagent@0.1.0' } },
       'node_modules/@eddym06/cordis': { version: '4.0.1' },
-      'node_modules/@deepseek-ai/dsh': {
+      'node_modules/@eddym06/traceagent': {
         version: '0.2.0',
         dependencies: { '@eddym06/traceagent-child': '^0.2.0' },
         peerDependencies: { '@eddym06/cordis': '^4.0.1' },
@@ -22,7 +22,7 @@ function validLayout(): NpmPackageLock {
       },
       'node_modules/@eddym06/traceagent-leaf': { version: '0.2.0' },
       'node_modules/dsh-previous': {
-        name: '@deepseek-ai/dsh',
+        name: '@eddym06/traceagent',
         version: '0.1.0',
         dependencies: { '@eddym06/traceagent-child': '^0.1.0' },
         peerDependencies: { '@eddym06/cordis': '^4.0.1' },
@@ -39,8 +39,8 @@ function validLayout(): NpmPackageLock {
 describe('npm install layout verifier', () => {
   it('creates two incompatible versions of every DSH package', () => {
     const index: RegistryIndex = new Map([
-      ['@deepseek-ai/dsh', new Map([['0.1.1-rc.2', {
-        name: '@deepseek-ai/dsh',
+      ['@eddym06/traceagent', new Map([['0.1.1-rc.2', {
+        name: '@eddym06/traceagent',
         version: '0.1.1-rc.2',
         dependencies: { '@eddym06/traceagent-child': '^0.1.1-rc.2' },
         peerDependencies: { '@eddym06/cordis': '^4.0.1' },
@@ -57,13 +57,13 @@ describe('npm install layout verifier', () => {
 
     const dual = buildDualDshRegistry(index, '0.1.1-rc.2')
 
-    expect([...dual.get('@deepseek-ai/dsh')?.keys() ?? []]).toEqual(['0.1.0', '0.2.0'])
-    expect(dual.get('@deepseek-ai/dsh')?.get('0.1.0')).toMatchObject({
+    expect([...dual.get('@eddym06/traceagent')?.keys() ?? []]).toEqual(['0.1.0', '0.2.0'])
+    expect(dual.get('@eddym06/traceagent')?.get('0.1.0')).toMatchObject({
       version: '0.1.0',
       dependencies: { '@eddym06/traceagent-child': '^0.1.0' },
       peerDependencies: { '@eddym06/cordis': '^4.0.1' },
     })
-    expect(dual.get('@deepseek-ai/dsh')?.get('0.2.0')).toMatchObject({
+    expect(dual.get('@eddym06/traceagent')?.get('0.2.0')).toMatchObject({
       version: '0.2.0',
       dependencies: { '@eddym06/traceagent-child': '^0.2.0' },
     })

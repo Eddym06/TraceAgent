@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-ui-reference",
+  "name": "@eddym06/traceagent-client-ui-reference",
   "description": "Unified Web @file and @session reference source",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -44,23 +44,23 @@
   },
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
     "@eddym06/traceagent-api-session-controller": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-right": "workspace:^",
-    "@eddym06/traceagent-api-remotes": "workspace:@deepseek-ai/dsh-api-remotes@^",
-    "@eddym06/traceagent-client-connection": "workspace:@deepseek-ai/dsh-client-connection@^",
-    "@eddym06/traceagent-client-locale": "workspace:@deepseek-ai/dsh-client-locale@^",
-    "@eddym06/traceagent-client-test-runtime": "workspace:@deepseek-ai/dsh-client-test-runtime@^",
-    "@eddym06/traceagent-client-ui-input-trigger": "workspace:@deepseek-ai/dsh-client-ui-input-trigger@^",
-    "@eddym06/traceagent-client-ui-primitives": "workspace:@deepseek-ai/dsh-client-ui-primitives@^",
-    "@eddym06/traceagent-client-ui-slots": "workspace:@deepseek-ai/dsh-client-ui-slots@^",
-    "@eddym06/traceagent-file-reference": "workspace:@deepseek-ai/dsh-file-reference@^",
-    "@eddym06/traceagent-session-reference": "workspace:@deepseek-ai/dsh-session-reference@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
-    "@eddym06/traceagent-util-workspace-path": "workspace:@deepseek-ai/dsh-util-workspace-path@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-api-remotes": "workspace:^",
+    "@eddym06/traceagent-client-connection": "workspace:^",
+    "@eddym06/traceagent-client-locale": "workspace:^",
+    "@eddym06/traceagent-client-test-runtime": "workspace:^",
+    "@eddym06/traceagent-client-ui-input-trigger": "workspace:^",
+    "@eddym06/traceagent-client-ui-primitives": "workspace:^",
+    "@eddym06/traceagent-client-ui-slots": "workspace:^",
+    "@eddym06/traceagent-file-reference": "workspace:^",
+    "@eddym06/traceagent-session-reference": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^",
+    "@eddym06/traceagent-util-workspace-path": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "files": [
     "lib/index.js",

@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-persistence-jsonl",
+  "name": "@eddym06/traceagent-session-persistence-jsonl",
   "description": "JSONL durable session persistence backend for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -28,23 +28,23 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
     "koffi": "^3.1.0",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session-format": "workspace:@deepseek-ai/dsh-session-format@^",
-    "@eddym06/traceagent-session-format-catalog": "workspace:@deepseek-ai/dsh-session-format-catalog@^",
-    "@eddym06/traceagent-session-format-v2-to-v3": "workspace:@deepseek-ai/dsh-session-format-v2-to-v3@^",
-    "@eddym06/node-addon-system": "workspace:@deepseek-ai/node-addon-system@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session-format": "workspace:^",
+    "@eddym06/traceagent-session-format-catalog": "workspace:^",
+    "@eddym06/traceagent-session-format-v2-to-v3": "workspace:^",
+    "@eddym06/node-addon-system": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-format-v0-to-v1": "workspace:@deepseek-ai/dsh-session-format-v0-to-v1@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-format-v0-to-v1": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

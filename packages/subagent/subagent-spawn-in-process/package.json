@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-subagent-spawn-in-process",
+  "name": "@eddym06/traceagent-subagent-spawn-in-process",
   "description": "In-process spawn subagent backend: runs a fresh child agent on ctx.agents",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,29 +27,29 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-subagent": "workspace:@deepseek-ai/dsh-subagent@^",
-    "@eddym06/traceagent-subagent-in-process-driver": "workspace:@deepseek-ai/dsh-subagent-in-process-driver@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-subagent": "workspace:^",
+    "@eddym06/traceagent-subagent-in-process-driver": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-agent-loop": "workspace:@deepseek-ai/dsh-agent-loop@^",
-    "@eddym06/traceagent-agent-loop-testkit": "workspace:@deepseek-ai/dsh-agent-loop-testkit@^",
-    "@eddym06/traceagent-bash-local": "workspace:@deepseek-ai/dsh-bash-local@^",
-    "@eddym06/traceagent-subprocess-local": "workspace:@deepseek-ai/dsh-subprocess-local@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-llm-deepseek": "workspace:@deepseek-ai/dsh-llm-deepseek@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-subagent": "workspace:@deepseek-ai/dsh-subagent@^",
-    "@eddym06/traceagent-subagent-in-process-driver": "workspace:@deepseek-ai/dsh-subagent-in-process-driver@^",
-    "@eddym06/traceagent-tool-bash": "workspace:@deepseek-ai/dsh-tool-bash@^",
-    "@eddym06/traceagent-tool-subagent": "workspace:@deepseek-ai/dsh-tool-subagent@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^"
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-agent-loop": "workspace:^",
+    "@eddym06/traceagent-agent-loop-testkit": "workspace:^",
+    "@eddym06/traceagent-bash-local": "workspace:^",
+    "@eddym06/traceagent-subprocess-local": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-llm-deepseek": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-subagent": "workspace:^",
+    "@eddym06/traceagent-subagent-in-process-driver": "workspace:^",
+    "@eddym06/traceagent-tool-bash": "workspace:^",
+    "@eddym06/traceagent-tool-subagent": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^"
   }
 }

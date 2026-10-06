@@ -1952,13 +1952,11 @@ class FaceAnalyzer {
     if (declaration === undefined) return false
     const registration = this.registrationForFile(declaration.getSourceFile().fileName)
     const registeredPackage = registration?.manifest.name
-    if (registeredPackage === '@deepseek-ai/dsh-typert-protocol'
-      || registeredPackage === '@eddym06/traceagent-typert-protocol') return true
+    if (registeredPackage === '@eddym06/traceagent-typert-protocol') return true
     for (let current: ts.Node | undefined = declaration; current !== undefined; current = optionalParent(current)) {
       if (ts.isModuleDeclaration(current)
         && ts.isStringLiteral(current.name)
-        && (current.name.text === '@deepseek-ai/dsh-typert-protocol'
-          || current.name.text === '@eddym06/traceagent-typert-protocol')) return true
+        && current.name.text === '@eddym06/traceagent-typert-protocol') return true
     }
     return false
   }

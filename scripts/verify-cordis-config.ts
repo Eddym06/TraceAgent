@@ -17,6 +17,11 @@ import ts from 'typescript'
 import { cordisConfigFiles } from './cordis-config-files.ts'
 import { isCordisGroupEntry, isJsExpr, loadCordisYaml } from './cordis-yaml.ts'
 
+/** Rows whose tools act on the outside world, so only the acting modes mount them. */
+const ACTING_MODE_ROWS: ReadonlySet<string> = new Set(['tool-browser'])
+/** Modes that answer or plan without acting. */
+const READ_ONLY_MODES: ReadonlySet<string> = new Set(['ask', 'plan'])
+
 /**
  * Load one discovered config file as a Loader entry array, following an
  * include root.
@@ -209,11 +214,6 @@ export function validatePresetPlaneSeparation(repoRoot: string = root): string[]
   }
   return problems
 }
-
-/** Rows whose tools act on the outside world, so only the acting modes mount them. */
-const ACTING_MODE_ROWS: ReadonlySet<string> = new Set(['tool-browser'])
-/** Modes that answer or plan without acting. */
-const READ_ONLY_MODES: ReadonlySet<string> = new Set(['ask', 'plan'])
 
 /**
  * Every row the `agent` preset declares must also appear in `ask`, `plan` and

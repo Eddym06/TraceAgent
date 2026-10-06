@@ -40,7 +40,7 @@ import {
 
 export { DESKTOP_HOST_PROTOCOL_VERSION } from './wire.ts'
 
-/** One request forwarded from Electron's `dsh-app://` handler. */
+/** One request forwarded from Electron's `traceagent-app://` handler. */
 export interface DesktopHostFetchCommand {
   readonly streamId: number
   readonly request: {
@@ -59,7 +59,7 @@ export type DesktopHostCommand = {
 export type DesktopHostEvent = {
   readonly type: 'ready'
   readonly protocolVersion: typeof DESKTOP_HOST_PROTOCOL_VERSION
-  readonly dshVersion: string
+  readonly traceagentVersion: string
 } | {
   readonly type: 'fatal'
   readonly message: string
@@ -68,7 +68,7 @@ export type DesktopHostEvent = {
 /** Controller returned to tests and the self-executing process entry. */
 export interface DesktopHostController {
   /** Installed dsh version carried by this host. */
-  readonly dshVersion: string
+  readonly traceagentVersion: string
   /** Dispatch one custom-protocol request and stream its response to the response pipe. */
   fetch(command: DesktopHostFetchCommand, body: ReadableStream<Uint8Array> | null): Promise<void>
   /** Abort one in-flight request. */
@@ -94,9 +94,9 @@ interface PackageManifest {
 const DESKTOP_PATCH = fileURLToPath(new URL('../config/desktop.cordis.patch.yml', import.meta.url))
 const ROOT_CONFIG = '# Electron desktop composition root; package transactions own this file.\n[]\n'
 const ROOT_CONFIG_FILENAME = 'desktop.cordis.yml'
-const DESKTOP_STREAM_PATH = '/.dsh/remote-stream'
+const DESKTOP_STREAM_PATH = '/.traceagent/remote-stream'
 
-const DESKTOP_TRANSPORT_SCRIPT = `globalThis.__DSH_TRANSPORT__={
+const DESKTOP_TRANSPORT_SCRIPT = `globalThis.__TRACEAGENT_TRANSPORT__={
   ownsHost:true,
   async *openStream(endpoint,payload,signal){
     const response=await fetch(${JSON.stringify(DESKTOP_STREAM_PATH)},{
@@ -150,7 +150,7 @@ function isProjectPath(projectDir: string, target: string): boolean {
 }
 
 function desktopPatches(runtimeDir: string, projectDir: string, allowLinkedPackages: boolean): PatchOptions[] {
-  const dshRoot = dirname(packageManifestPath(runtimeDir, '@deepseek-ai/dsh'))
+  const dshRoot = dirname(packageManifestPath(runtimeDir, '@eddym06/traceagent'))
   const profile = loadProfileDirectory('dsh desktop', projectDir, join(dshRoot, 'package.json'))
   for (const layer of profile.layers) {
     if (!allowLinkedPackages && !isProjectPath(projectDir, layer.packageDir) && !isProjectPath(runtimeDir, layer.packageDir)) {
@@ -176,8 +176,8 @@ function desktopPatches(runtimeDir: string, projectDir: string, allowLinkedPacka
   return layers.flat()
 }
 
-function dshVersion(runtimeDir: string): string {
-  const manifest = readManifest(packageManifestPath(runtimeDir, '@deepseek-ai/dsh'))
+function traceagentVersion(runtimeDir: string): string {
+  const manifest = readManifest(packageManifestPath(runtimeDir, '@eddym06/traceagent'))
   if (typeof manifest.version !== 'string') throw new Error('dsh desktop: installed dsh manifest has no version')
   return manifest.version
 }
@@ -322,7 +322,7 @@ export async function runDesktopHost(
   }
 
   return {
-    dshVersion: dshVersion(resolve(runtimeDir)),
+    traceagentVersion: traceagentVersion(resolve(runtimeDir)),
     cancel(streamId) {
       requests.get(streamId)?.abort()
     },
@@ -411,7 +411,7 @@ async function main(): Promise<void> {
   send({
     type: 'ready',
     protocolVersion: DESKTOP_HOST_PROTOCOL_VERSION,
-    dshVersion: controller.dshVersion,
+    traceagentVersion: controller.traceagentVersion,
   })
   const decoder = new DesktopHostRequestDecoder()
   const requestBodies = new Map<number, ReadableStreamDefaultController<Uint8Array>>()

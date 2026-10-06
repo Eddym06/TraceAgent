@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-skill",
+  "name": "@eddym06/traceagent-skill",
   "description": "Agent skill provider registry for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,17 +27,17 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-scope": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/traceagent-util-values": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-scope": "workspace:^"
   }
 }

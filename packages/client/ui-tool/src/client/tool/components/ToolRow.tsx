@@ -170,11 +170,18 @@ export function ToolRow({
   // A diff row's collapsed line carries the card's +/- totals (the same
   // numbers the expanded footer prints) so the change size reads without
   // expanding; an explicit summarySuffix (none today on diff rows) wins.
-  const diffStat = useMemo(() => {
+  const hunkStat = useMemo(() => {
     if (diffBody === null) return null
     const { added, removed } = diffTotals(diffBody.card.diffs)
     return `+${added} -${removed}`
   }, [diffBody])
+  // The tool's own line deltas count changed lines only; a hunk also carries
+  // its context lines on both sides, so its totals overstate a small edit.
+  const deltaStat = fileDeltas.length === 0
+    ? null
+    : `+${fileDeltas.reduce((sum, delta) => sum + delta.linesAdded, 0)} `
+      + `-${fileDeltas.reduce((sum, delta) => sum + delta.linesRemoved, 0)}`
+  const diffStat = diffBody === null ? null : deltaStat ?? hunkStat
   const suffix = failureLine === null ? summarySuffix ?? diffStat : null
   const fileLink = filePath !== undefined && onOpenFile !== undefined && failureLine === null
   const toggleExpand = () => {

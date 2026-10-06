@@ -46,8 +46,8 @@ export function apply(ctx) {
     linkDesktopHostPackages(profile, root, runtime)
     validateDesktopPluginGraph(profile, root, runtime, [pluginName])
     const ready = await host.start()
-    if (ready.dshVersion !== runtime.release.version) throw new Error('desktop runtime: Host reported another dsh release')
-    const response = await host.fetch(new Request('dsh-app://app/'))
+    if (ready.traceagentVersion !== runtime.release.version) throw new Error('desktop runtime: Host reported another dsh release')
+    const response = await host.fetch(new Request('traceagent-app://app/'))
     if (response.status !== 200 || !(await response.text()).includes('<html')) {
       throw new Error('desktop runtime: packaged frontend smoke failed')
     }

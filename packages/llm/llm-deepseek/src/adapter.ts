@@ -633,7 +633,9 @@ export class DeepSeekAdapter extends LlmAdapter {
           ...options.purpose === undefined ? {} : { purpose: options.purpose },
         })
       } catch (error) {
-        throw new LlmError('DeepSeek request extension preparation failed', 'REQUEST_EXTENSION', { cause: error })
+        // The cause names the extension and the reason; without it the turn only says that something failed.
+        const reason = error instanceof Error ? error.message : String(error)
+        throw new LlmError(`DeepSeek request extension preparation failed: ${reason}`, 'REQUEST_EXTENSION', { cause: error })
       }
       for (const field of Object.keys(extensions.fields)) {
         if (Object.hasOwn(body, field)) {

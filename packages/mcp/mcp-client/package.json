@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-mcp-client",
+  "name": "@eddym06/traceagent-mcp-client",
   "description": "MCP client bridge: connects to MCP servers and registers their tools on ctx.tools",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,31 +27,31 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^",
-    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
-    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
-    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-attachment": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-scope": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-timeout": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
     "zod": "^4.4.3",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/schemastery": "workspace:^",
+    "@eddym06/traceagent-util-values": "workspace:^"
   },
   "devDependencies": {
     "@modelcontextprotocol/server-everything": "^2026.7.4",
     "@modelcontextprotocol/server-filesystem": "^2026.7.4",
-    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^",
-    "@eddym06/traceagent-attachment-local": "workspace:@deepseek-ai/dsh-attachment-local@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^",
-    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
-    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
-    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-http-proxy": "workspace:@deepseek-ai/dsh-http-proxy@^"
+    "@eddym06/traceagent-attachment": "workspace:^",
+    "@eddym06/traceagent-attachment-local": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-scope": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-timeout": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-http-proxy": "workspace:^"
   }
 }

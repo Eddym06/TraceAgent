@@ -317,6 +317,7 @@ declare module '@eddym06/cordis' {
 
     /**
      * Acquire and hold the workspace checkpoint for a turn before its start is recorded.
+     * Scope-filtered dispatch (`@eddym06/traceagent-scope`): agent-scoped listeners receive only that agent.
      * @param payload.agent - agent whose workspace and session are being checkpointed.
      * @param payload.turn - turn that is about to start.
      * @mode waterfall

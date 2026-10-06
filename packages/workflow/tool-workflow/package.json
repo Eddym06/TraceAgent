@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-tool-workflow",
+  "name": "@eddym06/traceagent-tool-workflow",
   "description": "Model-facing workflow tool: run a JavaScript orchestration script over ctx.workflowEngine",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -37,30 +37,30 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
-    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^",
-    "@eddym06/traceagent-workflow": "workspace:@deepseek-ai/dsh-workflow@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-workflow": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/schemastery": "workspace:^",
+    "@eddym06/traceagent-util-values": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-subagent": "workspace:@deepseek-ai/dsh-subagent@^",
-    "@eddym06/traceagent-system-prompt": "workspace:@deepseek-ai/dsh-system-prompt@^",
-    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^",
-    "@eddym06/traceagent-workflow": "workspace:@deepseek-ai/dsh-workflow@^",
-    "@eddym06/traceagent-workflow-worker-thread": "workspace:@deepseek-ai/dsh-workflow-worker-thread@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^"
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-subagent": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-workflow": "workspace:^",
+    "@eddym06/traceagent-workflow-worker-thread": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^"
   }
 }

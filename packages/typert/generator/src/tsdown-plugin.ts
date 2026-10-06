@@ -107,7 +107,7 @@ export function typertPlugin(pluginOptions: TypertPluginOptions = {}): TypertPlu
 
 /**
  * Point a declaration's imports at the workspace aliases the compiler resolves
- * (`@deepseek-ai/dsh-x` is `@eddym06/traceagent-x`), since the packages keep their
+ * (`@eddym06/traceagent-x` is `@eddym06/traceagent-x`), since the packages keep their
  * original `name` while every consumer imports them by alias.
  * @param dts - generated declaration text.
  * @returns the declaration with alias import specifiers.

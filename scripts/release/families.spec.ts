@@ -43,7 +43,7 @@ afterEach(() => {
 
 describe('release families', () => {
   it('publishes Agent Teams while excluding private experimental packages', () => {
-    const members = releaseFamily('dsh').members(resolve(import.meta.dirname, '../..'))
+    const members = releaseFamily('traceagent').members(resolve(import.meta.dirname, '../..'))
 
     expect(members
       .filter(member => member.directory.startsWith('packages/experimental/'))
@@ -63,7 +63,7 @@ describe('release families', () => {
     write(join(root, 'apps/public/package.json'), '{"name":"@eddym06/traceagent-public","version":"0.0.1"}\n')
     write(join(root, 'apps/private/package.json'), '{"name":"@eddym06/traceagent-private","version":"0.0.1","private":true}\n')
 
-    expect(releaseFamily('dsh').members(root).map(entry => entry.name)).toEqual(['@eddym06/traceagent-public'])
+    expect(releaseFamily('traceagent').members(root).map(entry => entry.name)).toEqual(['@eddym06/traceagent-public'])
   })
 
   it('bumps private dsh workspaces without adding release tags', () => {
@@ -74,13 +74,13 @@ describe('release families', () => {
     write(join(root, 'packages/experimental/prototype/package.json'), '{"version":"0.0.1","private":true}\n')
     write(join(root, 'packages/core/unselected/package.json'), '{"version":"0.0.1"}\n')
 
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const published = member('packages/core/published', '@eddym06/traceagent-published')
     const { planned } = planShared(dsh, root, [published], '0.0.2')
 
     expect(planned.map(entry => ({ path: entry.manifestPath, tag: entry.tag }))).toEqual([
       { path: 'package.json', tag: undefined },
-      { path: 'packages/core/published/package.json', tag: 'dsh-v0.0.2' },
+      { path: 'packages/core/published/package.json', tag: 'traceagent-v0.0.2' },
       { path: 'apps/desktop/package.json', tag: undefined },
       { path: 'packages/experimental/prototype/package.json', tag: undefined },
     ])
@@ -93,22 +93,22 @@ describe('release families', () => {
       roots.push(root)
       write(join(root, 'package.json'), '{"version":"0.0.1"}\n')
 
-      const dsh = releaseFamily('dsh')
+      const dsh = releaseFamily('traceagent')
       const published = member('packages/core/published', '@eddym06/traceagent-published')
       const plan = planShared(dsh, root, [published], version)
 
       expect(plan.version).toBe(version)
-      expect(plan.planned[1]?.tag).toBe(`dsh-v${version}`)
+      expect(plan.planned[1]?.tag).toBe(`traceagent-v${version}`)
     },
   )
 
   it('names one tag for the whole dsh family and one per vendored package', () => {
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const vendor = releaseFamily('vendor')
-    const cli = member('apps/cli', '@deepseek-ai/dsh')
+    const cli = member('apps/cli', '@eddym06/traceagent')
     const cordis = { ...member('vendor/cordis', '@eddym06/cordis'), version: '4.0.1' }
 
-    expect(dsh.tagFor(cli)).toBe('dsh-v0.0.1')
+    expect(dsh.tagFor(cli)).toBe('traceagent-v0.0.1')
     expect(vendor.tagFor(cordis)).toBe('vendor-cordis-v4.0.1')
     // The prefix is constructed, not recovered from a tag: a version with a
     // hyphen would defeat any suffix-stripping.
@@ -117,7 +117,7 @@ describe('release families', () => {
   })
 
   it('assigns alpha and canary dist-tags only to dsh releases', () => {
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const vendor = releaseFamily('vendor')
 
     expect(dsh.distTagForVersion('0.0.2-alpha.1')).toBe('alpha')
@@ -129,8 +129,8 @@ describe('release families', () => {
   })
 
   it('rejects a family whose members disagree on the shared version', () => {
-    const dsh = releaseFamily('dsh')
-    const members = [member('apps/cli', '@deepseek-ai/dsh'), { ...member('apps/web', '@eddym06/traceagent-web-frontend'), version: '0.0.2' }]
+    const dsh = releaseFamily('traceagent')
+    const members = [member('apps/cli', '@eddym06/traceagent'), { ...member('apps/web', '@eddym06/traceagent-web-frontend'), version: '0.0.2' }]
 
     expect(() => { dsh.verifyVersions(members) }).toThrow(/must share one version/)
     expect(() => { dsh.verifyVersions([members[0]!]) }).not.toThrow()
@@ -140,7 +140,7 @@ describe('release families', () => {
     const vendor = releaseFamily('vendor')
     const members = [
       { ...member('vendor/cordis', '@eddym06/cordis'), version: '4.0.1' },
-      { ...member('vendor/cosmokit', '@deepseek-ai/cosmokit'), version: '1.8.2' },
+      { ...member('vendor/cosmokit', '@eddym06/cosmokit'), version: '1.8.2' },
     ]
 
     expect(() => { vendor.verifyVersions(members) }).not.toThrow()
@@ -148,7 +148,7 @@ describe('release families', () => {
   })
 
   it('requires a current official client build only for dsh artifacts', () => {
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const vendor = releaseFamily('vendor')
     const officialEnvironment = officialClientBuildEnvironment(resolve(import.meta.dirname, '../..'))
     vi.stubEnv('DSH_CLIENT_COMMIT_HASH', officialEnvironment.DSH_CLIENT_COMMIT_HASH)
@@ -167,7 +167,7 @@ describe('release families', () => {
   })
 
   it('publishes a dependency before its consumer, and orders ties by name', () => {
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const members = [
       member('packages/a/consumer', '@eddym06/traceagent-consumer', { dependencies: { '@eddym06/traceagent-library': 'workspace:^' } }),
       member('packages/a/library', '@eddym06/traceagent-library'),
@@ -182,7 +182,7 @@ describe('release families', () => {
   })
 
   it('reports a runtime dependency cycle instead of emitting an arbitrary order', () => {
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const members = [
       member('packages/a/left', '@eddym06/traceagent-left', { dependencies: { '@eddym06/traceagent-right': 'workspace:^' } }),
       member('packages/a/right', '@eddym06/traceagent-right', { dependencies: { '@eddym06/traceagent-left': 'workspace:^' } }),
@@ -192,7 +192,7 @@ describe('release families', () => {
   })
 
   it('publishes a peer before its consumer', () => {
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const members = [
       member('packages/a/consumer', '@eddym06/traceagent-consumer', { peerDependencies: { '@eddym06/traceagent-zebra': 'workspace:^' } }),
       member('packages/a/zebra', '@eddym06/traceagent-zebra'),
@@ -206,7 +206,7 @@ describe('release families', () => {
   })
 
   it('orders around a peer cycle rather than refusing to publish, and reports the edge it dropped', () => {
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const members = [
       member('packages/a/left', '@eddym06/traceagent-left', { peerDependencies: { '@eddym06/traceagent-right': 'workspace:^' } }),
       member('packages/a/right', '@eddym06/traceagent-right', { peerDependencies: { '@eddym06/traceagent-left': 'workspace:^' } }),
@@ -226,7 +226,7 @@ describe('release families', () => {
   })
 
   it('honours an install edge even when a peer cycle surrounds it', () => {
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const members = [
       member('packages/a/base', '@eddym06/traceagent-base', { peerDependencies: { '@eddym06/traceagent-consumer': 'workspace:^' } }),
       member('packages/a/consumer', '@eddym06/traceagent-consumer', {
@@ -248,7 +248,7 @@ describe('release families', () => {
   })
 
   it('refuses an order that would publish a consumer before a dependency it installs', () => {
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const members = [
       member('packages/a/alpha', '@eddym06/traceagent-alpha', { peerDependencies: { '@eddym06/traceagent-bravo': 'workspace:^' } }),
       member('packages/a/bravo', '@eddym06/traceagent-bravo', { peerDependencies: { '@eddym06/traceagent-charlie': 'workspace:^' } }),
@@ -259,11 +259,12 @@ describe('release families', () => {
     // would order this, and the traversal drops the install edge instead. That
     // order would publish charlie before the alpha it installs, so it is refused
     // here rather than published.
-    expect(() => { dsh.publishOrder(members) }).toThrow(/no publish order honours @deepseek-ai\/dsh-charlie -> @deepseek-ai\/dsh-alpha/)
+    expect(() => { dsh.publishOrder(members) })
+      .toThrow(/no publish order honours @eddym06\/traceagent-charlie -> @eddym06\/traceagent-alpha/)
   })
 
   it('ignores devDependencies when ordering', () => {
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const members = [
       member('packages/a/alpha', '@eddym06/traceagent-alpha', { devDependencies: { '@eddym06/traceagent-zebra': 'workspace:^' } }),
       member('packages/a/zebra', '@eddym06/traceagent-zebra'),
@@ -278,7 +279,7 @@ describe('release families', () => {
   })
 
   it('applies the harness payload policy to dsh and keeps upstream payloads for vendored packages', () => {
-    const dsh = releaseFamily('dsh')
+    const dsh = releaseFamily('traceagent')
     const vendor = releaseFamily('vendor')
     const harness = member('packages/a/library', '@eddym06/traceagent-library')
     const vendored = member('vendor/cordis', '@eddym06/cordis')
@@ -290,7 +291,7 @@ describe('release families', () => {
   })
 
   it('drives the installed entry only for the family that publishes one', () => {
-    expect(releaseFamily('dsh').installedEntry).toEqual({ packageName: '@deepseek-ai/dsh', binPath: 'lib/bin.js' })
+    expect(releaseFamily('traceagent').installedEntry).toEqual({ packageName: '@eddym06/traceagent', binPath: 'lib/bin.js' })
     expect(releaseFamily('vendor').installedEntry).toBeUndefined()
   })
 
@@ -351,7 +352,7 @@ describe('version precedence', () => {
 })
 
 describe('payload change judgement', () => {
-  const sourceShipping = member('vendor/cosmokit', '@deepseek-ai/cosmokit', {
+  const sourceShipping = member('vendor/cosmokit', '@eddym06/cosmokit', {
     files: ['lib/index.js', 'lib/types/**/*.d.ts', 'src'],
   })
   const buildOutputOnly = member('vendor/cordis', '@eddym06/cordis', {

@@ -92,6 +92,8 @@ describe('client bundle purity gate', () => {
   })
 
   it('lets inline-safe libraries inline', () => {
+    expect(resolveId('@eddym06/cosmokit')).toBeNull()
+    expect(resolveId('@eddym06/schemastery')).toBeNull()
     expect(resolveId('@eddym06/traceagent-session/surface')).toBeNull()
     expect(resolveId('@eddym06/traceagent-brand')).toBeNull()
     expect(resolveId('@eddym06/traceagent-deque')).toBeNull()
@@ -117,7 +119,7 @@ describe('client bundle purity gate', () => {
     expect(() => resolveId('@eddym06/traceagent-goal/remote/nested')).toThrow(/purity/)
   })
 
-  it('throws on any other @deepseek-ai leak', () => {
+  it('throws on any other @eddym06 leak', () => {
     expect(() => resolveId('@eddym06/traceagent-agent')).toThrow(/purity/)
     expect(() => resolveId('@eddym06/traceagent-client-web')).toThrow(/purity/)
   })

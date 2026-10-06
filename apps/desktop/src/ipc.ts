@@ -6,21 +6,21 @@ import type { DesktopBackendState } from './backend-controller.ts'
 
 /** IPC channel names kept private to the desktop application bundle. */
 export const DESKTOP_IPC = {
-  localeGet: 'dsh-desktop:locale-get',
-  pluginsList: 'dsh-desktop:plugins-list',
-  pluginsAdd: 'dsh-desktop:plugins-add',
-  pluginsRemove: 'dsh-desktop:plugins-remove',
-  pluginsUpdate: 'dsh-desktop:plugins-update',
-  pluginsToggle: 'dsh-desktop:plugins-toggle',
-  pluginsDisableAll: 'dsh-desktop:plugins-disable-all',
-  backendStatus: 'dsh-desktop:backend-status',
-  backendRetry: 'dsh-desktop:backend-retry',
-  applicationRestart: 'dsh-desktop:application-restart',
-  configurationReset: 'dsh-desktop:configuration-reset',
-  backendState: 'dsh-desktop:backend-state',
-  updatesCheck: 'dsh-desktop:updates-check',
-  updatesInstall: 'dsh-desktop:updates-install',
-  updatesState: 'dsh-desktop:updates-state',
+  localeGet: 'traceagent-desktop:locale-get',
+  pluginsList: 'traceagent-desktop:plugins-list',
+  pluginsAdd: 'traceagent-desktop:plugins-add',
+  pluginsRemove: 'traceagent-desktop:plugins-remove',
+  pluginsUpdate: 'traceagent-desktop:plugins-update',
+  pluginsToggle: 'traceagent-desktop:plugins-toggle',
+  pluginsDisableAll: 'traceagent-desktop:plugins-disable-all',
+  backendStatus: 'traceagent-desktop:backend-status',
+  backendRetry: 'traceagent-desktop:backend-retry',
+  applicationRestart: 'traceagent-desktop:application-restart',
+  configurationReset: 'traceagent-desktop:configuration-reset',
+  backendState: 'traceagent-desktop:backend-state',
+  updatesCheck: 'traceagent-desktop:updates-check',
+  updatesInstall: 'traceagent-desktop:updates-install',
+  updatesState: 'traceagent-desktop:updates-state',
 } as const
 
 /** Desktop release update state rendered by desktop-owned UI. */

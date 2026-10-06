@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-client-file-upload",
+  "name": "@eddym06/traceagent-client-file-upload",
   "description": "Agent-scoped browser file upload, streaming intake, and staged receipt service",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -63,22 +63,22 @@
   ],
   "dependencies": {
     "zod": "^4.4.3",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^"
+    "@eddym06/traceagent-typert-protocol": "workspace:^",
+    "@eddym06/traceagent-brand": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-scope": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-client-connection": "workspace:@deepseek-ai/dsh-client-connection@^",
-    "@eddym06/traceagent-commands": "workspace:@deepseek-ai/dsh-commands@^",
-    "@eddym06/traceagent-scope": "workspace:@deepseek-ai/dsh-scope@^",
-    "@eddym06/traceagent-util-crypto": "workspace:@deepseek-ai/dsh-util-crypto@^",
-    "@eddym06/traceagent-api-remotes": "workspace:@deepseek-ai/dsh-api-remotes@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-client-connection": "workspace:^",
+    "@eddym06/traceagent-commands": "workspace:^",
+    "@eddym06/traceagent-scope": "workspace:^",
+    "@eddym06/traceagent-util-crypto": "workspace:^",
+    "@eddym06/traceagent-api-remotes": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-attachment": "workspace:^"
   }
 }

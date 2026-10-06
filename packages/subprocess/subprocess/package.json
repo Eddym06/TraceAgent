@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-subprocess",
+  "name": "@eddym06/traceagent-subprocess",
   "description": "Subprocess seam (ctx.subprocess) for the TraceAgent — managed process groups, bounded spill-backed output, and escalated kills behind one abstract service",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,12 +27,12 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-http-proxy": "workspace:@deepseek-ai/dsh-http-proxy@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-http-proxy": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-http-proxy": "workspace:@deepseek-ai/dsh-http-proxy@^",
-    "@eddym06/traceagent-launch-environment": "workspace:@deepseek-ai/dsh-launch-environment@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-http-proxy": "workspace:^",
+    "@eddym06/traceagent-launch-environment": "workspace:^"
   }
 }

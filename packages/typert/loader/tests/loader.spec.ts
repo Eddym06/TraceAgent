@@ -419,12 +419,12 @@ describe('validateTypertManifest', () => {
     }).schemas).toHaveLength(1)
 
     expect(validateTypertManifest('@eddym06/traceagent-session', {
-      package: '@deepseek-ai/dsh-session',
+      package: '@eddym06/traceagent-session',
       face: 'host',
       schemas: [],
       model: { services: [], events: [], objects: [] },
       invocations: [],
-    }, '@deepseek-ai/dsh-session').package).toBe('@deepseek-ai/dsh-session')
+    }, '@eddym06/traceagent-session').package).toBe('@eddym06/traceagent-session')
 
     expect(() => validateTypertManifest('pkg', undefined)).toThrow('no TYPERT manifest object')
     expect(() => validateTypertManifest('pkg', { package: 'other' })).toThrow('must be owned by the package')

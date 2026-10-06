@@ -44,7 +44,7 @@ interface Rename {
 /** The mapping this codemod applies; `vendor/README.md` carries the same table. */
 const RENAMES: readonly Rename[] = [
   { directory: 'cordis', upstream: 'cordis', scoped: '@eddym06/cordis' },
-  { directory: 'cosmokit', upstream: 'cosmokit', scoped: '@deepseek-ai/cosmokit' },
+  { directory: 'cosmokit', upstream: 'cosmokit', scoped: '@eddym06/cosmokit' },
   { directory: 'schemastery', upstream: 'schemastery', scoped: '@eddym06/schemastery' },
   { directory: 'loader', upstream: '@cordisjs/plugin-loader', scoped: '@eddym06/cordis-plugin-loader' },
   { directory: 'include', upstream: '@cordisjs/plugin-include', scoped: '@eddym06/cordis-plugin-include' },
@@ -217,10 +217,10 @@ const EXACT_EDITS: readonly ExactEdit[] = [
   {
     id: 'publication-set-scope-assertion',
     file: 'scripts/publish-npm-baseline.ts',
-    find: '      if (!isVendored && !name.startsWith(\'@deepseek-ai/\')) {',
+    find: '      if (!isVendored && !name.startsWith(\'@eddym06/\')) {',
     replace: `      // Vendored packages are rescoped too (vendor/README.md), so publication
       // never carries an upstream name that would squat it on the registry.
-      if (!name.startsWith('@deepseek-ai/')) {`,
+      if (!name.startsWith('@eddym06/')) {`,
     expect: 1,
   },
   {
@@ -234,7 +234,7 @@ const EXACT_EDITS: readonly ExactEdit[] = [
     id: 'vendor-readme-schemastery-note',
     file: 'vendor/README.md',
     find: 'whose lazy `require(\'cosmokit\')` can race',
-    replace: 'whose lazy `require(\'@deepseek-ai/cosmokit\')` can race',
+    replace: 'whose lazy `require(\'@eddym06/cosmokit\')` can race',
     expect: 1,
   },
   {
@@ -253,7 +253,7 @@ const EXACT_EDITS: readonly ExactEdit[] = [
     expect: 1,
   },
   {
-    // The client purity gate reads `@deepseek-ai/` as "another plugin package".
+    // The client purity gate reads `@eddym06/` as "another plugin package".
     // The rescope moves the vendored framework and its libraries into that
     // namespace, where the gate would reject the library imports client
     // bundles have always inlined, so it needs their names.

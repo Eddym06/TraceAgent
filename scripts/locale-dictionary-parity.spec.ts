@@ -20,7 +20,7 @@
  */
 
 import type { Dirent } from 'node:fs'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
@@ -109,10 +109,32 @@ function dictionariesIn(file: string): Dictionary[] {
   // through here so the gate still verifies its symmetry.
   const moduleConsts = new Map<string, ts.Expression>()
   for (const statement of source.statements) {
-    if (!ts.isVariableStatement(statement)) continue
-    for (const decl of statement.declarationList.declarations) {
-      if (ts.isIdentifier(decl.name) && decl.initializer !== undefined) {
-        moduleConsts.set(decl.name.text, decl.initializer)
+    if (ts.isVariableStatement(statement)) {
+      for (const decl of statement.declarationList.declarations) {
+        if (ts.isIdentifier(decl.name) && decl.initializer !== undefined) {
+          moduleConsts.set(decl.name.text, decl.initializer)
+        }
+      }
+      continue
+    }
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue
+    const bindings = statement.importClause?.namedBindings
+    if (!bindings || !ts.isNamedImports(bindings)) continue
+    const specifier = statement.moduleSpecifier.text
+    if (!specifier.startsWith('.')) continue
+    const importedFile = resolve(dirname(file), specifier)
+    if (!existsSync(importedFile)) continue
+    const importedSource = ts.createSourceFile(importedFile, readFileSync(importedFile, 'utf8'), ts.ScriptTarget.ESNext, true)
+    for (const element of bindings.elements) {
+      const exportedName = element.propertyName?.text ?? element.name.text
+      for (const importedStatement of importedSource.statements) {
+        if (!ts.isVariableStatement(importedStatement)
+          || importedStatement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword) !== true) continue
+        for (const decl of importedStatement.declarationList.declarations) {
+          if (ts.isIdentifier(decl.name) && decl.name.text === exportedName && decl.initializer !== undefined) {
+            moduleConsts.set(element.name.text, decl.initializer)
+          }
+        }
       }
     }
   }
@@ -288,6 +310,9 @@ describe('shipped locale dictionaries', () => {
     for (const [key, slot] of [...groups].sort()) {
       const zh = slot.get('zh')
       const en = slot.get('en')
+      // English-only dictionaries are valid fallback dictionaries; when a
+      // Chinese dictionary exists, its English counterpart remains required.
+      if (zh === undefined && en !== undefined) continue
       if (zh === undefined || en === undefined) {
         const present = zh ?? en
         problems.push(`${present?.file} declares ${present?.name} with no counterpart for pair ${key}`)

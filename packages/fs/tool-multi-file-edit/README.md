@@ -30,7 +30,7 @@ Use `lsp` first when symbol identity matters. Use this tool for a deliberately r
 - Each `old_string` must be non-empty and differ from `new_string`.
 - `replace_all` is false by default and can replace every literal occurrence per file.
 - `preview` validates and applies the complete operation inside a transaction, then rolls it back and reports the affected paths without changing files.
-- A successful result reports only the changed paths and count; the transaction owns the full rollback state.
+- Each successful or preview result reports per-file match counts and added/removed line counts; the transaction owns the full rollback state.
 - Filesystem sandbox and approval services continue to authorize the underlying writes.
 
 -----
@@ -76,7 +76,7 @@ Prefix-stable while the visible tool definitions and order are unchanged. Regist
 
 #### What the model sees
 
-An applied result renders as `Applied literal edits for <n> files atomically:`, then one line per file as `<path>  (<n> matches)`. A preview renders `Previewed literal edits for <n> files (no files changed):` with the same lines. A rejected edit reports the failing path and reason, and the transaction has already restored every file it had written.
+An applied result renders as `Applied literal edits for <n> files atomically:`, then one line per file as `<path>  (+<n> -<m>)`. The counts are also persisted as presentation metadata so the chat can show one compact line-count pill per file. A preview reports the same counts without retaining file changes. A rejected edit reports the failing path and reason, and the transaction has already restored every file it had written.
 
 #### Token effect
 

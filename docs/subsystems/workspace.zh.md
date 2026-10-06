@@ -321,6 +321,88 @@ Host Remote file reads and workspace directory observations over the composed fi
 
 Source: [`packages/api/workspace-files/src/index.ts`](../../packages/api/workspace-files/src/index.ts)
 
+<a id="ctxworkspacegit--workspacegit"></a>
+
+### `ctx.workspaceGit` — `WorkspaceGit`
+
+Host Remote for Git detection and explicit source-control operations.
+
+```ts cordis-catalog
+/**
+ * Report every path that differs from the last commit inside the Session's workspace.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param signal - caller cancellation.
+ * @returns the status, or `available: false` when the workspace is not a readable repository.
+ */
+@Remote async status(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceGitStatus>
+
+/**
+ * Read one topologically ordered page across all branch references and HEAD.
+ * @param workspaceFileScope - Session workspace resolved by the gateway.
+ * @param offset - zero-based history offset; pagination is a fresh Git observation.
+ * @param signal - caller cancellation.
+ * @returns a page and the next offset, or an unavailable workspace.
+ */
+@Remote async history(workspaceFileScope: WorkspaceFileScope, offset: number, signal: AbortSignal): Promise<WorkspaceGitHistory>
+
+/**
+ * Read a commit's full message and changed paths without modifying the repository.
+ * @param workspaceFileScope - Session workspace resolved by the gateway.
+ * @param hash - full commit object id, never an arbitrary revision expression.
+ * @param signal - caller cancellation.
+ * @returns the commit message and changes relative to its first parent.
+ */
+@Remote async commitDetails(workspaceFileScope: WorkspaceFileScope, hash: string, signal: AbortSignal): Promise<WorkspaceGitCommitDetails>
+
+/**
+ * Show one workspace file's change against the last commit.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param path - workspace-relative path (as `status` reports it).
+ * @param signal - caller cancellation.
+ * @returns the unified patch and its line counts, or the reason it has none.
+ */
+@Remote async diff(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceGitDiff>
+
+/**
+ * Apply one staging mutation to a set of workspace-relative paths, and report
+ * the status the mutation left behind so the caller repaints in one round trip.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param op - stage, unstage, or discard.
+ * @param paths - the workspace-relative paths to act on; at least one.
+ * @param signal - caller cancellation.
+ * @returns the workspace status after the mutation.
+ */
+@Remote async apply( workspaceFileScope: WorkspaceFileScope, op: WorkspaceGitApplyOp, paths: readonly string[], signal: AbortSignal, ): Promise<WorkspaceGitStatus>
+
+/**
+ * Commit the staged changes with a message.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param message - the commit message; must be non-blank.
+ * @param signal - caller cancellation.
+ * @returns the new commit's short hash and git's summary line.
+ */
+@Remote async commit(workspaceFileScope: WorkspaceFileScope, message: string, signal: AbortSignal): Promise<WorkspaceGitCommit>
+
+/**
+ * Synchronize the current branch with its upstream.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param direction - push local commits, or pull upstream ones (fast-forward only).
+ * @param signal - caller cancellation.
+ * @returns git's own summary of the transfer.
+ */
+@Remote async sync(workspaceFileScope: WorkspaceFileScope, direction: WorkspaceGitSyncDirection, signal: AbortSignal): Promise<WorkspaceGitSync>
+
+/**
+ * The current branch and its standing against its upstream.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param signal - caller cancellation.
+ * @returns the branch name, upstream, and ahead/behind counts, or `available:false`.
+ */
+@Remote async branch(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceGitBranch>
+```
+
+Source: [`packages/api/workspace-git/src/index.ts`](../../packages/api/workspace-git/src/index.ts)
+
 <a id="ctxworkspaceregistry--workspaceregistry"></a>
 
 ### `ctx.workspaceRegistry` — `WorkspaceRegistry`

@@ -16,14 +16,14 @@ import SubagentRuntime from '@eddym06/traceagent-subagent'
 import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
 import type { Agent, AgentOptions } from '@eddym06/traceagent-agent'
 import {
-  DeepSeekHarness,
+  TraceAgent,
   HarnessClient,
   HarnessSession,
   SdkProtocolError,
 } from '@eddym06/traceagent-sdk-client'
-import { createProcessDeepSeekHarness } from '../../../sdk/client/src/api.ts'
+import { createProcessTraceAgent } from '../../../sdk/client/src/api.ts'
 import type { RuntimeProcessOptions } from '../../../sdk/client/src/launch.ts'
-import type { DeepSeekHarnessOptions } from '@eddym06/traceagent-sdk-client'
+import type { TraceAgentOptions } from '@eddym06/traceagent-sdk-client'
 import { ReasoningEffortId } from '@eddym06/traceagent-llm'
 import * as sdk from '../src/index.ts'
 import {
@@ -42,7 +42,7 @@ const existingPatch = fileURLToPath(new URL(
   import.meta.url,
 ))
 const defaultCreateHarness = runInternals.createHarness.bind(runInternals)
-let createdHarnessOptions: DeepSeekHarnessOptions[] = []
+let createdHarnessOptions: TraceAgentOptions[] = []
 
 beforeEach(() => {
   createdHarnessOptions = []
@@ -60,7 +60,7 @@ beforeEach(() => {
       ...options.disposeEofGraceMs === undefined ? {} : { disposeEofGraceMs: options.disposeEofGraceMs },
       ...options.disposeGraceMs === undefined ? {} : { disposeGraceMs: options.disposeGraceMs },
     }
-    return createProcessDeepSeekHarness(runtime, options)
+    return createProcessTraceAgent(runtime, options)
   }
 })
 
@@ -155,7 +155,7 @@ describe('sdkChildOutcome', () => {
 describe('dsh-subagent-dsh-sdk provider', () => {
   it('constructs the production dsh-backed harness lazily', async () => {
     const harness = defaultCreateHarness({})
-    expect(harness).toBeInstanceOf((await import('@eddym06/traceagent-sdk-client')).DeepSeekHarness)
+    expect(harness).toBeInstanceOf((await import('@eddym06/traceagent-sdk-client')).TraceAgent)
     await harness.close()
   })
 
@@ -413,7 +413,7 @@ describe('dsh-subagent-dsh-sdk provider', () => {
 
   it('reports only safe shutdown facts when cancelled startup rollback fails', async () => {
     const rawCleanup = 'cancelled shutdown leaked SECRET_TOKEN'
-    const spy = vi.spyOn(DeepSeekHarness.prototype, 'close').mockImplementation(async function (this: DeepSeekHarness) {
+    const spy = vi.spyOn(TraceAgent.prototype, 'close').mockImplementation(async function (this: TraceAgent) {
       spy.mockRestore()
       await this.close()
       throw new Error(rawCleanup)
@@ -447,8 +447,8 @@ describe('dsh-subagent-dsh-sdk provider', () => {
 
   it('keeps an initialize failure authoritative when a later abort flag is already set', async () => {
     const rawFailure = new SdkProtocolError('scripted initialize rejection')
-    const start = vi.spyOn(DeepSeekHarness.prototype, 'start').mockRejectedValue(rawFailure)
-    const close = vi.spyOn(DeepSeekHarness.prototype, 'close').mockResolvedValue()
+    const start = vi.spyOn(TraceAgent.prototype, 'start').mockRejectedValue(rawFailure)
+    const close = vi.spyOn(TraceAgent.prototype, 'close').mockResolvedValue()
     try {
       const controller = new AbortController()
       const pending = startSdkRun(request('p', controller.signal), {
@@ -791,7 +791,7 @@ describe('dsh-subagent-dsh-sdk provider', () => {
     const ctx = await setup()
     const run = await ctx.subagents.start('dsh-sdk', request())
     await run.result
-    const spy = vi.spyOn(DeepSeekHarness.prototype, 'close').mockImplementation(async function (this: DeepSeekHarness) {
+    const spy = vi.spyOn(TraceAgent.prototype, 'close').mockImplementation(async function (this: TraceAgent) {
       spy.mockRestore()
       await this.close()
       throw new Error(rawCleanup)
