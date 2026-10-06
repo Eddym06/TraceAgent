@@ -45,6 +45,11 @@ export async function runCli(): Promise<void> {
       process.exit(runPlugin(invocation.profile, invocation.args))
       break
     }
+    case 'dev': {
+      const { runDev } = await import('./dev.ts')
+      process.exit(await runDev(invocation.args))
+      break
+    }
     case 'dump-config': {
       const { runDumpConfig } = await import('./dump-config.ts')
       runDumpConfig(

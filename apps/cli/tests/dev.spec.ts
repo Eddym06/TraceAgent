@@ -1,0 +1,68 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { findRepoRoot, hasServerHalf, isServerSource, packageOfChange, parseDevArgs } from '../src/dev.ts'
+
+const dirs: string[] = []
+afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }) })
+
+function checkout(): string {
+  const root = mkdtempSync(join(tmpdir(), 'ta-dev-'))
+  dirs.push(root)
+  mkdirSync(join(root, 'scripts'), { recursive: true })
+  writeFileSync(join(root, 'scripts', 'dev-web.ts'), '')
+  writeFileSync(join(root, 'tsconfig.client.json'), '{}')
+  return root
+}
+
+describe('parseDevArgs', () => {
+  it('takes its own flags and leaves the rest for the web app', () => {
+    expect(parseDevArgs(['--rebuild', '--port', '4000', '--no-open'])).toEqual({
+      rebuild: true, skipBuild: false, webArgs: ['--port', '4000', '--no-open'],
+    })
+    expect(parseDevArgs(['--no-build'])).toEqual({ rebuild: false, skipBuild: true, webArgs: [] })
+    expect(parseDevArgs([])).toEqual({ rebuild: false, skipBuild: false, webArgs: [] })
+  })
+})
+
+describe('findRepoRoot', () => {
+  it('finds the checkout from any directory inside it, and nothing outside one', () => {
+    const root = checkout()
+    mkdirSync(join(root, 'apps', 'cli', 'src'), { recursive: true })
+    expect(findRepoRoot(join(root, 'apps', 'cli', 'src'))).toBe(root)
+    const elsewhere = mkdtempSync(join(tmpdir(), 'ta-nodev-'))
+    dirs.push(elsewhere)
+    expect(findRepoRoot(elsewhere)).toBeUndefined()
+  })
+})
+
+describe('what an edit rebuilds', () => {
+  it('names the package and the place inside it', () => {
+    const root = checkout()
+    expect(packageOfChange(root, join(root, 'packages', 'host', 'open-in-app', 'src', 'reveal.ts')))
+      .toEqual({ dir: 'packages/host/open-in-app', inner: 'src/reveal.ts' })
+    expect(packageOfChange(root, join(root, 'apps', 'cli', 'src', 'dev.ts'))).toBeUndefined()
+    expect(packageOfChange(root, join(root, 'packages', 'host'))).toBeUndefined()
+  })
+
+  it('rebuilds for server sources only: not the browser half, tests, or build output', () => {
+    expect(isServerSource('src/index.ts')).toBe(true)
+    expect(isServerSource('src/deep/helper.ts')).toBe(true)
+    expect(isServerSource('src/client/Row.tsx')).toBe(false)
+    expect(isServerSource('tests/index.spec.ts')).toBe(false)
+    expect(isServerSource('lib/index.js')).toBe(false)
+    expect(isServerSource('src/styles.css')).toBe(false)
+  })
+
+  it('rebuilds a package only when its bundle is built for the server', () => {
+    const root = checkout()
+    mkdirSync(join(root, 'packages', 'host', 'server'), { recursive: true })
+    mkdirSync(join(root, 'packages', 'client', 'browser'), { recursive: true })
+    writeFileSync(join(root, 'packages', 'host', 'server', 'tsdown.config.ts'), 'export default []\n')
+    writeFileSync(join(root, 'packages', 'client', 'browser', 'tsdown.config.ts'), "import base from '../../../tsdown.client.ts'\n")
+    expect(hasServerHalf(root, 'packages/host/server')).toBe(true)
+    expect(hasServerHalf(root, 'packages/client/browser')).toBe(false)
+    expect(hasServerHalf(root, 'packages/host/missing')).toBe(false)
+  })
+})

@@ -14,6 +14,7 @@
 | `traceagent --profile headless "job"` | 运行一个全新的持久化会话，打印最终答案并退出。 |
 | `traceagent --profile sdk` | 通过 JSON-RPC stdio 为 SDK 客户端提供服务，直至关闭或断开连接。 |
 | `traceagent --profile sdk-minimal` | 以独立极简 agent（智能体）配置树为 SDK 客户端提供服务。 |
+| `traceagent dev [--rebuild] [--no-build] [web 参数]` | 在源码检出中运行开发循环：必要时先构建一次；浏览器插件每次修改都会重建（已打开的页面自动刷新）；服务端包变化时重建并重启服务。 |
 | `traceagent web` | `--profile web` 的别名。 |
 | `traceagent plugin --profile <name> <pnpm args>` | 通过在 profile 目录中转发给 pnpm 来管理该 profile 的插件。 |
 

@@ -48,8 +48,15 @@ interface PluginInvocation {
   args: string[]
 }
 
+/** Run the development loop from a source checkout. */
+interface DevInvocation {
+  mode: 'dev'
+  /** Flags for `dev` itself and for the web app, verbatim. */
+  args: string[]
+}
+
 /** The resolved `traceagent` invocation. Help, version, and errors exit inside {@link parseTraceAgentArgs}. */
-export type TraceAgentInvocation = ProfileInvocation | DumpConfigInvocation | PluginInvocation
+export type TraceAgentInvocation = ProfileInvocation | DumpConfigInvocation | PluginInvocation | DevInvocation
 
 /** Launcher flags shared by the default command and the `web` alias. */
 interface BootOptions {
@@ -185,6 +192,18 @@ export function parseTraceAgentArgs(argv: readonly string[], version: string): T
     .action((args: string[], options: BootOptions) => {
       rejectParentOptions('web')
       resolved = resolveBoot(web, 'web', options, args)
+    })
+
+  const dev = program.command('dev').description('run the development version from a source checkout: rebuild on every edit and reload the open page')
+  dev
+    .helpOption(false)
+    .allowUnknownOption()
+    .passThroughOptions()
+    .enablePositionalOptions()
+    .argument('[args...]', '--rebuild, --no-build, then the web app\'s own flags')
+    .action((args: string[]) => {
+      rejectParentOptions('dev')
+      resolved = { mode: 'dev', args }
     })
 
   const plugin = program.command('plugin').description('manage a profile\'s plugins by forwarding the remaining arguments to pnpm in the profile directory')

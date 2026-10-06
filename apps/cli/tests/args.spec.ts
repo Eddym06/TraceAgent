@@ -56,6 +56,11 @@ describe('parseTraceAgentArgs', () => {
       .toEqual({ mode: 'profile', profile: 'web', patches: [], args: ['--from-default-profile', 'web'] })
   })
 
+  it('routes the development loop and hands it every argument verbatim', () => {
+    expect(parse(['dev'])).toEqual({ mode: 'dev', args: [] })
+    expect(parse(['dev', '--rebuild', '--port', '4000'])).toEqual({ mode: 'dev', args: ['--rebuild', '--port', '4000'] })
+  })
+
   it('routes the plugin pnpm forwarder', () => {
     expect(parse(['plugin', '--profile', 'tui', 'add', 'turtle-ui']))
       .toEqual({ mode: 'plugin', profile: 'tui', args: ['add', 'turtle-ui'] })

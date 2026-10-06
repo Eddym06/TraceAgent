@@ -14,6 +14,7 @@ The `dsh` command is the sole supported Node application launcher: profiles are 
 | `traceagent --profile headless "job"` | Run one fresh persisted session, print the final answer, and exit. |
 | `traceagent --profile sdk` | Serve SDK clients over JSON-RPC stdio until shutdown or disconnect. |
 | `traceagent --profile sdk-minimal` | Serve SDK clients with the standalone minimal agent tree. |
+| `traceagent dev [--rebuild] [--no-build] [web flags]` | Development loop from a source checkout: builds once if needed, rebuilds browser plugins on every edit (the open page reloads itself), and rebuilds and restarts the server when a server-side package changes. |
 | `traceagent web` | Alias of `--profile web`. |
 | `traceagent plugin --profile <name> <pnpm args>` | Manage a profile's plugins by forwarding to pnpm in the profile directory. |
 
