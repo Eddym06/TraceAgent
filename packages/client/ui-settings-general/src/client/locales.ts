@@ -34,3 +34,19 @@ export const en = {
   'connection.reconnect': 'Disconnected, reconnect now',
   'connection.restart': 'Reconnecting automatically, reconnect now',
 } satisfies Record<SettingsKey, string>
+
+/** Spanish dictionary; keys left out fall back to English. */
+export const es: Partial<Record<SettingsKey, string>> = {
+  'trigger': 'Ajustes',
+  'title': 'Ajustes',
+  'close': 'Cerrar',
+  'openDocument': 'Abrir archivo de configuración',
+  'openDocument.error': 'No se pudo abrir el archivo de configuración',
+  'general.nav': 'General',
+  'connection.error': 'Desconectado',
+  'connection.retry': 'Reconectar ahora',
+  'connection.connecting': 'Reconectando',
+  'connection.connected': 'Conectado',
+  'connection.reconnect': 'Desconectado, reconectar ahora',
+  'connection.restart': 'Reconectando automáticamente, reconectar ahora',
+}

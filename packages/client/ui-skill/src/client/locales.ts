@@ -27,3 +27,14 @@ export const en = {
   'row.inspect': 'Inspect',
   'menu.userOnly': 'user-only',
 } satisfies Record<SkillKey, string>
+
+// Spanish dictionary; missing keys fall back to English.
+export const es: Partial<Record<SkillKey, string>> = {
+  'row.title': 'Skill',
+  'row.running': 'Cargando skill',
+  'row.failed': 'Falló la carga del skill',
+  'row.stopped': 'Carga del skill detenida',
+  'row.instructions': 'Instrucciones',
+  'row.inspect': 'Inspeccionar',
+  'menu.userOnly': 'solo usuario',
+}

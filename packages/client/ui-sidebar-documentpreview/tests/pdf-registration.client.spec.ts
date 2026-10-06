@@ -32,7 +32,7 @@ describe('PDF registration', () => {
     })
     ctx.provide('documentPreviews', previews)
     ctx.provide('locale', {
-      register: (name: string, value: unknown) => { dictionaries.set(name, value); return () => { dictionaries.delete(name) } },
+      register: (name: string, value: unknown, extra?: unknown) => { if (extra !== undefined) { dictionaries.set(`${name}:${String(value)}`, extra); return () => { dictionaries.delete(`${name}:${String(value)}`) } } dictionaries.set(name, value); return () => { dictionaries.delete(name) } },
       bind: () => makeTranslate(en),
     } as never)
     ctx.provide('slots', {

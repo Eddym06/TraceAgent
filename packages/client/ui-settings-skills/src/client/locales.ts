@@ -82,3 +82,43 @@ export const en: Record<keyof typeof zh, string> = {
 
 /** Dictionary key union of the Skills settings tab. */
 export type SkillsLocaleKey = keyof typeof zh
+
+/** Spanish dictionary (partial; missing keys fall back to English). */
+export const es: Partial<Record<SkillsLocaleKey, string>> = {
+  tab: 'Skills',
+  commandLabel: 'Skills',
+  commandDescription: 'Administrar skills',
+  title: 'Skills',
+  subtitle: 'El modelo solo lee la descripción de cada skill y elige la que necesita; las instrucciones completas se cargan al elegirla.',
+  loading: 'Leyendo skills…',
+  error: 'No se pudieron leer los skills ahora.',
+  retry: 'Reintentar',
+  refresh: 'Actualizar',
+  empty: 'Aún no tienes skills propios.',
+  add: 'Nuevo skill',
+  closeForm: 'Cerrar formulario',
+  mine: 'Esta instalación',
+  readOnly: 'Solo lectura',
+  sectionOthers: 'De otras fuentes (solo lectura)',
+  notModelInvocable: 'No invocable por el modelo',
+  fieldName: 'Nombre del skill',
+  fieldNameHint: 'Minúsculas, dígitos y guiones, por ejemplo release-notes. También puedes ejecutarlo a mano con /nombre.',
+  fieldDescription: 'Descripción',
+  fieldDescriptionHint: 'Indica al modelo cuándo cargar este skill. Si se deja vacío, el modelo escribe una a partir de las instrucciones.',
+  fieldBody: 'Instrucciones',
+  fieldBodyHint: 'El contenido completo, que solo se carga al elegir el skill. Se admite Markdown.',
+  descriptionPlaceholder: 'Por ejemplo: úsalo al redactar notas de versión…',
+  descriptionMissing: 'Aún sin descripción',
+  saveDescription: 'Guardar descripción',
+  generateDescription: 'Escribir con el modelo',
+  generating: 'Escribiendo…',
+  saved: 'Guardado.',
+  submit: 'Crear',
+  adding: 'Creando…',
+  added: 'Creado.',
+  remove: 'Eliminar',
+  removeConfirm: 'Confirmar eliminación',
+  removed: 'Eliminado.',
+  folder: 'Carpeta de skills',
+  failed: 'La acción falló: {reason}',
+}

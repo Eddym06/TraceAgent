@@ -18,7 +18,7 @@ import { BROWSER_TOOLS, createBrowserRow } from './BrowserRow.tsx'
 import { BrowserProfileRow, type BrowserProfileRowInjected } from './BrowserProfileRow.tsx'
 import { BrowserTitle } from './BrowserTitle.tsx'
 import { agentBrowserLink, createLinkRequests } from './link-requests.ts'
-import { en, NS, zh } from './locales.ts'
+import { en, es, NS, zh } from './locales.ts'
 
 export type { SidebarBrowserKey } from './locales.ts'
 export type { BrowserBodyProps, BrowserTheme, BrowserThemeFace } from './BrowserBody.tsx'
@@ -37,6 +37,7 @@ export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   ctx.effect(() => ctx.sidebarRightTabs.register(browserDefinition(t)), 'ui-sidebar-browser: browser type')
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-sidebar-browser: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-sidebar-browser: Spanish dictionary')
 
   const scheme = (): BrowserTheme => ctx.theme.getTheme().active.colorScheme
   const links = createLinkRequests()

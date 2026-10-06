@@ -12,3 +12,8 @@ export type SettingsLocaleKey = keyof typeof zh
 export const en = {
   'language.title': 'Language',
 } satisfies Record<SettingsLocaleKey, string>
+
+/** Spanish dictionary (partial; missing keys fall back to English). */
+export const es: Partial<Record<SettingsLocaleKey, string>> = {
+  'language.title': 'Idioma',
+}

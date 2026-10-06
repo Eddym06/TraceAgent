@@ -28,3 +28,15 @@ export const en = {
   'fontSize.increase': 'Increase font size',
   'fontSize.decrease': 'Decrease font size',
 } satisfies Record<ThemeKey, string>
+
+/** Spanish dictionary; keys left out fall back to English. */
+export const es: Partial<Record<ThemeKey, string>> = {
+  'appearance.title': 'Apariencia',
+  'appearance.light': 'Claro',
+  'appearance.dark': 'Oscuro',
+  'appearance.system': 'Sistema',
+  'fontSize.title': 'Tamaño de fuente',
+  'fontSize.description': 'Solo afecta al contenido de la conversación',
+  'fontSize.increase': 'Aumentar tamaño de fuente',
+  'fontSize.decrease': 'Reducir tamaño de fuente',
+}

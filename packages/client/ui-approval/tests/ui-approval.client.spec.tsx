@@ -300,7 +300,7 @@ describe('approval Remote Event consumer', () => {
     const bench = setupPlugin()
     await bench.ctx.fiber.dispose()
     expect(bench.disposeSlot).toHaveBeenCalledOnce()
-    expect(bench.disposeLocale).toHaveBeenCalledOnce()
+    expect(bench.disposeLocale).toHaveBeenCalledTimes(2)
   })
 })
 

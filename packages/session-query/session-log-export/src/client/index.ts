@@ -10,7 +10,7 @@ import type {} from '@eddym06/traceagent-client-ui-session/client'
 import { SessionLogDownloadController } from './controller.ts'
 import type { SessionLogDownloadDialogInjected } from './Dialog.tsx'
 import { SessionLogDownloadHeaderAction } from './HeaderAction.tsx'
-import { en, NS, zh, type SessionLogDownloadKey } from './locales.ts'
+import { en, es, NS, zh, type SessionLogDownloadKey } from './locales.ts'
 
 declare module '@eddym06/cordis' {
   interface Context {
@@ -37,6 +37,7 @@ export function apply(ctx: ClientContext): void {
   ctx.provide('sessionLogDownload', controller)
   ctx.effect(() => async () => { await controller.dispose() }, 'session-log-download: browser download lifecycle')
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'session-log-download: browser dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'session-log-download: Spanish dictionary')
   ctx.on('command/executed', (sessionId, commandName, result) => {
     if (commandName === 'export' && result.kind === 'success') void controller.download(sessionId)
   })

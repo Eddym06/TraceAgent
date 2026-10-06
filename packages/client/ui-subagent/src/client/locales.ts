@@ -87,3 +87,42 @@ export const en: Record<SubagentKey, string> = {
 
 /** Key domain of the `subagent` namespace (zh is the source of truth). */
 export type SubagentKey = keyof typeof zh
+
+/** Spanish dictionary; missing keys fall back to English. */
+export const es: Partial<Record<SubagentKey, string>> = {
+  'diagnostic.corrupt': 'registro de sesión dañado',
+  'diagnostic.unsupported': 'versión de registro de subagent no compatible',
+  'diagnostic.unavailable': 'registro de sesión no disponible por ahora',
+  'duration.seconds': '{seconds}s',
+  'duration.minutes': '{minutes}m {seconds}s',
+  'duration.hours': '{hours}h {minutes}m {seconds}s',
+  'duration.days': '{days}d',
+  'duration.daysHours': '{days}d {hours}h',
+  'duration.months': '~{months} meses',
+  'duration.monthsDays': '~{months} meses {days}d',
+  'duration.years': '~{years} años',
+  'duration.yearsMonths': '~{years} años {months} meses',
+  'duration.exactDays': '{days}d {hours}h {minutes}m {seconds}s',
+  'duration.exactTitle': 'Duración activa total: {duration}',
+  'tokens.total': '{value} tokens',
+  'loading.label': 'Cargando subagents…',
+  'loading.aria': 'Cargando subagents',
+  'load.error': 'No se pudieron cargar los subagents',
+  retry: 'Reintentar',
+  'mode.oneShot': 'de un solo uso',
+  'mode.continuable': 'continuable',
+  'activity.running': 'en ejecución',
+  'activity.inactive': 'detenido',
+  'branch.collapse': 'Contraer descendientes de {label}',
+  'branch.expand': 'Expandir descendientes de {label}',
+  'count.total.one': '{count} subagent',
+  'count.total.other': '{count} subagents',
+  'count.running.one': '{count} subagent en ejecución',
+  'count.running.other': '{count} subagents en ejecución',
+  'switcher.aria': 'Cambiar de subagent: {title}',
+  'tree.aria': 'Sesiones de subagents',
+  'readonly.oneShot.title': 'Registro de subagent de un solo uso',
+  'readonly.title': 'Este subagent es de solo lectura por ahora',
+  'readonly.oneShot.body': 'Las tareas de un solo uso no admiten mensajes posteriores; aquí se puede revisar el registro completo.',
+  'readonly.body': 'La sesión principal está desconectada; reabrirla para seguir enviando mensajes.',
+}

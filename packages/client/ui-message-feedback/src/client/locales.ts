@@ -57,3 +57,27 @@ export const en = {
   'error.generic': 'Could not save feedback',
   'error.noteTooLarge': 'The description is too long; shorten it and submit again',
 } satisfies Record<MessageFeedbackKey, string>
+
+/** Spanish dictionary (partial: missing keys fall back to English). */
+export const es: Partial<Record<MessageFeedbackKey, string>> = {
+  'action.like': 'Buena respuesta',
+  'action.likeActive': 'Quitar valoración',
+  'action.dislike': 'Mala respuesta',
+  'action.dislikeActive': 'Quitar valoración',
+  'dialog.title': 'Enviar comentarios',
+  'dialog.categories': 'Categoría del comentario',
+  'dialog.detail': 'Detalles del comentario',
+  'dialog.hint': 'Agrega detalles para ayudarnos a mejorar. Tu envío incluirá el registro de la conversación actual.',
+  'category.task-result': 'Resultado de la tarea',
+  'category.instruction-following': 'Comprensión y cumplimiento de instrucciones',
+  'category.product-interaction': 'Funciones e interacción del producto',
+  'category.service-stability': 'Estabilidad y velocidad',
+  'category.resource-cost': 'Uso de recursos y costo',
+  'category.security-privacy-permission': 'Seguridad, privacidad y permisos',
+  'category.other': 'Otro',
+  'toast.recorded': 'Gracias por tus comentarios',
+  'error.conflict': 'Este comentario cambió en otro lugar; se muestra el estado más reciente',
+  'error.load': 'No se pudieron cargar los comentarios',
+  'error.generic': 'No se pudo guardar el comentario',
+  'error.noteTooLarge': 'La descripción es demasiado larga; acórtala y envía de nuevo',
+}

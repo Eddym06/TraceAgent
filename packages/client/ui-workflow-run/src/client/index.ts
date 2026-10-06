@@ -8,7 +8,7 @@ import type {} from '@eddym06/traceagent-client-ui-conversation/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-session/client'
 import { WorkflowRunPanel, type WorkflowRunInjected } from './WorkflowRunPanel.tsx'
-import { en, NS, type WorkflowRunKey, zh } from './locales.ts'
+import { en, es, NS, type WorkflowRunKey, zh } from './locales.ts'
 import { workflowRunDefinition } from './workflow-definition.ts'
 
 declare module '@eddym06/traceagent-client-ui-slots' {
@@ -25,6 +25,7 @@ export const inject = ['uiConversation', 'slots', 'sessions', 'locale']
 export function apply(ctx: ClientContext): void {
   ctx.uiConversation.events.register(workflowRunDefinition)
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-workflow-run: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-workflow-run: Spanish dictionary')
   ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node',
     key: 'workflow-run',

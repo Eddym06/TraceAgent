@@ -68,3 +68,35 @@ export const en: Record<keyof typeof zh, string> = {
 
 /** Dictionary key union of the InterAgent action. */
 export type InterAgentLocaleKey = keyof typeof zh
+
+/** Spanish dictionary (partial: missing keys fall back to English). */
+export const es: Partial<Record<InterAgentLocaleKey, string>> = {
+  trigger: 'InterAgent',
+  title: 'InterAgent',
+  close: 'Cerrar',
+  statusOff: 'Sin conexión',
+  statusHosting: 'Enlace listo',
+  statusJoined: 'Unido',
+  intro: 'Conecta esta plataforma con otra plataforma de agentes. Un lado genera un enlace privado; el otro lo pega para unirse.',
+  tabShare: 'Compartir enlace',
+  tabJoin: 'Unirse a un enlace',
+  generate: 'Generar enlace',
+  generating: 'Generando…',
+  linkLabel: 'Tu enlace privado',
+  copy: 'Copiar',
+  copied: 'Copiado',
+  reachLocal: 'Por ahora este enlace solo funciona en esta máquina. Para que otros dispositivos se conecten, inicia con --host 0.0.0.0 o define publicUrl en la configuración del plugin.',
+  reachNetwork: 'Las plataformas en la misma red pueden unirse con este enlace.',
+  stopSharing: 'Dejar de compartir',
+  joinLabel: 'Pega el enlace de la otra plataforma',
+  connect: 'Conectar',
+  connecting: 'Conectando…',
+  leave: 'Desconectar',
+  members: 'Miembros',
+  you: 'Tú',
+  leader: 'Líder',
+  follower: 'Seguidor',
+  joinedHint: 'Te uniste al enlace de otra plataforma.',
+  failed: 'Falló la acción: {reason}',
+  unavailable: 'No se pudo leer el estado del enlace en este momento.',
+}

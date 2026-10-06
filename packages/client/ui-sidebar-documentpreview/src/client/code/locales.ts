@@ -21,3 +21,10 @@ export const en = {
   copy: 'Copy',
   copied: 'Copied',
 } satisfies Record<keyof typeof zh, string>
+
+// Spanish dictionary; missing keys fall back to English.
+export const es: Partial<Record<keyof typeof zh, string>> = {
+  'title': 'Código',
+  'copy': 'Copiar',
+  'copied': 'Copiado',
+}

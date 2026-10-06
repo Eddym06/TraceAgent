@@ -9,7 +9,7 @@ import type { TypertClientEventListener } from '@eddym06/traceagent-typert-proto
 import type {} from '@eddym06/traceagent-client-locale/client'
 import { ApprovalPanel } from './ApprovalPanel.tsx'
 import { PendingApproval } from './contract/slots.ts'
-import { en, zh } from './locales.ts'
+import { en, es, zh } from './locales.ts'
 
 export type {
   ApprovalComposerProps,
@@ -74,6 +74,7 @@ async function answerApproval(
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-approval: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-approval: Spanish dictionary')
   const registerPendingInteraction = ctx.uiSession.registerPendingInteraction<PendingApproval>(
     () => 0,
   )

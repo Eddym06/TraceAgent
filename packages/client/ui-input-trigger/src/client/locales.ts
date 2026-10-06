@@ -32,3 +32,15 @@ export const en = {
   'crumbs.aria': 'Folder navigation',
   'suggestions.aria': 'Trigger suggestions',
 } satisfies Record<MenuKey, string>
+
+/** Spanish dictionary; keys left out fall back to English. */
+export const es: Partial<Record<MenuKey, string>> = {
+  'command': 'Comandos',
+  'skill': 'Skills',
+  'subagent': 'Subagentes',
+  'loading': 'Cargando…',
+  'drill.aria': 'Explorar carpeta',
+  'drill.hint': 'Explorar carpeta',
+  'crumbs.aria': 'Navegación de carpetas',
+  'suggestions.aria': 'Sugerencias',
+}

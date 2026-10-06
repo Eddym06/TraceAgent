@@ -52,3 +52,25 @@ export const en = {
   'error.unavailable': 'Read failed: {message}',
   retry: 'Retry',
 } satisfies Record<SidebarDocumentPreviewKey, string>
+
+// Spanish dictionary; missing keys fall back to English.
+export const es: Partial<Record<SidebarDocumentPreviewKey, string>> = {
+  'loading': 'Leyendo…',
+  'loadMore': 'Cargar más',
+  'changed': 'El archivo cambió; se muestra el contenido anterior.',
+  'reloadNow': 'Recargar',
+  'reload': 'Leer el archivo de nuevo',
+  'wrap.enable': 'Activar ajuste de línea',
+  'wrap.disable': 'Desactivar ajuste de línea',
+  'wrap.aria': 'Ajuste de línea',
+  'openWith': 'Abrir con',
+  'viewer.text': 'Texto plano',
+  'resourceUnavailable': 'El servicio de recursos de archivos no está disponible.',
+  'rendererUnavailable': 'La vista previa de {name} no está disponible.',
+  'error.notFound': 'Archivo no encontrado. Pudo haberse movido o eliminado.',
+  'error.tooLarge': 'Esta página supera el límite de {limit} y no se puede leer.',
+  'error.notText': 'No es un archivo de texto; la vista previa no está disponible.',
+  'error.notRegularFile': 'No es un archivo normal; no hay nada que mostrar.',
+  'error.unavailable': 'Error de lectura: {message}',
+  'retry': 'Reintentar',
+}

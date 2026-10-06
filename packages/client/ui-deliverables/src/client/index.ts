@@ -17,7 +17,7 @@ import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import { PresentedOpenController } from './present-open.ts'
 import { PresentRow } from './PresentRow.tsx'
 import { Deliverables, selectDeliverables, type DeliverablesInjected } from './Deliverables.tsx'
-import { en, NS, zh, type DeliverablesKey } from './locales.ts'
+import { en, es, NS, zh, type DeliverablesKey } from './locales.ts'
 import {
   deliverablesDefinition, presentedForClosing, producedFileMentions, selectProducedFiles,
 } from './turn-deliverables.ts'
@@ -45,6 +45,7 @@ export function apply(ctx: ClientContext): void {
   ctx.on('connection/reset', () => { opener.resetHost() })
   ctx.uiConversation.events.register(deliverablesDefinition)
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-deliverables: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-deliverables: Spanish dictionary')
   ctx.slots.inject(
     'conversation.chat.turnTail',
     () => ctx.slots.register({

@@ -55,7 +55,8 @@ async function boot() {
   const dictionaries = new Map<string, unknown>()
   const locale = {
     bind: () => (key: string) => key,
-    register: vi.fn((ns: string, dicts: unknown) => {
+    register: vi.fn((ns: string, dicts: unknown, extra?: unknown) => {
+      if (extra !== undefined) { dictionaries.set(`${ns}:${String(dicts)}`, extra); return () => { dictionaries.delete(`${ns}:${String(dicts)}`) } }
       dictionaries.set(ns, dicts)
       return () => { dictionaries.delete(ns) }
     }),

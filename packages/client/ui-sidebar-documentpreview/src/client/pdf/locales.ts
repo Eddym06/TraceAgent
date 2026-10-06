@@ -33,3 +33,16 @@ declare module '@eddym06/traceagent-client-ui-slots' {
     sidebarPdf: PdfLocaleKey
   }
 }
+
+// Spanish dictionary; missing keys fall back to English.
+export const es: Partial<Record<PdfLocaleKey, string>> = {
+  'title': 'PDF',
+  'pageImage': 'Página {page} del PDF',
+  'loading': 'Abriendo PDF…',
+  'rendering': 'Renderizando página…',
+  'failed': 'No se puede mostrar el PDF: {message}',
+  'password': 'Este PDF requiere contraseña; no se admiten vistas previas protegidas.',
+  'workerFailed': 'El proceso de renderizado del PDF no pudo continuar. Reintenta.',
+  'unsupported': 'La vista previa del PDF requiere el contenido completo del archivo.',
+  'retry': 'Reintentar',
+}

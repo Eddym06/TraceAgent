@@ -23,7 +23,7 @@ import { GIT_ID, gitDefinition } from './git-definition.tsx'
 import { gitFace } from './git-face.ts'
 import { GitPanel } from './GitPanel.tsx'
 import { GitTitle } from './GitTitle.tsx'
-import { en, zh } from './locales.ts'
+import { en, es, zh } from './locales.ts'
 import { createFilesStore } from './store.ts'
 import { createGitStore } from './git-store.ts'
 
@@ -55,6 +55,7 @@ export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   ctx.effect(() => ctx.sidebarRightTabs.register(filesDefinition(t)), 'ui-sidebar-files: files type')
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-sidebar-files: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-sidebar-files: Spanish dictionary')
 
   const store = createFilesStore()
   const inject = filesFace(createList(ctx.remote), createGitStatus(ctx.remote), createChangeStream(ctx.remote))

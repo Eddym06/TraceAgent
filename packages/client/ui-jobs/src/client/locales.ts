@@ -53,3 +53,23 @@ export const en: Record<JobKey, string> = {
 
 /** Key domain of the `job` namespace (zh is the source of truth). */
 export type JobKey = keyof typeof zh
+
+/** Spanish dictionary (partial: missing keys fall back to English). */
+export const es: Partial<Record<JobKey, string>> = {
+  'count.live.one': '{count} tarea en segundo plano en ejecución',
+  'count.live.other': '{count} tareas en segundo plano en ejecución',
+  'count.idle.one': '{count} tarea en segundo plano',
+  'count.idle.other': '{count} tareas en segundo plano',
+  'list.aria': 'Tareas en segundo plano',
+  'status.running': 'en ejecución',
+  'status.stopping': 'deteniéndose',
+  'status.completed': 'completada',
+  'status.killed': 'cancelada',
+  'status.failed': 'fallida',
+  'duration.title.live': 'En ejecución desde hace {duration}',
+  'duration.title.done': 'Tardó {duration}',
+  'notify.completed': 'Tarea finalizada: {label}',
+  'notify.failed': 'Tarea fallida: {label}',
+  'notify.killed': 'Tarea cancelada: {label}',
+  'notify.turnDone': 'Finalizado: {title}',
+}

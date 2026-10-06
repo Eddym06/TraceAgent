@@ -60,3 +60,28 @@ export const en = {
   'blocked.composer': 'This model is unavailable — select one to continue',
   'empty.efforts': 'This model provides no reasoning effort levels.',
 } satisfies Record<ModelKey, string>
+
+/** Spanish dictionary; keys left out fall back to English. */
+export const es: Partial<Record<ModelKey, string>> = {
+  'command.label': 'Modelo',
+  'command.description': 'Elegir el modelo de esta conversación',
+  'option.loadError': 'No se pudo cargar el catálogo: {message}',
+  'option.deepseekV4Flash.description': 'Rápido, eficiente y económico; ideal para tareas puntuales, rutinarias o en paralelo.',
+  'option.deepseekV4Pro.description': 'Mejor programación agéntica, conocimiento y razonamiento difícil; ideal para tareas complejas o de alta calidad, con mayor costo.',
+  'trigger.fallback': 'Elegir modelo',
+  'trigger.loading': 'Cargando modelos…',
+  'trigger.selectAria': 'Elegir modelo',
+  'trigger.aria': 'Elegir modelo, actual {model}',
+  'trigger.ariaEffort': 'Elegir modelo, actual {model}, esfuerzo de razonamiento {effort}',
+  'menu.aria': 'Modelo y esfuerzo de razonamiento',
+  'menu.model': 'Modelo',
+  'menu.effort': 'Esfuerzo',
+  'effort.providerDefault': 'Predeterminado',
+  'status.loading': 'Actualizando lista de modelos…',
+  'error.action': 'Falló la operación del modelo: {message}',
+  'action.reload': 'Recargar',
+  'warning.groupLoad': 'No se pudo cargar {name}: {message}',
+  'empty.models': 'No hay modelos disponibles.',
+  'blocked.composer': 'Este modelo no está disponible; elige uno para continuar',
+  'empty.efforts': 'Este modelo no ofrece niveles de esfuerzo de razonamiento.',
+}

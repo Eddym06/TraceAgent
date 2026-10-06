@@ -22,3 +22,13 @@ export const en = {
   'chip.off.title': 'Plan mode off — click to turn on (/plan)',
   'chip.exitFailed': 'Failed to exit plan mode',
 } satisfies Record<PlanKey, string>
+
+/** Spanish dictionary; missing keys fall back to English. */
+export const es: Partial<Record<PlanKey, string>> = {
+  'chip.label': 'Plan',
+  'chip.on.aria': 'Modo Plan activado, pulsar para desactivar',
+  'chip.on.title': 'Modo Plan activado — clic para desactivar (/plan off)',
+  'chip.off.aria': 'Modo Plan desactivado, pulsar para activar',
+  'chip.off.title': 'Modo Plan desactivado — clic para activar (/plan)',
+  'chip.exitFailed': 'No se pudo salir del modo Plan',
+}

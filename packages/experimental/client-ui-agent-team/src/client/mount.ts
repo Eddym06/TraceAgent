@@ -16,7 +16,7 @@ import type { TypertRemoteContribution } from '@eddym06/traceagent-typert-protoc
 import {
   TeamAction, type TeamActionInjected, type TeamActionResult, type TeamTaskActionResult,
 } from './TeamAction.tsx'
-import { en, NS, zh, type TeamKey } from './locales.ts'
+import { en, es, NS, zh, type TeamKey } from './locales.ts'
 
 declare module '@eddym06/traceagent-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -30,6 +30,7 @@ export const inject = ['sessions', 'remote', 'slots', 'locale']
 
 function registerUi(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'client-ui-agent-team: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'client-ui-agent-team: Spanish dictionary')
   const sessions = ctx.sessions
   const leadSessionId = (sessionId: SessionId): SessionId => {
     const address = sessions.binding(sessionId)?.session.getSnapshot().subagent?.address

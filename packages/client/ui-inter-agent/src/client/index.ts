@@ -5,7 +5,7 @@ import type { Context as ClientContext } from '@eddym06/cordis'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-conversation/client'
 import { InterAgentAction, type InterAgentInjected } from './InterAgentAction.tsx'
-import { en, zh, type InterAgentLocaleKey } from './locales.ts'
+import { en, es, zh, type InterAgentLocaleKey } from './locales.ts'
 
 export type { InterAgentActionProps, InterAgentInjected } from './InterAgentAction.tsx'
 export type { InterAgentLocaleKey } from './locales.ts'
@@ -26,6 +26,7 @@ export const inject = ['slots', 'locale', 'remote', 'remote.interAgentLink']
 /** Contribute the InterAgent icon to the composer's left tool row. */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-inter-agent: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-inter-agent: Spanish dictionary')
 
   const injected: InterAgentInjected = {
     async state() {

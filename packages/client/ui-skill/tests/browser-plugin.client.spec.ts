@@ -143,7 +143,7 @@ describe('apply', () => {
           'menu.userOnly': 'user-only',
         },
       },
-    }])
+    }, { namespace: 'skill', dictionaries: 'es' }])
   })
 
   it('registers the "/" skill source; disposal frees the name (HMR safety)', async () => {

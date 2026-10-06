@@ -44,7 +44,7 @@ describe('HTML registration', () => {
     ctx.provide('slots', { inject: (_key: string, callback: () => () => void) => callback(), register } as never)
     ctx.provide('locale', {
       bind: () => (key: keyof typeof en) => en[key],
-      register: (name: string, value: unknown) => { dictionaries.set(name, value); return () => { dictionaries.delete(name) } },
+      register: (name: string, value: unknown, extra?: unknown) => { if (extra !== undefined) { dictionaries.set(`${name}:${String(value)}`, extra); return () => { dictionaries.delete(`${name}:${String(value)}`) } } dictionaries.set(name, value); return () => { dictionaries.delete(name) } },
     } as never)
     const fiber = ctx.plugin({ apply })
     dispose = async () => { await fiber.dispose() }

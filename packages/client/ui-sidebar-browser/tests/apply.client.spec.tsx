@@ -49,8 +49,8 @@ async function boot(scheme: 'dark' | 'light' = 'dark') {
   const dictionaries = new Map<string, unknown>()
   const locale = {
     bind: vi.fn(() => (key: string) => key),
-    register: vi.fn((ns: string, dicts: unknown) => {
-      dictionaries.set(ns, dicts)
+    register: vi.fn((ns: string, dicts: unknown, extra?: unknown) => {
+      if (extra === undefined) dictionaries.set(ns, dicts) // the 3-arg form is a single extra language
       return () => { dictionaries.delete(ns) }
     }),
   }

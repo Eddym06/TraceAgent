@@ -58,3 +58,28 @@ export const en = {
   'tab.guide.title': 'Start',
   'tab.unavailable': 'Nothing here can view this kind of content yet.',
 } satisfies Record<SidebarRightKey, string>
+
+/** Spanish dictionary (partial: missing keys fall back to English). */
+export const es: Partial<Record<SidebarRightKey, string>> = {
+  'chrome.expand': 'Abrir barra lateral',
+  'chrome.expandAria': 'Abrir barra lateral derecha',
+  'chrome.collapse': 'Contraer barra lateral',
+  'chrome.collapseAria': 'Contraer barra lateral derecha',
+  'chrome.toFullscreen': 'Pantalla completa',
+  'chrome.exitFullscreen': 'Salir de pantalla completa',
+  'dock.emptyPane': 'Panel vacío',
+  'dock.splitPane': 'Dividir',
+  'dock.splitPaneDisabled': 'El límite es de dos paneles',
+  'dock.splitPaneNarrow': 'No hay ancho suficiente para dividir, amplía la barra lateral',
+  'dock.closeTab': 'Cerrar',
+  'dock.addTab': 'Nueva pestaña',
+  'dock.dockFloat': 'Devolver a la barra lateral',
+  'dock.closeFloat': 'Cerrar',
+  'dock.drop.center': 'Mover aquí',
+  'dock.drop.left': 'Dividir a la izquierda',
+  'dock.drop.right': 'Dividir a la derecha',
+  'dock.drop.top': 'Dividir arriba',
+  'dock.drop.bottom': 'Dividir abajo',
+  'tab.guide.title': 'Inicio',
+  'tab.unavailable': 'Aún no hay nada que pueda mostrar este tipo de contenido.',
+}

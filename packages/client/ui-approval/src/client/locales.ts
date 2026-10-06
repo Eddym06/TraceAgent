@@ -20,3 +20,12 @@ export const en = {
   reject: 'Reject',
   allowOnce: 'Allow once',
 } satisfies Record<ApprovalKey, string>
+
+/** Spanish dictionary; missing keys fall back to English. */
+export const es: Partial<Record<ApprovalKey, string>> = {
+  waiting: 'Esperando aprobación',
+  'detail.aria': 'Detalles de la aprobación',
+  escalation: 'La herramienta {toolName} solicita ejecución con privilegios',
+  reject: 'Rechazar',
+  allowOnce: 'Permitir una vez',
+}

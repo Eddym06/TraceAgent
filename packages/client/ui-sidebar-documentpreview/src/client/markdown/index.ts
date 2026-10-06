@@ -3,7 +3,7 @@ import type { Context } from '@eddym06/cordis'
 import type {} from '../index.ts'
 import type { DocumentPreviewDefinition } from '../document/registry.ts'
 import { MarkdownBody } from './MarkdownBody.tsx'
-import { en, zh } from './locales.ts'
+import { en, es, zh } from './locales.ts'
 
 /** Implementation identity shared by metadata and the document slot. */
 export const MARKDOWN_BODY_ID = '@eddym06/traceagent-client-ui-sidebar-documentpreview/markdown'
@@ -24,6 +24,7 @@ export function markdownDefinition(title: () => string): DocumentPreviewDefiniti
 export function apply(ctx: Context): void {
   const t = ctx.locale.bind('documentMarkdown')
   ctx.effect(() => ctx.locale.register('documentMarkdown', { zh, en }), 'document-markdown: dictionaries')
+  ctx.effect(() => ctx.locale.register('documentMarkdown', 'es', es as never), 'document-markdown: Spanish dictionary')
   ctx.effect(() => ctx.documentPreviews.register(markdownDefinition(() => t('viewer.label'))), 'document-markdown: metadata')
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document', () => ctx.slots.register(
     { name: 'sidebar.right.tab.document', key: MARKDOWN_BODY_ID, locale: 'documentMarkdown' }, MarkdownBody,

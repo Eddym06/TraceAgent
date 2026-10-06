@@ -20,3 +20,12 @@ export const en = {
   'toggle.collapse': 'Collapse sidebar',
   'panels.label': 'Global panels',
 } satisfies Record<SidebarKey, string>
+
+// Spanish dictionary; missing keys fall back to English.
+export const es: Partial<Record<SidebarKey, string>> = {
+  'session.new': 'Nueva Session',
+  'session.new.label': 'Nueva sesión',
+  'toggle.open': 'Abrir barra lateral',
+  'toggle.collapse': 'Contraer barra lateral',
+  'panels.label': 'Paneles globales',
+}

@@ -53,8 +53,8 @@ async function boot() {
   const locale = {
     // Copy is the dictionary's contract; the key stands in for the translation.
     bind: vi.fn(() => (key: string) => key),
-    register: vi.fn((ns: string, dicts: unknown) => {
-      dictionaries.set(ns, dicts)
+    register: vi.fn((ns: string, dicts: unknown, extra?: unknown) => {
+      if (extra === undefined) dictionaries.set(ns, dicts) // the 3-arg form is a single extra language
       return () => { dictionaries.delete(ns) }
     }),
   }

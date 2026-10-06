@@ -61,3 +61,31 @@ export const accessEn = {
   'confirm.cancel': 'Cancel',
   'confirm.enable': 'Enable Full access',
 } satisfies Record<PermissionAccessKey, string>
+
+/** Spanish dictionary for the settings row; keys left out fall back to English. */
+export const es: Partial<Record<PermissionSettingsKey, string>> = {
+  'title': 'Permisos',
+  'description': 'Elige el modo de permisos predeterminado para las sesiones nuevas',
+  'loading': 'Cargando',
+  'unavailable': 'No disponible',
+  'preset.readOnly': 'Solo lectura',
+  'preset.workspaceWrite': 'Escritura en espacio de trabajo',
+  'preset.fullAccess': 'Acceso total',
+  'confirm.title': '¿Activar Acceso total?',
+  'confirm.description': 'El Acceso total permite que las sesiones nuevas reduzcan los pasos de confirmación y realicen más acciones directamente, incluidas operaciones sensibles, cambios de archivos o comandos externos. Úsalo solo si confías en las tareas siguientes.',
+  'confirm.acknowledge': 'Entiendo los riesgos y quiero continuar',
+  'confirm.cancel': 'Cancelar',
+  'confirm.enable': 'Activar Acceso total',
+}
+
+/** Spanish dictionary for the current-session popup gate. */
+export const accessEs: Partial<Record<PermissionAccessKey, string>> = {
+  'preset.readOnly': 'Solo lectura',
+  'preset.workspaceWrite': 'Escritura en espacio de trabajo',
+  'preset.fullAccess': 'Acceso total',
+  'confirm.title': '¿Activar Acceso total?',
+  'confirm.description': 'El Acceso total reduce los pasos de confirmación y permite al agente realizar más acciones directamente, incluidas operaciones sensibles, cambios de archivos o comandos externos. Úsalo solo si confías en la tarea actual.',
+  'confirm.acknowledge': 'Entiendo los riesgos y quiero continuar',
+  'confirm.cancel': 'Cancelar',
+  'confirm.enable': 'Activar Acceso total',
+}

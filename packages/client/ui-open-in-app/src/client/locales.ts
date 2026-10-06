@@ -67,3 +67,13 @@ export const en: Record<OpenInAppKey, string> = {
 
 /** Key domain of the `open-in-app` namespace (zh is the source of truth). */
 export type OpenInAppKey = keyof typeof zh
+
+/** Spanish dictionary (partial: missing keys fall back to English). */
+export const es: Partial<Record<OpenInAppKey, string>> = {
+  'open.title': 'Abrir el espacio de trabajo en {app}',
+  'open.tooltip': 'Abrir localmente',
+  'open.error': 'No se pudo abrir',
+  'menu.toggle': 'Elegir una app para abrir',
+  'menu.aria': 'Abrir en',
+  'app.filemanager': 'Archivos',
+}

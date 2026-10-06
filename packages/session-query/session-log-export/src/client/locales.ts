@@ -29,3 +29,16 @@ export const en: Record<keyof typeof zh, string> = {
 
 /** Stable locale keys consumed by the shared modal. */
 export type SessionLogDownloadKey = keyof typeof zh
+
+// Spanish dictionary; missing keys fall back to English.
+export const es: Partial<Record<SessionLogDownloadKey, string>> = {
+  'header.more': 'Más acciones',
+  'menu.download': 'Descargar registro de la Session',
+  'dialog.preparingTitle': 'Exportando Session',
+  'dialog.preparingDescription': 'Preparando un ZIP con esta Session, sus sub-Sessions y adjuntos.',
+  'dialog.successTitle': 'Descarga de la Session iniciada',
+  'dialog.successDescription': 'El navegador está descargando el ZIP de la Session.',
+  'dialog.errorTitle': 'Falló la exportación de la Session',
+  'dialog.close': 'Cerrar',
+  'dialog.commandFailed': 'No se pudo iniciar la exportación de la Session.',
+}

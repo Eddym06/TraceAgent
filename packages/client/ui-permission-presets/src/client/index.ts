@@ -30,7 +30,7 @@ import type { PermissionSelect } from '@eddym06/traceagent-permission-presets/cl
 import { PermissionRow } from './PermissionRow.tsx'
 import type { PermissionRowInjected } from './PermissionRow.tsx'
 import {
-  accessEn, accessZh, en, zh,
+  accessEn, accessEs, accessZh, en, es, zh,
 } from './locales.ts'
 import {
   displayPermissionPreset, FULL_ACCESS_PRESET,
@@ -120,6 +120,8 @@ export function apply(ctx: ClientContext): void {
     sessions.binding(session.sessionId)?.session
 
   ctx.effect(() => ctx.locale.register('settings.permission', { zh, en }), 'ui-permission: settings row dictionaries')
+  ctx.effect(() => ctx.locale.register('settings.permission', 'es', es as never), 'ui-permission: settings row Spanish dictionary')
+  ctx.effect(() => ctx.locale.register(ACCESS_NS, 'es', accessEs as never), 'ui-permission: Full access Spanish dictionary')
 
   // The shared SettingsScope mirror updates after document commits and reconnects.
   const controller = new PermissionPresetSettingsController(

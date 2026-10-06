@@ -71,3 +71,29 @@ export const en = {
   'listbox.aria': '/{command} matches',
   'notice.attachmentsUnsupported': '/{command} does not accept attachments; remove them first',
 } satisfies Record<CommandKey, string>
+
+/** Spanish dictionary; missing keys fall back to English. */
+export const es: Partial<Record<CommandKey, string>> = {
+  'section.add': 'Añadir',
+  'section.commands': 'Comandos',
+  'label.goal': 'Objetivo',
+  'label.plan': 'Plan',
+  'label.feedback': 'Comentarios',
+  'label.compact': 'Compactar',
+  'label.permission': 'Permisos',
+  'label.export': 'Exportar',
+  'description.goal': 'Definir o ver el objetivo de una tarea larga',
+  'description.plan': 'Entrar o salir del modo Plan',
+  'description.feedback': 'Registrar comentarios sobre esta sesión',
+  'description.compact': 'Compactar el historial anterior de la conversación',
+  'description.permission': 'Cambiar el ajuste de permisos (modo sandbox + política de aprobación)',
+  'description.export': 'Descargar el registro de esta sesión como ZIP',
+  'search.placeholder': 'Buscar…',
+  'search.aria': 'Filtrar opciones',
+  'status.loading': 'Cargando opciones…',
+  'status.applying': 'Aplicando…',
+  'status.empty': 'Sin opciones',
+  'overlay.aria': 'Opciones de /{command}',
+  'listbox.aria': 'Coincidencias de /{command}',
+  'notice.attachmentsUnsupported': '/{command} no acepta adjuntos; quitarlos primero',
+}
