@@ -23,7 +23,7 @@ export const en = {
 
 // Spanish dictionary; missing keys fall back to English.
 export const es: Partial<Record<SidebarKey, string>> = {
-  'session.new': 'Nueva Session',
+  'session.new': 'Nueva sesión',
   'session.new.label': 'Nueva sesión',
   'toggle.open': 'Abrir barra lateral',
   'toggle.collapse': 'Contraer barra lateral',
