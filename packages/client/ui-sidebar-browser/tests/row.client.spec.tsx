@@ -56,9 +56,13 @@ function rowProps(value: Record<string, unknown>): Parameters<ReturnType<typeof 
   return value as unknown as Parameters<ReturnType<typeof createBrowserRow>>[0]
 }
 
+function actions() {
+  return { openOnce: vi.fn(), open: vi.fn(), openUrl: vi.fn() }
+}
+
 function row(argsRaw: string, overrides: Record<string, unknown> = {}) {
-  const open = vi.fn()
-  const Row = createBrowserRow(open)
+  const { openOnce: open, ...rest } = actions()
+  const Row = createBrowserRow({ openOnce: open, ...rest })
   const settled = 'kind' in overrides
   const block = settled ? { call: { argsRaw }, ...overrides } : { argsRaw, ...overrides }
   const utils = render(<Row {...rowProps({ toolName: 'browser_type', block, sessionId: 's-1', t })} />)
@@ -89,17 +93,29 @@ describe('BrowserRow', () => {
     expect(container.querySelector('[data-state]')?.getAttribute('data-state')).toBe(state)
   })
 
-  it('opens the tab from its button and offers inspect when the owner supplies it', () => {
-    const open = vi.fn()
+  it('opens the tab from its button every time, and offers inspect when the owner supplies it', () => {
+    const acts = actions()
     const inspect = vi.fn()
-    const Row = createBrowserRow(open)
+    const Row = createBrowserRow(acts)
     const block = { kind: 'result', call: { argsRaw: '{}' }, isError: false, content: [] }
     const { getAllByRole } = render(<Row {...rowProps({ toolName: 'browser_close', block, sessionId: 's-2', t, inspect })} />)
     const [openButton, inspectButton] = getAllByRole('button')
+    // The user asked: this is not the once-per-session automatic opening, so a second press acts too.
     fireEvent.click(openButton as HTMLElement)
-    expect(open).toHaveBeenCalledWith('s-2')
+    fireEvent.click(openButton as HTMLElement)
+    expect(acts.open).toHaveBeenCalledTimes(2)
+    expect(acts.openOnce).not.toHaveBeenCalled()
     fireEvent.click(inspectButton as HTMLElement)
     expect(inspect).toHaveBeenCalledTimes(1)
+  })
+
+  it('makes a visited address a control that opens that page in the agent browser', () => {
+    const acts = actions()
+    const Row = createBrowserRow(acts)
+    const block = { kind: 'result', call: { argsRaw: '{"url":"https://example.com/a"}' }, isError: false, content: [] }
+    const { getByRole } = render(<Row {...rowProps({ toolName: 'browser_navigate', block, sessionId: 's-3', t })} />)
+    fireEvent.click(getByRole('button', { name: 'https://example.com/a' }))
+    expect(acts.openUrl).toHaveBeenCalledWith('https://example.com/a')
   })
 
   it('falls back to empty arguments when a settled call carries none', () => {
@@ -113,7 +129,7 @@ describe('BrowserRow screenshots', () => {
   const shot = (content: unknown[]) => ({ kind: 'result', call: { argsRaw: '{}' }, isError: false, content })
 
   function mount(loadImage: (ref: unknown) => Promise<string>, content: unknown[], toolName = 'browser_screenshot') {
-    const Row = createBrowserRow(vi.fn())
+    const Row = createBrowserRow(actions())
     return render(<Row {...rowProps({ toolName, block: shot(content), sessionId: 's-1', t, loadImage })} />)
   }
 
@@ -145,7 +161,7 @@ describe('BrowserRow screenshots', () => {
   })
 
   it('does not draw thumbnails for a call still running', () => {
-    const Row = createBrowserRow(vi.fn())
+    const Row = createBrowserRow(actions())
     const { container } = render(<Row {...rowProps({ toolName: 'browser_screenshot', block: { argsRaw: '{}' }, sessionId: 's-1', t, loadImage: vi.fn() })} />)
     expect(container.querySelector('img')).toBeNull()
   })

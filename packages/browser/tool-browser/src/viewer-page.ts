@@ -12,6 +12,9 @@ export interface ViewerConfig {
   readonly base: string
   /** Path prefix of the shared player assets. */
   readonly assets: string
+  /** File names of the player's script and stylesheet under {@link assets}. */
+  readonly playerScript: string
+  readonly playerStyle: string
   readonly theme: 'dark' | 'light' | 'auto'
 }
 
@@ -113,6 +116,8 @@ body[data-mode=replay] .ctl{display:flex}
 .badge{border-color:var(--line2);box-shadow:0 1px 3px rgba(0,0,0,.035)}
 .badge[data-state=live]{color:var(--accent)}
 .badge[data-state=live] i{background:var(--accent);animation:pulse 2.4s ease-out infinite}
+.badge[data-state=ended]{color:var(--dim)}
+.badge[data-state=ended] i{background:currentColor;animation:none;box-shadow:none}
 .badge[data-state=offline]{color:var(--warn)}
 .badge[data-state=offline] i{background:var(--warn)}
 .tab,.mode,.btn,.speed,.golive,.zoom button,.follow,.row,.open{
@@ -187,7 +192,7 @@ const SCRIPT = String.raw`
     browser_close: 'M6 6l12 12M18 6L6 18',
     browser_dialog: 'M4 5h16v12H8l-4 3zM8 10h8M8 13h5'
   }
-  var st = { tab: '', cursor: 0, mode: 'live', player: null, vp: { width: 1280, height: 800 }, actions: [], seen: {}, tabs: [], active: '', follow: true, zoom: 1, t0: 0, replay: null, raf: 0, speed: 1, busyUntil: 0, url: '', connected: true }
+  var st = { tab: '', cursor: 0, mode: 'live', ended: false, player: null, vp: { width: 1280, height: 800 }, actions: [], seen: {}, tabs: [], active: '', follow: true, zoom: 1, t0: 0, replay: null, raf: 0, speed: 1, busyUntil: 0, url: '', connected: true }
 
   function svg(tool) {
     var d = ICONS[tool] || ICONS.browser_click
@@ -201,6 +206,20 @@ const SCRIPT = String.raw`
   var theme = V.theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : V.theme
   document.documentElement.setAttribute('data-theme', theme)
   window.addEventListener('message', function (e) { if (e.data && e.data.type === 'ta-theme') document.documentElement.setAttribute('data-theme', e.data.theme === 'light' ? 'light' : 'dark') })
+  // The app asks for an address the user clicked. If the browser cannot take it (the agent is mid-action,
+  // the policy blocks it, the page fails), say so and let the app open it the ordinary way.
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'ta-open' || typeof e.data.url !== 'string') return
+    var url = e.data.url
+    st.follow = true
+    $('#bar').setAttribute('data-busy', 'true')
+    fetch(V.base + '/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: url }) })
+      .then(function (r) { if (!r.ok) throw new Error('Open refused') })
+      .catch(function () {
+        $('#bar').setAttribute('data-busy', 'false')
+        parent.postMessage({ type: 'ta-open-failed', url: url }, location.origin)
+      })
+  })
 
   var stageWrap = $('#stagewrap'), stageEl = $('#stage'), emptyEl = $('#empty'), canvasEl = $('#canvas')
 
@@ -239,8 +258,8 @@ const SCRIPT = String.raw`
     st.mode = mode
     document.body.setAttribute('data-mode', mode)
     var b = $('#badge')
-    b.setAttribute('data-state', mode === 'replay' ? 'replay' : st.connected ? 'live' : 'offline')
-    $('#badge-text').textContent = mode === 'replay' ? 'Replay' : st.connected ? 'Live' : 'Reconnecting'
+    b.setAttribute('data-state', mode === 'replay' ? 'replay' : !st.connected ? 'offline' : st.ended ? 'ended' : 'live')
+    $('#badge-text').textContent = mode === 'replay' ? 'Replay' : !st.connected ? 'Reconnecting' : st.ended ? 'Closed' : 'Live'
     $('#mode').textContent = mode === 'replay' ? 'Back to live' : 'Replay'
   }
 
@@ -345,6 +364,7 @@ const SCRIPT = String.raw`
   function refreshStatus() {
     fetch(V.base + '/status').then(function (r) { if (!r.ok) throw new Error('Status unavailable'); return r.json() }).then(function (s) {
       st.tabs = s.tabs || []
+      if (!!s.ended !== st.ended) { st.ended = !!s.ended; setMode(st.mode) }
       for (var i = 0; i < (s.actions || []).length; i++) addAction(s.actions[i])
       if (s.activeTabId && s.activeTabId !== st.active) {
         var first = !st.active
@@ -467,7 +487,7 @@ export function viewerPage(config: ViewerConfig): string {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agent browser</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="${config.assets}/rrweb.css">
+<link rel="stylesheet" href="${config.assets}/${config.playerStyle}">
 <style>${CSS}</style></head>
 <body data-mode="live"><div class="app">
   <div class="top">
@@ -497,7 +517,7 @@ export function viewerPage(config: ViewerConfig): string {
   <div class="list" id="list"><h4>Activity</h4><div class="none">Nothing yet. Actions the agent takes in the browser are listed here.</div></div>
 </div>
 <script>window.__V=${cfg}</script>
-<script src="${config.assets}/rrweb.js"></script>
+<script src="${config.assets}/${config.playerScript}"></script>
 <script>${SCRIPT}</script>
 </body></html>`
 }

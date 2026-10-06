@@ -15,6 +15,7 @@ import { BROWSER_ID, BROWSER_KIND, browserDefinition } from './definition.tsx'
 import { createBrowserBody, type BrowserTheme } from './BrowserBody.tsx'
 import { BROWSER_TOOLS, createBrowserRow } from './BrowserRow.tsx'
 import { BrowserTitle } from './BrowserTitle.tsx'
+import { agentBrowserLink, createLinkRequests } from './link-requests.ts'
 import { en, NS, zh } from './locales.ts'
 
 export type { SidebarBrowserKey } from './locales.ts'
@@ -36,10 +37,11 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-sidebar-browser: dictionaries')
 
   const scheme = (): BrowserTheme => ctx.theme.getTheme().active.colorScheme
+  const links = createLinkRequests()
   const BrowserBody = createBrowserBody({
     current: scheme,
     subscribe: listener => ctx.on('theme/change', () => { listener(scheme()) }),
-  })
+  }, links)
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab', key: BROWSER_ID, locale: NS },
     BrowserBody,
@@ -50,11 +52,28 @@ export function apply(ctx: ClientContext): void {
   )), 'ui-sidebar-browser: browser tab title')
 
   const opened = new Set<string>()
-  const BrowserRow = createBrowserRow((sessionId) => {
-    if (opened.has(sessionId)) return
-    opened.add(sessionId)
-    ctx.sidebarRight.openTab(BROWSER_KIND)
+  const open = (): void => { ctx.sidebarRight.openTab(BROWSER_KIND) }
+  const openUrl = (url: string): void => { links.request(url); open() }
+  const BrowserRow = createBrowserRow({
+    openOnce: (sessionId) => {
+      if (opened.has(sessionId)) return
+      opened.add(sessionId)
+      open()
+    },
+    open,
+    openUrl,
   })
+  // A link the agent left in the chat opens in its browser, where the user can watch it continue from there.
+  ctx.effect(() => {
+    const onClick = (event: MouseEvent): void => {
+      const url = agentBrowserLink(event, window.location.origin)
+      if (url === undefined) return
+      event.preventDefault()
+      openUrl(url)
+    }
+    document.addEventListener('click', onClick, true)
+    return () => { document.removeEventListener('click', onClick, true) }
+  }, 'ui-sidebar-browser: chat links open in the agent browser')
   ctx.effect(() => ctx.slots.inject('tool.call.toolview', function* () {
     for (const key of BROWSER_TOOLS) {
       yield ctx.slots.register({ name: 'tool.call.toolview', key, locale: NS }, BrowserRow)

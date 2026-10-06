@@ -10,7 +10,7 @@ import { ToolCallId } from '@eddym06/traceagent-llm'
 import * as BrowserPlugin from '../src/index.ts'
 import * as BrowserService from '../src/service.ts'
 import LocalFileSystem from '@eddym06/traceagent-fs-local'
-import { hostIsAddress } from '../src/viewer.ts'
+import { hostIsAddress, sameOrigin } from '../src/viewer.ts'
 
 const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
 <style>
@@ -189,6 +189,139 @@ describe('viewer', () => {
       expect(errors.filter(e => !/favicon/i.test(e))).toEqual([])
     } finally {
       await browser.close()
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
+
+  it('waits quietly before a browser exists and keeps the last page after it closes', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    ctx.provide('webServer', { register: (route: Route) => { routes.push(route); return () => { routes.splice(routes.indexOf(route), 1) } }, host: '127.0.0.1', port: 0 })
+    await ctx.plugin(LocalFileSystem)
+    await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false, endedSessionsKept: 1 })
+    await ctx.plugin(BrowserPlugin)
+    const run = (sessionId: string, name: string, args: Record<string, unknown> = {}) => ctx.tools.execute({
+      callId: ToolCallId('c' + String(Math.random())), name, arguments: args, signal: new AbortController().signal,
+      agent: { session: { id: sessionId, requestHeader: () => undefined }, options: {} },
+    } as never)
+    const get = async (sessionId: string, action: string): Promise<{ status: number; body: Record<string, unknown> }> => {
+      const response = await fetch(`${appBase}/_ta/browser/s/${sessionId}/${action}`)
+      return { status: response.status, body: await response.json() as Record<string, unknown> }
+    }
+
+    const executablePath = process.env.TRACEAGENT_BROWSER_EXECUTABLE
+    const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath }).catch(async () => chromium.launch({ channel: 'chrome' }))
+    try {
+      // The Browser tab can be open before the agent touches the browser.
+      const view = await browser.newPage({ viewport: { width: 480, height: 900 } })
+      const errors: string[] = []
+      view.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
+      await view.goto(`${appBase}/_ta/browser/s/sess-a/viewer`)
+      // Privacy block lists drop a request for the replay library's own file name, so the viewer
+      // must not ask for it under that name.
+      const assetUrls = await view.evaluate(() => [...document.querySelectorAll('script[src], link[href]')]
+        .map(node => node.getAttribute('src') ?? node.getAttribute('href') ?? '')
+        .filter(address => address.startsWith('/')))
+      expect(assetUrls).toEqual(['/_ta/browser/assets/replay-player.css', '/_ta/browser/assets/replay-player.js'])
+      for (const asset of assetUrls) expect((await fetch(appBase + asset)).status).toBe(200)
+      expect(await get('sess-a', 'events?tab=&since=0&wait=0')).toEqual({
+        status: 200, body: { tabId: '', events: [], next: 0, reset: false },
+      })
+      await view.waitForFunction(() => document.querySelector('#badge-text')?.textContent === 'Live', undefined, { timeout: 10_000 })
+
+      await run('sess-a', 'browser_navigate', { url: siteBase })
+      await view.waitForFunction(() => {
+        const frame = document.querySelector('.replayer-wrapper iframe') as HTMLIFrameElement | null
+        return frame?.contentDocument?.body?.innerText.includes('Fixture Shop') === true
+      }, undefined, { timeout: 15_000 })
+
+      await run('sess-a', 'browser_close')
+      const closed = await get('sess-a', 'status')
+      expect(closed.body).toMatchObject({ open: false, ended: true, activeTabId: 't1' })
+      expect((closed.body.tabs as { title: string }[]).map(tab => tab.title)).toEqual(['Fixture Shop'])
+      await view.waitForFunction(() => document.querySelector('#badge-text')?.textContent === 'Closed', undefined, { timeout: 10_000 })
+      expect(await view.evaluate(() => (document.querySelector('#empty') as HTMLElement).hidden)).toBe(true)
+
+      // A viewer opened only now still gets the page and can replay it.
+      const late = await browser.newPage({ viewport: { width: 480, height: 900 } })
+      await late.goto(`${appBase}/_ta/browser/s/sess-a/viewer`)
+      await late.waitForFunction(() => {
+        const frame = document.querySelector('.replayer-wrapper iframe') as HTMLIFrameElement | null
+        return frame?.contentDocument?.body?.innerText.includes('Fixture Shop') === true
+      }, undefined, { timeout: 15_000 })
+      expect(((await get('sess-a', 'history')).body.events as unknown[]).length).toBeGreaterThan(0)
+
+      // Only the newest closed session is kept here, and reopening forgets the old recording.
+      await run('sess-b', 'browser_navigate', { url: siteBase })
+      await run('sess-b', 'browser_close')
+      expect((await get('sess-a', 'status')).body).toMatchObject({ open: false, tabs: [] })
+      expect((await get('sess-b', 'status')).body).toMatchObject({ ended: true })
+      await run('sess-b', 'browser_navigate', { url: siteBase })
+      expect((await get('sess-b', 'status')).body).toMatchObject({ open: true })
+      expect((await get('sess-b', 'status')).body.ended).toBeUndefined()
+      expect(errors.filter(error => !/favicon/i.test(error))).toEqual([])
+    } finally {
+      await browser.close()
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
+
+  it('recognizes a request from this app and refuses one from another site', () => {
+    const request = (headers: Record<string, string>) => ({ headers } as unknown as IncomingMessage)
+    expect(sameOrigin(request({ 'sec-fetch-site': 'same-origin' }))).toBe(true)
+    expect(sameOrigin(request({ 'sec-fetch-site': 'cross-site', origin: 'http://127.0.0.1:1', host: '127.0.0.1:1' }))).toBe(false)
+    expect(sameOrigin(request({ origin: 'http://127.0.0.1:3080', host: '127.0.0.1:3080' }))).toBe(true)
+    expect(sameOrigin(request({ origin: 'https://evil.test', host: '127.0.0.1:3080' }))).toBe(false)
+    expect(sameOrigin(request({ origin: 'not a url', host: '127.0.0.1:3080' }))).toBe(false)
+    expect(sameOrigin(request({ host: '127.0.0.1:3080' }))).toBe(false)
+  })
+
+  it('opens an address in the session browser when the user asks, and says why when it cannot', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    ctx.provide('webServer', { register: (route: Route) => { routes.push(route); return () => { routes.splice(routes.indexOf(route), 1) } }, host: '127.0.0.1', port: 0 })
+    await ctx.plugin(LocalFileSystem)
+    await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false })
+    await ctx.plugin(BrowserPlugin)
+    const open = async (body: string, headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' }): Promise<{ status: number; body: Record<string, unknown> }> => {
+      const response = await fetch(`${appBase}/_ta/browser/s/sess-u/open`, { method: 'POST', headers, body })
+      return { status: response.status, body: await response.json() as Record<string, unknown> }
+    }
+    const status = async (): Promise<Record<string, unknown>> => await (await fetch(`${appBase}/_ta/browser/s/sess-u/status`)).json() as Record<string, unknown>
+    try {
+      // Another site must not steer the agent's browser through the user's session.
+      expect(await open(JSON.stringify({ url: siteBase }), {})).toEqual({ status: 403, body: { error: 'cross-site request' } })
+      expect((await open('not json')).status).toBe(400)
+      expect((await open('[1]')).status).toBe(400)
+      expect((await open(JSON.stringify({ url: 'x'.repeat(9000) }))).status).toBe(400)
+      expect((await open(JSON.stringify({ url: 'ftp://example.com/' }))).status).toBe(400)
+      expect((await open(JSON.stringify({ url: 'http://169.254.169.254/latest' }))).status).toBe(400)
+      expect((await status()).open).toBe(false)
+
+      // The first request starts the browser; the page shows in the timeline like any other step.
+      expect(await open(JSON.stringify({ url: `${siteBase}/` }))).toEqual({ status: 200, body: { ok: true } })
+      const opened = await status()
+      expect((opened.tabs as { url: string }[])[0]?.url).toBe(`${siteBase}/`)
+      expect((opened.actions as { tool: string; state: string; label: string }[]).map(action => [action.tool, action.state, action.label]))
+        .toEqual([['user_open', 'done', `${siteBase}/`]])
+
+      // The agent is mid-action: the page under it stays where it is.
+      const session = ctx.browser.manager.peek('sess-u')
+      if (session?.active === undefined) throw new Error('the session should have an active tab')
+      const running = session.beginAction('browser_click', 'busy', session.active)
+      expect(await open(JSON.stringify({ url: `${siteBase}/other` }))).toEqual({ status: 409, body: { error: 'the agent is using the browser' } })
+      session.finishAction(running, 'done', 1, session.active)
+
+      // A page that cannot load is reported, and recorded as a failed step.
+      const failed = await open(JSON.stringify({ url: 'http://127.0.0.1:1/' }))
+      expect(failed.status).toBe(502)
+      expect(typeof failed.body.error).toBe('string')
+      expect(((await status()).actions as { state: string }[]).at(-1)?.state).toBe('error')
+
+      expect((await fetch(`${appBase}/_ta/browser/s/sess-u/status`, { method: 'POST' })).status).toBe(405)
+    } finally {
       await ctx.fiber.dispose()
     }
   }, 90_000)
