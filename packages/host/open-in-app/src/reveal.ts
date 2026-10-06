@@ -25,6 +25,16 @@ export interface RevealCommand {
 export type Revealer = (target: { readonly path: string; readonly kind: RevealKind }, platform: NodeJS.Platform) => Promise<void>
 
 /**
+ * A folder as Explorer's command line wants it. A trailing backslash inside quotes escapes the closing quote
+ * (`"C:\a b\"`), which makes Explorer give up and open Documents instead, so the separator is dropped; a drive
+ * root keeps its backslash and, having no spaces, goes unquoted.
+ */
+function explorerFolderArgument(path: string): string {
+  if (/^[A-Za-z]:[\\/]*$/u.test(path)) return `${path.slice(0, 2)}\\`
+  return `"${path.replace(/[\\/]+$/u, '')}"`
+}
+
+/**
  * The file-manager command for a path on a platform.
  * @param path - an absolute path that exists.
  * @param kind - whether it is a file or a directory.
@@ -37,7 +47,7 @@ export function revealCommand(path: string, kind: RevealKind, platform: NodeJS.P
     if (path.includes('"')) return undefined
     return kind === 'file'
       ? { command: 'explorer.exe', args: [`/select,"${path}"`], verbatim: true }
-      : { command: 'explorer.exe', args: [path], verbatim: false }
+      : { command: 'explorer.exe', args: [explorerFolderArgument(path)], verbatim: true }
   }
   if (platform === 'darwin') {
     return { command: 'open', args: kind === 'file' ? ['-R', path] : [path], verbatim: false }

@@ -6,7 +6,19 @@ describe('revealCommand', () => {
     expect(revealCommand('C:\\Users\\me\\My Docs\\cv.pdf', 'file', 'win32'))
       .toEqual({ command: 'explorer.exe', args: ['/select,"C:\\Users\\me\\My Docs\\cv.pdf"'], verbatim: true })
     expect(revealCommand('C:\\Users\\me\\My Docs', 'directory', 'win32'))
-      .toEqual({ command: 'explorer.exe', args: ['C:\\Users\\me\\My Docs'], verbatim: false })
+      .toEqual({ command: 'explorer.exe', args: ['"C:\\Users\\me\\My Docs"'], verbatim: true })
+  })
+
+  it('drops a folder\'s trailing backslash, which inside quotes would escape the closing quote and open Documents', () => {
+    expect(revealCommand('C:\\Users\\eddym\\Downloads\\CV y portafolio\\', 'directory', 'win32'))
+      .toEqual({ command: 'explorer.exe', args: ['"C:\\Users\\eddym\\Downloads\\CV y portafolio"'], verbatim: true })
+    expect(revealCommand('C:/Users/me/My Docs/', 'directory', 'win32'))
+      .toEqual({ command: 'explorer.exe', args: ['"C:/Users/me/My Docs"'], verbatim: true })
+  })
+
+  it('keeps a drive root\'s backslash and leaves it unquoted', () => {
+    expect(revealCommand('C:\\', 'directory', 'win32')).toEqual({ command: 'explorer.exe', args: ['C:\\'], verbatim: true })
+    expect(revealCommand('D:', 'directory', 'win32')).toEqual({ command: 'explorer.exe', args: ['D:\\'], verbatim: true })
   })
 
   it('refuses a Windows path whose quote would break out of Explorer\'s quoting', () => {
