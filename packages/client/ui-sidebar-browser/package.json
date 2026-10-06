@@ -30,6 +30,7 @@
       "inject": [
         "@eddym06/traceagent-client-locale",
         "@eddym06/traceagent-client-ui-renderer",
+        "@eddym06/traceagent-client-ui-settings",
         "@eddym06/traceagent-client-ui-sidebar-right",
         "@eddym06/traceagent-client-ui-theme",
         "@eddym06/traceagent-client-ui-tool"
@@ -52,6 +53,7 @@
     "@eddym06/traceagent-client-ui-primitives": "workspace:^",
     "@eddym06/traceagent-client-ui-renderer": "workspace:^",
     "@eddym06/traceagent-client-ui-session": "workspace:^",
+    "@eddym06/traceagent-client-ui-settings": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-right": "workspace:^",
     "@eddym06/traceagent-client-ui-slots": "workspace:^",
     "@eddym06/traceagent-client-ui-theme": "workspace:^",

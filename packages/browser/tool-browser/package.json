@@ -49,6 +49,7 @@
     "@eddym06/traceagent-host-webserver": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^"
   },
   "devDependencies": {
@@ -61,6 +62,7 @@
     "@eddym06/traceagent-host-webserver": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^",
     "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^"
   }

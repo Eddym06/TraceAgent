@@ -8,12 +8,14 @@
  */
 import type { Context as ClientContext } from '@eddym06/cordis'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
+import type {} from '@eddym06/traceagent-client-ui-settings/client'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import type {} from '@eddym06/traceagent-client-ui-theme/client'
 import type {} from '@eddym06/traceagent-client-ui-tool/client'
 import { BROWSER_ID, BROWSER_KIND, browserDefinition } from './definition.tsx'
 import { createBrowserBody, type BrowserTheme } from './BrowserBody.tsx'
 import { BROWSER_TOOLS, createBrowserRow } from './BrowserRow.tsx'
+import { BrowserProfileRow, type BrowserProfileRowInjected } from './BrowserProfileRow.tsx'
 import { BrowserTitle } from './BrowserTitle.tsx'
 import { agentBrowserLink, createLinkRequests } from './link-requests.ts'
 import { en, NS, zh } from './locales.ts'
@@ -25,7 +27,7 @@ export { viewerUrl } from './BrowserBody.tsx'
 export { describeCall } from './BrowserRow.tsx'
 
 /** Required browser services: the tab registry, slots, locale, and the theme. */
-export const inject = ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'theme']
+export const inject = ['slots', 'locale', 'settingsScope', 'sidebarRight', 'sidebarRightTabs', 'theme']
 
 /**
  * Client plugin body: register the type, its dictionaries, its body, its chip title, and the tool rows.
@@ -50,6 +52,22 @@ export function apply(ctx: ClientContext): void {
     { name: 'sidebar.right.pane.tab.title', key: BROWSER_ID },
     BrowserTitle,
   )), 'ui-sidebar-browser: browser tab title')
+
+  // Whether the agent browser keeps its logins is a durable user choice; the Host plugin that owns the
+  // browser reads it each time a session opens one.
+  const profile = ctx.settingsScope.bind<{ persistentProfile?: boolean }>({ namespace: 'browser' })
+  const profileInjected: BrowserProfileRowInjected = {
+    subscribe: listener => profile.subscribe(listener),
+    read: () => profile.getSnapshot().value?.persistentProfile,
+    write: (keep) => { void profile.set('persistentProfile', keep) },
+  }
+  ctx.effect(() => ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+    name: 'settings.general.item',
+    id: 'browser-profile',
+    order: 14,
+    locale: NS,
+    inject: () => profileInjected,
+  }, BrowserProfileRow)), 'ui-sidebar-browser: persistent profile setting')
 
   const opened = new Set<string>()
   const open = (): void => { ctx.sidebarRight.openTab(BROWSER_KIND) }

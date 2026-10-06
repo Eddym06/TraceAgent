@@ -61,10 +61,25 @@ async function boot(scheme: 'dark' | 'light' = 'dark') {
   ctx.provide('slots', slots as never)
   ctx.provide('locale', locale as never)
   ctx.provide('theme', theme as never)
+  // The stored choice behind the Settings toggle: a snapshot the test moves by hand.
+  const stored = { value: undefined as { persistentProfile?: boolean } | undefined }
+  const listeners = new Set<() => void>()
+  const writes: [string, unknown][] = []
+  ctx.provide('settingsScope', {
+    bind: () => ({
+      getSnapshot: () => ({ status: 'ready', value: stored.value }),
+      subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } },
+      set: async (field: string, value: unknown) => {
+        writes.push([field, value])
+        stored.value = { persistentProfile: value as boolean }
+        for (const listener of listeners) listener()
+      },
+    }),
+  } as never)
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
   booted.push(fiber)
-  return { ctx, tabs, registered, dictionaries, fiber, openTab, theme }
+  return { ctx, tabs, registered, dictionaries, fiber, openTab, theme, stored, writes, listeners }
 }
 
 afterEach(async () => {
@@ -86,7 +101,7 @@ describe('ui-sidebar-browser apply', () => {
     expect(definition?.guide?.map(entry => [entry.order, entry.title(), entry.description?.()]))
       .toEqual([[20, 'guide.title', 'guide.description']])
     expect(dictionaries.get('sidebarBrowser')).toEqual({ zh, en })
-    const seats = registered.filter(entry => entry.name !== 'tool.call.toolview')
+    const seats = registered.filter(entry => entry.name !== 'tool.call.toolview' && entry.name !== 'settings.general.item')
     expect(seats.map(entry => [entry.name, entry.key, entry.locale, entry.component === BrowserTitle])).toEqual([
       ['sidebar.right.pane.tab', BROWSER_ID, 'sidebarBrowser', false],
       ['sidebar.right.pane.tab.title', BROWSER_ID, undefined, true],
@@ -161,6 +176,21 @@ describe('ui-sidebar-browser apply', () => {
     expect(click('out').defaultPrevented).toBe(false)
     expect(openTab).not.toHaveBeenCalled()
     turn.remove()
+  })
+
+  it('offers the persistent-profile choice in General Settings and stores what the user picks', async () => {
+    const { registered, stored, writes, listeners } = await boot()
+    const entry = registered.find(item => item.name === 'settings.general.item') as unknown as
+      { component: ComponentType<Record<string, unknown>>; inject: () => Record<string, unknown> }
+    const { getByRole } = render(<entry.component {...entry.inject()} t={makeTranslate(en)} />)
+    const toggle = getByRole('switch', { name: en['settings.profile.title'] })
+    // Until the Host answers there is nothing to flip.
+    expect((toggle as HTMLButtonElement).disabled).toBe(true)
+    act(() => { stored.value = { persistentProfile: false }; for (const notify of listeners) notify() })
+    const ready = getByRole('switch', { name: en['settings.profile.title'] })
+    expect(ready.getAttribute('aria-checked')).toBe('false')
+    act(() => { (ready as HTMLButtonElement).click() })
+    expect(writes).toEqual([['persistentProfile', true]])
   })
 
   it('opens the tab from a row button and on a visited address, every time', async () => {

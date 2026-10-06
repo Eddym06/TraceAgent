@@ -492,7 +492,8 @@ export class BrowserManager {
   async session(sessionId: string): Promise<BrowserSession> {
     const existing = this.sessions.get(sessionId)
     if (existing !== undefined) { existing.touch(); return existing }
-    const context = this.config.profileDir === undefined ? await this.isolatedContext() : await this.profileContext(sessionId)
+    const profileDir = this.config.profileDir
+    const context = profileDir === undefined ? await this.isolatedContext() : await this.profileContext(sessionId, profileDir)
     const dir = this.sessionDir(sessionId)
     // A reopened session records afresh: the previous run's files would otherwise run into the new ones.
     if (dir !== undefined) rmSync(dir, { recursive: true, force: true })
@@ -521,10 +522,9 @@ export class BrowserManager {
    * The context over the persistent profile directory, which keeps cookies and logins between sessions. Chromium
    * allows one process per profile, so the profile serves one agent session at a time.
    */
-  private async profileContext(sessionId: string): Promise<BrowserContext> {
+  private async profileContext(sessionId: string, profileDir: string): Promise<BrowserContext> {
     const holder = [...this.sessions.keys()].find(id => id !== sessionId)
-    if (holder !== undefined) throw new Error(`The persistent browser profile is in use by session "${holder}". Ask that session to call browser_close, or turn persistentProfile off.`)
-    const profileDir = this.config.profileDir as string
+    if (holder !== undefined) throw new Error(`The persistent browser profile is in use by session "${holder}". Ask that session to call browser_close, or turn off "Keep browser logins" in Settings.`)
     mkdirSync(profileDir, { recursive: true })
     const headless = this.config.headless !== false
     return await firstThatLaunches(this.config, async attempt => await chromium.launchPersistentContext(profileDir, {

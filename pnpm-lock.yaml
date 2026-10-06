@@ -1424,6 +1424,9 @@ importers:
       '@eddym06/traceagent-sandbox-policy':
         specifier: workspace:^
         version: link:../../sandbox/sandbox-policy
+      '@eddym06/traceagent-settings':
+        specifier: workspace:^
+        version: link:../../settings/settings
       '@eddym06/traceagent-system-prompt':
         specifier: workspace:^
         version: link:../../core/system-prompt
@@ -4186,6 +4189,9 @@ importers:
       '@eddym06/traceagent-client-ui-session':
         specifier: workspace:^
         version: link:../ui-session
+      '@eddym06/traceagent-client-ui-settings':
+        specifier: workspace:^
+        version: link:../ui-settings
       '@eddym06/traceagent-client-ui-sidebar-right':
         specifier: workspace:^
         version: link:../ui-sidebar-right
