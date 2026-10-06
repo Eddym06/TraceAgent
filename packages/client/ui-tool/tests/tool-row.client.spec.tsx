@@ -272,15 +272,15 @@ describe('ToolRow', () => {
     expect(view.getByLabelText('src/new.ts, +3, -0')).toBeTruthy()
   })
 
-  it('summarizes a diff row with the recorded line deltas, falling back to the hunk totals', () => {
-    // One changed line inside a three-line hunk: both sides carry the context.
+  it('summarizes a diff row with the recorded line deltas, falling back to changed lines only', () => {
+    // One changed line inside a three-line hunk: the unchanged lines are context, not changes.
     const diff = { card: { diffs: [{ path: 'a.txt', oldText: 'uno\ndos\ntres', newText: 'uno\nDOS\ntres' }] } }
     const exact = render(<ToolRow {...rowProps} diff={diff} fileDeltas={[{ path: 'a.txt', linesAdded: 1, linesRemoved: 1 }]} />)
     expect(exact.getByText('+1 -1')).toBeTruthy()
     exact.unmount()
 
     const fallback = render(<ToolRow {...rowProps} diff={diff} />)
-    expect(fallback.getByText('+3 -3')).toBeTruthy()
+    expect(fallback.getByText('+1 -1')).toBeTruthy()
   })
 
   it('formats the argument body only while expanding it', () => {

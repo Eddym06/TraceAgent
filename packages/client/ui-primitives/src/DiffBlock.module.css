@@ -76,6 +76,15 @@
   color: var(--dsw-alias-state-success-primary);
 }
 
+/* Unchanged lines around a change: dim, aligned under the +/- signs. */
+.ctx::before {
+  content: '  ';
+}
+
+.ctx {
+  color: var(--dsw-alias-label-tertiary);
+}
+
 .expand {
   display: block;
   width: 100%;

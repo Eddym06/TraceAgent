@@ -44,7 +44,7 @@ export interface DiffBlockLabels {
 
 /** A single rendered body line and its role, so the height cap slices a flat list. */
 interface DiffRow {
-  kind: 'path' | 'del' | 'add' | 'gap'
+  kind: 'path' | 'del' | 'add' | 'gap' | 'ctx'
   text: string
 }
 
@@ -60,6 +60,7 @@ const ROW_CLASS: Record<DiffRow['kind'], string | undefined> = {
   del: css.del,
   add: css.add,
   gap: css.gap,
+  ctx: css.ctx,
 }
 
 /**
@@ -74,8 +75,9 @@ export function diffTotals(diffs: DiffHunk[]): { added: number; removed: number 
   let added = 0
   let removed = 0
   for (const diff of diffs) {
-    if (diff.oldText !== null) removed += contentLines(diff.oldText).length
-    added += contentLines(diff.newText).length
+    const split = splitHunk(diff)
+    removed += split.del.length
+    added += split.add.length
   }
   return { added, removed }
 }
@@ -99,16 +101,41 @@ function buildRows(diffs: DiffHunk[]): { rows: DiffRow[]; added: number; removed
     if (diff.path !== prevPath) rows.push({ kind: 'path', text: diff.path })
     else rows.push({ kind: 'gap', text: '⋯' })
     prevPath = diff.path
-    if (diff.oldText !== null) {
-      for (const line of contentLines(diff.oldText)) {
-        rows.push({ kind: 'del', text: line })
-      }
-    }
-    for (const line of contentLines(diff.newText)) {
-      rows.push({ kind: 'add', text: line })
-    }
+    const split = splitHunk(diff)
+    for (const line of split.before) rows.push({ kind: 'ctx', text: line })
+    for (const line of split.del) rows.push({ kind: 'del', text: line })
+    for (const line of split.add) rows.push({ kind: 'add', text: line })
+    for (const line of split.after) rows.push({ kind: 'ctx', text: line })
   }
   return { rows, ...diffTotals(diffs), files: paths.size }
+}
+
+/** Unchanged lines kept on each side of a change, so it reads in place. */
+const CONTEXT_LINES = 2
+
+/**
+ * Separate what changed from what merely sits around it: lines shared at the
+ * start and end of both sides are context (a few kept, dim), only the middle is
+ * removed/added. A create or an overwrite has no old side, so all of it is added.
+ * @param diff - one hunk.
+ * @returns the context before, the removed and added lines, and the context after.
+ */
+function splitHunk(diff: DiffHunk): { before: string[]; del: string[]; add: string[]; after: string[] } {
+  const oldLines = diff.oldText === null ? [] : contentLines(diff.oldText)
+  const newLines = contentLines(diff.newText)
+  let start = 0
+  while (start < oldLines.length && start < newLines.length && oldLines[start] === newLines[start]) start++
+  let end = 0
+  while (
+    end < oldLines.length - start && end < newLines.length - start
+    && oldLines[oldLines.length - 1 - end] === newLines[newLines.length - 1 - end]
+  ) end++
+  return {
+    before: newLines.slice(Math.max(0, start - CONTEXT_LINES), start),
+    del: oldLines.slice(start, oldLines.length - end),
+    add: newLines.slice(start, newLines.length - end),
+    after: newLines.slice(newLines.length - end, newLines.length - end + CONTEXT_LINES),
+  }
 }
 
 /**
@@ -140,6 +167,7 @@ function copyText(rows: DiffRow[]): string {
       case 'add': return `+ ${row.text}`
       case 'path': return row.text
       case 'gap': return row.text
+      case 'ctx': return `  ${row.text}`
       /* v8 ignore next -- closed-union backstop; only reached if a row kind is forged */
       default: return assertNever(row.kind)
     }
