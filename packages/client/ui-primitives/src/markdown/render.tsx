@@ -23,7 +23,7 @@ import type * as Md from 'mdast'
 import type {} from 'mdast-util-math'
 import { normalizeUri } from 'micromark-util-sanitize-uri'
 import { CodeBlock } from './CodeBlock.tsx'
-import { findPaths, isWholePath } from '../path-refs.ts'
+import { findBareFileNames, findPaths, folderOf, isBareFileName, isWholePath, joinPath } from '../path-refs.ts'
 import { PathRef } from './PathRef.tsx'
 import type { MarkdownPathRefs } from './PathRef.tsx'
 import { MermaidBlock } from './MermaidBlock.tsx'
@@ -192,6 +192,8 @@ export interface MarkdownRenderContext {
   readonly inLink?: boolean
   /** Paths written into the text become files and folders to open; absent where no owner can open them. */
   readonly pathRefs?: MarkdownPathRefs | undefined
+  /** The folder most recently named in this message, so a bare file name after it is read as inside it. */
+  readonly folderMemory?: { last?: string }
   /** Reference targets visible to this pass. */
   readonly targets: ReferenceTargets
   /** Footnote identifiers in first-reference order; a footnote's number is its 1-based index here. */
@@ -274,17 +276,36 @@ function renderChildren(
 function renderTextWithPaths(value: string, key: Key, context: MarkdownRenderContext): ReactNode {
   const refs = context.pathRefs
   if (refs === undefined || context.streaming || context.inLink === true) return value
+  const memory = context.folderMemory
   const found = findPaths(value)
-  if (found.length === 0) return value
+  if (found.length === 0 && memory?.last === undefined) return value
   const parts: ReactNode[] = []
+  let any = false
+  /** Plain stretch of text, with bare file names in it read against the folder named last. */
+  const stretch = (from: number, to: number): void => {
+    if (to <= from) return
+    const text = value.slice(from, to)
+    const folder = memory?.last
+    const names = folder === undefined ? [] : findBareFileNames(text)
+    let cursor = 0
+    for (const name of names) {
+      if (name.start > cursor) parts.push(text.slice(cursor, name.start))
+      parts.push(<PathRef key={from + name.start} path={joinPath(folder as string, name.path)} refs={refs} written={name.path} />)
+      any = true
+      cursor = name.end
+    }
+    if (cursor < text.length) parts.push(text.slice(cursor))
+  }
   let at = 0
   for (const match of found) {
-    if (match.start > at) parts.push(value.slice(at, match.start))
+    stretch(at, match.start)
     parts.push(<PathRef key={match.start} path={match.path} refs={refs} written={match.path} />)
+    any = true
+    if (memory !== undefined) memory.last = folderOf(match.path)
     at = match.end
   }
-  if (at < value.length) parts.push(value.slice(at))
-  return <Fragment key={key}>{parts}</Fragment>
+  stretch(at, value.length)
+  return any ? <Fragment key={key}>{parts}</Fragment> : value
 }
 
 function renderNode(node: Md.RootContent, key: Key, context: MarkdownRenderContext): ReactNode {
@@ -346,8 +367,16 @@ function renderNode(node: Md.RootContent, key: Key, context: MarkdownRenderConte
         )
       }
       // A whole code span that is an absolute path names a place on disk.
-      if (context.pathRefs !== undefined && !context.streaming && context.inLink !== true && isWholePath(value)) {
-        return <PathRef key={key} path={value} refs={context.pathRefs} written={<code>{value}</code>} />
+      if (context.pathRefs !== undefined && !context.streaming && context.inLink !== true) {
+        const memory = context.folderMemory
+        if (isWholePath(value)) {
+          if (memory !== undefined) memory.last = folderOf(value)
+          return <PathRef key={key} path={value} refs={context.pathRefs} written={<code>{value}</code>} />
+        }
+        // A bare file name after a folder was named is read as inside it; the Host says whether it is there.
+        if (memory?.last !== undefined && isBareFileName(value)) {
+          return <PathRef key={key} path={joinPath(memory.last, value)} refs={context.pathRefs} written={<code>{value}</code>} />
+        }
       }
       return <code key={key}>{value}</code>
     }

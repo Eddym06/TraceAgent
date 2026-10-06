@@ -44,6 +44,7 @@ function renderSettled(
     fileMentions,
     pathImages,
     pathRefs,
+    folderMemory: {},
     targets,
     footnoteOrder: [],
     footnoteCounts: new Map(),

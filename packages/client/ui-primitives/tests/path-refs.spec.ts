@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baseName, findPaths, guessPathKind, isWholePath } from '../src/path-refs.ts'
+import { baseName, findBareFileNames, findPaths, folderOf, guessPathKind, isBareFileName, isWholePath, joinPath } from '../src/path-refs.ts'
 
 const paths = (text: string): string[] => findPaths(text).map(match => match.path)
 
@@ -69,5 +69,32 @@ describe('guessPathKind and baseName', () => {
     expect(baseName('C:\\a\\CV y portafolio\\')).toBe('CV y portafolio')
     expect(baseName('/home/ana/main.ts')).toBe('main.ts')
     expect(baseName('C:\\')).toBe('C:')
+  })
+})
+
+describe('bare file names', () => {
+  it('finds names with a common extension and no folder, and nothing else', () => {
+    expect(findBareFileNames('Son Curriculum.pdf, Curriculum_PDF.html y notas.txt; y e.g. algo.').map(m => m.path))
+      .toEqual(['Curriculum.pdf', 'Curriculum_PDF.html', 'notas.txt'])
+    expect(findBareFileNames('en C:\\a\\b.pdf y https://x.com/c.pdf y a@b.pdf')).toEqual([])
+  })
+
+  it('reads a whole code span as a bare name only when it is one', () => {
+    expect(isBareFileName('Curriculum.pdf')).toBe(true)
+    expect(isBareFileName('C:\\a\\b.pdf')).toBe(false)
+    expect(isBareFileName('two words.pdf')).toBe(false)
+    expect(isBareFileName('README')).toBe(false)
+  })
+
+  it('joins a name to a folder in the folder\'s own spelling', () => {
+    expect(joinPath('C:\\a\\CV y portafolio\\', 'x.pdf')).toBe('C:\\a\\CV y portafolio\\x.pdf')
+    expect(joinPath('C:\\a\\b', 'x.pdf')).toBe('C:\\a\\b\\x.pdf')
+    expect(joinPath('/home/ana', 'x.pdf')).toBe('/home/ana/x.pdf')
+  })
+
+  it('names the folder of a path, or the path itself when it is a folder', () => {
+    expect(folderOf('C:\\a\\b\\c.pdf')).toBe('C:\\a\\b\\')
+    expect(folderOf('C:\\a\\b\\')).toBe('C:\\a\\b\\')
+    expect(folderOf('/home/ana/main.ts')).toBe('/home/ana/')
   })
 })

@@ -70,6 +70,20 @@ describe('paths written in a message', () => {
     expect(container.querySelector('code')?.textContent).toBe(FILE)
   })
 
+  it('reads the file names in a table as inside the folder named just before, when the Host says they exist', async () => {
+    const pdf = FOLDER + 'Curriculum.pdf'
+    const html = FOLDER + 'Curriculum.html'
+    const { stat } = install({ [FOLDER]: 'directory', [pdf]: 'file', [html]: 'file' })
+    const text = ['La pareja está en ' + FOLDER, '', '| Archivo | Tamaño |', '|---|---|', '| Curriculum.pdf | 394 KB |', '| Curriculum.html | 22.6 KB |', '| Otro.pdf | 1 KB |'].join('\n')
+    render(<MarkdownText text={text} pathRefs={refs()} />)
+    expect(await screen.findByRole('button', { name: 'Open Curriculum.pdf' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Open Curriculum.html' })).toBeTruthy()
+    await waitFor(() => { expect(stat).toHaveBeenCalled() })
+    // A name the Host does not find in that folder stays the text the author wrote.
+    expect(screen.queryByRole('button', { name: 'Open Otro.pdf' })).toBeNull()
+    expect(screen.getByText('Otro.pdf')).toBeTruthy()
+  })
+
   it('does nothing without a service, without an owner, while streaming, or inside a link', async () => {
     const plain = render(<MarkdownText text={`En ${FOLDER}`} pathRefs={refs()} />)
     expect(plain.container.querySelectorAll('button')).toHaveLength(0)

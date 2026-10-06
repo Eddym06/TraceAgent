@@ -48,6 +48,51 @@ export function findPaths(text: string): PathMatch[] {
   return found
 }
 
+/** Extensions common enough that a bare `name.ext` in prose is probably a file; anything else stays text. */
+const FILE_EXTENSIONS = 'pdf|html?|docx?|xlsx?|pptx?|txt|md|csv|json|ya?ml|xml|png|jpe?g|gif|svg|webp|zip|rar|7z|mp[34]|wav|mov|py|ts|tsx|jsx?|css|sql|log|exe|msi|ino|cpp|c|h|java|go|rs|sh|ps1|bat|ipynb'
+const BARE_FILE = new RegExp(String.raw`(?<![\w\\/.:@-])[\w][\w()\[\]-]*(?:[.\-][\w()\[\]-]+)*\.(?:${FILE_EXTENSIONS})(?![\w\\/@-])`, 'giu')
+
+/**
+ * File names written without a folder (`Curriculum.pdf`), for resolving against a folder named earlier. Only
+ * names ending in a common file extension, with no spaces, are taken.
+ * @param text - plain text.
+ * @returns the names with their positions.
+ */
+export function findBareFileNames(text: string): PathMatch[] {
+  return [...text.matchAll(BARE_FILE)].map(match => ({ start: match.index, end: match.index + match[0].length, path: match[0] }))
+}
+
+/**
+ * Whether a whole inline-code value is a bare file name.
+ * @param value - the code span's text.
+ * @returns `true` for `name.ext` with a common extension and no folder.
+ */
+export function isBareFileName(value: string): boolean {
+  return new RegExp(`^[^\\\\/:*?"<>|\\s]+\\.(?:${FILE_EXTENSIONS})$`, 'iu').test(value)
+}
+
+/**
+ * A name inside a folder, in the folder's own separator spelling.
+ * @param folder - an absolute folder path, with or without a trailing separator.
+ * @param name - a file name.
+ * @returns the joined path.
+ */
+export function joinPath(folder: string, name: string): string {
+  if (/[\\/]$/u.test(folder)) return folder + name
+  return folder + (folder.includes('\\') ? '\\' : '/') + name
+}
+
+/**
+ * The folder a path lives in: the path itself when it reads as a folder, otherwise its parent.
+ * @param path - an absolute path.
+ * @returns a folder path.
+ */
+export function folderOf(path: string): string {
+  if (guessPathKind(path) === 'directory') return path
+  const cut = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'))
+  return cut <= 0 ? path : path.slice(0, cut + 1)
+}
+
 /**
  * Whether a whole inline-code value is one absolute path. Spaces are allowed here: the code span's own
  * delimiters say where the path ends.
