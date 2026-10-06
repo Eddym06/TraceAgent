@@ -72,3 +72,8 @@ export type { MarkdownCodeLabels, MarkdownFileMentions, MarkdownLabels, Markdown
 export { extractMarkdownPlainText } from './markdown/plain-text.ts'
 export type { MarkdownPlainTextMode, MarkdownPlainTextOptions } from './markdown/plain-text.ts'
 export * from './icons/index.tsx'
+export {
+  ensureMaterialIconMap, FALLBACK_MATERIAL_MAP, getMaterialIconMap, MATERIAL_ICON_BASE, MaterialFileIcon,
+  primeMaterialIconMap, resolveMaterialIcon, subscribeMaterialIconMap, useIsDarkTheme,
+} from './MaterialFileIcon.tsx'
+export type { MaterialFileIconProps, MaterialIconMap, MaterialIconQuery } from './MaterialFileIcon.tsx'

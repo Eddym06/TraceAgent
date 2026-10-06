@@ -38,6 +38,7 @@ afterEach(async () => {
   if (root !== undefined) await rm(root, { recursive: true, force: true })
   root = undefined
   internals.catalog = {}
+  delete internals.reveal
   trust.rejection = undefined
   vi.unstubAllEnvs()
 })
@@ -180,6 +181,8 @@ describe('open-in-app host routes (real Loader composition)', () => {
     expect((await fetch(`${base}/open-in-app/apps`)).status).toBe(403)
     expect((await fetch(`${base}/open-in-app/icon/finder`)).status).toBe(403)
     expect((await fetch(`${base}/open-in-app/open`, { method: 'POST' })).status).toBe(403)
+    expect((await fetch(`${base}/open-in-app/stat`, { method: 'POST' })).status).toBe(403)
+    expect((await fetch(`${base}/open-in-app/reveal`, { method: 'POST' })).status).toBe(403)
     // Rejected requests never reached the lazy catalog resolution.
     expect(run).not.toHaveBeenCalled()
     trust.rejection = 401
@@ -477,7 +480,7 @@ describe('open-in-app host routes (real Loader composition)', () => {
     expect(await (await fetch(`${base}/open-in-app/apps`)).json()).toEqual({ apps: [] })
   })
 
-  it('removes all three routes when the plugin row is disposed (HMR safety)', async () => {
+  it('removes all its routes when the plugin row is disposed (HMR safety)', async () => {
     internals.catalog = { platform: 'aix', resolveExecutable: pathTable() }
     const base = await boot()
     expect((await fetch(`${base}/open-in-app/apps`)).status).toBe(200)
@@ -488,5 +491,73 @@ describe('open-in-app host routes (real Loader composition)', () => {
     expect((await fetch(`${base}/open-in-app/apps`)).status).toBe(404)
     expect((await fetch(`${base}/open-in-app/icon/cursor`)).status).toBe(404)
     expect((await fetch(`${base}/open-in-app/open`, { method: 'POST' })).status).toBe(404)
+    expect((await fetch(`${base}/open-in-app/stat`, { method: 'POST' })).status).toBe(404)
+    expect((await fetch(`${base}/open-in-app/reveal`, { method: 'POST' })).status).toBe(404)
+  })
+
+  it('tells files, folders and missing paths apart, and refuses anything that is not an absolute path list', async () => {
+    internals.catalog = { platform: 'aix', resolveExecutable: pathTable() }
+    const base = await boot()
+    const folder = join(root as string, 'docs')
+    await mkdir(folder)
+    const file = join(folder, 'cv.pdf')
+    await writeFile(file, 'pdf')
+    const post = async (body: unknown, type = 'application/json') => await fetch(`${base}/open-in-app/stat`, {
+      method: 'POST', headers: { 'content-type': type }, body: typeof body === 'string' ? body : JSON.stringify(body),
+    })
+
+    const answered = await post({ paths: [folder, file, join(folder, 'nope.txt')] })
+    expect(answered.status).toBe(200)
+    expect(await answered.json()).toEqual({ kinds: { [folder]: 'directory', [file]: 'file', [join(folder, 'nope.txt')]: null } })
+
+    expect((await fetch(`${base}/open-in-app/stat`)).status).toBe(405)
+    expect((await post({ paths: [] }, 'text/plain')).status).toBe(415)
+    expect((await post('not json')).status).toBe(400)
+    expect((await post([file])).status).toBe(400)
+    expect((await post({ paths: ['relative/file.txt'] })).status).toBe(400)
+    expect((await post({ paths: [file, 7] })).status).toBe(400)
+    expect((await post({ paths: Array.from({ length: 65 }, () => file) })).status).toBe(400)
+  })
+
+  it('shows a file or folder in the file manager, and says why when it cannot', async () => {
+    const shown: { path: string; kind: string; platform: string }[] = []
+    internals.reveal = (target, platform) => {
+      shown.push({ ...target, platform })
+      return Promise.resolve()
+    }
+    internals.catalog = { platform: 'win32', resolveExecutable: pathTable() }
+    const base = await boot()
+    const folder = join(root as string, 'docs')
+    await mkdir(folder)
+    const file = join(folder, 'cv.pdf')
+    await writeFile(file, 'pdf')
+    const reveal = async (body: unknown) => await fetch(`${base}/open-in-app/reveal`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    })
+
+    expect((await reveal({ path: file })).status).toBe(200)
+    expect((await reveal({ path: folder })).status).toBe(200)
+    expect(shown).toEqual([
+      { path: file, kind: 'file', platform: 'win32' },
+      { path: folder, kind: 'directory', platform: 'win32' },
+    ])
+    expect((await reveal({ path: join(folder, 'gone.txt') })).status).toBe(404)
+    expect((await reveal({ path: 'relative.txt' })).status).toBe(400)
+    expect((await reveal({})).status).toBe(400)
+    expect(shown).toHaveLength(2)
+
+    internals.reveal = () => Promise.reject(new Error('no file manager'))
+    expect((await reveal({ path: file })).status).toBe(502)
+  })
+
+  it('does not open a file manager on a host reached over ssh', async () => {
+    internals.reveal = vi.fn(() => Promise.resolve())
+    internals.catalog = { platform: 'linux', resolveExecutable: pathTable() }
+    const base = await boot([{ source: 'process', values: { SSH_CONNECTION: '10.0.0.2 55000 10.0.0.9 22' } }])
+    const response = await fetch(`${base}/open-in-app/reveal`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: root }),
+    })
+    expect(response.status).toBe(409)
+    expect(internals.reveal).not.toHaveBeenCalled()
   })
 })

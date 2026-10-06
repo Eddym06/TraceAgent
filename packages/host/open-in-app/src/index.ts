@@ -23,6 +23,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { isAbsolute } from 'node:path'
 import { stat } from 'node:fs/promises'
+import { platform as osPlatform } from 'node:os'
+import { revealInFileManager } from './reveal.ts'
 import type { Context } from '@eddym06/cordis'
 import type {} from '@eddym06/traceagent-host-webserver'
 import type {} from '@eddym06/traceagent-subprocess'
@@ -36,7 +38,8 @@ import {
 import { extractAppIcon, type OpenInAppIcon } from './icons.ts'
 import { internals } from './internals.ts'
 import {
-  OPEN_IN_APP_APPS_ROUTE, OPEN_IN_APP_ICON_PREFIX, OPEN_IN_APP_OPEN_ROUTE,
+  OPEN_IN_APP_APPS_ROUTE, OPEN_IN_APP_ICON_PREFIX, OPEN_IN_APP_OPEN_ROUTE, OPEN_IN_APP_REVEAL_ROUTE,
+  OPEN_IN_APP_STAT_LIMIT, OPEN_IN_APP_STAT_ROUTE, type OpenInAppPathKind,
 } from './shared.ts'
 
 export type * from './shared.ts'
@@ -118,6 +121,46 @@ async function readBoundedBody(req: IncomingMessage): Promise<string | null> {
     chunks.push(chunk)
   }
   return Buffer.concat(chunks, size).toString('utf8')
+}
+
+/** What a path is on disk; `null` for anything that cannot be read (missing, no permission). */
+async function pathKindOf(path: string): Promise<OpenInAppPathKind> {
+  try {
+    const info = await stat(path)
+    return info.isDirectory() ? 'directory' : info.isFile() ? 'file' : null
+  } catch {
+    // ENOENT and EACCES both mean there is nothing this host can show.
+    return null
+  }
+}
+
+/**
+ * Read a POST body that must be a JSON object, answering the failure itself.
+ * @returns the parsed object, or `undefined` after a refusal has been sent.
+ */
+async function readPostObject(req: IncomingMessage, res: ServerResponse): Promise<Record<string, unknown> | undefined> {
+  if (req.method !== 'POST') { sendMethodNotAllowed(res, 'POST'); return undefined }
+  const essence = String(req.headers['content-type']).split(';', 1)[0]?.trim().toLowerCase()
+  if (essence !== 'application/json') {
+    sendJson(res, 415, { code: 'unsupported-media-type', message: 'content-type must be application/json' })
+    return undefined
+  }
+  let text: string | null
+  try {
+    text = await readBoundedBody(req)
+  } catch {
+    sendJson(res, 400, { code: 'bad-request', message: 'request body unreadable' })
+    return undefined
+  }
+  if (text === null) { sendJson(res, 413, { code: 'payload-too-large', message: 'request body is too large' }); return undefined }
+  try {
+    const body: unknown = JSON.parse(text)
+    if (typeof body === 'object' && body !== null && !Array.isArray(body)) return body as Record<string, unknown>
+  } catch {
+    // Not JSON: answered with the same refusal as any other non-object body.
+  }
+  sendJson(res, 400, { code: 'bad-request', message: 'request body must be a JSON object' })
+  return undefined
 }
 
 /** Validate one open-route body at the wire: JSON object with string app/path. */
@@ -308,4 +351,55 @@ export function apply(ctx: Context, config: Config): void {
       }
     },
   }), `open-in-app: POST ${OPEN_IN_APP_OPEN_ROUTE}`)
+
+  // What a path in the conversation really is, so the page only dresses up files and folders that exist.
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: OPEN_IN_APP_STAT_ROUTE,
+    handler: async (req, res) => {
+      if (rejected(req, res)) return
+      const body = await readPostObject(req, res)
+      if (body === undefined) return
+      const { paths } = body
+      if (!Array.isArray(paths) || paths.length > OPEN_IN_APP_STAT_LIMIT
+        || !paths.every(path => typeof path === 'string' && path !== '' && isAbsolute(path))) {
+        sendJson(res, 400, { code: 'bad-request', message: `"paths" must be up to ${String(OPEN_IN_APP_STAT_LIMIT)} absolute paths` })
+        return
+      }
+      const kinds: Record<string, OpenInAppPathKind> = {}
+      for (const path of paths as string[]) kinds[path] = await pathKindOf(path)
+      sendJson(res, 200, { kinds })
+    },
+  }), `open-in-app: POST ${OPEN_IN_APP_STAT_ROUTE}`)
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: OPEN_IN_APP_REVEAL_ROUTE,
+    handler: async (req, res) => {
+      if (rejected(req, res)) return
+      const body = await readPostObject(req, res)
+      if (body === undefined) return
+      const { path } = body
+      if (typeof path !== 'string' || path === '' || !isAbsolute(path)) {
+        sendJson(res, 400, { code: 'bad-request', message: 'path must be an absolute path' })
+        return
+      }
+      // A file manager opened here would appear on the machine running the harness, not in front of a remote user.
+      if (ssh) {
+        sendJson(res, 409, { code: 'remote-host', message: 'this host is reached over ssh; its file manager is not yours' })
+        return
+      }
+      const kind = await pathKindOf(path)
+      if (kind === null) {
+        sendJson(res, 404, { code: 'not-found', message: `nothing at ${path}` })
+        return
+      }
+      try {
+        await (internals.reveal ?? revealInFileManager)({ path, kind }, internals.catalog.platform ?? osPlatform())
+        sendJson(res, 200, { ok: true })
+      } catch {
+        sendJson(res, 502, { code: 'reveal-failed', message: 'the file manager could not be started' })
+      }
+    },
+  }), `open-in-app: POST ${OPEN_IN_APP_REVEAL_ROUTE}`)
 }
