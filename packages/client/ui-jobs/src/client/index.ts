@@ -36,6 +36,28 @@ function requestPermissionOnce(): void {
   void Notification.requestPermission()
 }
 
+/** A short two-note chime, so a finished turn is heard as well as seen; silent where audio is unavailable. */
+export function chime(): void {
+  try {
+    const Audio = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext
+    if (Audio === undefined) return
+    const audio = new Audio()
+    const gain = audio.createGain()
+    gain.gain.value = 0.08
+    gain.connect(audio.destination)
+    for (const [index, hz] of [660, 880].entries()) {
+      const note = audio.createOscillator()
+      note.frequency.value = hz
+      note.connect(gain)
+      note.start(audio.currentTime + index * 0.14)
+      note.stop(audio.currentTime + index * 0.14 + 0.12)
+    }
+    setTimeout(() => { void audio.close() }, 600)
+  } catch {
+    // Autoplay rules or a missing audio device: the notification still carries the news.
+  }
+}
+
 /**
  * Client plugin body: register the dictionaries, the header action, and the
  * browser-notification watcher.
@@ -101,8 +123,9 @@ export function apply(ctx: ClientContext): void {
         const before = wasRunning.get(id)
         wasRunning.set(id, summary.running)
         if (before !== true || summary.running) continue
-        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') continue
         if (typeof document !== 'undefined' && document.visibilityState === 'visible') continue
+        chime()
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') continue
         try {
           new Notification(t('notify.title'), { body: t('notify.turnDone', { title: summary.displayTitle }), tag: `turn:${id}` })
         } catch {

@@ -92,6 +92,16 @@ describe('ui-job turn-finished notification', () => {
     const Fake = vi.fn(function (this: unknown, title: string, options: NotificationOptions) { shown.push([title, options]) })
     Object.assign(Fake, { permission: 'granted', requestPermission: vi.fn() })
     vi.stubGlobal('Notification', Fake)
+    let chimes = 0
+    class FakeAudio {
+      currentTime = 0
+      destination = {}
+      constructor() { chimes += 1 }
+      createGain() { return { gain: { value: 0 }, connect: () => undefined } }
+      createOscillator() { return { frequency: { value: 0 }, connect: () => undefined, start: () => undefined, stop: () => undefined } }
+      close() { return Promise.resolve() }
+    }
+    vi.stubGlobal('AudioContext', FakeAudio)
     const visibility = { visibilityState: 'hidden', documentElement: {} }
     vi.stubGlobal('document', visibility)
 
@@ -101,6 +111,7 @@ describe('ui-job turn-finished notification', () => {
     expect(shown).toEqual([])
     sessions.set(false)
     expect(shown).toHaveLength(1)
+    expect(chimes).toBe(1)
     expect(shown[0]?.[1].body).toBe(zh['notify.turnDone'].replace('{title}', 'Fix the build'))
     sessions.set(false)
     expect(shown).toHaveLength(1)
@@ -109,6 +120,7 @@ describe('ui-job turn-finished notification', () => {
     sessions.set(true)
     sessions.set(false)
     expect(shown).toHaveLength(1)
+    expect(chimes).toBe(1)
     void ctx
   })
 })
