@@ -30,6 +30,10 @@ Monta el servicio `workspaceGit` en la composición del host (el bundle de la we
 
 Los topes de despliegue (`maxEntries`, `maxStatusBytes`, `maxDiffBytes`, `historyPageSize`, `maxDiscoveryDirectories`, `graceMs`) acotan el estado, los detalles de commits, las páginas de historial, la búsqueda de directorios y los diffs.
 
+### Copias de seguridad del trabajo sin commitear
+
+Cada `backupMinutes` (10 por defecto; 0 las desactiva) el servicio guarda una copia de cada repositorio que ha resuelto para un espacio de trabajo, cuando el árbol de trabajo tiene cambios que no existen en ningún otro sitio. La copia es un commit bajo `refs/traceagent/backup/<hora UTC>`, construido con un índice temporal: tu índice, tu rama y tus archivos no se tocan, y los archivos ignorados no se incluyen. Se conservan las últimas `backupsKept` (20 por defecto). Para recuperar trabajo basta Git normal: `git diff <ref>` para comparar, o `git restore --source=<ref> -- <ruta>`.
+
 <a id="entender-la-implementación"></a>
 ## Entender la implementación
 

@@ -278,10 +278,14 @@ export interface Config {
   readonly maxDiscoveryDirectories?: number
   /** TERM-to-KILL grace for each `git` invocation. */
   readonly graceMs?: number
+  /** Minutes between safety copies of uncommitted work in the repositories this Host has looked at; 0 turns them off. */
+  readonly backupMinutes?: number
+  /** How many safety copies each repository keeps. */
+  readonly backupsKept?: number
 }
 ```
 
-Source: [`packages/api/workspace-git/src/index.ts:56`](../packages/api/workspace-git/src/index.ts)
+Source: [`packages/api/workspace-git/src/index.ts:57`](../packages/api/workspace-git/src/index.ts)
 
 <a id="eddym06traceagent-attachment-local"></a>
 
@@ -2035,7 +2039,10 @@ export interface Config {
   storePath?: string
   /** Directory holding the per-branch workspace views; defaults to `branch-views` under the data home. */
   viewsRoot?: string
-  /** JSONL file that receives checkpoint timing records; defaults to a log beside the store. */
+  /**
+   * JSONL file that receives checkpoint timing records; defaults to
+   * `logs/checkpoint-perf.jsonl` under the data home, or beside a custom store.
+   */
   performanceLogPath?: string
 }
 ```

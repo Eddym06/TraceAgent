@@ -24,6 +24,7 @@ import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
 import type {} from '@eddym06/traceagent-subprocess'
 import type {} from '@eddym06/traceagent-session'
 import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
+import { backupWorkspace } from './backup.ts'
 // The Session-scope lookup and its parameter type are owned by workspaceFiles;
 // this service reuses that registration rather than declaring a second one.
 import type { WorkspaceFileScope } from '@eddym06/traceagent-api-workspace-files'
@@ -66,6 +67,10 @@ export interface Config {
   readonly maxDiscoveryDirectories?: number
   /** TERM-to-KILL grace for each `git` invocation. */
   readonly graceMs?: number
+  /** Minutes between safety copies of uncommitted work in the repositories this Host has looked at; 0 turns them off. */
+  readonly backupMinutes?: number
+  /** How many safety copies each repository keeps. */
+  readonly backupsKept?: number
 }
 
 /** Resolved configuration after schemastery has applied every default. */
@@ -200,6 +205,8 @@ export class WorkspaceGit extends TypertRemoteService {
     historyPageSize: z.number().step(1).min(1).max(500).default(50),
     maxDiscoveryDirectories: z.number().step(1).min(1).max(10_000).default(512),
     graceMs: z.number().step(1).min(1).default(5000),
+    backupMinutes: z.number().step(1).min(0).default(10),
+    backupsKept: z.number().step(1).min(1).max(200).default(20),
   })
 
   /**
@@ -208,11 +215,31 @@ export class WorkspaceGit extends TypertRemoteService {
    */
   private readonly config: ResolvedConfig
   private readonly repoReads = new Map<string, RepoRead>()
+  /** Repository tops this Host has resolved for a workspace; the safety copies cover these. */
+  private readonly watchedTops = new Set<string>()
 
   constructor(ctx: Context, config: Config) {
     super(ctx, 'workspaceGit')
     // schemastery has filled every default by the time the plugin constructs.
     this.config = config as ResolvedConfig
+    if (this.config.backupMinutes > 0) {
+      ctx.effect(() => {
+        const timer = setInterval(() => { void this.backUpUncommittedWork() }, this.config.backupMinutes * 60_000)
+        timer.unref()
+        return () => { clearInterval(timer) }
+      }, 'workspace-git: safety copies of uncommitted work')
+    }
+  }
+
+  /** Snapshot each watched repository that holds changes found nowhere else; a failure in one never stops the rest. */
+  private async backUpUncommittedWork(): Promise<void> {
+    for (const top of [...this.watchedTops]) {
+      try {
+        await backupWorkspace(top, this.config.backupsKept)
+      } catch {
+        // A repository mid-rebase, locked, or no longer there is simply tried again next time.
+      }
+    }
   }
 
   /**
@@ -582,6 +609,7 @@ export class WorkspaceGit extends TypertRemoteService {
   }
 
   private repoAt(top: string, workspaceRoot: string): ResolvedRepo {
+    this.watchedTops.add(top)
     const nested = path.relative(workspaceRoot, top).replace(/\\/g, '/')
     const within = path.relative(top, workspaceRoot).replace(/\\/g, '/')
     return { root: top, top, workspacePrefix: nested === '..' || nested.startsWith('../') ? '' : nested,

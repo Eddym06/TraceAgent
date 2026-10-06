@@ -36,6 +36,10 @@ History and detail byte limits fail explicitly rather than returning incomplete 
 
 Deployment caps (`maxEntries`, `maxStatusBytes`, `maxDiffBytes`, `historyPageSize`, `maxDiscoveryDirectories`, `graceMs`) bound status, commit details, history pages, directory discovery, and diffs.
 
+### Safety copies of uncommitted work
+
+Every `backupMinutes` (default 10; 0 turns it off) the service snapshots each repository it has resolved for a workspace, when the working tree holds changes found nowhere else. A snapshot is a commit under `refs/traceagent/backup/<UTC time>`, built from a scratch index: your index, branch and files are never touched, and ignored files are left out. The newest `backupsKept` (default 20) are retained. To get work back, use ordinary Git: `git diff <ref>` to compare, or `git restore --source=<ref> -- <path>`.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
