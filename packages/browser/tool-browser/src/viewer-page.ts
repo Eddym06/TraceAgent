@@ -136,6 +136,11 @@ body[data-mode=replay] .ctl{display:flex}
 .follow{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--accent);
   font-size:11px;font-weight:600;font-family:inherit;padding:3px 8px;cursor:pointer}
 .follow[hidden]{display:none}
+.control{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:inherit;font-size:11px;padding:2px 9px;cursor:pointer}
+.control[data-on=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.control[hidden]{display:none}
+.ctl{position:absolute;inset:0;z-index:6;display:none;outline:2px solid var(--accent);outline-offset:-2px;cursor:crosshair;touch-action:none}
+body[data-control=true] .ctl{display:block}
 .zoom{display:flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--line);
   border-radius:8px;background:var(--panel);flex:none}
 .zoom button{border:0;border-radius:6px;background:transparent;color:var(--dim);
@@ -261,12 +266,87 @@ const SCRIPT = String.raw`
     b.setAttribute('data-state', mode === 'replay' ? 'replay' : !st.connected ? 'offline' : st.ended ? 'ended' : 'live')
     $('#badge-text').textContent = mode === 'replay' ? 'Replay' : !st.connected ? 'Reconnecting' : st.ended ? 'Closed' : 'Live'
     $('#mode').textContent = mode === 'replay' ? 'Back to live' : 'Replay'
+    renderControl()
   }
 
   function renderFollow() {
     $('#follow').hidden = st.follow || !st.active || st.tab === st.active
-    $('#view-hint').textContent = st.mode === 'replay' ? 'Watching a recorded moment' : st.follow ? 'Following the agent' : 'Inspecting another tab'
+    $('#view-hint').textContent = st.control ? 'You are controlling the browser. The agent waits.' : st.mode === 'replay' ? 'Watching a recorded moment' : st.follow ? 'Following the agent' : 'Inspecting another tab'
+    renderControl()
   }
+
+  // Taking control: what the user does over the page goes to the agent's browser, in the page's own
+  // coordinates. The agent's tools wait while the hold lasts; a heartbeat renews it, and it lapses by itself.
+  var ctl = $('#ctl'), controlBtn = $('#control'), sendChain = Promise.resolve(), beat = 0, wheel = null
+  function post(path, body) {
+    return fetch(V.base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  }
+  function sendInput(input) {
+    sendChain = sendChain.then(function () { return post('/input', input) }).catch(function () {})
+  }
+  function setControl(on) {
+    if (on === !!st.control) return
+    st.control = on
+    document.body.setAttribute('data-control', on ? 'true' : 'false')
+    controlBtn.textContent = on ? 'Give back control' : 'Take control'
+    controlBtn.setAttribute('data-on', on ? 'true' : 'false')
+    clearInterval(beat)
+    post('/control', { on: on }).catch(function () {})
+    if (on) {
+      beat = setInterval(function () { post('/control', { on: true }).catch(function () {}) }, 8000)
+      ctl.focus()
+    }
+    renderFollow()
+  }
+  function renderControl() {
+    var away = st.mode !== 'live' || st.ended || !st.connected || !st.active
+    controlBtn.hidden = away
+    if (away && st.control) setControl(false)
+  }
+  controlBtn.addEventListener('click', function () { setControl(!st.control) })
+  function pagePoint(e) {
+    var r = ctl.getBoundingClientRect()
+    var k = r.width / st.vp.width
+    return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }
+  }
+  ctl.addEventListener('mousedown', function (e) { e.preventDefault(); ctl.focus() })
+  ctl.addEventListener('click', function (e) {
+    var p = pagePoint(e)
+    sendInput({ kind: 'click', x: p.x, y: p.y, button: 'left', clicks: e.detail > 1 ? 2 : 1 })
+  })
+  ctl.addEventListener('contextmenu', function (e) {
+    e.preventDefault()
+    var p = pagePoint(e)
+    sendInput({ kind: 'click', x: p.x, y: p.y, button: 'right' })
+  })
+  ctl.addEventListener('wheel', function (e) {
+    e.preventDefault()
+    var p = pagePoint(e)
+    if (!wheel) {
+      wheel = { kind: 'scroll', x: p.x, y: p.y, dx: 0, dy: 0 }
+      setTimeout(function () { var w = wheel; wheel = null; if (w) sendInput(w) }, 80)
+    }
+    wheel.dx += e.deltaX
+    wheel.dy += e.deltaY
+  }, { passive: false })
+  ctl.addEventListener('keydown', function (e) {
+    if (e.isComposing) return
+    var mod = e.ctrlKey || e.metaKey
+    // Let the browser raise its own paste event; that carries the text.
+    if (mod && e.key.toLowerCase() === 'v') return
+    e.preventDefault()
+    if (e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt' || e.key === 'Meta') return
+    if (e.key.length === 1 && !mod && !e.altKey) { sendInput({ kind: 'type', text: e.key }); return }
+    var key = e.key === ' ' ? 'Space' : e.key
+    var prefix = (e.ctrlKey ? 'Control+' : '') + (e.altKey ? 'Alt+' : '') + (e.metaKey ? 'Meta+' : '') + (e.shiftKey && key.length > 1 ? 'Shift+' : '')
+    sendInput({ kind: 'press', key: prefix + key })
+  })
+  ctl.addEventListener('paste', function (e) {
+    var text = e.clipboardData ? e.clipboardData.getData('text') : ''
+    if (!text) return
+    e.preventDefault()
+    sendInput({ kind: 'type', text: text.slice(0, 2000) })
+  })
   function renderTabs() {
     var el = $('#tabs')
     el.innerHTML = st.tabs.map(function (t) {
@@ -500,10 +580,10 @@ export function viewerPage(config: ViewerConfig): string {
     <div class="url" id="url">about:blank</div><i class="spin"></i>
   </div>
   <div class="stagewrap" id="stagewrap" style="height:220px">
-    <div class="canvas" id="canvas"><div class="stage" id="stage"></div></div>
+    <div class="canvas" id="canvas"><div class="stage" id="stage"></div><div class="ctl" id="ctl" tabindex="0" aria-label="Browser control"></div></div>
     <div class="empty" id="empty"><div class="orbit"><i></i><i></i><i></i><b></b></div><p>The agent browser is idle. Pages the agent opens appear here, live.</p></div>
   </div>
-  <div class="toolbar"><span class="hint" id="view-hint">Following the agent</span><button class="follow" id="follow" type="button" hidden>Follow agent</button><div class="zoom" aria-label="Page zoom"><button id="zoom-out" type="button" aria-label="Zoom out">−</button><span class="value" id="zoom-value">100%</span><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-fit" type="button" aria-label="Fit page">Fit</button></div></div>
+  <div class="toolbar"><span class="hint" id="view-hint">Following the agent</span><button class="control" id="control" type="button" data-on="false" hidden>Take control</button><button class="follow" id="follow" type="button" hidden>Follow agent</button><div class="zoom" aria-label="Page zoom"><button id="zoom-out" type="button" aria-label="Zoom out">−</button><span class="value" id="zoom-value">100%</span><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-fit" type="button" aria-label="Fit page">Fit</button></div></div>
   <div class="ctl">
     <button class="btn" id="play" type="button" aria-label="Play or pause"></button>
     <div class="scrub"><div class="ticks" id="ticks"></div><input id="scrub" type="range" min="0" max="1" value="0" aria-label="Position"></div>

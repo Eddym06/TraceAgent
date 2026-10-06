@@ -325,4 +325,70 @@ describe('viewer', () => {
       await ctx.fiber.dispose()
     }
   }, 90_000)
+
+  it('lets the user click, type and scroll in the session browser, and holds the agent back meanwhile', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    ctx.provide('webServer', { register: (route: Route) => { routes.push(route); return () => { routes.splice(routes.indexOf(route), 1) } }, host: '127.0.0.1', port: 0 })
+    await ctx.plugin(LocalFileSystem)
+    await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false })
+    await ctx.plugin(BrowserPlugin)
+    const send = async (what: 'input' | 'control' | 'open', body: unknown, headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' }): Promise<number> => {
+      const response = await fetch(`${appBase}/_ta/browser/s/sess-d/${what}`, { method: 'POST', headers, body: JSON.stringify(body) })
+      return response.status
+    }
+    try {
+      // Nothing to drive before a browser exists, and another site may not drive it at all.
+      expect(await send('input', { kind: 'click', x: 1, y: 1 })).toBe(404)
+      expect(await send('control', { on: true })).toBe(404)
+      expect(await send('input', { kind: 'click', x: 1, y: 1 }, {})).toBe(403)
+      expect(await send('control', { on: true }, {})).toBe(403)
+      expect(await send('open', { url: `${siteBase}/` })).toBe(200)
+      const session = ctx.browser.manager.peek('sess-d')
+      if (session?.active === undefined) throw new Error('the session should have an active tab')
+      const page = session.active.page
+      const centre = async (selector: string): Promise<{ x: number; y: number }> => {
+        const box = await page.locator(selector).boundingBox()
+        if (box === null) throw new Error(`${selector} has no box`)
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+      }
+
+      // Only inputs the viewer sends are accepted.
+      for (const bad of [{ kind: 'click', x: 'a', y: 1 }, { kind: 'click', x: 1e9, y: 1 }, { kind: 'type', text: '' }, { kind: 'press', key: 'rm -rf' }, { kind: 'nope' }]) {
+        expect(await send('input', bad)).toBe(400)
+      }
+      expect(await send('control', { on: 'yes' })).toBe(400)
+
+      expect(await send('input', { kind: 'click', ...await centre('#add') })).toBe(200)
+      expect(await page.locator('#msg').textContent()).toBe('Added to cart')
+      expect(await send('input', { kind: 'click', ...await centre('#q') })).toBe(200)
+      expect(await send('input', { kind: 'type', text: 'lamp' })).toBe(200)
+      expect(await send('input', { kind: 'press', key: 'Backspace' })).toBe(200)
+      expect(await page.locator('#q').inputValue()).toBe('lam')
+      expect(await send('input', { kind: 'scroll', x: 100, y: 100, dx: 0, dy: 400 })).toBe(200)
+      await expect.poll(async () => await page.evaluate('window.scrollY') as number, { timeout: 5000 }).toBeGreaterThan(0)
+
+      // What the user did shows in the timeline without the text they typed.
+      const labels = session.status().actions.filter(action => action.tool === 'user_input').map(action => action.label)
+      expect(labels).toHaveLength(4)
+      expect(labels.map(label => label.replace(/\d+, \d+$/, 'x, y'))).toEqual([
+        'You clicked at x, y', 'You clicked at x, y', 'You typed 4 characters', 'You pressed Backspace',
+      ])
+
+      // While the user holds the browser the agent's tools wait; handing it back releases them.
+      expect(session.userControl).toBe(true)
+      expect(await send('control', { on: false })).toBe(200)
+      expect(session.userControl).toBe(false)
+      expect(await send('control', { on: true })).toBe(200)
+      expect(session.userControl).toBe(true)
+
+      // The agent is mid-action: the user's click waits for it.
+      const running = session.beginAction('browser_click', 'busy', session.active)
+      expect(await send('input', { kind: 'click', x: 5, y: 5 })).toBe(409)
+      session.finishAction(running, 'done', 1, session.active)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
 })

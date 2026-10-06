@@ -352,6 +352,22 @@ describe('agent browser (real Chromium)', () => {
     }
   }, 90_000)
 
+  it('keeps the agent out while the user holds the browser, and lets it back in once they hand it over', async () => {
+    const ctx = await setup()
+    try {
+      await run(ctx, 'browser_navigate', { url: base })
+      const session = ctx.browser.manager.peek('sess-1')
+      session?.setUserControl(true)
+      const refused = await run(ctx, 'browser_observe')
+      expect(refused.isError).toBe(true)
+      expect(refused.text).toContain('The user has taken control of the browser')
+      session?.setUserControl(false)
+      expect((await run(ctx, 'browser_observe')).isError).toBe(false)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 60_000)
+
   it('refreshes a stale element only when one matching target remains', async () => {
     const ctx = await setup()
     try {

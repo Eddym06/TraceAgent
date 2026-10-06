@@ -167,6 +167,9 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     options: { needsTab?: boolean } = {},
   ): Promise<ToolValue> {
     const session = await manager.session(sessionKey(exec))
+    if (session.userControl) {
+      throw new Error('The user has taken control of the browser. Wait a moment and try again; they hand it back when they are done.')
+    }
     const tab = await session.tab()
     const started = Date.now()
     const actionLabel = typeof label === 'string' ? label : label(tab)

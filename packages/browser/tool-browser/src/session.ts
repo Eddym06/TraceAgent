@@ -405,6 +405,58 @@ export class BrowserSession {
     this.idleTimer.unref()
   }
 
+  private controlUntil = 0
+
+  /** Whether the user is driving this browser right now; the agent's tools wait until they hand it back. */
+  get userControl(): boolean { return Date.now() < this.controlUntil }
+
+  /**
+   * The user takes the browser, or gives it back. A hold lapses on its own once the viewer stops
+   * confirming it, so a closed tab cannot leave the agent locked out.
+   * @param on - `true` to take it (also renews a hold), `false` to hand it back.
+   */
+  setUserControl(on: boolean): void {
+    this.controlUntil = on ? Date.now() + USER_CONTROL_MS : 0
+    this.touch()
+  }
+
+  /**
+   * Carry out one thing the user did in the viewer, on the page the agent is looking at.
+   * @param input - a click, scroll, typed text, or key press in the page's own coordinates.
+   * @returns `'busy'` without acting while one of the agent's own actions is running.
+   */
+  async userInput(input: UserInput): Promise<'busy' | 'done'> {
+    if (this.actions.some(action => action.state === 'running')) return 'busy'
+    const tab = await this.tab()
+    this.setUserControl(true)
+    const { page } = tab
+    const label = describeUserInput(input)
+    const seq = input.kind === 'scroll' ? undefined : this.beginAction('user_input', label, tab)
+    const started = Date.now()
+    try {
+      switch (input.kind) {
+        case 'click':
+          await page.mouse.click(input.x, input.y, { button: input.button ?? 'left', clickCount: input.clicks ?? 1 })
+          break
+        case 'scroll':
+          await page.mouse.move(input.x, input.y)
+          await page.mouse.wheel(input.dx, input.dy)
+          break
+        case 'type':
+          await page.keyboard.type(input.text)
+          break
+        case 'press':
+          await page.keyboard.press(input.key)
+          break
+      }
+    } catch (error) {
+      if (seq !== undefined) this.finishAction(seq, 'error', Date.now() - started, tab, error instanceof Error ? error.message : String(error))
+      throw error
+    }
+    if (seq !== undefined) this.finishAction(seq, 'done', Date.now() - started, tab)
+    return 'done'
+  }
+
   /** Add an action as soon as it starts so the viewer can show work in progress. */
   beginAction(tool: string, label: string, tab: Tab): number {
     this.seq += 1
@@ -463,6 +515,26 @@ export class BrowserSession {
     if (this.idleTimer !== undefined) clearTimeout(this.idleTimer)
     for (const tab of this.tabs.values()) tab.log.close()
     await this.context.close().catch(() => undefined)
+  }
+}
+
+/** How long the user's hold on the browser lasts without the viewer confirming it. */
+const USER_CONTROL_MS = 20_000
+
+/** One thing the user did in the viewer, in the page's own coordinates and key names. */
+export type UserInput =
+  | { readonly kind: 'click'; readonly x: number; readonly y: number; readonly button?: 'left' | 'right' | 'middle'; readonly clicks?: number }
+  | { readonly kind: 'scroll'; readonly x: number; readonly y: number; readonly dx: number; readonly dy: number }
+  | { readonly kind: 'type'; readonly text: string }
+  | { readonly kind: 'press'; readonly key: string }
+
+/** The timeline line for a user input: what was done, never the text typed (it may be a password). */
+function describeUserInput(input: UserInput): string {
+  switch (input.kind) {
+    case 'click': return `You clicked at ${Math.round(input.x)}, ${Math.round(input.y)}`
+    case 'scroll': return 'You scrolled'
+    case 'type': return `You typed ${input.text.length} character${input.text.length === 1 ? '' : 's'}`
+    case 'press': return `You pressed ${input.key}`
   }
 }
 
@@ -558,6 +630,28 @@ export class BrowserManager {
     }
     session.finishAction(seq, 'done', Date.now() - started, tab)
     return 'opened'
+  }
+
+  /**
+   * Carry out something the user did in the viewer, in the session's browser.
+   * @param sessionId - the agent session id.
+   * @param input - the click, scroll, typing, or key press.
+   * @returns `'none'` when the session has no browser open, `'busy'` while the agent is mid-action.
+   */
+  async userInput(sessionId: string, input: UserInput): Promise<'none' | 'busy' | 'done'> {
+    return await this.sessions.get(sessionId)?.userInput(input) ?? 'none'
+  }
+
+  /**
+   * Take the session's browser for the user, or hand it back to the agent.
+   * @param sessionId - the agent session id.
+   * @param on - `true` to take it (and to renew the hold), `false` to give it back.
+   * @returns whether the session has a browser to take.
+   */
+  setUserControl(sessionId: string, on: boolean): boolean {
+    const session = this.sessions.get(sessionId)
+    session?.setUserControl(on)
+    return session !== undefined
   }
 
   /**

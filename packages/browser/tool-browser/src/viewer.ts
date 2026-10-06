@@ -11,7 +11,7 @@ import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { BrowserManager } from './session.ts'
+import type { BrowserManager, UserInput } from './session.ts'
 import { viewerPage } from './viewer-page.ts'
 import type { BrowserStatus } from './contract.ts'
 import { checkUrl } from './policy.ts'
@@ -70,6 +70,16 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown> |
   }
 }
 
+/** A writer that answers a request with a JSON body and the given status. */
+function replyJson(res: ServerResponse): (status: number, body: unknown) => void {
+  return (status, body) => {
+    res.statusCode = status
+    res.setHeader('content-type', 'application/json; charset=utf-8')
+    res.setHeader('cache-control', 'no-store')
+    res.end(JSON.stringify(body))
+  }
+}
+
 /**
  * Open an address in a session's browser on the user's behalf.
  * @param manager - the browser engine.
@@ -78,12 +88,7 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown> |
  * @param res - answered with `{ ok }`, or `{ error }` and the reason's status.
  */
 async function openForUser(manager: BrowserManager, sessionId: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const reply = (status: number, body: unknown): void => {
-    res.statusCode = status
-    res.setHeader('content-type', 'application/json; charset=utf-8')
-    res.setHeader('cache-control', 'no-store')
-    res.end(JSON.stringify(body))
-  }
+  const reply = replyJson(res)
   // Another site must not be able to steer the agent's browser through the user's session.
   if (!sameOrigin(req)) { reply(403, { error: 'cross-site request' }); return }
   const url = (await readJson(req))?.url
@@ -93,6 +98,60 @@ async function openForUser(manager: BrowserManager, sessionId: string, req: Inco
   try {
     const outcome = await manager.openForUser(sessionId, url)
     if (outcome === 'busy') reply(409, { error: 'the agent is using the browser' })
+    else reply(200, { ok: true })
+  } catch (error) {
+    reply(502, { error: error instanceof Error ? error.message : String(error) })
+  }
+}
+
+const finite = (value: unknown, limit: number): value is number => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= limit
+
+/**
+ * Check a request body from the viewer against {@link UserInput}; anything else is refused.
+ * @param body - the parsed JSON.
+ * @returns the input, or `undefined` when it is not one the viewer sends.
+ */
+export function parseUserInput(body: Record<string, unknown> | undefined): UserInput | undefined {
+  if (body === undefined) return undefined
+  const { kind } = body
+  if (kind === 'click' && finite(body.x, 20_000) && finite(body.y, 20_000)) {
+    const button = body.button === 'right' || body.button === 'middle' ? body.button : 'left'
+    const clicks = body.clicks === 2 ? 2 : 1
+    return { kind, x: body.x, y: body.y, button, clicks }
+  }
+  if (kind === 'scroll' && finite(body.x, 20_000) && finite(body.y, 20_000) && finite(body.dx, 20_000) && finite(body.dy, 20_000)) {
+    return { kind, x: body.x, y: body.y, dx: body.dx, dy: body.dy }
+  }
+  if (kind === 'type' && typeof body.text === 'string' && body.text.length > 0 && body.text.length <= 2000) return { kind, text: body.text }
+  if (kind === 'press' && typeof body.key === 'string' && /^(?:(?:Control|Alt|Meta|Shift)\+)*[A-Za-z0-9]{1,20}$/u.test(body.key)) return { kind, key: body.key }
+  return undefined
+}
+
+/**
+ * Pass what the user did in the viewer to the session's browser, or take/return the browser for them.
+ * @param manager - the browser engine.
+ * @param sessionId - the session whose browser is driven.
+ * @param what - `'input'` for one click/scroll/typing/key, `'control'` for `{ on }`.
+ * @param req - the request.
+ * @param res - answered with `{ ok }`, or `{ error }` and the reason's status.
+ */
+async function driveForUser(manager: BrowserManager, sessionId: string, what: 'input' | 'control', req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const reply = replyJson(res)
+  // Another site must not be able to drive the agent's browser through the user's session.
+  if (!sameOrigin(req)) { reply(403, { error: 'cross-site request' }); return }
+  const body = await readJson(req)
+  if (what === 'control') {
+    if (typeof body?.on !== 'boolean') { reply(400, { error: '{ on: boolean } is required' }); return }
+    if (manager.setUserControl(sessionId, body.on)) reply(200, { ok: true })
+    else reply(404, { error: 'no browser is open for this session' })
+    return
+  }
+  const input = parseUserInput(body)
+  if (input === undefined) { reply(400, { error: 'not an input the viewer sends' }); return }
+  try {
+    const outcome = await manager.userInput(sessionId, input)
+    if (outcome === 'none') reply(404, { error: 'no browser is open for this session' })
+    else if (outcome === 'busy') reply(409, { error: 'the agent is using the browser' })
     else reply(200, { ok: true })
   } catch (error) {
     reply(502, { error: error instanceof Error ? error.message : String(error) })
@@ -116,6 +175,10 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
     const rest = url.pathname.slice(VIEWER_PREFIX.length).replace(/^\/+/, '').split('/')
     if (req.method === 'POST' && rest[0] === 's' && rest[1] !== undefined && rest[2] === 'open') {
       await openForUser(manager, decodeURIComponent(rest[1]), req, res)
+      return
+    }
+    if (req.method === 'POST' && rest[0] === 's' && rest[1] !== undefined && (rest[2] === 'input' || rest[2] === 'control')) {
+      await driveForUser(manager, decodeURIComponent(rest[1]), rest[2], req, res)
       return
     }
     if (req.method !== 'GET') { res.statusCode = 405; res.setHeader('allow', 'GET'); res.end(); return }
