@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BrowserManager, UserInput } from './session.ts'
-import { viewerPage } from './viewer-page.ts'
+import { pickViewerLang, viewerPage } from './viewer-page.ts'
 import type { BrowserStatus } from './contract.ts'
 import { checkUrl } from './policy.ts'
 
@@ -233,6 +233,7 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
         assets: `${VIEWER_PREFIX}/assets`,
         playerScript: PLAYER_SCRIPT,
         playerStyle: PLAYER_STYLE,
+        lang: pickViewerLang(url.searchParams.get('lang'), req.headers['accept-language']),
         theme: url.searchParams.get('theme') === 'light' ? 'light' : url.searchParams.get('theme') === 'dark' ? 'dark' : 'auto',
       }))
       return

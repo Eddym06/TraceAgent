@@ -53,6 +53,9 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
+/** Playwright adds `--enable-automation` by default: it shows the "controlled by automated software" bar and sets flags sites read. */
+const IGNORED_DEFAULT_ARGS = ['--enable-automation']
+
 const LAUNCH_ARGS = ['--no-first-run', '--no-default-browser-check', '--disable-features=Translate,MediaRouter', '--disable-blink-features=AutomationControlled']
 
 /** Which way of starting Chromium worked, and the version that came up. */
@@ -63,7 +66,10 @@ export interface BrowserEngine {
   readonly version?: string
 }
 
-/** Try each way of starting Chromium in turn: the configured executable, Playwright's, then an installed Chrome or Edge. */
+/**
+ * Try each way of starting Chromium in turn: the configured executable, then an installed Chrome or Edge (a real
+ * browser build, whose headless mode reports itself like Chrome), then the Chromium Playwright installs.
+ */
 async function firstThatLaunches<T>(
   config: BrowserConfig,
   launch: (attempt: Record<string, unknown>) => Promise<T>,
@@ -72,7 +78,7 @@ async function firstThatLaunches<T>(
   const attempts: Array<Record<string, unknown>> = []
   const executablePath = config.executablePath ?? process.env.TRACEAGENT_BROWSER_EXECUTABLE
   if (executablePath !== undefined && executablePath !== '') attempts.push({ executablePath })
-  attempts.push({}, { channel: 'chrome' }, { channel: 'msedge' })
+  attempts.push({ channel: 'chrome' }, { channel: 'msedge' }, {})
   const errors: string[] = []
   for (const attempt of attempts) {
     try {
@@ -88,7 +94,18 @@ async function firstThatLaunches<T>(
 
 async function launchBrowser(config: BrowserConfig, started: (via: BrowserEngine['via']) => void): Promise<Browser> {
   const headless = config.headless !== false
-  return await firstThatLaunches(config, async attempt => await chromium.launch({ headless, args: LAUNCH_ARGS, ...attempt }), started)
+  const options = { headless, args: LAUNCH_ARGS, ignoreDefaultArgs: IGNORED_DEFAULT_ARGS }
+  return await firstThatLaunches(config, async attempt => await chromium.launch({ ...options, ...attempt }), started)
+}
+
+/** The user's own language and region (such as `es-ES`), so pages and Accept-Language match the person using the browser. */
+export function systemLocale(): string {
+  try {
+    const locale = Intl.DateTimeFormat().resolvedOptions().locale
+    return Intl.getCanonicalLocales(locale)[0] ?? 'en-US'
+  } catch {
+    return 'en-US'
+  }
 }
 
 /** The browser context options every session shares; the user agent is added where the browser version is known. */
@@ -96,7 +113,7 @@ function contextOptions(config: BrowserConfig): { viewport: { width: number; hei
   return {
     viewport: { width: config.viewport?.width ?? 1280, height: config.viewport?.height ?? 800 },
     deviceScaleFactor: 1,
-    locale: 'en-US',
+    locale: systemLocale(),
     acceptDownloads: true,
     serviceWorkers: 'block',
   }
@@ -104,6 +121,37 @@ function contextOptions(config: BrowserConfig): { viewport: { width: number; hei
 
 function hostOf(url: string): string | undefined {
   try { return new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase() || undefined } catch { return undefined }
+}
+
+/**
+ * A persistent context cannot take a user agent before the browser version is known, and headless Chrome
+ * otherwise announces itself as "HeadlessChrome" in it. Give each page the ordinary Chrome string.
+ */
+async function dropHeadlessMarker(context: BrowserContext, version: string | undefined): Promise<void> {
+  if (version === undefined) return
+  const userAgent = userAgentFor(version)
+  const acceptLanguage = systemLocale()
+  // Without client hints a Chrome that sent none would stand out, so keep them in step with the string.
+  const major = version.split('.')[0] ?? '130'
+  const brands = [{ brand: 'Not.A/Brand', version: '99' }, { brand: 'Chromium', version: major }, { brand: 'Google Chrome', version: major }]
+  const userAgentMetadata = {
+    brands,
+    fullVersionList: brands.map(({ brand }) => ({ brand, version: brand === 'Not.A/Brand' ? '99.0.0.0' : version })),
+    fullVersion: version,
+    platform: process.platform === 'darwin' ? 'macOS' : process.platform === 'linux' ? 'Linux' : 'Windows',
+    platformVersion: '10.0.0',
+    architecture: 'x86',
+    model: '',
+    mobile: false,
+  }
+  const patch = async (page: Page): Promise<void> => {
+    try {
+      const cdp = await context.newCDPSession(page)
+      await cdp.send('Network.setUserAgentOverride', { userAgent, acceptLanguage, userAgentMetadata })
+    } catch { /* a page that closed first needs no override */ }
+  }
+  context.on('page', (page) => { void patch(page) })
+  await Promise.all(context.pages().map(patch))
 }
 
 function userAgentFor(version: string): string {
@@ -625,10 +673,12 @@ export class BrowserManager {
     const context = await firstThatLaunches(this.config, async attempt => await chromium.launchPersistentContext(profileDir, {
       headless,
       args: LAUNCH_ARGS,
+      ignoreDefaultArgs: IGNORED_DEFAULT_ARGS,
       ...contextOptions(this.config),
       ...attempt,
     }), (via) => { this.launchedVia = via })
     this.launchedVersion = context.browser()?.version() ?? this.launchedVersion
+    await dropHeadlessMarker(context, this.launchedVersion)
     return context
   }
 

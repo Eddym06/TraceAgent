@@ -16,6 +16,64 @@ export interface ViewerConfig {
   readonly playerScript: string
   readonly playerStyle: string
   readonly theme: 'dark' | 'light' | 'auto'
+  /** Language of the page's own text; English when absent. */
+  readonly lang?: ViewerLang
+}
+
+/** Languages the page's text is written in. */
+export type ViewerLang = 'en' | 'es' | 'zh'
+
+const EN = {
+  live: 'Live', replay: 'Replay', closed: 'Closed', reconnecting: 'Reconnecting', backToLive: 'Back to live',
+  following: 'Following the agent', inspecting: 'Inspecting another tab', watching: 'Watching a recorded moment',
+  clickToControl: 'Click the page to take over. The agent pauses while you do.',
+  takenTitle: 'You are controlling the browser', giveBack: 'Give back to the agent',
+  followAgent: 'Follow agent', waiting: 'Waiting for the agent', activity: 'Activity',
+  none: 'Nothing yet. Actions the agent takes in the browser are listed here.',
+  empty: 'The agent browser is idle. Pages the agent opens appear here, live.',
+  working: 'Working', needsChoice: 'Needs a choice', noChange: 'No change', failed: 'Failed', done: 'Done',
+  replayAfter: 'Replay is available after the first page loads', replayFailed: 'Replay could not load. Try again.',
+}
+
+/** The page's text per language; every language lists every key. */
+export const VIEWER_STRINGS: Record<ViewerLang, typeof EN> = {
+  en: EN,
+  es: {
+    live: 'En vivo', replay: 'Repetición', closed: 'Cerrado', reconnecting: 'Reconectando', backToLive: 'Volver al directo',
+    following: 'Siguiendo al agente', inspecting: 'Viendo otra pestaña', watching: 'Viendo un momento grabado',
+    clickToControl: 'Haz clic en la página para tomar el control. El agente se pausa mientras tanto.',
+    takenTitle: 'Estás controlando el navegador', giveBack: 'Devolver al agente',
+    followAgent: 'Seguir al agente', waiting: 'Esperando al agente', activity: 'Actividad',
+    none: 'Todavía nada. Las acciones del agente en el navegador aparecen aquí.',
+    empty: 'El navegador del agente está inactivo. Las páginas que abra aparecen aquí, en vivo.',
+    working: 'Trabajando', needsChoice: 'Requiere una decisión', noChange: 'Sin cambios', failed: 'Falló', done: 'Hecho',
+    replayAfter: 'La repetición está disponible tras cargar la primera página', replayFailed: 'No se pudo cargar la repetición. Inténtalo de nuevo.',
+  },
+  zh: {
+    live: '实时', replay: '回放', closed: '已关闭', reconnecting: '重新连接中', backToLive: '回到实时',
+    following: '正在跟随智能体', inspecting: '正在查看其他标签页', watching: '正在查看录制的片段',
+    clickToControl: '点击页面即可接管，接管期间智能体会暂停。',
+    takenTitle: '你正在控制浏览器', giveBack: '交还给智能体',
+    followAgent: '跟随智能体', waiting: '等待智能体', activity: '活动',
+    none: '暂无内容。智能体在浏览器中的操作会列在这里。',
+    empty: '智能体浏览器空闲。智能体打开的页面会实时显示在这里。',
+    working: '进行中', needsChoice: '需要选择', noChange: '无变化', failed: '失败', done: '完成',
+    replayAfter: '首个页面加载后即可回放', replayFailed: '无法加载回放，请重试。',
+  },
+}
+
+/**
+ * Pick the page language from a request's `lang` query value or `Accept-Language` header.
+ * @param query - the `lang` query parameter, if any.
+ * @param header - the `Accept-Language` header, if any.
+ * @returns a supported language; English when nothing matches.
+ */
+export function pickViewerLang(query: string | null | undefined, header: string | undefined): ViewerLang {
+  for (const tag of [query ?? '', ...(header ?? '').split(',').map(part => part.split(';')[0] ?? '')]) {
+    const base = tag.trim().toLowerCase().split('-')[0]
+    if (base === 'es' || base === 'zh' || base === 'en') return base
+  }
+  return 'en'
 }
 
 const CSS = String.raw`
@@ -136,11 +194,15 @@ body[data-mode=replay] .ctl{display:flex}
 .follow{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--accent);
   font-size:11px;font-weight:600;font-family:inherit;padding:3px 8px;cursor:pointer}
 .follow[hidden]{display:none}
-.control{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:inherit;font-size:11px;padding:2px 9px;cursor:pointer}
-.control[data-on=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-.control[hidden]{display:none}
-.ctl{position:absolute;inset:0;z-index:6;display:none;outline:2px solid var(--accent);outline-offset:-2px;cursor:crosshair;touch-action:none}
-body[data-control=true] .ctl{display:block}
+.touch{position:absolute;inset:0;z-index:6;display:none;cursor:default;touch-action:none;outline:none}
+body[data-drive=true] .touch{display:block}
+body[data-control=true] .touch{outline:2px solid var(--accent);outline-offset:-2px;cursor:crosshair}
+.banner{display:none;align-items:center;gap:10px;margin:6px 10px 0;padding:6px 6px 6px 12px;border-radius:8px;
+  background:var(--accent);color:#fff;font-weight:600;font-size:12px}
+.banner span{flex:1;min-width:0}
+.banner button{border:0;border-radius:6px;background:#fff;color:#0f1115;font:inherit;font-size:12px;font-weight:600;padding:4px 10px;cursor:pointer;flex:none}
+body[data-control=true] .banner{display:flex}
+body[data-control=true] .toolbar .hint{display:none}
 .zoom{display:flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--line);
   border-radius:8px;background:var(--panel);flex:none}
 .zoom button{border:0;border-radius:6px;background:transparent;color:var(--dim);
@@ -264,63 +326,73 @@ const SCRIPT = String.raw`
     document.body.setAttribute('data-mode', mode)
     var b = $('#badge')
     b.setAttribute('data-state', mode === 'replay' ? 'replay' : !st.connected ? 'offline' : st.ended ? 'ended' : 'live')
-    $('#badge-text').textContent = mode === 'replay' ? 'Replay' : !st.connected ? 'Reconnecting' : st.ended ? 'Closed' : 'Live'
-    $('#mode').textContent = mode === 'replay' ? 'Back to live' : 'Replay'
+    $('#badge-text').textContent = mode === 'replay' ? V.t.replay : !st.connected ? V.t.reconnecting : st.ended ? V.t.closed : V.t.live
+    $('#mode').textContent = mode === 'replay' ? V.t.backToLive : V.t.replay
     renderControl()
   }
 
   function renderFollow() {
     $('#follow').hidden = st.follow || !st.active || st.tab === st.active
-    $('#view-hint').textContent = st.control ? 'You are controlling the browser. The agent waits.' : st.mode === 'replay' ? 'Watching a recorded moment' : st.follow ? 'Following the agent' : 'Inspecting another tab'
+    $('#view-hint').textContent = st.control ? V.t.takenTitle : st.mode === 'replay' ? V.t.watching : !st.active || st.ended ? V.t.following : st.follow ? V.t.clickToControl : V.t.inspecting
     renderControl()
   }
 
-  // Taking control: what the user does over the page goes to the agent's browser, in the page's own
-  // coordinates. The agent's tools wait while the hold lasts; a heartbeat renews it, and it lapses by itself.
-  var ctl = $('#ctl'), controlBtn = $('#control'), sendChain = Promise.resolve(), beat = 0, wheel = null
+  // Using the page: the viewer is a live browser, so the first click, scroll or key over it takes control
+  // and what the user does goes to the agent's browser, in the page's own coordinates. The agent's tools
+  // wait while the hold lasts; a heartbeat renews it, it lapses by itself, and it is also released after
+  // a stretch with no input or when the user hands the browser back.
+  var ctl = $('#touch'), releaseBtn = $('#release'), sendChain = Promise.resolve(), beat = 0, wheel = null, lastInput = 0
+  var IDLE_MS = 30000
   function post(path, body) {
     return fetch(V.base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
   }
   function sendInput(input) {
+    lastInput = Date.now()
     sendChain = sendChain.then(function () { return post('/input', input) }).catch(function () {})
   }
   function setControl(on) {
     if (on === !!st.control) return
     st.control = on
     document.body.setAttribute('data-control', on ? 'true' : 'false')
-    controlBtn.textContent = on ? 'Give back control' : 'Take control'
-    controlBtn.setAttribute('data-on', on ? 'true' : 'false')
     clearInterval(beat)
     post('/control', { on: on }).catch(function () {})
     if (on) {
-      beat = setInterval(function () { post('/control', { on: true }).catch(function () {}) }, 8000)
+      lastInput = Date.now()
+      beat = setInterval(function () {
+        if (Date.now() - lastInput > IDLE_MS) { setControl(false); return }
+        post('/control', { on: true }).catch(function () {})
+      }, 8000)
       ctl.focus()
+    } else {
+      ctl.blur()
     }
     renderFollow()
   }
   function renderControl() {
     var away = st.mode !== 'live' || st.ended || !st.connected || !st.active
-    controlBtn.hidden = away
+    document.body.setAttribute('data-drive', away ? 'false' : 'true')
     if (away && st.control) setControl(false)
   }
-  controlBtn.addEventListener('click', function () { setControl(!st.control) })
+  releaseBtn.addEventListener('click', function () { setControl(false) })
   function pagePoint(e) {
     var r = ctl.getBoundingClientRect()
     var k = r.width / st.vp.width
     return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }
   }
-  ctl.addEventListener('mousedown', function (e) { e.preventDefault(); ctl.focus() })
+  ctl.addEventListener('mousedown', function (e) { e.preventDefault(); setControl(true); ctl.focus() })
   ctl.addEventListener('click', function (e) {
     var p = pagePoint(e)
     sendInput({ kind: 'click', x: p.x, y: p.y, button: 'left', clicks: e.detail > 1 ? 2 : 1 })
   })
   ctl.addEventListener('contextmenu', function (e) {
     e.preventDefault()
+    setControl(true)
     var p = pagePoint(e)
     sendInput({ kind: 'click', x: p.x, y: p.y, button: 'right' })
   })
   ctl.addEventListener('wheel', function (e) {
     e.preventDefault()
+    setControl(true)
     var p = pagePoint(e)
     if (!wheel) {
       wheel = { kind: 'scroll', x: p.x, y: p.y, dx: 0, dy: 0 }
@@ -335,6 +407,7 @@ const SCRIPT = String.raw`
     // Let the browser raise its own paste event; that carries the text.
     if (mod && e.key.toLowerCase() === 'v') return
     e.preventDefault()
+    setControl(true)
     if (e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt' || e.key === 'Meta') return
     if (e.key.length === 1 && !mod && !e.altKey) { sendInput({ kind: 'type', text: e.key }); return }
     var key = e.key === ' ' ? 'Space' : e.key
@@ -345,6 +418,7 @@ const SCRIPT = String.raw`
     var text = e.clipboardData ? e.clipboardData.getData('text') : ''
     if (!text) return
     e.preventDefault()
+    setControl(true)
     sendInput({ kind: 'type', text: text.slice(0, 2000) })
   })
   function renderTabs() {
@@ -364,13 +438,13 @@ const SCRIPT = String.raw`
 
   function renderActions() {
     var list = $('#list')
-    if (!st.actions.length) { list.innerHTML = '<h4>Activity</h4><div class="none">Nothing yet. Actions the agent takes in the browser are listed here.</div>'; return }
-    var html = '<h4>Activity</h4>'
+    if (!st.actions.length) { list.innerHTML = '<h4>' + esc(V.t.activity) + '</h4><div class="none">' + esc(V.t.none) + '</div>'; return }
+    var html = '<h4>' + esc(V.t.activity) + '</h4>'
     var rows = st.actions.slice().reverse()
     for (var i = 0; i < rows.length; i++) {
       var a = rows[i]
       var state = a.state || (a.ok ? 'done' : 'error')
-      var stateText = state === 'running' ? 'Working' : state === 'waiting' ? 'Needs a choice' : state === 'unchanged' ? 'No change' : state === 'error' ? 'Failed' : 'Done'
+      var stateText = state === 'running' ? V.t.working : state === 'waiting' ? V.t.needsChoice : state === 'unchanged' ? V.t.noChange : state === 'error' ? V.t.failed : V.t.done
       html += '<button type="button" class="row" title="' + esc(a.detail || '') + '" aria-label="' + esc(a.label + ': ' + stateText + (a.detail ? '. ' + a.detail : '')) + '" data-seq="' + a.seq + '" data-state="' + state + '" data-ok="' + a.ok + '" data-latest="' + (i === 0) + '">' + svg(a.tool) + '<span class="lbl">' + esc(a.label) + '</span><span class="state">' + stateText + '</span><span class="t">' + (state === 'running' || state === 'waiting' ? '…' : fmtMs(a.ms)) + '</span></button>'
     }
     list.innerHTML = html
@@ -462,7 +536,7 @@ const SCRIPT = String.raw`
     fetch(V.base + '/history?tab=' + encodeURIComponent(st.tab)).then(function (r) { return r.json() }).then(function (d) {
       var evs = d.events || []
       var snaps = evs.filter(function (e) { return e.type !== 5 })
-      if (snaps.length < 2) { $('#view-hint').textContent = 'Replay is available after the first page loads'; return }
+      if (snaps.length < 2) { $('#view-hint').textContent = V.t.replayAfter; return }
       setMode('replay')
       renderFollow()
       if (pollAbort) pollAbort.abort()
@@ -493,7 +567,7 @@ const SCRIPT = String.raw`
         st.raf = requestAnimationFrame(tick)
       }
       tick()
-    }).catch(function () { $('#view-hint').textContent = 'Replay could not load. Try again.' })
+    }).catch(function () { $('#view-hint').textContent = V.t.replayFailed })
   }
 
   var playIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>'
@@ -562,28 +636,31 @@ const SCRIPT = String.raw`
  * @returns the full HTML document.
  */
 export function viewerPage(config: ViewerConfig): string {
-  const cfg = JSON.stringify(config).replace(/</g, '\\u003c')
+  const t = VIEWER_STRINGS[config.lang ?? 'en']
+  const e = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const cfg = JSON.stringify({ ...config, t }).replace(/</g, '\\u003c')
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${config.lang ?? 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agent browser</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="${config.assets}/${config.playerStyle}">
 <style>${CSS}</style></head>
 <body data-mode="live"><div class="app">
   <div class="top">
-    <span class="badge" id="badge" data-state="live"><i></i><span id="badge-text">Live</span></span>
+    <span class="badge" id="badge" data-state="live"><i></i><span id="badge-text">${e(t.live)}</span></span>
     <div class="tabs" id="tabs" role="tablist"></div>
-    <button class="mode" id="mode" type="button">Replay</button>
+    <button class="mode" id="mode" type="button">${e(t.replay)}</button>
   </div>
   <div class="bar" id="bar" data-busy="false">
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
     <div class="url" id="url">about:blank</div><i class="spin"></i>
   </div>
   <div class="stagewrap" id="stagewrap" style="height:220px">
-    <div class="canvas" id="canvas"><div class="stage" id="stage"></div><div class="ctl" id="ctl" tabindex="0" aria-label="Browser control"></div></div>
-    <div class="empty" id="empty"><div class="orbit"><i></i><i></i><i></i><b></b></div><p>The agent browser is idle. Pages the agent opens appear here, live.</p></div>
+    <div class="canvas" id="canvas"><div class="stage" id="stage"></div><div class="touch" id="touch" tabindex="0" aria-label="${e(t.takenTitle)}"></div></div>
+    <div class="empty" id="empty"><div class="orbit"><i></i><i></i><i></i><b></b></div><p>${e(t.empty)}</p></div>
   </div>
-  <div class="toolbar"><span class="hint" id="view-hint">Following the agent</span><button class="control" id="control" type="button" data-on="false" hidden>Take control</button><button class="follow" id="follow" type="button" hidden>Follow agent</button><div class="zoom" aria-label="Page zoom"><button id="zoom-out" type="button" aria-label="Zoom out">−</button><span class="value" id="zoom-value">100%</span><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-fit" type="button" aria-label="Fit page">Fit</button></div></div>
+  <div class="banner" id="banner" role="status"><span>${e(t.takenTitle)}</span><button id="release" type="button">${e(t.giveBack)}</button></div>
+  <div class="toolbar"><span class="hint" id="view-hint">${e(t.following)}</span><button class="follow" id="follow" type="button" hidden>${e(t.followAgent)}</button><div class="zoom" aria-label="Page zoom"><button id="zoom-out" type="button" aria-label="Zoom out">−</button><span class="value" id="zoom-value">100%</span><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-fit" type="button" aria-label="Fit page">Fit</button></div></div>
   <div class="ctl">
     <button class="btn" id="play" type="button" aria-label="Play or pause"></button>
     <div class="scrub"><div class="ticks" id="ticks"></div><input id="scrub" type="range" min="0" max="1" value="0" aria-label="Position"></div>
@@ -591,10 +668,10 @@ export function viewerPage(config: ViewerConfig): string {
     <button class="speed" data-s="1" aria-pressed="true" type="button">1x</button>
     <button class="speed" data-s="2" aria-pressed="false" type="button">2x</button>
     <button class="speed" data-s="4" aria-pressed="false" type="button">4x</button>
-    <button class="golive" id="golive" type="button">Live</button>
+    <button class="golive" id="golive" type="button">${e(t.live)}</button>
   </div>
-  <div class="pill" id="pill" data-run="false" data-ok=""><span class="dot"></span><span class="txt" id="pill-txt">Waiting for the agent</span><span class="ms" id="pill-ms"></span><span id="pill-ico"></span></div>
-  <div class="list" id="list"><h4>Activity</h4><div class="none">Nothing yet. Actions the agent takes in the browser are listed here.</div></div>
+  <div class="pill" id="pill" data-run="false" data-ok=""><span class="dot"></span><span class="txt" id="pill-txt">${e(t.waiting)}</span><span class="ms" id="pill-ms"></span><span id="pill-ico"></span></div>
+  <div class="list" id="list"><h4>${e(t.activity)}</h4><div class="none">${e(t.none)}</div></div>
 </div>
 <script>window.__V=${cfg}</script>
 <script src="${config.assets}/${config.playerScript}"></script>

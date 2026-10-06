@@ -11,6 +11,7 @@ import * as BrowserPlugin from '../src/index.ts'
 import * as BrowserService from '../src/service.ts'
 import LocalFileSystem from '@eddym06/traceagent-fs-local'
 import { hostIsAddress, sameOrigin } from '../src/viewer.ts'
+import { VIEWER_STRINGS, pickViewerLang } from '../src/viewer-page.ts'
 
 const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
 <style>
@@ -87,6 +88,14 @@ describe('viewer', () => {
     expect(hostIsAddress('[::1]:3000')).toBe(true)
     expect(hostIsAddress('evil.example.com')).toBe(false)
     expect(hostIsAddress(undefined)).toBe(false)
+  })
+
+  it('picks the viewer language from the query, then Accept-Language, and every language has every key', () => {
+    expect(pickViewerLang(null, 'es-DO,es;q=0.9,en;q=0.8')).toBe('es')
+    expect(pickViewerLang('zh', 'es-ES')).toBe('zh')
+    expect(pickViewerLang(null, 'fr-FR')).toBe('en')
+    expect(pickViewerLang(undefined, undefined)).toBe('en')
+    for (const lang of ['es', 'zh'] as const) expect(Object.keys(VIEWER_STRINGS[lang]).sort()).toEqual(Object.keys(VIEWER_STRINGS.en).sort())
   })
 
   it('mirrors the agent page live inside a sandboxed viewer', async () => {
@@ -393,6 +402,49 @@ describe('viewer', () => {
       expect(await send('input', { kind: 'click', x: 5, y: 5 })).toBe(409)
       session.finishAction(running, 'done', 1, session.active)
     } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
+
+  it('takes control on the first click in the viewer, with no button to find, and hands it back', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    ctx.provide('webServer', { register: (route: Route) => { routes.push(route); return () => { routes.splice(routes.indexOf(route), 1) } }, host: '127.0.0.1', port: 0 })
+    await ctx.plugin(LocalFileSystem)
+    await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false })
+    await ctx.plugin(BrowserPlugin)
+    const executablePath = process.env.TRACEAGENT_BROWSER_EXECUTABLE
+    const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath }).catch(async () => chromium.launch({ channel: 'chrome' }))
+    try {
+      await fetch(`${appBase}/_ta/browser/s/sess-e/open`, { method: 'POST', headers: { 'sec-fetch-site': 'same-origin' }, body: JSON.stringify({ url: `${siteBase}/` }) })
+      const session = ctx.browser.manager.peek('sess-e')
+      if (session?.active === undefined) throw new Error('the session should have an active tab')
+      const page = session.active.page
+      const view = await browser.newPage({ viewport: { width: 520, height: 900 }, locale: 'es-ES' })
+      await view.goto(`${appBase}/_ta/browser/s/sess-e/viewer?theme=dark`)
+      await view.waitForFunction(() => document.querySelector<HTMLIFrameElement>('.replayer-wrapper iframe')?.contentDocument?.body?.innerText.includes('Fixture Shop') === true, undefined, { timeout: 15_000 })
+      // Nothing to take: no hidden mode, the page itself is the control.
+      expect(await view.locator('#banner').isVisible()).toBe(false)
+      expect(await view.locator('#touch').isVisible()).toBe(true)
+      const box = await view.locator('#canvas').boundingBox()
+      const target = await page.locator('#add').boundingBox()
+      if (box === null || target === null) throw new Error('no boxes to click')
+      const scale = box.width / 1280
+      await view.mouse.click(box.x + (target.x + target.width / 2) * scale, box.y + (target.y + target.height / 2) * scale)
+      await expect.poll(async () => await page.locator('#msg').textContent(), { timeout: 5000 }).toBe('Added to cart')
+      expect(session.userControl).toBe(true)
+      expect(await view.locator('#banner').isVisible()).toBe(true)
+      expect(await view.locator('#banner').textContent()).toContain('Estás controlando el navegador')
+      expect(await view.locator('#release').textContent()).toBe('Devolver al agente')
+      // The agent waits while the user holds the browser.
+      const refused = await ctx.tools.execute({ callId: ToolCallId('c-held'), name: 'browser_observe', arguments: {}, signal: new AbortController().signal, agent: { session: { id: 'sess-e', requestHeader: () => undefined }, options: {} } } as never).catch((error: unknown) => error)
+      expect(refused instanceof Error ? refused.message : JSON.stringify(refused)).toContain('taken control')
+      await view.locator('#release').click()
+      await expect.poll(() => session.userControl, { timeout: 5000 }).toBe(false)
+      expect(await view.locator('#banner').isVisible()).toBe(false)
+    } finally {
+      await browser.close()
       await ctx.fiber.dispose()
     }
   }, 90_000)
