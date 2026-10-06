@@ -193,6 +193,28 @@ describe('ui-sidebar-browser apply', () => {
     expect(writes).toEqual([['persistentProfile', true]])
   })
 
+  it('says which browser the agent drives, or that none has started', async () => {
+    const { registered } = await boot()
+    const entry = registered.find(item => item.name === 'settings.general.item' && (item as { id?: string }).id === 'browser-engine')
+    const Row = entry?.component as unknown as ComponentType<Record<string, unknown>>
+    const answer = (body: unknown, ok = true) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok, json: async () => body }))
+
+    answer({ via: 'msedge', version: '154.0.1' })
+    const running = render(<Row t={makeTranslate(en)} />)
+    expect(await running.findByText('Running on Microsoft Edge 154.0.1.')).toBeTruthy()
+    cleanup()
+
+    answer(null)
+    const idle = render(<Row t={makeTranslate(en)} />)
+    expect(await idle.findByText(en['settings.engine.idle'])).toBeTruthy()
+    cleanup()
+
+    answer(null, false)
+    const broken = render(<Row t={makeTranslate(en)} />)
+    expect(await broken.findByText(en['settings.engine.unreadable'])).toBeTruthy()
+    vi.unstubAllGlobals()
+  })
+
   it('opens the tab from a row button and on a visited address, every time', async () => {
     const { registered, openTab } = await boot()
     const Row = registered.find(entry => entry.name === 'tool.call.toolview')?.component as unknown as ComponentType<Record<string, unknown>>

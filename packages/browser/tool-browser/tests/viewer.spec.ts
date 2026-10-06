@@ -344,7 +344,12 @@ describe('viewer', () => {
       expect(await send('control', { on: true })).toBe(404)
       expect(await send('input', { kind: 'click', x: 1, y: 1 }, {})).toBe(403)
       expect(await send('control', { on: true }, {})).toBe(403)
+      // The Settings page asks which browser the agent drives; nothing has started yet.
+      expect(await (await fetch(`${appBase}/_ta/browser/engine`)).json()).toBeNull()
       expect(await send('open', { url: `${siteBase}/` })).toBe(200)
+      const engine = await (await fetch(`${appBase}/_ta/browser/engine`)).json() as { via: string; version: string }
+      expect(['custom', 'playwright', 'chrome', 'msedge']).toContain(engine.via)
+      expect(engine.version).toMatch(/^\d+\./)
       const session = ctx.browser.manager.peek('sess-d')
       if (session?.active === undefined) throw new Error('the session should have an active tab')
       const page = session.active.page

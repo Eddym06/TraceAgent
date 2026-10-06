@@ -55,8 +55,20 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 
 const LAUNCH_ARGS = ['--no-first-run', '--no-default-browser-check', '--disable-features=Translate,MediaRouter', '--disable-blink-features=AutomationControlled']
 
+/** Which way of starting Chromium worked, and the version that came up. */
+export interface BrowserEngine {
+  /** `custom` is a configured executable; `playwright` is the Chromium Playwright installs; the others are installed browsers. */
+  readonly via: 'custom' | 'playwright' | 'chrome' | 'msedge'
+  /** The version string Chromium reports, such as `154.0.7000.0`. */
+  readonly version?: string
+}
+
 /** Try each way of starting Chromium in turn: the configured executable, Playwright's, then an installed Chrome or Edge. */
-async function firstThatLaunches<T>(config: BrowserConfig, launch: (attempt: Record<string, unknown>) => Promise<T>): Promise<T> {
+async function firstThatLaunches<T>(
+  config: BrowserConfig,
+  launch: (attempt: Record<string, unknown>) => Promise<T>,
+  started?: (via: BrowserEngine['via']) => void,
+): Promise<T> {
   const attempts: Array<Record<string, unknown>> = []
   const executablePath = config.executablePath ?? process.env.TRACEAGENT_BROWSER_EXECUTABLE
   if (executablePath !== undefined && executablePath !== '') attempts.push({ executablePath })
@@ -64,7 +76,9 @@ async function firstThatLaunches<T>(config: BrowserConfig, launch: (attempt: Rec
   const errors: string[] = []
   for (const attempt of attempts) {
     try {
-      return await launch(attempt)
+      const launched = await launch(attempt)
+      started?.('executablePath' in attempt ? 'custom' : attempt.channel === 'chrome' ? 'chrome' : attempt.channel === 'msedge' ? 'msedge' : 'playwright')
+      return launched
     } catch (error: unknown) {
       errors.push(error instanceof Error ? error.message.split('\n')[0] ?? '' : String(error))
     }
@@ -72,9 +86,9 @@ async function firstThatLaunches<T>(config: BrowserConfig, launch: (attempt: Rec
   throw new Error(`No Chromium-based browser could be started. Install Google Chrome or Microsoft Edge, or run "npx playwright-core install chromium". Tried: ${errors.join(' | ')}`)
 }
 
-async function launchBrowser(config: BrowserConfig): Promise<Browser> {
+async function launchBrowser(config: BrowserConfig, started: (via: BrowserEngine['via']) => void): Promise<Browser> {
   const headless = config.headless !== false
-  return await firstThatLaunches(config, async attempt => await chromium.launch({ headless, args: LAUNCH_ARGS, ...attempt }))
+  return await firstThatLaunches(config, async attempt => await chromium.launch({ headless, args: LAUNCH_ARGS, ...attempt }), started)
 }
 
 /** The browser context options every session shares; the user agent is added where the browser version is known. */
@@ -554,8 +568,16 @@ export class BrowserManager {
   readonly sessions: Map<string, BrowserSession> = new Map<string, BrowserSession>()
   private readonly endedSessions = new Map<string, EndedBrowserSession>()
   private closing = false
+  private launchedVia: BrowserEngine['via'] | undefined
+  private launchedVersion: string | undefined
 
   constructor(readonly config: BrowserConfig) {}
+
+  /** The browser this process started most recently, or `undefined` before the first one. */
+  engine(): BrowserEngine | undefined {
+    if (this.launchedVia === undefined) return undefined
+    return { via: this.launchedVia, ...this.launchedVersion === undefined ? {} : { version: this.launchedVersion } }
+  }
 
   /**
    * The session for an agent, creating it (and launching Chromium) on first use.
@@ -578,7 +600,8 @@ export class BrowserManager {
 
   /** A fresh, isolated context in the shared Chromium, launching it on first use. */
   private async isolatedContext(): Promise<BrowserContext> {
-    this.browser ??= launchBrowser(this.config).then((browser) => {
+    this.browser ??= launchBrowser(this.config, (via) => { this.launchedVia = via }).then((browser) => {
+      this.launchedVersion = browser.version()
       browser.on('disconnected', () => {
         this.browser = undefined
         for (const session of this.sessions.values()) this.remember(session)
@@ -599,12 +622,14 @@ export class BrowserManager {
     if (holder !== undefined) throw new Error(`The persistent browser profile is in use by session "${holder}". Ask that session to call browser_close, or turn off "Keep browser logins" in Settings.`)
     mkdirSync(profileDir, { recursive: true })
     const headless = this.config.headless !== false
-    return await firstThatLaunches(this.config, async attempt => await chromium.launchPersistentContext(profileDir, {
+    const context = await firstThatLaunches(this.config, async attempt => await chromium.launchPersistentContext(profileDir, {
       headless,
       args: LAUNCH_ARGS,
       ...contextOptions(this.config),
       ...attempt,
-    }))
+    }), (via) => { this.launchedVia = via })
+    this.launchedVersion = context.browser()?.version() ?? this.launchedVersion
+    return context
   }
 
   peek(sessionId: string): BrowserSession | undefined { return this.sessions.get(sessionId) }

@@ -186,6 +186,8 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
     // The player is served under a neutral name: privacy block lists (EasyPrivacy's `/rrweb.js` rule,
     // which Ghostery and others apply) drop a request for the library's own file name, and the viewer
     // then shows nothing.
+    // Which browser the agent drives, for the Settings page. Nothing here depends on a session.
+    if (rest[0] === 'engine') { replyJson(res)(200, manager.engine() ?? null); return }
     if (rest[0] === 'assets' && rest[1] === PLAYER_SCRIPT) {
       cachedPlayer ??= distFile('rrweb.umd.min.cjs')
       res.setHeader('content-type', 'text/javascript; charset=utf-8')

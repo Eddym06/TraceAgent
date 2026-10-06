@@ -15,6 +15,7 @@ import type {} from '@eddym06/traceagent-client-ui-tool/client'
 import { BROWSER_ID, BROWSER_KIND, browserDefinition } from './definition.tsx'
 import { createBrowserBody, type BrowserTheme } from './BrowserBody.tsx'
 import { BROWSER_TOOLS, createBrowserRow } from './BrowserRow.tsx'
+import { BrowserEngineRow } from './BrowserEngineRow.tsx'
 import { BrowserProfileRow, type BrowserProfileRowInjected } from './BrowserProfileRow.tsx'
 import { BrowserTitle } from './BrowserTitle.tsx'
 import { agentBrowserLink, createLinkRequests } from './link-requests.ts'
@@ -69,6 +70,12 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
     inject: () => profileInjected,
   }, BrowserProfileRow)), 'ui-sidebar-browser: persistent profile setting')
+  ctx.effect(() => ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+    name: 'settings.general.item',
+    id: 'browser-engine',
+    order: 15,
+    locale: NS,
+  }, BrowserEngineRow)), 'ui-sidebar-browser: engine in use')
 
   const opened = new Set<string>()
   const open = (): void => { ctx.sidebarRight.openTab(BROWSER_KIND) }
