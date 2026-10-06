@@ -104,6 +104,7 @@ async function harness(
   policies: Readonly<Record<string, RetryPolicyConfig | undefined>> = { mock: normalConfig() },
   beforeRetry?: (ctx: Context) => void,
   internals: retry.RetryInternals = {},
+  config: retry.Config = {},
 ): Promise<{ ctx: Context; retryFiber: Fiber; disposeAdapter: () => void }> {
   const ctx = new Context()
   await ctx.plugin(LlmRuntime)
@@ -115,7 +116,7 @@ async function harness(
   beforeRetry?.(ctx)
   adapter.configureRetryPolicies(policies)
   const retryFiber = await ctx.plugin(Object.assign((inner: Context) => {
-    retry.apply(inner, {}, internals)
+    retry.apply(inner, config, internals)
   }, { inject: retry.inject }))
   await ctx.plugin(AgentLoop, { agents: [] })
   const disposeAdapter = ctx.llm.registerAdapter(['mock', 'other'], adapter)
@@ -1041,5 +1042,60 @@ describe('provider-routed retry policy', () => {
     expect(() => {
       retry.apply(ctx, { retryPolciy: {} } as unknown as retry.Config)
     }).toThrow(/unknown key "retryPolciy"/)
+  })
+})
+
+describe('route failover on an exhausted account', () => {
+  const askFor = (text: string) => createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } })
+  const routes = { fallbackRoutes: [{ provider: 'other', model: 'backup' }] }
+
+  it('moves to the fallback route when the account has no balance, and stays there for later steps', async () => {
+    const adapter = new ScriptedAdapter([
+      new LlmError('Insufficient Balance', 'QUOTA'),
+      textResponse('answered by the fallback'),
+      textResponse('and again by the fallback'),
+    ])
+    ;({ ctx: context } = await harness(adapter, {}, undefined, {}, routes))
+    const agent = await context.agentLoop.create(SessionId('failover-quota'), { provider: 'mock', model: 'mock' })
+    const first = waitForIdle(context, agent)
+    agent.followup(askFor('hello'))
+    await first
+    expect(adapter.requests.map(request => [request.provider, request.model])).toEqual([['mock', 'mock'], ['other', 'backup']])
+
+    const second = waitForIdle(context, agent)
+    agent.followup(askFor('once more'))
+    await second
+    expect(adapter.requests.at(-1)).toMatchObject({ provider: 'other', model: 'backup' })
+    expect(adapter.requests).toHaveLength(3)
+  })
+
+  it('leaves every other failure alone', async () => {
+    const adapter = new ScriptedAdapter([new LlmError('bad key', 'AUTH')])
+    ;({ ctx: context } = await harness(adapter, {}, undefined, {}, routes))
+    const agent = await context.agentLoop.create(SessionId('failover-auth'), { provider: 'mock', model: 'mock' })
+    const idle = waitForIdle(context, agent)
+    agent.followup(askFor('hello'))
+    await idle
+    expect(adapter.requests).toHaveLength(1)
+  })
+
+  it('gives up once every configured route is spent', async () => {
+    const adapter = new ScriptedAdapter([new LlmError('no balance', 'QUOTA'), new LlmError('no balance either', 'QUOTA')])
+    ;({ ctx: context } = await harness(adapter, {}, undefined, {}, routes))
+    const agent = await context.agentLoop.create(SessionId('failover-spent'), { provider: 'mock', model: 'mock' })
+    const idle = waitForIdle(context, agent)
+    agent.followup(askFor('hello'))
+    await idle
+    expect(adapter.requests).toHaveLength(2)
+  })
+
+  it('does nothing without a fallback route', async () => {
+    const adapter = new ScriptedAdapter([new LlmError('no balance', 'QUOTA')])
+    ;({ ctx: context } = await harness(adapter))
+    const agent = await context.agentLoop.create(SessionId('failover-none'), { provider: 'mock', model: 'mock' })
+    const idle = waitForIdle(context, agent)
+    agent.followup(askFor('hello'))
+    await idle
+    expect(adapter.requests).toHaveLength(1)
   })
 })

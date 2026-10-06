@@ -25,7 +25,7 @@ Mount `@eddym06/traceagent-llm-retry` to retry failed model requests at durable 
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount this plugin when agent runs should recover from transient model-request failures — rate limits, server errors, timeouts, transport errors — instead of ending the turn. It is the executor: the retry policy itself lives on each provider adapter's configuration, and this package has no configuration of its own.
+Mount this plugin when agent runs should recover from transient model-request failures — rate limits, server errors, timeouts, transport errors — instead of ending the turn. It is the executor: the retry policy itself lives on each provider adapter's configuration, and its only configuration is `fallbackRoutes`, where work moves when an account has no balance left.
 
 ### When to choose it
 
@@ -48,6 +48,20 @@ Choose it when a composition runs the agent loop and wants durable request recov
 ```
 
 Omission of `retryPolicy` uses normal mode: five retries for `EMPTY_RESPONSE`, `RATE_LIMIT`, `SERVER`, `TIMEOUT`, and `TRANSPORT`, with bounded exponential backoff from 500 ms to 10 seconds and 10 percent jitter. Normal mode can change its finite budget, eligible codes, and backoff; always mode asks downstream recovery first, then retries every model-request failure without an attempt limit, stopping only on success, cancellation, or plugin disposal.
+
+### When the account has no balance
+
+A `QUOTA` failure means the account is out of balance or quota, so retrying the same route cannot help. List `fallbackRoutes` and the request moves to the next route and is tried again at once:
+
+```yaml
+- name: '@eddym06/traceagent-llm-retry'
+  config:
+    fallbackRoutes:
+      - provider: openrouter
+        model: deepseek/deepseek-chat
+```
+
+The agent stays on the fallback for 15 minutes, so later steps do not hit the empty account each time; then the original route is tried again and a topped-up account simply works. Routes are tried in order, and when all are spent the failure is shown as usual. Other failures are not rerouted. The selected reasoning effort is dropped on the fallback, because it belongs to the original model.
 
 ### What you can observe
 

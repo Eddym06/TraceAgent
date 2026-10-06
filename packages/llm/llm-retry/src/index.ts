@@ -13,22 +13,30 @@ import type { Agent, RequestErrorAction } from '@eddym06/traceagent-agent'
 import type { LlmFailure, ResolvedRetryPolicy } from '@eddym06/traceagent-llm'
 import type {} from '@eddym06/traceagent-session-projection'
 import { RetryId } from './brand.ts'
+import { installFailover } from './failover.ts'
+import type { FallbackRoute } from './failover.ts'
 import type { LlmRetryEventData } from './types.ts'
 
 export type { LlmRetryEventData, LlmRetryStartedEventData } from './types.ts'
 export { RetryId } from './brand.ts'
+export type { FallbackRoute } from './failover.ts'
 
 export const name = 'llm-retry'
 export const inject = ['agents', 'sessionProjections']
 
-/** This policy executor has no config; providers own `retryPolicy`. */
-export type Config = Readonly<Record<string, never>>
+/** Providers own `retryPolicy`; this config only says where work moves when an account has no balance left. */
+export interface Config {
+  /** Routes to move to, in order, when the provider reports no balance or quota; empty (the default) keeps the failure. */
+  readonly fallbackRoutes?: readonly FallbackRoute[]
+}
 
 /** Runtime schema for {@link Config}. */
-export const Config = z.object({}) as unknown as z<Config>
+export const Config = z.object({
+  fallbackRoutes: z.array(z.object({ provider: z.string().required(), model: z.string().required() })),
+}) as unknown as z<Config>
 
 function validateConfig(config: Config): void {
-  const [key] = Object.keys(config)
+  const key = Object.keys(config).find(name => name !== 'fallbackRoutes')
   if (key === undefined) return
   if (key === 'retryPolicy') {
     throw new Error('llm-retry: retryPolicy belongs under each provider configuration')
@@ -122,6 +130,11 @@ declare module '@eddym06/traceagent-session-projection/types' {
 
 export function apply(ctx: Context, config: Config = {}, internals: RetryInternals = {}): void {
   validateConfig(config)
+  const fallbackRoutes = config.fallbackRoutes ?? []
+  if (fallbackRoutes.length > 0) {
+    const disposeFailover = installFailover(ctx, fallbackRoutes)
+    ctx.effect(() => disposeFailover, 'llm-retry: route failover')
+  }
   ctx.sessionProjections.register({
     key: 'llmRetry',
     stateVersion: 1,

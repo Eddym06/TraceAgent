@@ -1599,11 +1599,22 @@ Source: [`packages/test-support/llm-replay/src/index.ts:1123`](../packages/test-
 Requires: `agents` · `sessionProjections`
 
 ```ts config-catalog
-/** This policy executor has no config; providers own `retryPolicy`. */
-export type Config = Readonly<Record<string, never>>
+/** Providers own `retryPolicy`; this config only says where work moves when an account has no balance left. */
+export interface Config {
+  /** Routes to move to, in order, when the provider reports no balance or quota; empty (the default) keeps the failure. */
+  readonly fallbackRoutes?: readonly FallbackRoute[]
+}
+
+/** One provider and model the work can move to. */
+export interface FallbackRoute {
+  /** Provider id registered with the LLM service, such as `openrouter`. */
+  readonly provider: string
+  /** Model id on that provider. */
+  readonly model: string
+}
 ```
 
-Source: [`packages/llm/llm-retry/src/index.ts:25`](../packages/llm/llm-retry/src/index.ts)
+Source: [`packages/llm/llm-retry/src/index.ts:28`](../packages/llm/llm-retry/src/index.ts)
 
 <a id="eddym06traceagent-lsp-stdio"></a>
 
