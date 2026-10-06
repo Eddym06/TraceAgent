@@ -26,6 +26,9 @@ interface Recorded {
   component: unknown
 }
 
+// Each plugin listens for clicks on the document, so one left running would answer for the next test.
+const booted: { dispose(): Promise<unknown> }[] = []
+
 async function boot(scheme: 'dark' | 'light' = 'dark') {
   const ctx = new Context()
   const tabs = new SidebarRightTabRegistry(ctx)
@@ -60,10 +63,14 @@ async function boot(scheme: 'dark' | 'light' = 'dark') {
   ctx.provide('theme', theme as never)
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
+  booted.push(fiber)
   return { ctx, tabs, registered, dictionaries, fiber, openTab, theme }
 }
 
-afterEach(cleanup)
+afterEach(async () => {
+  cleanup()
+  for (const fiber of booted.splice(0)) await fiber.dispose()
+})
 
 describe('ui-sidebar-browser apply', () => {
   it('keeps the host Loader entry inert', () => {
@@ -122,5 +129,48 @@ describe('ui-sidebar-browser apply', () => {
     render(<Row {...live('s-1')} />)
     render(<Row {...live('s-2')} />)
     expect(openTab.mock.calls).toEqual([[BROWSER_KIND], [BROWSER_KIND]])
+  })
+
+  it('sends a link clicked in the chat to the agent browser, until the plugin is disposed', async () => {
+    const { registered, openTab, fiber } = await boot()
+    const Body = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.component as unknown as ComponentType<Record<string, unknown>>
+    const { container } = render(<Body sessionId="s-1" t={makeTranslate(en)} />)
+    const frame = container.querySelector('iframe') as HTMLIFrameElement
+    const post = vi.fn()
+    Object.defineProperty(frame, 'contentWindow', { value: { postMessage: post } })
+    act(() => { frame.dispatchEvent(new Event('load')) })
+
+    const turn = document.createElement('div')
+    turn.setAttribute('data-chat-turn', '1')
+    turn.innerHTML = '<a id="out" href="https://example.com/page">page</a><a id="self" href="/here">here</a>'
+    document.body.append(turn)
+    const click = (id: string): MouseEvent => {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })
+      act(() => { (turn.querySelector('#' + id) as HTMLElement).dispatchEvent(event) })
+      return event
+    }
+
+    expect(click('out').defaultPrevented).toBe(true)
+    expect(openTab).toHaveBeenCalledWith(BROWSER_KIND)
+    expect(post).toHaveBeenLastCalledWith({ type: 'ta-open', url: 'https://example.com/page' }, window.location.origin)
+    // A link into this app keeps its own behaviour.
+    expect(click('self').defaultPrevented).toBe(false)
+
+    await fiber.dispose()
+    openTab.mockClear()
+    expect(click('out').defaultPrevented).toBe(false)
+    expect(openTab).not.toHaveBeenCalled()
+    turn.remove()
+  })
+
+  it('opens the tab from a row button and on a visited address, every time', async () => {
+    const { registered, openTab } = await boot()
+    const Row = registered.find(entry => entry.name === 'tool.call.toolview')?.component as unknown as ComponentType<Record<string, unknown>>
+    const block = { kind: 'result', call: { argsRaw: '{"url":"https://example.com/a"}' }, isError: false, content: [] }
+    const { getByRole } = render(<Row toolName="browser_navigate" block={block} sessionId="s-9" t={makeTranslate(en)} />)
+    act(() => { getByRole('button', { name: en['row.open'] }).click() })
+    act(() => { getByRole('button', { name: en['row.open'] }).click() })
+    act(() => { getByRole('button', { name: 'https://example.com/a' }).click() })
+    expect(openTab.mock.calls).toEqual([[BROWSER_KIND], [BROWSER_KIND], [BROWSER_KIND]])
   })
 })

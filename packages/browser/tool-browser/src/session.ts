@@ -534,6 +534,29 @@ export class BrowserManager {
   peek(sessionId: string): BrowserSession | undefined { return this.sessions.get(sessionId) }
 
   /**
+   * Open an address in a session's browser because the user asked to see it there.
+   * The page loads in the active tab and shows in the timeline like any other step.
+   * @param sessionId - the agent session id.
+   * @param url - an address the deployment policy allows.
+   * @returns `'busy'` without navigating while one of the agent's own actions is running.
+   */
+  async openForUser(sessionId: string, url: string): Promise<'busy' | 'opened'> {
+    const session = await this.session(sessionId)
+    if (session.actions.some(action => action.state === 'running')) return 'busy'
+    const tab = session.active ?? await session.newTab()
+    const started = Date.now()
+    const seq = session.beginAction('user_open', url, tab)
+    try {
+      await tab.page.goto(url, { waitUntil: 'domcontentloaded' })
+    } catch (error) {
+      session.finishAction(seq, 'error', Date.now() - started, tab, error instanceof Error ? error.message : String(error))
+      throw error
+    }
+    session.finishAction(seq, 'done', Date.now() - started, tab)
+    return 'opened'
+  }
+
+  /**
    * The last state of a session whose browser closed, until that session opens a browser again.
    * @param sessionId - the agent session id.
    */

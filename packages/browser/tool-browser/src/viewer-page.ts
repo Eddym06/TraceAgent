@@ -206,6 +206,20 @@ const SCRIPT = String.raw`
   var theme = V.theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : V.theme
   document.documentElement.setAttribute('data-theme', theme)
   window.addEventListener('message', function (e) { if (e.data && e.data.type === 'ta-theme') document.documentElement.setAttribute('data-theme', e.data.theme === 'light' ? 'light' : 'dark') })
+  // The app asks for an address the user clicked. If the browser cannot take it (the agent is mid-action,
+  // the policy blocks it, the page fails), say so and let the app open it the ordinary way.
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'ta-open' || typeof e.data.url !== 'string') return
+    var url = e.data.url
+    st.follow = true
+    $('#bar').setAttribute('data-busy', 'true')
+    fetch(V.base + '/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: url }) })
+      .then(function (r) { if (!r.ok) throw new Error('Open refused') })
+      .catch(function () {
+        $('#bar').setAttribute('data-busy', 'false')
+        parent.postMessage({ type: 'ta-open-failed', url: url }, location.origin)
+      })
+  })
 
   var stageWrap = $('#stagewrap'), stageEl = $('#stage'), emptyEl = $('#empty'), canvasEl = $('#canvas')
 

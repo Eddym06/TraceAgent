@@ -14,6 +14,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { BrowserManager } from './session.ts'
 import { viewerPage } from './viewer-page.ts'
 import type { BrowserStatus } from './contract.ts'
+import { checkUrl } from './policy.ts'
 
 /** URL prefix of every route this module owns. */
 export const VIEWER_PREFIX = '/_ta/browser'
@@ -45,6 +46,59 @@ export function hostIsAddress(host: string | undefined): boolean {
   return name === 'localhost' || /^\d{1,3}(\.\d{1,3}){3}$/.test(name) || name.includes(':')
 }
 
+/** Whether a state-changing request comes from a page of this app rather than from another site. */
+export function sameOrigin(req: IncomingMessage): boolean {
+  const site = req.headers['sec-fetch-site']
+  if (site !== undefined) return site === 'same-origin'
+  const origin = req.headers.origin
+  if (origin === undefined) return false
+  try { return new URL(origin).host === req.headers.host } catch { return false }
+}
+
+/** Read a small JSON request body; anything larger or malformed is no body. */
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown> | undefined> {
+  let text = ''
+  for await (const chunk of req) {
+    text += String(chunk)
+    if (text.length > 8192) return undefined
+  }
+  try {
+    const value = JSON.parse(text) as unknown
+    return typeof value === 'object' && value !== null ? value as Record<string, unknown> : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Open an address in a session's browser on the user's behalf.
+ * @param manager - the browser engine.
+ * @param sessionId - the session whose browser navigates.
+ * @param req - the request carrying `{ url }`.
+ * @param res - answered with `{ ok }`, or `{ error }` and the reason's status.
+ */
+async function openForUser(manager: BrowserManager, sessionId: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const reply = (status: number, body: unknown): void => {
+    res.statusCode = status
+    res.setHeader('content-type', 'application/json; charset=utf-8')
+    res.setHeader('cache-control', 'no-store')
+    res.end(JSON.stringify(body))
+  }
+  // Another site must not be able to steer the agent's browser through the user's session.
+  if (!sameOrigin(req)) { reply(403, { error: 'cross-site request' }); return }
+  const url = (await readJson(req))?.url
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) { reply(400, { error: 'an http(s) url is required' }); return }
+  const blocked = checkUrl(url, manager.config)
+  if (blocked !== undefined) { reply(400, { error: blocked }); return }
+  try {
+    const outcome = await manager.openForUser(sessionId, url)
+    if (outcome === 'busy') reply(409, { error: 'the agent is using the browser' })
+    else reply(200, { ok: true })
+  } catch (error) {
+    reply(502, { error: error instanceof Error ? error.message : String(error) })
+  }
+}
+
 /**
  * Build the route handler for {@link VIEWER_PREFIX}.
  * @param manager - the browser engine whose sessions are shown.
@@ -57,10 +111,14 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
   }
 
   return async (req, res) => {
-    if (req.method !== 'GET') { res.statusCode = 405; res.setHeader('allow', 'GET'); res.end(); return }
     if (!hostIsAddress(req.headers.host)) { res.statusCode = 421; res.end('misdirected request'); return }
     const url = new URL(String(req.url), 'http://localhost')
     const rest = url.pathname.slice(VIEWER_PREFIX.length).replace(/^\/+/, '').split('/')
+    if (req.method === 'POST' && rest[0] === 's' && rest[1] !== undefined && rest[2] === 'open') {
+      await openForUser(manager, decodeURIComponent(rest[1]), req, res)
+      return
+    }
+    if (req.method !== 'GET') { res.statusCode = 405; res.setHeader('allow', 'GET'); res.end(); return }
 
     // The player is served under a neutral name: privacy block lists (EasyPrivacy's `/rrweb.js` rule,
     // which Ghostery and others apply) drop a request for the library's own file name, and the viewer

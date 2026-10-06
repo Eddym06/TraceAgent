@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
+import type { LinkRequests } from './link-requests.ts'
 import css from './BrowserBody.module.css'
 
 /** The two schemes the viewer page styles itself for. */
@@ -41,9 +42,10 @@ export function viewerUrl(sessionId: string, theme: BrowserTheme): string {
 /**
  * Bind the body to a theme face.
  * @param theme - the resolved scheme and its change subscription.
+ * @param links - addresses the user asked to see in the agent browser.
  * @returns the body component: it frames the session's live browser viewer.
  */
-export function createBrowserBody(theme: BrowserThemeFace): (props: BrowserBodyProps) => ReactNode {
+export function createBrowserBody(theme: BrowserThemeFace, links: LinkRequests): (props: BrowserBodyProps) => ReactNode {
   return function BrowserBody({ sessionId, t }: BrowserBodyProps): ReactNode {
     const [scheme, setScheme] = useState<BrowserTheme>(() => theme.current())
     const frame = useRef<HTMLIFrameElement>(null)
@@ -55,6 +57,27 @@ export function createBrowserBody(theme: BrowserThemeFace): (props: BrowserBodyP
     }, [scheme])
     useEffect(() => theme.subscribe(setScheme), [])
     useEffect(sendTheme, [sendTheme])
+    // Hand a waiting address to the viewer once its page can listen, and each new one after that.
+    const loaded = useRef(false)
+    const sendLink = useCallback(() => {
+      const request = links.pending()
+      const target = frame.current?.contentWindow
+      if (request === undefined || !loaded.current || target == null) return
+      links.take(request.seq)
+      target.postMessage({ type: 'ta-open', url: request.url }, window.location.origin)
+    }, [])
+    useEffect(() => links.subscribe(sendLink), [sendLink])
+    useEffect(() => {
+      // The agent browser could not take the address; the user still asked to see it.
+      const onMessage = (event: MessageEvent<unknown>): void => {
+        if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return
+        const data = event.data as { type?: unknown; url?: unknown } | null
+        if (data?.type !== 'ta-open-failed' || typeof data.url !== 'string') return
+        window.open(data.url, '_blank', 'noopener,noreferrer')
+      }
+      window.addEventListener('message', onMessage)
+      return () => { window.removeEventListener('message', onMessage) }
+    }, [])
     return (
       <div className={css.root}>
         <iframe
@@ -64,7 +87,7 @@ export function createBrowserBody(theme: BrowserThemeFace): (props: BrowserBodyP
           src={src}
           title={t('body.frame')}
           sandbox="allow-scripts allow-same-origin"
-          onLoad={sendTheme}
+          onLoad={() => { loaded.current = true; sendTheme(); sendLink() }}
         />
       </div>
     )

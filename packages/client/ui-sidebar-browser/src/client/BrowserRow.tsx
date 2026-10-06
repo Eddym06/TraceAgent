@@ -109,12 +109,25 @@ function Screenshots({ refs, loadImage, label }: {
   )
 }
 
+/** How a row reaches the Browser tab. */
+export interface BrowserRowActions {
+  /** Open the tab because a call started; a no-op after the first call for that session. */
+  openOnce(sessionId: string): void
+  /** Open the tab because the user asked: always acts, also after they closed it. */
+  open(): void
+  /**
+   * Open the tab on an address.
+   * @param url - an absolute http(s) address.
+   */
+  openUrl(url: string): void
+}
+
 /**
  * Bind the row to the tab opener.
- * @param openOnce - opens the Browser tab for a session; a no-op after the first call for that session.
+ * @param actions - the ways a row opens the Browser tab.
  * @returns the row component for one `browser_*` call.
  */
-export function createBrowserRow(openOnce: (sessionId: string) => void): (props: BrowserRowProps) => ReactNode {
+export function createBrowserRow({ openOnce, open, openUrl }: BrowserRowActions): (props: BrowserRowProps) => ReactNode {
   return function BrowserRow({ toolName, block, sessionId, inspect, loadImage, t }: BrowserRowProps): ReactNode {
     const settled = 'kind' in block
     const argsRaw = (settled ? block.call?.argsRaw : block.argsRaw) ?? ''
@@ -132,9 +145,13 @@ export function createBrowserRow(openOnce: (sessionId: string) => void): (props:
           </span>
           <span className={css.title}>{t('row.title')}</span>
           <span className={css.action}>{t(action)}</span>
-          {target === '' ? null : <span className={css.target}>{target}</span>}
+          {target === ''
+            ? null
+            : /^https?:\/\//i.test(target)
+              ? <button type="button" className={css.targetLink} onClick={() => { openUrl(target) }}>{target}</button>
+              : <span className={css.target}>{target}</span>}
           <span className={css.spacer} />
-          <button type="button" className={css.open} onClick={() => { openOnce(sessionId) }}>{t('row.open')}</button>
+          <button type="button" className={css.open} onClick={open}>{t('row.open')}</button>
           {inspect === undefined ? null : <button type="button" className={css.open} onClick={inspect}>…</button>}
         </div>
         {refs.length === 0 ? null : <Screenshots refs={refs} loadImage={loadImage} label={t('row.screenshot')} />}
