@@ -131,4 +131,6 @@ export const es: Partial<Record<McpLocaleKey, string>> = {
   envKeys: 'Variables de entorno',
   patchFile: 'Archivo de perfil',
   failed: 'La acción falló: {reason}',
+  transportHttp: 'HTTP',
+  fieldUrl: 'URL',
 }

@@ -39,4 +39,5 @@ export const es: Partial<Record<ThemeKey, string>> = {
   'fontSize.description': 'Solo afecta al contenido de la conversación',
   'fontSize.increase': 'Aumentar tamaño de fuente',
   'fontSize.decrease': 'Reducir tamaño de fuente',
+  'fontSize.unit': 'px',
 }

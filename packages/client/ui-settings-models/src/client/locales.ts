@@ -312,4 +312,5 @@ export const es: Partial<Record<ModelsKey, string>> = {
   onboardingSave: 'Guardar y continuar',
   onboardingSaving: 'Guardando…',
   keyRequired: 'Ingresa una clave de API para continuar.',
+  customBaseUrlPlaceholder: 'https://gateway.example/v1',
 }

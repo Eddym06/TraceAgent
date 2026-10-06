@@ -43,4 +43,5 @@ export const es: Partial<Record<MenuKey, string>> = {
   'drill.hint': 'Explorar carpeta',
   'crumbs.aria': 'Navegación de carpetas',
   'suggestions.aria': 'Sugerencias',
+  'drill.key': 'Tab',
 }

@@ -430,4 +430,9 @@ export const es: Partial<Record<ChatKey, string>> = {
   'json.truncated': '… truncado, {total} caracteres en total',
   'clock.md': '{d}/{m}',
   'clock.ymd': '{d}/{m}/{y}',
+  'number.groupSeparator': ',',
+  'message.compaction.commandTitle': 'compact',
+  'message.turnProcess.separator': ' · ',
+  'message.tokensPerSecond': '{tps} tok/s',
+  'message.turnUsage.count': '{count} tok',
 }

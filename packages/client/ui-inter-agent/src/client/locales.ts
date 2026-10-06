@@ -99,4 +99,5 @@ export const es: Partial<Record<InterAgentLocaleKey, string>> = {
   joinedHint: 'Te uniste al enlace de otra plataforma.',
   failed: 'Falló la acción: {reason}',
   unavailable: 'No se pudo leer el estado del enlace en este momento.',
+  joinPlaceholder: 'http://…/interagent/join/…',
 }

@@ -96,4 +96,10 @@ export const es: Partial<Record<CommandKey, string>> = {
   'overlay.aria': 'Opciones de /{command}',
   'listbox.aria': 'Coincidencias de /{command}',
   'notice.attachmentsUnsupported': '/{command} no acepta adjuntos; quitarlos primero',
+  'token.goal': 'goal',
+  'token.plan': 'plan',
+  'token.feedback': 'feedback',
+  'token.compact': 'compact',
+  'token.permission': 'permission',
+  'token.export': 'export',
 }

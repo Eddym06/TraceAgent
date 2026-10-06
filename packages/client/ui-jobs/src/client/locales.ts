@@ -72,4 +72,8 @@ export const es: Partial<Record<JobKey, string>> = {
   'notify.failed': 'Tarea fallida: {label}',
   'notify.killed': 'Tarea cancelada: {label}',
   'notify.turnDone': 'Finalizado: {title}',
+  'duration.seconds': '{seconds}s',
+  'duration.minutes': '{minutes}m {seconds}s',
+  'duration.hours': '{hours}h {minutes}m',
+  'notify.title': 'TraceAgent',
 }

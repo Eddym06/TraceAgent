@@ -76,4 +76,7 @@ export const es: Partial<Record<OpenInAppKey, string>> = {
   'menu.toggle': 'Elegir una app para abrir',
   'menu.aria': 'Abrir en',
   'app.filemanager': 'Archivos',
+  'app.finder': 'Finder',
+  'app.explorer': 'Explorador de archivos',
+  'app.terminal': 'Terminal',
 }

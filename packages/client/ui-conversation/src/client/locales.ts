@@ -494,4 +494,9 @@ export const es: Partial<Record<ConversationKey, string>> = {
   'terminal.expandRest': '… {n} líneas más',
   'terminal.sendInput': '(enviar entrada)',
   'terminal.session': 'Terminal {sessionId}',
+  'tool.title.bash': 'Bash',
+  'tool.title.pwsh': 'Pwsh',
+  'tool.title.grep': 'Grep',
+  'tool.title.glob': 'Glob',
+  'web.http': 'HTTP',
 }

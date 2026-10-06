@@ -125,4 +125,6 @@ export const es: Partial<Record<SubagentKey, string>> = {
   'readonly.title': 'Este subagent es de solo lectura por ahora',
   'readonly.oneShot.body': 'Las tareas de un solo uso no admiten mensajes posteriores; aquí se puede revisar el registro completo.',
   'readonly.body': 'La sesión principal está desconectada; reabrirla para seguir enviando mensajes.',
+  'tokens.thousand': '{value}K',
+  'tokens.million': '{value}M',
 }
