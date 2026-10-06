@@ -167,7 +167,7 @@ describe('WorkspaceGit.status', () => {
     const { git } = await harness()
     expect(git.typertRemote).toMatchObject({ serviceKey: 'workspaceGit', namespace: 'workspaceGit' })
     expect(remoteMethods(git).map(entry => entry.method).sort())
-      .toEqual(['apply', 'branch', 'commit', 'commitDetails', 'diff', 'history', 'status', 'sync'])
+      .toEqual(['apply', 'backups', 'branch', 'commit', 'commitDetails', 'diff', 'history', 'restoreBackup', 'status', 'sync'])
   })
 
   it('reports unavailable for a directory that is not a git repository', async () => {

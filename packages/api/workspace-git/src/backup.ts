@@ -7,7 +7,8 @@
  */
 
 import { execFile } from 'node:child_process'
-import { join, resolve } from 'node:path'
+import { mkdirSync } from 'node:fs'
+import { join, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
@@ -80,4 +81,56 @@ export async function backupWorkspace(top: string, keep: number, now: Date = new
   const all = [...existing.filter(name => name !== ref), ref].sort()
   for (const old of all.slice(0, Math.max(0, all.length - keep))) await git(top, ['update-ref', '-d', old])
   return ref
+}
+
+/** One safety copy as the interface lists it. */
+export interface BackupInfo {
+  /** The full ref name, which is what {@link restoreBackup} takes. */
+  readonly ref: string
+  /** When the copy was taken, ISO 8601 UTC. */
+  readonly takenAt: string
+  /** How many files differ between the last commit and the copy. */
+  readonly files: number
+}
+
+/** Read the time back out of a ref's stamp (`20261006T120100Z`). */
+function takenAt(ref: string): string {
+  const s = ref.slice(BACKUP_REF_PREFIX.length)
+  return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(9, 11)}:${s.slice(11, 13)}:${s.slice(13, 15)}Z`
+}
+
+/**
+ * The safety copies of a repository, newest first, each with how much work it holds.
+ * @param top - the repository's top directory.
+ * @returns the copies; empty when none were taken.
+ */
+export async function describeBackups(top: string): Promise<BackupInfo[]> {
+  const hasHead = await git(top, ['rev-parse', '--verify', '-q', 'HEAD']).then(() => true, () => false)
+  const out: BackupInfo[] = []
+  for (const ref of (await listBackups(top)).reverse()) {
+    const names = hasHead ? await git(top, ['diff', '--name-only', 'HEAD', ref]) : await git(top, ['ls-tree', '-r', '--name-only', ref])
+    out.push({ ref, takenAt: takenAt(ref), files: names === '' ? 0 : names.split('\n').length })
+  }
+  return out
+}
+
+/**
+ * Write a safety copy's files into a fresh folder inside the repository, leaving the working tree, the index and
+ * the branch alone. The user then compares or copies back what they need.
+ * @param top - the repository's top directory.
+ * @param ref - one of the refs {@link listBackups} returned.
+ * @returns the folder, relative to `top`, and how many files it holds.
+ * @throws when `ref` is not one of this repository's safety copies.
+ */
+export async function restoreBackup(top: string, ref: string): Promise<{ readonly directory: string; readonly files: number }> {
+  if (!(await listBackups(top)).includes(ref)) throw new Error('not a safety copy of this repository')
+  const directory = `.traceagent-restore/${ref.slice(BACKUP_REF_PREFIX.length)}`
+  const target = join(top, directory)
+  mkdirSync(target, { recursive: true })
+  const gitDir = resolve(top, await git(top, ['rev-parse', '--git-dir']))
+  const env = { GIT_INDEX_FILE: join(gitDir, 'traceagent-restore-index') }
+  await git(top, ['read-tree', ref], env)
+  await git(top, ['checkout-index', '-a', '-f', `--prefix=${target.split(sep).join('/')}/`], env)
+  const names = await git(top, ['ls-tree', '-r', '--name-only', ref])
+  return { directory, files: names === '' ? 0 : names.split('\n').length }
 }

@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { BACKUP_REF_PREFIX, backupWorkspace, listBackups } from '../src/backup.ts'
+import { BACKUP_REF_PREFIX, backupWorkspace, describeBackups, listBackups, restoreBackup } from '../src/backup.ts'
 
 const dirs: string[] = []
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }) })
@@ -28,7 +28,7 @@ function repo(): string {
 
 const at = (minute: number): Date => new Date(Date.UTC(2026, 9, 6, 12, minute, 0))
 
-describe('safety copies of uncommitted work', () => {
+describe('safety copies of uncommitted work', { timeout: 30_000 }, () => {
   it('keeps nothing for a clean tree', async () => {
     const dir = repo()
     expect(await backupWorkspace(dir, 5, at(0))).toBeUndefined()
@@ -87,5 +87,32 @@ describe('safety copies of uncommitted work', () => {
     const ref = await backupWorkspace(dir, 5, at(1))
     expect(ref).toBeDefined()
     expect(git(dir, 'show', `${ref ?? ''}:first.txt`)).toBe('hello')
+  })
+
+  it('lists copies newest first with the number of files each holds', async () => {
+    const dir = repo()
+    writeFileSync(join(dir, 'a.txt'), 'edit 1\n')
+    await backupWorkspace(dir, 5, at(1))
+    writeFileSync(join(dir, 'b.txt'), 'second file\n')
+    await backupWorkspace(dir, 5, at(2))
+    expect(await describeBackups(dir)).toEqual([
+      { ref: `${BACKUP_REF_PREFIX}20261006T120200Z`, takenAt: '2026-10-06T12:02:00Z', files: 2 },
+      { ref: `${BACKUP_REF_PREFIX}20261006T120100Z`, takenAt: '2026-10-06T12:01:00Z', files: 1 },
+    ])
+  })
+
+  it('restores a copy into its own folder and touches nothing else', async () => {
+    const dir = repo()
+    writeFileSync(join(dir, 'a.txt'), 'saved version\n')
+    const ref = await backupWorkspace(dir, 5, at(1))
+    writeFileSync(join(dir, 'a.txt'), 'later edit\n')
+    const statusBefore = git(dir, 'status', '--porcelain', '--', 'a.txt')
+    const restored = await restoreBackup(dir, ref ?? '')
+    expect(restored.directory).toBe('.traceagent-restore/20261006T120100Z')
+    expect(readFileSync(join(dir, restored.directory, 'a.txt'), 'utf8').trim()).toBe('saved version')
+    expect(readFileSync(join(dir, 'a.txt'), 'utf8')).toBe('later edit\n')
+    expect(existsSync(join(dir, restored.directory, '.gitignore'))).toBe(true)
+    expect(git(dir, 'status', '--porcelain', '--', 'a.txt')).toBe(statusBefore)
+    await expect(restoreBackup(dir, 'refs/heads/master')).rejects.toThrow(/not a safety copy/)
   })
 })

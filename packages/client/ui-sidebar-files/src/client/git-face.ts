@@ -11,7 +11,7 @@ import type { ClientRemote, RemoteFailure } from '@eddym06/traceagent-api-remote
 import type { BoundActions } from '@eddym06/traceagent-client-store'
 import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
 import type { SessionId } from '@eddym06/traceagent-session/types'
-import type { WorkspaceGitApplyOp, WorkspaceGitSyncDirection } from '@eddym06/traceagent-api-workspace-git/types'
+import type { WorkspaceGitApplyOp, WorkspaceGitBackups, WorkspaceGitRestore, WorkspaceGitSyncDirection } from '@eddym06/traceagent-api-workspace-git/types'
 import type { createGitStore } from './git-store.ts'
 
 /** How long to wait after the last change before re-reading status, coalescing bursts. */
@@ -19,7 +19,7 @@ const REFRESH_DEBOUNCE_MS = 400
 
 /** The slice of the Client Remote face the Git view calls. */
 export type GitPanelRemote = {
-  readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'status' | 'branch' | 'apply' | 'commit' | 'sync' | 'diff' | 'history' | 'commitDetails'>
+  readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'status' | 'branch' | 'apply' | 'commit' | 'sync' | 'diff' | 'history' | 'commitDetails' | 'backups' | 'restoreBackup'>
   readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'changes'>
 }
 
@@ -41,6 +41,10 @@ export interface GitInjected {
   readonly loadHistory: (tabId: TabId, offset: number, signal: AbortSignal) => void
   /** Select a real commit and read its message and first-parent file changes. */
   readonly loadCommitDetails: (tabId: TabId, hash: string, signal: AbortSignal) => void
+  /** The safety copies of uncommitted work, newest first; `undefined` when they cannot be read. */
+  readonly listBackups: (signal: AbortSignal) => Promise<WorkspaceGitBackups | undefined>
+  /** Write one safety copy into a folder of the workspace; `undefined` when that fails. */
+  readonly restoreBackup: (ref: string, signal: AbortSignal) => Promise<WorkspaceGitRestore | undefined>
 }
 
 /** Turn a Remote failure into a notice key and params for the panel to render. */
@@ -189,6 +193,14 @@ export function gitFace(
           }
           return null
         })
+      },
+      async listBackups(signal) {
+        const result = await remote.workspaceGit.backups(sessionId, signal)
+        return result.ok ? result.value : undefined
+      },
+      async restoreBackup(ref, signal) {
+        const result = await remote.workspaceGit.restoreBackup(sessionId, ref, signal)
+        return result.ok ? result.value : undefined
       },
       loadDiff(tabId, path, signal) {
         if (signal.aborted) return

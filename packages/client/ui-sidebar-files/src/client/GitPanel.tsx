@@ -24,6 +24,7 @@ import type { GitInjected } from './git-face.ts'
 import type { createGitStore } from './git-store.ts'
 import css from './GitPanel.module.css'
 import { GitHistory } from './GitHistory.tsx'
+import { SafetyCopies } from './SafetyCopies.tsx'
 
 /** The panel's composed props: the tab it draws, its store, its face, and its copy. */
 export type GitPanelProps =
@@ -163,7 +164,8 @@ function GitRow({ entry, t, selected, onSelect, primary, discard, confirming, on
 
 /** The Source Control panel body. */
 export function GitPanel({
-  useTabInfo, sessionId, useSessions, useStore, actions, start, refresh, apply, commit, sync, loadDiff, loadHistory, loadCommitDetails, t,
+  useTabInfo, sessionId, useSessions, useStore, actions, start, refresh, apply, commit, sync, loadDiff, loadHistory, loadCommitDetails,
+  listBackups, restoreBackup, t,
 }: GitPanelProps): ReactNode {
   const { tab } = useTabInfo()
   const { signal } = tab
@@ -315,6 +317,7 @@ export function GitPanel({
         </button>
         <GitHistory view={view} t={t} select={(hash) => { loadCommitDetails(tab.id, hash, signal) }}
           close={() => { actions.selectCommit(tab.id, null) }} load={(offset) => { loadHistory(tab.id, offset, signal) }} />
+        <SafetyCopies t={t} list={() => listBackups(signal)} restore={ref => restoreBackup(ref, signal)} />
       </div>
     </div>
   )

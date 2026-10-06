@@ -136,6 +136,32 @@ export interface WorkspaceGitBranch {
   readonly behind: number
 }
 
+/** One safety copy of uncommitted work. */
+export interface WorkspaceGitBackup {
+  /** The full ref name; pass it back to restore the copy. */
+  readonly ref: string
+  /** When the copy was taken, ISO 8601 UTC. */
+  readonly takenAt: string
+  /** How many files differ between the last commit and the copy. */
+  readonly files: number
+}
+
+/** The safety copies of a workspace's repository, newest first. */
+export interface WorkspaceGitBackups {
+  /** Whether the workspace is a readable Git repository. */
+  readonly available: boolean
+  /** The copies; empty when none were taken yet. */
+  readonly entries: readonly WorkspaceGitBackup[]
+}
+
+/** Where a restored safety copy was written. */
+export interface WorkspaceGitRestore {
+  /** The folder inside the workspace's repository holding the copy's files. */
+  readonly directory: string
+  /** How many files it holds. */
+  readonly files: number
+}
+
 /** One real commit in topological history order, including its graph edges. */
 export interface WorkspaceGitHistoryEntry {
   /** Full object id, also used for parent edges and detail requests. */

@@ -24,7 +24,7 @@ import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
 import type {} from '@eddym06/traceagent-subprocess'
 import type {} from '@eddym06/traceagent-session'
 import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
-import { backupWorkspace } from './backup.ts'
+import { backupWorkspace, describeBackups, restoreBackup } from './backup.ts'
 // The Session-scope lookup and its parameter type are owned by workspaceFiles;
 // this service reuses that registration rather than declaring a second one.
 import type { WorkspaceFileScope } from '@eddym06/traceagent-api-workspace-files'
@@ -42,6 +42,8 @@ import type {
   WorkspaceGitHistory,
   WorkspaceGitHistoryEntry,
   WorkspaceGitCommitDetails,
+  WorkspaceGitBackups,
+  WorkspaceGitRestore,
 } from './types.ts'
 
 export type * from './types.ts'
@@ -509,6 +511,36 @@ export class WorkspaceGit extends TypertRemoteService {
       ahead = Number(right) || 0
     }
     return { available: true, ahead, behind, ...name === undefined ? {} : { name }, ...upstream === undefined ? {} : { upstream } }
+  }
+
+  /**
+   * The safety copies taken of the workspace's uncommitted work, newest first.
+   * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+   * @param signal - caller cancellation.
+   * @returns the copies, or `available:false` when the workspace is not a readable repository.
+   */
+  @Remote
+  async backups(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceGitBackups> {
+    const repo = await this.resolveRepo(workspaceFileScope, signal)
+    if (repo === undefined) return { available: false, entries: [] }
+    return { available: true, entries: await describeBackups(repo.top) }
+  }
+
+  /**
+   * Write one safety copy's files into a new folder inside the repository. Nothing else is touched.
+   * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+   * @param ref - a ref returned by the backups listing.
+   * @param signal - caller cancellation.
+   * @returns the folder and how many files it holds.
+   */
+  @Remote
+  async restoreBackup(workspaceFileScope: WorkspaceFileScope, ref: string, signal: AbortSignal): Promise<WorkspaceGitRestore> {
+    const root = await this.repoRootOrThrow(workspaceFileScope, signal)
+    try {
+      return await restoreBackup(root, ref)
+    } catch (error) {
+      throw new RemoteError('workspace-git/failed', error instanceof Error ? error.message : String(error), { command: 'restoreBackup' })
+    }
   }
 
   /** Present a settled `git diff` as the wire diff, classifying a binary change. */
