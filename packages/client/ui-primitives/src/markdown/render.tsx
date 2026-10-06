@@ -270,12 +270,12 @@ function renderChildren(
 }
 
 /**
- * Plain text, with each absolute path in it handed to {@link PathRef}. Streaming text is left alone: a path still
- * being written would be asked about before it is whole.
+ * Plain text, with each absolute path in it handed to {@link PathRef}. A pass that is still being written leaves
+ * `pathRefs` unset: a path half typed would be asked about before it is whole.
  */
 function renderTextWithPaths(value: string, key: Key, context: MarkdownRenderContext): ReactNode {
   const refs = context.pathRefs
-  if (refs === undefined || context.streaming || context.inLink === true) return value
+  if (refs === undefined || context.inLink === true) return value
   const memory = context.folderMemory
   const found = findPaths(value)
   if (found.length === 0 && memory?.last === undefined) return value
@@ -367,7 +367,7 @@ function renderNode(node: Md.RootContent, key: Key, context: MarkdownRenderConte
         )
       }
       // A whole code span that is an absolute path names a place on disk.
-      if (context.pathRefs !== undefined && !context.streaming && context.inLink !== true) {
+      if (context.pathRefs !== undefined && context.inLink !== true) {
         const memory = context.folderMemory
         if (isWholePath(value)) {
           if (memory !== undefined) memory.last = folderOf(value)

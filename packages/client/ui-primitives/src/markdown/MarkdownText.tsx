@@ -75,11 +75,15 @@ class StreamingRenderer {
   private frozenTargets: ReferenceTargets = createReferenceTargets()
   private frozenFootnoteOrder: string[] = []
   private frozenFootnoteCounts = new Map<string, number>()
+  private frozenFolderMemory: { last?: string } = {}
   private lastText: string | null = null
   private lastRendered: ReactNode[] = []
 
-  /** @param labels - Localized Markdown chrome baked into cached elements; the owner replaces the renderer when it changes. */
-  constructor(private readonly labels: MarkdownLabels) {}
+  /**
+   * @param labels - Localized Markdown chrome baked into cached elements; the owner replaces the renderer when it changes.
+   * @param pathRefs - Paths in the blocks that are complete become files and folders; the block still growing stays text.
+   */
+  constructor(private readonly labels: MarkdownLabels, private readonly pathRefs?: MarkdownPathRefs) {}
 
   /**
    * Render the current accumulated text. Idempotent per text value, so React
@@ -97,6 +101,7 @@ class StreamingRenderer {
       this.frozenTargets = createReferenceTargets()
       this.frozenFootnoteOrder = []
       this.frozenFootnoteCounts = new Map()
+      this.frozenFolderMemory = {}
     }
     const newlyFrozen = frozen.slice(this.frozenCount)
     collectReferenceTargets(newlyFrozen.map(block => block.node), this.frozenTargets)
@@ -114,6 +119,8 @@ class StreamingRenderer {
         labels: this.labels,
         fileMentions: undefined,
         pathImages: undefined,
+        pathRefs: this.pathRefs,
+        folderMemory: this.frozenFolderMemory,
         targets: frameTargets,
         footnoteOrder: this.frozenFootnoteOrder,
         footnoteCounts: this.frozenFootnoteCounts,
@@ -180,14 +187,16 @@ export const MarkdownText = memo(function MarkdownText({ text, streaming = false
 }) {
   const streamRef = useRef<StreamingRenderer | null>(null)
   const streamLabelsRef = useRef<MarkdownLabels>(labels)
+  const streamPathRefsRef = useRef<MarkdownPathRefs | undefined>(pathRefs)
   const children = useMemo(() => {
     if (!streaming) {
       streamRef.current = null
       return renderSettled(text, labels, fileMentions, pathImages, pathRefs)
     }
-    if (streamRef.current === null || streamLabelsRef.current !== labels) {
-      streamRef.current = new StreamingRenderer(labels)
+    if (streamRef.current === null || streamLabelsRef.current !== labels || streamPathRefsRef.current !== pathRefs) {
+      streamRef.current = new StreamingRenderer(labels, pathRefs)
       streamLabelsRef.current = labels
+      streamPathRefsRef.current = pathRefs
     }
     return streamRef.current.render(text)
   }, [text, streaming, labels, fileMentions, pathImages, pathRefs])

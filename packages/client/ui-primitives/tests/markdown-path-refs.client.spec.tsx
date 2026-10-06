@@ -84,6 +84,16 @@ describe('paths written in a message', () => {
     expect(screen.getByText('Otro.pdf')).toBeTruthy()
   })
 
+  it('dresses a path in a paragraph the parser has settled while the message is still streaming, and not the ones being written', async () => {
+    install({ [FOLDER]: 'directory' })
+    const { container } = render(
+      <MarkdownText streaming text={`Los archivos están en ${FOLDER}\n\nSegundo párrafo.\n\nY ahora sigo escribiendo en ${FOLDER}`} pathRefs={refs()} />,
+    )
+    const links = await screen.findAllByTitle('Show in file explorer')
+    expect(links).toHaveLength(1)
+    expect(container.textContent).toContain(`Y ahora sigo escribiendo en ${FOLDER}`)
+  })
+
   it('does nothing without a service, without an owner, while streaming, or inside a link', async () => {
     const plain = render(<MarkdownText text={`En ${FOLDER}`} pathRefs={refs()} />)
     expect(plain.container.querySelectorAll('button')).toHaveLength(0)

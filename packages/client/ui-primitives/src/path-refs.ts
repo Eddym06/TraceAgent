@@ -23,9 +23,11 @@ const FOLDER_SEGMENT = String.raw`[^${FORBIDDEN}]+\\`
 const BARE_NAME = String.raw`[^${FORBIDDEN}\s]+`
 const NAME_WITH_EXTENSION = String.raw`[^${FORBIDDEN}]+?\.[A-Za-z0-9]{1,8}(?![\w\\])`
 const WINDOWS_PATH = String.raw`(?<![\w\\/])[A-Za-z]:\\(?:${FOLDER_SEGMENT})*(?:${NAME_WITH_EXTENSION}|${BARE_NAME})?`
+// A network share: `\\server\share`, then folders and a last segment as on a drive.
+const UNC_PATH = String.raw`(?<![\w\\/])\\\\[^${FORBIDDEN}\s]+\\[^${FORBIDDEN}\s]+(?:\\${FOLDER_SEGMENT})*(?:${NAME_WITH_EXTENSION}|${BARE_NAME})?`
 const POSIX_ROOTS = 'home|Users|usr|var|etc|opt|tmp|mnt|Volumes|root|srv'
 const POSIX_PATH = String.raw`(?<![\w/.:~-])(?:~|/(?:${POSIX_ROOTS}))(?:/[^\s/` + '`' + String.raw`'"<>|*?]+)+/?`
-const PROSE_PATH = new RegExp(`${WINDOWS_PATH}|${POSIX_PATH}`, 'gu')
+const PROSE_PATH = new RegExp(`${WINDOWS_PATH}|${UNC_PATH}|${POSIX_PATH}`, 'gu')
 
 /** Punctuation that ends a sentence rather than a path. */
 const TRAILING = /[.,;:!?)\]}'"]+$/u
@@ -102,6 +104,7 @@ export function folderOf(path: string): string {
 export function isWholePath(value: string): boolean {
   if (value.includes('\n') || value.trim() !== value || value.length < 3) return false
   if (/^[A-Za-z]:[\\/][^\\/:*?"<>|\r\n]/u.test(value) || /^[A-Za-z]:[\\/]$/u.test(value)) return !/[*?"<>|]/u.test(value.slice(2))
+  if (/^\\\\[^\\/:*?"<>|\s]+\\[^\\/:*?"<>|]/u.test(value)) return !/[*?"<>|]/u.test(value.slice(2))
   if (/^~\/\S/u.test(value)) return true
   return new RegExp(`^/(?:${POSIX_ROOTS})(?:/|$)`, 'u').test(value) && value.length > 1 && !/[*?"<>|]/u.test(value)
 }

@@ -33,6 +33,13 @@ describe('findPaths', () => {
     expect(paths('Usa y/o la opción /help o /src/index.ts')).toEqual([])
   })
 
+  it('takes a network share, with folders that have spaces, and its files', () => {
+    expect(paths('Está en \\\\nas\\documentos\\Mis cosas\\cv.pdf y también en \\\\nas\\fotos\\2026\\.'))
+      .toEqual(['\\\\nas\\documentos\\Mis cosas\\cv.pdf', '\\\\nas\\fotos\\2026\\'])
+    // A server name alone, or a doubled backslash in a longer word, is not a share.
+    expect(paths('Escribe \\\\nas en la caja y a\\\\b')).toEqual([])
+  })
+
   it('does not take a URL, a bare drive, or an ordinary word', () => {
     expect(paths('Visita https://example.com/home/ana y C:\\ también')).toEqual([])
     expect(paths('nada de esto: a:b, c/d, 12:30')).toEqual([])
@@ -45,6 +52,9 @@ describe('isWholePath', () => {
     expect(isWholePath('C:/Users/me/x.txt')).toBe(true)
     expect(isWholePath('~/notas/hoy.md')).toBe(true)
     expect(isWholePath('/home/ana/main.ts')).toBe(true)
+    expect(isWholePath('\\\\nas\\documentos\\Mis cosas\\cv.pdf')).toBe(true)
+    expect(isWholePath('\\\\nas')).toBe(false)
+    expect(isWholePath('\\\\nas\\docs\\*.pdf')).toBe(false)
   })
 
   it('rejects commands, relative paths, URLs and anything with wildcards', () => {
