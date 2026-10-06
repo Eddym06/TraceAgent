@@ -17,7 +17,7 @@
 
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
-import { existsSync, readFileSync, watch } from 'node:fs'
+import { existsSync, readFileSync, statSync, watch } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -107,6 +107,27 @@ const spanish = prefersSpanish(process.env, Intl.DateTimeFormat().resolvedOption
 
 /** One message in the reader's language. */
 const say = (english: string, castellano: string): string => (spanish ? castellano : english)
+
+/**
+ * Whether a file really changed after a moment. Windows reports directory events for files nobody wrote, and an
+ * unchanged file must not cost a rebuild and a restart.
+ * @param file - the file the watcher named.
+ * @param since - the moment to compare against, in milliseconds.
+ * @param seen - the modification times already acted on, so one save is one rebuild.
+ * @returns `true` when the file was written after `since` and this write has not been acted on.
+ */
+export function editedSince(file: string, since: number, seen: Map<string, number>): boolean {
+  let modified: number
+  try {
+    modified = statSync(file).mtimeMs
+  } catch {
+    // A file that is gone was deleted or renamed; its package is rebuilt by the edit that follows.
+    return false
+  }
+  if (modified <= since || seen.get(file) === modified) return false
+  seen.set(file, modified)
+  return true
+}
 
 /** Everything `dev` has started, so one interrupt ends all of it. */
 const children = new Set<ChildProcess>()
@@ -242,10 +263,15 @@ export async function runDev(args: readonly string[]): Promise<number> {
       building = false
     }
   }
+  const startedAt = Date.now()
+  const handled = new Map<string, number>()
   const watcher = watch(join(root, 'packages'), { recursive: true }, (_event, name) => {
     if (name === null || name.includes('node_modules')) return
-    const change = packageOfChange(root, join(root, 'packages', name))
+    const changed = join(root, 'packages', name)
+    const change = packageOfChange(root, changed)
     if (change === undefined || !isServerSource(change.inner) || !hasServerHalf(root, change.dir)) return
+    if (!editedSince(changed, startedAt, handled)) return
+    console.log(say(`[dev] ${change.dir}: ${change.inner} changed`, `[dev] ${change.dir}: cambió ${change.inner}`))
     dirty.add(change.dir)
     clearTimeout(timer)
     timer = setTimeout(() => { void rebuildDirty() }, 800)

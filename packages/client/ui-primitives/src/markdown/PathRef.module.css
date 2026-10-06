@@ -71,6 +71,8 @@
   left: 0;
   z-index: 20;
   display: none;
+  width: max-content;
+  min-width: 240px;
   max-width: min(520px, 80vw);
   padding: 6px 10px;
   border-radius: 10px;

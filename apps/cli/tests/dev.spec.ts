@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { findRepoRoot, hasServerHalf, isServerSource, packageOfChange, parseDevArgs, prefersSpanish } from '../src/dev.ts'
+import { editedSince, findRepoRoot, hasServerHalf, isServerSource, packageOfChange, parseDevArgs, prefersSpanish } from '../src/dev.ts'
 
 const dirs: string[] = []
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }) })
@@ -45,6 +45,24 @@ describe('findRepoRoot', () => {
     const elsewhere = mkdtempSync(join(tmpdir(), 'ta-nodev-'))
     dirs.push(elsewhere)
     expect(findRepoRoot(elsewhere)).toBeUndefined()
+  })
+})
+
+describe('editedSince', () => {
+  it('counts a file written after the moment, once, and ignores one nobody wrote', () => {
+    const root = checkout()
+    const file = join(root, 'a.ts')
+    writeFileSync(file, 'x')
+    const old = new Date(Date.now() - 60_000)
+    utimesSync(file, old, old)
+    const seen = new Map<string, number>()
+    const since = Date.now() - 1000
+    expect(editedSince(file, since, seen)).toBe(false)
+    writeFileSync(file, 'y')
+    expect(editedSince(file, since, seen)).toBe(true)
+    // The same save, reported again, is not a second rebuild.
+    expect(editedSince(file, since, seen)).toBe(false)
+    expect(editedSince(join(root, 'gone.ts'), since, seen)).toBe(false)
   })
 })
 

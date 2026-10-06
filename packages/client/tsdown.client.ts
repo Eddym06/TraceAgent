@@ -260,6 +260,7 @@ function clientLibraryConfig(
 
 /** The slice of the rolldown plugin context the stylesheet plugin uses. */
 interface AssetEmitter {
+  addWatchFile(file: string): void
   emitFile(file: {
     type: 'asset'
     fileName: string
@@ -302,9 +303,12 @@ function staticLinkedConfig(id: string, entry: string, outputName = basename(ent
       // Contract 4. The import survives verbatim and the sheet lands beside the
       // JavaScript, so the shell's CSS Modules pipeline sees a real stylesheet.
       name: 'dsh-css-asset',
+      // A watch rebuild starts from nothing emitted, or an edited sheet would never be copied again.
+      buildStart() { emitted.clear() },
       async resolveId(this: AssetEmitter, source: string, importer: string | undefined) {
         if (!source.endsWith('.css') || importer === undefined) return null
         const { file, fileName } = stylesheetAsset(source, importer)
+        this.addWatchFile(file)
         if (!emitted.has(fileName)) {
           emitted.add(fileName)
           // originalFileName also puts the physical sheet in the watch graph.
