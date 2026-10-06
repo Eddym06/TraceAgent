@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-api-workspace-files",
+  "name": "@eddym06/traceagent-api-workspace-files",
   "description": "Workspace file service and Client resource provider: bounded reads, directory listing, and live metadata over the workspaceFiles Remote namespace",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -53,23 +53,24 @@
   "license": "MIT",
   "dependencies": {
     "zod": "^4.4.3",
-    "@eddym06/traceagent-deque": "workspace:@deepseek-ai/dsh-deque@^",
-    "@eddym06/traceagent-typert-protocol": "workspace:@deepseek-ai/dsh-typert-protocol@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/traceagent-deque": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-api-gateway": "workspace:@deepseek-ai/dsh-api-gateway@^",
-    "@eddym06/traceagent-client-resources": "workspace:@deepseek-ai/dsh-client-resources@^",
-    "@eddym06/traceagent-client-ui-slots": "workspace:@deepseek-ai/dsh-client-ui-slots@^",
-    "@eddym06/traceagent-fs": "workspace:@deepseek-ai/dsh-fs@^",
-    "@eddym06/traceagent-sandbox-policy": "workspace:@deepseek-ai/dsh-sandbox-policy@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/traceagent-util-workspace-path": "workspace:@deepseek-ai/dsh-util-workspace-path@^"
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-api-gateway": "workspace:^",
+    "@eddym06/traceagent-client-resources": "workspace:^",
+    "@eddym06/traceagent-client-ui-slots": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/traceagent-util-workspace-path": "workspace:^"
   },
   "files": [
     "lib/index.js",

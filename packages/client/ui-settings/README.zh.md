@@ -35,6 +35,10 @@ kind: "package-reference"
 
 设置界面会注册进本包声明的 slot 类型。外壳（`sidebar.settings` 占位方、导航、界面框架）位于 ui-settings-general；功能页面注册 `settings.section` 贡献；「插件」分区承载 `settings.plugins.tab` 页面；首次使用引导步骤注册 `settings.onboarding`。跨命名空间的表面（schema 内省、已服务命名空间目录、`hasDocument`）通过 `ctx.settingsScope.describe()` 读同一面镜像。
 
+### 从功能中打开设置
+
+`ctx.settingsNavigation.open(section, tab?)` 请求浏览器打开设置的某个分区；若指明标签页，则同时打开该分区的对应标签页。外壳领取分区，分区领取标签页，各仅一次；三秒内无人领取的请求会被丢弃，较新的请求会替换尚未领取的请求。此服务不保存任何状态：外壳及其分区仍各自保留自己的打开与选中状态。
+
 ### 可观察的成功与失败
 
 绑定后的 scope 会立即反映当前文档 revision；提交成功的写入把应答折回镜像、不再重读。被拒绝或失败的最新写入触发一次镜像恢复读取；被取代的写入把恢复留给后继者。若 spec 未提供 `decode`，则分区不是普通对象或未通过 schema 重建时一律不发布任何值，于是行渲染自己的缺失状态，而不是一份半解码的值。

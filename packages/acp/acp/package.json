@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-acp",
+  "name": "@eddym06/traceagent-acp",
   "description": "Automation-only Agent Client Protocol server for driving TraceAgent agents over JSON-RPC stdio",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -28,19 +28,19 @@
   "license": "MIT",
   "dependencies": {
     "@agentclientprotocol/sdk": "1.4.0",
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-mcp-client": "workspace:@deepseek-ai/dsh-mcp-client@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/traceagent-token-meter": "workspace:@deepseek-ai/dsh-token-meter@^",
-    "@eddym06/traceagent-user-approval": "workspace:@deepseek-ai/dsh-user-approval@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-attachment": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-mcp-client": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/traceagent-token-meter": "workspace:^",
+    "@eddym06/traceagent-user-approval": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@eddym06/traceagent-token-meter": {
@@ -48,19 +48,19 @@
     }
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-agent-loop": "workspace:@deepseek-ai/dsh-agent-loop@^",
-    "@eddym06/traceagent-agent-loop-testkit": "workspace:@deepseek-ai/dsh-agent-loop-testkit@^",
-    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-mcp-client": "workspace:@deepseek-ai/dsh-mcp-client@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/traceagent-session-persistence-jsonl": "workspace:@deepseek-ai/dsh-session-persistence-jsonl@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
-    "@eddym06/traceagent-token-meter": "workspace:@deepseek-ai/dsh-token-meter@^",
-    "@eddym06/traceagent-tools": "workspace:@deepseek-ai/dsh-tools@^",
-    "@eddym06/traceagent-user-approval": "workspace:@deepseek-ai/dsh-user-approval@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-agent-loop": "workspace:^",
+    "@eddym06/traceagent-agent-loop-testkit": "workspace:^",
+    "@eddym06/traceagent-attachment": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-mcp-client": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/traceagent-session-persistence-jsonl": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-token-meter": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-user-approval": "workspace:^"
   }
 }

@@ -24,6 +24,7 @@ const trajectoryCheckpointDefinition: ConversationNodeDefinition<TrajectoryCheck
       time: event.time,
       turn: event.data.turn,
       rewindable: event.data.rewindable === true,
+      ...(event.data.checkpointFileCount === undefined ? {} : { fileCount: event.data.checkpointFileCount }),
       ...(event.data.checkpointManifestId === undefined ? {} : { manifestId: event.data.checkpointManifestId }),
       ...(event.data.nonRewindableReasons === undefined ? {} : { nonRewindableReasons: event.data.nonRewindableReasons }),
     }

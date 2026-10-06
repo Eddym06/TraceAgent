@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-webhook",
+  "name": "@eddym06/traceagent-webhook",
   "description": "Fire-and-forget webhook rule runtime that creates Workspace-backed TraceAgent Sessions",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -37,33 +37,33 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-agent-default-model": "workspace:@deepseek-ai/dsh-agent-default-model@^",
-    "@eddym06/traceagent-agent-presets": "workspace:@deepseek-ai/dsh-agent-presets@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-permission-presets": "workspace:@deepseek-ai/dsh-permission-presets@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-title": "workspace:@deepseek-ai/dsh-session-title@^",
-    "@eddym06/traceagent-workspace": "workspace:@deepseek-ai/dsh-workspace@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-agent-default-model": "workspace:^",
+    "@eddym06/traceagent-agent-presets": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-permission-presets": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-title": "workspace:^",
+    "@eddym06/traceagent-workspace": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-agent": "workspace:@deepseek-ai/dsh-agent@^",
-    "@eddym06/traceagent-agent-default-model": "workspace:@deepseek-ai/dsh-agent-default-model@^",
-    "@eddym06/traceagent-agent-presets": "workspace:@deepseek-ai/dsh-agent-presets@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-permission-presets": "workspace:@deepseek-ai/dsh-permission-presets@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-title": "workspace:@deepseek-ai/dsh-session-title@^",
-    "@eddym06/traceagent-workspace": "workspace:@deepseek-ai/dsh-workspace@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/cordis-plugin-include": "workspace:^",
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-agent-default-model": "workspace:^",
+    "@eddym06/traceagent-agent-presets": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-permission-presets": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-title": "workspace:^",
+    "@eddym06/traceagent-workspace": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-util-values": "workspace:^"
   }
 }

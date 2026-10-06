@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-scope",
+  "name": "@eddym06/traceagent-scope",
   "description": "Scoped-context registration primitive (scope tags, scope-filtered event dispatch) for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -32,12 +32,12 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {}
 }

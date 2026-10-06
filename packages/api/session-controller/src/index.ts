@@ -2,6 +2,7 @@
 
 import { hostname } from 'node:os'
 import { randomUUID } from 'node:crypto'
+import { basename } from 'node:path'
 import { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { errorChain } from '@eddym06/traceagent-llm'
@@ -10,7 +11,9 @@ import { canOpenNativePath, nativeFileManager, openNativePath, revealNativePath 
 import type { SessionId } from '@eddym06/traceagent-session'
 import type { SessionInspection } from '@eddym06/traceagent-session-persistence'
 import type { SessionObservation } from '@eddym06/traceagent-session-query'
-import type { CheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
+import {
+  diffManifests, type CheckpointStore,
+} from '@eddym06/traceagent-workspace-checkpoint-store'
 import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
 import {
   ApiSessionAgentController,
@@ -36,6 +39,9 @@ import type {
   SessionCancelRequest,
   SessionCancelValue,
   SessionCheckpointUsageValue,
+  SessionCheckpointDiffRequest,
+  SessionCheckpointDiffValue,
+  SessionCheckpointStorageBySessionValue,
   SessionControlFrame,
   SessionCreateRequest,
   SessionCreateValue,
@@ -244,12 +250,76 @@ export class SessionController extends TypertRemoteService {
     return { items: await this.listState.list(signal) }
   }
 
-  /** Read checkpoint storage usage without changing retention or workspace state. */
+  /**
+   * Read checkpoint storage usage without changing retention or workspace state.
+   * @returns store-wide blob, manifest and byte totals, or an unavailable marker without a store.
+   */
   @Remote('checkpointUsage')
   async checkpointUsage(): Promise<SessionCheckpointUsageValue> {
     const store = this.ctx.get('workspaceCheckpointStore')
     if (store === undefined) return { available: false, blobs: 0, manifests: 0, bytesTotal: 0 }
     return { available: true, ...await store.usage() }
+  }
+
+  /**
+   * Compare two retained checkpoints owned by the requested Session.
+   * @param request - the Session and the base and head manifests to compare.
+   * @returns the changed entries with their added and removed line totals.
+   */
+  @Remote('checkpointDiff')
+  async checkpointDiff(request: SessionCheckpointDiffRequest): Promise<SessionCheckpointDiffValue> {
+    const store = this.ctx.get('workspaceCheckpointStore')
+    if (store === undefined) throw new RemoteError(
+      'session/merge-unavailable', 'workspace checkpoints are unavailable', {},
+    )
+    const [base, head] = await Promise.all([
+      store.get(request.baseManifestId), store.get(request.headManifestId),
+    ])
+    if (base.sessionId !== request.sessionId || head.sessionId !== request.sessionId
+      || base.branchId !== request.sessionId || head.branchId !== request.sessionId) {
+      throw new RemoteError('session/fork-unavailable', 'checkpoint does not belong to this session', {
+        sessionId: request.sessionId,
+      })
+    }
+    return await diffManifests(store, base, head)
+  }
+
+  /**
+   * Read logical retained checkpoint size grouped by persisted Session.
+   * @returns per-Session manifest, file and byte counts, newest first.
+   */
+  @Remote('checkpointStorageBySession')
+  async checkpointStorageBySession(): Promise<SessionCheckpointStorageBySessionValue> {
+    const store = this.ctx.get('workspaceCheckpointStore')
+    const persistence = this.ctx.get('sessionPersistence')
+    if (store === undefined || persistence === undefined) {
+      return { available: false, totalBytesStore: 0, sessions: [] }
+    }
+    const [usage, snapshots] = await Promise.all([store.usage(), persistence.list()])
+    const sessions = await Promise.all(snapshots.map(async (snapshot) => {
+      const manifests = await store.list(snapshot.header.id)
+      if (manifests.length === 0) return undefined
+      const entries = manifests.flatMap(manifest => manifest.roots.flatMap(root => root.entries))
+      const files = entries.filter(entry => entry.kind === 'file')
+      const timestamps = manifests.map(manifest => manifest.capturedAt)
+      return {
+        sessionId: snapshot.header.id,
+        sessionName: snapshot.header.cwd === undefined
+          ? String(snapshot.header.id)
+          : basename(snapshot.header.cwd),
+        manifestCount: manifests.length,
+        fileCount: files.length,
+        bytesTotal: files.reduce((sum, entry) => sum + (entry.size ?? 0), 0),
+        oldestCapturedAt: Math.min(...timestamps),
+        newestCapturedAt: Math.max(...timestamps),
+      }
+    }))
+    return {
+      available: true,
+      totalBytesStore: usage.bytesTotal,
+      sessions: sessions.filter(session => session !== undefined)
+        .sort((left, right) => right.newestCapturedAt - left.newestCapturedAt),
+    }
   }
 
   private workspaceMerger(): SessionWorkspaceMerger {
@@ -268,20 +338,32 @@ export class SessionController extends TypertRemoteService {
     })
   }
 
-  /** Capture and preview a three-way merge from a rewind branch into its parent. */
+  /**
+   * Capture and preview a three-way merge from a rewind branch into its parent.
+   * @param request - the child Session whose branch is merged.
+   * @returns the parent Session and the merge plan.
+   */
   @Remote('workspaceMergePreview')
   async workspaceMergePreview(request: SessionMergePreviewRequest): Promise<SessionMergePreviewValue> {
     const preview = await this.workspaceMerger().preview(request.childSessionId)
     return { parentSessionId: preview.parentSessionId as SessionId, plan: preview.plan }
   }
 
-  /** Ask the configured model for file proposals; no workspace content is changed. */
+  /**
+   * Ask the configured model for file proposals; no workspace content is changed.
+   * @param request - the child Session, the reviewed plan and the user context for the proposal.
+   * @returns one proposal per conflicting file.
+   */
   @Remote('workspaceMergePropose')
   async workspaceMergePropose(request: SessionMergeProposalRequest): Promise<SessionMergeProposalValue> {
     return { proposals: await this.workspaceMerger().propose(request.childSessionId, request.plan, request.context) }
   }
 
-  /** Apply only the reviewed plan and explicit approvals to the parent view. */
+  /**
+   * Apply only the reviewed plan and explicit approvals to the parent view.
+   * @param request - the child Session, the reviewed plan and the approved conflict resolutions.
+   * @returns the manifest that records the merged result.
+   */
   @Remote('workspaceMergeApply')
   async workspaceMergeApply(request: SessionMergeApplyRequest): Promise<SessionMergeApplyValue> {
     return await this.workspaceMerger().apply(request.childSessionId, request.plan, request.approvedConflicts)
@@ -411,7 +493,12 @@ export class SessionController extends TypertRemoteService {
     return this.commands.prompt(request)
   }
 
-  /** Admit one text prompt and await the response for the turn carrying its durable rpcId. */
+  /**
+   * Admit one text prompt and await the response for the turn carrying its durable rpcId.
+   * @param request - the Session, the prompt text and an optional wait limit.
+   * @param signal - aborts the wait when the caller goes away.
+   * @returns the turn number, the response text and whether the turn can be rewound.
+   */
   @Remote('testPrompt')
   async testPrompt(
     request: SessionPromptTestRequest,

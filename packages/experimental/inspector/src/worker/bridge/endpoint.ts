@@ -226,7 +226,7 @@ export class InspectorEndpoint {
       type: 'page',
       title: 'TraceAgent Host',
       description: 'Experimental cross-realm Inspector target',
-      url: 'dsh://host',
+      url: 'traceagent://host',
       webSocketDebuggerUrl: this.cdpUrl(),
       devtoolsFrontendUrl: `devtools://devtools/bundled/devtools_app.html?ws=${this.config.host}:${this.boundPort()}/devtools/page/${this.config.targetId}&panel=elements&noJavaScriptCompletion=true`,
     }

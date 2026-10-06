@@ -1,5 +1,5 @@
 /**
- * The browser roster of a `dsh --profile`, read from its bundle patch files
+ * The browser roster of a `traceagent --profile`, read from its bundle patch files
  * the way the launcher composes them: each bundle's `dsh.bundle.patch` list is
  * parsed with the include plugin's YAML dialect (`entryListSchema`) and
  * composed by its `applyEntryPatches`; every enabled row whose package
@@ -23,7 +23,7 @@ import { exactPackageSpecifier, parseDshClient } from '@eddym06/traceagent-clien
 import * as yaml from 'js-yaml'
 import { ClientRoster, type ClientRosterRow } from './roster.ts'
 
-/** The `web` profile's bundle layers, in the order `dsh --profile web` applies them (app-boot `PROFILE_TEMPLATES.web`). */
+/** The `web` profile's bundle layers, in the order `traceagent --profile web` applies them (app-boot `PROFILE_TEMPLATES.web`). */
 export const WEB_PROFILE_BUNDLES: readonly string[] = ['@eddym06/traceagent-base', '@eddym06/traceagent-web-app']
 
 interface PackageManifest {

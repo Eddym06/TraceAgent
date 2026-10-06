@@ -59,7 +59,7 @@ describe('multi_file_edit', () => {
     const result = await run(ctx, {
       edits: [
         { file_path: 'first.ts', old_string: 'value = 1', new_string: 'value = 2' },
-        { file_path: 'second.ts', old_string: 'value = 1', new_string: 'value = 2' },
+        { file_path: 'second.ts', old_string: 'value = 1\n', new_string: 'value = 2\nconst extra = 3\n' },
       ],
     })
 
@@ -69,10 +69,13 @@ describe('multi_file_edit', () => {
       atomic: true,
       changedFiles: 2,
       // The backend's display path is absolute, matching the other fs tools.
-      files: [{ path: first, matches: 1 }, { path: second, matches: 1 }],
+      files: [
+        { path: first, matches: 1, linesAdded: 1, linesRemoved: 1 },
+        { path: second, matches: 1, linesAdded: 2, linesRemoved: 1 },
+      ],
     })
     await expect(readFile(first, 'utf8')).resolves.toBe('const value = 2\n')
-    await expect(readFile(second, 'utf8')).resolves.toBe('const value = 2\n')
+    await expect(readFile(second, 'utf8')).resolves.toBe('const value = 2\nconst extra = 3\n')
   })
 
   it('rolls back earlier files when a later edit fails', async () => {
@@ -121,8 +124,15 @@ describe('multi_file_edit', () => {
       replace_all: true,
     })
 
-    expect(result.value).toMatchObject({ files: [{ path: join(root, 'many.ts'), matches: 3 }] })
+    expect(result.value).toMatchObject({ files: [{ path: join(root, 'many.ts'), matches: 3, linesAdded: 3, linesRemoved: 3 }] })
     await expect(readFile(join(root, 'many.ts'), 'utf8')).resolves.toBe('let a = 2\nlet b = 2\nlet c = 2\n')
+  })
+
+  it('renders per-file added and removed line totals', () => {
+    expect(MultiFileEdit.formatResult({
+      mode: 'apply', atomic: true, changedFiles: 1,
+      files: [{ path: 'src/example.ts', matches: 1, lineDelta: 1, linesAdded: 2, linesRemoved: 1 }],
+    })).toContain('src/example.ts  (+2 -1)')
   })
 
   it('rejects a path outside the workspace before writing anything', async () => {

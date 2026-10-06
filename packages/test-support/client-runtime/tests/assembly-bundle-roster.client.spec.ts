@@ -27,7 +27,7 @@ describe('webApp (the real web profile)', () => {
     const names = webApp.rows.map(row => row.name)
     expect(names).toContain('@eddym06/traceagent-client-ui-settings-general')
     expect(names).not.toContain('@eddym06/traceagent-llm') // Host only
-    expect(names).not.toContain('@eddym06/traceagent-client-ui-schedule') // inserted disabled
+    expect(names).toContain('@eddym06/traceagent-client-ui-schedule') // mounted by the default web profile
     expect(names).not.toContain('@eddym06/traceagent-web-app') // Host runtime glue, its `/startup` row is a subpath
   })
 })
@@ -170,7 +170,7 @@ describe('bundleRoster on a scratch installation', () => {
     expect(() => scratch.roster(['@t/dangling'])).toThrow('bundle patch patch: entry "nowhere" not found')
   })
 
-  it('fails loud on an enabled row whose package does not resolve or names another package', () => {
+  it('fails loud on an enabled row whose package does not resolve and accepts workspace aliases', () => {
     scratch.bundle('@t/unresolved', `
 - insert:
     - id: ghost
@@ -184,12 +184,12 @@ describe('bundleRoster on a scratch installation', () => {
 `)
     // A Node builtin name has no resolution paths at all.
     expect(() => scratch.roster(['@t/builtin'])).toThrow('cannot resolve plugin package fs from @t/builtin')
-    scratch.pkg('@t/alias', { name: '@t/real' })
+    scratch.pkg('@t/alias', { name: '@t/real', dsh: { client: { platform: 'web' } } })
     scratch.bundle('@t/misnamed', `
 - insert:
     - id: alias
       name: '@t/alias'
 `)
-    expect(() => scratch.roster(['@t/misnamed'])).toThrow('names "@t/real", expected @t/alias')
+    expect(scratch.roster(['@t/misnamed'])).toEqual(['@t/alias'])
   })
 })

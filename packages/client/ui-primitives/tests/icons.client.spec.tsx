@@ -17,10 +17,10 @@ const icons = Object.fromEntries(
 const iconNames = Object.keys(icons)
 
 describe('ic_ds_ icon set', () => {
-  it('exports the full icon set (46 deepsuite + 21 figma extracts + eleven product glyphs outside those sets)', () => {
-    expect(iconNames.length).toBe(78)
+  it('exports the full icon set (46 deepsuite + 21 figma extracts + twelve product glyphs outside those sets)', () => {
+    expect(iconNames.length).toBe(80)
     // The composer menu's own glyphs, pinned by name.
-    expect(iconNames).toEqual(expect.arrayContaining(['IconPlanOutline14', 'IconCompactOutline16', 'IconShieldOutline16']))
+    expect(iconNames).toEqual(expect.arrayContaining(['IconPlanOutline14', 'IconCompactOutline16', 'IconShieldOutline16', 'IconPlugOutline16']))
   })
 
   it('the permission selector composes its marks over the shield contour exported here', () => {
@@ -66,15 +66,26 @@ describe('ic_ds_ icon set', () => {
 })
 
 describe('FishLogo', () => {
-  it('renders the fish path in currentColor at the native ratio', () => {
+  it('renders the brand mark with the official scheme inks at the native ratio', () => {
     const { container } = render(<primitives.FishLogo />)
     const svg = container.querySelector('svg')!
     expect(svg.getAttribute('width')).toBe('24')
-    expect(Number(svg.getAttribute('height'))).toBeCloseTo(17.66, 1)
-    expect(svg.getAttribute('viewBox')).toBe('0 0 23.16 17.04')
+    expect(Number(svg.getAttribute('height'))).toBeCloseTo(16.62, 1)
+    expect(svg.getAttribute('viewBox')).toBe('0 0 130 90')
     expect(container.querySelectorAll('path')).toHaveLength(1)
     expect(container.innerHTML).toContain('currentColor')
-    expect(container.innerHTML).not.toContain('M0 0L23.16')
+    expect(container.innerHTML).toContain('light-dark(rgb(12, 29, 59), rgb(255, 255, 255))')
+  })
+})
+
+describe('TraceAgentMark', () => {
+  it('renders the official mark geometry that FishLogo owns', () => {
+    const { container } = render(<primitives.TraceAgentMark size={34} />)
+    const svg = container.querySelector('svg')!
+    expect(svg.getAttribute('width')).toBe('34')
+    expect(svg.getAttribute('viewBox')).toBe('0 0 130 90')
+    expect(svg.querySelector('path')?.getAttribute('d')).toBe(primitives.FISH_LOGO_PATH)
+    expect(container.innerHTML).toContain('currentColor')
   })
 })
 

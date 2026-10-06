@@ -8,6 +8,8 @@ import SystemPrompt from '@eddym06/traceagent-system-prompt'
 import ToolRuntime from '@eddym06/traceagent-tools'
 import { ToolCallId } from '@eddym06/traceagent-llm'
 import * as BrowserPlugin from '../src/index.ts'
+import * as BrowserService from '../src/service.ts'
+import LocalFileSystem from '@eddym06/traceagent-fs-local'
 import { hostIsAddress } from '../src/viewer.ts'
 
 const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
@@ -36,6 +38,7 @@ const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
   <button id="hidden-btn" style="display:none">Hidden button</button>
   <div style="position:relative;display:inline-block"><button id="under">Covered button</button><div id="cover"></div></div>
   <button id="modal-open" onclick="document.getElementById('dlg').showModal()">Open dialog</button>
+  <button id="alert-open" onclick="alert('Continue with this step?')">Open browser dialog</button>
   <dialog id="dlg"><p>Are you sure?</p><button onclick="document.getElementById('dlg').close()">Close dialog</button></dialog>
   <div id="scroller" tabindex="0"><div>scrolling area</div></div>
   <div id="host"></div>
@@ -91,12 +94,15 @@ describe('viewer', () => {
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
     ctx.provide('webServer', { register: (route: Route) => { routes.push(route); return () => { routes.splice(routes.indexOf(route), 1) } }, host: '127.0.0.1', port: 0 })
-    await ctx.plugin(BrowserPlugin, { paceMs: 0, recordToDisk: false })
+    await ctx.plugin(LocalFileSystem)
+    await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false })
+    await ctx.plugin(BrowserPlugin)
     const agent = { session: { id: 'sess-9', requestHeader: () => undefined }, options: {} }
     const run = (name: string, args: Record<string, unknown> = {}) => ctx.tools.execute({ callId: ToolCallId('c' + String(Math.random())), name, arguments: args, signal: new AbortController().signal, agent } as never)
     expect(routes).toHaveLength(1)
 
-    const browser = await chromium.launch().catch(async () => chromium.launch({ channel: 'chrome' }))
+    const executablePath = process.env.TRACEAGENT_BROWSER_EXECUTABLE
+    const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath }).catch(async () => chromium.launch({ channel: 'chrome' }))
     try {
       await run('browser_navigate', { url: siteBase })
       const view = await browser.newPage({ viewport: { width: 480, height: 900 } })
@@ -119,16 +125,67 @@ describe('viewer', () => {
       }, undefined, { timeout: 15_000 })
       await view.waitForFunction(() => document.querySelectorAll('.row').length >= 2, undefined, { timeout: 10_000 })
       await view.waitForTimeout(600)
-      const shot = process.env.VIS_OUT
-      if (shot !== undefined) writeFileSync(shot + '/viewer-live.png', await view.screenshot())
       const rows = await view.$$eval('.row .lbl', els => els.map(e => e.textContent))
-      expect(rows.join('|')).toContain('click #' + String(id))
+      expect(rows.join('|')).toContain(`Click [${String(id)}] button "Add to cart"`)
+      expect(await view.textContent('.row .state')).toBe('Done')
+      expect(await view.textContent('.tab[aria-selected=true] span')).toBe('Fixture Shop')
       expect(await view.textContent('#url')).toContain('127.0.0.1')
+      const fittedZoom = await view.textContent('#zoom-value')
+      await view.click('#zoom-in')
+      expect(await view.textContent('#zoom-value')).not.toBe(fittedZoom)
+      await view.click('#zoom-fit')
+      expect(await view.textContent('#zoom-value')).toBe(fittedZoom)
+
+      const afterAdd = (await run('browser_observe')).content.map(block => block.type === 'text' ? block.text : '').join('')
+      const alertMatch = /\[(\d+)\] button "Open browser dialog"/.exec(afterAdd)
+      if (alertMatch === null) throw new Error(`Browser dialog control was not observed:\n${afterAdd}`)
+      const alertId = Number(alertMatch[1])
+      const dialogResult = await run('browser_click', { id: alertId })
+      expect(dialogResult.content.map(block => block.type === 'text' ? block.text : '').join('\n')).toContain('dialog is waiting for a decision')
+      await view.waitForFunction(() => document.querySelector('.row[data-state=waiting]') !== null, undefined, { timeout: 10_000 })
+      expect(await view.locator('.row[data-state=waiting]').getAttribute('title')).toContain('Continue with this step?')
+      await run('browser_dialog', { action: 'dismiss' })
+      await view.waitForFunction(() => document.querySelector('.row[data-state=done]') !== null, undefined, { timeout: 10_000 })
+
+      await run('browser_tabs', { action: 'new' })
+      await view.waitForFunction(() => document.querySelectorAll('.tab').length === 2, undefined, { timeout: 10_000 })
+      const fixtureTab = view.locator('.tab').filter({ hasText: 'Fixture Shop' })
+      const fixtureId = await fixtureTab.getAttribute('data-id')
+      await fixtureTab.click()
+      expect(await view.textContent('#view-hint')).toBe('Inspecting another tab')
+      expect(await fixtureTab.getAttribute('aria-selected')).toBe('true')
+      const blankTab = view.locator('.tab').filter({ hasText: 'blank' })
+      expect(await blankTab.getAttribute('data-agent')).toBe('true')
+      await view.click('#follow')
+      expect(await blankTab.getAttribute('aria-selected')).toBe('true')
+      const fixtureIndex = await view.evaluate(async () => {
+        const cfg = (window as unknown as { __V: { base: string } }).__V
+        const status = await fetch(`${cfg.base}/status`).then(r => r.json()) as { tabs: { title: string }[] }
+        return status.tabs.findIndex(tab => tab.title === 'Fixture Shop') + 1
+      })
+      await run('browser_tabs', { action: 'switch', tab: fixtureIndex })
+      await view.waitForFunction((id) => {
+        const selected = document.querySelector('.tab[aria-selected=true]')
+        return selected?.getAttribute('data-id') === id && selected?.getAttribute('data-agent') === 'true'
+      }, fixtureId, { timeout: 10_000 })
 
       await view.click('#mode')
       await view.waitForFunction(() => document.body.getAttribute('data-mode') === 'replay', undefined, { timeout: 10_000 })
-      await view.waitForTimeout(800)
-      if (shot !== undefined) writeFileSync(shot + '/viewer-replay.png', await view.screenshot())
+      await view.waitForFunction(() => {
+        const frame = document.querySelector('.replayer-wrapper iframe') as HTMLIFrameElement | null
+        return frame?.contentDocument?.body?.innerText.includes('Fixture Shop') === true
+      }, undefined, { timeout: 10_000 })
+      const shot = process.env.VIS_OUT
+      if (shot !== undefined) {
+        for (const theme of ['light', 'dark'] as const) {
+          for (const width of [420, 900]) {
+            await view.setViewportSize({ width, height: 800 })
+            await view.evaluate(mode => document.documentElement.setAttribute('data-theme', mode), theme)
+            await view.waitForTimeout(300)
+            writeFileSync(`${shot}/viewer-${theme}-${String(width)}.png`, await view.screenshot())
+          }
+        }
+      }
       expect(errors.filter(e => !/favicon/i.test(e))).toEqual([])
     } finally {
       await browser.close()

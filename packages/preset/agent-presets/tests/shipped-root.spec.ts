@@ -47,7 +47,7 @@ async function roster(config: Partial<Config> = {}): Promise<Context> {
   ctx.loader.builtins.include = Include
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(AgentPresets, {
-    default: 'standard',
+    default: 'agent',
     roots: [],
     includeShippedRoot: true,
     includeUserRoot: true,
@@ -89,7 +89,7 @@ describe('the shipped preset root', () => {
     const ctx = await roster({ includeUserRoot: false })
 
     const listed = await ctx.agentPresets.list()
-    expect(listed.map(preset => preset.id).sort()).toEqual(['cordis', 'minimal', 'ptc', 'standard'])
+    expect(listed.map(preset => preset.id).sort()).toEqual(['agent', 'ask', 'creator', 'plan'])
     expect(listed.every(preset => preset.trust === 'system')).toBe(true)
     // Not `broken === undefined`: health asks whether each row's package is
     // installed above the base, and the shipped rows name packages the
@@ -109,11 +109,9 @@ describe('the shipped preset root', () => {
       expect.stringContaining('.agent-presets'),
     ])
     expect(ctx.agentPresets.roots[0]).toEqual({ path: SHIPPED_PRESET_ROOT, trust: 'system' })
-    // Prepended, so a configured directory claiming a shipped id is shadowed:
-    // the fixture root also carries `minimal`, and the roster serves the
-    // shipped one.
-    const minimal = (await ctx.agentPresets.list()).find(preset => preset.id === 'minimal')
-    expect(minimal?.path.startsWith(SHIPPED_PRESET_ROOT)).toBe(true)
+    // Prepended, so a shipped id resolves to the shipped root.
+    const agent = (await ctx.agentPresets.list()).find(preset => preset.id === 'agent')
+    expect(agent?.path.startsWith(SHIPPED_PRESET_ROOT)).toBe(true)
   })
 
   it('mounts a roster without the shipped set when includeShippedRoot is false', async () => {
@@ -129,7 +127,7 @@ describe('the shipped preset root', () => {
   })
 
   it('enables web_fetch in each tool-bearing Web app preset', async () => {
-    for (const id of ['cordis', 'ptc', 'standard']) {
+    for (const id of ['creator', 'ask', 'plan', 'agent']) {
       const entries = await shippedEntries(id)
       const toolWeb: unknown = entries.find((entry: unknown) =>
         typeof entry === 'object' && entry !== null && 'id' in entry && entry.id === 'tool-web')
@@ -141,14 +139,25 @@ describe('the shipped preset root', () => {
     }
   })
 
-  it('omits the general workflow tool only from PTC while retaining Ralph infrastructure', async () => {
-    const ptc = await shippedEntries('ptc')
-    expect(findEntry(ptc, 'tool-workflow')?.disabled).toBe(true)
-    expect(findEntry(ptc, 'workflow-worker-thread')?.disabled).not.toBe(true)
-    expect(findEntry(ptc, 'tool-ralph')?.disabled).not.toBe(true)
-
-    for (const id of ['standard', 'cordis']) {
-      expect(findEntry(await shippedEntries(id), 'tool-workflow')?.disabled, id).not.toBe(true)
+  it('keeps the workflow tool and Ralph infrastructure in every shipped mode', async () => {
+    for (const id of ['agent', 'ask', 'plan', 'creator']) {
+      const entries = await shippedEntries(id)
+      expect(findEntry(entries, 'tool-workflow')?.disabled, id).not.toBe(true)
+      expect(findEntry(entries, 'workflow-worker-thread')?.disabled, id).not.toBe(true)
+      expect(findEntry(entries, 'tool-ralph')?.disabled, id).not.toBe(true)
     }
+  })
+})
+
+describe('the shipped modes', () => {
+  it('publish their name and the access they seed', async () => {
+    const ctx = await roster({ includeUserRoot: false })
+    const rows = new Map((await ctx.agentPresets.list()).map(preset => [preset.id, preset]))
+    expect(['ask', 'plan', 'agent', 'creator'].map(id => [id, rows.get(id)?.name, rows.get(id)?.access])).toEqual([
+      ['ask', 'Ask', 'read-only'],
+      ['plan', 'Plan', 'workspace-write'],
+      ['agent', 'Agent', 'default'],
+      ['creator', 'Creator', 'danger-full-access'],
+    ])
   })
 })

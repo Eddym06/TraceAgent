@@ -4,7 +4,7 @@
  * @module @eddym06/traceagent-sandbox-local/profiles
  */
 
-import { grantArgs as landlockGrantArgs } from '@deepseek-ai/node-addon-system/landlock-run'
+import { grantArgs as landlockGrantArgs } from '@eddym06/node-addon-system/landlock-run'
 import { writableRoots } from '@eddym06/traceagent-sandbox'
 import type { SandboxPolicy } from '@eddym06/traceagent-sandbox'
 

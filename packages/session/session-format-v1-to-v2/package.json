@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-format-v1-to-v2",
+  "name": "@eddym06/traceagent-session-format-v1-to-v2",
   "description": "Frozen released-v1 Session codec and assistant-stream migration to v2",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -39,16 +39,16 @@
     }
   },
   "dependencies": {
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session-format": "workspace:@deepseek-ai/dsh-session-format@^",
-    "@eddym06/traceagent-session-format-v0-to-v1": "workspace:@deepseek-ai/dsh-session-format-v0-to-v1@^",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^"
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session-format": "workspace:^",
+    "@eddym06/traceagent-session-format-v0-to-v1": "workspace:^",
+    "@eddym06/traceagent-util-values": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^"
   }
 }

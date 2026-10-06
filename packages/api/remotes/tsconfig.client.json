@@ -42,6 +42,18 @@
       "path": "../../feedback/message-feedback"
     },
     {
+      "path": "../../host/mcp-manager"
+    },
+    {
+      "path": "../../host/agent-memory-manager"
+    },
+    {
+      "path": "../../host/inter-agent-link"
+    },
+    {
+      "path": "../../host/skill-manager"
+    },
+    {
       "path": "../../host/plugin-inventory"
     },
     {
@@ -72,6 +84,9 @@
       "path": "../workspace-files/tsconfig.client.json"
     },
     {
+      "path": "../workspace-git"
+    },
+    {
       "path": "../settings-controller"
     },
     {
@@ -79,6 +94,9 @@
     },
     {
       "path": "../workspace-git"
+    },
+    {
+      "path": "../../host/agent-memory-manager"
     },
     {
       "path": "../../host/mcp-manager"

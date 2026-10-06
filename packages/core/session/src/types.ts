@@ -161,6 +161,8 @@ export interface CreateSessionOptions {
 /** Workspace checkpoint held across one agent turn, when checkpoint policy is installed. */
 export interface WorkspaceTurnCheckpoint {
   readonly manifestId?: string
+  /** Count of regular files in the captured manifest, when one was recorded. */
+  readonly fileCount?: number
   readonly rewindable: boolean
   readonly nonRewindableReasons?: readonly string[]
   readonly failure?: Error
@@ -288,6 +290,8 @@ export interface SessionEventMap {
   'turn/start': {
     turn: number
     checkpointManifestId?: string
+    /** Count of regular files in the captured manifest, when one was recorded. */
+    checkpointFileCount?: number
     rewindable?: boolean
     nonRewindableReasons?: readonly string[]
   }

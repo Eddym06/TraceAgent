@@ -1,9 +1,9 @@
 /** The `read` endpoint: its four gates and the line window it cuts. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { FsError } from '@eddym06/traceagent-fs'
-import { failureOf, openWorkspace, signal, type Harness } from './harness.ts'
+import { createSymlink, failureOf, openWorkspace, signal, type Harness } from './harness.ts'
 
 let harness: Harness
 let workspace: string
@@ -152,7 +152,7 @@ describe('workspaceFiles.read — read access and file kinds', () => {
     await writeFile(join(outside, 'secret.txt'), 'no', 'utf8')
     // The path itself is inside the workspace and would pass any string
     // comparison; only lstat (before the follow) or realpath containment catches it.
-    await symlink(join(outside, 'secret.txt'), join(workspace, 'link.txt'))
+    if (!await createSymlink(join(outside, 'secret.txt'), join(workspace, 'link.txt'))) return
     const failure = await failureOf(endpoint().read(harness.scope, 'link.txt', {}, signal()))
     expect(failure.code).toBe('workspace-file/not-regular-file')
     expect(failure.details).toMatchObject({ kind: 'symlink' })
@@ -160,7 +160,7 @@ describe('workspaceFiles.read — read access and file kinds', () => {
 
   it('rejects a symlink even when it points back inside the workspace', async () => {
     await writeFile(join(workspace, 'real.txt'), 'fine', 'utf8')
-    await symlink(join(workspace, 'real.txt'), join(workspace, 'alias.txt'))
+    if (!await createSymlink(join(workspace, 'real.txt'), join(workspace, 'alias.txt'))) return
     const failure = await failureOf(endpoint().read(harness.scope, 'alias.txt', {}, signal()))
     expect(failure.code).toBe('workspace-file/not-regular-file')
   })

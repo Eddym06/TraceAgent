@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-TraceAgent（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
+TraceAgent 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的开源 agent harness（智能体框架）。
 
 它构建于**一切皆插件**的架构之上，由 [Cordis](https://github.com/cordiverse/cordis) 驱动，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
 
@@ -23,7 +23,7 @@ TraceAgent 处于 _开发者预览_ 阶段，正在快速迭代。**未来将出
 安装 `Node.js`，然后运行：
 
 ```sh
-npx @deepseek-ai/dsh web
+npx @eddym06/traceagent web
 ```
 
 该命令默认会在 `http://127.0.0.1:3080` 启动 Web UI，本机启动时还会用默认浏览器打开页面。通过 SSH 启动时只打印宿主机 URL，因为本地转发地址由 SSH 客户端或编辑器持有。传入 `--no-open` 可仅运行服务器而不打开浏览器。详见 [Web UI 指南](docs/user/guide/index.zh.md)。
@@ -36,13 +36,16 @@ npx @deepseek-ai/dsh web
 
 ```sh
 git clone https://github.com/Eddym06/TraceAgent.git
-cd traceagent
-pnpm install
-pnpm run build
-pnpm dsh web
+cd TraceAgent
+node install.mjs
+pnpm traceagent web
 ```
 
-`pnpm run build` 会准备仓库产物。`pnpm dsh web` 会直接使用这些已构建产物，不会重新构建。
+`node install.mjs`（Windows 用 `install.cmd`，其他系统用 `./install.sh`）会准备 TraceAgent 所需的一切：检查 Node、获取 `pnpm`、安装依赖、构建项目，并把可选的辅助工具安装到 `~/.ta/tools`（用于读取 PDF 和 Office 文件的 markitdown，以及用于代码导航的 TypeScript 语言服务器）。不会全局安装任何东西，辅助工具安装失败只会产生警告。`node install.mjs --check` 只报告现状而不做任何更改；`--skip-tools`、`--skip-deps`、`--skip-build` 和 `--home <dir>` 可缩小范围。
+
+如需手动执行：`pnpm install`、`pnpm run build`，然后 `pnpm traceagent web`。`pnpm traceagent web` 会直接使用已构建产物，不会重新构建。
+
+TraceAgent 的数据（会话、设置、工具）保存在 `~/.ta`。设置 `TA_HOME` 可改用其他文件夹。
 
 ## 社区与支持
 
@@ -80,7 +83,7 @@ pnpm dsh web
 ## 引用
 
 ```bibtex
-@misc{traceragent2026,
+@misc{traceagent2026,
   title={TraceAgent: Everything is a Plugin},
   author={DeepSeek-AI},
   year={2026},

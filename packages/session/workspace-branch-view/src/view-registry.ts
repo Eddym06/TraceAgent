@@ -1,4 +1,5 @@
-import { lstat, readFile, rm } from 'node:fs/promises'
+import { lstat, readFile, readdir, rm } from 'node:fs/promises'
+import type { Dirent } from 'node:fs'
 import { isAbsolute, join, resolve, win32 } from 'node:path'
 import { materializeBranchView, physicalBranchPath, validateBranchId } from './branch-view.ts'
 import type { BranchView, BranchViewConfig, BranchViewRegistry } from './types.ts'
@@ -7,9 +8,10 @@ export interface BranchViewRegistryOperations {
   lstat(path: string): Promise<Awaited<ReturnType<typeof lstat>>>
   readFile(path: string, encoding: 'utf8'): Promise<string>
   rm(path: string, options: { recursive: boolean; force: boolean }): Promise<void>
+  readdir?(path: string, options: { withFileTypes: true }): Promise<Dirent[]>
 }
 
-const HOST_REGISTRY_FILES: BranchViewRegistryOperations = { lstat, readFile, rm }
+const HOST_REGISTRY_FILES: BranchViewRegistryOperations = { lstat, readFile, readdir, rm }
 
 export function isAbsoluteWorkspacePath(path: string, hostCheck: (value: string) => boolean = isAbsolute): boolean {
   return hostCheck(path) || win32.isAbsolute(path)
@@ -81,6 +83,24 @@ export function createBranchViewRegistry(
       if (manifests.length === 0) return
       for (const manifest of manifests) await config.store.release(manifest.id)
       await config.store.gc()
+    },
+    async scanAndDropOrphans(isSessionAlive) {
+      let entries: Dirent[]
+      try {
+        entries = await (files.readdir ?? readdir)(viewsRoot, { withFileTypes: true })
+      } catch (error: unknown) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+        throw error
+      }
+      const dropped: string[] = []
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue
+        const view = await readBranchView(viewsRoot, entry.name, files)
+        if (view === undefined || await isSessionAlive(view.sessionId)) continue
+        await this.drop(entry.name)
+        dropped.push(entry.name)
+      }
+      return dropped
     },
   }
 }

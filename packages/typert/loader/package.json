@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-typert-loader",
+  "name": "@eddym06/traceagent-typert-loader",
   "description": "Loader integration for generated Typert package contributions",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,17 +27,17 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-typert-registry": "workspace:@deepseek-ai/dsh-typert-registry@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-typert-registry": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
     "zod": "^4.4.3",
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-typert-registry": "workspace:@deepseek-ai/dsh-typert-registry@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-typert-registry": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

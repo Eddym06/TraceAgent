@@ -9,10 +9,10 @@
 
 /** Dictionary keys carrying one shipped preset's display copy. */
 export type BuiltInPresetCopyKey =
-  | 'presetStandardName' | 'presetStandardDescription'
-  | 'presetPtcName' | 'presetPtcDescription'
-  | 'presetMinimalName' | 'presetMinimalDescription'
-  | 'presetCordisName' | 'presetCordisDescription'
+  | 'presetAgentName' | 'presetAgentDescription'
+  | 'presetAskName' | 'presetAskDescription'
+  | 'presetPlanName' | 'presetPlanDescription'
+  | 'presetCreatorName' | 'presetCreatorDescription'
 
 /** Preset roster fields needed to resolve display copy. */
 export interface PresetDisplaySource {
@@ -40,10 +40,10 @@ interface PresetLocaleKeys {
 }
 
 const BUILT_IN_PRESET_KEYS: Readonly<Partial<Record<string, PresetLocaleKeys>>> = {
-  standard: { name: 'presetStandardName', description: 'presetStandardDescription' },
-  ptc: { name: 'presetPtcName', description: 'presetPtcDescription' },
-  minimal: { name: 'presetMinimalName', description: 'presetMinimalDescription' },
-  cordis: { name: 'presetCordisName', description: 'presetCordisDescription' },
+  agent: { name: 'presetAgentName', description: 'presetAgentDescription' },
+  ask: { name: 'presetAskName', description: 'presetAskDescription' },
+  plan: { name: 'presetPlanName', description: 'presetPlanDescription' },
+  creator: { name: 'presetCreatorName', description: 'presetCreatorDescription' },
 }
 
 /**

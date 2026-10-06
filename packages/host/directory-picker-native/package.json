@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-host-directory-picker-native",
+  "name": "@eddym06/traceagent-host-directory-picker-native",
   "description": "Native-OS-chooser backend of the directory-picker seam for the TraceAgent web GUI host",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -33,14 +33,14 @@
   "license": "MIT",
   "dependencies": {
     "koffi": "^3.1.0",
-    "@eddym06/traceagent-host-directory-picker": "workspace:@deepseek-ai/dsh-host-directory-picker@^",
-    "@eddym06/traceagent-native-command": "workspace:@deepseek-ai/dsh-native-command@^"
+    "@eddym06/traceagent-host-directory-picker": "workspace:^",
+    "@eddym06/traceagent-native-command": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
     "tsx": "^4.19.2",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   }
 }

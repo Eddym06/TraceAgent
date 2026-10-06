@@ -190,3 +190,50 @@ shipped Web bundle 默认禁用 `ui-schedule`，显式 Schedule overlay 则把�
 到期工作会先等待 Agent 完全 idle 并认领 maintenance phase，再重新折叠状态、采样本次判断、将一个 `followup()` 排入队列，并追加对应的 dispatch 变更。它绝不会调用 `steer()`，也绝不会中断当前轮次。
 
 获得准入的一次性提醒或固定速率批次会启动一个普通的后续轮次，且只通过普通对话 transcript（文本记录）出现；Schedule 不提供独立的持久 Web 回执。上面的只读活动目录绝不表示交付成功。如果 framing 构造或同步队列准入失败，则不会记录 dispatch，提醒仍保持活动。队列准入后、持久 dispatch 前的狭窄崩溃窗口可能使提醒内容在恢复后重复，因此该边界提供的是尽力而为的至少一次交付，而非恰好一次交付。
+
+<!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
+
+<a id="cordis-surface"></a>
+
+## Cordis API
+
+Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.zh.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
+
+<a id="ctxagentmemory--agentmemorystore"></a>
+
+### `ctx.agentMemory` — `AgentMemoryStore`
+
+Durable cross-session notebook, one flat table over the domain data form. Entries are addressed by an opaque id and tagged with the caller's scope string; every public method takes that scope explicitly.
+
+```ts cordis-catalog
+/**
+ * Every entry tagged with `scope`, most recently updated first.
+ * @param scope - Caller's scope string (typically the session's raw `header.cwd`).
+ * @returns a fresh array; safe to hold across later writes.
+ */
+list(scope: string): MemoryEntry[]
+
+/**
+ * Create a new entry, or overwrite an existing one's text when `id` is given.
+ * @param scope - Caller's scope string.
+ * @param text - Entry text; trimmed, must be non-empty and within {@link MAX_ENTRY_TEXT_LENGTH}.
+ * @param id - When given, the exact existing entry (in this scope) to overwrite instead of creating one.
+ * @returns the stored entry.
+ * @throws {MemoryTextInvalidError} `text` is empty or too long after trimming.
+ * @throws {MemoryEntryNotFoundError} `id` was given but names no entry in this scope.
+ * @throws {MemoryCapacityError} a new entry would exceed {@link MAX_ENTRIES_PER_SCOPE} for this scope.
+ */
+async remember(scope: string, text: string, id?: string): Promise<MemoryEntry>
+
+/**
+ * Delete one entry. Idempotent: an id absent from this scope, or absent
+ * entirely, simply reports `false` rather than failing.
+ * @param scope - Caller's scope string.
+ * @param id - Entry id to remove.
+ * @returns whether an entry was actually deleted.
+ */
+async forget(scope: string, id: string): Promise<boolean>
+```
+
+Source: [`packages/memory/agent-memory/src/store.ts`](../../packages/memory/agent-memory/src/store.ts)
+<!-- END GENERATED cordis-surface -->

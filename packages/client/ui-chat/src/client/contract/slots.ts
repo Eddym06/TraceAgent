@@ -85,6 +85,12 @@ export interface ChatNodeOwnerProps {
   inspectCall: (callId: ToolCallId) => void
   forkAt: (seq: number) => void
   /**
+   * Re-run one user turn with (possibly edited) text: branch the session just
+   * before the turn and submit the text into the branch. Absent when the view is
+   * mounted without the capability.
+   */
+  resubmit?: ((turn: number, text: string) => void) | undefined
+  /**
    * Session-authorized image loader, down-threaded from the Chat view so a
    * chat-node renderer can render the attachment presentation slot directly
    * with only the durable references plus this loader, instead of receiving a
@@ -152,6 +158,8 @@ export interface ChatViewInjected {
     read: () => ChatScrollPosition | null
   }
   forkAt: (seq: number) => void
+  /** Re-run one user turn with (possibly edited) text; see {@link ChatNodeOwnerProps.resubmit}. */
+  resubmit?: ((turn: number, text: string) => void) | undefined
   fileMentions: (owner: TurnTailOwnerProps) => MarkdownFileMentions | undefined
 }
 

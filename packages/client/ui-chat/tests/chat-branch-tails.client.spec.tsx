@@ -85,6 +85,49 @@ function MessageItem({ node, t: translate, referenceLabels, skillNames }: Messag
 }
 
 describe('MessageItem arms', () => {
+  it('gates edit and rerun by the turn checkpoint and explains an unavailable baseline', () => {
+    const resubmit = vi.fn()
+    const nodeFor = (rewindable: boolean, invalidated = false): ChatNodeViewProps<'user' | 'steering'> => ({
+      node: {
+        key: 'checkpoint-user', kind: 'user', id: 'message-1', target: 'chat', anchorSeq: 1,
+        location: {
+          kind: 'turn', turn: {
+            turn: 1,
+            start: {
+              type: 'turn/start', seq: 0, time: 1,
+              data: rewindable
+                ? { turn: 1, rewindable: true, checkpointManifestId: 'baseline' }
+                : { turn: 1, rewindable: false, nonRewindableReasons: ['capture-failed'] },
+            },
+            ...(invalidated ? { end: {
+              type: 'turn/end', seq: 2, time: 2,
+              data: { turn: 1, reason: { kind: 'completed' }, nonRewindableReasons: ['node-modules-excluded'] },
+            } } : {}),
+          },
+        },
+        visibility: 'visible',
+        data: { kind: 'user', seq: 1, time: 1, content: [{ type: 'text', text: 'hello' }], source: null },
+      },
+      t, resubmit, renderMessageImages, openFile: vi.fn(), openSkill: vi.fn(), useChat: useDetachedChat,
+    } as unknown as ChatNodeViewProps<'user' | 'steering'>)
+
+    const blocked = render(<UserMessageNodeView {...nodeFor(false)} />)
+    expect(screen.getByRole('button', { name: 'Edit message' }).getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
+    expect(resubmit).not.toHaveBeenCalled()
+    blocked.unmount()
+
+    const invalidated = render(<UserMessageNodeView {...nodeFor(true, true)} />)
+    expect(screen.getByRole('button', { name: 'Edit message' }).getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
+    expect(resubmit).not.toHaveBeenCalled()
+    invalidated.unmount()
+
+    render(<UserMessageNodeView {...nodeFor(true)} />)
+    expect(screen.getByRole('button', { name: 'Edit message' }).getAttribute('aria-disabled')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
+    expect(resubmit).toHaveBeenCalledWith(1, 'hello')
+  })
   it('renders an adjacent session mention as a chip even without trailing whitespace', () => {
     const view = render(
       <MessageItem
@@ -678,7 +721,7 @@ describe('MessageItem arms', () => {
       } as never}
       />,
     )
-    fireEvent.click(view.getByRole('button', { name: /^上下文注入\s*@deepseek-ai\/dsh-system-prompt$/ }))
+    fireEvent.click(view.getByRole('button', { name: /^上下文注入\s*@eddym06\/traceagent-system-prompt$/ }))
     const rows = [...view.container.querySelectorAll('[data-context-sections] div')].map(node => node.textContent)
     expect(rows).toEqual(['sandbox:policyworkspace-write', 'workspace/repo'])
   })

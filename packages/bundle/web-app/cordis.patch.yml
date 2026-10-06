@@ -110,6 +110,12 @@
     - id: workspace-files
       name: '@eddym06/traceagent-api-workspace-files'
 
+    # Non-destructive git status and per-file diff for the file tree's change
+    # colouring; reuses workspace-files' session-scope lookup, so it is placed
+    # after it. Reports unavailable (not an error) outside a git repository.
+    - id: workspace-git
+      name: '@eddym06/traceagent-api-workspace-git'
+
     # Configuration-surface reads and writes over Typert Remote. Each method
     # reports an actionable error when its settings-domain provider is absent.
     - id: settings-controller
@@ -140,7 +146,31 @@
         port: !!js ctx.webStartup.port ?? 3080
         compression: gzip
         compressionLevel: 1
+
+    # The shared agent browser: one Chromium per process, and the live-view routes
+    # the Browser tab frames. Presets list only the `tool-browser` tools over it.
+    - id: browser
+      name: '@eddym06/traceagent-tool-browser/service'
+      config:
+        headless: true
+        paceMs: 260
+        recordToDisk: true
         compressionThresholdBytes: 1024
+
+    - id: agent-memory-store
+      name: '@eddym06/traceagent-agent-memory/store'
+
+    - id: agent-memory-manager
+      name: '@eddym06/traceagent-host-agent-memory-manager'
+
+    - id: mcp-manager
+      name: '@eddym06/traceagent-host-mcp-manager'
+
+    - id: skill-manager
+      name: '@eddym06/traceagent-host-skill-manager'
+
+    - id: inter-agent-link
+      name: '@eddym06/traceagent-host-inter-agent-link'
 
     # Web glue owned by this bundle: resolves the built frontend dist (an
     # assembly fact of dsh-web-app, never user config), mounts the
@@ -234,6 +264,10 @@
     - id: ui-sidebar-files
       name: '@eddym06/traceagent-client-ui-sidebar-files'
 
+    # The right Sidebar's live agent-browser tab type and the browser_* tool rows.
+    - id: ui-sidebar-browser
+      name: '@eddym06/traceagent-client-ui-sidebar-browser'
+
     - id: ui-settings
       name: '@eddym06/traceagent-client-ui-settings'
 
@@ -300,12 +334,12 @@
     - id: ui-reference
       name: '@eddym06/traceagent-client-ui-reference'
 
-    # Read-only active Schedule catalog. The shipped Web graph resolves the
-    # client package but leaves it disabled; the explicit Schedule overlay
-    # enables this same row together with the host Schedule services.
+    # Read-only active Schedule catalog. The shipped four modes mount the host
+    # Schedule services (packages/preset/agent-presets/presets/*/agent.cordis.yml),
+    # so this row is on by default; it renders nothing extra for a preset that
+    # does not mount `schedule`.
     - id: ui-schedule
       name: '@eddym06/traceagent-client-ui-schedule'
-      disabled: true
 
     # Background jobs: the session-header list over the jobsBySession mirror.
     - id: ui-jobs
@@ -337,6 +371,18 @@
     # cards. A namespace this deployment does not expose renders nothing.
     - id: ui-settings-plugins
       name: '@eddym06/traceagent-client-ui-settings-plugins'
+
+    - id: ui-settings-mcp
+      name: '@eddym06/traceagent-client-ui-settings-mcp'
+
+    - id: ui-settings-skills
+      name: '@eddym06/traceagent-client-ui-settings-skills'
+
+    - id: ui-settings-memory
+      name: '@eddym06/traceagent-client-ui-settings-memory'
+
+    - id: ui-inter-agent
+      name: '@eddym06/traceagent-client-ui-inter-agent'
 
     # Plan control: the composer plan seat over the plan projection + /plan channel.
     - id: ui-plan
@@ -492,4 +538,4 @@
     - id: agent-presets
       name: '@eddym06/traceagent-agent-presets'
       config:
-        default: standard
+        default: agent

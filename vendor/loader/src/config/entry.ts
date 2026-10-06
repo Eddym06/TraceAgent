@@ -1,5 +1,5 @@
 import { Context, Fiber, Inject } from '@eddym06/cordis'
-import { deepEqual, isNullable } from '@deepseek-ai/cosmokit'
+import { deepEqual, isNullable } from '@eddym06/cosmokit'
 import { Loader } from '../index.ts'
 import { EntryGroup } from './group.ts'
 import { EntryTree } from './tree.ts'

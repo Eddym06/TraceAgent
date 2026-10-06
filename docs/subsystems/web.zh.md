@@ -146,6 +146,14 @@ HTTP 提供方会解析每个实际请求，拒绝包括通过当前 DNS64 前�
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.zh.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxbrowser--browserservice"></a>
+
+### `ctx.browser` — `BrowserService`
+
+What `ctx.browser` provides to the tool plugin and to the app.
+
+Source: [`packages/browser/tool-browser/src/service.ts`](../../packages/browser/tool-browser/src/service.ts)
+
 <a id="ctxweb--webruntime"></a>
 
 ### `ctx.web` — `WebRuntime`

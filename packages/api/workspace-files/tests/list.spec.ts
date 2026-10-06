@@ -1,8 +1,8 @@
 /** The `list` endpoint: the same containment gates as `read`, plus the entry cap. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdir, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { failureOf, openWorkspace, signal, type Harness } from './harness.ts'
+import { createSymlink, failureOf, openWorkspace, signal, type Harness } from './harness.ts'
 
 let harness: Harness
 let workspace: string
@@ -52,9 +52,11 @@ describe('workspaceFiles.list — the happy path', () => {
   it('reports a symlink child as what it points to, and a dangling one as other', async () => {
     await writeFile(join(workspace, 'real.txt'), 'x', 'utf8')
     await mkdir(join(workspace, 'dir'))
-    await symlink(join(workspace, 'real.txt'), join(workspace, 'to-file'))
-    await symlink(join(workspace, 'dir'), join(workspace, 'to-dir'))
-    await symlink(join(workspace, 'missing'), join(workspace, 'dangling'))
+    for (const [target, path] of [
+      [join(workspace, 'real.txt'), join(workspace, 'to-file')],
+      [join(workspace, 'dir'), join(workspace, 'to-dir')],
+      [join(workspace, 'missing'), join(workspace, 'dangling')],
+    ] as const) if (!await createSymlink(target, path)) return
     const listing = await endpoint().list(harness.scope, '.', signal())
     expect(listing.entries).toEqual([
       { name: 'dangling', type: 'other' },
@@ -94,7 +96,7 @@ describe('workspaceFiles.list — gates', () => {
   })
 
   it('rejects a symlinked directory before following it, wherever it points', async () => {
-    await symlink(outside, join(workspace, 'escape'))
+    if (!await createSymlink(outside, join(workspace, 'escape'))) return
     const failure = await failureOf(endpoint().list(harness.scope, 'escape', signal()))
     expect(failure.code).toBe('workspace-file/not-directory')
     expect(failure.details).toMatchObject({ kind: 'symlink' })

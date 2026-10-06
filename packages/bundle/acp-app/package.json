@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-acp-app",
+  "name": "@eddym06/traceagent-acp-app",
   "description": "The dsh ACP profile bundle: automation-only JSON-RPC stdio and process lifecycle over dsh-base",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -35,14 +35,14 @@
   },
   "dependencies": {
     "commander": "^15.0.0",
-    "@eddym06/traceagent-acp": "workspace:@deepseek-ai/dsh-acp@^",
-    "@eddym06/traceagent-cmdline": "workspace:@deepseek-ai/dsh-cmdline@^"
+    "@eddym06/traceagent-acp": "workspace:^",
+    "@eddym06/traceagent-cmdline": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis-plugin-include": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

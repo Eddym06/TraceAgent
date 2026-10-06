@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-bash-local",
+  "name": "@eddym06/traceagent-bash-local",
   "description": "Local-subprocess implementation of the TraceAgent bash executor seam",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,21 +27,21 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-shell": "workspace:@deepseek-ai/dsh-shell@^",
-    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
-    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^"
+    "@eddym06/traceagent-shell": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-timeout": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-shell": "workspace:@deepseek-ai/dsh-shell@^",
-    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
-    "@eddym06/traceagent-subprocess-local": "workspace:@deepseek-ai/dsh-subprocess-local@^",
-    "@eddym06/traceagent-timeout": "workspace:@deepseek-ai/dsh-timeout@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^"
+    "@eddym06/traceagent-shell": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-subprocess-local": "workspace:^",
+    "@eddym06/traceagent-timeout": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^"
   }
 }

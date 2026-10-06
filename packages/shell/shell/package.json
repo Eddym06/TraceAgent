@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-shell",
+  "name": "@eddym06/traceagent-shell",
   "description": "Abstract bash executor seam (ctx.shell) for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,15 +27,15 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
-    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^"
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-subprocess": "workspace:@deepseek-ai/dsh-subprocess@^",
-    "@eddym06/traceagent-sandbox": "workspace:@deepseek-ai/dsh-sandbox@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-settings": "workspace:@deepseek-ai/dsh-settings@^"
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^"
   }
 }

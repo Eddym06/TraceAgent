@@ -1,7 +1,7 @@
 /**
- * Agentic browser for TraceAgent.
+ * Agentic browser tools for TraceAgent.
  *
- * What makes it cheap and reliable for a model:
+ * What makes them cheap and reliable for a model:
  * - a distilled, indexed page view (DOM plus accessibility semantics, hidden and
  *   covered elements removed, stable numbers across re-renders);
  * - actions answer with what changed, not the whole page;
@@ -9,126 +9,79 @@
  *   handles, with region zoom for coarse-to-fine reading;
  * - rrweb records the session as a DOM stream so the app can mirror the live page
  *   and replay it without video.
+ *
+ * This plugin registers the `browser_*` tools over the `ctx.browser` service that `./service` mounts once per
+ * process, so an agent preset only lists this plugin and never owns Chromium. Sensitive calls ask for approval
+ * through the tool registry's `tools/pre-execute` seam (see `./approval`).
  * @module @eddym06/traceagent-tool-browser
  */
 
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
-import { dshHomePath } from '@eddym06/traceagent-home-paths'
 import type {} from '@eddym06/traceagent-tools'
-import type {} from '@eddym06/traceagent-host-webserver'
-import { BrowserManager } from './session.ts'
-import type { BrowserConfig } from './session.ts'
+import type {} from '@eddym06/traceagent-fs'
+import type {} from '@eddym06/traceagent-sandbox-policy'
+import { reviewBrowserCall } from './approval.ts'
 import { registerBrowserTools } from './tools.ts'
-import { VIEWER_PREFIX, createViewerHandler } from './viewer.ts'
-import type { BrowserActionEntry, BrowserStatus, ReplayPull } from './contract.ts'
+import type {} from './service.ts'
 
 export type { BrowserActionEntry, BrowserStatus, BrowserTabInfo, RecordedEvent, ReplayPull } from './contract.ts'
 export { BrowserManager } from './session.ts'
 export type { BrowserConfig } from './session.ts'
+export type { BrowserLive, BrowserService } from './service.ts'
 export { makeGrid, pointIn, regionOf, cellName } from './grid.ts'
 export { checkUrl } from './policy.ts'
+export { reviewBrowserCall } from './approval.ts'
+export { presentBrowserCall, presentBrowserResult } from './presentation.ts'
+export type { ApprovalEnv, BrowserDecision } from './approval.ts'
 export { VIEWER_PREFIX } from './viewer.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-browser'
 
 /** Services required by this plugin. */
-export const inject = ['tools']
+export const inject = ['tools', 'browser', 'fs']
 
-/** Plugin config; every field is optional. */
+/** Plugin config. */
 export interface Config {
-  readonly headless?: boolean
-  readonly executablePath?: string
-  readonly viewportWidth?: number
-  readonly viewportHeight?: number
-  readonly idleMinutes?: number
-  readonly paceMs?: number
-  readonly maskAllInputs?: boolean
-  readonly allowedHosts?: string[]
-  readonly blockedHosts?: string[]
-  readonly allowFileUrls?: boolean
-  readonly recordToDisk?: boolean
+  /** Register `browser_eval`, which runs script in the page. Off by default; every call asks for approval. */
+  readonly allowEval?: boolean
+  /** Largest file `browser_upload` will hand to a page, in bytes. Defaults to 25 MiB. */
+  readonly maxUploadBytes?: number
 }
 
 export const Config: z<Config> = z.object({
-  headless: z.boolean(),
-  executablePath: z.string(),
-  viewportWidth: z.number(),
-  viewportHeight: z.number(),
-  idleMinutes: z.number(),
-  paceMs: z.number(),
-  maskAllInputs: z.boolean(),
-  allowedHosts: z.array(z.string()),
-  blockedHosts: z.array(z.string()),
-  allowFileUrls: z.boolean(),
-  recordToDisk: z.boolean(),
+  allowEval: z.boolean().default(false),
+  maxUploadBytes: z.number().default(25 * 1024 * 1024),
 })
 
-/** The live surface the app's Browser tab reads. */
-export interface BrowserLive {
-  /** Current tabs, viewport and recent actions of one agent session. */
-  status(sessionId: string): BrowserStatus
-  /** Long-poll the rrweb stream of a tab (the active one when `tabId` is omitted). */
-  pull(sessionId: string, tabId: string | undefined, since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull>
-  /** Every action recorded for the session, oldest first. */
-  actions(sessionId: string): readonly BrowserActionEntry[]
-}
+/** The sandbox mode under which the user has declared the machine open to the agent; browser calls never ask there. */
+const OPEN_SANDBOX_MODE = 'danger-full-access'
 
-declare module '@eddym06/cordis' {
-  interface Context {
-    /** The shared agent browser; the app's live view reads it through {@link BrowserLive}. */
-    browserLive: BrowserLive
-  }
+function hostOfUrl(url: string | undefined): string | undefined {
+  if (url === undefined) return undefined
+  try { return new URL(url).hostname || undefined } catch { return undefined }
 }
 
 /**
- * Register the browser tools and the live-view surface.
+ * Register the browser tools over the shared browser, and the approval review for their sensitive calls.
  * @param ctx - plugin context.
  * @param config - plugin config.
  */
 export function apply(ctx: Context, config: Config): void {
-  const settings: BrowserConfig = {
-    ...config.headless === undefined ? {} : { headless: config.headless },
-    ...config.executablePath === undefined ? {} : { executablePath: config.executablePath },
-    ...config.viewportWidth !== undefined && config.viewportHeight !== undefined
-      ? { viewport: { width: config.viewportWidth, height: config.viewportHeight } }
-      : {},
-    ...config.idleMinutes === undefined ? {} : { idleMs: config.idleMinutes * 60_000 },
-    ...config.paceMs === undefined ? {} : { paceMs: config.paceMs },
-    ...config.maskAllInputs === undefined ? {} : { maskAllInputs: config.maskAllInputs },
-    ...config.allowedHosts === undefined ? {} : { allowedHosts: config.allowedHosts },
-    ...config.blockedHosts === undefined ? {} : { blockedHosts: config.blockedHosts },
-    ...config.allowFileUrls === undefined ? {} : { allowFileUrls: config.allowFileUrls },
-    ...config.recordToDisk === false ? {} : { dataDir: dshHomePath('browser') },
-  }
-  const manager = new BrowserManager(settings)
-  registerBrowserTools(ctx, manager)
-
-  const empty: BrowserStatus = {
-    open: false,
-    activeTabId: undefined,
-    tabs: [],
-    actions: [],
-    viewport: { width: settings.viewport?.width ?? 1280, height: settings.viewport?.height ?? 800 },
-  }
-  const live: BrowserLive = {
-    status: sessionId => manager.peek(sessionId)?.status() ?? empty,
-    actions: sessionId => manager.peek(sessionId)?.actions ?? [],
-    async pull(sessionId, tabId, since, waitMs, signal) {
-      const session = manager.peek(sessionId)
-      const tab = tabId === undefined ? session?.active : session?.tabs.get(tabId)
-      if (tab === undefined) return { tabId: tabId ?? '', events: [], next: 0, reset: false }
-      return await tab.log.pull(since, waitMs, signal)
-    },
-  }
-  ctx.provide('browserLive', live)
-  ctx.inject(['webServer'], (inner) => {
-    inner.effect(() => inner.webServer.register({
-      kind: 'prefix',
-      path: VIEWER_PREFIX,
-      handler: createViewerHandler(manager),
-    }), 'tool-browser: live view routes')
+  const { manager } = ctx.browser
+  registerBrowserTools(ctx, manager, { allowEval: config.allowEval === true, maxUploadBytes: config.maxUploadBytes ?? 25 * 1024 * 1024 })
+  ctx.on('tools/pre-execute', async (exec, next) => {
+    const verdict = await next()
+    if (verdict.kind !== 'allow' || !exec.name.startsWith('browser_')) return verdict
+    const session = exec.agent?.session
+    if (session !== undefined && ctx.get('sandboxPolicy')?.resolve({ session }).mode === OPEN_SANDBOX_MODE) return verdict
+    const live = session === undefined ? undefined : manager.peek(session.id)
+    const review = reviewBrowserCall(exec.name, exec.arguments as Readonly<Record<string, unknown>>, {
+      visitedHosts: live?.visitedHosts ?? new Set<string>(),
+      elem: id => live?.active?.elems.get(id),
+      currentHost: () => hostOfUrl(live?.active?.page.url()),
+    })
+    return review.kind === 'ask' ? review : verdict
   })
-  ctx.effect(() => () => { void manager.dispose() }, 'tool-browser: shut down the browser')
 }

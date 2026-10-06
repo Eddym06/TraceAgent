@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
-import { LAUNCHER_FAILURE_EXIT } from '@deepseek-ai/node-addon-system/landlock-run'
+import { LAUNCHER_FAILURE_EXIT } from '@eddym06/node-addon-system/landlock-run'
 import { SANDBOX_UNAVAILABLE, SandboxUnavailableError } from '@eddym06/traceagent-sandbox'
 import type { SandboxPolicy } from '@eddym06/traceagent-sandbox'
 import {

@@ -1,6 +1,6 @@
 /**
  * Profile discovery, initialization, and patch-layer composition for the
- * `dsh --profile` launcher family.
+ * `traceagent --profile` launcher family.
  *
  * A profile is a directory under `$DSH_HOME/profiles/<name>` holding a
  * `package.json` (out-of-tree plugin dependencies plus the profile manifest
@@ -88,7 +88,7 @@ export interface Profile {
 
 /**
  * Resolve a profile's directory under the Harness home.
- * @param name - the profile name (`dsh --profile <name>`).
+ * @param name - the profile name (`traceagent --profile <name>`).
  * @param home - the Harness home; defaults to {@link resolveDshHome}.
  * @returns the absolute profile directory (which may not exist yet).
  */
@@ -96,7 +96,7 @@ export function resolveProfileDir(name: string, home: string = resolveDshHome())
   if (name === '' || name.includes('/') || name.includes('\\') || name === '.' || name === '..'
     // The launcher-maintained flat module fallback lives at this sibling path.
     || name === 'node_modules') {
-    throw new Error(`dsh: invalid profile name ${JSON.stringify(name)}`)
+    throw new Error(`traceagent: invalid profile name ${JSON.stringify(name)}`)
   }
   return join(home, PROFILES_DIR, name)
 }
@@ -130,7 +130,7 @@ const INSTALLATION_OWNED_PROFILE_TUPLES: Record<string, readonly string[]> = {
   headless: ['@eddym06/traceagent-base', '@eddym06/traceagent-web-app', '@eddym06/traceagent-headless'],
 }
 
-/** The bundle list a `dsh plugin` init uses for a name with no shipped template. */
+/** The bundle list a `traceagent plugin` init uses for a name with no shipped template. */
 export const DEFAULT_PROFILE_BUNDLES: readonly string[] = ['@eddym06/traceagent-base']
 
 /** Custom profiles retain the historical live patch-file behavior. */
@@ -207,7 +207,7 @@ function ensureSymlink(link: string, target: string): void {
     if (!stat.isSymbolicLink()) {
       const existing = stat.isDirectory() ? readModuleProxyRecord(link) : undefined
       if (existing?.dsh?.moduleFallback?.targets === undefined) {
-        throw new Error(`dsh: ${link} exists and is not a symlink or dsh-managed module proxy; remove it so dsh can manage the installation fallback`)
+        throw new Error(`traceagent: ${link} exists and is not a symlink or dsh-managed module proxy; remove it so dsh can manage the installation fallback`)
       }
       rmSync(link, { recursive: true })
       stat = undefined
@@ -329,14 +329,14 @@ function packageEntryFromPackage(
   } catch (error) {
     if ((error as Error).message.startsWith('No known conditions for ')) return undefined
     const specifier = subpath === '.' ? packageName : packageName + subpath.slice(1)
-    throw new Error(`dsh: cannot resolve ESM export ${specifier} from installed package ${packageName}`, { cause: error })
+    throw new Error(`traceagent: cannot resolve ESM export ${specifier} from installed package ${packageName}`, { cause: error })
   }
   for (const candidate of candidates ?? []) {
     const target = candidate
     const entry = resolve(packageDir, target)
     const relativeEntry = relative(packageDir, entry)
     if (!target.startsWith('./') || /^\.\.(?:[\\/]|$)/u.test(relativeEntry)) {
-      throw new Error(`dsh: installed package ${packageName} export ${subpath} resolves outside its package: ${target}`)
+      throw new Error(`traceagent: installed package ${packageName} export ${subpath} resolves outside its package: ${target}`)
     }
     if (existsSync(entry) && statSync(entry).isFile()) return pathToFileURL(entry).href
   }
@@ -357,7 +357,7 @@ function packageProxySource(
     version?: unknown
   }
   if (typeof manifest.version !== 'string' || manifest.version.length === 0) {
-    throw new Error(`dsh: installed package ${packageName} must declare a non-empty version`)
+    throw new Error(`traceagent: installed package ${packageName} must declare a non-empty version`)
   }
   const declared = manifest.exports
   if (declared === undefined) {
@@ -371,7 +371,7 @@ function packageProxySource(
         && (manifest.bin !== undefined || manifest.types !== undefined || manifest.typings !== undefined)) {
         return { version: manifest.version, targets: {} }
       }
-      throw new Error(`dsh: installed package ${packageName} main entry is missing at ${entry}`, { cause: error })
+      throw new Error(`traceagent: installed package ${packageName} main entry is missing at ${entry}`, { cause: error })
     }
   }
   const subpaths = declared !== null && typeof declared === 'object' && !Array.isArray(declared)
@@ -429,7 +429,7 @@ function ensureModuleProxy(
   if (stat !== undefined) {
     const existing = readModuleProxyRecord(link)
     if (existing?.dsh?.moduleFallback?.targets === undefined) {
-      throw new Error(`dsh: ${link} exists and is not a dsh-managed module proxy; remove it so dsh can manage the installation fallback`)
+      throw new Error(`traceagent: ${link} exists and is not a dsh-managed module proxy; remove it so dsh can manage the installation fallback`)
     }
     if (existing.version === version
       && JSON.stringify(existing.dsh.moduleFallback.targets) === JSON.stringify(targets)
@@ -484,7 +484,12 @@ function resolveModuleFallbackEntries(
       // plugin; skip it rather than fail the whole boot.
       if (dir === undefined) continue
       links.set(dep, dir)
-      const manifestPath = join(dir, 'package.json')
+      // Continue the walk from the package's real location. A dependency
+      // reached through another package's node_modules link stays reachable
+      // that way only while every hop is an absolute link; pnpm writes
+      // relative symlinks where the platform allows them, and Windows
+      // resolves those against the path as traversed.
+      const manifestPath = realpathSync.native(join(dir, 'package.json'))
       queue.push({ anchor: manifestPath, manifest: readModuleFallbackManifest(manifestPath) })
     }
   }
@@ -752,7 +757,7 @@ export function resolveBundleDir(
   }
   throw new Error(
     `${binName}: cannot resolve profile bundle ${JSON.stringify(packageName)} from the dsh installation or ${profileDir}; `
-    + `run 'dsh plugin --profile ${basename(profileDir)} install' if its dependency is not installed`,
+    + `run 'traceagent plugin --profile ${basename(profileDir)} install' if its dependency is not installed`,
   )
 }
 
@@ -821,7 +826,7 @@ export function loadProfile(
     const template = PROFILE_TEMPLATES[name]
     if (template === undefined) {
       throw new Error(
-        `${binName}: profile ${JSON.stringify(name)} does not exist; create it with 'dsh plugin --profile ${name} add <package>'`,
+        `${binName}: profile ${JSON.stringify(name)} does not exist; create it with 'traceagent plugin --profile ${name} add <package>'`,
       )
     }
     initProfile(dir, template.bundles, template.patchReload)

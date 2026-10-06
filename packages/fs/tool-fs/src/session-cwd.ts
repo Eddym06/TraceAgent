@@ -7,8 +7,10 @@
  * @module @eddym06/traceagent-tool-fs/session-cwd
  */
 
+import type { Context } from '@eddym06/cordis'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 import { canonicalPath } from '@eddym06/traceagent-sandbox'
+import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 
 const PARENT_PATH_SEGMENT = /(?:^|[\\/])\.\.(?:[\\/]|$)/
 
@@ -19,10 +21,16 @@ const PARENT_PATH_SEGMENT = /(?:^|[\\/])\.\.(?:[\\/]|$)/
  *   makes a symlinked cwd's filesystem identity observable.
  * @returns the calling agent's session cwd, or undefined for a non-agent caller (the backend then applies its own default).
  */
-export function sessionCwd(exec: ToolExecution, requestedPath: string): string | undefined {
+export async function sessionCwd(ctx: Context, exec: ToolExecution, requestedPath: string): Promise<string | undefined> {
   const cwd = exec.agent?.session.header.cwd
-  if (cwd === undefined || (!PARENT_PATH_SEGMENT.test(cwd) && !PARENT_PATH_SEGMENT.test(requestedPath))) return cwd
-  return canonicalPath(cwd)
+  const sessionId = exec.agent?.session.id
+  const logicalRoot = cwd === undefined || (!PARENT_PATH_SEGMENT.test(cwd) && !PARENT_PATH_SEGMENT.test(requestedPath))
+    ? cwd
+    : canonicalPath(cwd)
+  const isolated = sessionId === undefined
+    ? undefined
+    : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), sessionId, logicalRoot)
+  return isolated ?? logicalRoot
 }
 
 /**
@@ -33,13 +41,16 @@ export function sessionCwd(exec: ToolExecution, requestedPath: string): string |
  * @returns provider resolution options for the current tool call.
  */
 export function sessionResolveOptions(
+  ctx: Context,
   exec: ToolExecution,
   requestedPath: string,
   policyWorkspaceRoot?: string,
-): { cwd?: string; signal?: AbortSignal } {
-  const cwd = policyWorkspaceRoot ?? sessionCwd(exec, requestedPath)
-  return {
-    ...cwd !== undefined ? { cwd } : {},
-    signal: exec.signal,
-  }
+): Promise<{ cwd?: string; signal?: AbortSignal }> {
+  return sessionCwd(ctx, exec, requestedPath).then((sessionCwd) => {
+    const cwd = policyWorkspaceRoot ?? sessionCwd
+    return {
+      ...cwd !== undefined ? { cwd } : {},
+      signal: exec.signal,
+    }
+  })
 }

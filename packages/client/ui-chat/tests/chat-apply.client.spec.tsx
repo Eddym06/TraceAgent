@@ -8,6 +8,13 @@ import { LocaleRuntime } from '@eddym06/traceagent-client-locale/client'
 import { resolveSlotLabel } from '@eddym06/traceagent-client-ui-slots'
 import type { ObservableSnapshot } from '@eddym06/traceagent-client-store'
 import type { SessionBinding } from '@eddym06/traceagent-api-session-controller/client'
+import type {
+  SessionCheckpointStorageBySessionValue, SessionCheckpointUsageValue,
+} from '@eddym06/traceagent-api-session-controller/types'
+import type {
+  SessionMergeApplyValue, SessionMergePreviewValue, SessionMergeProposalValue,
+} from '@eddym06/traceagent-api-session-controller/types'
+import { RemoteError, type RemoteResult } from '@eddym06/traceagent-typert-protocol'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import {
@@ -51,8 +58,34 @@ async function bench() {
     }),
     openSession: (id: SessionId) => { runtime.sessions.open(id) },
   } as never)
+  const checkpointUsage = vi.fn(async (): Promise<RemoteResult<SessionCheckpointUsageValue>> => ({
+    ok: true, value: { available: true, blobs: 2, manifests: 1, bytesTotal: 128 },
+  }))
+  const checkpointStorageBySession = vi.fn(async (): Promise<RemoteResult<SessionCheckpointStorageBySessionValue>> => ({
+    ok: true, value: { available: true, sessions: [], totalBytesStore: 128 },
+  }))
+  const mergePlan = {
+    baseManifestId: 'base', destManifestId: 'dest', incomingManifestId: 'incoming',
+    autoApply: [], textMerge: [], conflicts: [],
+  }
+  const workspaceMergePreview = vi.fn(async (): Promise<RemoteResult<SessionMergePreviewValue>> => ({
+    ok: true, value: { parentSessionId: SID, plan: mergePlan },
+  }))
+  const workspaceMergePropose = vi.fn(async (): Promise<RemoteResult<SessionMergeProposalValue>> => ({
+    ok: true, value: { proposals: [] },
+  }))
+  const workspaceMergeApply = vi.fn(async (): Promise<RemoteResult<SessionMergeApplyValue>> => ({
+    ok: true, value: { resultManifestId: 'merged' },
+  }))
   new TestRemote(runtime.ctx, {
-    session: { openWorkspacePath: vi.fn(async () => ({ ok: true, value: { opened: true } })) },
+    session: {
+      openWorkspacePath: vi.fn(async () => ({ ok: true, value: { opened: true } })),
+      checkpointUsage,
+      checkpointStorageBySession,
+      workspaceMergePreview,
+      workspaceMergePropose,
+      workspaceMergeApply,
+    },
   })
   const locale = new LocaleRuntime(runtime.ctx)
   runtime.ctx.provide('locale', locale)
@@ -70,7 +103,10 @@ async function bench() {
   const chat = await runtime.mount({ inject: [...injectChat], apply: applyChat })
   const sourceDescriptor = provide.mock.calls[0]?.[0]
   if (sourceDescriptor === undefined) throw new Error('ui-chat did not provide its standard source')
-  return { runtime, conversation, chat, chatSettings, sourceDescriptor }
+  return {
+    runtime, conversation, chat, chatSettings, sourceDescriptor, checkpointUsage,
+    workspaceMergePreview, workspaceMergePropose, workspaceMergeApply, mergePlan,
+  }
 }
 
 function storeOf(runtime: SlotTestRuntime, key: 'conversation.session' | 'conversation.session.header' | 'conversation.view') {
@@ -88,7 +124,7 @@ describe('Chat apply wiring', () => {
     expect(b.runtime.slots.entries('conversation.composer.dock').map(row => row.options.id))
       .toEqual(['stats'])
     expect(b.runtime.slots.entries('settings.general.item').map(row => row.options.id))
-      .toEqual(['transcript-view', 'composer-enter'])
+      .toEqual(['transcript-view', 'checkpoint-storage', 'composer-enter'])
     await b.runtime.dispose()
   })
 
@@ -107,6 +143,42 @@ describe('Chat apply wiring', () => {
       status: 'ready', value: { transcriptView: 'compact' }, revision: 1, writable: true,
     })
     expect(face.hooks.transcriptView.getSnapshot()).toBe('compact')
+    await b.runtime.dispose()
+  })
+
+  it('loads read-only checkpoint usage and exposes remote failures to the row', async () => {
+    const b = await bench()
+    const row = b.runtime.slots.entries('settings.general.item')
+      .find(entry => entry.options.id === 'checkpoint-storage')!
+    const face = (row.inject as unknown as () => { loadCheckpointUsage(): Promise<SessionCheckpointUsageValue> })()
+    await expect(face.loadCheckpointUsage()).resolves.toEqual({
+      available: true, blobs: 2, manifests: 1, bytesTotal: 128,
+    })
+    const failure = new RemoteError('gateway/bad-request', 'unavailable', {})
+    b.checkpointUsage.mockResolvedValueOnce({ ok: false, error: failure })
+    await expect(face.loadCheckpointUsage()).rejects.toBe(failure)
+    await b.runtime.dispose()
+  })
+
+  it('connects the merge header action to preview, proposal, and approved apply remotes', async () => {
+    const b = await bench()
+    const row = b.runtime.slots.entries('conversation.session.header.actions')
+      .find(entry => entry.options.id === 'merge-branch')!
+    const face = (row.inject as unknown as () => {
+      preview(id: SessionId): Promise<SessionMergePreviewValue>
+      propose(request: unknown): Promise<SessionMergeProposalValue>
+      applyMerge(request: unknown): Promise<void>
+    })()
+    await expect(face.preview(SID)).resolves.toEqual({ parentSessionId: SID, plan: b.mergePlan })
+    await expect(face.propose({ childSessionId: SID, plan: b.mergePlan, context: '' })).resolves.toEqual({ proposals: [] })
+    await expect(face.applyMerge({ childSessionId: SID, plan: b.mergePlan, approvedConflicts: [] })).resolves.toBeUndefined()
+    const error = new RemoteError('session/merge-unavailable', 'unavailable', {})
+    b.workspaceMergePreview.mockResolvedValueOnce({ ok: false, error })
+    b.workspaceMergePropose.mockResolvedValueOnce({ ok: false, error })
+    b.workspaceMergeApply.mockResolvedValueOnce({ ok: false, error })
+    await expect(face.preview(SID)).rejects.toBe(error)
+    await expect(face.propose({ childSessionId: SID, plan: b.mergePlan, context: '' })).rejects.toBe(error)
+    await expect(face.applyMerge({ childSessionId: SID, plan: b.mergePlan, approvedConflicts: [] })).rejects.toBe(error)
     await b.runtime.dispose()
   })
 

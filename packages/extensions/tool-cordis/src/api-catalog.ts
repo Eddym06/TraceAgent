@@ -131,6 +131,32 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'agentMemory',
+    summary: 'Durable cross-session notebook, one flat table over the domain data form.',
+    description: 'Durable cross-session notebook, one flat table over the domain data form. Entries are addressed by an opaque id and tagged with the caller\'s scope string; every public method takes that scope explicitly.',
+    methods: [
+      {
+        signature: 'list(scope: string): MemoryEntry[]',
+        description: 'Every entry tagged with `scope`, most recently updated first.',
+        parameters: [{ name: 'scope', description: 'Caller\'s scope string (typically the session\'s raw `header.cwd`).' }],
+        returns: 'a fresh array; safe to hold across later writes.',
+      },
+      {
+        signature: 'async remember(scope: string, text: string, id?: string): Promise<MemoryEntry>',
+        description: 'Create a new entry, or overwrite an existing one\'s text when `id` is given.',
+        parameters: [{ name: 'scope', description: 'Caller\'s scope string.' }, { name: 'text', description: 'Entry text; trimmed, must be non-empty and within {@link MAX_ENTRY_TEXT_LENGTH}.' }, { name: 'id', description: 'When given, the exact existing entry (in this scope) to overwrite instead of creating one.' }],
+        returns: 'the stored entry.',
+        throws: ['{MemoryTextInvalidError} `text` is empty or too long after trimming.', '{MemoryEntryNotFoundError} `id` was given but names no entry in this scope.', '{MemoryCapacityError} a new entry would exceed {@link MAX_ENTRIES_PER_SCOPE} for this scope.'],
+      },
+      {
+        signature: 'async forget(scope: string, id: string): Promise<boolean>',
+        description: 'Delete one entry. Idempotent: an id absent from this scope, or absent entirely, simply reports `false` rather than failing.',
+        parameters: [{ name: 'scope', description: 'Caller\'s scope string.' }, { name: 'id', description: 'Entry id to remove.' }],
+        returns: 'whether an entry was actually deleted.',
+      },
+    ],
+  },
+  {
     key: 'agentPresets',
     summary: 'Registry over the deployment\'s agent presets.',
     description: 'Registry over the deployment\'s agent presets.\n\nDiscovery is unmemoized: `list()` and `resolve()` re-read the roots on every call so a preset authored while the process runs is visible immediately, and a preset deleted underneath a picker disappears from the next read.',
@@ -590,6 +616,23 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'request', description: 'the key, the method, the surface, and the cancel signal.' }],
         returns: '`authorized` once the flow\'s record is committed during this attempt and observed, or `cancelled` when the human declined or the caller withdrew.',
         throws: ['{AuthorizationError} code `NO_FLOW` when nothing claims the key, `UNKNOWN_METHOD` when the named method is not one the flow offers, `ALREADY_IN_FLIGHT` when an attempt is already running for the key, or `NOT_COMMITTED` when the flow resolved without committing a record during the attempt.'],
+      },
+    ],
+  },
+  {
+    key: 'browser',
+    summary: 'What `ctx.browser` provides to the tool plugin and to the app.',
+    description: 'What `ctx.browser` provides to the tool plugin and to the app.',
+    methods: [
+      {
+        signature: 'readonly manager: BrowserManager',
+        description: 'Owns Chromium and one session per agent session.',
+        parameters: [],
+      },
+      {
+        signature: 'readonly live: BrowserLive',
+        description: 'The read-only surface the Browser tab consumes.',
+        parameters: [],
       },
     ],
   },
@@ -1527,6 +1570,42 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'visible Session summaries ordered by activity.',
       },
       {
+        signature: '@Remote(\'checkpointUsage\') async checkpointUsage(): Promise<SessionCheckpointUsageValue>',
+        description: 'Read checkpoint storage usage without changing retention or workspace state.',
+        parameters: [],
+        returns: 'store-wide blob, manifest and byte totals, or an unavailable marker without a store.',
+      },
+      {
+        signature: '@Remote(\'checkpointDiff\') async checkpointDiff(request: SessionCheckpointDiffRequest): Promise<SessionCheckpointDiffValue>',
+        description: 'Compare two retained checkpoints owned by the requested Session.',
+        parameters: [{ name: 'request', description: 'the Session and the base and head manifests to compare.' }],
+        returns: 'the changed entries with their added and removed line totals.',
+      },
+      {
+        signature: '@Remote(\'checkpointStorageBySession\') async checkpointStorageBySession(): Promise<SessionCheckpointStorageBySessionValue>',
+        description: 'Read logical retained checkpoint size grouped by persisted Session.',
+        parameters: [],
+        returns: 'per-Session manifest, file and byte counts, newest first.',
+      },
+      {
+        signature: '@Remote(\'workspaceMergePreview\') async workspaceMergePreview(request: SessionMergePreviewRequest): Promise<SessionMergePreviewValue>',
+        description: 'Capture and preview a three-way merge from a rewind branch into its parent.',
+        parameters: [{ name: 'request', description: 'the child Session whose branch is merged.' }],
+        returns: 'the parent Session and the merge plan.',
+      },
+      {
+        signature: '@Remote(\'workspaceMergePropose\') async workspaceMergePropose(request: SessionMergeProposalRequest): Promise<SessionMergeProposalValue>',
+        description: 'Ask the configured model for file proposals; no workspace content is changed.',
+        parameters: [{ name: 'request', description: 'the child Session, the reviewed plan and the user context for the proposal.' }],
+        returns: 'one proposal per conflicting file.',
+      },
+      {
+        signature: '@Remote(\'workspaceMergeApply\') async workspaceMergeApply(request: SessionMergeApplyRequest): Promise<SessionMergeApplyValue>',
+        description: 'Apply only the reviewed plan and explicit approvals to the parent view.',
+        parameters: [{ name: 'request', description: 'the child Session, the reviewed plan and the approved conflict resolutions.' }],
+        returns: 'the manifest that records the merged result.',
+      },
+      {
         signature: '@Remote(\'search\') search(request: SessionSearchRequest, signal: AbortSignal): Promise<SessionSearchValue>',
         description: 'Search visible Session content without resuming an Agent.',
         parameters: [{ name: 'request', description: 'literal message-content query.' }, { name: 'signal', description: 'cancellation for list and search reads.' }],
@@ -1586,6 +1665,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Admit one prompt after explicitly resuming its Session.',
         parameters: [{ name: 'request', description: 'Session identity, prompt content, source metadata, and delivery mode.' }, { name: 'signal', description: 'caller cancellation before prompt admission begins.' }],
         returns: 'acknowledgement that the Agent accepted the prompt.',
+      },
+      {
+        signature: '@Remote(\'testPrompt\') async testPrompt( request: SessionPromptTestRequest, signal: AbortSignal, ): Promise<SessionPromptTestValue>',
+        description: 'Admit one text prompt and await the response for the turn carrying its durable rpcId.',
+        parameters: [{ name: 'request', description: 'the Session, the prompt text and an optional wait limit.' }, { name: 'signal', description: 'aborts the wait when the caller goes away.' }],
+        returns: 'the turn number, the response text and whether the turn can be rewound.',
       },
       {
         signature: '@Remote(\'attachment\') attachment(request: SessionAttachmentRequest): Promise<SessionAttachmentValue>',
@@ -2141,14 +2226,14 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'true when the matching open operation is available.',
       },
       {
-        signature: '@Remote update( ns: string, patch: Record<string, JsonValue>, expectedRevision: number | undefined, ): Promise<SettingsNamespaceView>',
+        signature: '@Remote update( ns: string, patch: Record<string, SettingsJsonValue>, expectedRevision: number | undefined, ): Promise<SettingsNamespaceView>',
         description: 'Merge a patch into one namespace\'s stored user section.',
         parameters: [{ name: 'ns', description: 'namespace key to write.' }, { name: 'patch', description: 'fields to merge into the user section.' }, { name: 'expectedRevision', description: 'revision the caller read; `undefined` writes unconditionally.' }],
         returns: 'the namespace\'s redacted view after the write.',
         throws: ['RemoteError when the request is invalid, no provider is mounted, or the provider refuses the write.'],
       },
       {
-        signature: '@Remote replace( ns: string, section: Record<string, JsonValue>, expectedRevision: number | undefined, ): Promise<SettingsNamespaceView>',
+        signature: '@Remote replace( ns: string, section: Record<string, SettingsJsonValue>, expectedRevision: number | undefined, ): Promise<SettingsNamespaceView>',
         description: 'Replace one namespace\'s stored user section wholesale.',
         parameters: [{ name: 'ns', description: 'namespace key to write.' }, { name: 'section', description: 'complete replacement user section.' }, { name: 'expectedRevision', description: 'revision the caller read; `undefined` writes unconditionally.' }],
         returns: 'the namespace\'s redacted view after the write.',
@@ -3029,6 +3114,61 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'workspaceGit',
+    summary: 'Host Remote for Git detection and explicit source-control operations.',
+    description: 'Host Remote for Git detection and explicit source-control operations.',
+    methods: [
+      {
+        signature: '@Remote async status(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceGitStatus>',
+        description: 'Report every path that differs from the last commit inside the Session\'s workspace.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the status, or `available: false` when the workspace is not a readable repository.',
+      },
+      {
+        signature: '@Remote async history(workspaceFileScope: WorkspaceFileScope, offset: number, signal: AbortSignal): Promise<WorkspaceGitHistory>',
+        description: 'Read one topologically ordered page across all branch references and HEAD.',
+        parameters: [{ name: 'workspaceFileScope', description: 'Session workspace resolved by the gateway.' }, { name: 'offset', description: 'zero-based history offset; pagination is a fresh Git observation.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'a page and the next offset, or an unavailable workspace.',
+      },
+      {
+        signature: '@Remote async commitDetails(workspaceFileScope: WorkspaceFileScope, hash: string, signal: AbortSignal): Promise<WorkspaceGitCommitDetails>',
+        description: 'Read a commit\'s full message and changed paths without modifying the repository.',
+        parameters: [{ name: 'workspaceFileScope', description: 'Session workspace resolved by the gateway.' }, { name: 'hash', description: 'full commit object id, never an arbitrary revision expression.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the commit message and changes relative to its first parent.',
+      },
+      {
+        signature: '@Remote async diff(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceGitDiff>',
+        description: 'Show one workspace file\'s change against the last commit.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'path', description: 'workspace-relative path (as `status` reports it).' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the unified patch and its line counts, or the reason it has none.',
+      },
+      {
+        signature: '@Remote async apply( workspaceFileScope: WorkspaceFileScope, op: WorkspaceGitApplyOp, paths: readonly string[], signal: AbortSignal, ): Promise<WorkspaceGitStatus>',
+        description: 'Apply one staging mutation to a set of workspace-relative paths, and report the status the mutation left behind so the caller repaints in one round trip.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'op', description: 'stage, unstage, or discard.' }, { name: 'paths', description: 'the workspace-relative paths to act on; at least one.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the workspace status after the mutation.',
+      },
+      {
+        signature: '@Remote async commit(workspaceFileScope: WorkspaceFileScope, message: string, signal: AbortSignal): Promise<WorkspaceGitCommit>',
+        description: 'Commit the staged changes with a message.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'message', description: 'the commit message; must be non-blank.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the new commit\'s short hash and git\'s summary line.',
+      },
+      {
+        signature: '@Remote async sync(workspaceFileScope: WorkspaceFileScope, direction: WorkspaceGitSyncDirection, signal: AbortSignal): Promise<WorkspaceGitSync>',
+        description: 'Synchronize the current branch with its upstream.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'direction', description: 'push local commits, or pull upstream ones (fast-forward only).' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'git\'s own summary of the transfer.',
+      },
+      {
+        signature: '@Remote async branch(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceGitBranch>',
+        description: 'The current branch and its standing against its upstream.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the branch name, upstream, and ahead/behind counts, or `available:false`.',
+      },
+    ],
+  },
+  {
     key: 'workspaceRegistry',
     summary: 'Durable workspace registry.',
     description: 'Durable workspace registry. Startup waits for `sessionPersistence`, builds one canonical-cwd header index, and completes the one-time history bootstrap before the service becomes active. The persistence dependency is mandatory so an unavailable peer can never be mistaken for an empty history and commit the initialized marker.',
@@ -3200,6 +3340,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     summary: 'The turn is about to close: the model owes no response (no live tool calls, no fresh steering).',
     description: 'The turn is about to close: the model owes no response (no live tool calls, no fresh steering). Awaited before the boundary commits — a listener that objects steers (`agent.steer(...)`) and the machine re-reads its inbox: fresh steering runs another step, none closes the turn. Data decides, so listener order cannot change the outcome. The inverse control (stop a tool loop early) is data too: a tool result carrying `concludesTurn` ends the turn at its step. The conclusion never short-circuits already-submitted next-step work: same-step `additionalContexts` or racing steering still runs, and the turn closes only when that inbox drains.',
     parameters: [{ name: 'payload', description: '.signal - the current turn\'s explicit abort signal. Scope-filtered dispatch (`@eddym06/traceagent-scope`): agent-scoped listeners receive only that agent.' }],
+  },
+  {
+    name: 'agent/workspace-checkpoint',
+    mode: 'waterfall',
+    signature: '\'agent/workspace-checkpoint\'( this: Scoped<Agent>, payload: { agent: Agent; turn: number }, next: () => Promise<WorkspaceTurnCheckpoint | undefined>, ): Promise<WorkspaceTurnCheckpoint | undefined>',
+    summary: 'Acquire and hold the workspace checkpoint for a turn before its start is recorded.',
+    description: 'Acquire and hold the workspace checkpoint for a turn before its start is recorded. Scope-filtered dispatch (`@eddym06/traceagent-scope`): agent-scoped listeners receive only that agent.',
+    parameters: [{ name: 'payload', description: '.turn - turn that is about to start.' }],
   },
   {
     name: 'api-session/activity',
@@ -3659,7 +3807,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AgentPreset',
-    declaration: 'export interface AgentPreset {\n    readonly id: string;\n    readonly trust: PresetTrust;\n    readonly path: string;\n    readonly name?: string;\n    readonly description?: string;\n    readonly order?: number;\n    readonly broken?: string;\n}',
+    declaration: 'export interface AgentPreset {\n    readonly id: string;\n    readonly trust: PresetTrust;\n    readonly path: string;\n    readonly name?: string;\n    readonly description?: string;\n    readonly order?: number;\n    readonly access?: string;\n    readonly broken?: string;\n}',
   },
   {
     name: 'AgentPresetComposition',
@@ -3679,11 +3827,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AgentPresetRoster',
-    declaration: 'export interface AgentPresetRoster {\n    readonly presets: readonly AgentPresetRow[];\n    readonly authorable: boolean;\n    readonly modeSelectionEnabled: boolean;\n}',
+    declaration: 'export interface AgentPresetRoster {\n    readonly presets: readonly AgentPresetRow[];\n    readonly authorable: boolean;\n    readonly modeSelectionEnabled: boolean;\n    readonly instructions: Readonly<Record<string, string>>;\n}',
   },
   {
     name: 'AgentPresetRow',
-    declaration: 'export interface AgentPresetRow {\n    readonly id: string;\n    readonly trust: PresetTrust;\n    readonly isDefault: boolean;\n    readonly name?: string;\n    readonly description?: string;\n    readonly broken?: string;\n}',
+    declaration: 'export interface AgentPresetRow {\n    readonly id: string;\n    readonly trust: PresetTrust;\n    readonly isDefault: boolean;\n    readonly name?: string;\n    readonly description?: string;\n    readonly access?: string;\n    readonly broken?: string;\n}',
   },
   {
     name: 'AgentResolver',
@@ -3874,6 +4022,38 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type BrandedNumber<B extends string> = number & {\n    readonly [BRAND]: B;\n};',
   },
   {
+    name: 'BrowserActionEntry',
+    declaration: 'export interface BrowserActionEntry {\n    readonly seq: number;\n    readonly time: number;\n    readonly tool: string;\n    readonly label: string;\n    readonly ok: boolean;\n    readonly ms: number;\n    readonly tabId: string;\n    readonly state: \'running\' | \'waiting\' | \'done\' | \'unchanged\' | \'error\';\n    readonly detail?: string;\n    readonly url?: string;\n}',
+  },
+  {
+    name: 'BrowserConfig',
+    declaration: 'export interface BrowserConfig extends BrowserPolicy {\n    readonly headless?: boolean;\n    readonly executablePath?: string;\n    readonly viewport?: {\n        readonly width: number;\n        readonly height: number;\n    };\n    readonly idleMs?: number;\n    readonly paceMs?: number;\n    readonly maskAllInputs?: boolean;\n    readonly dataDir?: string;\n    readonly memoryBudgetBytes?: number;\n    readonly profileDir?: string;\n}',
+  },
+  {
+    name: 'BrowserLive',
+    declaration: 'export interface BrowserLive {\n    status(sessionId: string): BrowserStatus;\n    pull(sessionId: string, tabId: string | undefined, since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull>;\n    actions(sessionId: string): readonly BrowserActionEntry[];\n}',
+  },
+  {
+    name: 'BrowserManager',
+    declaration: 'export class BrowserManager {\n    readonly sessions: Map<string, BrowserSession>;\n    constructor(readonly config: BrowserConfig);\n    async session(sessionId: string): Promise<BrowserSession>;\n    peek(sessionId: string): BrowserSession | undefined;\n    async closeSession(sessionId: string): Promise<void>;\n    async dispose(): Promise<void>;\n}',
+  },
+  {
+    name: 'BrowserPolicy',
+    declaration: 'export interface BrowserPolicy {\n    readonly allowedHosts?: readonly string[];\n    readonly blockedHosts?: readonly string[];\n    readonly allowFileUrls?: boolean;\n}',
+  },
+  {
+    name: 'BrowserSession',
+    declaration: 'export class BrowserSession {\n    readonly tabs: Map<string, Tab>;\n    active: Tab | undefined;\n    readonly actions: BrowserActionEntry[];\n    readonly visitedHosts: Set<string>;\n    readonly viewport: {\n        width: number;\n        height: number;\n    };\n    constructor(readonly id: string, readonly context: BrowserContext, private readonly config: BrowserConfig, private readonly dir: string | undefined, private readonly onIdle: (session: BrowserSession) => void);\n    async init(): Promise<void>;\n    async tab(): Promise<Tab>;\n    async newTab(): Promise<Tab>;\n    syncPages(): void;\n    touch(): void;\n    beginAction(tool: string, label: string, tab: Tab): number;\n    finishAction(seq: number, state: \'waiting\' | \'done\' | \'unchanged\' | \'error\', ms: number, tab: Tab | undefined, detail?: string): void;\n    tabCounts(): {\n        count: number;\n        active: number;\n    };\n    status(): BrowserStatus;\n    async close(): Promise<void>;\n}',
+  },
+  {
+    name: 'BrowserStatus',
+    declaration: 'export interface BrowserStatus {\n    readonly open: boolean;\n    readonly activeTabId: string | undefined;\n    readonly tabs: readonly BrowserTabInfo[];\n    readonly actions: readonly BrowserActionEntry[];\n    readonly viewport: {\n        readonly width: number;\n        readonly height: number;\n    };\n}',
+  },
+  {
+    name: 'BrowserTabInfo',
+    declaration: 'export interface BrowserTabInfo {\n    readonly id: string;\n    readonly url: string;\n    readonly title: string;\n    readonly active: boolean;\n}',
+  },
+  {
     name: 'ClientArtifactBaseline',
     declaration: 'export interface ClientArtifactBaseline {\n    readonly path: string;\n    readonly mtimeMs: number;\n    readonly size: number;\n}',
   },
@@ -4031,7 +4211,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'CordisInspectQueryRequest',
-    declaration: 'export interface CordisInspectQueryRequest {\n    requestId: CordisInspectRequestId;\n    agentId: SessionId;\n    provider: string;\n    method: string;\n    input?: JsonValue;\n}',
+    declaration: 'export interface CordisInspectQueryRequest {\n    requestId: CordisInspectRequestId;\n    agentId: SessionId;\n    provider: string;\n    method: string;\n    input?: CordisJsonValue;\n}',
   },
   {
     name: 'CordisInspectQueryResolved',
@@ -4040,6 +4220,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'CordisInspectRequestId',
     declaration: 'export type CordisInspectRequestId = Branded<\'CordisInspectRequestId\'>;',
+  },
+  {
+    name: 'CordisJsonValue',
+    declaration: 'export type CordisJsonValue = null | boolean | number | string | CordisJsonValue[] | {\n    [key: string]: CordisJsonValue;\n};',
   },
   {
     name: 'CordisRuntimeConnection',
@@ -4250,6 +4434,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EditGoalRequest {\n    readonly objective?: string;\n    readonly maxGoalRounds?: number;\n}',
   },
   {
+    name: 'Elem',
+    declaration: 'export interface Elem {\n    readonly id: number;\n    readonly frame: Frame;\n    readonly uid: number;\n    readonly role: string;\n    readonly name: string;\n    readonly hint?: string;\n    readonly tag: string;\n    readonly type?: string;\n    readonly value?: string;\n    readonly href?: string;\n    readonly checked?: boolean;\n    readonly disabled?: boolean;\n    readonly required?: boolean;\n    readonly readOnly?: boolean;\n    readonly expanded?: boolean;\n    readonly selected?: boolean;\n    readonly focused?: boolean;\n    readonly options?: readonly string[];\n    readonly optionCount?: number;\n    readonly scroll?: {\n        readonly top: number;\n        readonly height: number;\n        readonly client: number;\n    };\n    readonly box: {\n        readonly x: number;\n        readonly y: number;\n        readonly w: number;\n        readonly h: number;\n    };\n    readonly inView: boolean;\n    readonly fingerprint: string;\n}',
+  },
+  {
     name: 'EncodedFileAttachment',
     declaration: 'export interface EncodedFileAttachment {\n    data: string;\n    name?: string;\n}',
   },
@@ -4316,6 +4504,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'FinishReasonMap',
     declaration: 'export interface FinishReasonMap {\n    \'stop\': {\n        kind: \'stop\';\n    };\n    \'tool-calls\': {\n        kind: \'tool-calls\';\n    };\n    \'max-tokens\': {\n        kind: \'max-tokens\';\n    };\n    \'aborted\': {\n        kind: \'aborted\';\n        failure: LlmFailure;\n    };\n    \'error\': {\n        kind: \'error\';\n        failure: LlmFailure;\n    };\n}',
+  },
+  {
+    name: 'FrameBases',
+    declaration: 'export type FrameBases = WeakMap<Frame, number>;',
   },
   {
     name: 'FsBytesWriteOutcome',
@@ -4430,6 +4622,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface GrantRecord {\n    readonly kind: \'grant\';\n    readonly payload: unknown;\n}',
   },
   {
+    name: 'Grid',
+    declaration: 'export interface Grid {\n    readonly cols: number;\n    readonly rows: number;\n    readonly width: number;\n    readonly height: number;\n    readonly cellW: number;\n    readonly cellH: number;\n}',
+  },
+  {
     name: 'ImageAttachmentLimits',
     declaration: 'export interface ImageAttachmentLimits {\n    maxImageBytes: number;\n    maxImagesPerMessage: number;\n    maxMessageImageBytes: number;\n    maxImagePixels: number;\n    maxImageDimension: number;\n    mediaTypes: readonly ImageMediaType[];\n}',
   },
@@ -4502,6 +4698,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface InvokeRemoteRequest {\n    readonly namespace: string;\n    readonly method: string;\n    readonly args: Readonly<Record<string, unknown>>;\n    readonly signal?: AbortSignal;\n}',
   },
   {
+    name: 'Item',
+    declaration: 'export type Item = {\n    readonly k: \'e\';\n    readonly e: Elem;\n} | {\n    readonly k: \'h\';\n    readonly level: number;\n    readonly text: string;\n    readonly y: number;\n    readonly v: boolean;\n} | {\n    readonly k: \'t\';\n    readonly text: string;\n    readonly y: number;\n    readonly v: boolean;\n} | {\n    readonly k: \'g\';\n    readonly name: string;\n    readonly y: number;\n    readonly v: boolean;\n} | {\n    readonly k: \'f\';\n    readonly start: boolean;\n    readonly label: string;\n    readonly y: number;\n    readonly v: boolean;\n};',
+  },
+  {
     name: 'JobDoneListener',
     declaration: 'export type JobDoneListener = (snapshot: JobSnapshot, owner: Agent | undefined) => void | PromiseLike<void>;',
   },
@@ -4556,10 +4756,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'JsonSchemaType',
     declaration: 'export type JsonSchemaType = \'object\' | \'array\' | \'string\' | \'number\' | \'integer\' | \'boolean\' | \'null\';',
-  },
-  {
-    name: 'JsonValue',
-    declaration: 'export type JsonValue = null | boolean | number | string | JsonValue[] | {\n    [key: string]: JsonValue;\n};',
   },
   {
     name: 'KnobState',
@@ -4710,6 +4906,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ManualCompactAgentContext extends CompactionAgentContext {\n    runMaintenance<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T>;\n}',
   },
   {
+    name: 'Memory',
+    declaration: 'export interface Memory {\n    readonly url: string;\n    readonly fingerprints: ReadonlyMap<string, number>;\n    readonly texts: ReadonlyMap<string, number>;\n}',
+  },
+  {
+    name: 'MemoryEntry',
+    declaration: 'export interface MemoryEntry {\n    readonly id: MemoryEntryId;\n    readonly text: string;\n    readonly createdAt: string;\n    readonly updatedAt: string;\n}',
+  },
+  {
+    name: 'MemoryEntryId',
+    declaration: 'export type MemoryEntryId = Branded<\'MemoryEntryId\'>;',
+  },
+  {
     name: 'Message',
     declaration: 'export interface Message {\n    readonly id: MessageId;\n    readonly role: \'system\' | \'user\' | \'assistant\';\n    readonly content: ContentBlock[];\n    readonly source: MessageSource;\n}',
   },
@@ -4840,6 +5048,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ObjectJsonSchema',
     declaration: 'export type ObjectJsonSchema = JsonSchemaNode & {\n    type: \'object\';\n};',
+  },
+  {
+    name: 'Observation',
+    declaration: 'export interface Observation {\n    readonly url: string;\n    readonly title: string;\n    readonly vw: number;\n    readonly vh: number;\n    readonly sx: number;\n    readonly sy: number;\n    readonly sw: number;\n    readonly sh: number;\n    readonly modal: boolean;\n    readonly truncated: boolean;\n    readonly items: readonly Item[];\n    readonly elems: ReadonlyMap<number, Elem>;\n    readonly focusId: number | undefined;\n}',
   },
   {
     name: 'OneShotSubagentDescriptorData',
@@ -4978,6 +5190,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ReasoningEffortId = Branded<\'ReasoningEffortId\'>;',
   },
   {
+    name: 'RecordedEvent',
+    declaration: 'export interface RecordedEvent {\n    readonly type: number;\n    readonly data: unknown;\n    readonly timestamp: number;\n}',
+  },
+  {
     name: 'RedactedSecret',
     declaration: 'export interface RedactedSecret {\n    path: string[];\n    set: boolean;\n}',
   },
@@ -5000,6 +5216,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ReplayEnvelope',
     declaration: 'export interface ReplayEnvelope {\n    response: unknown;\n    blocks?: readonly unknown[];\n}',
+  },
+  {
+    name: 'ReplayPull',
+    declaration: 'export interface ReplayPull {\n    readonly tabId: string;\n    readonly events: readonly RecordedEvent[];\n    readonly next: number;\n    readonly reset: boolean;\n}',
   },
   {
     name: 'RequestContext',
@@ -5190,6 +5410,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionCancelValue {\n    readonly accepted: true;\n}',
   },
   {
+    name: 'SessionCheckpointDiffRequest',
+    declaration: 'export interface SessionCheckpointDiffRequest {\n    readonly sessionId: SessionId;\n    readonly baseManifestId: string;\n    readonly headManifestId: string;\n}',
+  },
+  {
+    name: 'SessionCheckpointDiffValue',
+    declaration: 'export interface SessionCheckpointDiffValue {\n    readonly entries: readonly CheckpointDiffEntry[];\n    readonly totalLinesAdded: number;\n    readonly totalLinesRemoved: number;\n}',
+  },
+  {
+    name: 'SessionCheckpointStorageBySessionValue',
+    declaration: 'export interface SessionCheckpointStorageBySessionValue {\n    readonly available: boolean;\n    readonly totalBytesStore: number;\n    readonly sessions: readonly {\n        readonly sessionId: SessionId;\n        readonly sessionName: string;\n        readonly manifestCount: number;\n        readonly fileCount: number;\n        readonly bytesTotal: number;\n        readonly oldestCapturedAt: number;\n        readonly newestCapturedAt: number;\n    }[];\n}',
+  },
+  {
     name: 'SessionControlBaseline',
     declaration: 'export interface SessionControlBaseline {\n    readonly queues: Readonly<Record<SessionId, readonly SessionQueuedItem[]>>;\n    readonly jobs: Readonly<Record<SessionId, readonly SessionJob[]>>;\n    readonly projections: Readonly<Record<SessionId, SessionProjectionBaseline>>;\n}',
   },
@@ -5215,7 +5447,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionEventMap',
-    declaration: 'export interface SessionEventMap {\n    \'turn/start\': {\n        turn: number;\n    };\n    \'turn/end\': {\n        turn: number;\n        reason: TurnEndReason;\n    };\n    \'step/start\': {\n        turn: number;\n        step: number;\n    };\n    \'step/end\': {\n        turn: number;\n        step: number;\n    };\n    \'user/message\': UserMessage;\n    \'system/message\': {\n        turn: number;\n        step: number;\n        message: SystemMessage;\n    };\n    \'assistant/message\': {\n        turn: number;\n        step: number;\n        message: AssistantMessage;\n        stream: AssistantStreamRecord[];\n        usage?: TokenUsage;\n        interrupted?: true;\n    };\n    \'assistant/attempt\': {\n        turn: number;\n        step: number;\n        stream: AssistantStreamRecord[];\n    };\n    \'tool/call\': {\n        turn: number;\n        step: number;\n        callId: ToolCallId;\n        name: string;\n        arguments: string;\n    };\n    \'tool/result\': {\n        turn: number;\n        step: number;\n        message: ToolResultMessage;\n        error?: {\n            name: string;\n            code: string;\n        };\n        meta?: JsonValue;\n    };\n    \'request/header\': {\n        header: EpochHeader;\n        reason: RequestHeaderReason;\n        startsSeries?: true;\n    };\n    \'request/context\': RequestContext;\n    \'session/end-seed\': {\n        inherited?: true;\n    };\n}',
+    declaration: 'export interface SessionEventMap {\n    \'turn/start\': {\n        turn: number;\n        checkpointManifestId?: string;\n        checkpointFileCount?: number;\n        rewindable?: boolean;\n        nonRewindableReasons?: readonly string[];\n    };\n    \'turn/end\': {\n        turn: number;\n        reason: TurnEndReason;\n        rewindable?: boolean;\n        nonRewindableReasons?: readonly string[];\n    };\n    \'step/start\': {\n        turn: number;\n        step: number;\n    };\n    \'step/end\': {\n        turn: number;\n        step: number;\n    };\n    \'user/message\': UserMessage;\n    \'system/message\': {\n        turn: number;\n        step: number;\n        message: SystemMessage;\n    };\n    \'assistant/message\': {\n        turn: number;\n        step: number;\n        message: AssistantMessage;\n        stream: AssistantStreamRecord[];\n        usage?: TokenUsage;\n        interrupted?: true;\n    };\n    \'assistant/attempt\': {\n        turn: number;\n        step: number;\n        stream: AssistantStreamRecord[];\n    };\n    \'tool/call\': {\n        turn: number;\n        step: number;\n        callId: ToolCallId;\n        name: string;\n        arguments: string;\n    };\n    \'tool/result\': {\n        turn: number;\n        step: number;\n        message: ToolResultMessage;\n        error?: {\n            name: string;\n            code: string;\n        };\n        meta?: JsonValue;\n    };\n    \'request/header\': {\n        header: EpochHeader;\n        reason: RequestHeaderReason;\n        startsSeries?: true;\n    };\n     /* …truncated — full shape in source */',
   },
   {
     name: 'SessionEventMetadataFilter',
@@ -5299,7 +5531,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionForkRequest',
-    declaration: 'export interface SessionForkRequest {\n    readonly sessionId: SessionId;\n    readonly atSeq?: number;\n}',
+    declaration: 'export interface SessionForkRequest {\n    readonly sessionId: SessionId;\n    readonly atSeq?: number;\n    readonly rewindTurn?: number;\n}',
   },
   {
     name: 'SessionForkSource',
@@ -5654,6 +5886,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SettingsDocumentOpenValue {\n    readonly opened: true;\n}',
   },
   {
+    name: 'SettingsJsonValue',
+    declaration: 'export type SettingsJsonValue = null | boolean | number | string | SettingsJsonValue[] | {\n    [key: string]: SettingsJsonValue;\n};',
+  },
+  {
     name: 'SettingsNamespace',
     declaration: 'export type SettingsNamespace = Branded<\'SettingsNamespace\'>;',
   },
@@ -5990,12 +6226,20 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type SystemPromptUpdate = \'in-history\';',
   },
   {
+    name: 'Tab',
+    declaration: 'export class Tab {\n    readonly log: TabLog;\n    elems: ReadonlyMap<number, Elem>;\n    memory: Memory | undefined;\n    readonly bases: FrameBases;\n    readonly frameCounter: {\n        next: number;\n    };\n    readonly notes: string[];\n    lastObservation: Observation | undefined;\n    title: string;\n    pendingDialog: Dialog | undefined;\n    pendingAction: {\n        readonly seq: number;\n        readonly started: number;\n    } | undefined;\n    grid: Grid | undefined;\n    constructor(readonly id: string, readonly page: Page, log: TabLog);\n    get main(): Frame;\n    captureDialog(dialog: Dialog): void;\n    waitForDialog(signal: AbortSignal): Promise<Dialog | undefined>;\n    async resolveDialog(action: \'accept\' | \'dismiss\', promptText?: string): Promise<void>;\n    async cdp(): Promise<CDPSession>;\n    drainNotes(): string[];\n    async settle(signal: AbortSignal, expectNavigation: boolean, navigated: () => boolean): Promise<void>;\n    async observe(): Promise<Observation | undefined>;\n    async fullView(scope: Scope, maxChars: number, tabs: {\n        count: number;\n        active: number;\n    }): Promise<string>;\n    async afterAction(tabs: {\n        count: number;\n        active: number;\n    }, maxChars: number): Promise<string>;\n    async element(id: number): Promise<{\n        handle: ElementHandle;\n        elem: Elem;\n    }>;\n    async showPointer(x: number, y: number, box: {\n        x: number;\n        y: number;\n        w: number;\n        h: number;\n    } | undefined, label: s /* …truncated — full shape in source */',
+  },
+  {
     name: 'TableKeyOf',
     declaration: 'export type TableKeyOf<S extends DomainSpec, N extends keyof S[\'tables\']> = S[\'tables\'][N] extends DomainTableSpec<infer K> ? K : never;',
   },
   {
     name: 'TableValueOf',
     declaration: 'export type TableValueOf<S extends DomainSpec, N extends keyof S[\'tables\']> = S[\'tables\'][N] extends DomainTableSpec<string, infer V> ? V : never;',
+  },
+  {
+    name: 'TabLog',
+    declaration: 'export class TabLog {\n    constructor(readonly tabId: string, private readonly dir: string | undefined, private readonly memoryBudgetBytes: number, private readonly diskBudgetBytes: number);\n    get next(): number;\n    push(batch: readonly RecordedEvent[]): void;\n    annotate(tag: string, payload: unknown): void;\n    async pull(since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull>;\n    history(): ReplayPull;\n    close(): void;\n}',
   },
   {
     name: 'TeamId',
@@ -6614,6 +6858,62 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type WorkspaceFollowIncrement = {\n    readonly type: \'upsert\';\n    readonly workspace: WorkspaceView;\n} | {\n    readonly type: \'remove\';\n    readonly workspaceId: WorkspaceId;\n} | {\n    readonly type: \'order\';\n    readonly workspaceIds: readonly WorkspaceId[];\n} | {\n    readonly type: \'archived\';\n    readonly archivedSessionIds: readonly SessionId[];\n};',
   },
   {
+    name: 'WorkspaceGitApplyOp',
+    declaration: 'export type WorkspaceGitApplyOp = \'stage\' | \'unstage\' | \'discard\';',
+  },
+  {
+    name: 'WorkspaceGitBranch',
+    declaration: 'export interface WorkspaceGitBranch {\n    readonly available: boolean;\n    readonly name?: string;\n    readonly upstream?: string;\n    readonly ahead: number;\n    readonly behind: number;\n}',
+  },
+  {
+    name: 'WorkspaceGitCommit',
+    declaration: 'export interface WorkspaceGitCommit {\n    readonly hash: string;\n    readonly summary: string;\n}',
+  },
+  {
+    name: 'WorkspaceGitCommitDetails',
+    declaration: 'export interface WorkspaceGitCommitDetails {\n    readonly hash: string;\n    readonly message: string;\n    readonly files: readonly WorkspaceGitCommitFile[];\n    readonly truncated: boolean;\n}',
+  },
+  {
+    name: 'WorkspaceGitCommitFile',
+    declaration: 'export interface WorkspaceGitCommitFile {\n    readonly path: string;\n    readonly status: string;\n}',
+  },
+  {
+    name: 'WorkspaceGitDiff',
+    declaration: 'export interface WorkspaceGitDiff {\n    readonly available: boolean;\n    readonly path: string;\n    readonly kind: WorkspaceGitDiffKind;\n    readonly patch: string;\n    readonly added: number;\n    readonly removed: number;\n    readonly truncated: boolean;\n}',
+  },
+  {
+    name: 'WorkspaceGitDiffKind',
+    declaration: 'export type WorkspaceGitDiffKind = \'text\' | \'binary\' | \'added\' | \'unchanged\';',
+  },
+  {
+    name: 'WorkspaceGitEntry',
+    declaration: 'export interface WorkspaceGitEntry {\n    readonly path: string;\n    readonly kind: WorkspaceGitStatusKind;\n    readonly staged: boolean;\n    readonly index: string;\n    readonly worktree: string;\n    readonly from?: string;\n}',
+  },
+  {
+    name: 'WorkspaceGitHistory',
+    declaration: 'export interface WorkspaceGitHistory {\n    readonly available: boolean;\n    readonly entries: readonly WorkspaceGitHistoryEntry[];\n    readonly nextOffset?: number;\n}',
+  },
+  {
+    name: 'WorkspaceGitHistoryEntry',
+    declaration: 'export interface WorkspaceGitHistoryEntry {\n    readonly hash: string;\n    readonly parents: readonly string[];\n    readonly author: string;\n    readonly email: string;\n    readonly date: string;\n    readonly refs: readonly string[];\n    readonly subject: string;\n}',
+  },
+  {
+    name: 'WorkspaceGitStatus',
+    declaration: 'export interface WorkspaceGitStatus {\n    readonly available: boolean;\n    readonly root?: string;\n    readonly entries: readonly WorkspaceGitEntry[];\n    readonly truncated: boolean;\n}',
+  },
+  {
+    name: 'WorkspaceGitStatusKind',
+    declaration: 'export type WorkspaceGitStatusKind = \'added\' | \'modified\' | \'deleted\' | \'renamed\' | \'untracked\' | \'conflicted\';',
+  },
+  {
+    name: 'WorkspaceGitSync',
+    declaration: 'export interface WorkspaceGitSync {\n    readonly summary: string;\n}',
+  },
+  {
+    name: 'WorkspaceGitSyncDirection',
+    declaration: 'export type WorkspaceGitSyncDirection = \'push\' | \'pull\';',
+  },
+  {
     name: 'WorkspaceInsertBeforeRequest',
     declaration: 'export interface WorkspaceInsertBeforeRequest {\n    readonly workspaceId: WorkspaceId;\n    readonly beforeWorkspaceId?: WorkspaceId;\n}',
   },
@@ -6628,6 +6928,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkspaceRenameRequest',
     declaration: 'export interface WorkspaceRenameRequest {\n    readonly workspaceId: WorkspaceId;\n    readonly title: string;\n}',
+  },
+  {
+    name: 'WorkspaceTurnCheckpoint',
+    declaration: 'export interface WorkspaceTurnCheckpoint {\n    readonly manifestId?: string;\n    readonly fileCount?: number;\n    readonly rewindable: boolean;\n    readonly nonRewindableReasons?: readonly string[];\n    readonly failure?: Error;\n    assertHealthy(): void;\n    auditExcludedPaths?(): Promise<readonly string[]>;\n    release(): Promise<void>;\n    abandon?(): Promise<void>;\n}',
   },
   {
     name: 'WorkspaceValue',

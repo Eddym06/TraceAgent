@@ -61,6 +61,23 @@ describe('TrajectoryGroupHeader', () => {
   })
 })
 
+describe('checkpoint layout', () => {
+  it('shows the checkpoint id or localized non-rewindable reason in its turn', () => {
+    const turns = deriveTrajectoryLayout({
+      nodes: [], partial: null, runningCalls: [],
+      checkpoints: [
+        { seq: 1, time: 1_000, turn: 1, rewindable: true, fileCount: 12, manifestId: 'manifest-12345678' },
+        { seq: 2, time: 2_000, turn: 2, rewindable: false, nonRewindableReasons: ['node-modules-excluded'] },
+      ],
+    })
+    expect(turns.map(turn => turn.turn)).toEqual([1, 2])
+    expect(turns[0]?.groups.flatMap(group => group.cells).map(cell => cell.text))
+      .toContain('Workspace checkpoint captured · manifest · 12 files')
+    expect(turns[1]?.groups.flatMap(group => group.cells).map(cell => cell.text))
+      .toContain('Turn is not rewindable · node_modules excluded')
+  })
+})
+
 describe('TrajectoryTurn', () => {
   it('wraps a sticky header and body children', () => {
     render(

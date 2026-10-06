@@ -5,6 +5,7 @@ import {
 import type { ToolCallOwnerProps, ToolTreeProps } from '../../contract/slots.ts'
 import { readCardModel } from '../models/read-card-model.ts'
 import { diffCardModel } from '../models/diff-card-model.ts'
+import { fileDeltaModel } from '../models/file-delta-model.ts'
 import { searchCardModel } from '../models/search-card-model.ts'
 import { terminalCardModel, terminalFailed } from '../models/terminal-card-model.ts'
 import { webCardModel } from '../models/web-card-model.ts'
@@ -32,6 +33,7 @@ export function GenericToolCard({ toolName, block, cwd, home, openFile, inspect,
   const terminal = terminalCardModel(block, cwd)
   const read = readCardModel(block, cwd, home)
   const diff = diffCardModel(block)
+  const fileDeltas = fileDeltaModel(block)
   const search = searchCardModel(block)
   const web = webCardModel(block)
   // A failing exit status is the terminal card's own error signal (the call
@@ -56,6 +58,7 @@ export function GenericToolCard({ toolName, block, cwd, home, openFile, inspect,
       errorSummary={model.errorSummary}
       terminal={terminal}
       diff={diff}
+      fileDeltas={fileDeltas}
       read={read}
       search={search}
       web={web}

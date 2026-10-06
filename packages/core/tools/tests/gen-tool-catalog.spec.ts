@@ -26,18 +26,23 @@ describe('gen-tool-catalog collectToolCatalog', () => {
     const catalog = await collectToolCatalog()
     const names = catalog.flatMap(entry => entry.schemas.map(s => s.name)).sort()
     expect(names).toEqual([
-      'ask_user_question', 'ast_replace', 'ast_search', 'bash', 'bash', 'cordis_define', 'cordis_inspect_list',
+      'agent_delete', 'agent_restrict', 'agent_status', 'ask_user_question', 'ast_replace', 'ast_search', 'bash', 'bash',
+      'browser_click', 'browser_close', 'browser_dialog', 'browser_drag', 'browser_eval', 'browser_extract',
+      'browser_navigate', 'browser_observe', 'browser_press', 'browser_screenshot', 'browser_scroll',
+      'browser_select', 'browser_tabs', 'browser_type', 'browser_upload', 'browser_wait',
+      'checkpoint', 'checkpoint_diff', 'checkpoint_list', 'checkpoint_restore', 'cordis_define', 'cordis_inspect_list',
       'cordis_inspect_query', 'cordis_inspect_self', 'cordis_run', 'cordis_stop',
       'cordis_undefine', 'create_goal', 'edit', 'exit_plan_mode', 'get_goal', 'glob', 'grep',
       'impact', 'interrupt_agent', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',
-      'list_agents', 'list_agents', 'list_subagent_models', 'lsp', 'multi_file_edit', 'present', 'pwsh', 'pwsh', 'ralph',
-      'read', 'read_image', 'run_code', 'schedule_create', 'schedule_delete',
+      'list_agents', 'list_agents', 'list_subagent_models', 'lsp', 'memory_forget', 'memory_list', 'memory_remember',
+      'multi_file_edit', 'port_free', 'port_free', 'port_status', 'port_status', 'present', 'pwsh', 'pwsh', 'ralph',
+      'read', 'read_document', 'read_document', 'read_image', 'run_code', 'schedule_create', 'schedule_delete',
       'schedule_list', 'send_message', 'send_message', 'session_event_read', 'session_event_search',
       'session_event_trace', 'session_search', 'session_trace', 'skill', 'spawn_teammate',
       'str_replace_editor', 'subagent', 'team_task_create',
       'team_task_get', 'team_task_list', 'team_task_update', 'terminal_close', 'terminal_list',
       'terminal_open', 'terminal_read', 'terminal_send', 'terminal_signal', 'todo_write',
-      'update_goal', 'wait_agent', 'web_fetch', 'web_search', 'workflow', 'write',
+      'trace_prepare', 'trace_prepare', 'trace_report', 'trace_report', 'update_goal', 'wait_agent', 'web_fetch', 'web_search', 'workflow', 'write',
     ])
     // Every tool carries a JSON-Schema `parameters` object (what the model sees).
     for (const entry of catalog) {
@@ -64,6 +69,9 @@ describe('gen-tool-catalog collectToolCatalog', () => {
     expect(bash?.sources.bash).toBe('packages/shell/tool-bash/src/index.ts')
     const control = catalog.find(entry => entry.pkg === '@eddym06/traceagent-tool-subagent-control')
     expect(control?.sources).toEqual({
+      agent_delete: 'packages/subagent/tool-subagent-control/src/lead.ts',
+      agent_restrict: 'packages/subagent/tool-subagent-control/src/lead.ts',
+      agent_status: 'packages/subagent/tool-subagent-control/src/lead.ts',
       interrupt_agent: 'packages/subagent/tool-subagent-control/src/index.ts',
       list_agents: 'packages/subagent/tool-subagent-control/src/list-agents.ts',
       send_message: 'packages/subagent/tool-subagent-control/src/index.ts',
@@ -124,7 +132,7 @@ describe('gen-tool-catalog assertToolsHarvested', () => {
     // The failure this guards is silent by construction: the package is in the
     // manifest, its plugin merely stays PENDING on an unmounted service, and the
     // catalog would ship without its tools while every gate stays green.
-    expect(() => { assertToolsHarvested(entry, 0) }).toThrow(/@deepseek-ai\/dsh-tool-demo booted without registering a single tool/)
+    expect(() => { assertToolsHarvested(entry, 0) }).toThrow(/@eddym06\/traceagent-tool-demo booted without registering a single tool/)
     expect(() => { assertToolsHarvested(entry, 0) }).toThrow(/ctx.somethingUnmounted/)
   })
 })

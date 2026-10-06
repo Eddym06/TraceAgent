@@ -14,6 +14,12 @@
   gap: 16px;
 }
 
+/* The intro paragraph takes the free width; the buttons keep theirs, so a
+   longer label ("Close form") never wraps or rides above the row. */
+.heading .actions {
+  flex: none;
+}
+
 .heading h3 {
   margin: 0;
   font-size: 15px;

@@ -27,6 +27,7 @@ import type { FsDirEntry, FsInfo, FsPathInfo, FsTarget } from '@eddym06/traceage
 import type {} from '@eddym06/traceagent-sandbox-policy'
 import type {} from '@eddym06/traceagent-session'
 import type {} from '@eddym06/traceagent-session-persistence'
+import type {} from '@eddym06/traceagent-workspace-branch-view'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import { Remote, RemoteError, TypertRemoteService, type TypertLookup } from '@eddym06/traceagent-typert-protocol'
 import { WorkspaceChangeFeed } from './changes.ts'
@@ -211,9 +212,10 @@ export class WorkspaceFiles extends TypertRemoteService {
             : undefined
           const header = live ?? stored?.header
           if (header === undefined) return undefined
+          const branchView = await scope.get('workspaceBranchViews')?.get(sessionId)
           return {
             sessionId,
-            workspaceRoot: header.cwd ?? scope.sandboxPolicy.workspaceRoot,
+            workspaceRoot: branchView?.physicalRoot ?? header.cwd ?? scope.sandboxPolicy.workspaceRoot,
           }
         },
       })

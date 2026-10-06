@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-log-deepseek",
+  "name": "@eddym06/traceagent-session-log-deepseek",
   "description": "Incremental lossless session-log request extension for the official DeepSeek LLM API",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -37,28 +37,28 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-util-values": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:@deepseek-ai/dsh-deepseek-llm-api-extensions@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/cordis-plugin-include": "workspace:@deepseek-ai/cordis-plugin-include@^",
-    "@eddym06/cordis-plugin-loader": "workspace:@deepseek-ai/cordis-plugin-loader@^",
-    "@eddym06/traceagent-command-feedback": "workspace:@deepseek-ai/dsh-command-feedback@^",
-    "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:@deepseek-ai/dsh-deepseek-llm-api-extensions@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-llm-deepseek": "workspace:@deepseek-ai/dsh-llm-deepseek@^",
-    "@eddym06/traceagent-llm-mock-server": "workspace:@deepseek-ai/dsh-llm-mock-server@^",
-    "@eddym06/traceagent-message-feedback": "workspace:@deepseek-ai/dsh-message-feedback@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-persistence-jsonl": "workspace:@deepseek-ai/dsh-session-persistence-jsonl@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/cordis-plugin-include": "workspace:^",
+    "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-command-feedback": "workspace:^",
+    "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-llm-deepseek": "workspace:^",
+    "@eddym06/traceagent-llm-mock-server": "workspace:^",
+    "@eddym06/traceagent-message-feedback": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-persistence-jsonl": "workspace:^"
   }
 }

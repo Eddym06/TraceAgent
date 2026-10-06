@@ -16,6 +16,7 @@ import type { GenericCallView, ToolDefinition, ToolExecution } from '@eddym06/tr
 import { JobId } from '@eddym06/traceagent-jobs'
 import type { JobSnapshot } from '@eddym06/traceagent-jobs'
 import type { Agent } from '@eddym06/traceagent-agent'
+import { DEFAULT_REVIEW_SCHEDULE, installReviewSchedule } from './review.ts'
 
 /**
  * Return the live runtime owners of an Agent, nearest first.
@@ -59,6 +60,11 @@ export interface Config {
    * completion wakes it again.
    */
   maxConsecutiveWakes?: number
+  /**
+   * Seconds after a job starts at which its owner is asked to review it while it
+   * is still running. Empty disables reviews (default 2, 10, 30 and 60 minutes).
+   */
+  reviewSchedule?: number[]
 }
 
 export const Config: z<Config> = z.object({
@@ -66,6 +72,7 @@ export const Config: z<Config> = z.object({
   maxWaitTimeoutMs: z.number().min(1).default(600_000),
   completionDelivery: z.union(['quiet', 'wakeup'] as const).default('wakeup'),
   maxConsecutiveWakes: z.number().min(1).default(3),
+  reviewSchedule: z.array(z.number().min(1)).default([...DEFAULT_REVIEW_SCHEDULE]),
 })
 
 /** Task state safe for model-authored programs; ownership/bookkeeping fields are omitted. */
@@ -95,6 +102,7 @@ const PUBLIC_TASK_SCHEMA = {
     detail: { type: 'string' },
     startedAt: { type: 'integer', required: true },
     finishedAt: { type: 'integer' },
+    owner: { type: 'string' },
   },
 } as const
 
@@ -272,6 +280,8 @@ export function apply(ctx: Context, config: Config): void {
     return boundSingleText(result.content, maxBytes)
   }
 
+  installReviewSchedule(ctx, config.reviewSchedule ?? DEFAULT_REVIEW_SCHEDULE)
+
   // Producers may start work only while a controller is attached.
   ctx.jobs.attachController('tool-jobs')
 
@@ -279,7 +289,7 @@ export function apply(ctx: Context, config: Config): void {
   ctx.systemPrompt.section({
     name: 'tool:jobs',
     order: ctx.systemPrompt.getSectionOrder('TOOL_JOBS'),
-    text: 'Track every background job id you start. You are notified in-session when a job finishes — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job\'s work. Before giving a final answer, collect every still-relevant job with job_output (set wait: true only when you are genuinely blocked on it), and job_kill jobs that stopped mattering.',
+    text: 'Track every background job id you start. You are notified in-session when a job finishes, and reminded to review one that keeps running (2, 10, 30 and 60 minutes after it started) — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job\'s work. Before giving a final answer, collect every still-relevant job with job_output (set wait: true only when you are genuinely blocked on it), and job_kill jobs that stopped mattering.',
   })
 
   // Use the exact lifecycle owner; reusable ids could resolve to a replacement.
@@ -313,6 +323,19 @@ export function apply(ctx: Context, config: Config): void {
       return
     }
     owner.inject(message)
+  })
+
+  // A lead agent also learns what happens to the jobs of agents it deployed:
+  // it gets a short notice, never the output (it reads that with job_output).
+  // Peers are never told; only the owner chain above the finished job's owner.
+  ctx.jobs.onJobDone((snapshot, owner) => {
+    if (owner === undefined) return
+    for (const leader of leadersOf(ctx, owner)) {
+      leader.inject(createUserMessage({
+        content: [{ type: 'text', text: `Agent ${String(owner.id)} (deployed by you): ${completionSummary(snapshot)}. Read it with job_output ${snapshot.id}; you may also stop it with job_kill.` }],
+        source: { kind: 'plugin', plugin: 'tool-jobs', form: 'notice', summary: `agent ${String(owner.id)}: ${completionSummary(snapshot)}` },
+      }))
+    }
   })
 
   ctx.tools.register(defineTool({
@@ -357,7 +380,7 @@ export function apply(ctx: Context, config: Config): void {
 
   ctx.tools.register(defineTool({
     name: 'job_list',
-    description: 'List your background jobs (running and finished) with their ids, kinds, and statuses.',
+    description: 'List your background jobs (running and finished) with their ids, kinds, and statuses. As a lead agent you also see the jobs of the agents and subagents you deployed, marked with their owner, and you can read, wait for or kill them.',
     parameters: {},
     output: {
       schema: { type: 'array', items: PUBLIC_TASK_SCHEMA },
@@ -365,12 +388,16 @@ export function apply(ctx: Context, config: Config): void {
         type: 'text',
         text: jobs.length === 0
           ? '(no background jobs)'
-          : jobs.map(t => `${t.id} [${t.kind}] ${t.status} — ${t.label}`).join('\n'),
+          : jobs.map(t => `${t.id} [${t.kind}] ${t.status} — ${t.label}${t.owner === undefined ? '' : ` (owner: ${t.owner})`}`).join('\n'),
       }],
     },
     execute(_args, exec) {
       const jobs = ctx.jobs.list(exec.agent)
-      return Promise.resolve(jobs.map(publicJob))
+      // Jobs of agents this one deployed carry their owner, so a lead can tell them apart.
+      return Promise.resolve(jobs.map(job => ({
+        ...publicJob(job),
+        ...job.ownerSession !== undefined && job.ownerSession !== exec.agent?.id ? { owner: String(job.ownerSession) } : {},
+      })))
     },
     presentCall: () => presentTaskCall('List background jobs', 'read'),
   }))

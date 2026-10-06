@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-token-meter",
+  "name": "@eddym06/traceagent-token-meter",
   "description": "Replay-aware token measurement service (ctx.tokenMeter) for the TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -32,25 +32,25 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-compaction": "workspace:@deepseek-ai/dsh-compaction@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-llm-retry": "workspace:@deepseek-ai/dsh-llm-retry@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-compaction": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-llm-retry": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^"
   },
   "dependencies": {
     "zod": "^4.4.3",
-    "@eddym06/traceagent-util-values": "workspace:@deepseek-ai/dsh-util-values@^",
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^",
-    "@eddym06/traceagent-attachment": "workspace:@deepseek-ai/dsh-attachment@^"
+    "@eddym06/traceagent-util-values": "workspace:^",
+    "@eddym06/schemastery": "workspace:^",
+    "@eddym06/traceagent-attachment": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-compaction": "workspace:@deepseek-ai/dsh-compaction@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-llm-retry": "workspace:@deepseek-ai/dsh-llm-retry@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-compaction": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-llm-retry": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^"
   }
 }

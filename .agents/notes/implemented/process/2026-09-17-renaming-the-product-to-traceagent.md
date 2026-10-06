@@ -27,30 +27,25 @@ Every occurrence of the product name in tracked files becomes `TraceAgent` or `t
 
 The header rename has its own record because it changes what leaves the machine: the [provider request identity decision](../architecture/2026-09-17-provider-request-identity-headers-follow-the-renamed-product.md) owns the contract change and its cost.
 
-### What did not move
+### Public identifiers
 
-**The npm scope and the CLI binary.** `@deepseek-ai/dsh-*` and `dsh` stay exactly as they are. They name 296 workspace packages, the lockfile, and every documented invocation; renaming them would break the dependency graph to change a string no user reads as the product name.
+**The npm scope and the CLI binary.** `@eddym06/traceagent-*` and `dsh` stay exactly as they are. They name 296 workspace packages, the lockfile, and every documented invocation; renaming them would break the dependency graph to change a string no user reads as the product name.
 
-**The Python import modules.** `deepseek_harness` and `deepseek_harness_runtime` stay, while the distributions above move. The distribution name is what a user installs; the import path is what existing code already imports, and renaming the directory tree would break imports for a cosmetic gain. The `deepseek` project name is likewise unchanged.
+**The SDK import modules.** The TypeScript and Python public APIs expose `TraceAgent`; Python imports use `traceagent` and `traceagent_runtime`. Their source directories, packaging metadata, release scripts, and workflow artifact names follow the same spelling. The `deepseek` project name is unchanged.
 
 ### Protection
 
 Three kinds of occurrence survive by design, and the rename is written so it cannot touch them.
 
-**Files excluded whole.** `LICENSE` carries legal attribution. `.agents/notes/archived/**` is a frozen archive whose triplets are hash-verified, so editing one fails `verify-archived-agent-notes`. `vendor/**` holds pinned upstream copies whose bytes are part of the vendoring contract. `Completdo.md` reports on this rename, so the old name is its subject rather than a label to update. Three GitHub configuration files name an owner and repository identifier whose correct value is unresolved, and they are discussed under Open questions.
+**Files excluded whole.** `LICENSE` carries legal attribution. `.agents/notes/archived/**` is a frozen archive whose triplets are hash-verified, so editing one fails `verify-archived-agent-notes`. `vendor/**` holds pinned upstream copies whose bytes are part of the vendoring contract. `Completdo.md` reports on this rename, so the old name is its subject rather than a label to update.
 
 **Substrings protected wherever they appear.** Each is a reference to something that is not this product:
 
 | Protected text | What it is |
 |---|---|
 | `github.com/traceragent/turtle-ui`, `traceragent/turtle-ui` | a third-party repository used as a working example of a git-installed plugin |
-| `traceragent.github.io/traceragent/` | the documentation URL published in the README |
-| `traceragent2026` | a BibTeX citation key |
 | `/Users/tn.shen/Documents/traceragent-gui-master/test` | an author path recorded as post-mortem evidence |
-| `/Users/qyj/work/traceragent`, `--Users-qyj-work-traceragent--` | a fixture input and its expected project key |
-| `TracerAgent.Runtime_Bin` | a Python dependency name inside a third-party-notices test fixture |
 | `traceragent#1406` | an issue reference in a browser regression comment |
-| `workspace/traceragent/packages/client/ui-primitives/src/markdown/render.tsx/` | an unbroken path-like token whose whole purpose is to exercise markdown wrapping, so its exact spelling is the assertion |
 
 **Regenerated, not edited.** `THIRD_PARTY_NOTICES.md` is gate-checked output of `scripts/gen-third-party-notices.ts`. The rename updated the generator's three product-name strings, and running the generator rewrote the same three lines in the file. Its regeneration changes no third-party name, license, or link: the diff touches only this product's name and the name of this product's own Python distribution.
 
@@ -66,7 +61,7 @@ Both values live under `.git/`, which is never committed, so no repository state
 
 **Rename the npm scope and the CLI binary too.** Rejected because they are load-bearing and not user-facing as a product name. The scope appears in 296 package manifests and the lockfile, and `dsh` appears in every documented command and in packaged profiles; the change would risk the dependency graph and the published CLI for a string that never reads as the product's name.
 
-**Rename the Python import modules with the distributions.** Rejected because it breaks every existing `import deepseek_harness` for no user-visible gain. Distribution names appear in install commands and package indexes, where the product name matters; import paths appear in code, where compatibility matters more.
+**Rename the Python import modules with the distributions.** Rejected because it breaks every existing `import traceagent` for no user-visible gain. Distribution names appear in install commands and package indexes, where the product name matters; import paths appear in code, where compatibility matters more.
 
 **Edit the generated third-party notices by hand instead of regenerating.** Rejected because the file is gate-checked output. Editing it would leave the generator disagreeing with its own artifact, and the next regeneration would revert the change.
 
@@ -82,14 +77,7 @@ The rename reaches generated artifacts that must be regenerated rather than edit
 
 ## Open questions
 
-Three GitHub configuration files name an owner or repository named `traceragent`, and their correct value depends on facts this repository cannot establish:
-
-- `.github/issue-management/config.json` declares `organization: Eddym06` with `repository: traceragent`, while the git remote is `Eddym06/TraceAgent`.
-- `.github/workflows/issue-lifecycle.yml` and `.github/workflows/issue-policy.yml` pass `owner: traceragent` to the GitHub App token action.
-
-The organization and the remote name disagree, so either the repository was renamed and these files were missed, or a separate owner or repository named `traceragent` exists and is intentional. Guessing either way rewrites a workflow's identity, so all three keep their current value and are flagged for the operator to decide.
-
-The README's documentation URL and the third-party repository reference in the plugin-publishing guide could not be verified: fetching them returns HTTP 404, but the same fetch of this repository's own URL also returns 404 because the repository is private, so the fetch cannot distinguish "does not exist" from "not publicly readable". Both keep their current spelling.
+The GitHub issue-management configuration and workflows use `Eddym06/TraceAgent`. The README names the planned `Eddym06.github.io/TraceAgent/` documentation URL. The third-party repository reference in the plugin-publishing guide retains its own owner and spelling.
 
 ## Testing
 

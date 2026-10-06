@@ -29,8 +29,8 @@ mise.toml
 dist-exe/
 /dist/
 apps/desktop/.desktop-build/
-python/sdk-runtime/src/deepseek_harness_runtime/runtime/traceagent-sdk-runtime-*
-python/sdk-runtime/src/deepseek_harness_runtime/runtime/node/
+python/sdk-runtime/src/traceagent_runtime/runtime/traceagent-sdk-runtime-*
+python/sdk-runtime/src/traceagent_runtime/runtime/node/
 python/**/__pycache__/
 python/**/.pytest_cache/
 packages/**/__pycache__/
@@ -46,3 +46,11 @@ worktrees/
 native/system/test/bin/
 
 .tgrep/
+
+# tsc emit that lands beside sources when a project reference is missing
+packages/*/*/src/**/*.js
+packages/*/*/src/**/*.js.map
+packages/*/*/src/**/*.d.ts.map
+vendor/*/src/**/*.js
+vendor/*/src/**/*.js.map
+vendor/*/src/**/*.d.ts.map

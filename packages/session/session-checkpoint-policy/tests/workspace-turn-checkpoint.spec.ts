@@ -47,6 +47,7 @@ it('creates an isolated workspace view and holds its checkpoint through the turn
   const turn = await runtime.beginTurn(SessionId('turn-session'), workspace)
   expect(turn.rewindable).toBe(true)
   expect(turn.manifestId).toBeDefined()
+  expect(turn.fileCount).toBe(1)
   const view = await views.get('turn-session')
   expect(view?.physicalRoot).not.toBe(workspace)
   expect(await readFile(join(workspace, 'file.txt'), 'utf8')).toBe('initial')

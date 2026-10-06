@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-skill-badge",
+  "name": "@eddym06/traceagent-skill-badge",
   "description": "Bundled dsh badge skill provider for TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,11 +27,11 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-skill": "workspace:@deepseek-ai/dsh-skill@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-skill": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-skill": "workspace:@deepseek-ai/dsh-skill@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-skill": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

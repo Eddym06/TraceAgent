@@ -313,9 +313,64 @@ export function PendingSubmissionBubble({ submission, renderMessageImages, t }: 
 
 /** User and admitted-steering keyed Chat renderer. */
 export const UserMessageNodeView = memo(function UserMessageNodeView({
-  node, renderMessageImages, openFile, openSkill, t,
+  node, resubmit, renderMessageImages, openFile, openSkill, t,
 }: ChatNodeViewProps<'user' | 'steering'>) {
   const data = node.data
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  // A user turn can be re-run: edit-and-resend or re-run unchanged, each in a
+  // branch. Steering messages and non-turn-anchored nodes cannot.
+  const location = node.location
+  const turn = location.kind === 'turn' || location.kind === 'step' ? location.turn.turn : undefined
+  const start = location.kind === 'turn' || location.kind === 'step' ? location.turn.start : undefined
+  const end = location.kind === 'turn' || location.kind === 'step' ? location.turn.end : undefined
+  // Older projected snapshots may provide a start marker without its payload.
+  const startData = (start as Partial<NonNullable<typeof start>> | undefined)?.data
+  const endReasons = end?.type === 'turn/end' ? end.data.nonRewindableReasons : undefined
+  const reasons = endReasons?.length ? endReasons : start?.type === 'turn/start' ? startData?.nonRewindableReasons : undefined
+  const firstReason = reasons?.[0]
+  const resubmitUnavailable = start?.type === 'turn/start'
+    && startData?.rewindable === true && startData.checkpointManifestId !== undefined
+    && !endReasons?.length
+    ? undefined
+    : firstReason === 'workspace-not-configured' ? t('rewind.reason.workspaceNotConfigured')
+      : firstReason === 'workspace-unstable' ? t('rewind.reason.workspaceUnstable')
+        : firstReason === 'lease-unavailable' ? t('rewind.reason.leaseUnavailable')
+          : firstReason === 'node-modules-excluded' ? t('rewind.reason.nodeModulesExcluded')
+            : firstReason === 'workspace-symlink-outside-root' ? t('rewind.reason.symlinkOutsideRoot')
+              : firstReason === 'capture-failed' ? t('rewind.reason.captureFailed')
+                : t('rewind.notAvailable')
+
+  if (editing && resubmit !== undefined && turn !== undefined) {
+    const send = (): void => {
+      if (draft.trim() === '') return
+      resubmit(turn, draft)
+      setEditing(false)
+    }
+    return (
+      <div className={css.userRow}>
+        <div className={css.userStack}>
+          <textarea
+            className={css.editBox}
+            value={draft}
+            rows={3}
+            autoFocus
+            aria-label={t('message.editPlaceholder')}
+            onChange={(event) => { setDraft(event.currentTarget.value) }}
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); send() }
+              else if (event.key === 'Escape') setEditing(false)
+            }}
+          />
+          <div className={css.editActions}>
+            <button type="button" className={css.editCancel} onClick={() => { setEditing(false) }}>{t('message.editCancel')}</button>
+            <button type="button" className={css.editSave} disabled={draft.trim() === ''} onClick={send}>{t('message.editSave')}</button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <UserStyleBubble
       content={data.content}
@@ -330,6 +385,13 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
           time={data.time}
           clock="start"
           className={css.actions}
+          {...resubmit !== undefined && turn !== undefined && node.kind === 'user'
+            ? {
+              onEdit: () => { setDraft(text); setEditing(true) },
+              onRetry: () => { resubmit(turn, text) },
+              resubmitUnavailable,
+            }
+            : {}}
           t={t}
         />
       )}

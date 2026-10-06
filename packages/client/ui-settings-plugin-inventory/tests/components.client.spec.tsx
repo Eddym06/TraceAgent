@@ -41,7 +41,7 @@ const SNAPSHOT = {
   ],
   agentPresets: [
     {
-      id: 'standard',
+      id: 'agent',
       trust: 'system',
       name: '标准模式',
       isDefault: true,
@@ -61,7 +61,7 @@ const SNAPSHOT = {
       ],
     },
     {
-      id: 'ptc',
+      id: 'ask',
       trust: 'system',
       isDefault: false,
       rows: [
@@ -92,7 +92,7 @@ describe('PluginInventorySettingsTab', () => {
     fireEvent.click(switcher)
     expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
       '标准模式 (default)',
-      'ptc',
+      'ask',
       '坏预设 (failed to load)',
     ])
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -184,7 +184,7 @@ describe('PluginInventorySettingsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'tool-bash, bash-host, Enabled via presets' }))
     expect(screen.getByText(en.presetProvidedDetail)).toBeTruthy()
     expect(screen.getByText(en.enabledIn)).toBeTruthy()
-    expect(screen.getByText('标准模式 · ptc')).toBeTruthy()
+    expect(screen.getByText('标准模式 · ask')).toBeTruthy()
 
     // The failed global card reports its runtime state.
     fireEvent.click(screen.getByRole('button', { name: 'telemetry, telemetry, Failed' }))
@@ -210,11 +210,11 @@ describe('PluginInventorySettingsTab', () => {
       fireEvent.click(screen.getByRole('menuitem', { name: label }))
     }
 
-    pickPreset('ptc')
+    pickPreset('ask')
     expect(view.container.querySelector('[data-preset-plugin-count]')?.getAttribute('data-preset-plugin-count')).toBe('3')
     fireEvent.click(screen.getByRole('button', { name: 'tool-bash, bash, Enabled' }))
     // An unnamed preset labels provenance by its id.
-    expect(screen.getByText(en.fromPreset).nextElementSibling?.textContent).toBe('ptc')
+    expect(screen.getByText(en.fromPreset).nextElementSibling?.textContent).toBe('ask')
 
     pickPreset('坏预设 (failed to load)')
     expect(screen.getByRole('alert').textContent).toBe('the composition file is missing')
@@ -251,27 +251,27 @@ describe('PluginInventorySettingsTab', () => {
     await screen.findByRole('searchbox', { name: en.search })
 
     const switcher = screen.getByRole('button', { name: en.switcherLabel })
-    expect(switcher.textContent).toBe('Localized standard (default)')
+    expect(switcher.textContent).toBe('Localized agent (default)')
     fireEvent.click(switcher)
     expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
-      'Localized standard (default)',
-      'Localized ptc',
+      'Localized agent (default)',
+      'Localized ask',
       '坏预设 (failed to load)',
     ])
     fireEvent.keyDown(document, { key: 'Escape' })
 
     fireEvent.click(screen.getByRole('button', { name: 'pwsh, pwsh, Conditional' }))
-    expect(screen.getByText(en.fromPreset).nextElementSibling?.textContent).toBe('Localized standard')
+    expect(screen.getByText(en.fromPreset).nextElementSibling?.textContent).toBe('Localized agent')
 
     fireEvent.click(globalToggle())
     fireEvent.click(screen.getByRole('button', { name: 'tool-bash, bash-host, Enabled via presets' }))
-    expect(screen.getByText('Localized standard · Localized ptc')).toBeTruthy()
+    expect(screen.getByText('Localized agent · Localized ask')).toBeTruthy()
   })
 
   it('jumps from a preset-provided row to the preset that enables it', async () => {
     await renderReady()
     fireEvent.click(screen.getByRole('button', { name: en.switcherLabel }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'ptc' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ask' }))
 
     fireEvent.click(globalToggle())
     fireEvent.click(screen.getByRole('button', { name: 'tool-bash, bash-host, Enabled via presets' }))
@@ -292,8 +292,8 @@ describe('PluginInventorySettingsTab', () => {
     expect(screen.queryByText(`1 ${en.failedCountLabel}`)).toBeNull()
     const hint = screen.getByText((text: string) => text.startsWith('2 more matches'))
     expect(hint).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'ptc' }))
-    expect(screen.getByRole('button', { name: en.switcherLabel }).textContent).toBe('ptc')
+    fireEvent.click(screen.getByRole('button', { name: 'ask' }))
+    expect(screen.getByRole('button', { name: en.switcherLabel }).textContent).toBe('ask')
 
     // A match visible only in another preset keeps the pointer without rows.
     fireEvent.change(search, { target: { value: 'crashy' } })

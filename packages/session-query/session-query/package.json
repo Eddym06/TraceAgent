@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-session-query",
+  "name": "@eddym06/traceagent-session-query",
   "description": "Combined session query service contract with concrete reads, traces, and filters",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,15 +27,15 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-title": "workspace:@deepseek-ai/dsh-session-title@^",
-    "@eddym06/traceagent-tool-todo": "workspace:@deepseek-ai/dsh-tool-todo@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
-    "@eddym06/traceagent-session-projection-cache": "workspace:@deepseek-ai/dsh-session-projection-cache@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-title": "workspace:^",
+    "@eddym06/traceagent-tool-todo": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-session-projection-cache": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@eddym06/traceagent-session-persistence": {
@@ -49,14 +49,14 @@
     }
   },
   "devDependencies": {
-    "@eddym06/traceagent-brand": "workspace:@deepseek-ai/dsh-brand@^",
-    "@eddym06/traceagent-llm": "workspace:@deepseek-ai/dsh-llm@^",
-    "@eddym06/traceagent-session": "workspace:@deepseek-ai/dsh-session@^",
-    "@eddym06/traceagent-session-title": "workspace:@deepseek-ai/dsh-session-title@^",
-    "@eddym06/traceagent-tool-todo": "workspace:@deepseek-ai/dsh-tool-todo@^",
-    "@eddym06/traceagent-session-persistence": "workspace:@deepseek-ai/dsh-session-persistence@^",
-    "@eddym06/traceagent-session-projection": "workspace:@deepseek-ai/dsh-session-projection@^",
-    "@eddym06/traceagent-session-projection-cache": "workspace:@deepseek-ai/dsh-session-projection-cache@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-brand": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-title": "workspace:^",
+    "@eddym06/traceagent-tool-todo": "workspace:^",
+    "@eddym06/traceagent-session-persistence": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-session-projection-cache": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

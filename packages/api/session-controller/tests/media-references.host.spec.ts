@@ -27,31 +27,37 @@ describe('SessionMediaReferences /api/file', () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  async function mount(maxBytes = DEFAULT_LIMIT) {
+  async function mount(maxBytes = DEFAULT_LIMIT, testPrompt = vi.fn(async () => ({
+    turn: 2, response: 'hello', rewindable: true, manifestId: 'manifest-1',
+  }))) {
     const ctx = new Context()
     contexts.push(ctx)
-    let handler: ((request: Request) => Promise<Response>) | undefined
+    const handlers = new Map<string, (request: Request) => Promise<Response>>()
     const unregister = vi.fn(() => {})
     ctx.provide('connection', {
       fetch: {
-        register: (registered: { fetch: (request: Request) => Promise<Response> }) => {
-          handler = registered.fetch
+        register: (registered: { path: string; fetch: (request: Request) => Promise<Response> }) => {
+          handlers.set(registered.path, registered.fetch)
           return unregister
         },
       },
     } as never)
+    ctx.provide('sessionController', { testPrompt } as never)
     ctx.provide('attachments', { imageLimits: { maxImageBytes: maxBytes } } as never)
     await ctx.plugin(LocalFileSystem, { cwd: root }).await()
     await ctx.plugin(SessionMediaReferences).await()
     const raw = (url: string, init?: RequestInit) => {
+      const request = new Request(url, init)
+      const handler = handlers.get(new URL(url).pathname)
       if (handler === undefined) throw new Error('route not registered')
-      return handler(new Request(url, init))
+      return handler(request)
     }
     return {
       call: (path: string, init?: RequestInit) => raw(`http://127.0.0.1/api/file?path=${encodeURIComponent(path)}`, init),
       raw,
       fs: ctx.fs as LocalFileSystem,
       unregister,
+      testPrompt,
       dispose: () => ctx.fiber.dispose(),
     }
   }
@@ -164,13 +170,24 @@ describe('SessionMediaReferences /api/file', () => {
     expect((await route.call(join(root, 'frames.png'))).status).toBe(403)
   })
 
-  it('reads files and symlink targets outside the default cwd without a workspace registry', async () => {
+  it('reads files outside the default cwd without a workspace registry', async () => {
     const route = await mount()
     const outside = await mkdtemp(join(tmpdir(), 'dsh-media-outside-'))
     try {
       const path = join(outside, 'image.png')
       await writeFile(path, PNG_BYTES)
       expect(await responseBytes(await route.call(path))).toEqual(PNG_BYTES)
+    } finally {
+      await rm(outside, { recursive: true, force: true })
+    }
+  })
+
+  it.skipIf(process.platform === 'win32')('reads symlink targets outside the default cwd', async () => {
+    const route = await mount()
+    const outside = await mkdtemp(join(tmpdir(), 'dsh-media-outside-'))
+    try {
+      const path = join(outside, 'image.png')
+      await writeFile(path, PNG_BYTES)
       const link = join(root, 'linked.png')
       await symlink(path, link)
       expect(await responseBytes(await route.call(link))).toEqual(PNG_BYTES)
@@ -219,6 +236,29 @@ describe('SessionMediaReferences /api/file', () => {
   it('unregisters the route on disposal', async () => {
     const route = await mount()
     await route.dispose()
-    expect(route.unregister).toHaveBeenCalledTimes(1)
+    expect(route.unregister).toHaveBeenCalledTimes(2)
+  })
+
+  it('exposes the existing prompt test Remote through a validated authenticated Fetch route', async () => {
+    const route = await mount()
+    const request = (body: unknown) => route.raw('http://127.0.0.1/api/sessions/test-prompt', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const response = await request({ sessionId: 'session-1', prompt: 'hello', timeoutMs: 5_000 })
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toEqual({
+      turn: 2, response: 'hello', rewindable: true, manifestId: 'manifest-1',
+    })
+    expect(route.testPrompt).toHaveBeenCalledWith({
+      sessionId: 'session-1', prompt: 'hello', timeoutMs: 5_000,
+    }, expect.any(AbortSignal))
+    expect((await request({ sessionId: 'session-1', prompt: ' ' })).status).toBe(400)
+
+    route.testPrompt.mockRejectedValueOnce(Object.assign(new Error('missing'), { code: 'session/not-found' }))
+    expect((await request({ sessionId: 'missing', prompt: 'hello' })).status).toBe(404)
+    route.testPrompt.mockRejectedValueOnce(Object.assign(new Error('timed out'), { code: 'session/prompt-timeout' }))
+    expect((await request({ sessionId: 'session-1', prompt: 'hello' })).status).toBe(408)
   })
 })

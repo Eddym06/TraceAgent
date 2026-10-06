@@ -346,3 +346,55 @@
   font-size: 12px;
   line-height: 15px;
 }
+
+/* Inline edit-and-resend editor, shown in place of the user bubble. */
+.editBox {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 320px;
+  max-width: 100%;
+  padding: 10px 12px;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  background: var(--dsw-alias-interactive-bg-secondary, var(--dsw-alias-bg-l2, transparent));
+  border: 1px solid var(--dsw-alias-state-business-primary);
+  border-radius: 12px;
+  resize: vertical;
+}
+
+.editBox:focus-visible {
+  outline: none;
+}
+
+.editActions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.editSave,
+.editCancel {
+  padding: 5px 14px;
+  font: inherit;
+  font-weight: 600;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.editSave {
+  color: var(--dsw-static-neutral-00, #fff);
+  background: var(--dsw-alias-state-business-primary);
+}
+
+.editSave:disabled {
+  color: var(--dsw-alias-label-tertiary);
+  background: var(--dsw-alias-interactive-bg-disabled, var(--dsw-alias-border-l2));
+  cursor: default;
+}
+
+.editCancel {
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}

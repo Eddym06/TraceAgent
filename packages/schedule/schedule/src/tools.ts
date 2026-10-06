@@ -41,6 +41,7 @@ const SHARED_VIEW_PROPERTIES = {
   scheduledAt: { type: 'string', required: true },
   state: { type: 'string', required: true, enum: ['scheduled', 'overdue'] },
   deliveryMode: { type: 'string', required: true, const: 'session-local' },
+  silent: { type: 'boolean', const: true },
 } as const
 
 const AFTER_VIEW_SCHEMA = {
@@ -95,6 +96,7 @@ const BASIC_ERROR_SCHEMAS = [
   basicErrorSchema('time_out_of_range'),
   basicErrorSchema('frequency_too_high'),
   basicErrorSchema('corrupt_schedule_log'),
+  basicErrorSchema('replace_not_found'),
   basicErrorSchema('internal_error'),
 ] as const
 
@@ -150,6 +152,14 @@ const CREATE_DESCRIPTION =
   + `date/time object, or safe-integer every_seconds of at least ${MIN_EVERY_INTERVAL_SECONDS}. `
   + 'Fixed-rate reminders stay creation-aligned, skip missed occurrences, and batch one latest '
   + 'occurrence per overdue rule. '
+  + 'Pass replace_id to atomically retire an existing reminder and install this new one in its place '
+  + '(no other tool call can land in between); use it to watch a long-running background task by '
+  + 'recomputing the delay each time you check in, instead of guessing one fixed interval up front. '
+  + 'Pass silent: true for a check-in the model should answer quietly: on firing, if nothing has '
+  + 'changed, write no reply at all, just call schedule_create again with replace_id and a freshly '
+  + 'chosen delay (or schedule_delete it if it is no longer needed); write a visible reply only once '
+  + 'something actually changed or finished. This is how to monitor a task without a "still waiting" '
+  + 'message on every check. '
   + 'Delivery is session-local: the reminder runs on time only while this session '
   + 'is live and otherwise becomes overdue until the session is resumed.'
 
@@ -256,12 +266,16 @@ function validateCreateArgs(args: {
   after_seconds?: number
   at?: AtInput
   every_seconds?: number
+  silent?: boolean
+  replace_id?: string
 }): ScheduleToolError | undefined {
   const keys = Object.keys(args as unknown as Record<string, unknown>)
   if (keys.some(key => key !== 'prompt'
     && key !== 'after_seconds'
     && key !== 'at'
-    && key !== 'every_seconds')
+    && key !== 'every_seconds'
+    && key !== 'silent'
+    && key !== 'replace_id')
     || Number(args.after_seconds !== undefined)
     + Number(args.at !== undefined)
     + Number(args.every_seconds !== undefined) !== 1) {
@@ -272,6 +286,10 @@ function validateCreateArgs(args: {
   }
   if (args.prompt.trim().length === 0) {
     return { code: 'invalid_prompt', message: 'prompt must be non-empty after trimming.' }
+  }
+  if (args.replace_id !== undefined
+    && (args.replace_id.length === 0 || args.replace_id.trim() !== args.replace_id)) {
+    return { code: 'invalid_rule', message: 'replace_id must be non-empty without surrounding whitespace.' }
   }
   if (args.after_seconds !== undefined
     && (!Number.isSafeInteger(args.after_seconds) || args.after_seconds <= 0)) {
@@ -347,6 +365,14 @@ export function registerScheduleTools(
             },
           ],
         },
+        silent: {
+          type: 'boolean',
+          description: 'True for a quiet check-in: on firing, reply only if something actually changed (see the tool description).',
+        },
+        replace_id: {
+          type: 'string',
+          description: 'Id of an active reminder (from schedule_create or schedule_list) to atomically retire and replace with this new one.',
+        },
       },
       output: { schema: CREATE_OUTPUT_SCHEMA, render: renderValue },
       async execute(args, exec): Promise<ScheduleCreateValue> {
@@ -359,19 +385,28 @@ export function registerScheduleTools(
           notifyDurableChange()
           const folded = foldForTool(agent)
           if (isToolError(folded)) return folded
+          const replaceId = args.replace_id === undefined ? undefined : ScheduleId(args.replace_id)
+          if (replaceId !== undefined && !folded.active.some(record => record.id === replaceId)) {
+            return {
+              code: 'replace_not_found',
+              message: 'replace_id does not name an active reminder in this session.',
+            }
+          }
           const id = allocateScheduleId(folded)
+          const silent = args.silent === true
           let record: ScheduleRecord
           try {
             if (args.at !== undefined) {
-              record = createAtScheduleRecord(id, args.prompt, args.at, Date.now())
+              record = createAtScheduleRecord(id, args.prompt, args.at, Date.now(), silent)
             } else if (args.after_seconds !== undefined) {
-              record = createAfterScheduleRecord(id, args.prompt, args.after_seconds, Date.now())
+              record = createAfterScheduleRecord(id, args.prompt, args.after_seconds, Date.now(), silent)
             } else {
               record = createEveryScheduleRecord(
                 id,
                 args.prompt,
                 args.every_seconds as number,
                 Date.now(),
+                silent,
               )
             }
           } catch (error: unknown) {
@@ -380,6 +415,12 @@ export function registerScheduleTools(
           const cancelledBeforeAppend = cancellationPlaceholder(exec.signal)
           if (cancelledBeforeAppend !== undefined) return cancelledBeforeAppend
           try {
+            // Both appends land inside this one FIFO-serialized transaction, so no other
+            // tool call can observe the old reminder gone without the new one in place, or
+            // vice versa — an atomic replace from every other caller's point of view.
+            if (replaceId !== undefined) {
+              agent.session.append('schedule/change', { version: 1, operation: 'delete', id: replaceId })
+            }
             agent.session.append('schedule/change', {
               version: 1,
               operation: 'create',

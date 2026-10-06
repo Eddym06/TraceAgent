@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-http-proxy",
+  "name": "@eddym06/traceagent-http-proxy",
   "description": "Process-wide outbound HTTP proxy policy for TraceAgent: resolve it from the launch environment and install it as undici's global dispatcher",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,13 +27,13 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
     "undici": "^8.10.0"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^",
-    "@eddym06/traceagent-invariants": "workspace:@deepseek-ai/dsh-invariants@^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-invariants": "workspace:^"
   }
 }

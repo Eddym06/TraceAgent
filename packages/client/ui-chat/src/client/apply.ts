@@ -31,6 +31,8 @@ import { StatsPills } from './chat/StatsPills.tsx'
 import { registerConversationNodes } from './conversation-nodes/register.ts'
 import { en, NS, zh } from './locale.ts'
 import { TranscriptViewRow, type TranscriptViewRowInjected } from './settings/TranscriptViewRow.tsx'
+import { CheckpointStorageRow } from './settings/CheckpointStorageRow.tsx'
+import { MergeBranchAction } from './settings/MergeBranchAction.tsx'
 import { createChatStore } from './stores.ts'
 import { TranscriptViewPolicy } from './transcript-view.ts'
 import { CHAT_SETTINGS_NAMESPACE, type ChatSettings } from '../chat-settings.ts'
@@ -68,6 +70,16 @@ export function apply(ctx: Context): void {
     }
     return source
   }
+  /** Await a freshly forked session's local binding, which arrives shortly after open. */
+  const waitForBinding = async (id: SessionId): Promise<SessionBinding> => {
+    for (let attempt = 0; attempt < 150; attempt += 1) {
+      const bound = ctx.sessions.binding(id)
+      if (bound !== undefined) return bound
+      await new Promise<void>((resolve) => { setTimeout(resolve, 20) })
+    }
+    /* v8 ignore next -- a forked session binds well within the timeout in practice */
+    throw new Error('ui-chat: forked session did not bind in time')
+  }
   registerConversationNodes(ctx)
   registerChatNodeRenderers(ctx)
   ctx.uiSession.provide({
@@ -93,6 +105,45 @@ export function apply(ctx: Context): void {
       setTranscriptView: (mode) => { transcriptView.setMode(mode) },
     }),
   }, TranscriptViewRow))
+
+  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+    name: 'settings.general.item',
+    id: 'checkpoint-storage',
+    order: 13,
+    locale: NS,
+    inject: () => ({
+      loadCheckpointUsage: async () => {
+        const result = await ctx.remote.session.checkpointUsage()
+        if (!result.ok) throw result.error
+        return result.value
+      },
+      loadCheckpointStorageBySession: async () => {
+        const result = await ctx.remote.session.checkpointStorageBySession()
+        if (!result.ok) throw result.error
+        return result.value
+      },
+    }),
+  }, CheckpointStorageRow))
+
+  ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
+    name: 'conversation.session.header.actions', id: 'merge-branch', order: 14, locale: NS,
+    inject: () => ({
+      preview: async (childSessionId) => {
+        const result = await ctx.remote.session.workspaceMergePreview({ childSessionId })
+        if (!result.ok) throw result.error
+        return result.value
+      },
+      propose: async (request) => {
+        const result = await ctx.remote.session.workspaceMergePropose(request)
+        if (!result.ok) throw result.error
+        return result.value
+      },
+      applyMerge: async (request) => {
+        const result = await ctx.remote.session.workspaceMergeApply(request)
+        if (!result.ok) throw result.error
+      },
+    }),
+  }, MergeBranchAction))
 
   ctx.slots.inject('conversation.view', () => {
     const disposeView = ctx.slots.register({
@@ -161,6 +212,19 @@ export function apply(ctx: Context): void {
               .catch(() => {
                 // Fork or child-title failure leaves the source view unchanged.
               })
+          },
+          resubmit: (turn, text) => {
+            if (text.trim() === '') return
+            // Branch just before this user turn (or, for the first turn, a fresh
+            // session), then submit the text there so the run replays from here.
+            void (async () => {
+              const childId = await ctx.sessions.fork({ sessionId, rewindTurn: turn, increaseTitle: true })
+              ctx.sessions.open(childId)
+              const child = await waitForBinding(childId)
+              await child.session.prompt([{ type: 'text', text }], 'queue')
+            })().catch(() => {
+              // A fork/create/submit failure leaves the source view unchanged.
+            })
           },
         }
       },

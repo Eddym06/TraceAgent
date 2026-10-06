@@ -12,6 +12,8 @@
     { "path": "../../util/home-paths" },
     { "path": "../../host/webserver" },
     { "path": "../../llm/llm" },
-    { "path": "../../core/tools" }
+    { "path": "../../core/tools" },
+    { "path": "../../fs/fs" },
+    { "path": "../../sandbox/sandbox-policy" }
   ]
 }

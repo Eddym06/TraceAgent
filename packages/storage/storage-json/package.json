@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/dsh-storage-json",
+  "name": "@eddym06/traceagent-storage-json",
   "description": "JSON file KV storage backend for the TraceAgent storage hub",
   "version": "0.1.5-rc.2",
   "publishConfig": {
@@ -27,14 +27,14 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@eddym06/traceagent-storage": "workspace:@deepseek-ai/dsh-storage@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-storage": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/schemastery": "workspace:@deepseek-ai/schemastery@^"
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/traceagent-storage": "workspace:@deepseek-ai/dsh-storage@^",
-    "@eddym06/cordis": "workspace:@deepseek-ai/cordis@^"
+    "@eddym06/traceagent-storage": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
   }
 }

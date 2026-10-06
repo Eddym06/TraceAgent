@@ -3,6 +3,7 @@ import { IconEditOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import type { PropsLocale } from '@eddym06/traceagent-client-ui-slots'
 import type { ToolCallViewProps } from '../../contract/slots.ts'
 import { diffCardModel } from '../models/diff-card-model.ts'
+import { fileDeltaModel } from '../models/file-delta-model.ts'
 import { toolRowModel } from '../models/tool-call-model.ts'
 import { ToolRow } from '../components/ToolRow.tsx'
 import { CONVERSATION_NS as NS } from '../../locale.ts'
@@ -15,6 +16,7 @@ type FileMutationRowProps = ToolCallViewProps & PropsLocale<'conversation'>
 export function FileMutationRow({ toolName, block, cwd, home, openFile, inspect, t }: FileMutationRowProps) {
   const model = toolRowModel(toolName, block, cwd, home)
   const diff = diffCardModel(block)
+  const fileDeltas = fileDeltaModel(block)
   return (
     <ToolRow
       t={t}
@@ -26,6 +28,7 @@ export function FileMutationRow({ toolName, block, cwd, home, openFile, inspect,
       output={model.output}
       errorSummary={model.errorSummary}
       diff={diff}
+      fileDeltas={fileDeltas}
       state={model.state}
       filePath={model.filePath}
       onOpenFile={openFile}

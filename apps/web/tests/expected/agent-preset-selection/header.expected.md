@@ -5,7 +5,7 @@
     - text: 1 subagent
     - img
 - img
-- text: Minimal mode
+- text: Agent
 - button "More actions":
   - img
 - button "Open right sidebar":

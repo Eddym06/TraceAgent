@@ -9,6 +9,7 @@ import { isAbsolute } from 'node:path'
 import type { Context } from '@eddym06/cordis'
 import type {} from '@eddym06/traceagent-client-connection'
 import type {} from '@eddym06/traceagent-attachment'
+import type { SessionId } from '@eddym06/traceagent-session'
 import { FsError, type FileSystem } from '@eddym06/traceagent-fs'
 import mime from 'mime-types'
 
@@ -64,7 +65,7 @@ async function serveFile(request: Request, fs: FileSystem, maxBytes: number): Pr
  * `ctx.fs` supplies the execution world's paths, reads, and access policy.
  */
 export const SessionMediaReferences = {
-  inject: ['connection', 'fs', 'attachments'],
+  inject: ['connection', 'fs', 'attachments', 'sessionController'],
   apply(ctx: Context): void {
     const maxBytes = ctx.attachments.imageLimits.maxImageBytes
     ctx.effect(() => ctx.connection.fetch.register({
@@ -73,5 +74,41 @@ export const SessionMediaReferences = {
       requestBody: 'buffered',
       fetch: request => serveFile(request, ctx.fs, maxBytes),
     }), 'session-controller: /api/file')
+    ctx.effect(() => ctx.connection.fetch.register({
+      path: '/api/sessions/test-prompt',
+      methods: ['POST'],
+      requestBody: 'buffered',
+      fetch: async (request) => {
+        const fail = (status: number, error: string) => Response.json({ error }, { status })
+        let body: unknown
+        try {
+          body = await request.json()
+        } catch {
+          return fail(400, 'gateway/bad-request')
+        }
+        if (typeof body !== 'object' || body === null) return fail(400, 'gateway/bad-request')
+        const value = body as Record<string, unknown>
+        if (typeof value.sessionId !== 'string' || value.sessionId.trim() === ''
+          || typeof value.prompt !== 'string' || value.prompt.trim() === '') {
+          return fail(400, 'gateway/bad-request')
+        }
+        try {
+          const result = await ctx.sessionController.testPrompt({
+            sessionId: value.sessionId as SessionId,
+            prompt: value.prompt,
+            ...(typeof value.timeoutMs === 'number' ? { timeoutMs: value.timeoutMs } : {}),
+          }, request.signal)
+          return Response.json(result)
+        } catch (error: unknown) {
+          const code = typeof error === 'object' && error !== null && 'code' in error
+            && typeof error.code === 'string' ? error.code : undefined
+          if (code === 'session/not-found') return fail(404, code)
+          if (code === 'session/prompt-timeout') return fail(408, code)
+          if (code === 'gateway/bad-request') return fail(400, code)
+          if (code === 'gateway/cancelled' || request.signal.aborted) return fail(499, 'gateway/cancelled')
+          return fail(500, 'gateway/internal')
+        }
+      },
+    }), 'session-controller: /api/sessions/test-prompt')
   },
 }

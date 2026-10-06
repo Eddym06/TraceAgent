@@ -8,7 +8,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
-import type { Browser, BrowserContext, CDPSession, ElementHandle, Frame, Page } from 'playwright-core'
+import type { Browser, BrowserContext, CDPSession, Dialog, ElementHandle, Frame, Page } from 'playwright-core'
 import { AGENT_SCRIPT } from './page/agent-script.ts'
 import { RECORD_BINDING, TabLog, recorderInitScript } from './recorder.ts'
 import type { BrowserActionEntry, BrowserStatus, BrowserTabInfo, RecordedEvent } from './contract.ts'
@@ -36,6 +36,8 @@ export interface BrowserConfig extends BrowserPolicy {
   readonly dataDir?: string
   /** Most bytes of rrweb events kept in memory per tab. */
   readonly memoryBudgetBytes?: number
+  /** Keep cookies and logins in this directory between sessions instead of starting each session clean. */
+  readonly profileDir?: string
 }
 
 const NAV_TIMEOUT = 30_000
@@ -49,21 +51,43 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
-async function launchBrowser(config: BrowserConfig): Promise<Browser> {
-  const headless = config.headless !== false
-  const args = ['--no-first-run', '--no-default-browser-check', '--disable-features=Translate,MediaRouter', '--disable-blink-features=AutomationControlled']
+const LAUNCH_ARGS = ['--no-first-run', '--no-default-browser-check', '--disable-features=Translate,MediaRouter', '--disable-blink-features=AutomationControlled']
+
+/** Try each way of starting Chromium in turn: the configured executable, Playwright's, then an installed Chrome or Edge. */
+async function firstThatLaunches<T>(config: BrowserConfig, launch: (attempt: Record<string, unknown>) => Promise<T>): Promise<T> {
   const attempts: Array<Record<string, unknown>> = []
-  if (config.executablePath !== undefined) attempts.push({ executablePath: config.executablePath })
+  const executablePath = config.executablePath ?? process.env.TRACEAGENT_BROWSER_EXECUTABLE
+  if (executablePath !== undefined && executablePath !== '') attempts.push({ executablePath })
   attempts.push({}, { channel: 'chrome' }, { channel: 'msedge' })
   const errors: string[] = []
   for (const attempt of attempts) {
     try {
-      return await chromium.launch({ headless, args, ...attempt })
+      return await launch(attempt)
     } catch (error: unknown) {
       errors.push(error instanceof Error ? error.message.split('\n')[0] ?? '' : String(error))
     }
   }
   throw new Error(`No Chromium-based browser could be started. Install Google Chrome or Microsoft Edge, or run "npx playwright-core install chromium". Tried: ${errors.join(' | ')}`)
+}
+
+async function launchBrowser(config: BrowserConfig): Promise<Browser> {
+  const headless = config.headless !== false
+  return await firstThatLaunches(config, async attempt => await chromium.launch({ headless, args: LAUNCH_ARGS, ...attempt }))
+}
+
+/** The browser context options every session shares; the user agent is added where the browser version is known. */
+function contextOptions(config: BrowserConfig): { viewport: { width: number; height: number }; deviceScaleFactor: number; locale: string; acceptDownloads: boolean; serviceWorkers: 'block' } {
+  return {
+    viewport: { width: config.viewport?.width ?? 1280, height: config.viewport?.height ?? 800 },
+    deviceScaleFactor: 1,
+    locale: 'en-US',
+    acceptDownloads: true,
+    serviceWorkers: 'block',
+  }
+}
+
+function hostOf(url: string): string | undefined {
+  try { return new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase() || undefined } catch { return undefined }
 }
 
 function userAgentFor(version: string): string {
@@ -78,10 +102,14 @@ export class Tab {
   elems: ReadonlyMap<number, Elem> = new Map()
   memory: Memory | undefined
   readonly bases: FrameBases = new WeakMap()
-  readonly frameCounter = { next: 1 }
+  readonly frameCounter: { next: number } = { next: 1 }
   /** One-line notices (dialogs, downloads, console errors) to show with the next result. */
   readonly notes: string[] = []
   lastObservation: Observation | undefined
+  title: string = ''
+  pendingDialog: Dialog | undefined
+  pendingAction: { readonly seq: number; readonly started: number } | undefined
+  private readonly dialogWaiters = new Set<(dialog: Dialog) => void>()
   grid: Grid | undefined
 
   constructor(readonly id: string, readonly page: Page, log: TabLog) {
@@ -89,6 +117,37 @@ export class Tab {
   }
 
   get main(): Frame { return this.page.mainFrame() }
+
+  /** Keep a JavaScript dialog available for the model's next browser action. */
+  captureDialog(dialog: Dialog): void {
+    this.pendingDialog = dialog
+    for (const wake of [...this.dialogWaiters]) wake(dialog)
+  }
+
+  /** Resolve when this page opens a JavaScript dialog, or return immediately if one is already open. */
+  waitForDialog(signal: AbortSignal): Promise<Dialog | undefined> {
+    if (this.pendingDialog !== undefined) return Promise.resolve(this.pendingDialog)
+    return new Promise((resolve) => {
+      const finish = (dialog?: Dialog): void => {
+        this.dialogWaiters.delete(wake)
+        signal.removeEventListener('abort', abort)
+        resolve(dialog)
+      }
+      const wake = (dialog: Dialog): void => { finish(dialog) }
+      const abort = (): void => { finish() }
+      this.dialogWaiters.add(wake)
+      signal.addEventListener('abort', abort, { once: true })
+    })
+  }
+
+  /** Accept, dismiss, or answer the pending browser dialog. */
+  async resolveDialog(action: 'accept' | 'dismiss', promptText?: string): Promise<void> {
+    const dialog = this.pendingDialog
+    if (dialog === undefined) throw new Error('There is no browser dialog waiting for a decision.')
+    this.pendingDialog = undefined
+    if (action === 'dismiss') await dialog.dismiss()
+    else await dialog.accept(promptText)
+  }
 
   private cdpSession: CDPSession | undefined
 
@@ -134,6 +193,7 @@ export class Tab {
     if (obs !== undefined) {
       this.elems = obs.elems
       this.lastObservation = obs
+      this.title = obs.title
       this.grid = makeGrid(obs.vw, obs.vh)
     }
     return obs
@@ -180,12 +240,24 @@ export class Tab {
    * @param id - the number shown as `[id]`.
    */
   async element(id: number): Promise<{ handle: ElementHandle; elem: Elem }> {
-    const elem = this.elems.get(id)
+    let elem = this.elems.get(id)
     if (elem === undefined) {
       throw new Error(`There is no element [${String(id)}] in the latest view. Call browser_observe and use the numbers it shows.`)
     }
-    const handle = (await elem.frame.evaluateHandle(`window.__ta.resolve(${String(elem.uid)})`).catch(() => undefined))?.asElement() ?? null
-    if (handle === null) throw new Error(`Element [${String(id)}] is no longer on the page (it changed). Call browser_observe again.`)
+    let handle = (await elem.frame.evaluateHandle(`window.__ta.resolve(${String(elem.uid)})`).catch(() => undefined))?.asElement() ?? null
+    if (handle === null && this.lastObservation?.url === this.page.url()) {
+      const previous = elem
+      await this.observe()
+      const candidates = [...this.elems.values()].filter(candidate =>
+        candidate.frame === previous.frame && candidate.fingerprint === previous.fingerprint,
+      )
+      if (candidates.length === 1) {
+        elem = candidates[0] as Elem
+        handle = (await elem.frame.evaluateHandle(`window.__ta.resolve(${String(elem.uid)})`).catch(() => undefined))?.asElement() ?? null
+        if (handle !== null) this.notes.push(`Target [${String(id)}] was refreshed as [${String(elem.id)}] after the page changed.`)
+      }
+    }
+    if (handle === null) throw new Error(`Element [${String(id)}] changed or disappeared. Observe the page and choose a current element.`)
     return { handle, elem }
   }
 
@@ -214,9 +286,11 @@ export const UNTRUSTED_CLOSE = '</page_content>'
 
 /** One agent's browser: an isolated context and its tabs. */
 export class BrowserSession {
-  readonly tabs = new Map<string, Tab>()
+  readonly tabs: Map<string, Tab> = new Map<string, Tab>()
   active: Tab | undefined
   readonly actions: BrowserActionEntry[] = []
+  /** Hosts a tab's main frame has loaded, for the approval review of navigations to new hosts. */
+  readonly visitedHosts: Set<string> = new Set<string>()
   private seq = 0
   private tabSeq = 0
   private idleTimer: NodeJS.Timeout | undefined
@@ -248,6 +322,8 @@ export class BrowserSession {
       await route.continue().catch(() => undefined)
     })
     this.context.on('page', (page) => { this.register(page) })
+    // A persistent profile starts with a blank tab that no 'page' event announces.
+    for (const page of this.context.pages()) this.register(page)
     this.touch()
   }
 
@@ -266,8 +342,7 @@ export class BrowserSession {
     page.setDefaultTimeout(ACTION_TIMEOUT)
     page.setDefaultNavigationTimeout(NAV_TIMEOUT)
     page.on('dialog', (dialog) => {
-      tab.notes.push(`A ${dialog.type()} dialog appeared ("${dialog.message().slice(0, 120)}") and was ${dialog.type() === 'beforeunload' ? 'accepted' : 'accepted automatically'}.`)
-      void dialog.accept().catch(() => undefined)
+      tab.captureDialog(dialog)
     })
     page.on('download', (download) => {
       const name = download.suggestedFilename()
@@ -284,7 +359,10 @@ export class BrowserSession {
       if (tab.notes.length < 6) tab.notes.push(`Page error: ${error.message.slice(0, 160)}`)
     })
     page.on('framenavigated', (frame) => {
-      if (frame === page.mainFrame()) tab.log.annotate('ta:nav', { url: frame.url() })
+      if (frame !== page.mainFrame()) return
+      tab.log.annotate('ta:nav', { url: frame.url() })
+      const host = hostOf(frame.url())
+      if (host !== undefined) this.visitedHosts.add(host)
     })
     page.on('close', () => {
       tab.log.close()
@@ -310,6 +388,13 @@ export class BrowserSession {
     return tab
   }
 
+  /** Register pages that opened during the last action before returning its result. */
+  syncPages(): void {
+    for (const page of this.context.pages()) {
+      if (this.tabFor(page) === undefined) this.register(page)
+    }
+  }
+
   /** Reset the idle timer. */
   touch(): void {
     if (this.idleTimer !== undefined) clearTimeout(this.idleTimer)
@@ -318,15 +403,33 @@ export class BrowserSession {
     this.idleTimer.unref()
   }
 
-  /** Append to the action timeline shown beside the live view. */
-  record(tool: string, label: string, ok: boolean, ms: number, tab: Tab | undefined): void {
+  /** Add an action as soon as it starts so the viewer can show work in progress. */
+  beginAction(tool: string, label: string, tab: Tab): number {
     this.seq += 1
     const entry: BrowserActionEntry = {
-      seq: this.seq, time: Date.now(), tool, label, ok, ms, tabId: tab?.id ?? '',
-      ...tab === undefined ? {} : { url: tab.page.url() },
+      seq: this.seq, time: Date.now(), tool, label, ok: true, ms: 0, tabId: tab.id, state: 'running',
+      url: tab.page.url(),
     }
     this.actions.push(entry)
     if (this.actions.length > 300) this.actions.splice(0, this.actions.length - 300)
+    tab.log.annotate('ta:action', entry)
+    return entry.seq
+  }
+
+  /** Finish a timeline entry after the page reports the action result. */
+  finishAction(seq: number, state: 'waiting' | 'done' | 'unchanged' | 'error', ms: number, tab: Tab | undefined, detail?: string): void {
+    const index = this.actions.findIndex(action => action.seq === seq)
+    const previous = this.actions[index]
+    if (previous === undefined) return
+    const entry: BrowserActionEntry = {
+      ...previous,
+      ok: state !== 'error',
+      ms,
+      state,
+      ...detail === undefined ? {} : { detail },
+      ...tab === undefined ? {} : { url: tab.page.url(), tabId: tab.id },
+    }
+    this.actions[index] = entry
     tab?.log.annotate('ta:action', entry)
   }
 
@@ -336,7 +439,9 @@ export class BrowserSession {
   }
 
   status(): BrowserStatus {
-    const tabs: BrowserTabInfo[] = [...this.tabs.values()].map(tab => ({ id: tab.id, url: tab.page.url(), title: '', active: tab === this.active }))
+    const tabs: BrowserTabInfo[] = [...this.tabs.values()].map(tab => ({
+      id: tab.id, url: tab.page.url(), title: tab.title, active: tab === this.active,
+    }))
     return { open: tabs.length > 0, activeTabId: this.active?.id, tabs, actions: this.actions.slice(-60), viewport: this.viewport }
   }
 
@@ -350,7 +455,7 @@ export class BrowserSession {
 /** The shared Chromium process and its per-agent sessions. */
 export class BrowserManager {
   private browser: Promise<Browser> | undefined
-  readonly sessions = new Map<string, BrowserSession>()
+  readonly sessions: Map<string, BrowserSession> = new Map<string, BrowserSession>()
   private closing = false
 
   constructor(readonly config: BrowserConfig) {}
@@ -362,25 +467,41 @@ export class BrowserManager {
   async session(sessionId: string): Promise<BrowserSession> {
     const existing = this.sessions.get(sessionId)
     if (existing !== undefined) { existing.touch(); return existing }
-    this.browser ??= launchBrowser(this.config).then((browser) => {
-      browser.on('disconnected', () => { this.browser = undefined; this.sessions.clear() })
-      return browser
-    })
-    const browser = await this.browser.catch((error: unknown) => { this.browser = undefined; throw error })
-    const context = await browser.newContext({
-      viewport: this.config.viewport ?? { width: 1280, height: 800 },
-      deviceScaleFactor: 1,
-      locale: 'en-US',
-      acceptDownloads: true,
-      serviceWorkers: 'block',
-      userAgent: userAgentFor(browser.version()),
-    })
+    const context = this.config.profileDir === undefined ? await this.isolatedContext() : await this.profileContext(sessionId)
     const safe = sessionId.replace(/[^\w.-]/g, '_')
     const dir = this.config.dataDir === undefined ? undefined : join(this.config.dataDir, safe)
     const session = new BrowserSession(sessionId, context, this.config, dir, (idle) => { void this.closeSession(idle.id) })
     await session.init()
     this.sessions.set(sessionId, session)
     return session
+  }
+
+  /** A fresh, isolated context in the shared Chromium, launching it on first use. */
+  private async isolatedContext(): Promise<BrowserContext> {
+    this.browser ??= launchBrowser(this.config).then((browser) => {
+      browser.on('disconnected', () => { this.browser = undefined; this.sessions.clear() })
+      return browser
+    })
+    const browser = await this.browser.catch((error: unknown) => { this.browser = undefined; throw error })
+    return await browser.newContext({ ...contextOptions(this.config), userAgent: userAgentFor(browser.version()) })
+  }
+
+  /**
+   * The context over the persistent profile directory, which keeps cookies and logins between sessions. Chromium
+   * allows one process per profile, so the profile serves one agent session at a time.
+   */
+  private async profileContext(sessionId: string): Promise<BrowserContext> {
+    const holder = [...this.sessions.keys()].find(id => id !== sessionId)
+    if (holder !== undefined) throw new Error(`The persistent browser profile is in use by session "${holder}". Ask that session to call browser_close, or turn persistentProfile off.`)
+    const profileDir = this.config.profileDir as string
+    mkdirSync(profileDir, { recursive: true })
+    const headless = this.config.headless !== false
+    return await firstThatLaunches(this.config, async attempt => await chromium.launchPersistentContext(profileDir, {
+      headless,
+      args: LAUNCH_ARGS,
+      ...contextOptions(this.config),
+      ...attempt,
+    }))
   }
 
   peek(sessionId: string): BrowserSession | undefined { return this.sessions.get(sessionId) }

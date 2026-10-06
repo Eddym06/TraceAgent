@@ -28,6 +28,8 @@ export interface BranchViewRegistry {
   create(options: { branchId: string; sessionId: string; logicalRoot: string; manifestId?: string }): Promise<BranchView>
   get(branchId: string): Promise<BranchView | undefined>
   drop(branchId: string): Promise<void>
+  /** Remove only views whose owning durable Session no longer exists. */
+  scanAndDropOrphans(isSessionAlive: (sessionId: string) => boolean | Promise<boolean>): Promise<string[]>
 }
 
 /** Resolve a session's isolated directory without changing its logical session cwd. */

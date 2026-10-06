@@ -1,5 +1,8 @@
-# Opt-in Schedule patch over the shipped Web composition. The owner observes
-# only roots published after this overlay loads.
+# Schedule patch for a composition that does not already carry it. The four
+# shipped modes (Ask, Plan, Agent, Creator) mount `time-context` and `schedule`
+# by default (see packages/preset/agent-presets/presets/*/agent.cordis.yml);
+# this overlay is for a custom profile or preset built without them. The owner
+# observes only roots published after this overlay loads.
 
 - insert:
     - id: time-context

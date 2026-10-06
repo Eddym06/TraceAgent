@@ -249,7 +249,7 @@ inspectPackage( agent: Agent, pluginId: CordisDynamicPluginId, packageId: Cordis
  * @param args - JSON argument delivered to the handler.
  * @returns The JSON result or a typed invocation failure.
  */
-@Remote('invoke') async invoke( pluginId: CordisDynamicPluginId, pluginRunId: CordisDynamicPluginRunId, method: string, args: JsonValue, ): Promise<DynamicCordisInvokeResult>
+@Remote('invoke') async invoke( pluginId: CordisDynamicPluginId, pluginRunId: CordisDynamicPluginRunId, method: string, args: CordisJsonValue, ): Promise<DynamicCordisInvokeResult>
 ```
 
 Types: [Agent](core.md)

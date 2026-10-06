@@ -13,8 +13,8 @@
 import { randomUUID } from 'node:crypto'
 import { brandString } from '@eddym06/traceagent-brand'
 import {
-  DeepSeekHarness,
-  type DeepSeekHarnessOptions,
+  TraceAgent,
+  type TraceAgentOptions,
   type HarnessNotification,
   JsonRpcResponseError,
   SdkProtocolError,
@@ -28,7 +28,7 @@ import { scrubbedParentEnv } from '@eddym06/traceagent-subprocess'
 
 /** Resolved spawn spec for an SDK runtime child process (no defaults — see Config). */
 export interface SdkRunSpec {
-  /** Explicit dsh CLI module; omission resolves the SDK client's same-version dependency. */
+  /** Explicit TraceAgent CLI module; omission resolves the SDK client's same-version dependency. */
   dshBin?: string
   /** Named child profile. */
   profile: string
@@ -115,8 +115,8 @@ class SdkRunFailure extends Error {
 }
 
 /** Runtime constructor seam replaced only by package-local fake-runtime tests. */
-export const internals: { createHarness(options: DeepSeekHarnessOptions): DeepSeekHarness } = {
-  createHarness: options => new DeepSeekHarness(options),
+export const internals: { createHarness(options: TraceAgentOptions): TraceAgent } = {
+  createHarness: options => new TraceAgent(options),
 }
 
 /**

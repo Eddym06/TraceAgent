@@ -76,9 +76,9 @@ function parseOne(text: string, grid: Grid): { col: number; row: number } {
  * @returns the covered region.
  */
 export function regionOf(ref: string, grid: Grid): Region {
-  const [first, second] = ref.split(':')
-  const a = parseOne(first ?? '', grid)
-  const b = second === undefined ? a : parseOne(second, grid)
+  const parts = ref.split(':')
+  const a = parseOne(parts[0] as string, grid)
+  const b = parts[1] === undefined ? a : parseOne(parts[1], grid)
   const c0 = Math.min(a.col, b.col)
   const c1 = Math.max(a.col, b.col)
   const r0 = Math.min(a.row, b.row)

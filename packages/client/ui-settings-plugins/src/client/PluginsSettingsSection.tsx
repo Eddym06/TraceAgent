@@ -16,7 +16,11 @@ export interface PluginsSettingsTabEntry {
 
 /** Registration-side business face for the section. */
 export interface PluginsSettingsSectionInjected {
+  /** Take the tab a feature asked this section to open on, once. */
+  claimTab: () => string | undefined
   hooks: {
+    /** Navigation-request tick; a change means a feature posted a request. */
+    navigation: HostObservable<{ readonly seq: number }>
     /** Ordered, locale-aware projection of the Plugins tab ledger. */
     tabs: HostObservable<readonly PluginsSettingsTabEntry[]>
   }
@@ -30,13 +34,21 @@ export type PluginsSettingsSectionProps =
   & InjectFace<PluginsSettingsSectionInjected>
 
 /** Render one Plugins page whose contents arrive from feature-owned tabs. */
-export function PluginsSettingsSection({ t, renderSlot, useTabs }: PluginsSettingsSectionProps) {
+export function PluginsSettingsSection({ t, renderSlot, claimTab, useNavigation, useTabs }: PluginsSettingsSectionProps) {
   const tabsId = useId()
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const rows = useTabs(value => value)
   const [activeId, setActiveId] = useState<string>()
   const [visitedIds, setVisitedIds] = useState<ReadonlySet<string>>(() => new Set())
   const active = rows.find(row => row.id === activeId)?.id ?? rows[0]?.id
+
+  // A request to open on one of these tabs (for example the MCP command)
+  // arrives either as the section mounts or while it is already showing.
+  const navigationTick = useNavigation(state => state.seq)
+  useEffect(() => {
+    const requested = claimTab()
+    if (requested !== undefined) setActiveId(requested)
+  }, [navigationTick, claimTab])
 
   // A tab mounts only when first selected, then stays mounted while hidden so
   // local drafts, disclosure state, search, and the inventory snapshot survive

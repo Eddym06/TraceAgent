@@ -24,6 +24,17 @@ export interface TrajectoryRequestHeaderState {
   readonly location: ConversationLocation
 }
 
+/** Checkpoint facts recorded when one turn begins. */
+export interface TrajectoryCheckpointState {
+  readonly seq: number
+  readonly time: number
+  readonly turn: number
+  readonly rewindable: boolean
+  readonly fileCount?: number
+  readonly manifestId?: string
+  readonly nonRewindableReasons?: readonly string[]
+}
+
 /** One independently assembled contribution to the legacy Trajectory ledger. */
 export type TrajectoryContribution =
   | { readonly kind: 'system-prompt'; readonly prompt: SystemPromptNode }
@@ -50,6 +61,10 @@ export type TrajectoryContribution =
     readonly request: Extract<RequestView, { purpose: 'compaction' }>
   }
   | {
+    readonly kind: 'checkpoint'
+    readonly checkpoint: TrajectoryCheckpointState
+  }
+  | {
     readonly kind: 'session-end'
     readonly seq: number
     readonly time: number
@@ -60,10 +75,6 @@ export type TrajectoryContribution =
     readonly time: number
     readonly error?: string
     readonly errorCode?: string
-  }
-  | {
-    readonly kind: 'checkpoint'
-    readonly checkpoint: TrajectoryCheckpointState
   }
 
 /** Target envelope consumed by the Trajectory snapshot builder. */

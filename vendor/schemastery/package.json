@@ -1,5 +1,5 @@
 {
-  "name": "@deepseek-ai/schemastery",
+  "name": "@eddym06/schemastery",
   "description": "Type driven schema validator",
   "version": "3.18.2",
   "publishConfig": {
@@ -34,6 +34,6 @@
   "license": "MIT",
   "dependencies": {
     "@standard-schema/spec": "^1.1.0",
-    "@eddym06/cosmokit": "workspace:@deepseek-ai/cosmokit@^"
+    "@eddym06/cosmokit": "workspace:^"
   }
 }

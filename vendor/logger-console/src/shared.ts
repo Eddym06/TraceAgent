@@ -1,5 +1,5 @@
 import { Context, Exporter, Formatter, Logger, Message } from '@eddym06/cordis'
-import { Time } from '@deepseek-ai/cosmokit'
+import { Time } from '@eddym06/cosmokit'
 import z from '@eddym06/schemastery'
 
 /** Terminal color support level compatible with supports-color. */

@@ -1136,3 +1136,29 @@ describe('LocalJobRegistry teardown change notifications', () => {
     expect(seen).toEqual([undefined, undefined, undefined])
   })
 })
+
+describe('lead agent control', () => {
+  it('lets a lead read, list, wait for and stop jobs of every agent it deployed, and nobody else', async () => {
+    const ctx = await harness()
+    const lead = stubAgent(ctx, 'lead')
+    const child = stubAgent(ctx, 'child')
+    const grandchild = stubAgent(ctx, 'grandchild')
+    const stranger = stubAgent(ctx, 'stranger')
+    ctx.agents.enter(lead, undefined)
+    ctx.agents.enter(child, lead)
+    ctx.agents.enter(grandchild, child)
+    ctx.agents.enter(stranger, undefined)
+
+    const childJob = ctx.jobs.start(producer({ owner: child }).spec)
+    const deepJob = ctx.jobs.start(producer({ owner: grandchild }).spec)
+
+    expect(ctx.jobs.read(childJob, lead).snapshot.id).toBe(childJob)
+    expect(ctx.jobs.list(lead).map(job => job.id).sort()).toEqual([childJob, deepJob].sort())
+    expect(ctx.jobs.kill(deepJob, lead)).toBe('requested')
+
+    // A sibling and the deployed agents themselves cannot reach upward or sideways.
+    expect(() => ctx.jobs.read(childJob, stranger)).toThrow('belongs to another session')
+    expect(() => ctx.jobs.kill(childJob, grandchild)).toThrow('belongs to another session')
+    expect(ctx.jobs.list(stranger)).toEqual([])
+  })
+})
