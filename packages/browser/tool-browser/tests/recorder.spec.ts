@@ -193,4 +193,18 @@ describe('TabLog', () => {
     expect(log.next).toBe(2)
     log.close()
   })
+
+  it('reads a closed recording back, skipping a line the exit cut short', async () => {
+    const dir = tmp()
+    const log = new TabLog('t1', dir, 1e6, 1e6)
+    log.push([ev(META, 1), ev(FULL, 2), ev(INCR, 3)])
+    log.close()
+    await new Promise(resolve => setTimeout(resolve, 100))
+    const file = join(dir, 't1.ndjson')
+    writeFileSync(file, `${readFileSync(file, 'utf8')}{"type":3,"timest`)
+    expect(TabLog.restore('t1', file)?.history().events.map(event => event.type)).toEqual([META, FULL, INCR])
+    expect(TabLog.restore('t1', join(dir, 'missing.ndjson'))).toBeUndefined()
+    writeFileSync(join(dir, 'empty.ndjson'), '')
+    expect(TabLog.restore('t1', join(dir, 'empty.ndjson'))).toBeUndefined()
+  })
 })

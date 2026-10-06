@@ -5,7 +5,7 @@
  * @module @eddym06/traceagent-tool-browser/src/session
  */
 
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import type { Browser, BrowserContext, CDPSession, Dialog, ElementHandle, Frame, Page } from 'playwright-core'
@@ -466,6 +466,9 @@ export class BrowserSession {
   }
 }
 
+/** The file beside a session's recordings that holds its final status, so a restart can still show it. */
+const ENDED_FILE = 'ended.json'
+
 /** The last state of a closed session: enough for the viewer to show and replay what the agent did. */
 export interface EndedBrowserSession {
   readonly status: BrowserStatus
@@ -490,8 +493,9 @@ export class BrowserManager {
     const existing = this.sessions.get(sessionId)
     if (existing !== undefined) { existing.touch(); return existing }
     const context = this.config.profileDir === undefined ? await this.isolatedContext() : await this.profileContext(sessionId)
-    const safe = sessionId.replace(/[^\w.-]/g, '_')
-    const dir = this.config.dataDir === undefined ? undefined : join(this.config.dataDir, safe)
+    const dir = this.sessionDir(sessionId)
+    // A reopened session records afresh: the previous run's files would otherwise run into the new ones.
+    if (dir !== undefined) rmSync(dir, { recursive: true, force: true })
     const session = new BrowserSession(sessionId, context, this.config, dir, (idle) => { void this.closeSession(idle.id) })
     await session.init()
     this.endedSessions.delete(sessionId)
@@ -560,7 +564,41 @@ export class BrowserManager {
    * The last state of a session whose browser closed, until that session opens a browser again.
    * @param sessionId - the agent session id.
    */
-  ended(sessionId: string): EndedBrowserSession | undefined { return this.endedSessions.get(sessionId) }
+  ended(sessionId: string): EndedBrowserSession | undefined {
+    return this.endedSessions.get(sessionId) ?? this.endedFromDisk(sessionId)
+  }
+
+  /** Where one session's recordings live, when recording to disk is on. */
+  private sessionDir(sessionId: string): string | undefined {
+    return this.config.dataDir === undefined ? undefined : join(this.config.dataDir, sessionId.replace(/[^\w.-]/g, '_'))
+  }
+
+  /**
+   * A session that closed before this process started: its final status and recordings, read from the
+   * files {@link remember} and {@link TabLog} left behind. A session that is open again has no such view.
+   */
+  private endedFromDisk(sessionId: string): EndedBrowserSession | undefined {
+    const dir = this.sessionDir(sessionId)
+    // A reopened session records afresh: the previous run's files would otherwise run into the new ones.
+    if (dir !== undefined) rmSync(dir, { recursive: true, force: true })
+    if (dir === undefined || this.sessions.has(sessionId)) return undefined
+    try {
+      const status = JSON.parse(readFileSync(join(dir, ENDED_FILE), 'utf8')) as BrowserStatus
+      const logs = new Map<string, TabLog>()
+      for (const name of readdirSync(join(dir, 'rec'))) {
+        if (!name.endsWith('.ndjson')) continue
+        const tabId = name.slice(0, -'.ndjson'.length)
+        const log = TabLog.restore(tabId, join(dir, 'rec', name))
+        if (log !== undefined) logs.set(tabId, log)
+      }
+      if (logs.size === 0) return undefined
+      const restored: EndedBrowserSession = { status: { ...status, open: false, ended: true }, logs }
+      this.endedSessions.set(sessionId, restored)
+      return restored
+    } catch {
+      return undefined
+    }
+  }
 
   /** Keep what a closing session showed; the oldest kept session makes room. */
   private remember(session: BrowserSession): void {
@@ -569,6 +607,13 @@ export class BrowserManager {
     if (ended.logs.size === 0) return
     this.endedSessions.delete(session.id)
     this.endedSessions.set(session.id, ended)
+    const dir = this.sessionDir(session.id)
+    if (dir !== undefined) {
+      try {
+        mkdirSync(dir, { recursive: true })
+        writeFileSync(join(dir, ENDED_FILE), JSON.stringify(ended.status))
+      } catch { /* the in-memory copy still serves this run */ }
+    }
     const kept = this.config.endedSessionsKept ?? 8
     for (const oldest of this.endedSessions.keys()) {
       if (this.endedSessions.size <= kept) break

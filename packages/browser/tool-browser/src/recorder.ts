@@ -100,6 +100,24 @@ export class TabLog {
     private readonly diskBudgetBytes: number,
   ) {}
 
+  /**
+   * A closed log read back from a recording file, so a session that ended before a restart can still be replayed.
+   * Lines that do not parse (a write cut short by the exit) are skipped.
+   * @param tabId - the tab the file belongs to.
+   * @param file - the `.ndjson` path {@link TabLog} wrote.
+   * @returns the log, or `undefined` when the file cannot be read.
+   */
+  static restore(tabId: string, file: string): TabLog | undefined {
+    let text: string
+    try { text = readFileSync(file, 'utf8') } catch { return undefined }
+    const log = new TabLog(tabId, undefined, Number.MAX_SAFE_INTEGER, 0)
+    for (const line of text.split('\n')) {
+      if (line === '') continue
+      try { log.events.push(JSON.parse(line) as RecordedEvent) } catch { /* a partial last line */ }
+    }
+    return log.events.length === 0 ? undefined : log
+  }
+
   /** Sequence number the next event will get. */
   get next(): number { return this.base + this.events.length }
 
