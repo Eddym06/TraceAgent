@@ -1,5 +1,5 @@
 .trigger {
-  border: 1px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: 8px;
   padding: 5px 10px;
   color: var(--dsw-alias-label-primary);
@@ -22,10 +22,12 @@
   max-height: min(80vh, 800px);
   overflow: auto;
   padding: 20px;
-  border: 1px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: 14px;
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-module-platform);
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   box-shadow: 0 20px 60px rgb(0 0 0 / 25%);
 }
 
@@ -40,7 +42,7 @@
   max-height: 360px;
   overflow: auto;
   padding: 8px 0;
-  border-block: 1px solid var(--dsw-alias-border-l2);
+  border-block: 0.5px solid var(--dsw-alias-border-l2);
 }
 
 .conflict {

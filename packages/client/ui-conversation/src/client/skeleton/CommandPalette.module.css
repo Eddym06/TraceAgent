@@ -29,7 +29,6 @@
   border-radius: 12px;
   background: var(--dsw-alias-surface-base);
   box-shadow: var(--dsw-elevation-dialog);
-  border: 1px solid var(--dsw-alias-border-l2);
   overflow: hidden;
 }
 
@@ -38,7 +37,7 @@
   align-items: center;
   gap: 8px;
   padding: 14px 16px 12px;
-  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
   flex-shrink: 0;
 }
 
@@ -140,7 +139,7 @@
   padding: 1px 5px;
   border-radius: 3px;
   background: var(--dsw-alias-surface-overlay);
-  border: 1px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid var(--dsw-alias-border-l2);
   font-size: 11px;
   font-family: inherit;
   color: var(--dsw-alias-label-secondary);
@@ -157,6 +156,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  corner-shape: round;
   flex-shrink: 0;
 }
 

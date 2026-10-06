@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 
@@ -32,7 +32,8 @@ function run(command: string, args: string[], cwd: string, timeout: number): str
 function runPnpm(args: string[], cwd: string, timeout: number): string {
   const entrypoint = process.env.npm_execpath
   if (entrypoint === undefined || entrypoint === '') {
-    if (process.platform === 'win32') throw new Error('npm_execpath is required to run pnpm on Windows')
+    // pnpm is a .cmd shim on Windows, which only a shell can start.
+    if (process.platform === 'win32') return run('cmd.exe', ['/c', 'pnpm', ...args], cwd, timeout)
     return run('pnpm', args, cwd, timeout)
   }
   return /\.[cm]?js$/iu.test(entrypoint)
@@ -41,16 +42,21 @@ function runPnpm(args: string[], cwd: string, timeout: number): string {
 }
 
 describe('published PDF.js licenses', () => {
-  it.skipIf(!existsSync(bundlePath))('keeps every bundled license in the packed client artifact', ({ task }) => {
+  it.skipIf(!existsSync(bundlePath))('keeps every bundled license in the packed client artifact', { timeout: 120_000 }, ({ task }) => {
     const output = mkdtempSync(join(tmpdir(), 'dsh-document-preview-pack-'))
     try {
-      const packed = JSON.parse(runPnpm([
+      // `pnpm pack --json` prints one object, or a one-item list when pnpm runs under another package manager's
+      // environment; the tarball name is absolute in the first form and relative to the destination in the second.
+      type Packed = { filename: string; files: { path: string }[] }
+      const parsed = JSON.parse(runPnpm([
         'pack', '--json', '--pack-destination', output,
-      ], packageRoot, task.timeout)) as { filename: string; files: { path: string }[] }
+      ], packageRoot, task.timeout)) as Packed | Packed[]
+      const packed = Array.isArray(parsed) ? parsed[0] as Packed : parsed
       expect(packed.files.map(file => file.path)).toContain('lib/client.js')
       expect(packed.files.some(file => file.path.endsWith('pdfjs-NOTICES.txt'))).toBe(false)
 
-      const client = run('tar', ['-xOf', resolve(packageRoot, packed.filename), 'package/lib/client.js'], packageRoot, task.timeout)
+      // Run from the destination with a bare name: GNU tar reads `C:` in an absolute path as a remote host.
+      const client = run('tar', ['-xOf', basename(packed.filename), 'package/lib/client.js'], output, task.timeout)
       expect(client).toContain('//! Bundled PDF.js license notices')
       const pdfRoot = dirname(require.resolve('pdfjs-dist/package.json'))
       for (const name of licenseNames) {

@@ -11,7 +11,6 @@
   border-radius: 8px;
   background: var(--dsw-alias-surface-overlay, #fff);
   box-shadow: var(--dsw-elevation-panel);
-  border: 1px solid var(--dsw-alias-border-l2);
   font-size: 13px;
   color: var(--dsw-alias-label-primary);
   max-width: calc(100% - 16px);
@@ -71,7 +70,7 @@
 }
 
 .divider {
-  width: 1px;
+  width: 0.5px;
   height: 16px;
   background: var(--dsw-alias-border-l2);
   flex-shrink: 0;
