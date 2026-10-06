@@ -31,7 +31,7 @@ export const en: Record<keyof typeof zh, string> = {
 export type SessionLogDownloadKey = keyof typeof zh
 
 // Spanish dictionary; missing keys fall back to English.
-export const es: Partial<Record<sesiónLogDownloadKey, string>> = {
+export const es: Partial<Record<SessionLogDownloadKey, string>> = {
   'header.more': 'Más acciones',
   'menu.download': 'Descargar registro de la sesión',
   'dialog.preparingTitle': 'Exportando sesión',

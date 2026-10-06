@@ -122,6 +122,7 @@ function harness(cwd: string | null, setup?: (remote: ScriptRemote) => void) {
       status: remote.status as never, branch: remote.branch as never, apply: remote.apply as never,
       commit: remote.commit as never, sync: remote.sync as never, diff: remote.diff as never,
       history: remote.history as never, commitDetails: remote.commitDetails as never,
+      backups: vi.fn() as never, restoreBackup: vi.fn() as never,
     },
     workspaceFiles: { changes: remote.changes as never },
   }
