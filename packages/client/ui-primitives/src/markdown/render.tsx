@@ -23,6 +23,9 @@ import type * as Md from 'mdast'
 import type {} from 'mdast-util-math'
 import { normalizeUri } from 'micromark-util-sanitize-uri'
 import { CodeBlock } from './CodeBlock.tsx'
+import { findPaths, isWholePath } from '../path-refs.ts'
+import { PathRef } from './PathRef.tsx'
+import type { MarkdownPathRefs } from './PathRef.tsx'
 import { MermaidBlock } from './MermaidBlock.tsx'
 import { renderTexToReact } from './katex.tsx'
 import { LinkIcon, classifyLinkPath } from '../LinkIcon.tsx'
@@ -187,6 +190,8 @@ export interface MarkdownRenderContext {
   readonly pathImages: MarkdownPathImages | undefined
   /** Inside an anchor's children: interactive mentions must not nest there. */
   readonly inLink?: boolean
+  /** Paths written into the text become files and folders to open; absent where no owner can open them. */
+  readonly pathRefs?: MarkdownPathRefs | undefined
   /** Reference targets visible to this pass. */
   readonly targets: ReferenceTargets
   /** Footnote identifiers in first-reference order; a footnote's number is its 1-based index here. */
@@ -262,10 +267,30 @@ function renderChildren(
   return nodes.map((node, index) => renderNode(node, index, context))
 }
 
+/**
+ * Plain text, with each absolute path in it handed to {@link PathRef}. Streaming text is left alone: a path still
+ * being written would be asked about before it is whole.
+ */
+function renderTextWithPaths(value: string, key: Key, context: MarkdownRenderContext): ReactNode {
+  const refs = context.pathRefs
+  if (refs === undefined || context.streaming || context.inLink === true) return value
+  const found = findPaths(value)
+  if (found.length === 0) return value
+  const parts: ReactNode[] = []
+  let at = 0
+  for (const match of found) {
+    if (match.start > at) parts.push(value.slice(at, match.start))
+    parts.push(<PathRef key={match.start} path={match.path} refs={refs} written={match.path} />)
+    at = match.end
+  }
+  if (at < value.length) parts.push(value.slice(at))
+  return <Fragment key={key}>{parts}</Fragment>
+}
+
 function renderNode(node: Md.RootContent, key: Key, context: MarkdownRenderContext): ReactNode {
   switch (node.type) {
     case 'text':
-      return node.value
+      return renderTextWithPaths(node.value, key, context)
     case 'paragraph':
       return <p key={key}>{renderChildren(node.children, context)}</p>
     case 'heading':
@@ -319,6 +344,10 @@ function renderNode(node: Md.RootContent, key: Key, context: MarkdownRenderConte
             </button>
           </code>
         )
+      }
+      // A whole code span that is an absolute path names a place on disk.
+      if (context.pathRefs !== undefined && !context.streaming && context.inLink !== true && isWholePath(value)) {
+        return <PathRef key={key} path={value} refs={context.pathRefs} written={<code>{value}</code>} />
       }
       return <code key={key}>{value}</code>
     }

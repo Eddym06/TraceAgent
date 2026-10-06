@@ -10,6 +10,7 @@ import type { Context as ClientContext } from '@eddym06/cordis'
 import type {} from '@eddym06/traceagent-client-locale/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-session/client'
+import { setPathRefsService } from '@eddym06/traceagent-client-ui-primitives'
 import { OPEN_IN_APP_ICON_PREFIX } from '@eddym06/traceagent-host-open-in-app/shared'
 import { OpenInAppController } from './controller.ts'
 import { OpenInAppAction, type OpenInAppActionInjected } from './OpenInAppAction.tsx'
@@ -36,6 +37,11 @@ export function apply(ctx: ClientContext): void {
   void controller.load()
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'open-in-app: dictionaries')
   ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'open-in-app: Spanish dictionary')
+  // Paths the agent writes into a message become files and folders to open; this is the part that can ask the Host.
+  ctx.effect(() => setPathRefsService({
+    stat: paths => controller.stat(paths),
+    reveal: path => controller.reveal(path),
+  }), 'open-in-app: paths in messages')
   ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
     name: 'conversation.session.header.utilities',
     id: 'open-in-app',

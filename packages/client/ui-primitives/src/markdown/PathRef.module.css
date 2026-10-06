@@ -1,0 +1,100 @@
+/* Paths in messages: a highlighted folder link, and a file chip with a path card beneath it. */
+
+.folder {
+  margin: 0;
+  padding: 0 4px;
+  border: none;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--dsw-alias-link) 10%, transparent);
+  color: var(--dsw-alias-link);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  word-break: break-all;
+}
+
+.folder:hover,
+.folder:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--dsw-alias-link) 18%, transparent);
+}
+
+.chip {
+  position: relative;
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+.chipMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 1px;
+  padding: 1px 8px 1px 6px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  corner-shape: round;
+  background: var(--dsw-alias-bg-module-platform);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 0.95em;
+  line-height: 1.5;
+  vertical-align: baseline;
+  cursor: pointer;
+}
+
+.chipMain:hover,
+.chipMain:focus-visible {
+  outline: none;
+  border-color: var(--dsw-alias-link);
+  background: color-mix(in srgb, var(--dsw-alias-link) 8%, var(--dsw-alias-bg-module-platform));
+}
+
+.icon {
+  flex: none;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The full path, under the chip while it is hovered or holds focus. It sits flush against the chip so the
+   pointer can travel from one to the other without the card closing. */
+.card {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  display: none;
+  max-width: min(520px, 80vw);
+  padding: 6px 10px;
+  border-radius: 10px;
+  corner-shape: round;
+  background: var(--dsw-alias-bg-module-platform);
+  box-shadow: var(--dsw-alias-shadow-lv2, 0 4px 16px rgba(0, 0, 0, 0.18));
+}
+
+.chip:hover .card,
+.chip:focus-within .card {
+  display: block;
+}
+
+.cardPath {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--dsw-alias-link);
+  font: inherit;
+  font-size: 0.9em;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-all;
+  cursor: pointer;
+}

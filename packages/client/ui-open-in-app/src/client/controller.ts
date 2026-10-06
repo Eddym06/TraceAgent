@@ -2,8 +2,9 @@
 
 import { createSnapshotStore, type SnapshotStore } from '@eddym06/traceagent-client-store'
 import {
-  OPEN_IN_APP_APPS_ROUTE, OPEN_IN_APP_OPEN_ROUTE,
-  type OpenInAppAppsPayload, type OpenInAppOpenPayload,
+  OPEN_IN_APP_APPS_ROUTE, OPEN_IN_APP_OPEN_ROUTE, OPEN_IN_APP_REVEAL_ROUTE, OPEN_IN_APP_STAT_ROUTE,
+  type OpenInAppAppsPayload, type OpenInAppOpenPayload, type OpenInAppPathKind, type OpenInAppRevealPayload,
+  type OpenInAppStatPayload, type OpenInAppStatResult,
 } from '@eddym06/traceagent-host-open-in-app/shared'
 
 type Fetch = (input: string | URL, init?: RequestInit) => Promise<Response>
@@ -66,6 +67,46 @@ export class OpenInAppController {
       body: JSON.stringify(body),
     })
     if (!response.ok) throw new Error(`open failed: HTTP ${String(response.status)}`)
+  }
+
+  /**
+   * Ask the Host what each path is: a file, a directory, or nothing it can read.
+   * @param paths - absolute paths, at most the Host's batch limit.
+   * @returns one entry per path; every path reads as missing when the Host cannot be reached.
+   */
+  async stat(paths: readonly string[]): Promise<Readonly<Record<string, OpenInAppPathKind>>> {
+    const body: OpenInAppStatPayload = { paths }
+    try {
+      const response = await this.fetcher(new URL(OPEN_IN_APP_STAT_ROUTE, hostBase()), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!response.ok) return {}
+      return (await response.json() as OpenInAppStatResult).kinds ?? {}
+    } catch {
+      // An unreachable Host means no path can be shown; the page keeps the plain text.
+      return {}
+    }
+  }
+
+  /**
+   * Show a path in the machine's file manager.
+   * @param path - an absolute path that exists.
+   * @returns whether the Host opened it.
+   */
+  async reveal(path: string): Promise<boolean> {
+    const body: OpenInAppRevealPayload = { path }
+    try {
+      const response = await this.fetcher(new URL(OPEN_IN_APP_REVEAL_ROUTE, hostBase()), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      return response.ok
+    } catch {
+      return false
+    }
   }
 
   private async run(): Promise<void> {

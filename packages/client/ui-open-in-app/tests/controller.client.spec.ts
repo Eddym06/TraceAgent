@@ -82,3 +82,29 @@ describe('OpenInAppController launching', () => {
     await expect(failing.launch('cursor', '/w/dir')).rejects.toThrow('open failed: HTTP 404')
   })
 })
+
+describe('OpenInAppController paths', () => {
+  it('asks the Host what each path is and returns its answer', async () => {
+    const fetcher = vi.fn(async () => jsonResponse({ kinds: { '/home/a/': 'directory', '/home/a/b.txt': 'file', '/home/gone': null } }))
+    const kinds = await new OpenInAppController(fetcher).stat(['/home/a/', '/home/a/b.txt', '/home/gone'])
+    expect(kinds).toEqual({ '/home/a/': 'directory', '/home/a/b.txt': 'file', '/home/gone': null })
+    const [url, init] = fetcher.mock.calls[0] as unknown as [URL, RequestInit]
+    expect(url.pathname).toBe('/open-in-app/stat')
+    expect(JSON.parse(String(init.body))).toEqual({ paths: ['/home/a/', '/home/a/b.txt', '/home/gone'] })
+  })
+
+  it('reads every path as missing when the Host refuses or cannot be reached', async () => {
+    expect(await new OpenInAppController(async () => jsonResponse({}, 403)).stat(['/home/a'])).toEqual({})
+    expect(await new OpenInAppController(async () => { throw new Error('offline') }).stat(['/home/a'])).toEqual({})
+  })
+
+  it('shows a path in the file manager and reports whether the Host did', async () => {
+    const fetcher = vi.fn(async () => jsonResponse({ ok: true }))
+    expect(await new OpenInAppController(fetcher).reveal('/home/a/b.txt')).toBe(true)
+    const [url, init] = fetcher.mock.calls[0] as unknown as [URL, RequestInit]
+    expect(url.pathname).toBe('/open-in-app/reveal')
+    expect(JSON.parse(String(init.body))).toEqual({ path: '/home/a/b.txt' })
+    expect(await new OpenInAppController(async () => jsonResponse({}, 404)).reveal('/home/x')).toBe(false)
+    expect(await new OpenInAppController(async () => { throw new Error('offline') }).reveal('/home/x')).toBe(false)
+  })
+})
