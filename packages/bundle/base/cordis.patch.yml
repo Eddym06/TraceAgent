@@ -444,25 +444,24 @@
 
     # The shared base enables the stable model-facing web_search and web_fetch
     # tools. The Web app disables this host row and composes both tools per agent
-    # preset; products with a stricter network policy override tool-web. DeepSeek
-    # search resolves the same DEEPSEEK_API_KEY
-    # credential the Models page manages for chat, at each search; its Messages
-    # endpoint is separate from the chat-completions endpoint, so it takes its own
-    # base-URL override. Anonymous fetch accepts only public HTTP(S) destinations,
-    # resolves and validates every destination, and pins every actual connection.
-    # Search is a full auxiliary model request with server-side retrieval, so this
-    # shipped DeepSeek route gets 60s while the provider-neutral tool default
-    # remains 30s.
+    # preset; products with a stricter network policy override tool-web. Search is
+    # served by a managed Obscura headless engine that starts with the process, keeps
+    # itself running on loopback, and needs no API key: the pinned release is
+    # downloaded and SHA-256 verified on first use (under ~/.ta/bin/obscura/), and a
+    # search that arrives before it is ready waits and then fails with an actionable
+    # message. The former DeepSeek search provider stays in the tree but is not
+    # mounted. Anonymous fetch accepts only public HTTP(S) destinations, resolves
+    # and validates every destination, and pins every actual connection. A search
+    # may wait up to 30s for the engine and spend up to 20s per search page, so the
+    # tool budget stays 60s.
     - id: web
       name: '@eddym06/traceagent-web'
       config:
-        searchProvider: deepseek-official
+        searchProvider: obscura
         fetchProvider: http
 
-    - id: web-search-deepseek
-      name: '@eddym06/traceagent-web-search-deepseek'
-      config:
-        apiKeyEnv: DEEPSEEK_API_KEY
+    - id: web-search-obscura
+      name: '@eddym06/traceagent-web-search-obscura'
 
     - id: web-fetch-http
       name: '@eddym06/traceagent-web-fetch-http'

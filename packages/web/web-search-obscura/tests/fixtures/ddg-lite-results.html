@@ -1,0 +1,738 @@
+<html><head>
+  <meta http-equiv="content-type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=1;">
+  <meta name="referrer" content="origin">
+  <meta name="HandheldFriendly" content="true">
+  <meta name="robots" content="noindex, nofollow">
+  <title>node 24 release notes at DuckDuckGo</title>
+  <link title="DuckDuckGo (Lite)" type="application/opensearchdescription+xml" rel="search" href="//duckduckgo.com/opensearch_lite_v2.xml">
+  <link href="//duckduckgo.com/favicon.ico" rel="shortcut icon">
+  <link rel="icon" href="//duckduckgo.com/favicon.ico" type="image/x-icon">
+  <link id="icon60" rel="apple-touch-icon" href="//duckduckgo.com/assets/icons/meta/DDG-iOS-icon_60x60.png?v=2">
+  <link id="icon76" rel="apple-touch-icon" sizes="76x76" href="//duckduckgo.com/assets/icons/meta/DDG-iOS-icon_76x76.png?v=2">
+  <link id="icon120" rel="apple-touch-icon" sizes="120x120" href="//duckduckgo.com/assets/icons/meta/DDG-iOS-icon_120x120.png?v=2">
+  <link id="icon152" rel="apple-touch-icon" sizes="152x152" href="//duckduckgo.com/assets/icons/meta/DDG-iOS-icon_152x152.png?v=2">
+  <link rel="image_src" href="//duckduckgo.com/assets/icons/meta/DDG-icon_256x256.png">
+  <link rel="stylesheet" media="handheld, all" href="//duckduckgo.com/dist/lr.48ddfe4eadf6a534e93f.css" type="text/css">
+</head>
+
+<body>
+  <p class="extra"> </p>
+  <div class="header">
+    DuckDuckGo
+  </div>
+  <p class="extra"> </p>
+
+  <form action="/lite/" method="post">
+      <input class="query" type="text" size="40" name="q" value="node 24 release notes">
+      <input class="submit" type="submit" value="Search">
+      
+      
+      
+      
+
+      <div class="filters">
+        <select class="submit" name="kl">
+          
+            <option value="">All Regions</option>
+          
+            <option value="ar-es">Argentina</option>
+          
+            <option value="au-en">Australia</option>
+          
+            <option value="at-de">Austria</option>
+          
+            <option value="be-fr">Belgium (fr)</option>
+          
+            <option value="be-nl">Belgium (nl)</option>
+          
+            <option value="br-pt">Brazil</option>
+          
+            <option value="bg-bg">Bulgaria</option>
+          
+            <option value="ca-en">Canada (en)</option>
+          
+            <option value="ca-fr">Canada (fr)</option>
+          
+            <option value="ct-ca">Catalonia</option>
+          
+            <option value="cl-es">Chile</option>
+          
+            <option value="cn-zh">China</option>
+          
+            <option value="co-es">Colombia</option>
+          
+            <option value="hr-hr">Croatia</option>
+          
+            <option value="cz-cs">Czech Republic</option>
+          
+            <option value="dk-da">Denmark</option>
+          
+            <option value="ee-et">Estonia</option>
+          
+            <option value="fi-fi">Finland</option>
+          
+            <option value="fr-fr">France</option>
+          
+            <option value="de-de">Germany</option>
+          
+            <option value="gr-el">Greece</option>
+          
+            <option value="hk-tzh">Hong Kong</option>
+          
+            <option value="hu-hu">Hungary</option>
+          
+            <option value="is-is">Iceland</option>
+          
+            <option value="in-en">India (en)</option>
+          
+            <option value="id-en">Indonesia (en)</option>
+          
+            <option value="ie-en">Ireland</option>
+          
+            <option value="il-en">Israel (en)</option>
+          
+            <option value="it-it">Italy</option>
+          
+            <option value="jp-jp">Japan</option>
+          
+            <option value="kr-kr">Korea</option>
+          
+            <option value="lv-lv">Latvia</option>
+          
+            <option value="lt-lt">Lithuania</option>
+          
+            <option value="my-en">Malaysia (en)</option>
+          
+            <option value="mx-es">Mexico</option>
+          
+            <option value="nl-nl">Netherlands</option>
+          
+            <option value="nz-en">New Zealand</option>
+          
+            <option value="no-no">Norway</option>
+          
+            <option value="pk-en">Pakistan (en)</option>
+          
+            <option value="pe-es">Peru</option>
+          
+            <option value="ph-en">Philippines (en)</option>
+          
+            <option value="pl-pl">Poland</option>
+          
+            <option value="pt-pt">Portugal</option>
+          
+            <option value="ro-ro">Romania</option>
+          
+            <option value="ru-ru">Russia</option>
+          
+            <option value="xa-ar">Saudi Arabia</option>
+          
+            <option value="sg-en">Singapore</option>
+          
+            <option value="sk-sk">Slovakia</option>
+          
+            <option value="sl-sl">Slovenia</option>
+          
+            <option value="za-en">South Africa</option>
+          
+            <option value="es-ca">Spain (ca)</option>
+          
+            <option value="es-es">Spain (es)</option>
+          
+            <option value="se-sv">Sweden</option>
+          
+            <option value="ch-de">Switzerland (de)</option>
+          
+            <option value="ch-fr">Switzerland (fr)</option>
+          
+            <option value="tw-tzh">Taiwan</option>
+          
+            <option value="th-en">Thailand (en)</option>
+          
+            <option value="tr-tr">Turkey</option>
+          
+            <option value="us-en">US (English)</option>
+          
+            <option value="us-es">US (Spanish)</option>
+          
+            <option value="ua-uk">Ukraine</option>
+          
+            <option value="uk-en">United Kingdom</option>
+          
+            <option value="vn-en">Vietnam (en)</option>
+          
+        </select>
+
+        <select class="submit" name="df">
+          
+            <option value="" selected="">Any Time</option>
+          
+            <option value="d">Past Day</option>
+          
+            <option value="w">Past Week</option>
+          
+            <option value="m">Past Month</option>
+          
+            <option value="y">Past Year</option>
+          
+        </select>
+      </div>
+  </form>
+
+  
+    <p class="extra"> </p>
+    <table border="0">
+      <tbody><tr>
+        <td>
+          
+        </td>
+        <td>
+          
+            <!-- Next Page Button Sub-template -->
+<form class="next_form" action="/lite/" method="post">
+    <input type="submit" class="navbutton" value="Next Page >">
+    <input type="hidden" name="q" value="node 24 release notes">
+    <input type="hidden" name="s" value="10">
+    <input type="hidden" name="nextParams" value="">
+    <input type="hidden" name="v" value="l">
+    <input type="hidden" name="o" value="json">
+    <input type="hidden" name="dc" value="11">
+    <input type="hidden" name="api" value="d.js">
+    <input type="hidden" name="vqd" value="4-114520155625636910687725092962311781505">
+        
+    
+    
+    
+      <input name="kl" value="wt-wt" type="hidden">
+    
+    
+    
+    
+</form>
+          
+        </td>
+      </tr>
+    </tbody></table>
+  
+
+  
+
+  <p class="extra"> </p>
+
+  <table border="0">
+    
+  </table>
+
+  <table border="0">
+    
+      
+      <!-- Web results are present -->
+      
+        
+            <tbody><tr>
+              
+                <td valign="top">
+                  
+                    1. 
+                  
+                </td>
+                <td>
+                  <a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fnodejs.org%2Fen%2Fblog%2Frelease%2Fv24.0.0&amp;rut=a583267fee02ce21f0f84475d9502713e9c07c18c990ed6e9ccb59fb01afc4ee" class="result-link">Node.js — Node.js 24.0.0 (Current)</a>
+                </td>
+                
+            </tr>
+
+            
+              
+                <!-- Only show abstract separately if there's a click URL (not EOF) -->
+                <tr>
+                  <td>   </td>
+                  <td class="result-snippet">
+                    2025-05-06, Version 24.0.0 (Current), @RafaelGSS and @juanarbol We're excited to announce the <b>release</b> of <b>Node</b>.js <b>24</b>! This <b>release</b> brings several significant updates, including the upgrade of the V8 JavaScript engine to version 13.6 and npm to version 11. Starting with <b>Node</b>.js <b>24</b>, support for MSVC has been removed, and ClangCL is now required to compile <b>Node</b>.js on Windows. The ...
+                  </td>
+                </tr>
+              
+            
+
+            
+              <tr>
+                <td>   </td>
+                <td>
+                  <span class="link-text">nodejs.org/en/blog/release/v24.0.0</span>
+                  
+                       
+                    <span class="timestamp">2025-05-06T00:00:00.0000000</span>
+                  
+                </td>
+              </tr>
+            
+
+            <tr>
+              <td> </td>
+              <td> </td>
+            </tr>
+
+        
+      
+        
+            <tr>
+              
+                <td valign="top">
+                  
+                    2. 
+                  
+                </td>
+                <td>
+                  <a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Fnodejs%2Fnode%2Fblob%2Fmain%2Fdoc%2Fchangelogs%2FCHANGELOG_V24.md&amp;rut=2e205ba0d0c797414badc7990f68dde6280273f47f080d7cb1adf611debf0d1a" class="result-link">node/doc/changelogs/CHANGELOG_V24.md at main · nodejs/node</a>
+                </td>
+                
+            </tr>
+
+            
+              
+                <!-- Only show abstract separately if there's a click URL (not EOF) -->
+                <tr>
+                  <td>   </td>
+                  <td class="result-snippet">
+                    <b>Node</b>.js JavaScript runtime 🐢🚀 . Contribute to nodejs/<b>node</b> development by creating an account on GitHub.
+                  </td>
+                </tr>
+              
+            
+
+            
+              <tr>
+                <td>   </td>
+                <td>
+                  <span class="link-text">github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V24.md</span>
+                  
+                </td>
+              </tr>
+            
+
+            <tr>
+              <td> </td>
+              <td> </td>
+            </tr>
+
+        
+      
+        
+            <tr>
+              
+                <td valign="top">
+                  
+                    3. 
+                  
+                </td>
+                <td>
+                  <a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fnodejs.org%2Fen%2Fabout%2Fprevious%2Dreleases&amp;rut=c3b4e39431c7b7a41a0272ed22430e8f48b3ef308d440c29fd81ce77d8d06e92" class="result-link">Node.js — Node.js Releases</a>
+                </td>
+                
+            </tr>
+
+            
+              
+                <!-- Only show abstract separately if there's a click URL (not EOF) -->
+                <tr>
+                  <td>   </td>
+                  <td class="result-snippet">
+                    <b>Node</b>.js® is a free, open-source, cross-platform JavaScript runtime environment that lets developers create servers, web apps, command line tools and scripts.
+                  </td>
+                </tr>
+              
+            
+
+            
+              <tr>
+                <td>   </td>
+                <td>
+                  <span class="link-text">nodejs.org/en/about/previous-releases</span>
+                  
+                </td>
+              </tr>
+            
+
+            <tr>
+              <td> </td>
+              <td> </td>
+            </tr>
+
+        
+      
+        
+            <tr>
+              
+                <td valign="top">
+                  
+                    4. 
+                  
+                </td>
+                <td>
+                  <a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Fnodejs%2Fnode%2Freleases&amp;rut=6c0da67421f34ffa4c824fc30e7298579364d05a693191ddb8213d35d69d3ce9" class="result-link">Releases · nodejs/node - GitHub</a>
+                </td>
+                
+            </tr>
+
+            
+              
+                <!-- Only show abstract separately if there's a click URL (not EOF) -->
+                <tr>
+                  <td>   </td>
+                  <td class="result-snippet">
+                    <b>Node</b>.js JavaScript runtime 🐢🚀 . Contribute to nodejs/<b>node</b> development by creating an account on GitHub.
+                  </td>
+                </tr>
+              
+            
+
+            
+              <tr>
+                <td>   </td>
+                <td>
+                  <span class="link-text">github.com/nodejs/node/releases</span>
+                  
+                </td>
+              </tr>
+            
+
+            <tr>
+              <td> </td>
+              <td> </td>
+            </tr>
+
+        
+      
+        
+            <tr>
+              
+                <td valign="top">
+                  
+                    5. 
+                  
+                </td>
+                <td>
+                  <a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fversionlog.com%2Fnodejs%2F24%2F&amp;rut=897ede7df48a7d9dd959964a06dcfe22187a1c8a215557112d91a6d39cc6cc74" class="result-link">Node.js 24 (LTS) - What's New, Support Lifecycle &amp; EOL</a>
+                </td>
+                
+            </tr>
+
+            
+              
+                <!-- Only show abstract separately if there's a click URL (not EOF) -->
+                <tr>
+                  <td>   </td>
+                  <td class="result-snippet">
+                    Discover what's new in <b>Node</b>.js <b>24</b>. Complete <b>release</b> history, support lifecycle, <b>release</b> dates, LTS schedule and End of Life (EOL) status. <b>Node</b>.js is an...
+                  </td>
+                </tr>
+              
+            
+
+            
+              <tr>
+                <td>   </td>
+                <td>
+                  <span class="link-text">versionlog.com/nodejs/24/</span>
+                  
+                       
+                    <span class="timestamp">2025-05-06T00:00:00.0000000</span>
+                  
+                </td>
+              </tr>
+            
+
+            <tr>
+              <td> </td>
+              <td> </td>
+            </tr>
+
+        
+      
+        
+            <tr>
+              
+                <td valign="top">
+                  
+                    6. 
+                  
+                </td>
+                <td>
+                  <a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fblog.logrocket.com%2Fnode%2Djs%2D24%2Dnew%2F&amp;rut=59108d88fd9406c40c80087929caf58dec3f803a316f7743fd1a323d47d0eb33" class="result-link">Node.js 24 is here: What's new and what to expect</a>
+                </td>
+                
+            </tr>
+
+            
+              
+                <!-- Only show abstract separately if there's a click URL (not EOF) -->
+                <tr>
+                  <td>   </td>
+                  <td class="result-snippet">
+                    Discover what's new in <b>Node</b>.js <b>24</b>, including major features, improvements, and how to prepare your projects.
+                  </td>
+                </tr>
+              
+            
+
+            
+              <tr>
+                <td>   </td>
+                <td>
+                  <span class="link-text">blog.logrocket.com/node-js-24-new/</span>
+                  
+                       
+                    <span class="timestamp">2025-05-20T00:00:00.0000000</span>
+                  
+                </td>
+              </tr>
+            
+
+            <tr>
+              <td> </td>
+              <td> </td>
+            </tr>
+
+        
+      
+        
+            <tr>
+              
+                <td valign="top">
+                  
+                    7. 
+                  
+                </td>
+                <td>
+                  <a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.redhat.com%2Fen%2Fdocumentation%2Fred_hat_build_of_node.js%2F24%2Fhtml%2Dsingle%2Frelease_notes_for_node.js_24%2Findex&amp;rut=92ff0fe7e5839601f77fd3cd983810d13934f1efb46d3f6782b9c3fbc880d02b" class="result-link">Release Notes for Node.js 24 | Red Hat build of Node.js | 24 | Red Hat ...</a>
+                </td>
+                
+            </tr>
+
+            
+              
+                <!-- Only show abstract separately if there's a click URL (not EOF) -->
+                <tr>
+                  <td>   </td>
+                  <td class="result-snippet">
+                    <b>Node</b>.js <b>24</b> LTS has the following new features and enhancements that the Red Hat build of <b>Node</b>.js supports. For detailed changes in <b>Node</b>.js <b>24</b> LTS, see the upstream community <b>release</b> <b>notes</b> and documentation.
+                  </td>
+                </tr>
+              
+            
+
+            
+              <tr>
+                <td>   </td>
+                <td>
+                  <span class="link-text">docs.redhat.com/en/documentation/red_hat_build_of_node.js/24/html-single/release_notes_for_node.js_24/index</span>
+                  
+                       
+                    <span class="timestamp">2026-03-16T00:00:00.0000000</span>
+                  
+                </td>
+              </tr>
+            
+
+            <tr>
+              <td> </td>
+              <td> </td>
+            </tr>
+
+        
+      
+        
+            <tr>
+              
+                <td valign="top">
+                  
+                    8. 
+                  
+                </td>
+                <td>
+                  <a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.redhat.com%2Fen%2Fdocumentation%2Fred_hat_build_of_node.js%2F24%2Fhtml%2Frelease_notes_for_node.js_24%2Findex&amp;rut=459884b6ddc8f79ee967902b144fb4d5bbbfdb42c5c40f618e69130d69a1f35e" class="result-link">Release Notes for Node.js 24 | Red Hat build of Node.js | 24 | Red Hat ...</a>
+                </td>
+                
+            </tr>
+
+            
+              
+                <!-- Only show abstract separately if there's a click URL (not EOF) -->
+                <tr>
+                  <td>   </td>
+                  <td class="result-snippet">
+                    This <b>Release</b> <b>Note</b> contains important information related to <b>Node</b>.js <b>24</b> LTS.
+                  </td>
+                </tr>
+              
+            
+
+            
+              <tr>
+                <td>   </td>
+                <td>
+                  <span class="link-text">docs.redhat.com/en/documentation/red_hat_build_of_node.js/24/html/release_notes_for_node.js_24/index</span>
+                  
+                </td>
+              </tr>
+            
+
+            <tr>
+              <td> </td>
+              <td> </td>
+            </tr>
+
+        
+      
+        
+            <tr>
+              
+                <td valign="top">
+                  
+                    9. 
+                  
+                </td>
+                <td>
+                  <a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fnodejs.org%2Fen%2Fblog%2Frelease%2Fv24.11.0&amp;rut=26aa9fc2a209594d59c7e006d348d3c0d26030bb217312239289f7e34b21a2f8" class="result-link">Node.js 24.11.0 (LTS)</a>
+                </td>
+                
+            </tr>
+
+            
+              
+                <!-- Only show abstract separately if there's a click URL (not EOF) -->
+                <tr>
+                  <td>   </td>
+                  <td class="result-snippet">
+                    <b>Node</b>.js® is a free, open-source, cross-platform JavaScript runtime environment that lets developers create servers, web apps, command line tools and scripts.
+                  </td>
+                </tr>
+              
+            
+
+            
+              <tr>
+                <td>   </td>
+                <td>
+                  <span class="link-text">nodejs.org/en/blog/release/v24.11.0</span>
+                  
+                       
+                    <span class="timestamp">2025-10-28T00:00:00.0000000</span>
+                  
+                </td>
+              </tr>
+            
+
+            <tr>
+              <td> </td>
+              <td> </td>
+            </tr>
+
+        
+      
+        
+            <tr>
+              
+                <td valign="top">
+                  
+                    10. 
+                  
+                </td>
+                <td>
+                  <a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fnodejs.org%2Fen%2Fblog%2Frelease&amp;rut=8f263a2e7d7be6881860fdbd4ee34ffcbf734f498b9293d376ad4453ba6d68db" class="result-link">Node.js</a>
+                </td>
+                
+            </tr>
+
+            
+              
+                <!-- Only show abstract separately if there's a click URL (not EOF) -->
+                <tr>
+                  <td>   </td>
+                  <td class="result-snippet">
+                    <b>Node</b>.js® is a free, open-source, cross-platform JavaScript runtime environment that lets developers create servers, web apps, command line tools and scripts.
+                  </td>
+                </tr>
+              
+            
+
+            
+              <tr>
+                <td>   </td>
+                <td>
+                  <span class="link-text">nodejs.org/en/blog/release</span>
+                  
+                       
+                    <span class="timestamp">2026-09-22T00:00:00.0000000</span>
+                  
+                </td>
+              </tr>
+            
+
+            <tr>
+              <td> </td>
+              <td> </td>
+            </tr>
+
+        
+      
+    
+
+    
+      
+      <tr>
+        <td colspan="2">
+          
+          
+            <!-- Next Page Button Sub-template -->
+<form class="next_form" action="/lite/" method="post">
+    <input type="submit" class="navbutton" value="Next Page >">
+    <input type="hidden" name="q" value="node 24 release notes">
+    <input type="hidden" name="s" value="10">
+    <input type="hidden" name="nextParams" value="">
+    <input type="hidden" name="v" value="l">
+    <input type="hidden" name="o" value="json">
+    <input type="hidden" name="dc" value="11">
+    <input type="hidden" name="api" value="d.js">
+    <input type="hidden" name="vqd" value="4-114520155625636910687725092962311781505">
+        
+    
+    
+    
+      <input name="kl" value="wt-wt" type="hidden">
+    
+    
+    
+    
+</form>
+          
+          
+        </td>
+      </tr>
+    
+  </tbody></table>
+
+  <p class="extra"> </p>
+
+  <form action="/lite/" method="post">
+      <input class="query" type="text" size="40" name="q" value="node 24 release notes">
+      <input class="submit" type="submit" value="Search">
+      
+      
+      
+      
+      
+        <input name="kl" value="wt-wt" type="hidden">
+      
+  </form>
+
+  <p class="extra"> </p>
+
+  
+    <img src="//duckduckgo.com/t/sl_l">
+  
+  <div id="end-spacer"> </div>
+
+
+</body></html>

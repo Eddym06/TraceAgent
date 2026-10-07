@@ -168,8 +168,8 @@ flowchart LR
   cfg --> plugin_dsh_base_repeat_tool_reminder
   plugin_dsh_base_web["web<br/>@eddym06/traceagent-web"]
   cfg --> plugin_dsh_base_web
-  plugin_dsh_base_web_search_deepseek["web-search-deepseek<br/>@eddym06/traceagent-web-search-deepseek"]
-  cfg --> plugin_dsh_base_web_search_deepseek
+  plugin_dsh_base_web_search_obscura["web-search-obscura<br/>@eddym06/traceagent-web-search-obscura"]
+  cfg --> plugin_dsh_base_web_search_obscura
   plugin_dsh_base_web_fetch_http["web-fetch-http<br/>@eddym06/traceagent-web-fetch-http"]
   cfg --> plugin_dsh_base_web_fetch_http
   plugin_dsh_base_tool_web["tool-web<br/>@eddym06/traceagent-tool-web"]
@@ -268,7 +268,7 @@ flowchart LR
 | `tool-ralph` | `@eddym06/traceagent-tool-ralph` |
 | `repeat-tool-reminder` | `@eddym06/traceagent-repeat-tool-reminder` |
 | `web` | `@eddym06/traceagent-web` |
-| `web-search-deepseek` | `@eddym06/traceagent-web-search-deepseek` |
+| `web-search-obscura` | `@eddym06/traceagent-web-search-obscura` |
 | `web-fetch-http` | `@eddym06/traceagent-web-fetch-http` |
 | `tool-web` | `@eddym06/traceagent-tool-web` |
 | `tools` | `@eddym06/traceagent-tools` |

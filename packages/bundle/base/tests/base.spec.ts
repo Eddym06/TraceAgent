@@ -42,12 +42,16 @@ describe('dsh-base bundle', () => {
     })
     expect(rows.filter(row => row.id === 'subagent-codex')).toHaveLength(0)
     expect(rows.filter(row => row.id === 'subagent-claude-code')).toHaveLength(0)
-    expect(rows.find(row => row.id === 'web')?.config).toMatchObject({ fetchProvider: 'http' })
+    expect(rows.find(row => row.id === 'web')?.config).toMatchObject({ searchProvider: 'obscura', fetchProvider: 'http' })
+    expect(rows.find(row => row.id === 'web-search-obscura')).toMatchObject({ name: '@eddym06/traceagent-web-search-obscura' })
+    expect(rows.filter(row => row.id === 'web-search-deepseek')).toHaveLength(0)
     expect(rows.find(row => row.id === 'web-fetch-http')).toBeDefined()
     expect(rows.find(row => row.id === 'tool-web')?.config).toMatchObject({ fetch: true })
     expect(manifest.dependencies).not.toHaveProperty('@eddym06/traceagent-subagent-codex')
     expect(manifest.dependencies).not.toHaveProperty('@eddym06/traceagent-subagent-claude-code')
     expect(manifest.dependencies).toHaveProperty('@eddym06/traceagent-web-fetch-http')
+    expect(manifest.dependencies).toHaveProperty('@eddym06/traceagent-web-search-obscura')
+    expect(manifest.dependencies).not.toHaveProperty('@eddym06/traceagent-web-search-deepseek')
   })
 
   it('gates each shell stack by platform with a symmetric disabled expression', () => {

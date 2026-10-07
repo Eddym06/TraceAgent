@@ -285,7 +285,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/api/workspace-git/src/index.ts:57`](../packages/api/workspace-git/src/index.ts)
+Source: [`packages/api/workspace-git/src/index.ts:59`](../packages/api/workspace-git/src/index.ts)
 
 <a id="eddym06traceagent-attachment-local"></a>
 
@@ -1075,7 +1075,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/host/open-in-app/src/index.ts:50`](../packages/host/open-in-app/src/index.ts)
+Source: [`packages/host/open-in-app/src/index.ts:53`](../packages/host/open-in-app/src/index.ts)
 
 <a id="eddym06traceagent-host-skill-manager"></a>
 
@@ -3596,6 +3596,34 @@ export interface Config {
 ```
 
 Source: [`packages/web/web-search-exa/src/index.ts:35`](../packages/web/web-search-exa/src/index.ts)
+
+<a id="eddym06traceagent-web-search-obscura"></a>
+
+## `@eddym06/traceagent-web-search-obscura`
+
+Requires: `web`
+
+```ts config-catalog
+/** Plugin config; every field is optional and defaulted. */
+export interface Config {
+  /** Use this Obscura executable instead of the pinned download under `~/.ta/bin/obscura/<version>/`. */
+  executablePath?: string
+  /** Download the pinned release when it is missing. Default true. */
+  autoDownload?: boolean
+  /** Run `obscura serve --stealth` (consistent browser fingerprint). Default false. */
+  stealth?: boolean
+  /** Search engines to try in order: duckduckgo, duckduckgo-lite, bing. */
+  engines?: string[]
+  /** How long a search waits for the engine to become ready, in milliseconds. Default 30000. */
+  readyTimeoutMs?: number
+  /** Time budget for one search-engine page, in milliseconds. Default 20000. */
+  pageTimeoutMs?: number
+  /** Also register an Obscura-backed fetch provider (JS-rendered text). Default false: web-fetch-http stays the fetcher. */
+  registerFetch?: boolean
+}
+```
+
+Source: [`packages/web/web-search-obscura/src/index.ts:35`](../packages/web/web-search-obscura/src/index.ts)
 
 <a id="eddym06traceagent-web-search-perplexity"></a>
 

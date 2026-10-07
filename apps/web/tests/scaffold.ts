@@ -364,8 +364,8 @@ export interface LaunchOptions {
   /** Leave the current welcome notice pending; ordinary scenarios pre-acknowledge it before browser boot. */
   welcomeNoticePending?: boolean
   /**
-   * Patch the shipped DeepSeek search row to a deterministic endpoint and
-   * credential reference. Browser search scenarios keep the real provider and
+   * Mount the retained DeepSeek search provider on a deterministic endpoint and
+   * credential reference (the shipped composition searches through Obscura). Browser search scenarios keep the real provider and
    * credentials seam while avoiding external search traffic and ambient keys.
    */
   deepSeekSearch?: {
@@ -559,6 +559,9 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     // workspace, keeping the composition untouched.
     { id: 'agent-instructions', disabled: true },
     { id: 'session-title-llm', disabled: true },
+    // The always-on search engine downloads a pinned binary and spawns a process at boot;
+    // browser scenarios must not do either (a search then reports the provider unavailable).
+    { id: 'web-search-obscura', disabled: true },
     // Fixture sessions must never leave the process: the shipped row defaults
     // to the production OTLP endpoint (or whatever DSH_TELEMETRY_OTLP_URL
     // names in the ambient environment). A scenario with a local collector
@@ -626,13 +629,20 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       : [],
     ...options.deepSeekSearch === undefined
       ? []
-      : [{
-        id: 'web-search-deepseek',
-        config: {
-          apiKeyEnv: options.deepSeekSearch.apiKeyEnv,
-          baseURL: options.deepSeekSearch.baseURL,
-        },
-      }],
+      // The shipped composition no longer mounts the DeepSeek search provider (web search is
+      // Obscura-backed), so a scenario that wants it inserts the retained package explicitly
+      // and pins the seam to it.
+      : [
+        { insert: [{
+          id: 'web-search-deepseek',
+          name: '@eddym06/traceagent-web-search-deepseek',
+          config: {
+            apiKeyEnv: options.deepSeekSearch.apiKeyEnv,
+            baseURL: options.deepSeekSearch.baseURL,
+          },
+        }] },
+        { id: 'web', config: { searchProvider: 'deepseek-official', fetchProvider: 'http' } },
+      ],
     ...mode === 'record' || options.deepSeekMissingCredential === true
       ? []
       : [{ id: 'llm-deepseek', disabled: true }],

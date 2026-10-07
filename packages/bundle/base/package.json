@@ -128,7 +128,7 @@
     "@eddym06/traceagent-user-questions": "workspace:^",
     "@eddym06/traceagent-web": "workspace:^",
     "@eddym06/traceagent-web-fetch-http": "workspace:^",
-    "@eddym06/traceagent-web-search-deepseek": "workspace:^",
+    "@eddym06/traceagent-web-search-obscura": "workspace:^",
     "@eddym06/traceagent-workflow-worker-thread": "workspace:^",
     "@eddym06/traceagent-agent-instructions": "workspace:^"
   },
@@ -136,6 +136,7 @@
     "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@eddym06/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-web-search-deepseek": "workspace:^"
   }
 }

@@ -493,6 +493,7 @@
       "@eddym06/traceagent-web-fetch-http": ["./packages/web/web-fetch-http/src"],
       "@eddym06/traceagent-web-search-deepseek": ["./packages/web/web-search-deepseek/src"],
       "@eddym06/traceagent-web-search-exa": ["./packages/web/web-search-exa/src"],
+      "@eddym06/traceagent-web-search-obscura": ["./packages/web/web-search-obscura/src"],
       "@eddym06/traceagent-web-search-perplexity": ["./packages/web/web-search-perplexity/src"],
       "@eddym06/traceagent-webhook": ["./packages/webhook/webhook/src"],
       "@eddym06/traceagent-webhook/invariant": ["./packages/webhook/webhook/src/invariant.ts"],
