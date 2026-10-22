@@ -19,7 +19,8 @@ import { formatTokensPerSecond } from './message-chrome.ts'
 import { assistantStepReading } from '../contract/turn-metrics.ts'
 import { formatCacheHitPercent, formatExactTokens, formatTokens } from './token-format.ts'
 import { MEASURE_STYLE, useStatDialog } from './stat-dialog.ts'
-import { latestWorkspaceMode, workspaceUndoState, type WorkspaceMode } from './workspace-mode.ts'
+import { latestWorkspaceEntry, workspaceUndoState, type WorkspaceMode } from './workspace-mode.ts'
+import { isUndone, useUndoneRevision } from './undo-state.ts'
 import { reasonText } from './undo-dialog.tsx'
 import css from './StatsPills.module.css'
 import dialogCss from './stat-dialog.module.css'
@@ -126,6 +127,8 @@ export function billedInputTokens(usage: TokenUsageProjection): number {
 export interface StatsPillsProps {
   useChat: SnapshotSelectorHook<ChatSnapshot>
   useProjection: UseProjection
+  /** Session owning the turns the workspace pill describes. */
+  sessionId: string
   /** The owning dock's locale seat. */
   t: ChatViewSlotProps['t']
 }
@@ -317,28 +320,37 @@ function UsagePill({ usage, t, dialog }: {
 }
 
 /** Names how the latest turn treated the workspace; read-only, with the reason in its tooltip. */
-export function WorkspacePill({ mode, t }: { mode: WorkspaceMode; t: ChatViewSlotProps['t'] }) {
+export function WorkspacePill({ mode, undone = false, t }: {
+  mode: WorkspaceMode
+  /** Whether this tab already undid the turn that states the mode. */
+  undone?: boolean
+  t: ChatViewSlotProps['t']
+}) {
   const undo = mode.kind === 'in-place' ? workspaceUndoState(mode) : undefined
   const reason = mode.kind === 'in-place' ? mode.undo?.reasons[0] : undefined
-  const label = mode.kind === 'isolated'
-    ? t('stats.workspace.isolated')
-    : mode.kind === 'in-place'
-      ? undo === 'tracking' ? t('stats.workspace.undoable')
-        : undo === 'partial' ? t('stats.workspace.partial')
-          : undo === 'unavailable' ? t('stats.workspace.noUndo')
-            : t('stats.workspace.inPlace')
-      : t('stats.workspace.limited')
-  const hint = mode.kind === 'isolated'
-    ? t('stats.workspace.isolatedHint')
-    : mode.kind !== 'in-place'
-      ? t('stats.workspace.limitedHint')
-      : undo === 'tracking'
-        ? t('stats.workspace.undoableHint')
-        : undo === 'partial'
-          ? t('stats.workspace.partialHint', { reason: reason === undefined ? '' : reasonText(reason, t) })
-          : undo === 'unavailable'
-            ? t('stats.workspace.noUndoHint', { reason: reason === undefined ? '' : reasonText(reason, t) })
-            : t('stats.workspace.inPlaceHint')
+  const label = undone
+    ? t('stats.workspace.undone')
+    : mode.kind === 'isolated'
+      ? t('stats.workspace.isolated')
+      : mode.kind === 'in-place'
+        ? undo === 'tracking' ? t('stats.workspace.undoable')
+          : undo === 'partial' ? t('stats.workspace.partial')
+            : undo === 'unavailable' ? t('stats.workspace.noUndo')
+              : t('stats.workspace.inPlace')
+        : t('stats.workspace.limited')
+  const hint = undone
+    ? t('stats.workspace.undoneHint')
+    : mode.kind === 'isolated'
+      ? t('stats.workspace.isolatedHint')
+      : mode.kind !== 'in-place'
+        ? t('stats.workspace.limitedHint')
+        : undo === 'tracking'
+          ? t('stats.workspace.undoableHint')
+          : undo === 'partial'
+            ? t('stats.workspace.partialHint', { reason: reason === undefined ? '' : reasonText(reason, t) })
+            : undo === 'unavailable'
+              ? t('stats.workspace.noUndoHint', { reason: reason === undefined ? '' : reasonText(reason, t) })
+              : t('stats.workspace.inPlaceHint')
   return (
     <span className={css.anchor}>
       <span
@@ -355,10 +367,13 @@ export function WorkspacePill({ mode, t }: { mode: WorkspaceMode; t: ChatViewSlo
   )
 }
 
-export const StatsPills = memo(function StatsPills({ useChat, useProjection, t }: StatsPillsProps) {
+export const StatsPills = memo(function StatsPills({ useChat, useProjection, sessionId, t }: StatsPillsProps) {
   const settledNodes = useChat(s => s.legacy.nodes)
   const timeline = useChat(s => s.timeline)
-  const workspace = useMemo(() => latestWorkspaceMode(timeline.turnOrder, timeline.turns), [timeline])
+  const workspace = useMemo(() => latestWorkspaceEntry(timeline.turnOrder, timeline.turns), [timeline])
+  // Re-render when this tab records an undo, so the pill stops saying the turn can be undone.
+  useUndoneRevision()
+  const undone = workspace !== null && isUndone(sessionId, workspace.turn)
   const usage = useProjection('tokenUsage')
   // One exclusive slot for both dialogs: opening either pill closes the other.
   const [openPill, setOpenPill] = useState<'time' | 'usage' | null>(null)
@@ -387,7 +402,7 @@ export const StatsPills = memo(function StatsPills({ useChat, useProjection, t }
           }}
         />
       )}
-      {workspace !== null && <WorkspacePill mode={workspace} t={t} />}
+      {workspace !== null && <WorkspacePill mode={workspace.mode} undone={undone} t={t} />}
       {hasTokens && (
         <UsagePill
           usage={usage}

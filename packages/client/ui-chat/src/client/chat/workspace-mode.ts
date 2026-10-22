@@ -85,6 +85,26 @@ export function workspaceModeOf(turn: Pick<TurnLocation, 'start' | 'end'>): Work
 }
 
 /**
+ * The newest turn that states a workspace mode, with its one-based turn number.
+ *
+ * @param order - turn numbers in timeline order.
+ * @param turns - turn boundaries by number.
+ * @returns the turn number and its mode, or `null` when no turn states one.
+ */
+export function latestWorkspaceEntry(
+  order: readonly number[],
+  turns: ReadonlyMap<number, Pick<TurnLocation, 'start' | 'end'>>,
+): { readonly turn: number; readonly mode: WorkspaceMode } | null {
+  for (let index = order.length - 1; index >= 0; index -= 1) {
+    const turn = order[index] as number
+    const entry = turns.get(turn)
+    const mode = entry === undefined ? null : workspaceModeOf(entry)
+    if (mode !== null) return { turn, mode }
+  }
+  return null
+}
+
+/**
  * The mode of the newest turn that states one.
  *
  * @param order - turn numbers in timeline order.
@@ -95,10 +115,5 @@ export function latestWorkspaceMode(
   order: readonly number[],
   turns: ReadonlyMap<number, Pick<TurnLocation, 'start' | 'end'>>,
 ): WorkspaceMode | null {
-  for (let index = order.length - 1; index >= 0; index -= 1) {
-    const turn = turns.get(order[index] as number)
-    const mode = turn === undefined ? null : workspaceModeOf(turn)
-    if (mode !== null) return mode
-  }
-  return null
+  return latestWorkspaceEntry(order, turns)?.mode ?? null
 }

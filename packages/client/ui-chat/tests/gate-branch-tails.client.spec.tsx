@@ -47,6 +47,7 @@ describe('render branch tails', () => {
     const view = render(
       <StatsPills
         t={t}
+        sessionId="gate-branch-session"
         useChat={bindSnapshotSelector(source)}
         useProjection={() => undefined}
       />,

@@ -5,7 +5,7 @@ import { cleanup, render } from '@testing-library/react'
 import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import { en as commonEn } from '@eddym06/traceagent-client-locale/src/locales/en.ts'
 import { WorkspacePill, type StatsPillsProps } from '../src/client/chat/StatsPills.tsx'
-import { latestWorkspaceMode, workspaceModeOf } from '../src/client/chat/workspace-mode.ts'
+import { latestWorkspaceEntry, latestWorkspaceMode, workspaceModeOf } from '../src/client/chat/workspace-mode.ts'
 import { en } from '../src/client/locale.ts'
 
 const t: StatsPillsProps['t'] = makeTranslate(en, commonEn)
@@ -60,6 +60,14 @@ describe('latestWorkspaceMode', () => {
     expect(latestWorkspaceMode([], turns)).toBeNull()
     expect(latestWorkspaceMode([9], turns)).toBeNull()
   })
+
+  it('names the turn the mode came from, so an undo of that turn is observable', () => {
+    expect(latestWorkspaceEntry([1, 2, 3], turns)).toEqual({
+      turn: 2,
+      mode: { kind: 'in-place', reason: 'workspace-too-large' },
+    })
+    expect(latestWorkspaceEntry([], turns)).toBeNull()
+  })
 })
 
 describe('WorkspacePill', () => {
@@ -74,5 +82,12 @@ describe('WorkspacePill', () => {
     expect(pill.textContent).toBe(label)
     expect(pill.getAttribute('aria-label')).toContain(hint)
     expect(pill.getAttribute('title')).toContain(hint)
+  })
+
+  it('replaces the undoable reading once this tab undid the turn', () => {
+    const view = render(<WorkspacePill mode={{ kind: 'in-place', reason: 'workspace-too-large' }} undone t={t} />)
+    const pill = view.container.querySelector('[data-workspace-mode]') as HTMLElement
+    expect(pill.textContent).toBe('In place · undone')
+    expect(pill.getAttribute('aria-label')).toContain('changes were undone')
   })
 })

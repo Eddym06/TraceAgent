@@ -1090,6 +1090,7 @@ describe('small branch tails', () => {
     const view = render(
       <StatsPills
         t={t}
+        sessionId="branch-tails-session"
         useChat={bindSnapshotSelector(source)}
         useProjection={(key: string) => key === 'tokenUsage'
           ? { uncachedInputTokens: 0, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0 }
