@@ -1546,6 +1546,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the fully resolved per-call mode and absolute workspace root.',
       },
       {
+        signature: 'async approveRead<A, C>(request: ReadAccessRequest<A, C>): Promise<void>',
+        description: 'Gate a read, listing or search of a path outside the session\'s workspace. Under `danger-full-access` nothing is asked. Under a confined mode the workspace, the platform temp areas and every directory the user already approved in this session are read freely; anything else asks the user through the approval channel before the tool touches the disk, and an approval covers that directory (or the searched root) for the rest of the session. This governs the model-facing read tools only: a shell command is confined by its own sandbox backend.',
+        parameters: [{ name: 'request', description: 'the path, its kind, the session and the approval ingredients.' }],
+        throws: ['when the user rejects or cancels, or no approval channel can answer.'],
+      },
+      {
         signature: 'overrideOf(session: Session): SandboxMode | undefined',
         description: 'Read the session override without applying the deployment default.',
         parameters: [{ name: 'session', description: 'session whose log supplies the override.' }],
@@ -4487,6 +4493,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EpochHeader {\n    config: LlmCallConfig;\n    adapterDefaults?: LlmCallConfigAdapterDefaults;\n    tools?: ToolSchema[];\n}',
   },
   {
+    name: 'EscalationApproval',
+    declaration: 'export interface EscalationApproval<A = object, C = string> {\n    approver: EscalationApprover<A, C> | undefined;\n    agent: A | undefined;\n    callId: C;\n    toolName: string;\n    signal?: AbortSignal;\n}',
+  },
+  {
+    name: 'EscalationApprover',
+    declaration: 'export interface EscalationApprover<A = object, C = string> {\n    request(req: {\n        agent: A;\n        toolName: string;\n        callId: C;\n        reason: string;\n        signal?: AbortSignal;\n    }): Promise<EscalationOutcome>;\n}',
+  },
+  {
+    name: 'EscalationOutcome',
+    declaration: 'export type EscalationOutcome = \'allowed-once\' | \'rejected\' | \'cancelled\' | \'unavailable\';',
+  },
+  {
     name: 'ExecutionTransaction',
     declaration: 'export interface ExecutionTransaction {\n    readonly id: string;\n    readonly state: TransactionState;\n    readonly files: readonly FileSnapshot[];\n    commit(): boolean;\n    rollback(): Promise<RollbackOutcome>;\n}',
   },
@@ -5209,6 +5227,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PtcDispatchLog',
     declaration: 'export interface PtcDispatchLog {\n    readonly exec: ToolExecution;\n    readonly agent?: Agent;\n    readonly subCallId: ToolCallId;\n    readonly name: string;\n    readonly isError: boolean;\n    readonly content: ContentBlock[];\n}',
+  },
+  {
+    name: 'ReadAccessRequest',
+    declaration: 'export interface ReadAccessRequest<A = object, C = string> {\n    session?: Session;\n    path: string;\n    directory: boolean;\n    workspaceRoot?: string;\n    approval: EscalationApproval<A, C>;\n}',
   },
   {
     name: 'ReadFileLine',

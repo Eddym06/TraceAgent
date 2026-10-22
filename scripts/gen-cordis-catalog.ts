@@ -727,6 +727,7 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   InsertReferenceRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
   ConsumeTokenRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
   InsertTextRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
+  ReadAccessRequest: 'read-access request is owned by .agents/notes/implemented/architecture/2026-10-22-outside-workspace-reads-ask-first.md',
   AgentHandle: 'agent ownership handle is owned by packages/core/agent/README.md',
   WorkspaceTurnCheckpoint: 'turn checkpoint lease is owned by packages/core/session/src/types.ts',
   MemoryEntry: 'durable memory entry view is owned by packages/memory/agent-memory/README.md',

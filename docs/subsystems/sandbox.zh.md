@@ -207,6 +207,20 @@ The sandbox-policy service (`ctx.sandboxPolicy`). Owns the deployment default mo
 resolve(request: SandboxPolicyRequest = {}): SandboxExecutionPolicy
 
 /**
+ * Gate a read, listing or search of a path outside the session's workspace.
+ * Under `danger-full-access` nothing is asked. Under a confined mode the
+ * workspace, the platform temp areas and every directory the user already
+ * approved in this session are read freely; anything else asks the user
+ * through the approval channel before the tool touches the disk, and an
+ * approval covers that directory (or the searched root) for the rest of the
+ * session. This governs the model-facing read tools only: a shell command is
+ * confined by its own sandbox backend.
+ * @param request - the path, its kind, the session and the approval ingredients.
+ * @throws when the user rejects or cancels, or no approval channel can answer.
+ */
+async approveRead<A, C>(request: ReadAccessRequest<A, C>): Promise<void>
+
+/**
  * Read the session override without applying the deployment default.
  * @param session - session whose log supplies the override.
  * @returns the last logged mode, or `undefined` without one.
