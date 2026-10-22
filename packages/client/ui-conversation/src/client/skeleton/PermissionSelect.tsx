@@ -11,6 +11,8 @@ import { en } from '../locales.ts'
 import css from './PermissionSelect.module.css'
 
 const FULL_ACCESS = 'danger-full-access'
+/** Preset the Sandbox switch selects while it is on. */
+const SANDBOX = 'workspace-write'
 
 /* Shield glyphs (design set 1556) over the ui-primitives shield contour:
    check = read-only, pencil = workspace write, exclamation = full access.
@@ -105,6 +107,10 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
     ? permissionLabel(currentValue, currentValue, t)
     : permissionLabel(current.value, current.name, t)
   const busy = pick !== null || confirmation !== null
+  // Sandbox on = any confined preset; off = Full access. The switch only
+  // exists while the host offers the confined preset it switches to.
+  const sandboxOn = currentValue !== FULL_ACCESS
+  const hasSandbox = value.options.some(option => option.value === SANDBOX)
 
   const items: MenuEntry[] = value.options
     .filter(o => o.value !== 'custom')
@@ -175,6 +181,23 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
           </button>
         }
       />
+      {hasSandbox && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={sandboxOn}
+          aria-label={t('input.sandbox')}
+          title={t(sandboxOn ? 'input.sandboxOn' : 'input.sandboxOff')}
+          className={clsx(css.sandbox, sandboxOn && css.sandboxOn)}
+          disabled={locked || busy}
+          onClick={() => { choose(sandboxOn ? FULL_ACCESS : SANDBOX) }}
+        >
+          <span className={css.sandboxTrack} aria-hidden>
+            <span className={css.sandboxThumb} />
+          </span>
+          <span className={css.sandboxLabel}>{t('input.sandbox')}</span>
+        </button>
+      )}
       <RiskConfirmation
         open={confirmation !== null}
         title={t('access.confirm.title')}

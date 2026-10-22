@@ -1678,6 +1678,56 @@ describe('command launcher chrome and control seats', () => {
     await act(async () => {})
   })
 
+  it('the Sandbox switch is on for a confined preset and turns it off through the Full access gate', async () => {
+    const command = vi.fn(() => Promise.resolve(true))
+    const permissions = {
+      options: [
+        { value: 'workspace-write', name: 'workspace-write' },
+        { value: 'danger-full-access', name: 'danger-full-access' },
+      ],
+      currentValue: 'workspace-write',
+    }
+    const { view } = bench({ permissions, command })
+    const toggle = view.getByRole('switch', { name: 'Sandbox' }) as HTMLButtonElement
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(toggle.title).toContain('Sandbox on')
+    fireEvent.click(toggle)
+    // Leaving the sandbox is the same risk as picking Full access: nothing is sent before the gate.
+    expect(command).not.toHaveBeenCalled()
+    fireEvent.click(view.getByRole('checkbox', { name: 'I understand the risks and want to continue' }))
+    fireEvent.click(view.getByRole('button', { name: 'Enable Full access' }))
+    expect(command).toHaveBeenCalledExactlyOnceWith('/permission danger-full-access')
+    await act(async () => {})
+  })
+
+  it('the Sandbox switch is off under Full access and turns the sandbox on without a gate', async () => {
+    const command = vi.fn(() => Promise.resolve(true))
+    const permissions = {
+      options: [
+        { value: 'workspace-write', name: 'workspace-write' },
+        { value: 'danger-full-access', name: 'danger-full-access' },
+      ],
+      currentValue: 'danger-full-access',
+    }
+    const { view } = bench({ permissions, command })
+    const toggle = view.getByRole('switch', { name: 'Sandbox' }) as HTMLButtonElement
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(toggle.title).toContain('Sandbox off')
+    fireEvent.click(toggle)
+    expect(command).toHaveBeenCalledExactlyOnceWith('/permission workspace-write')
+    expect(view.queryByRole('dialog')).toBeNull()
+    await act(async () => {})
+  })
+
+  it('hides the Sandbox switch when the host offers no workspace-write preset', () => {
+    const permissions = {
+      options: [{ value: 'danger-full-access', name: 'danger-full-access' }],
+      currentValue: 'danger-full-access',
+    }
+    const { view } = bench({ permissions })
+    expect(view.queryByRole('switch', { name: 'Sandbox' })).toBeNull()
+  })
+
   it('cancels a full access selection without changing permission and resets acknowledgement', () => {
     const command = vi.fn(() => Promise.resolve(true))
     const permissions = {

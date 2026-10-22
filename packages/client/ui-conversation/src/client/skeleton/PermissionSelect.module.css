@@ -74,3 +74,75 @@
 .chevronOpen {
   transform: rotate(180deg);
 }
+
+/* Sandbox switch: a labelled toggle beside the access chip. On = confined to
+   the workspace; off = full disk access. */
+.sandbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 24px;
+  outline: none;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sandbox:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.sandbox:focus-visible {
+  box-shadow: 0 0 0 2px var(--dsw-alias-border-l3);
+}
+
+.sandbox:disabled {
+  color: var(--dsw-alias-label-dimmed);
+  cursor: default;
+}
+
+.sandboxTrack {
+  position: relative;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 12px;
+  border-radius: 12px;
+  background: var(--dsw-alias-border-l3);
+  transition: background 120ms ease;
+}
+
+.sandboxOn .sandboxTrack {
+  background: var(--dsw-alias-label-secondary);
+}
+
+.sandboxThumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dsw-alias-surface-base);
+  transition: transform 120ms ease;
+}
+
+.sandboxOn .sandboxThumb {
+  transform: translateX(10px);
+}
+
+.sandboxLabel {
+  white-space: nowrap;
+}
+
+/* Narrow composer: keep only the track, like the access chip drops its label. */
+@container (max-width: 460px) {
+  .sandboxLabel {
+    display: none;
+  }
+}
