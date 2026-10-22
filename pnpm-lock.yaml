@@ -6683,6 +6683,9 @@ importers:
       '@eddym06/traceagent-output-retention':
         specifier: workspace:^
         version: link:../../util/output-retention
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
       '@eddym06/traceagent-scope':
         specifier: workspace:^
         version: link:../../core/scope
@@ -6707,6 +6710,9 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+      '@eddym06/traceagent-user-approval':
+        specifier: workspace:^
+        version: link:../../interaction/user-approval
 
   packages/fs/tool-multi-file-edit:
     dependencies:

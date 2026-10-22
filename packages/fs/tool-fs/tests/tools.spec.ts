@@ -802,6 +802,12 @@ describe('sandbox escalation API (write/edit)', () => {
     override get sandboxMode(): SandboxMode {
       return 'workspace-write'
     }
+    /** `ws/` paths land inside the session workspace, `rel/` paths carry a non-local display path. */
+    override async resolve(path: string): Promise<FsTarget> {
+      if (path.startsWith('ws/')) return { targetKey: FsTargetKey(`key:${path}`), displayPath: `/session-project/${path.slice(3)}` }
+      if (path.startsWith('rel/')) return { targetKey: FsTargetKey(`key:${path}`), displayPath: path }
+      return super.resolve(path)
+    }
     override async writeText(
       target: FsTarget,
       content: string,
@@ -1004,6 +1010,49 @@ describe('sandbox escalation API (write/edit)', () => {
   it('escalation with an approval service but no agent fails closed', async () => {
     const { ctx } = await setupConfining({ approval: true })
     const result = await call(ctx, 'write', { file_path: 'a.txt', content: 'x', sandbox_permissions: 'danger-full-access', justification: 'why' })
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain('no agent to route it through')
+  })
+
+  it('a read inside the session workspace, or on a backend without local paths, never asks', async () => {
+    const { ctx, fs } = await setupConfining({ approval: true })
+    const asked: string[] = []
+    ctx.on('approval/request', (request) => { asked.push(String(request.reason)); return Promise.resolve('rejected' as const) })
+    fs.files.set('key:ws/in.txt', 'inside')
+    fs.files.set('key:rel/remote.txt', 'remote')
+    expect((await call(ctx, 'read', { file_path: 'ws/in.txt' }, escalationAgent())).isError).toBe(false)
+    expect((await call(ctx, 'read', { file_path: 'rel/remote.txt' }, escalationAgent())).isError).toBe(false)
+    expect(asked).toEqual([])
+  })
+
+  it('a read outside the workspace asks the user once, then reads that directory freely', async () => {
+    const { ctx, fs } = await setupConfining({ approval: true })
+    const asked: string[] = []
+    ctx.on('approval/request', (request) => { asked.push(String(request.reason)); return Promise.resolve('allowed-once' as const) })
+    fs.files.set('key:a.txt', 'alpha')
+    fs.files.set('key:b.txt', 'beta')
+    const agent = escalationAgent()
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt' }, agent))).toContain('alpha')
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toContain('read files outside the workspace in')
+    expect(text(await call(ctx, 'read', { file_path: 'b.txt' }, agent))).toContain('beta')
+    expect(asked).toHaveLength(1)
+  })
+
+  it('a rejected outside read fails closed and never touches the file', async () => {
+    const { ctx, fs } = await setupConfining({ approval: true })
+    ctx.on('approval/request', () => Promise.resolve('rejected' as const))
+    fs.files.set('key:a.txt', 'alpha')
+    const readSpy = vi.spyOn(fs, 'readText')
+    const result = await call(ctx, 'read', { file_path: 'a.txt' }, escalationAgent())
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain('the user rejected escalating this read')
+    expect(readSpy).not.toHaveBeenCalled()
+  })
+
+  it('an outside read with no agent to route the approval through fails closed', async () => {
+    const { ctx } = await setupConfining({ approval: true })
+    const result = await call(ctx, 'read', { file_path: 'a.txt' })
     expect(result.isError).toBe(true)
     expect(text(result)).toContain('no agent to route it through')
   })

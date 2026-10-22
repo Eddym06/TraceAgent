@@ -20,7 +20,7 @@
  */
 
 import { existsSync } from 'node:fs'
-import { isAbsolute, join, parse, relative, sep } from 'node:path'
+import { isAbsolute, join, parse, relative, resolve, sep } from 'node:path'
 import type { Context } from '@eddym06/cordis'
 import { HarnessError } from '@eddym06/traceagent-llm'
 import { ItemRetainer, TextRetainer } from '@eddym06/traceagent-output-retention'
@@ -282,6 +282,40 @@ export async function runRipgrep(
   }
   const text = completeStdout(toolName, stdout, rawOutputMaxBytes)
   return { stdout: text, noMatches: outcome.exitCode === 1, workdir }
+}
+
+/**
+ * Ask the user before a search reaches into a directory outside the session's
+ * workspace under a confined sandbox mode. A no-op without an explicit search
+ * root (the default root is the workdir itself) and without a sandbox-policy
+ * service.
+ * @param ctx - the plugin context supplying the sandbox policy and approval services.
+ * @param exec - the current tool execution, including agent, call id and cancellation.
+ * @param toolName - the tool name recorded on the approval request.
+ * @param path - the model-supplied search root, if any.
+ * @throws when the user rejects the request or no approval channel can answer it.
+ */
+export async function approveSearchRoot(
+  ctx: Context,
+  exec: ToolExecution,
+  toolName: string,
+  path: string | undefined,
+): Promise<void> {
+  const policy = ctx.get('sandboxPolicy')
+  if (policy === undefined || path === undefined) return
+  const workdir = exec.agent?.session.header.cwd ?? process.cwd()
+  await policy.approveRead({
+    ...exec.agent === undefined ? {} : { session: exec.agent.session },
+    path: resolve(workdir, path),
+    directory: true,
+    approval: {
+      approver: ctx.get('approval'),
+      agent: exec.agent,
+      callId: exec.callId,
+      toolName,
+      signal: exec.signal,
+    },
+  })
 }
 
 /**

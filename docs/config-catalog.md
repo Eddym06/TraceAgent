@@ -2008,7 +2008,7 @@ export interface Config {
 
 Depends on: [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/sandbox/sandbox-policy/src/index.ts:70`](../packages/sandbox/sandbox-policy/src/index.ts)
+Source: [`packages/sandbox/sandbox-policy/src/index.ts:80`](../packages/sandbox/sandbox-policy/src/index.ts)
 
 <a id="eddym06traceagent-sdk-app"></a>
 
@@ -3013,7 +3013,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-ast-grep/src/index.ts:65`](../packages/fs/tool-ast-grep/src/index.ts)
+Source: [`packages/fs/tool-ast-grep/src/index.ts:66`](../packages/fs/tool-ast-grep/src/index.ts)
 
 <a id="eddym06traceagent-tool-bash"></a>
 

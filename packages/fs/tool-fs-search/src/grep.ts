@@ -17,7 +17,7 @@ import type { GenericCallView, SearchResultView, ToolResult } from '@eddym06/tra
 import type { RetainedItems } from '@eddym06/traceagent-output-retention'
 import type { SpillRef } from '@eddym06/traceagent-spill'
 import type { GrepMatch } from './search-core.ts'
-import { SearchError, normalizeSearchRoot, previewLine, retainGrepMatches, runRipgrep, toWorkdirRelative, trySaveFormattedResult } from './search-core.ts'
+import { SearchError, approveSearchRoot, normalizeSearchRoot, previewLine, retainGrepMatches, runRipgrep, toWorkdirRelative, trySaveFormattedResult } from './search-core.ts'
 import { grepSearchMeta, searchViewFromMeta } from './presentation.ts'
 import { acceptedDirectCallValue } from './direct-call.ts'
 
@@ -321,6 +321,7 @@ export function applyGrepTool(ctx: Context, caps: GrepToolCaps): void {
     },
     async execute(args, exec) {
       const input = parseGrepArgs(args)
+      await approveSearchRoot(ctx, exec, 'grep', input.path)
       const run = await runRipgrep(ctx, exec, 'grep', buildGrepCommand(input), caps.rawOutputMaxBytes, caps.graceMs, caps.stderrMaxBytes)
       if (run.noMatches) return { matches: [] }
 

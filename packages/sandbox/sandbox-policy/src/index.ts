@@ -20,12 +20,16 @@
  * @module @eddym06/traceagent-sandbox-policy
  */
 
-import { resolve as resolvePath } from 'node:path'
+import { tmpdir } from 'node:os'
+import { dirname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path'
 import { Context, Service } from '@eddym06/cordis'
 import { z as zod } from 'zod'
 import z from '@eddym06/schemastery'
 import type {} from '@eddym06/traceagent-agent'
-import { canonicalPath, type SandboxExecutionPolicy, type SandboxMode } from '@eddym06/traceagent-sandbox'
+import {
+  approveEscalation, canonicalPath,
+  type EscalationApproval, type SandboxExecutionPolicy, type SandboxMode,
+} from '@eddym06/traceagent-sandbox'
 import type { Session } from '@eddym06/traceagent-session'
 import type {} from '@eddym06/traceagent-session-projection'
 import type {} from '@eddym06/traceagent-system-prompt'
@@ -35,6 +39,12 @@ export { SANDBOX_MODES, setSandboxMode } from './session-mode.ts'
 /** Resolve filesystem identity before lexical normalization can erase symlink-sensitive components. */
 function resolveWorkspaceRoot(path: string): string {
   return resolvePath(canonicalPath(path))
+}
+
+/** Whether `target` is `root` itself or lies beneath it (both already canonical). */
+function isInside(root: string, target: string): boolean {
+  const rel = relative(root, target)
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
 }
 
 /** Render the policy without claiming which capabilities are mounted. */
@@ -85,6 +95,20 @@ export interface SandboxPolicyRequest {
   mode?: SandboxMode
 }
 
+/** One read-only access to a path the confined policy may not cover, judged by {@link SandboxPolicyService.approveRead}. */
+export interface ReadAccessRequest<A = object, C = string> {
+  /** Calling session; its approvals are remembered for the rest of that session. */
+  session?: Session
+  /** Absolute path the tool is about to read, list or search. */
+  path: string
+  /** Whether `path` is a directory root (searched or listed) rather than one file. */
+  directory: boolean
+  /** Workspace root that replaces the session's, e.g. an isolated branch view. */
+  workspaceRoot?: string
+  /** The approval ingredients the calling tool holds. */
+  approval: EscalationApproval<A, C>
+}
+
 /** The sandbox-mode projection's state schema (state equals the public shape). */
 const sandboxModeStateSchema = zod.union([
   zod.literal('read-only'),
@@ -116,6 +140,9 @@ export class SandboxPolicyService extends Service {
   })
 
   static inject = ['sessionProjections']
+
+  /** Directories whose read access the user approved, per session. */
+  private readonly readGrants = new WeakMap<Session, Set<string>>()
 
   /** The deployment default mode — the fallback beneath a session override. */
   readonly defaultMode: SandboxMode
@@ -167,6 +194,43 @@ export class SandboxPolicyService extends Service {
       workspaceRoot: resolveWorkspaceRoot(session?.header.cwd ?? this.workspaceRoot),
       ...session === undefined ? {} : { sessionId: session.id },
     }
+  }
+
+  /**
+   * Gate a read, listing or search of a path outside the session's workspace.
+   * Under `danger-full-access` nothing is asked. Under a confined mode the
+   * workspace, the platform temp areas and every directory the user already
+   * approved in this session are read freely; anything else asks the user
+   * through the approval channel before the tool touches the disk, and an
+   * approval covers that directory (or the searched root) for the rest of the
+   * session. This governs the model-facing read tools only: a shell command is
+   * confined by its own sandbox backend.
+   * @param request - the path, its kind, the session and the approval ingredients.
+   * @throws when the user rejects or cancels, or no approval channel can answer.
+   */
+  async approveRead<A, C>(request: ReadAccessRequest<A, C>): Promise<void> {
+    const { session } = request
+    const policy = this.resolve(session === undefined ? {} : { session })
+    if (policy.mode === 'danger-full-access') return
+    const target = canonicalPath(resolvePath(request.path))
+    const granted = session === undefined ? undefined : this.readGrants.get(session)
+    const free = [request.workspaceRoot ?? policy.workspaceRoot, '/tmp', tmpdir()].map(canonicalPath)
+    if ([...free, ...granted ?? []].some(root => isInside(root, target))) return
+    const directory = request.directory ? target : dirname(target)
+    await approveEscalation(
+      {
+        requestedMode: 'danger-full-access',
+        justification: `read ${target}`,
+        effectiveMode: policy.mode,
+        subject: 'read',
+        reason: `read files outside the workspace in ${directory} (allowed for the rest of this session)`,
+      },
+      request.approval,
+    )
+    if (session === undefined) return
+    const grants = this.readGrants.get(session) ?? new Set<string>()
+    grants.add(directory)
+    this.readGrants.set(session, grants)
   }
 
   /**

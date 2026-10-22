@@ -237,3 +237,85 @@ describe('the sandbox/mode session kit', () => {
     expect(modeEvents[0]?.data).toEqual({ mode: 'danger-full-access' })
   })
 })
+
+describe('approveRead', () => {
+  const outside = resolve(tmpdir(), '..', 'traceagent-outside-fixture', 'data', 'notes.txt')
+  const asked: string[] = []
+  const approval = (outcome: 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable' = 'allowed-once') => ({
+    approver: {
+      request: async (request: { reason: string }) => {
+        asked.push(request.reason)
+        return outcome
+      },
+    },
+    agent: {},
+    callId: 'call-1',
+    toolName: 'read',
+  })
+
+  it('asks nothing under danger-full-access', async () => {
+    const ctx = await mounted({ mode: 'danger-full-access', workspaceRoot: '/ws' })
+    asked.length = 0
+    await ctx.sandboxPolicy.approveRead({ path: outside, directory: false, approval: approval() })
+    expect(asked).toEqual([])
+  })
+
+  it('reads the workspace, the temp areas and an isolated root without asking', async () => {
+    const ctx = await mounted({ mode: 'workspace-write', workspaceRoot: '/ws' })
+    asked.length = 0
+    const active = session('sess-free', '/ws')
+    await ctx.sandboxPolicy.approveRead({ session: active, path: '/ws/src/a.ts', directory: false, approval: approval() })
+    await ctx.sandboxPolicy.approveRead({ session: active, path: join(tmpdir(), 'x.txt'), directory: false, approval: approval() })
+    await ctx.sandboxPolicy.approveRead({
+      session: active, path: '/views/branch/a.ts', directory: false, workspaceRoot: '/views/branch', approval: approval(),
+    })
+    expect(asked).toEqual([])
+  })
+
+  it('asks once per directory, then allows it for the rest of the session', async () => {
+    const ctx = await mounted({ mode: 'workspace-write', workspaceRoot: '/ws' })
+    asked.length = 0
+    const active = session('sess-grant', '/ws')
+    await ctx.sandboxPolicy.approveRead({ session: active, path: outside, directory: false, approval: approval() })
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toContain(resolve(outside, '..'))
+    await ctx.sandboxPolicy.approveRead({ session: active, path: join(outside, '..', 'other.txt'), directory: false, approval: approval() })
+    await ctx.sandboxPolicy.approveRead({ session: active, path: join(outside, '..', 'deep', 'more.txt'), directory: false, approval: approval() })
+    expect(asked).toHaveLength(1)
+    await ctx.sandboxPolicy.approveRead({ session: active, path: resolve(outside, '..', '..', 'sibling'), directory: true, approval: approval() })
+    expect(asked).toHaveLength(2)
+    // Another session does not inherit the grant.
+    await ctx.sandboxPolicy.approveRead({ session: session('sess-other', '/ws'), path: outside, directory: false, approval: approval() })
+    expect(asked).toHaveLength(3)
+  })
+
+  it('does not treat a sibling that shares the workspace prefix as inside it', async () => {
+    const ctx = await mounted({ mode: 'workspace-write', workspaceRoot: '/ws' })
+    asked.length = 0
+    await ctx.sandboxPolicy.approveRead({ session: session('sess-prefix', '/ws'), path: '/ws-secret/a.txt', directory: false, approval: approval() })
+    expect(asked).toHaveLength(1)
+  })
+
+  it('fails closed on rejection, cancellation and a missing channel, without remembering anything', async () => {
+    const ctx = await mounted({ mode: 'read-only', workspaceRoot: '/ws' })
+    const active = session('sess-deny', '/ws')
+    await expect(ctx.sandboxPolicy.approveRead({ session: active, path: outside, directory: false, approval: approval('rejected') }))
+      .rejects.toThrow('the user rejected escalating this read')
+    await expect(ctx.sandboxPolicy.approveRead({ session: active, path: outside, directory: false, approval: approval('cancelled') }))
+      .rejects.toThrow('was cancelled')
+    await expect(ctx.sandboxPolicy.approveRead({
+      session: active, path: outside, directory: false, approval: { ...approval(), approver: undefined },
+    })).rejects.toThrow('no approval service is composed')
+    asked.length = 0
+    await ctx.sandboxPolicy.approveRead({ session: active, path: outside, directory: false, approval: approval() })
+    expect(asked).toHaveLength(1)
+  })
+
+  it('asks every time for an agentless call, which has no session to remember a grant in', async () => {
+    const ctx = await mounted({ mode: 'workspace-write', workspaceRoot: '/ws' })
+    asked.length = 0
+    await ctx.sandboxPolicy.approveRead({ path: outside, directory: false, approval: approval() })
+    await ctx.sandboxPolicy.approveRead({ path: outside, directory: false, approval: approval() })
+    expect(asked).toHaveLength(2)
+  })
+})
