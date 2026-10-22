@@ -6,35 +6,10 @@
  * vocabulary is this package's to own and translate.
  */
 
-/** Simplified Chinese dictionary and key-set source of truth. */
-export const zh = {
-  'chrome.expand': '打开侧边栏',
-  'chrome.expandAria': '打开右侧边栏',
-  'chrome.collapse': '收起侧边栏',
-  'chrome.collapseAria': '收起右侧边栏',
-  'chrome.toFullscreen': '全屏',
-  'chrome.exitFullscreen': '退出全屏',
-  'dock.emptyPane': '空面板',
-  'dock.splitPane': '分栏',
-  'dock.splitPaneDisabled': '已达两格上限',
-  'dock.splitPaneNarrow': '栏宽不足，拖宽侧边栏后再分栏',
-  'dock.closeTab': '关闭',
-  'dock.addTab': '新标签页',
-  'dock.dockFloat': '收回到侧边栏',
-  'dock.closeFloat': '关闭',
-  'dock.drop.center': '移到这里',
-  'dock.drop.left': '左分栏',
-  'dock.drop.right': '右分栏',
-  'dock.drop.top': '上分栏',
-  'dock.drop.bottom': '下分栏',
-  'tab.guide.title': '开始',
-  'tab.unavailable': '这类内容还没有可用的查看方式。',
-} satisfies Record<string, string>
-
 /** Right-Sidebar dictionary key union. */
-export type SidebarRightKey = keyof typeof zh
+export type SidebarRightKey = keyof typeof en
 
-/** English dictionary, checked against the Chinese key set. */
+/** English dictionary and key-set source of truth. */
 export const en = {
   'chrome.expand': 'Open sidebar',
   'chrome.expandAria': 'Open right sidebar',
@@ -57,4 +32,29 @@ export const en = {
   'dock.drop.bottom': 'Add bottom split',
   'tab.guide.title': 'Start',
   'tab.unavailable': 'Nothing here can view this kind of content yet.',
-} satisfies Record<SidebarRightKey, string>
+} satisfies Record<string, string>
+
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
+  'chrome.expand': 'Abrir el panel lateral',
+  'chrome.expandAria': 'Abrir el panel lateral derecho',
+  'chrome.collapse': 'Contraer el panel lateral',
+  'chrome.collapseAria': 'Contraer el panel lateral derecho',
+  'chrome.toFullscreen': 'Pantalla completa',
+  'chrome.exitFullscreen': 'Salir de pantalla completa',
+  'dock.emptyPane': 'Panel vacío',
+  'dock.splitPane': 'Dividir',
+  'dock.splitPaneDisabled': 'Dos paneles es el límite',
+  'dock.splitPaneNarrow': 'No hay suficiente ancho para dividir; amplía el panel lateral',
+  'dock.closeTab': 'Cerrar',
+  'dock.addTab': 'Nueva pestaña',
+  'dock.dockFloat': 'Devolver al panel lateral',
+  'dock.closeFloat': 'Cerrar',
+  'dock.drop.center': 'Mover aquí',
+  'dock.drop.left': 'Añadir división a la izquierda',
+  'dock.drop.right': 'Añadir división a la derecha',
+  'dock.drop.top': 'Añadir división arriba',
+  'dock.drop.bottom': 'Añadir división abajo',
+  'tab.guide.title': 'Inicio',
+  'tab.unavailable': 'Nada aquí puede mostrar este tipo de contenido todavía.',
+}

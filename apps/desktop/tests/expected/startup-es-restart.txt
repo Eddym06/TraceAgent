@@ -1,0 +1,5 @@
+TraceAgent no se pudo iniciar
+Elige una acción de recuperación abajo. Desactivar los plugins de terceros conserva sus archivos.
+Si faltan o están dañados los archivos de la aplicación, ciérrala y vuelve a instalarla. Tus tareas se guardan por separado.
+Failure details
+Cerrar y reiniciar

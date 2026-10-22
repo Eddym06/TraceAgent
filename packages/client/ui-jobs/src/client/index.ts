@@ -13,7 +13,7 @@ import { JobListAction } from './JobListAction.tsx'
 import type {} from '@eddym06/traceagent-client-locale/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-session/client'
-import { en, NS, zh, type JobKey } from './locales.ts'
+import { en, NS, es, type JobKey } from './locales.ts'
 
 declare module '@eddym06/traceagent-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -42,7 +42,7 @@ function requestPermissionOnce(): void {
  * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-job: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, { es, en }), 'ui-job: dictionaries')
   ctx.slots.inject(
     'conversation.session.header.actions',
     () => ctx.slots.register({

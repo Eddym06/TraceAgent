@@ -1,19 +1,9 @@
 /** `plan` namespace dictionaries (the composer plan chip's copy). */
 
-/** Simplified Chinese dictionary (the key-set source of truth). */
-export const zh = {
-  'chip.label': 'Plan',
-  'chip.on.aria': 'plan mode 已开启，按下关闭',
-  'chip.on.title': 'plan mode 已开启 — 点击关闭（/plan off）',
-  'chip.off.aria': 'plan mode 已关闭，按下开启',
-  'chip.off.title': 'plan mode 已关闭 — 点击开启（/plan）',
-  'chip.exitFailed': '退出 plan mode 失败',
-} satisfies Record<string, string>
-
 /** The plan namespace key union. */
-export type PlanKey = keyof typeof zh
+export type PlanKey = keyof typeof en
 
-/** English dictionary, checked complete against the zh key set. */
+/** English dictionary (the key-set source of truth). */
 export const en = {
   'chip.label': 'Plan',
   'chip.on.aria': 'Plan mode on, press to turn off',
@@ -21,4 +11,14 @@ export const en = {
   'chip.off.aria': 'Plan mode off, press to turn on',
   'chip.off.title': 'Plan mode off — click to turn on (/plan)',
   'chip.exitFailed': 'Failed to exit plan mode',
-} satisfies Record<PlanKey, string>
+} satisfies Record<string, string>
+
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
+  'chip.label': 'Plan',
+  'chip.on.aria': 'Modo plan activado; pulsa para desactivarlo',
+  'chip.on.title': 'Modo plan activado: haz clic para desactivarlo (/plan off)',
+  'chip.off.aria': 'Modo plan desactivado; pulsa para activarlo',
+  'chip.off.title': 'Modo plan desactivado: haz clic para activarlo (/plan)',
+  'chip.exitFailed': 'No se pudo salir del modo plan',
+}

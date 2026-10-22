@@ -1,0 +1,8 @@
+TraceAgent no se pudo iniciar
+Elige una acción de recuperación abajo. Desactivar los plugins de terceros conserva sus archivos.
+Restablecer Desktop elimina toda la configuración del perfil de escritorio y los plugins de terceros sin copia de seguridad, y después inicia un perfil nuevo. Las tareas y los ajustes compartidos se conservan.
+Si faltan o están dañados los archivos de la aplicación, ciérrala y vuelve a instalarla. Tus tareas se guardan por separado.
+Failure details
+Cerrar y reiniciar
+Desactivar todos los plugins de terceros y reintentar
+Restablecer Desktop y reintentar

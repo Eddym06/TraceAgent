@@ -18,7 +18,7 @@ import { gitFace } from '../src/client/git-face.ts'
 import type { GitPanelRemote } from '../src/client/git-face.ts'
 import { GitPanel } from '../src/client/GitPanel.tsx'
 import type { GitPanelProps } from '../src/client/GitPanel.tsx'
-import { zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 import { createGitStore } from '../src/client/git-store.ts'
 import { primeMaterialIconMap } from '../src/client/material-file-icon.tsx'
 import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
@@ -134,7 +134,7 @@ function harness(cwd: string | null, setup?: (remote: ScriptRemote) => void) {
       sidebar: { expanded: true, fullscreen: false },
       panel: { id: 'pane-1' },
       tab: {
-        id: TAB, kind: 'git-tree', contentId: 'git-tree', title: zh['git.title'], visible: true,
+        id: TAB, kind: 'git-tree', contentId: 'git-tree', title: en['git.title'], visible: true,
         navigation: { address: 'git', params: undefined, revision: 1 },
         signal: controller.signal,
         actions: tabActions as unknown as SidebarRightTabActions,
@@ -145,7 +145,7 @@ function harness(cwd: string | null, setup?: (remote: ScriptRemote) => void) {
     useStore: hookOf(instance),
     actions: instance.actions,
     ...face,
-    t: makeTranslate(zh),
+    t: makeTranslate(en),
   }
   return { instance, remote, controller, tabActions, shared }
 }

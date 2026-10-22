@@ -11,7 +11,7 @@ import { SkillsSettingsTab } from '../src/client/SkillsSettingsTab.tsx'
 import type { SkillsSettingsTabInjected } from '../src/client/SkillsSettingsTab.tsx'
 import { apply as hostApply } from '../src/index.ts'
 
-usePinnedBrowserLanguages('zh-CN')
+usePinnedBrowserLanguages('en-US')
 
 const SNAPSHOT = { root: 'r', skills: [] }
 
@@ -67,7 +67,7 @@ describe('ui-settings-skills browser plugin', () => {
     expect(entry.component).toBe(SkillsSettingsTab)
     expect(entry.options).toMatchObject({ id: 'skills', order: 30 })
     expect(entry.locale).toBe(NS)
-    expect(resolveSlotLabel(entry.options.label)).toBe('技能管理')
+    expect(resolveSlotLabel(entry.options.label)).toBe('Skills')
     b.locale.setLocale('en')
     expect(resolveSlotLabel(entry.options.label)).toBe('Skills')
     expect(b.remote.listSkills).not.toHaveBeenCalled()
@@ -89,7 +89,7 @@ describe('ui-settings-skills browser plugin', () => {
     }
     expect(command.name).toBe('skill')
     expect(command.icon).toBe(IconSkillOutline16)
-    expect(command.description()).toBe('管理技能')
+    expect(command.description()).toBe('Manage skills')
     b.locale.setLocale('en')
     expect(command.label()).toBe('Skills')
     expect(command.description()).toBe('Manage skills')

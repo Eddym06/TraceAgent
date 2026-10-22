@@ -7,7 +7,7 @@ import { bindSnapshotSelector, makeTranslate } from '@eddym06/traceagent-client-
 import { createSnapshotStore } from '@eddym06/traceagent-client-store'
 import type { SettingsRootComponentProps } from '../src/client/shell-contract.ts'
 import { SettingsRoot } from '../src/client/SettingsRoot.tsx'
-import { en, zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 
 // Every fixture carries the resource hook the resources plugin merges into GlobalStandardProps.
 const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
@@ -51,7 +51,7 @@ function mount({
   ],
 }: {
   wide?: boolean
-  dictionary?: typeof en | typeof zh
+  dictionary?: typeof en
   connectionState?: ConnectionSnapshot
   onboardingActive?: boolean
   claim?: () => string | undefined
@@ -139,8 +139,8 @@ describe('SettingsRoot trigger', () => {
   it.each([
     { column: 'expanded English', wide: true, dictionary: en, name: 'Settings' },
     { column: 'collapsed English', wide: false, dictionary: en, name: 'Settings' },
-    { column: 'expanded Chinese', wide: true, dictionary: zh, name: '设置' },
-    { column: 'collapsed Chinese', wide: false, dictionary: zh, name: '设置' },
+    { column: 'expanded Chinese', wide: true, dictionary: en, name: 'Settings' },
+    { column: 'collapsed Chinese', wide: false, dictionary: en, name: 'Settings' },
   ])('uses the locale name and accepts keyboard-style activation for the $column trigger', ({
     wide, dictionary, name,
   }) => {

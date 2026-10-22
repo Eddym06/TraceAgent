@@ -29,7 +29,7 @@ import { ChatView } from './chat/ChatView.tsx'
 import { registerChatNodeRenderers } from './chat/register-node-renderers.ts'
 import { StatsPills } from './chat/StatsPills.tsx'
 import { registerConversationNodes } from './conversation-nodes/register.ts'
-import { en, es, NS, zh } from './locale.ts'
+import { en, es, NS } from './locale.ts'
 import { TranscriptViewRow, type TranscriptViewRowInjected } from './settings/TranscriptViewRow.tsx'
 import { CheckpointStorageRow } from './settings/CheckpointStorageRow.tsx'
 import { MergeBranchAction } from './settings/MergeBranchAction.tsx'
@@ -87,9 +87,7 @@ export function apply(ctx: Context): void {
     resolve: binding => ({ hooks: { chat: chatSource(binding) } }),
   })
 
-  // The locale service types the two shipped dictionaries; a language pack can
-  // still select `es`, whose missing keys fall back to English per key.
-  ctx.effect(() => ctx.locale.register(NS, { zh, en, es } as unknown as Record<'zh' | 'en', typeof zh>), 'ui-chat: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, { en, es }), 'ui-chat: dictionaries')
   const t = ctx.locale.bind(NS)
   const chatStore = createChatStore()
   const chatScrollPositions = new Map<SessionId, ChatScrollPosition>()

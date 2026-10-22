@@ -8,35 +8,10 @@
  * model".
  */
 
-/** Simplified Chinese dictionary (the key-set source of truth). */
-export const zh = {
-  'command.label': '模型',
-  'command.description': '选择本会话使用的模型',
-  'option.loadError': '目录加载失败：{message}',
-  'option.deepseekV4Flash.description': '快速、高效且经济；适合目标明确、常规或并行任务。',
-  'option.deepseekV4Pro.description': '更强的自主编码、知识与复杂推理能力；适合复杂或质量优先的任务，但成本更高。',
-  'trigger.fallback': '选择模型',
-  'trigger.loading': '正在加载模型…',
-  'trigger.selectAria': '选择模型',
-  'trigger.aria': '选择模型，当前 {model}',
-  'trigger.ariaEffort': '选择模型，当前 {model}，推理等级 {effort}',
-  'menu.aria': '模型与推理等级',
-  'menu.model': '模型',
-  'menu.effort': '推理等级',
-  'effort.providerDefault': 'Default',
-  'status.loading': '正在刷新模型列表…',
-  'error.action': '模型操作失败：{message}',
-  'action.reload': '重新加载',
-  'warning.groupLoad': '{name} 加载失败：{message}',
-  'empty.models': '没有可用的模型。',
-  'blocked.composer': '当前模型不可用，请先选择模型',
-  'empty.efforts': '当前模型未提供推理等级。',
-} satisfies Record<string, string>
-
 /** The model namespace key union. */
-export type ModelKey = keyof typeof zh
+export type ModelKey = keyof typeof en
 
-/** English dictionary, checked complete against the zh key set. */
+/** English dictionary (the key-set source of truth). */
 export const en = {
   'command.label': 'Model',
   'command.description': 'Select the model for this conversation',
@@ -59,4 +34,29 @@ export const en = {
   'empty.models': 'No models available.',
   'blocked.composer': 'This model is unavailable — select one to continue',
   'empty.efforts': 'This model provides no reasoning effort levels.',
-} satisfies Record<ModelKey, string>
+} satisfies Record<string, string>
+
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
+  'command.label': 'Modelo',
+  'command.description': 'Selecciona el modelo para esta conversación',
+  'option.loadError': 'No se pudo cargar el catálogo: {message}',
+  'option.deepseekV4Flash.description': 'Rápido, eficiente y económico; indicado para tareas concretas, rutinarias o paralelas.',
+  'option.deepseekV4Pro.description': 'Mejor programación agéntica, conocimiento y razonamiento difícil; indicado para tareas complejas o críticas en calidad, con un coste mayor.',
+  'trigger.fallback': 'Seleccionar modelo',
+  'trigger.loading': 'Cargando modelos…',
+  'trigger.selectAria': 'Seleccionar modelo',
+  'trigger.aria': 'Seleccionar modelo, actual {model}',
+  'trigger.ariaEffort': 'Seleccionar modelo, actual {model}, esfuerzo de razonamiento {effort}',
+  'menu.aria': 'Modelo y esfuerzo de razonamiento',
+  'menu.model': 'Modelo',
+  'menu.effort': 'Esfuerzo',
+  'effort.providerDefault': 'Predeterminado',
+  'status.loading': 'Actualizando la lista de modelos…',
+  'error.action': 'La operación con el modelo falló: {message}',
+  'action.reload': 'Recargar',
+  'warning.groupLoad': 'No se pudo cargar {name}: {message}',
+  'empty.models': 'No hay modelos disponibles.',
+  'blocked.composer': 'Este modelo no está disponible; selecciona otro para continuar',
+  'empty.efforts': 'Este modelo no ofrece niveles de esfuerzo de razonamiento.',
+}

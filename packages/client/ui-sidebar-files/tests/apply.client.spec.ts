@@ -18,7 +18,7 @@ import { FilesBody } from '../src/client/FilesBody.tsx'
 import { FilesTitle } from '../src/client/FilesTitle.tsx'
 import { GitPanel } from '../src/client/GitPanel.tsx'
 import { GitTitle } from '../src/client/GitTitle.tsx'
-import { en, zh } from '../src/client/locales.ts'
+import { en, es } from '../src/client/locales.ts'
 
 interface Recorded {
   name: string
@@ -82,7 +82,7 @@ describe('ui-sidebar-files apply', () => {
     expect(gitDef?.title('sidebar://git')).toBe('git.title')
     expect(gitDef?.guide?.map(entry => [entry.order, entry.title(), entry.description?.()]))
       .toEqual([[20, 'git.guide.title', 'git.guide.description']])
-    expect(dictionaries.get('sidebarFiles')).toEqual({ zh, en })
+    expect(dictionaries.get('sidebarFiles')).toEqual({ en, es })
     // The seat key is the implementation's id, not the kind: an extension may
     // take the kind over, and the seat must still find this body.
     expect(registered.map(entry => [entry.name, entry.key, entry.locale, entry.component])).toEqual([

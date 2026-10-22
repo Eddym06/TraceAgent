@@ -8,7 +8,7 @@ import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-commands/client'
 import { IconSettingsOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import { McpSettingsTab, type McpSettingsTabInjected } from './McpSettingsTab.tsx'
-import { en, zh, type McpLocaleKey } from './locales.ts'
+import { en, es, type McpLocaleKey } from './locales.ts'
 
 export type { McpSettingsTabInjected, McpSettingsTabProps } from './McpSettingsTab.tsx'
 export type { McpLocaleKey } from './locales.ts'
@@ -28,7 +28,7 @@ export const inject = ['slots', 'locale', 'remote', 'remote.mcpManager', 'settin
 
 /** Contribute the MCP tab to the Plugins settings section and the `/mcp` composer command that opens it. */
 export function apply(ctx: ClientContext): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-settings-mcp: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, { es, en }), 'ui-settings-mcp: dictionaries')
 
   const t = ctx.locale.bind(NS)
   const injected: McpSettingsTabInjected = {

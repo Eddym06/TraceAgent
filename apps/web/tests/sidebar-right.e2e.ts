@@ -26,7 +26,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { createMessage, createUserMessage } from '@eddym06/traceagent-llm'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
 import {
-  connectFreshWorkspace, newEnglishPage, saveFailureShot, ZH_BROWSER_LOCALE,
+  connectFreshWorkspace, newEnglishPage, saveFailureShot, ES_BROWSER_LOCALE,
 } from './support.ts'
 
 /** The produced file the seeded turn writes, and what the preview should show. */
@@ -1031,26 +1031,26 @@ describe('web e2e: shipped right Sidebar', () => {
       expect(tripwire.warnings).toEqual([])
     })
 
-    // The product ships Chinese; the cases above advertise English so their role
+    // The product ships Spanish; the cases above advertise English so their role
     // locators stay stable. This is the other half of the same seam, and the
     // screenshot it takes is what the copy draft gets reviewed from. It lives in
     // this block because a settled session is its precondition too — a case that
     // depends on a sibling block's setup passes only in the right order.
-    it('renders the shipped Chinese copy on a Chinese page', async () => {
-      const zhPage = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
-      const zhTripwire = watchConsole(zhPage)
-      onTestFailed(() => saveFailureShot(zhPage, 'web-e2e-sidebar-right-zh'))
+    it('renders the shipped Spanish copy on a Spanish page', async () => {
+      const esPage = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ES_BROWSER_LOCALE })
+      const esTripwire = watchConsole(esPage)
+      onTestFailed(() => saveFailureShot(esPage, 'web-e2e-sidebar-right-es'))
       try {
-        await zhPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-        await zhPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+        await esPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+        await esPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
         // A fresh page opens the workspace on a blank session's hero, which has
         // no session header and so no expand button. The settled session is the
         // second row of the tree; pick it the way a user would.
-        await zhPage.getByRole('treeitem', { name: /Show the right sidebar\./u }).first().click()
-        const column = zhPage.locator('[data-rightbar-col]')
-        await expandOf(zhPage).waitFor({ timeout: 20_000 })
-        await expandOf(zhPage).click()
-        await expect.poll(async () => await tabTitles(column)).toEqual(['文件'])
+        await esPage.getByRole('treeitem', { name: /Show the right sidebar\./u }).first().click()
+        const column = esPage.locator('[data-rightbar-col]')
+        await expandOf(esPage).waitFor({ timeout: 20_000 })
+        await expandOf(esPage).click()
+        await expect.poll(async () => await tabTitles(column)).toEqual(['Archivos'])
         await column.locator('[data-dockkit-add-tab]').click()
 
         const guide = column.locator('[data-sidebar-right-guide]')
@@ -1059,15 +1059,15 @@ describe('web e2e: shipped right Sidebar', () => {
         // the column has the width, and a screenshot taken mid-transition reads
         // as a layout defect that is not there.
         expect(await width(column)).toBeGreaterThan(300)
-        await expect.poll(async () => await tabTitles(column)).toEqual(['文件', '开始'])
+        await expect.poll(async () => await tabTitles(column)).toEqual(['Archivos', 'Inicio'])
         await expect.poll(async () => await guide.locator('[data-sidebar-right-guide-entry="files"]').innerText())
-          .toBe('工作区文件\n浏览会话工作区的文件')
-        await shot(zhPage, '05-guide-copy-zh')
+          .toBe('Archivos del espacio de trabajo\nExplora los archivos del espacio de trabajo de esta sesión')
+        await shot(esPage, '05-guide-copy-es')
 
-        expect(zhTripwire.pageErrors).toEqual([])
-        expect(zhTripwire.warnings).toEqual([])
+        expect(esTripwire.pageErrors).toEqual([])
+        expect(esTripwire.warnings).toEqual([])
       } finally {
-        await zhPage.close()
+        await esPage.close()
       }
     }, 120_000)
   })

@@ -17,7 +17,7 @@ import { apply, inject } from '../src/client/index.ts'
 import { apply as hostApply } from '../src/index.ts'
 import { BrowserTitle } from '../src/client/BrowserTitle.tsx'
 import { BROWSER_TOOLS } from '../src/client/BrowserRow.tsx'
-import { en, zh } from '../src/client/locales.ts'
+import { en, es } from '../src/client/locales.ts'
 
 interface Recorded {
   name: string
@@ -78,7 +78,7 @@ describe('ui-sidebar-browser apply', () => {
     expect(definition?.title('sidebar://browser')).toBe('type.label')
     expect(definition?.guide?.map(entry => [entry.order, entry.title(), entry.description?.()]))
       .toEqual([[20, 'guide.title', 'guide.description']])
-    expect(dictionaries.get('sidebarBrowser')).toEqual({ zh, en })
+    expect(dictionaries.get('sidebarBrowser')).toEqual({ en, es })
     const seats = registered.filter(entry => entry.name !== 'tool.call.toolview')
     expect(seats.map(entry => [entry.name, entry.key, entry.locale, entry.component === BrowserTitle])).toEqual([
       ['sidebar.right.pane.tab', BROWSER_ID, 'sidebarBrowser', false],

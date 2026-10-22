@@ -30,7 +30,7 @@ primeMaterialIconMap({
   folderNamesExpanded: { src: 'folder-src-open' },
   light: { fileExtensions: {}, fileNames: {}, folderNames: {}, folderNamesExpanded: {} },
 })
-import { zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 import { createFilesStore } from '../src/client/store.ts'
 import { scriptedList } from './scripted-list.client.ts'
 import type { ScriptedList } from './scripted-list.client.ts'
@@ -90,7 +90,7 @@ function harness(cwd: string | null) {
       sidebar: { expanded: true, fullscreen: false },
       panel: { id: 'pane-1' },
       tab: {
-        id: TAB, kind: 'files', contentId: 'files', title: zh['type.label'], visible: true,
+        id: TAB, kind: 'files', contentId: 'files', title: en['type.label'], visible: true,
         navigation: { address: 'files', params: undefined, revision: 1 },
         signal: controller.signal,
         actions: tabActions,
@@ -101,7 +101,7 @@ function harness(cwd: string | null) {
     useStore: hookOf(instance),
     actions: instance.actions,
     ...face,
-    t: makeTranslate(zh),
+    t: makeTranslate(en),
   }
   return { instance, script, face, controller, tabActions, shared }
 }

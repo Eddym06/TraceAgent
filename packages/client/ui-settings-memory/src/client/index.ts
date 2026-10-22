@@ -7,7 +7,7 @@ import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-api-remotes/client'
 import { MemorySection } from './MemorySection.tsx'
 import type { MemorySectionInjected } from './MemorySection.tsx'
-import { en } from './locales.ts'
+import { en, es } from './locales.ts'
 import type { MemoryLocaleKey } from './locales.ts'
 
 export type { MemorySectionInjected, MemorySectionProps } from './MemorySection.tsx'
@@ -29,7 +29,7 @@ export const inject = ['slots', 'locale', 'remote', 'remote.agentMemoryManager']
 /** Contribute the Memory section to Web Settings, right after Plugins. */
 export function apply(ctx: ClientContext): void {
   // Single-locale form: see the doc comment on `locales.ts`'s `en` export.
-  ctx.effect(() => ctx.locale.register(NS, 'en', en), 'ui-settings-memory: copy dictionary')
+  ctx.effect(() => ctx.locale.register(NS, { en, es }), 'ui-settings-memory: copy dictionary')
 
   const t = ctx.locale.bind(NS)
   const injected: MemorySectionInjected = {

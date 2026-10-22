@@ -1,32 +1,9 @@
 /** `settings.theme` namespace dictionaries (the Appearance and font-size rows' copy). */
 
-/** Simplified Chinese dictionary (the key-set source of truth). */
-export const zh = {
-  'appearance.title': '外观',
-  'appearance.light': '浅色',
-  'appearance.dark': '深色',
-  'appearance.system': '跟随系统',
-  'fontSize.title': '字号大小',
-  'fontSize.description': '仅影响会话内容的字号',
-  'fontSize.unit': 'px',
-  'fontSize.increase': '增大字号',
-  'fontSize.decrease': '减小字号',
-  'display.title': '显示',
-  'display.description': '仅影响此浏览器的界面密度与对比度',
-  'display.density.title': '密度',
-  'display.density.compact': '紧凑',
-  'display.density.comfortable': '舒适',
-  'display.density.spacious': '宽松',
-  'display.contrast.title': '对比度',
-  'display.contrast.system': '跟随系统',
-  'display.contrast.normal': '标准',
-  'display.contrast.high': '高',
-} satisfies Record<string, string>
-
 /** The settings.theme namespace key union. */
-export type ThemeKey = keyof typeof zh
+export type ThemeKey = keyof typeof en
 
-/** English dictionary, checked complete against the zh key set. */
+/** English dictionary (the key-set source of truth). */
 export const en = {
   'appearance.title': 'Appearance',
   'appearance.light': 'Light',
@@ -47,4 +24,27 @@ export const en = {
   'display.contrast.system': 'System',
   'display.contrast.normal': 'Normal',
   'display.contrast.high': 'High',
-} satisfies Record<ThemeKey, string>
+} satisfies Record<string, string>
+
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
+  'appearance.title': 'Apariencia',
+  'appearance.light': 'Claro',
+  'appearance.dark': 'Oscuro',
+  'appearance.system': 'Sistema',
+  'fontSize.title': 'Tamaño de fuente',
+  'fontSize.description': 'Afecta solo al contenido de la conversación',
+  'fontSize.unit': 'px',
+  'fontSize.increase': 'Aumentar el tamaño de fuente',
+  'fontSize.decrease': 'Reducir el tamaño de fuente',
+  'display.title': 'Pantalla',
+  'display.description': 'Densidad y contraste de la interfaz, solo para este navegador',
+  'display.density.title': 'Densidad',
+  'display.density.compact': 'Compacta',
+  'display.density.comfortable': 'Cómoda',
+  'display.density.spacious': 'Espaciosa',
+  'display.contrast.title': 'Contraste',
+  'display.contrast.system': 'Sistema',
+  'display.contrast.normal': 'Normal',
+  'display.contrast.high': 'Alto',
+}

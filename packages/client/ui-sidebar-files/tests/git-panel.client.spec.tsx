@@ -11,7 +11,7 @@ import { baseName, diffLines, dirName, isStaged, isUnstaged } from '../src/clien
 import { gitDefinition } from '../src/client/git-definition.tsx'
 import { GitTitle } from '../src/client/GitTitle.tsx'
 import { createGitStore } from '../src/client/git-store.ts'
-import { zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 import { branchOf, entryOf, mountGit, ROOT, statusOf, TAB } from './git-mount.client.tsx'
 
 afterEach(() => { cleanup() })
@@ -87,7 +87,7 @@ describe('git store', () => {
 describe('GitPanel', () => {
   it('says so when the session has no workspace', () => {
     const { view, remote } = mountGit(null)
-    expect(view.container.querySelector('[data-git-state="no-workspace"]')?.textContent).toBe(zh.noWorkspace)
+    expect(view.container.querySelector('[data-git-state="no-workspace"]')?.textContent).toBe(en.noWorkspace)
     expect(remote.status).not.toHaveBeenCalled()
   })
 
@@ -109,13 +109,13 @@ describe('GitPanel', () => {
       remote.branch.mockResolvedValue({ ok: true, value: { available: false, ahead: 0, behind: 0 } })
     })
     await flush()
-    expect(view.container.querySelector('[data-git-state="unavailable"]')?.textContent).toBe(zh['git.unavailable'])
+    expect(view.container.querySelector('[data-git-state="unavailable"]')?.textContent).toBe(en['git.unavailable'])
   })
 
   it('shows the clean line when there are no changes', async () => {
     const { view } = mountGit()
     await flush()
-    expect(view.container.querySelector('[data-git-row="clean"]')?.textContent).toBe(zh['git.clean'])
+    expect(view.container.querySelector('[data-git-row="clean"]')?.textContent).toBe(en['git.clean'])
   })
 
   it('splits staged and changed files, and marks each with its letter', async () => {
@@ -186,7 +186,7 @@ describe('GitPanel', () => {
     await flush()
     fireEvent.click(view.container.querySelector('[data-git-path="blob.bin"] button[aria-expanded]')!)
     await flush()
-    expect(view.container.querySelector('[data-git-diff="binary"]')?.textContent).toBe(zh['git.diff.binary'])
+    expect(view.container.querySelector('[data-git-diff="binary"]')?.textContent).toBe(en['git.diff.binary'])
   })
 
   it('shows an empty-diff message when the patch is empty', async () => {
@@ -197,7 +197,7 @@ describe('GitPanel', () => {
     await flush()
     fireEvent.click(view.container.querySelector('[data-git-path="same.ts"] button[aria-expanded]')!)
     await flush()
-    expect(view.container.querySelector('[data-git-diff="empty"]')?.textContent).toBe(zh['git.diff.empty'])
+    expect(view.container.querySelector('[data-git-diff="empty"]')?.textContent).toBe(en['git.diff.empty'])
   })
 
   it('marks a truncated diff', async () => {
@@ -209,7 +209,7 @@ describe('GitPanel', () => {
     fireEvent.click(view.container.querySelector('[data-git-path="big.ts"] button[aria-expanded]')!)
     await flush()
     const meta = [...view.container.querySelectorAll('[data-diff-line="meta"]')].map(node => node.textContent)
-    expect(meta).toContain(zh.truncated)
+    expect(meta).toContain(en.truncated)
   })
 
   it('reports a diff that could not be read', async () => {
@@ -220,7 +220,7 @@ describe('GitPanel', () => {
     await flush()
     fireEvent.click(view.container.querySelector('[data-git-path="a.ts"] button[aria-expanded]')!)
     await flush()
-    expect(view.container.querySelector('[data-git-diff="failed"]')?.textContent).toBe(zh['git.diff.failed'])
+    expect(view.container.querySelector('[data-git-diff="failed"]')?.textContent).toBe(en['git.diff.failed'])
   })
 
   it('unstages one row and unstages all with the section control', async () => {
@@ -285,24 +285,24 @@ describe('GitPanel', () => {
     act(() => { fireEvent.change(view.container.querySelector('textarea')!, { target: { value: 'x' } }) })
     fireEvent.click(view.container.querySelector('[data-git-commit]')!)
     await flush()
-    expect(view.container.querySelector('[data-git-notice="error"]')?.textContent).toBe(zh['git.notice.nothingToCommit'])
+    expect(view.container.querySelector('[data-git-notice="error"]')?.textContent).toBe(en['git.notice.nothingToCommit'])
   })
 
   it('pushes and pulls, showing the result, and surfaces a sync error', async () => {
     const { view, remote } = mountGit()
     await flush()
-    fireEvent.click(view.container.querySelector(`[aria-label="${zh['git.action.push']}"]`)!)
+    fireEvent.click(view.container.querySelector(`[aria-label="${en['git.action.push']}"]`)!)
     expect(remote.sync).toHaveBeenLastCalledWith('s-test', 'push', expect.any(AbortSignal))
     await flush()
-    expect(view.container.querySelector('[data-git-notice="info"]')?.textContent).toBe(zh['git.notice.pushed'])
+    expect(view.container.querySelector('[data-git-notice="info"]')?.textContent).toBe(en['git.notice.pushed'])
 
-    fireEvent.click(view.container.querySelector(`[aria-label="${zh['git.action.pull']}"]`)!)
+    fireEvent.click(view.container.querySelector(`[aria-label="${en['git.action.pull']}"]`)!)
     expect(remote.sync).toHaveBeenLastCalledWith('s-test', 'pull', expect.any(AbortSignal))
     await flush()
-    expect(view.container.querySelector('[data-git-notice="info"]')?.textContent).toBe(zh['git.notice.pulled'])
+    expect(view.container.querySelector('[data-git-notice="info"]')?.textContent).toBe(en['git.notice.pulled'])
 
     remote.sync.mockResolvedValue({ ok: false, error: { code: 'workspace-git/failed', message: 'no upstream' } })
-    fireEvent.click(view.container.querySelector(`[aria-label="${zh['git.action.pull']}"]`)!)
+    fireEvent.click(view.container.querySelector(`[aria-label="${en['git.action.pull']}"]`)!)
     expect(remote.sync).toHaveBeenLastCalledWith('s-test', 'pull', expect.any(AbortSignal))
     await flush()
     expect(view.container.querySelector('[data-git-notice="error"]')?.textContent).toContain('no upstream')
@@ -312,7 +312,7 @@ describe('GitPanel', () => {
     const { view, remote } = mountGit()
     await flush()
     const before = remote.status.mock.calls.length
-    fireEvent.click(view.container.querySelector(`[aria-label="${zh.reload}"]`)!)
+    fireEvent.click(view.container.querySelector(`[aria-label="${en.reload}"]`)!)
     await flush()
     expect(remote.status.mock.calls.length).toBeGreaterThan(before)
     const afterReload = remote.status.mock.calls.length
@@ -325,7 +325,7 @@ describe('GitPanel', () => {
       r.status.mockResolvedValue({ ok: true, value: statusOf([entryOf('a.ts', 'M', ' ', 'modified')], true) })
     })
     await flush()
-    expect(view.container.querySelector('[data-git-row="truncated"]')?.textContent).toBe(zh.truncated)
+    expect(view.container.querySelector('[data-git-row="truncated"]')?.textContent).toBe(en.truncated)
   })
 
   it('holds the last view when a status read fails, and detaches on abort', async () => {
@@ -335,7 +335,7 @@ describe('GitPanel', () => {
     await flush()
     // A failed refresh leaves the prior entries in place.
     remote.status.mockResolvedValue({ ok: false, error: { code: 'workspace-git/failed', message: 'io' } })
-    fireEvent.click(view.container.querySelector(`[aria-label="${zh.reload}"]`)!)
+    fireEvent.click(view.container.querySelector(`[aria-label="${en.reload}"]`)!)
     await flush()
     expect(view.container.querySelector('[data-git-path="a.ts"]')).not.toBeNull()
     act(() => { controller.abort() })
@@ -360,7 +360,7 @@ describe('GitPanel', () => {
       r.status.mockResolvedValue({ ok: true, value: statusOf([]) })
     })
     await flush()
-    expect(view.container.querySelector('[class*="branchName"]')?.textContent).toBe(zh['git.branch.detached'])
+    expect(view.container.querySelector('[class*="branchName"]')?.textContent).toBe(en['git.branch.detached'])
     expect(view.container.querySelector('[data-git-count="ahead"]')).toBeNull()
     expect(view.container.querySelector('[data-git-count="behind"]')).toBeNull()
   })
@@ -368,8 +368,8 @@ describe('GitPanel', () => {
 
 describe('Git Tree type and title', () => {
   it('offers a Source Control guide capsule with a branch glyph', () => {
-    const def = gitDefinition(makeTranslate(zh))
-    expect(def.title('x')).toBe(zh['git.title'])
+    const def = gitDefinition(makeTranslate(en))
+    expect(def.title('x')).toBe(en['git.title'])
     const Glyph = def.guide?.[0]?.icon
     if (Glyph === undefined) throw new Error('expected a guide glyph')
     const { container } = render(<Glyph size={16} />)

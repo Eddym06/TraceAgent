@@ -1,23 +1,23 @@
-/** Locale-owned image renderer labels and status text. */
-export const zh = {
-  title: '图片',
-  preview: '图片预览：{name}',
-  loading: '正在打开图片…',
-  failed: '无法显示这张图片。',
-  unsupported: '图片预览需要完整文件内容。',
-} satisfies Record<string, string>
-
 /** Image renderer dictionary keys. */
-export type ImagePreviewKey = keyof typeof zh
+export type ImagePreviewKey = keyof typeof en
 
-/** English dictionary with the same keys as the Chinese dictionary. */
+/** English dictionary and key-set source of truth. */
 export const en = {
   title: 'Image',
   preview: 'Image preview: {name}',
   loading: 'Opening image…',
   failed: 'This image could not be displayed.',
   unsupported: 'Image preview requires the complete file contents.',
-} satisfies Record<ImagePreviewKey, string>
+} satisfies Record<string, string>
+
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
+  title: 'Imagen',
+  preview: 'Vista previa de la imagen: {name}',
+  loading: 'Abriendo la imagen…',
+  failed: 'No se pudo mostrar esta imagen.',
+  unsupported: 'La vista previa de imágenes requiere el contenido completo del archivo.',
+}
 
 declare module '@eddym06/traceagent-client-ui-slots' {
   interface LocaleNamespaceMap {

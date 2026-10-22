@@ -12,7 +12,7 @@ import { McpSettingsTab } from '../src/client/McpSettingsTab.tsx'
 import type { McpSettingsTabInjected } from '../src/client/McpSettingsTab.tsx'
 import { apply as hostApply } from '../src/index.ts'
 
-usePinnedBrowserLanguages('zh-CN')
+usePinnedBrowserLanguages('en-US')
 afterEach(cleanup)
 
 const SNAPSHOT = { path: 'p', rows: [] }
@@ -71,7 +71,7 @@ describe('ui-settings-mcp browser plugin', () => {
     expect(entry.component).toBe(McpSettingsTab)
     expect(entry.options).toMatchObject({ id: 'mcp', order: 20 })
     expect(entry.locale).toBe(NS)
-    expect(resolveSlotLabel(entry.options.label)).toBe('MCP 管理')
+    expect(resolveSlotLabel(entry.options.label)).toBe('MCP')
     expect(b.remote.listServers).not.toHaveBeenCalled()
     await b.ctx.fiber.dispose()
   })
@@ -93,7 +93,7 @@ describe('ui-settings-mcp browser plugin', () => {
     expect(command.name).toBe('mcp')
     expect(command.icon).toBe(IconSettingsOutline16)
     expect(command.label()).toBe('MCP')
-    expect(command.description()).toBe('管理 MCP 服务器')
+    expect(command.description()).toBe('Manage MCP servers')
     b.locale.setLocale('en')
     expect(command.description()).toBe('Manage MCP servers')
     expect(command.available()).toBe(true)

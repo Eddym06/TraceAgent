@@ -1,4 +1,4 @@
-/** Typed English and Chinese copy owned by the Electron shell. */
+/** Typed English and Spanish copy owned by the Electron shell. */
 
 export const en = {
   application: 'Application',
@@ -54,67 +54,67 @@ export const en = {
 /** Every Desktop locale supplies the complete English key set. */
 export type DesktopMessages = { readonly [Key in keyof typeof en]: string }
 
-export const zh = {
-  application: '应用',
-  startupFailed: 'TraceAgent 无法启动',
-  startupLoading: '正在启动 TraceAgent…',
-  startupLoadingDescription: '准备就绪后将自动打开工作区。',
-  startupErrorDescription: '请选择下方的恢复操作。禁用第三方插件会保留插件文件。',
-  startupReinstallAdvice: '如果应用文件缺失或损坏，请关闭应用并重新安装。任务数据存储在独立位置。',
-  startupConfigurationAdvice: '重置 Desktop 会删除桌面端的全部 profile 配置和第三方插件，不保留备份，然后重新初始化并启动。共享任务和设置会保留。',
-  restartApplication: '关闭并重启',
-  resetConfiguration: '重置 Desktop 并重试',
-  disableThirdPartyPlugins: '禁用全部第三方插件并重试',
-  pluginsMenu: '桌面插件…',
-  pluginsMenuPackagedOnly: '桌面插件…（打包应用中可用）',
-  checkUpdatesMenu: '检查更新…',
-  updateCheckFailedTitle: '更新检查失败',
-  unknownError: '未知错误',
-  updateCheckTitle: '检查更新',
-  updateCurrent: '当前已是最新版本。',
-  updateTitle: 'TraceAgent 更新',
-  updateAvailable: '发现可用更新',
-  updateDetail: 'TraceAgent {version}\n\n新版本绑定匹配的 dsh，安装后将重新启动。',
-  installAndRestart: '安装并重启',
-  later: '稍后',
-  updateFailedTitle: '更新失败',
-  pluginManagerTitle: '桌面插件',
-  pluginWindowTitle: 'TraceAgent — 桌面插件',
-  pluginManagerDescription: '插件只安装到桌面端自己的 node_modules，并由内置 pnpm 管理。',
-  refresh: '刷新',
-  enable: '启用',
-  disable: '禁用',
-  disabled: '已禁用',
-  retry: '重试启动',
-  disableAll: '禁用全部插件并重试',
-  recoveryDescription: '后端无法启动。请更新或禁用不兼容插件，然后重试。已安装插件和配置会保留。',
-  changingActivation: '正在更改插件启用状态…',
-  npmPackage: 'npm 包',
-  install: '安装',
-  installed: '已安装',
-  noPlugins: '还没有安装桌面插件。',
-  remove: '移除',
-  update: '更新',
-  targetVersion: '输入 {name} 的目标版本',
-  removing: '正在移除 {name}…',
-  updating: '正在更新 {name}…',
-  installing: '正在安装 {spec}…',
-  operationComplete: '操作完成，桌面后端已重新启动。',
-  refreshing: '正在刷新…',
-  refreshed: '插件列表已刷新。',
-  loadingPlugins: '正在读取桌面插件…',
+export const es = {
+  application: 'Aplicación',
+  startupFailed: 'TraceAgent no se pudo iniciar',
+  startupLoading: 'Iniciando TraceAgent…',
+  startupLoadingDescription: 'Tu espacio de trabajo se abrirá cuando esté listo.',
+  startupErrorDescription: 'Elige una acción de recuperación abajo. Desactivar los plugins de terceros conserva sus archivos.',
+  startupReinstallAdvice: 'Si faltan o están dañados los archivos de la aplicación, ciérrala y vuelve a instalarla. Tus tareas se guardan por separado.',
+  startupConfigurationAdvice: 'Restablecer Desktop elimina toda la configuración del perfil de escritorio y los plugins de terceros sin copia de seguridad, y después inicia un perfil nuevo. Las tareas y los ajustes compartidos se conservan.',
+  restartApplication: 'Cerrar y reiniciar',
+  resetConfiguration: 'Restablecer Desktop y reintentar',
+  disableThirdPartyPlugins: 'Desactivar todos los plugins de terceros y reintentar',
+  pluginsMenu: 'Plugins de escritorio…',
+  pluginsMenuPackagedOnly: 'Plugins de escritorio… (disponible en aplicaciones empaquetadas)',
+  checkUpdatesMenu: 'Buscar actualizaciones…',
+  updateCheckFailedTitle: 'Error al buscar actualizaciones',
+  unknownError: 'Error desconocido',
+  updateCheckTitle: 'Buscar actualizaciones',
+  updateCurrent: 'Ya tienes la versión más reciente.',
+  updateTitle: 'Actualización de TraceAgent',
+  updateAvailable: 'Hay una actualización disponible',
+  updateDetail: 'TraceAgent {version}\n\nEsta versión incluye su dsh correspondiente. La aplicación se reiniciará después de instalarla.',
+  installAndRestart: 'Instalar y reiniciar',
+  later: 'Más tarde',
+  updateFailedTitle: 'La actualización falló',
+  pluginManagerTitle: 'Plugins de escritorio',
+  pluginWindowTitle: 'TraceAgent — Plugins de escritorio',
+  pluginManagerDescription: 'Los plugins solo se instalan en el node_modules de Desktop y los gestiona el pnpm incluido.',
+  refresh: 'Actualizar',
+  enable: 'Activar',
+  disable: 'Desactivar',
+  disabled: 'Desactivado',
+  retry: 'Reintentar el inicio',
+  disableAll: 'Desactivar todos los plugins y reintentar',
+  recoveryDescription: 'El backend no pudo iniciarse. Actualiza o desactiva los plugins incompatibles y reintenta. Los plugins instalados y la configuración se conservan.',
+  changingActivation: 'Cambiando la activación del plugin…',
+  npmPackage: 'paquete npm',
+  install: 'Instalar',
+  installed: 'Instalado',
+  noPlugins: 'No hay plugins de escritorio instalados.',
+  remove: 'Quitar',
+  update: 'Actualizar',
+  targetVersion: 'Introduce la versión de destino de {name}',
+  removing: 'Quitando {name}…',
+  updating: 'Actualizando {name}…',
+  installing: 'Instalando {spec}…',
+  operationComplete: 'Listo. El backend de Desktop se ha reiniciado.',
+  refreshing: 'Actualizando…',
+  refreshed: 'Lista de plugins actualizada.',
+  loadingPlugins: 'Leyendo los plugins de escritorio…',
 } as const satisfies DesktopMessages
 
 /** Locale payload exposed to the Desktop-owned renderer. */
 export interface DesktopLocale {
-  readonly id: 'en' | 'zh-CN'
+  readonly id: 'en' | 'es'
   readonly messages: DesktopMessages
 }
 
 /** Resolve Electron's locale to one shipped Desktop dictionary. */
 export function resolveDesktopLocale(locale: string): DesktopLocale {
-  return locale.toLowerCase().startsWith('zh')
-    ? { id: 'zh-CN', messages: zh }
+  return locale.toLowerCase().startsWith('es')
+    ? { id: 'es', messages: es }
     : { id: 'en', messages: en }
 }
 
