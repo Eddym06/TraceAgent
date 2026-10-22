@@ -260,9 +260,12 @@ export function apply(ctx: Context): void {
       validateArgs(args)
       const root = await workspaceTarget(ctx, exec)
       const planned = await planEdits(ctx, exec, root, args)
+      // The session's standing policy fences every write and the rollback; without it a
+      // confining backend falls back to the deployment root and rejects this workspace.
+      const sandboxPolicy = await ctx.executionSafety.standingPolicy(exec.agent?.session)
       const transaction = await ctx.executionSafety.begin(
         planned.map(edit => edit.target),
-        { signal: exec.signal },
+        { signal: exec.signal, ...sandboxPolicy === undefined ? {} : { sandboxPolicy } },
       )
       const outcomes: FileOutcome[] = []
       const observed = new Map<string, { target: FsTarget; version: FsVersion }>()
@@ -277,6 +280,7 @@ export function apply(ctx: Context): void {
             { oldString: edit.oldString, newString: edit.newString, replaceAll: edit.replaceAll },
             { version: info.version },
             exec.signal,
+            sandboxPolicy,
           )
           const delta = lineDelta(outcome.before, outcome.after)
           outcomes.push({

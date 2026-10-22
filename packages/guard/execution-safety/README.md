@@ -37,13 +37,23 @@ try {
 }
 ```
 
+Under a confining filesystem, pass the calling session's standing sandbox policy. `standingPolicy(session)` returns the policy the `write`, `edit`, and `delete` tools stamp before any escalation (the session's mode, else the deployment default, rooted at the session workspace or its isolated branch view), or `undefined` when the mounted filesystem does not confine. A tool stamps it on each `ctx.fs` mutation and hands the same value to `begin()`, so the rollback is fenced like the writes:
+
+```ts ignore-check
+const sandboxPolicy = await ctx.executionSafety.standingPolicy(exec.agent?.session)
+const transaction = await ctx.executionSafety.begin(paths, {
+  signal: exec.signal,
+  ...sandboxPolicy === undefined ? {} : { sandboxPolicy },
+})
+```
+
 Use `checkpoint()` or `observeGit()` to capture status and a binary-safe diff before a complex operation. Git must be available in the execution world; a directory without a Git repository returns `available: false`.
 
 ## Ownership and limits
 
 The transaction owns only the files listed at `begin()`. It follows no symlink, accepts only regular files or absent targets, and does not recursively snapshot directories. The service delegates process creation to `ctx.subprocess`, so environment scrubbing, output limits, cancellation, process containment, and teardown remain owned by the subprocess seam.
 
-The service is a recovery primitive, not a permission policy. Filesystem sandbox and approval services still authorize mutations.
+The service is a recovery primitive, not a permission policy. Filesystem sandbox and approval services still authorize mutations, and the rollback writes and removals are mutations too: they run under the `sandboxPolicy` given to `begin()`. A transaction opened without one restores under the deployment default policy, which a confining filesystem denies for any workspace outside the deployment root; the rollback then reports those files in `failures`.
 
 -----
 
@@ -75,4 +85,6 @@ Append-only; it contributes no request prefix, so a rollback failure appears in 
 - `begin()` captures through `ctx.fs` rather than Node's filesystem APIs, so a snapshot always describes the execution world the operation edits.
 - `commit()` returns a boolean that is true only for the committing call; `rollback()` is memoized, so a repeated rollback reports the first outcome instead of restoring twice.
 - Limits reject an oversized target before any byte is read, and `abandonedAfterMs` reports a transaction whose consumer never committed or rolled back.
+- `standingPolicy()` repeats the resolution of `tool-fs`'s `FsSandboxController.resolvePolicy` without its escalation fields; `tool-fs` still resolves its own copy because `executionSafety` is optional there.
+- `tests/sandbox.spec.ts` mounts the real sandbox filesystem and policy service and covers the standing policy and the fenced rollback.
 - `tests/execution-safety.spec.ts` mounts the local filesystem and subprocess providers and covers commit, rollback, limits, and Git observation.

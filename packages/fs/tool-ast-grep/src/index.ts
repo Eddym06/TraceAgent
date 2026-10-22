@@ -271,6 +271,9 @@ export interface PlannedRewrite {
   readonly rewrites: number
 }
 
+/** The per-call sandbox policy type the mounted filesystem accepts on a mutation. */
+type SandboxExecutionPolicy = NonNullable<Parameters<Context['fs']['writeBytes']>[4]>
+
 /**
  * The filesystem operations publishing performs, kept narrower than the whole
  * service so a test can wrap a real provider and fail one write on purpose.
@@ -282,6 +285,7 @@ export interface RewriteSink {
    * @param content - the complete new file bytes.
    * @param expected - the write intent guarding the write.
    * @param signal - aborts before atomic publication takes effect.
+   * @param sandboxPolicy - the sandbox policy fencing the write; omit on a filesystem that does not confine.
    * @returns the outcome, including the version the write produced.
    */
   writeBytes(
@@ -289,6 +293,7 @@ export interface RewriteSink {
     content: Uint8Array,
     expected?: FsWriteIntent,
     signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsBytesWriteOutcome>
 }
 
@@ -317,6 +322,8 @@ export interface PublishOutcome {
  * @param validate - called once every write has landed and before the transaction
  *   commits; a throw rolls the transaction back and propagates. The default validates
  *   nothing.
+ * @param sandboxPolicy - the standing sandbox policy of the calling session, stamped on
+ *   every write and on the transaction's rollback; omit on a filesystem that does not confine.
  * @returns the per-file results and the versions to record as observed.
  * @throws Error when a write or the validation fails; the message names any file the rollback could not restore.
  */
@@ -327,8 +334,12 @@ export async function publishRewrites(
   preview: boolean,
   signal: AbortSignal,
   validate: () => Promise<void> = async () => {},
+  sandboxPolicy?: SandboxExecutionPolicy,
 ): Promise<PublishOutcome> {
-  const transaction = await safety.begin(planned.map(entry => entry.target), { signal })
+  const transaction = await safety.begin(
+    planned.map(entry => entry.target),
+    { signal, ...sandboxPolicy === undefined ? {} : { sandboxPolicy } },
+  )
   const files: AstReplaceFile[] = []
   const observed = new Map<string, { target: FsTarget; version: FsVersion }>()
   try {
@@ -338,6 +349,7 @@ export async function publishRewrites(
         entry.after,
         { kind: 'replaceIfVersion', version: entry.version },
         signal,
+        sandboxPolicy,
       )
       files.push({ path: entry.path, rewrites: entry.rewrites, lineDelta: lineDelta(entry.before, entry.after) })
       // A preview leaves the pre-write version in place, so that is what the
@@ -455,6 +467,7 @@ async function runReplace(
       const validation = await ctx.editValidation.verify(exec.signal)
       if (!validation.ok) throw new Error(formatValidationFailure(validation))
     },
+    await ctx.executionSafety.standingPolicy(exec.agent?.session),
   )
   for (const entry of outcome.observed.values()) {
     ctx.emit('fs/observed', entry.target, { kind: 'present', version: entry.version }, exec)

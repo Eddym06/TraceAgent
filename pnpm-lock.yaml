@@ -6513,6 +6513,21 @@ importers:
       '@eddym06/traceagent-fs-local':
         specifier: workspace:^
         version: link:../fs-local
+      '@eddym06/traceagent-fs-sandbox':
+        specifier: workspace:^
+        version: link:../fs-sandbox
+      '@eddym06/traceagent-sandbox':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../../session/session-projection
       '@eddym06/traceagent-subprocess':
         specifier: workspace:^
         version: link:../../subprocess/subprocess
@@ -6601,6 +6616,9 @@ importers:
       '@eddym06/traceagent-fs-observation-policy':
         specifier: workspace:^
         version: link:../fs-observation-policy
+      '@eddym06/traceagent-fs-sandbox':
+        specifier: workspace:^
+        version: link:../fs-sandbox
       '@eddym06/traceagent-llm':
         specifier: workspace:^
         version: link:../../llm/llm
@@ -6622,6 +6640,9 @@ importers:
       '@eddym06/traceagent-session-projection':
         specifier: workspace:^
         version: link:../../session/session-projection
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
       '@eddym06/traceagent-system-prompt':
         specifier: workspace:^
         version: link:../../core/system-prompt
@@ -6708,6 +6729,21 @@ importers:
       '@eddym06/traceagent-fs-local':
         specifier: workspace:^
         version: link:../fs-local
+      '@eddym06/traceagent-fs-sandbox':
+        specifier: workspace:^
+        version: link:../fs-sandbox
+      '@eddym06/traceagent-sandbox':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../../session/session-projection
       '@eddym06/traceagent-subprocess-local':
         specifier: workspace:^
         version: link:../../subprocess/subprocess-local
@@ -7011,12 +7047,30 @@ importers:
       '@eddym06/traceagent-fs-local':
         specifier: workspace:^
         version: link:../../fs/fs-local
+      '@eddym06/traceagent-fs-sandbox':
+        specifier: workspace:^
+        version: link:../../fs/fs-sandbox
+      '@eddym06/traceagent-sandbox':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../../session/session-projection
       '@eddym06/traceagent-subprocess':
         specifier: workspace:^
         version: link:../../subprocess/subprocess
       '@eddym06/traceagent-subprocess-local':
         specifier: workspace:^
         version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/guard/repeat-tool-reminder:
     dependencies:

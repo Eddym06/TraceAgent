@@ -22,6 +22,7 @@
 
 import type { Context } from '@eddym06/cordis'
 import type { FsTarget } from '@eddym06/traceagent-fs'
+import type { SandboxExecutionPolicy } from '@eddym06/traceagent-sandbox'
 import type {} from '@eddym06/traceagent-execution-safety'
 import type {} from '@eddym06/traceagent-edit-validation'
 import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
@@ -80,6 +81,8 @@ export function describeMutations(ctx: Context): string {
  * @param exec - the tool-execution context supplying cancellation.
  * @param target - the resolved target this mutation changes.
  * @param mutate - performs the guarded provider call and returns the tool's outcome.
+ * @param sandboxPolicy - the policy the mutation is stamped with, reused for the rollback so a
+ *   confining filesystem fences the restore like the write; omit on a filesystem that does not confine.
  * @returns the mutation's own result.
  * @throws Error when the mutation fails, the checks fail, or the rollback cannot restore the file.
  */
@@ -88,6 +91,7 @@ export async function runMutation<T>(
   exec: { readonly signal: AbortSignal },
   target: FsTarget,
   mutate: () => Promise<MutationResult<T>>,
+  sandboxPolicy?: SandboxExecutionPolicy,
 ): Promise<MutationResult<T>> {
   const safety = ctx.get('executionSafety')
   const validation = ctx.get('editValidation')
@@ -95,7 +99,7 @@ export async function runMutation<T>(
     return await mutate()
   }
 
-  const transaction = await safety.begin([target], { signal: exec.signal })
+  const transaction = await safety.begin([target], { signal: exec.signal, ...sandboxPolicy === undefined ? {} : { sandboxPolicy } })
   let value: T
   try {
     value = (await mutate()).value

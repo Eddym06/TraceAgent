@@ -67,6 +67,8 @@
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-session-projection": "workspace:^",
     "@eddym06/traceagent-scope": "workspace:^",
-    "@eddym06/traceagent-code-runtime": "workspace:^"
+    "@eddym06/traceagent-code-runtime": "workspace:^",
+    "@eddym06/traceagent-fs-sandbox": "workspace:^",
+    "@eddym06/traceagent-subprocess-local": "workspace:^"
   }
 }

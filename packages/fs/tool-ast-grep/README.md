@@ -63,7 +63,7 @@ Three failure modes fail the whole call instead of applying part of it, because 
 
 A path outside the workspace, an absent path, or a filesystem whose execution world the harness host cannot read (a remote sandbox) fails before any process starts. On Windows the tools select the seam's direct containment because the packaged native wrapper can close the Job runner IPC channel before its result is observed; other subprocesses keep Windows Job containment. Both tools declare a timeout so the normal tool timeout policy can stop a stalled run, and output is capped so a large result fails loudly instead of entering context truncated.
 
-A rewrite under a confining filesystem backend is additionally fenced by that backend's policy, and a successful run records `fs/observed` so the read-before-edit policy stays coherent for later tools.
+A rewrite under a confining filesystem backend is additionally fenced by that backend's policy: `ast_replace` resolves the calling session's standing policy with `ctx.executionSafety.standingPolicy`, stamps it on every write, and opens the transaction under it, so the preview, the apply, and the rollback all run under the session's mode and workspace root, not the deployment default. Also, a successful run records `fs/observed` so the read-before-edit policy stays coherent for later tools.
 
 -----
 <a id="model-experience"></a>

@@ -31,16 +31,26 @@
   },
   "peerDependencies": {
     "@eddym06/cordis": "workspace:^",
+    "@eddym06/schemastery": "workspace:^",
     "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
     "@eddym06/traceagent-subprocess": "workspace:^",
-    "@eddym06/schemastery": "workspace:^"
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^"
   },
   "devDependencies": {
     "@eddym06/cordis": "workspace:^",
+    "@eddym06/schemastery": "workspace:^",
     "@eddym06/traceagent-fs": "workspace:^",
     "@eddym06/traceagent-fs-local": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
     "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-subprocess-local": "workspace:^",
-    "@eddym06/schemastery": "workspace:^"
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/traceagent-fs-sandbox": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^"
   }
 }

@@ -149,7 +149,7 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
           throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
         }
         return { value: edited }
-      })
+      }, sandboxPolicy)
       const outcome = mutated.value
       ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
       return {

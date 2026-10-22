@@ -320,11 +320,25 @@ Native safety service mounted as `ctx.executionSafety`.
  * target is read through `ctx.fs`, so the snapshot belongs to the same execution
  * world as the mutations it protects.
  * @param targets - resolved targets to capture; duplicates are captured once.
- * @param opts - optional cancellation for the capture reads.
+ * @param opts - cancellation for the capture reads and the sandbox policy the rollback runs under.
  * @returns the live transaction.
  * @throws Error when a target is not a regular file, or when a configured file-count or byte limit is exceeded.
  */
-async begin(targets: readonly FsTarget[], opts?: { signal?: AbortSignal }): Promise<ExecutionTransaction>
+async begin(targets: readonly FsTarget[], opts?: BeginOptions): Promise<ExecutionTransaction>
+
+/**
+ * The sandbox policy a session's standing mode puts on its file mutations: the
+ * session's mode (else the deployment default) rooted at its workspace, or at
+ * its isolated branch view when it has one. This is the policy the `write`,
+ * `edit`, and `delete` tools stamp before any escalation, so a tool that
+ * mutates through `ctx.fs` stamps it on every write and passes it to
+ * {@link begin} to fence the rollback the same way.
+ * @param session - the calling session; omit for a call that belongs to none.
+ * @returns the policy, or `undefined` when the mounted filesystem does not
+ *   confine (nothing to stamp).
+ * @throws Error when the filesystem confines but `ctx.sandboxPolicy` is not mounted.
+ */
+async standingPolicy(session?: Session): Promise<SandboxExecutionPolicy | undefined>
 
 /**
  * List the ids of transactions still awaiting commit or rollback.
@@ -348,6 +362,8 @@ async observeGit(signal?: AbortSignal): Promise<GitObservation>
  */
 async checkpoint(signal?: AbortSignal): Promise<GitCheckpoint>
 ```
+
+Types: [SandboxExecutionPolicy](sandbox.zh.md) · [Session](session.zh.md)
 
 Source: [`packages/guard/execution-safety/src/index.ts`](../../packages/guard/execution-safety/src/index.ts)
 

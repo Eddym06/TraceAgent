@@ -107,7 +107,7 @@ export function applyDeleteTool(ctx: Context, sandbox: FsSandboxController): voi
           throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
         }
         return { value: undefined }
-      })
+      }, sandboxPolicy)
       ctx.emit('fs/observed', target, { kind: 'absent' }, exec)
       return { path: target.displayPath }
     },

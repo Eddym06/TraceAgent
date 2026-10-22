@@ -636,7 +636,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/guard/execution-safety/src/index.ts:20`](../packages/guard/execution-safety/src/index.ts)
+Source: [`packages/guard/execution-safety/src/index.ts:24`](../packages/guard/execution-safety/src/index.ts)
 
 <a id="eddym06traceagent-experimental-agent-team"></a>
 

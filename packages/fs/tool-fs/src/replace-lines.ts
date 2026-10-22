@@ -295,7 +295,7 @@ export function applyReplaceLinesTool(ctx: Context, sandbox: FsSandboxController
           throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
         }
         return { value: written }
-      })
+      }, sandboxPolicy)
       const outcome = mutated.value
       ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
       return {

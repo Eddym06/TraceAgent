@@ -377,17 +377,21 @@ export function registerCheckpointTools(ctx: Context, storeFor: StoreResolver): 
         const root = await workspaceRoot(ctx, exec)
         const targets: FsTarget[] = []
         for (const file of node.files) targets.push(await fileTarget(ctx, exec, root, file.path))
-        const transaction = await ctx.executionSafety.begin(targets, { signal: exec.signal })
+        const sandboxPolicy = await ctx.executionSafety.standingPolicy(exec.agent?.session)
+        const transaction = await ctx.executionSafety.begin(
+          targets,
+          { signal: exec.signal, ...sandboxPolicy === undefined ? {} : { sandboxPolicy } },
+        )
         let restored = 0
         let removed = 0
         try {
           for (const [index, file] of node.files.entries()) {
             const target = targets[index] as FsTarget
             if (file.existed) {
-              await ctx.fs.writeBytes(target, await getBlob(store, file.hash as string), undefined, exec.signal)
+              await ctx.fs.writeBytes(target, await getBlob(store, file.hash as string), undefined, exec.signal, sandboxPolicy)
               restored += 1
             } else if (await ctx.fs.stat(target, exec.signal) !== undefined) {
-              await ctx.fs.remove(target, undefined, exec.signal)
+              await ctx.fs.remove(target, undefined, exec.signal, sandboxPolicy)
               removed += 1
             }
           }

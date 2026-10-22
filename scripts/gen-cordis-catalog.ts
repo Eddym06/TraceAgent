@@ -441,6 +441,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   FsWriteOutcome: 'filesystem.md',
   FsBytesWriteOutcome: 'filesystem.md',
   ExecutionTransaction: 'filesystem.md',
+  BeginOptions: 'filesystem.md',
   GitObservation: 'filesystem.md',
   GitCheckpoint: 'filesystem.md',
   ValidationOutcome: 'filesystem.md',

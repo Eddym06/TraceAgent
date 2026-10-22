@@ -45,7 +45,12 @@
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-subprocess-local": "workspace:^",
     "@eddym06/traceagent-system-prompt": "workspace:^",
-    "@eddym06/traceagent-tools": "workspace:^"
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-fs-sandbox": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^"
   },
   "dependencies": {
     "@eddym06/traceagent-llm": "workspace:^",
