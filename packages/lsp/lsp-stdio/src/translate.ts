@@ -26,6 +26,7 @@ import type {
   WireLocationLink,
   WireMarkedString,
   WireProviderCapability,
+  WirePublishDiagnosticsParams,
   WireRange,
   WireServerCapabilities,
   WireSymbolInformation,
@@ -79,6 +80,59 @@ function supportsCapability(value: WireProviderCapability): boolean {
  */
 export function supportsOperation(capabilities: WireServerCapabilities, operation: LspOperation): boolean {
   return supportsCapability(capabilityValue(capabilities, operation))
+}
+
+/**
+ * Whether the operation must be answered from `textDocument/publishDiagnostics` notifications:
+ * `getDiagnostics` against a server that does not advertise the pull `diagnosticProvider`.
+ * @param capabilities - the server's `initialize` capabilities.
+ * @param operation - the LSP operation to check.
+ * @returns true for `getDiagnostics` without pull support.
+ */
+export function usesPushDiagnostics(capabilities: WireServerCapabilities, operation: LspOperation): boolean {
+  return operation === 'getDiagnostics' && !supportsOperation(capabilities, operation)
+}
+
+/** Identity of a document URI independent of percent-encoding and drive-letter case. */
+function documentUriKey(uri: string): string {
+  try {
+    return parseDocumentUriKey(uri)
+  } catch {
+    // `new URL` or `decodeURIComponent` rejected untrusted server text; the raw text is the only
+    // identity left, so it matches only an identical string.
+    return uri
+  }
+}
+
+/** Parse, decode, and drive-letter-fold a URI; throws on malformed URI text. */
+function parseDocumentUriKey(uri: string): string {
+  const parsed = new URL(uri)
+  const path = decodeURIComponent(parsed.pathname).replace(/^\/([A-Za-z]):/, (_match, drive: string) => `/${drive.toLowerCase()}:`)
+  return `${parsed.protocol}//${parsed.host}${path}`
+}
+
+/**
+ * Whether two document URIs name the same file. Servers re-encode URIs they echo: for example
+ * `typescript-language-server` publishes `file:///c%3A/dir/a.ts` for the opened `file:///C:/dir/a.ts`.
+ * @param left - one URI.
+ * @param right - the other URI.
+ * @returns true when percent-encoding and drive-letter case are the only differences.
+ */
+export function sameDocumentUri(left: string, right: string): boolean {
+  return documentUriKey(left) === documentUriKey(right)
+}
+
+/**
+ * Read the diagnostics of a `textDocument/publishDiagnostics` notification for one document.
+ * @param params - the untrusted notification params.
+ * @param uri - the opened document's URI.
+ * @returns the raw diagnostics array for `uri`, or `undefined` for another document or a malformed notification.
+ */
+export function publishedDiagnosticsFor(params: unknown, uri: string): readonly unknown[] | undefined {
+  if (params === null || typeof params !== 'object') return undefined
+  const record = params as WirePublishDiagnosticsParams
+  if (typeof record.uri !== 'string' || !Array.isArray(record.diagnostics)) return undefined
+  return sameDocumentUri(record.uri, uri) ? record.diagnostics : undefined
 }
 
 /**

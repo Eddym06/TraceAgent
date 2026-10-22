@@ -71,6 +71,13 @@ export interface WireDocumentDiagnosticReport {
   readonly items?: readonly WireDiagnostic[]
 }
 
+/** The `textDocument/publishDiagnostics` notification params; every field is untrusted wire data. */
+export interface WirePublishDiagnosticsParams {
+  readonly uri?: unknown
+  readonly version?: number
+  readonly diagnostics?: unknown
+}
+
 /** One `DocumentSymbol`, whose `children` nest. `kind` is the numeric symbol ladder. */
 export interface WireDocumentSymbol {
   readonly name: string

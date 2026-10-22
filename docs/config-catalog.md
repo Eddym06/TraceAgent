@@ -1638,10 +1638,20 @@ export interface LspLocalServerConfig {
   shutdownTimeoutMs?: number
   /** Request-cancel and SIGTERM→SIGKILL grace (ms). Default 2000. */
   killGraceMs?: number
+  /**
+   * `getDiagnostics` on a server without pull diagnostics: silence after the latest
+   * `textDocument/publishDiagnostics` for the file that ends the wait (ms). Default 500.
+   */
+  pushDiagnosticsQuietMs?: number
+  /**
+   * `getDiagnostics` on a server without pull diagnostics: longest total wait for a publication (ms).
+   * No publication in time yields an empty list, not an error. Default 5000.
+   */
+  pushDiagnosticsTimeoutMs?: number
 }
 ```
 
-Source: [`packages/lsp/lsp-stdio/src/index.ts:82`](../packages/lsp/lsp-stdio/src/index.ts)
+Source: [`packages/lsp/lsp-stdio/src/index.ts:94`](../packages/lsp/lsp-stdio/src/index.ts)
 
 <a id="eddym06traceagent-mcp-client"></a>
 
