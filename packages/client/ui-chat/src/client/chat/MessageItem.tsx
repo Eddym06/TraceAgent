@@ -339,7 +339,9 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
           : firstReason === 'node-modules-excluded' ? t('rewind.reason.nodeModulesExcluded')
             : firstReason === 'workspace-symlink-outside-root' ? t('rewind.reason.symlinkOutsideRoot')
               : firstReason === 'capture-failed' ? t('rewind.reason.captureFailed')
-                : t('rewind.notAvailable')
+                : firstReason === 'workspace-too-large' ? t('rewind.reason.workspaceTooLarge')
+                  : firstReason === 'isolation-disabled' ? t('rewind.reason.isolationDisabled')
+                    : t('rewind.notAvailable')
 
   if (editing && resubmit !== undefined && turn !== undefined) {
     const send = (): void => {

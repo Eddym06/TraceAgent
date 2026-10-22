@@ -11,6 +11,16 @@ export const zh = {
   'fontSize.unit': 'px',
   'fontSize.increase': '增大字号',
   'fontSize.decrease': '减小字号',
+  'display.title': '显示',
+  'display.description': '仅影响此浏览器的界面密度与对比度',
+  'display.density.title': '密度',
+  'display.density.compact': '紧凑',
+  'display.density.comfortable': '舒适',
+  'display.density.spacious': '宽松',
+  'display.contrast.title': '对比度',
+  'display.contrast.system': '跟随系统',
+  'display.contrast.normal': '标准',
+  'display.contrast.high': '高',
 } satisfies Record<string, string>
 
 /** The settings.theme namespace key union. */
@@ -27,4 +37,14 @@ export const en = {
   'fontSize.unit': 'px',
   'fontSize.increase': 'Increase font size',
   'fontSize.decrease': 'Decrease font size',
+  'display.title': 'Display',
+  'display.description': 'Interface density and contrast, for this browser only',
+  'display.density.title': 'Density',
+  'display.density.compact': 'Compact',
+  'display.density.comfortable': 'Comfortable',
+  'display.density.spacious': 'Spacious',
+  'display.contrast.title': 'Contrast',
+  'display.contrast.system': 'System',
+  'display.contrast.normal': 'Normal',
+  'display.contrast.high': 'High',
 } satisfies Record<ThemeKey, string>

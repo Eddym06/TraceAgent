@@ -1,0 +1,362 @@
+// @vitest-environment jsdom
+
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
+import { en as commonEn } from '@eddym06/traceagent-client-locale/src/locales/en.ts'
+import { UndoDialog, refusalText, reasonText, type UndoDialogProps } from '../src/client/chat/undo-dialog.tsx'
+import { isUndone, markUndone, resetUndone } from '../src/client/chat/undo-state.ts'
+import { en, es } from '../src/client/locale.ts'
+import type { UndoReport, UndoTurnsCall } from '../src/client/contract/undo.ts'
+
+const t = makeTranslate(en, commonEn)
+
+afterEach(() => {
+  cleanup()
+  resetUndone()
+})
+
+const rows: UndoDialogProps['turns'] = [
+  { turn: 1, state: 'tracking', reasons: [], untrackedTools: [] },
+  { turn: 2, state: 'partial', reasons: ['shell-not-tracked'], untrackedTools: ['bash'] },
+]
+
+const report = (overrides: Partial<UndoReport> = {}): UndoReport => ({
+  applied: [{ path: 'src/a.txt', action: 'restored' }, { path: 'b.txt', action: 'removed' }],
+  conflicts: [],
+  skipped: 0,
+  ...overrides,
+})
+
+const withConflict = report({ conflicts: [{ path: 'c.txt', reason: 'content-changed' }] })
+
+const refusal = (reason: string): Error => Object.assign(new Error('refused'), { rpcError: { details: { reason } } })
+
+function harness(call: UndoTurnsCall, props: Partial<UndoDialogProps> = {}) {
+  const onClose = vi.fn()
+  const onUndone = vi.fn()
+  render(
+    <UndoDialog
+      sessionId={'s1'}
+      turns={rows}
+      busy={false}
+      undoTurns={call}
+      t={t}
+      onClose={onClose}
+      onUndone={onUndone}
+      {...props}
+    />,
+  )
+  return { onClose, onUndone }
+}
+
+const ready = async (call: ReturnType<typeof vi.fn>): Promise<void> => {
+  await waitFor(() => { expect(call).toHaveBeenCalled() })
+  await waitFor(() => { expect(screen.getByRole('dialog').getAttribute('data-view')).not.toBe('loading') })
+}
+
+describe('undo dialog plan', () => {
+  it('opens on the clicked turn, dry-runs it, and lists each file with what will happen to it', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => report())
+    harness(call)
+    await ready(call)
+
+    expect(call).toHaveBeenCalledWith({ sessionId: 's1', fromTurn: 1, dryRun: true })
+    expect(screen.getByText('Restore your files to how they were before turn 1. This also undoes 1 later turn(s).')).toBeDefined()
+    expect(screen.getByText('2 file(s) will change')).toBeDefined()
+    expect(screen.getByText('Restore')).toBeDefined()
+    expect(screen.getByText('Remove')).toBeDefined()
+    expect(screen.getByText('a.txt')).toBeDefined()
+    expect(screen.getByText('src/')).toBeDefined()
+    // Journal coverage warning and the tool the journal does not see.
+    expect(screen.getByText('Some changes in these turns were not recorded, so a few files may stay as they are.')).toBeDefined()
+    expect(screen.getByText('Changes made by bash are not recorded and stay as they are.')).toBeDefined()
+    expect(screen.getByRole('dialog').getAttribute('data-undo-state')).toBe('partial')
+  })
+
+  it('shows a single turn without the later-turns sentence and prefers the interruption warning', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => report())
+    harness(call, { turns: [{ turn: 3, state: 'partial', reasons: ['interrupted'], untrackedTools: [] }] })
+    await ready(call)
+
+    expect(screen.getByText('Restore your files to how they were before turn 3.')).toBeDefined()
+    expect(screen.getByText('A turn was interrupted before it finished, so its changes may be incomplete.')).toBeDefined()
+  })
+
+  it('offers one primary action when nothing conflicts, then confirms with a done state', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => report())
+    const { onUndone } = harness(call, { turns: [rows[0] as UndoDialogProps['turns'][number], rows[1] as UndoDialogProps['turns'][number]] })
+    await ready(call)
+
+    expect(screen.queryByText('Overwrite my edits')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo 2 file(s)' }))
+
+    await waitFor(() => { expect(screen.getByText('Changes undone')).toBeDefined() })
+    expect(call).toHaveBeenLastCalledWith({ sessionId: 's1', fromTurn: 1 })
+    expect(screen.getByText('2 file(s) restored.')).toBeDefined()
+    expect(onUndone).toHaveBeenCalledWith({ from: 1, through: 2 })
+    expect(screen.getByRole('button', { name: 'Done' })).toBeDefined()
+  })
+
+  it('lists conflicts with a plain reason and offers to skip them or to overwrite', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => withConflict)
+    harness(call)
+    await ready(call)
+
+    expect(screen.getByText('Not changed')).toBeDefined()
+    expect(screen.getByText('changed after the turn')).toBeDefined()
+    expect(screen.getByText('Conflict')).toBeDefined()
+    expect(screen.queryByRole('button', { name: /Undo 2 file/ })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo what is possible' }))
+    await waitFor(() => { expect(call).toHaveBeenLastCalledWith({ sessionId: 's1', fromTurn: 1, partial: true }) })
+  })
+
+  it('asks before overwriting the user edits and lets the user go back', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => withConflict)
+    harness(call)
+    await ready(call)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Overwrite my edits' }))
+    expect(screen.getByText('This replaces the files you edited after the turn. Your edits will be lost.')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.queryByText(/Your edits will be lost/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Overwrite my edits' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Overwrite and undo' }))
+    await waitFor(() => { expect(call).toHaveBeenLastCalledWith({ sessionId: 's1', fromTurn: 1, force: true }) })
+  })
+
+  it('shows what is left after a partial undo and keeps the skipped files visible', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => withConflict)
+    harness(call)
+    await ready(call)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo what is possible' }))
+
+    await waitFor(() => { expect(screen.getByText('Changes undone')).toBeDefined() })
+    expect(screen.getByText(/1 file\(s\) were left untouched\./)).toBeDefined()
+    expect(screen.getByText('c.txt')).toBeDefined()
+  })
+
+  it('re-plans when a conflict appears between the plan and the apply', async () => {
+    let applying = false
+    const call = vi.fn<UndoTurnsCall>(async () => (applying ? report({ applied: [], conflicts: withConflict.conflicts }) : report()))
+    harness(call)
+    await ready(call)
+
+    applying = true
+    fireEvent.click(screen.getByRole('button', { name: 'Undo 2 file(s)' }))
+
+    await waitFor(() => { expect(screen.getByText('Conflict')).toBeDefined() })
+    expect(screen.queryByText('Changes undone')).toBeNull()
+  })
+
+  it('says there is nothing to undo and only offers to close', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => report({ applied: [] }))
+    const { onClose } = harness(call)
+    await ready(call)
+
+    expect(screen.getByText('Nothing to undo')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+})
+
+describe('undo dialog already undone', () => {
+  it('says the changes were undone when no skipped file is left to retry', async () => {
+    const call = vi.fn<UndoTurnsCall>(async (request) => {
+      throw refusal(request.retryConflicts === true ? 'not-partial' : 'already-undone')
+    })
+    harness(call)
+
+    await waitFor(() => { expect(screen.getByText('Already undone')).toBeDefined() })
+    expect(call).toHaveBeenCalledWith({ sessionId: 's1', fromTurn: 1, dryRun: true, retryConflicts: true })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('offers to retry the files an earlier partial undo skipped', async () => {
+    const call = vi.fn<UndoTurnsCall>(async (request) => {
+      if (request.retryConflicts === true) return report({ applied: [{ path: 'c.txt', action: 'restored' }] })
+      throw refusal('already-undone')
+    })
+    harness(call)
+
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'Retry skipped files' })).toBeDefined() })
+    fireEvent.click(screen.getByRole('button', { name: 'Retry skipped files' }))
+
+    await waitFor(() => { expect(call).toHaveBeenLastCalledWith({ sessionId: 's1', fromTurn: 1, retryConflicts: true }) })
+  })
+
+  it('keeps a skipped file visible while it still conflicts, and retries what can be restored around it', async () => {
+    const call = vi.fn<UndoTurnsCall>(async (request) => {
+      if (request.retryConflicts === true) {
+        return report({ applied: [{ path: 'a.txt', action: 'restored' }], conflicts: [{ path: 'c.txt', reason: 'content-changed' }] })
+      }
+      throw refusal('already-undone')
+    })
+    harness(call)
+
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'Retry skipped files' })).toBeDefined() })
+    expect(screen.getByText('c.txt')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry skipped files' }))
+
+    await waitFor(() => {
+      expect(call).toHaveBeenLastCalledWith({ sessionId: 's1', fromTurn: 1, retryConflicts: true, partial: true })
+    })
+  })
+
+  it('offers to overwrite when only conflicts are left to retry', async () => {
+    const call = vi.fn<UndoTurnsCall>(async (request) => {
+      if (request.retryConflicts === true) {
+        return report({ applied: [], conflicts: [{ path: 'c.txt', reason: 'content-changed' }] })
+      }
+      throw refusal('already-undone')
+    })
+    harness(call)
+
+    await waitFor(() => { expect(screen.getByText('c.txt')).toBeDefined() })
+    expect(screen.queryByText('Already undone')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Overwrite my edits' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Overwrite and undo' }))
+
+    await waitFor(() => {
+      expect(call).toHaveBeenLastCalledWith({ sessionId: 's1', fromTurn: 1, force: true, retryConflicts: true })
+    })
+  })
+
+  it('treats an empty retry plan as already undone', async () => {
+    const call = vi.fn<UndoTurnsCall>(async (request) => {
+      if (request.retryConflicts === true) return report({ applied: [] })
+      throw refusal('already-undone')
+    })
+    harness(call)
+
+    await waitFor(() => { expect(screen.getByText('Already undone')).toBeDefined() })
+  })
+})
+
+describe('undo dialog failures', () => {
+  it('explains a refusal in plain words', async () => {
+    harness(vi.fn<UndoTurnsCall>(async () => { throw refusal('turn-open') }))
+
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('A turn is still running. Wait for it to finish.') })
+    expect(screen.getByRole('alert').textContent).toContain('Could not undo')
+  })
+
+  it('names an unknown refusal reason instead of hiding it', async () => {
+    harness(vi.fn<UndoTurnsCall>(async () => { throw refusal('brand-new-reason') }))
+
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Undo is not possible: brand-new-reason') })
+  })
+
+  it('reports a failure without a refusal reason and a half restored workspace', async () => {
+    harness(vi.fn<UndoTurnsCall>(async () => { throw new Error('boom') }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('The undo failed: boom') })
+    cleanup()
+
+    harness(vi.fn<UndoTurnsCall>(async () => {
+      throw Object.assign(new Error('half'), { rpcError: { details: { rollbackFailed: ['a.txt'] } } })
+    }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Restart TraceAgent') })
+  })
+
+  it('stringifies a thrown value that is not an Error', async () => {
+    harness(vi.fn<UndoTurnsCall>(async () => { throw 'plain text' }))
+
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('The undo failed: plain text') })
+  })
+
+  it('tells the user a pending undo was finished and the request did not run', async () => {
+    const call = vi.fn<UndoTurnsCall>(async request => (
+      request.dryRun === true ? report() : report({ applied: [], recovered: { resumed: true, conflicts: [] } })
+    ))
+    harness(call)
+    await ready(call)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo 2 file(s)' }))
+
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('previous undo was interrupted') })
+  })
+})
+
+describe('undo dialog behaviour', () => {
+  it('closes on Escape and on the backdrop but not on a click inside', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => report())
+    const { onClose } = harness(call)
+    await ready(call)
+
+    fireEvent.mouseDown(screen.getByRole('dialog'))
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    fireEvent.mouseDown(screen.getByRole('dialog').parentElement as HTMLElement)
+    expect(onClose).toHaveBeenCalledTimes(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }))
+    expect(onClose).toHaveBeenCalledTimes(3)
+  })
+
+  it('moves focus into the dialog and keeps Tab inside it', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => report())
+    harness(call)
+    await ready(call)
+
+    expect(document.activeElement?.id).toBe('undo-dialog-title')
+    const buttons = screen.getAllByRole('button')
+    const last = buttons.at(-1) as HTMLElement
+    last.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(buttons[0])
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(last)
+    fireEvent.keyDown(document, { key: 'a' })
+  })
+
+  it('disables the actions while a turn runs', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => report())
+    harness(call, { busy: true })
+    await ready(call)
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo 2 file(s)' }).disabled).toBe(true)
+  })
+
+  it('names conflict and refusal reasons, falling back for unknown ones', () => {
+    expect(reasonText('recreated', t)).toBe('recreated after the turn')
+    expect(reasonText('symlink', t)).toBe('a symbolic link')
+    expect(reasonText('not-a-file', t)).toBe('not a regular file')
+    expect(reasonText('prior-unavailable', t)).toBe('no earlier content was recorded')
+    expect(reasonText('too-large', t)).toBe('larger than the journal limit')
+    expect(reasonText('unreadable', t)).toBe('unreadable')
+    expect(reasonText('modified-between-turns', t)).toBe('changed between turns')
+    expect(reasonText('mystery', t)).toBe('the journal cannot restore it')
+    for (const reason of [
+      'undo-in-progress', 'turn-interrupted', 'turn-partial', 'undone-in-range', 'turn-corrupt',
+      'turn-unavailable', 'turn-unknown', 'not-in-place', 'not-partial',
+    ]) {
+      expect(refusalText(reason, t)).not.toContain('Undo is not possible')
+    }
+  })
+})
+
+describe('undone turns store', () => {
+  it('remembers which turns a session undid and forgets them on reset', () => {
+    expect(isUndone('s1', 2)).toBe(false)
+    markUndone('s1', { from: 2, through: 4 })
+    expect(isUndone('s1', 2)).toBe(true)
+    expect(isUndone('s1', 4)).toBe(true)
+    expect(isUndone('s1', 5)).toBe(false)
+    expect(isUndone('other', 3)).toBe(false)
+    markUndone('s1', { from: 1, through: 1 })
+    expect(isUndone('s1', 1)).toBe(true)
+    resetUndone()
+    expect(isUndone('s1', 2)).toBe(false)
+  })
+})
+
+describe('undo copy', () => {
+  it('keeps Spanish copy for every key the dialog uses', () => {
+    const used = Object.keys(en).filter(key => key.startsWith('undo.') || key.startsWith('stats.workspace.'))
+    const missing = used.filter(key => (es as Record<string, string | undefined>)[key] === undefined)
+    expect(missing).toEqual([])
+  })
+})
