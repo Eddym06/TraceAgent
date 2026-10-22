@@ -1,9 +1,25 @@
 /** Public contracts for local workspace checkpoints. */
+
+/**
+ * Bounded-concurrency seam for filesystem work. An implementation decides how
+ * many tasks run at once and may change that number while tasks are queued.
+ */
+export interface IoLimiter {
+  /**
+   * Run one task once the limiter grants a slot.
+   * @param task - the filesystem work to run.
+   * @returns the task's result; rejects with the task's error.
+   */
+  run<T>(task: () => Promise<T>): Promise<T>
+}
+
 export interface CheckpointStoreConfig {
   /** Absolute directory for private checkpoint data, outside all captured roots. */
   storePath: string
   /** Optional private JSONL file for local operation timing. */
   performanceLogPath?: string
+  /** Limiter for the store's file scans and blob writes; omitted bounds them at a fixed width. */
+  io?: IoLimiter
 }
 
 export interface CaptureOptions {
@@ -16,6 +32,12 @@ export interface CaptureOptions {
   captureNodeModules?: boolean
   /** Previous snapshot used to reuse hashes for files whose mtime and size are unchanged. */
   previousManifest?: CheckpointManifest
+  /**
+   * Names a workspace whose earlier captures may seed this one: a file with the
+   * same path, size, and modification time under the same scope reuses its
+   * recorded hash instead of being read. Use one value per logical workspace.
+   */
+  hashScope?: string
 }
 
 /** Capture a staging root under the identity of its intended destination. */
@@ -27,6 +49,8 @@ export interface MappedCaptureOptions {
   captureNodeModules?: boolean
   /** Previous snapshot used to reuse hashes for files whose mtime and size are unchanged. */
   previousManifest?: CheckpointManifest
+  /** See {@link CaptureOptions.hashScope}. */
+  hashScope?: string
 }
 
 export interface ManifestEntry {
@@ -93,6 +117,12 @@ export interface CheckpointStore {
   list(branchId: string): Promise<CheckpointManifest[]>
   release(manifestId: string): Promise<void>
   gc(): Promise<{ blobsRemoved: number; bytesFreed: number }>
+  /**
+   * Hash a workspace ahead of time so later captures under the same `hashScope`
+   * skip reading unchanged files. Holds no lease and records no checkpoint, so
+   * it never delays a turn; an interrupted or failed run only costs later reads.
+   */
+  seedHashIndex(options: { root: string; hashScope: string; io?: IoLimiter }): Promise<void>
   usage(): Promise<{ blobs: number; manifests: number; bytesTotal: number }>
 }
 

@@ -9,6 +9,7 @@ export type {
   CheckpointStore,
   CheckpointStoreConfig,
   ConflictEntry,
+  IoLimiter,
   ManifestEntry,
   MappedCaptureOptions,
   RestoreOptions,

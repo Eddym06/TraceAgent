@@ -1,11 +1,33 @@
 import { createHash } from 'node:crypto'
 import { lstat, readlink, readdir, readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
-import { CheckpointInstabilityError, type CheckpointManifest, type ManifestEntry, type RootManifest } from './types.ts'
+import { CheckpointInstabilityError, type CheckpointManifest, type IoLimiter, type ManifestEntry, type RootManifest } from './types.ts'
 
 export interface CapturedRoot {
   manifest: RootManifest
   blobs: Map<string, Buffer>
+  /** Paths whose bytes this scan read; every other file reused a known hash. Absent from scans that do not report it. */
+  readPaths?: ReadonlySet<string>
+}
+
+/** Hash hints for files whose bytes the store already holds, so unchanged files are not read again. */
+export interface HashIndex {
+  /**
+   * The hash recorded for a file identity, once its blob is confirmed present.
+   * @param path - slash-separated path relative to the capture root.
+   * @param size - current file size in bytes.
+   * @param mtimeMs - current modification time in milliseconds.
+   * @returns the content hash, or `undefined` when the identity is unknown or its blob is gone.
+   */
+  lookup(path: string, size: number, mtimeMs: number): Promise<string | undefined>
+}
+
+/** Optional behaviour of one capture; the defaults bound concurrency and read every changed file. */
+export interface CaptureTuning {
+  limiter?: IoLimiter
+  hashIndex?: HashIndex
+  /** Receives the bytes of each file that had to be read, instead of the scan retaining them. */
+  sink?: (hash: string, bytes: Buffer) => Promise<void>
 }
 
 export interface CaptureFileSystem {
@@ -23,6 +45,35 @@ export interface CaptureFileSystem {
 }
 
 const HOST_FILE_SYSTEM: CaptureFileSystem = { readdir, lstat, readFile, readlink }
+
+/** Width of the limiter used when the caller supplies none; keeps open descriptors well below host limits. */
+const DEFAULT_IO_WIDTH = 32
+
+/**
+ * A limiter that runs at most `width` tasks at once, oldest waiter first. A
+ * finishing task hands its slot straight to the next waiter so the width is
+ * never exceeded between release and wake-up.
+ *
+ * @param width - most tasks running at once.
+ * @returns the limiter.
+ */
+export function createBoundedLimiter(width: number = DEFAULT_IO_WIDTH): IoLimiter {
+  let running = 0
+  const waiting: Array<() => void> = []
+  return {
+    async run<T>(task: () => Promise<T>): Promise<T> {
+      if (running >= width) await new Promise<void>(resolve => waiting.push(resolve))
+      else running += 1
+      try {
+        return await task()
+      } finally {
+        const next = waiting.shift()
+        if (next === undefined) running -= 1
+        else next()
+      }
+    },
+  }
+}
 
 function sha256(data: string | Buffer): string {
   return createHash('sha256').update(data).digest('hex')
@@ -44,22 +95,25 @@ async function walk(
   fs: CaptureFileSystem,
   reuseFrom?: RootManifest,
   forceReadPaths: ReadonlySet<string> = new Set(),
+  tuning: CaptureTuning = {},
 ): Promise<CapturedRoot> {
+  const limiter = tuning.limiter ?? createBoundedLimiter()
   const entries: ManifestEntry[] = []
   const blobs = new Map<string, Buffer>()
+  const readPaths = new Set<string>()
   const oldEntries = new Map((reuseFrom?.entries ?? []).map(entry => [entry.path, entry]))
   async function visit(directory: string): Promise<void> {
-    const children = await fs.readdir(directory, { withFileTypes: true })
+    const children = await limiter.run(() => fs.readdir(directory, { withFileTypes: true }))
     children.sort((a, b) => a.name.localeCompare(b.name, 'en'))
     await Promise.all(children.map(async (child) => {
       if (child.name === '.git' || child.name === '.hg' || child.name === '.svn') return
       const fullPath = resolve(directory, child.name)
-      const stat = await fs.lstat(fullPath)
+      const stat = await limiter.run(() => fs.lstat(fullPath))
       if (child.name === 'node_modules' && !captureNodeModules && stat.isDirectory() && !stat.isSymbolicLink()) return
       const path = relative(root, fullPath).split(sep).join('/')
       const attrs = modeBits(stat.mode)
       if (stat.isSymbolicLink()) {
-        entries.push({ path, kind: 'symlink', target: await fs.readlink(fullPath), ...attrs })
+        entries.push({ path, kind: 'symlink', target: await limiter.run(() => fs.readlink(fullPath)), ...attrs })
       } else if (stat.isDirectory()) {
         entries.push({ path, kind: 'dir', ...attrs })
         await visit(fullPath)
@@ -70,12 +124,19 @@ async function walk(
           && previous.size === stat.size
           && previous.mtimeMs === stat.mtimeMs
           && !forceReadPaths.has(path)
+        const indexed = reusable || forceReadPaths.has(path) || tuning.hashIndex === undefined
+          ? undefined
+          : await limiter.run(() => (tuning.hashIndex as HashIndex).lookup(path, stat.size, stat.mtimeMs))
         if (reusable) {
           entries.push({ path, kind: 'file', hash: previous.hash as string, size: stat.size, mtimeMs: stat.mtimeMs, ...attrs })
+        } else if (indexed !== undefined) {
+          entries.push({ path, kind: 'file', hash: indexed, size: stat.size, mtimeMs: stat.mtimeMs, ...attrs })
         } else {
-          const bytes = await fs.readFile(fullPath)
+          const bytes = await limiter.run(() => fs.readFile(fullPath))
           const hash = sha256(bytes)
-          if (keepBlobs) blobs.set(hash, bytes)
+          if (tuning.sink !== undefined) await tuning.sink(hash, bytes)
+          else if (keepBlobs) blobs.set(hash, bytes)
+          readPaths.add(path)
           entries.push({ path, kind: 'file', hash, size: bytes.byteLength, mtimeMs: stat.mtimeMs, ...attrs })
         }
       } else {
@@ -85,7 +146,7 @@ async function walk(
   }
   await visit(root)
   entries.sort((a, b) => a.path.localeCompare(b.path, 'en'))
-  return { manifest: { root, entries, generation: sha256(JSON.stringify(entries)) }, blobs }
+  return { manifest: { root, entries, generation: sha256(JSON.stringify(entries)) }, blobs, readPaths }
 }
 
 /** Canonicalize a capture root and reject a checkpoint store nested inside it. */
@@ -111,9 +172,10 @@ export async function captureRoot(
   fs = HOST_FILE_SYSTEM,
   previousManifest?: CheckpointManifest,
   forceReadPaths: ReadonlySet<string> = new Set(),
+  tuning?: CaptureTuning,
 ): Promise<CapturedRoot> {
   const previousRoot = previousManifest?.roots.find(candidate => candidate.root === root)
-  return await walk(root, captureNodeModules, true, fs, previousRoot, forceReadPaths)
+  return await walk(root, captureNodeModules, true, fs, previousRoot, forceReadPaths, tuning)
 }
 
 /** Hash a root without retaining bytes, for generation verification. */
@@ -123,9 +185,10 @@ export async function inspectRoot(
   fs = HOST_FILE_SYSTEM,
   previousManifest?: CheckpointManifest,
   forceReadPaths: ReadonlySet<string> = new Set(),
+  tuning?: CaptureTuning,
 ): Promise<RootManifest> {
   const previousRoot = previousManifest?.roots.find(candidate => candidate.root === root)
-  return (await walk(root, captureNodeModules, false, fs, previousRoot, forceReadPaths)).manifest
+  return (await walk(root, captureNodeModules, false, fs, previousRoot, forceReadPaths, tuning)).manifest
 }
 
 export async function captureVerifiedRoot(
@@ -135,18 +198,20 @@ export async function captureVerifiedRoot(
   inspect: typeof inspectRoot = inspectRoot,
   previousManifest?: CheckpointManifest,
   fs: CaptureFileSystem = HOST_FILE_SYSTEM,
+  tuning?: CaptureTuning,
 ): Promise<CapturedRoot> {
   for (let attempt = 0; attempt <= 2; attempt += 1) {
     try {
       const previousRoot = previousManifest?.roots.find(candidate => candidate.root === root)
-      const first = await scan(root, captureNodeModules, fs, previousManifest)
+      const first = await scan(root, captureNodeModules, fs, previousManifest, undefined, tuning)
       const previousEntries = new Map((previousRoot?.entries ?? []).map(entry => [entry.path, entry]))
-      const readPaths = new Set(first.manifest.entries.filter((entry) => {
+      // Verify by reading again exactly what the scan read; files that reused a known hash are re-checked by identity.
+      const readPaths = first.readPaths ?? new Set(first.manifest.entries.filter((entry) => {
         if (entry.kind !== 'file') return false
         const previous = previousEntries.get(entry.path)
         return previous?.kind !== 'file' || previous.hash !== entry.hash || previous.mtimeMs !== entry.mtimeMs || previous.size !== entry.size
       }).map(entry => entry.path))
-      const second = await inspect(root, captureNodeModules, fs, previousManifest, readPaths)
+      const second = await inspect(root, captureNodeModules, fs, previousManifest, readPaths, tuning)
       if (first.manifest.generation === second.generation) return first
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code
