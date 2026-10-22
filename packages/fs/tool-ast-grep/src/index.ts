@@ -20,6 +20,7 @@ import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
 import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
 import type { SubprocessSpawnSpec } from '@eddym06/traceagent-subprocess'
 import { MAX_TIMER_DELAY_MS } from '@eddym06/traceagent-timeout'
+import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 import { boundMatches, formatSearch, parseAstStream } from './render.ts'
 import {
   applyRewrites,
@@ -128,16 +129,21 @@ export function validateRewrite(rewrite: string): void {
 
 /**
  * The workspace root that bounds one search: the session's own cwd when it has one,
- * otherwise the filesystem provider's default workspace (`.` in its own world). No
- * `process.cwd()` guess is involved, so containment always follows the mounted provider.
+ * otherwise the filesystem provider's default workspace (`.` in its own world). A session
+ * running in an isolated branch view is bounded by that view's directory. No `process.cwd()`
+ * guess is involved, so containment always follows the mounted provider.
  * @param ctx - the plugin context carrying `ctx.fs`.
- * @param exec - the tool-execution context supplying cancellation.
+ * @param exec - the tool-execution context supplying the session and cancellation.
  * @returns the canonical workspace root target.
  */
 export async function workspaceTarget(ctx: Context, exec: ToolExecution): Promise<FsTarget> {
   const sessionCwd = exec.agent?.session.header.cwd
+  const sessionId = exec.agent?.session.id
+  const isolated = sessionId === undefined
+    ? undefined
+    : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), sessionId, sessionCwd)
   return await ctx.fs.resolve(
-    sessionCwd === undefined || sessionCwd.length === 0 ? '.' : sessionCwd,
+    isolated ?? (sessionCwd === undefined || sessionCwd.length === 0 ? '.' : sessionCwd),
     { signal: exec.signal },
   )
 }

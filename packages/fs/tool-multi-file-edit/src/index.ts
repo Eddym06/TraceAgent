@@ -14,6 +14,7 @@ import type { FsTarget, FsVersion } from '@eddym06/traceagent-fs'
 import type {} from '@eddym06/traceagent-execution-safety'
 import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
 import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 import { autoCheckpoint, lineDelta, registerCheckpointTools } from './checkpoint.ts'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 
@@ -99,16 +100,22 @@ export function countMatches(before: string, oldString: string, replaceAll: bool
 
 /**
  * The workspace root that bounds one call: the session's own cwd when it has one,
- * otherwise the filesystem provider's default workspace. No `process.cwd()` guess is
- * involved, so containment always follows the mounted provider.
+ * otherwise the filesystem provider's default workspace. A session running in an
+ * isolated branch view is bounded by that view's directory, so a relative path
+ * resolves where the session actually writes and the sandbox policy sees one root.
+ * No `process.cwd()` guess is involved, so containment always follows the mounted provider.
  * @param ctx - the plugin context carrying `ctx.fs`.
- * @param exec - the tool-execution context supplying cancellation.
+ * @param exec - the tool-execution context supplying the session and cancellation.
  * @returns the canonical workspace root target.
  */
 export async function workspaceTarget(ctx: Context, exec: ToolExecution): Promise<FsTarget> {
   const sessionCwd = exec.agent?.session.header.cwd
+  const sessionId = exec.agent?.session.id
+  const isolated = sessionId === undefined
+    ? undefined
+    : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), sessionId, sessionCwd)
   return await ctx.fs.resolve(
-    sessionCwd === undefined || sessionCwd.length === 0 ? '.' : sessionCwd,
+    isolated ?? (sessionCwd === undefined || sessionCwd.length === 0 ? '.' : sessionCwd),
     { signal: exec.signal },
   )
 }
