@@ -9,6 +9,15 @@ const decoratorSyntax = /^\s*@[A-Za-z_$][\w$]*/m
 export const vitestExecArgv = process.allowedNodeEnvironmentFlags.has('--webstorage') ? ['--no-webstorage'] : []
 
 /**
+ * Extension order for extensionless and directory imports in source-mode tests.
+ * Vite tries `.js` before `.ts`, so a compiled `index.js` left beside `index.ts`
+ * in a package's `src/` (the gitignored output of a `tsc` run without an outDir)
+ * silently replaces the source and loads a second, built copy of every package it
+ * imports. Source first keeps one module graph whatever stale artifacts exist.
+ */
+export const sourceFirstExtensions = ['.mts', '.ts', '.tsx', '.mjs', '.js', '.jsx', '.json']
+
+/**
  * Transform standard TypeScript decorators before Vite's default parser sees source files.
  * @returns a pre-transform Vite plugin shared by source-mode test configurations.
  */
