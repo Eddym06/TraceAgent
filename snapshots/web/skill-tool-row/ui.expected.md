@@ -15,6 +15,10 @@
 - text: Load the editing-cordis-compositions skill with the skill tool, then reply DONE. {{date}} {{clock}}
 - button "Copy":
   - img
+- button "Edit message" [disabled]:
+  - img
+- button "Re-run this turn" [disabled]:
+  - img
 - button "1 tool call" [expanded]:
   - text: 1 tool call
   - img
@@ -56,6 +60,9 @@
 - button "Add files or run commands":
   - img
 - 'button "Access mode, current: Full access"': Full access
+- switch "Sandbox"
+- button "InterAgent":
+  - img
 - button "Select model, current DeepSeek-V4-Flash":
   - text: DeepSeek-V4-Flash
   - img

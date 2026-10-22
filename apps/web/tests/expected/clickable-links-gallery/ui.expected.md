@@ -11,6 +11,10 @@
 - text: "Assemble the link gallery: write the report and styles, inspect the sources, and summarize. {{clock}}"
 - button "Copy":
   - img
+- button "Edit message" [disabled]:
+  - img
+- button "Re-run this turn" [disabled]:
+  - img
 - button "16 tool calls" [expanded]:
   - text: 16 tool calls
   - img
@@ -194,7 +198,10 @@
 - textbox "Message or run a task, / commands, @ files or sessions"
 - button "Add files or run commands":
   - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Access mode, current: Full access"': Full access
+- switch "Sandbox"
+- button "InterAgent":
+  - img
 - button "Select model, current DeepSeek-V4-Flash":
   - text: DeepSeek-V4-Flash
   - img

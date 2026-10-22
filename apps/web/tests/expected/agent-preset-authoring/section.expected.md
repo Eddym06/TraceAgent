@@ -10,6 +10,9 @@
     - button "Plugins":
       - img
       - text: Plugins
+    - button "Memory":
+      - img
+      - text: Memory
     - button "Agent presets":
       - img
       - text: Agent presets
@@ -46,7 +49,7 @@
         - text: Duplicate
     - listitem:
       - 'button "New task default: Agent" [disabled] [pressed]':
-        - text: Agent Built-in New task default Autonomous lead agent: explores, edits, runs commands, uses skills and MCP servers, and delegates to subagents. Reach is set by the access selector.
+        - text: "Agent Built-in New task default Autonomous lead agent: explores, edits, runs commands, uses skills and MCP servers, and delegates to subagents. Reach is set by the access selector."
         - code: agent
       - 'button "View: Agent"':
         - img

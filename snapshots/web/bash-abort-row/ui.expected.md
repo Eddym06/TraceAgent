@@ -15,6 +15,10 @@
 - text: "Run two shell commands: wait for cancellation, then write skipped.txt. {{clock}}"
 - button "Copy":
   - img
+- button "Edit message" [disabled]:
+  - img
+- button "Re-run this turn" [disabled]:
+  - img
 - button "Context injection @eddym06/traceagent-system-prompt":
   - img
   - img
@@ -31,6 +35,9 @@
 - button "Add files or run commands":
   - img
 - 'button "Access mode, current: Full access"': Full access
+- switch "Sandbox"
+- button "InterAgent":
+  - img
 - button "Select model, current DeepSeek-V4-Flash":
   - text: DeepSeek-V4-Flash
   - img
@@ -38,6 +45,8 @@
 - button "1 turns 1 steps":
   - img
   - text: 1 turns 1 steps
+- img
+- text: No rewind
 - button "20 tok · Cache hit 0%":
   - img
   - text: 20 tokCache hit 0%

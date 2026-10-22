@@ -11,6 +11,10 @@
 - text: Show the local preview URL. {{clock}}
 - button "Copy":
   - img
+- button "Edit message" [disabled]:
+  - img
+- button "Re-run this turn" [disabled]:
+  - img
 - heading "Inline code links" [level=2]
 - paragraph:
   - text: "Preview:"
@@ -43,7 +47,10 @@
 - textbox "Message or run a task, / commands, @ files or sessions"
 - button "Add files or run commands":
   - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Access mode, current: Full access"': Full access
+- switch "Sandbox"
+- button "InterAgent":
+  - img
 - button "Select model, current DeepSeek-V4-Flash":
   - text: DeepSeek-V4-Flash
   - img

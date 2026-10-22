@@ -1,7 +1,8 @@
 - menu:
   - menuitem "Ask Read-only answers and explanations. Investigates the code and the web without changing anything."
   - menuitem "Plan Explores the project and produces a decision-complete plan before any change is made."
-  - menuitem "Agent Autonomous lead agent: explores, edits, runs commands, and delegates to subagents. Reach is set by the access selector.":
-    - text: Agent Autonomous lead agent: explores, edits, runs commands, and delegates to subagents. Reach is set by the access selector.
+  - 'menuitem "Agent Autonomous lead agent: explores, edits, runs commands, uses skills and MCP servers, and delegates to subagents. Reach is set by the access selector."':
+    - text: "Agent Autonomous lead agent: explores, edits, runs commands, uses skills and MCP servers, and delegates to subagents. Reach is set by the access selector."
     - img
+  - menuitem "Creator Full access to the machine for creating Cordis plugins and modifying TraceAgent itself."
   - menuitem "Refusing mode Resolves, then refuses to start."

@@ -10,6 +10,9 @@
     - button "Plugins":
       - img
       - text: Plugins
+    - button "Memory":
+      - img
+      - text: Memory
     - button "Agent presets":
       - img
       - text: Agent presets

@@ -1,6 +1,64 @@
 {
   "initial": [
     {
+      "name": "agent_delete",
+      "description": "Stop and remove an agent you deployed, together with the agents it deployed. Its running turn is interrupted first. The agent is gone afterwards and cannot receive messages; deploy a new one if you need it again.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "description": "Id of an agent you deployed (see agent_status)."
+          }
+        },
+        "required": [
+          "agent_id"
+        ]
+      }
+    },
+    {
+      "name": "agent_restrict",
+      "description": "Limit which tools an agent you deployed can use, or lift the limit. Pass `allow` (only these tools stay) and/or `deny` (these are removed); pass lift: true to remove your restriction. The change applies to its next step. Use it to keep a helper read-only or away from a risky tool.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "description": "Id of an agent you deployed (see agent_status)."
+          },
+          "allow": {
+            "type": "array",
+            "description": "Tool names that stay visible; every other tool is hidden.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deny": {
+            "type": "array",
+            "description": "Tool names to hide.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lift": {
+            "type": "boolean",
+            "description": "Remove the restriction you set before."
+          }
+        },
+        "required": [
+          "agent_id"
+        ]
+      }
+    },
+    {
+      "name": "agent_status",
+      "description": "List the agents you deployed (directly or through other agents), whether each is running or idle, and any tool restriction you put on it. Agents deployed by others are never shown.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
       "name": "ast_replace",
       "description": "Rewrite source code by AST pattern with ast-grep, reusing the pattern's metavariables in a rewrite template. Transactional: all files change together or none do. Use preview: true first to validate and report the plan without modifying files.",
       "parameters": {
@@ -113,6 +171,63 @@
       }
     },
     {
+      "name": "checkpoint",
+      "description": "Save the current content of the named files as a checkpoint you can return to. Checkpoints form a tree: each one is a child of where you are now. Omit `files` to re-save every file earlier checkpoints already track.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Short note on what state this is, for example \"tests pass\"."
+          },
+          "files": {
+            "type": "array",
+            "description": "Files to capture, relative to the workspace or absolute. Files that do not exist yet are recorded as absent.",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "checkpoint_diff",
+      "description": "Compare the files of a checkpoint (default: the current one) with their present content. Reports which files changed and how many lines were added or removed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Checkpoint id such as cp-2. Defaults to the current checkpoint."
+          }
+        }
+      }
+    },
+    {
+      "name": "checkpoint_list",
+      "description": "Show the checkpoint tree of this session and which checkpoint you are on.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "checkpoint_restore",
+      "description": "Put every file of a checkpoint back exactly as it was saved (files that did not exist then are removed) and move to that checkpoint. Later checkpoints stay in the tree; new ones branch from here. Applied atomically: if any file fails, none change.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Checkpoint id such as cp-2."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
       "name": "create_goal",
       "description": "Create one persisted same-session completion goal when the current direct human request is a long-running objective that should continue across autonomous goal rounds. You may infer that intent without requiring the user to say \"create a goal\". Do not use this for trivial single-turn work. Execution rejects non-human and subagent authority.",
       "parameters": {
@@ -129,6 +244,34 @@
         },
         "required": [
           "objective"
+        ]
+      }
+    },
+    {
+      "name": "delete",
+      "description": "Delete one existing file. Directories and symbolic links are refused.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "Path of the file to delete, resolved by the filesystem backend."
+          },
+          "sandbox_permissions": {
+            "type": "string",
+            "description": "The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.",
+            "enum": [
+              "workspace-write",
+              "danger-full-access"
+            ]
+          },
+          "justification": {
+            "type": "string",
+            "description": "Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access."
+          }
+        },
+        "required": [
+          "file_path"
         ]
       }
     },
@@ -194,7 +337,7 @@
     },
     {
       "name": "job_list",
-      "description": "List your background jobs (running and finished) with their ids, kinds, and statuses.",
+      "description": "List your background jobs (running and finished) with their ids, kinds, and statuses. As a lead agent you also see the jobs of the agents and subagents you deployed, marked with their owner, and you can read, wait for or kill them.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -345,6 +488,52 @@
         },
         "required": [
           "file_path"
+        ]
+      }
+    },
+    {
+      "name": "replace_lines",
+      "description": "Replace or delete an inclusive range of whole lines in an existing UTF-8 text file, by 1-based line number.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "Path to edit, resolved by the filesystem backend."
+          },
+          "start_line": {
+            "type": "number",
+            "description": "1-based first line to replace, as shown by read."
+          },
+          "end_line": {
+            "type": "number",
+            "description": "1-based last line to replace, inclusive. Must be at least start_line."
+          },
+          "new_text": {
+            "type": "string",
+            "description": "Text that takes the place of the lines. Defaults to the empty string, which deletes them."
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "The exact current text of the lines. When given and different, nothing is written and the actual lines are reported."
+          },
+          "sandbox_permissions": {
+            "type": "string",
+            "description": "The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.",
+            "enum": [
+              "workspace-write",
+              "danger-full-access"
+            ]
+          },
+          "justification": {
+            "type": "string",
+            "description": "Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access."
+          }
+        },
+        "required": [
+          "file_path",
+          "start_line",
+          "end_line"
         ]
       }
     },

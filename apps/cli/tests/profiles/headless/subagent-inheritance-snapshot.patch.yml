@@ -1,5 +1,5 @@
 # Patch for resuming one read-only parent over the shipped headless profile. The profile's
-# workspace-write deployment default must lose to the session override in its child.
+# deployment default (pinned to workspace-write + ask below) must lose to the session override in its child.
 - id: headless-startup
   disabled: true
 
@@ -13,6 +13,10 @@
   config:
     mode: workspace-write
     workspaceRoot: !!js process.cwd()
+
+- id: approval
+  config:
+    policy: ask
 
 - id: tool-subagent
   config:

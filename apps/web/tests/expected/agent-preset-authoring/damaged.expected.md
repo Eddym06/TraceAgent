@@ -10,6 +10,9 @@
     - button "Plugins":
       - img
       - text: Plugins
+    - button "Memory":
+      - img
+      - text: Memory
     - button "Agent presets":
       - img
       - text: Agent presets
@@ -46,7 +49,7 @@
         - text: Duplicate
     - listitem:
       - 'button "New task default: Agent" [disabled] [pressed]':
-        - text: Agent Built-in New task default Autonomous lead agent: explores, edits, runs commands, uses skills and MCP servers, and delegates to subagents. Reach is set by the access selector.
+        - text: "Agent Built-in New task default Autonomous lead agent: explores, edits, runs commands, uses skills and MCP servers, and delegates to subagents. Reach is set by the access selector."
         - code: agent
       - 'button "View: Agent"':
         - img
@@ -68,7 +71,7 @@
   - list:
     - listitem:
       - 'button "Failed to load: broken-yaml" [disabled]':
-        - text: 'broken-yaml Failed to load Custom No description.'
+        - text: broken-yaml Failed to load Custom No description.
         - alert: "the composition is not valid YAML: unexpected end of the stream within a flow collection (3:1)"
         - code: broken-yaml
       - 'button "Show location: broken-yaml"':

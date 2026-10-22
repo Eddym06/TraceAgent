@@ -10,6 +10,9 @@
     - button "Plugins":
       - img
       - text: Plugins
+    - button "Memory":
+      - img
+      - text: Memory
     - button "Agent presets":
       - img
       - text: Agent presets
@@ -18,8 +21,8 @@
     - img
     - text: Close
   - text: Permission Choose the default permission mode for new sessions
-  - button "Workspace Write":
-    - text: Workspace Write
+  - button "Full access":
+    - text: Full access
     - img
   - text: Language
   - button "English":
@@ -40,11 +43,21 @@
     - img
   - button "Decrease font size":
     - img
-  - text: px Conversation display Controls process content in completed turns
+  - text: px Display Interface density and contrast, for this browser only Density
+  - group "Density":
+    - button "Compact"
+    - button "Comfortable" [pressed]
+    - button "Spacious"
+  - text: Contrast
+  - group "Contrast":
+    - button "System" [pressed]
+    - button "Normal"
+    - button "High"
+  - text: Conversation display Controls process content in completed turns
   - button "Compact":
     - text: Compact
     - img
-  - text: Send behavior while busy What Enter and the Send button do while the agent is running; Cmd/Ctrl+Enter uses the other behavior
+  - text: Checkpoint storage 0 bytes · 0 blobs · 0 manifests Send behavior while busy What Enter and the Send button do while the agent is running; Cmd/Ctrl+Enter uses the other behavior
   - button "Queue":
     - text: Queue
     - img
