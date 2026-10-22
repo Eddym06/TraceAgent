@@ -1,0 +1,188 @@
+---
+description: "Puntos de control semánticos de durabilidad para sesiones persistidas, con diario de cambios y undo para sesiones que se ejecutan en el lugar."
+kind: "package-reference"
+---
+
+# @eddym06/traceagent-session-checkpoint-policy
+
+[English](README.md) | Español
+
+## Resumen
+
+Usa este paquete junto a un backend de persistencia de sesiones para hacer durable el trabajo antes de una petición al modelo, antes de que una herramienta de nivel superior pueda causar efectos externos y antes de que empiece el siguiente paso del agente. Los checkpoints de turno de workspace también registran el recuento de archivos regulares para Trajectory y limpian las vistas de rama cuyo dueño no está en la persistencia. El plugin además prepara la vista del workspace de cada sesión nueva mientras el usuario todavía escribe el primer mensaje, mantiene una copia en espera de los workspaces usados recientemente y la hashea, todo a un ritmo que fija un gobernador de recursos que lee CPU, retardo del bucle de eventos y memoria libre. Tras cada checkpoint, el trabajo se puede reanudar después de un fallo desde las peticiones, llamadas, respuestas y resultados almacenados, sin pérdida. Un fallo de checkpoint es fail-closed: el adaptador del modelo o el cuerpo de una herramienta de nivel superior no se ejecutan hasta que la escritura durable sucede. Una sesión que se ejecuta en el lugar — demasiado grande para aislarla en una copia — registra el estado previo de cada archivo que mutan sus herramientas, informa qué no pudo cubrir y restaura un sufijo de turnos cuando se le pide. El paquete no añade prompt ni esquema de herramienta.
+
+## Índice
+
+- [Usar este paquete](#usar-este-paquete)
+- [Entender la implementación](#entender-la-implementación)
+- [Más exploración](#más-exploración)
+- [Experiencia del modelo](#experiencia-del-modelo)
+- [Limitaciones conocidas y trabajo pendiente](#limitaciones-conocidas-y-trabajo-pendiente)
+- [Nota de desarrollo](#nota-de-desarrollo)
+
+-----
+
+<a id="usar-este-paquete"></a>
+## Usar este paquete
+
+Monta este plugin en cualquier composición que persista sesiones y deba sobrevivir a un fallo sin rehacer ni perder trabajo. Persistencia y planificación de checkpoints son plugins distintos: un backend guarda el log de eventos y esta política decide cuándo hay que vaciarlo.
+
+### Cuándo elegirlo
+
+Elígelo para toda sesión persistida que pueda interrumpirse: un fallo entre una llamada a herramienta registrada y su resultado, o entre una petición al modelo y su respuesta, es exactamente el fallo que esta política contiene.
+
+### Configuración mínima
+
+Todos los campos son opcionales; el plugin es una sola carga junto a un backend de persistencia:
+
+```yaml
+- id: session-persistence
+  name: '@eddym06/traceagent-session-persistence-jsonl'
+
+- id: session-checkpoints
+  name: '@eddym06/traceagent-session-checkpoint-policy'
+```
+
+| Campo | Defecto | Significado |
+|---|---|---|
+| `storePath` / `viewsRoot` / `performanceLogPath` | bajo el home de datos | Ubicación del store de checkpoints, de las vistas de rama y del log de tiempos |
+| `isolation.mode` / `isolation.maxBytes` / `isolation.maxFiles` | `auto` / 256 MiB / 20.000 | `auto` aísla un workspace en una copia solo mientras cabe en ambos límites; `never` no aísla ninguno. Un workspace no aislado se ejecuta en el lugar: sin copia, sin checkpoint, y cada turno se marca como no rebobinable |
+| `warmNewSessions` | `true` | Construye la vista del workspace al crear la sesión, para que el primer turno la encuentre lista |
+| `spares.enabled` / `spares.max` / `spares.maxBytes` / `spares.root` | `true` / `2` / 2 GiB / `viewsRoot/.spares` | Copias en espera: cuántas, el workspace más grande que cabe en una y dónde viven |
+| `prewarmDelayMs` | `2000` | Espera tras el arranque antes de preparar copias en espera |
+| `resources.maxConcurrency` / `resources.minConcurrency` | `16` / `4` | Máximo y mínimo de tareas de sistema de archivos simultáneas |
+| `resources.busyCpu` / `resources.busyLoopLagMs` / `resources.lowMemoryFraction` | `0.85` / `80` / `0.1` | CPU, retardo del bucle en milisegundos y memoria libre a partir de los cuales la máquina cuenta como ocupada |
+| `resources.sampleMs` / `resources.backgroundYieldMs` | `500` / `25` | Periodo de muestreo y pausa entre tareas de fondo en modo suave |
+| `changeJournal.enabled` / `changeJournal.root` | `true` / `change-journal` bajo el home de datos | Registra los turnos en el lugar para poder deshacerlos; desactivarlo elimina el undo en este despliegue |
+| `changeJournal.limits.maxFileBytes` / `.maxFilesPerTurn` / `.maxBytesPerSession` | 32 MiB / 2000 / 1 GiB | Topes de captura; lo que los supera sigue sin registrarse y el turno se informa como limitado |
+| `changeJournal.untracked` | clasificación incluida | Sustituye la clase de cobertura de una herramienta por nombre; ver [Cobertura de herramientas](#cobertura-de-herramientas) |
+
+Los valores inválidos fallan al cargar el plugin, nombrando el campo.
+
+### Qué se vuelve durable
+
+Se checkpointan tres barreras. La petición al modelo se vacía antes de construir el stream del adaptador, así que un fallo antes de una respuesta no repite una petición no persistida. Una llamada a herramienta de nivel superior se vacía antes de ejecutar el cuerpo, así que una llamada registrada es durable antes de cualquier efecto externo. En cada frontera `agent/pre-step` se vacía todo lo que el paso anterior confirmó antes de derivar la siguiente petición.
+
+### Diario de cambios y undo en el lugar
+
+Una sesión cuyo workspace no está aislado no tiene copia a la que volver, así que sus turnos se registran. Cada turno en el lugar guarda los bytes y el hash de cada archivo que una herramienta muta inmediatamente antes de la mutación, y el hash de esas rutas al terminar el turno; el campo `undo` registrado en el turno dice si su cobertura es completa, parcial o no disponible. Después, `workspaceUndo.undo({ sessionId, fromTurn })` restaura ese turno y todos los posteriores desde esos bytes.
+
+| Conmutador | Defecto | Significado |
+|---|---|---|
+| `fromTurn` | obligatorio | Deshace este turno y todos los posteriores; los anteriores siguen aplicados |
+| `dryRun` | `false` | Informa el plan sin escribir |
+| `force` | `false` | Restaura sobre una ruta que el usuario cambió después del turno |
+| `partial` | `false` | Restaura las rutas sin conflicto e informa el resto, en vez de dejar el workspace intacto |
+| `allowLimited` | `false` | Selecciona turnos cuyo diario alcanzó un límite de cobertura |
+| `retryConflicts` | `false` | Reintenta solo las rutas que un undo `partial` anterior dejó en conflicto, sobre los turnos que ya consumió |
+
+Dos políticas mantienen honesto el resultado. Sin `partial` el undo es todo o nada: un conflicto hallado al planificar o al escribir revierte cada ruta aplicada y deja los turnos restaurables. Con `partial` se restauran las rutas sin conflicto y los turnos se consumen con `mode: 'partial'` y las rutas en conflicto registradas, así que un reintento informa `already-undone` en vez de redescubrirlas. `allowLimited` es otra pregunta — si un turno que no pudo capturarlo todo puede seleccionarse — y un turno cuyo estado posterior no se pudo leer se rechaza en cualquier caso.
+
+`retryConflicts` es lo que el usuario usa tras un undo `partial`: selecciona turnos ya marcados `mode: 'partial'`, reconsidera solo las rutas que ese marcador lista, aplica las mismas reglas de plan, juicio y rollback, y reescribe el marcador como `mode: 'all'` cuando ninguna de esas rutas entra en conflicto. Seleccionar turnos que ningún undo parcial consumió falla con `not-partial`, y el reintento sigue siendo todo o nada salvo que el llamador pase también `partial`.
+
+Un turno cuyo proceso murió antes de sellarlo no queda como `turn-open` para siempre: el arranque barre el diario una vez y registra el límite `interrupted` en cada turno sin sellar, así que un undo informa `turn-interrupted` y solo acepta el rango con `allowLimited`. Como un turno interrumpido no tiene estado posterior registrado, restaurarlo necesita además `force` o `partial`.
+
+Una mutación que llega al sistema de ficheros sin un turno en el lugar abierto que la posea — el usuario guardando un archivo desde el editor, o cualquier escritor que el rastreador no pueda atribuir — marca todos los turnos abiertos con cobertura parcial y el motivo `unattributed-mutation`. Es deliberadamente conservador: la restauración puede ser incompleta, así que el estado lo dice en vez de prometer un undo completo.
+
+### Cobertura de herramientas
+
+Solo se registran las mutaciones que pasan por `ctx.fs`, así que cada herramienta se clasifica antes de ejecutarse y el turno guarda las que pueden escribir por otra vía. El nombre queda en el registro del turno (`untrackedTools`, como máximo 20) y en su estado `undo` registrado, y el informe del undo lo repite en `untracked`.
+
+| Clasificación | Motivo registrado | Herramientas |
+|---|---|---|
+| `fs-tracked` | ninguno | `write`, `edit`, `str_replace_editor`, `multi_file_edit`, `ast_replace` |
+| `read-only` | ninguno | Lectores y estado de sesión: `read`, `glob`, `grep`, `lsp`, web, todo, objetivos, agendas, memoria, consultas de sesión |
+| `shell-not-tracked` | `shell-not-tracked` | `bash`, `pwsh`, control de terminal, `job_kill` |
+| `code-exec-not-tracked` | `code-exec-not-tracked` | `run_code`, ejecución `cordis_*`, todas las herramientas `browser_*` |
+| `subagent-not-tracked` | `subagent-not-tracked` | `subagent`, `workflow`, `ralph`, mensajería de equipo |
+| `mcp-not-tracked` | `mcp-not-tracked` | cualquier nombre `mcp__<servidor>__<herramienta>` |
+| `tool-not-tracked` | `tool-not-tracked` | `trace_prepare`, `checkpoint_restore` y cualquier nombre que este despliegue no clasifique |
+
+La tabla por defecto cubre todas las herramientas que registra este repositorio, y un test falla si alguna registrada falta en ella. `changeJournal.untracked` sustituye un nombre cuando el despliegue añade una herramienta que escribe por `ctx.fs`. Una herramienta no listada cuenta como `tool-not-tracked`, así que una herramienta propia nunca hace que un turno parezca deshacible por accidente.
+
+### Cobertura de herramientas
+
+Solo se registran las mutaciones que pasan por `ctx.fs`, así que cada herramienta se clasifica antes de ejecutarse y el turno guarda las que pueden escribir por otra vía. El nombre queda en el registro del turno (`untrackedTools`, como máximo 20) y en su estado `undo` registrado, y el informe del undo lo repite en `untracked`.
+
+| Clasificación | Motivo registrado | Herramientas |
+|---|---|---|
+| `fs-tracked` | ninguno | `write`, `edit`, `str_replace_editor`, `multi_file_edit`, `ast_replace` |
+| `read-only` | ninguno | Lectores y estado de sesión: `read`, `glob`, `grep`, `lsp`, web, todo, objetivos, agendas, memoria, consultas de sesión |
+| `shell-not-tracked` | `shell-not-tracked` | `bash`, `pwsh`, control de terminal, `job_kill` |
+| `code-exec-not-tracked` | `code-exec-not-tracked` | `run_code`, ejecución `cordis_*`, todas las herramientas `browser_*` |
+| `subagent-not-tracked` | `subagent-not-tracked` | `subagent`, `workflow`, `ralph`, mensajería de equipo |
+| `mcp-not-tracked` | `mcp-not-tracked` | cualquier nombre `mcp__<servidor>__<herramienta>` |
+| `tool-not-tracked` | `tool-not-tracked` | `trace_prepare`, `checkpoint_restore` y cualquier nombre que este despliegue no clasifique |
+
+La tabla por defecto cubre todas las herramientas que registra este repositorio, y un test falla si alguna registrada falta en ella. `changeJournal.untracked` sustituye un nombre cuando el despliegue añade una herramienta que escribe por `ctx.fs`. Una herramienta no listada cuenta como `tool-not-tracked`, así que una herramienta propia nunca hace que un turno parezca deshacible por accidente.
+
+Una restauración escribe un plan de recuperación durable antes de su primera escritura (los bytes actuales de cada ruta que puede tocar), aplica cada ruta bajo una guarda de versión para que una edición concurrente se convierta en conflicto en vez de en sobrescritura, y borra el plan al terminar. Un proceso que muere a mitad de la restauración deja el plan; la recuperación de arranque lo termina restaurando las rutas que aún coinciden con el estado registrado e informando el resto como conflictos. Un undo y un turno que abre su diario se excluyen mediante un candado por sesión cuya propiedad se entrega al turno en espera dentro de la propia liberación del undo, así que ninguna restauración puede empezar entre la espera y el registro del turno.
+
+-----
+
+<a id="entender-la-implementación"></a>
+## Entender la implementación
+
+Esta sección explica cómo se une la política al bucle y a la costura de persistencia; el contrato observable está en [Usar este paquete](#usar-este-paquete).
+
+### Concepto de diseño
+
+La parte de durabilidad es solo de escucha y sin estado: envuelve `llm/stream` para que el stream de aguas abajo no se construya hasta que las peticiones almacenadas de la sesión viva sean durables, envuelve `tools/execute` después de la política previa y los guardas para que una herramienta de nivel superior se ejecute solo tras la durabilidad de su llamada registrada, y escucha `agent/pre-step` para persistir el lote de respuesta y resultados anterior antes de derivar la petición. El vaciado del store de sesión es la barrera de durabilidad común.
+
+### Mapa de fuentes
+
+| Archivo | Papel |
+|---|---|
+| [`src/index.ts`](src/index.ts) | Entrada del plugin: `apply` instala los tres listeners de checkpoint, el servicio de turnos de workspace y el preparador de fondo |
+| [`src/change-journal.ts`](src/change-journal.ts) | Atribución de turnos en el lugar: asocia una ejecución de herramienta a su sesión, captura cada mutación y clasifica la cobertura parcial |
+| [`src/undo.ts`](src/undo.ts) | Planificador y aplicador del undo: selección del sufijo de turnos, juicio de conflictos, plan de recuperación durable, rollback y candado por sesión |
+| [`src/resource-governor.ts`](src/resource-governor.ts) | Muestreo de presión, presupuesto adaptativo de concurrencia y limitadores con prioridad |
+
+-----
+
+<a id="más-exploración"></a>
+## Más exploración
+
+Lee estas páginas cuando el contrato del paquete no baste.
+
+- [Subsistema de persistencia](../../../docs/subsystems/persistence.md): el checkpoint de vaciado, la ventana de batching y la recuperación tras fallo que comparten todos los backends.
+- [Mapa del paquete Session](../README.md): paquetes vecinos de persistencia, proyección, títulos y telemetría.
+- [Costura de persistencia de sesión](../session-persistence/README.md): el servicio `ctx.sessionPersistence` a través del cual vacía esta política.
+- [Diario de cambios del workspace](../workspace-change-journal/README.md): el formato por turno que sostiene el undo en el lugar.
+
+<a id="experiencia-del-modelo"></a>
+## Experiencia del modelo
+
+### Llamadas interrumpidas
+
+#### Qué ve el modelo
+
+El plugin no añade prompt ni esquema de herramienta. Un fallo duro después del checkpoint de una herramienta pero antes de su resultado deja una llamada durable sin emparejar; la recuperación de sesión entrega el resultado `TOOL_OUTCOME_UNKNOWN` visible al modelo. El mensaje permite reintentar trabajo de solo lectura o idempotente y exige verificar el estado o confirmar con el usuario las llamadas que puedan tener efectos secundarios.
+
+#### Efecto en tokens
+
+Los checkpoints exitosos no añaden tokens y no cambian la petición. La recuperación añade un mensaje corto de resultado de herramienta para equilibrar la transcripción interrumpida.
+
+#### Efecto en la caché KV
+
+El resultado de reparación se añade después del prefijo reutilizable, así que no invalida entradas de caché anteriores.
+
+## Limitaciones conocidas y trabajo pendiente
+
+<a id="known-limitations-and-deferred-work"></a>
+
+Estos límites definen dónde termina la garantía de durabilidad de la política. Son restricciones actuales del paquete, no una lista de tareas.
+
+- **Intención de ejecución durable, no efectos exactamente una vez** — la política registra que una llamada se despachó, no que su efecto externo terminó. Las herramientas con efectos secundarios deben reenviar `exec.callId` como clave de idempotencia cuando su proveedor lo soporte.
+- **Sin checkpoint dentro de un intento activo del modelo** — un fallo duro puede perder tramas transitorias del asistente que aún no llegaron a su asentamiento durable.
+- **Resultado desconocido, no reintento automático** — una llamada persistida sin resultado no puede probar si su efecto externo terminó, así que la recuperación registra un resultado desconocido.
+- **El gobernador mide la máquina, no el disco** — la saturación del disco no se mide; un host con disco compartido lento debe bajar `resources.maxConcurrency`.
+- **El diario cubre solo la costura del sistema de archivos** — los comandos de shell, los subprocesos, los servidores MCP externos y el trabajo de subagente no pasan por ella, así que sus mutaciones no se registran; un turno con una de ellas informa cobertura parcial y su undo lo rechaza salvo que se ponga `allowLimited`.
+- **Solo se registran archivos regulares** — la creación de directorios y el borrado recursivo quedan fuera del formato, y un archivo por encima de `changeJournal.limits.maxFileBytes` sigue sin registrarse.
+- **Los bits de permisos se registran pero no se restauran** — la costura del sistema de archivos no expone ningún cambio de permisos, así que el informe siempre dice `modeRestored: false`.
+- **Un undo consume los turnos que restaura** — el rango queda marcado como deshecho, y un `fromTurn` posterior que mezcle turnos deshechos y restaurables se rechaza en vez de aplicarse a medias.
+
+<a id="nota-de-desarrollo"></a>
+## Nota de desarrollo
+
+Los checkpoints se prueban con backends y directorios privados: montar el plugin sobre el home de datos real del desarrollador haría que la exploración de vistas huérfanas tratase cada vista como abandonada cuando la persistencia de prueba no lista sesiones.

@@ -18,6 +18,9 @@ import { SessionLogOffset, SessionSeq } from '@eddym06/traceagent-session'
 import type { SessionEvent, SessionHeader, SessionId, UserMessage } from '@eddym06/traceagent-session'
 import { SessionQueryError, type SessionObservation } from '@eddym06/traceagent-session-query'
 import { SessionTitleInvalidError } from '@eddym06/traceagent-session-title'
+import {
+  UNDO_REASON_NOT_IN_PLACE, UndoApplyError, UndoUnavailableError,
+} from '@eddym06/traceagent-workspace-change-journal'
 import { canonicalClientTimeZone } from '@eddym06/traceagent-util-time'
 import { assertNever } from '@eddym06/traceagent-util-values'
 import { RemoteError, remoteErrorOf } from '@eddym06/traceagent-typert-protocol'
@@ -48,6 +51,8 @@ import type {
   SessionRenameValue,
   SessionSelectModelRequest,
   SessionSelectModelValue,
+  SessionUndoTurnsRequest,
+  SessionUndoTurnsValue,
   SessionUpdateQueueRequest,
   SessionUpdateQueueValue,
   SessionRequestId,
@@ -341,6 +346,80 @@ export class SessionCommandController {
       }
     }
     return { sessionId: childId }
+  }
+
+  /**
+   * Restore one in-place Session's workspace to its state before a turn suffix.
+   * @param request - Session, lowest turn to undo, and the dry-run, force, partial, and allow-limited switches.
+   * @returns the files restored or removed, the conflicts left untouched, and the skipped count.
+   * @throws RemoteError when the deployment journals nothing, the Session never ran in place,
+   *   the turn range is not restorable, another undo is running, or a restore failed after rolling back.
+   */
+  async undoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue> {
+    if (!Number.isSafeInteger(request.fromTurn) || request.fromTurn < 1) {
+      throw new RemoteError('gateway/bad-request', 'fromTurn must be a positive integer', {})
+    }
+    const undo = this.ctx.get('workspaceUndo')
+    if (undo === undefined) {
+      throw new RemoteError('session/undo-unavailable', 'this deployment journals no in-place turn', {
+        sessionId: request.sessionId,
+        reason: UNDO_REASON_NOT_IN_PLACE,
+      })
+    }
+    let observed: SessionObservation
+    try {
+      observed = await this.ctx.sessionQuery.observeSession(request.sessionId)
+    } catch (error) {
+      if (error instanceof SessionQueryError
+        && error.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
+        throw new RemoteError('session/not-found', `session "${request.sessionId}" not found`, {
+          sessionId: request.sessionId,
+        })
+      }
+      throw new RemoteError(
+        'gateway/internal',
+        `undo source unavailable for session "${request.sessionId}": ${String(error)}`,
+        {},
+      )
+    }
+    using source = observed
+    const ranInPlace = source.events.some(event =>
+      event.type === 'turn/start' && event.data.undo !== undefined)
+    if (!ranInPlace) {
+      throw new RemoteError('session/undo-unavailable', 'session never ran a turn in place', {
+        sessionId: request.sessionId,
+        reason: UNDO_REASON_NOT_IN_PLACE,
+      })
+    }
+    try {
+      return await undo.undo({
+        sessionId: request.sessionId,
+        fromTurn: request.fromTurn,
+        ...request.dryRun === undefined ? {} : { dryRun: request.dryRun },
+        ...request.force === undefined ? {} : { force: request.force },
+        ...request.partial === undefined ? {} : { partial: request.partial },
+        ...request.allowLimited === undefined ? {} : { allowLimited: request.allowLimited },
+        ...request.retryConflicts === undefined ? {} : { retryConflicts: request.retryConflicts },
+      })
+    } catch (error) {
+      if (error instanceof UndoUnavailableError) {
+        throw new RemoteError('session/undo-unavailable', error.message, {
+          sessionId: request.sessionId,
+          reason: error.reason,
+        })
+      }
+      if (error instanceof UndoApplyError) {
+        throw new RemoteError('session/undo-failed', error.message, {
+          sessionId: request.sessionId,
+          failed: [...error.failed],
+        })
+      }
+      throw new RemoteError(
+        'gateway/internal',
+        `undo failed for session "${request.sessionId}": ${String(error)}`,
+        {},
+      )
+    }
   }
 
   /**

@@ -11,6 +11,8 @@ import type {
   SessionQueuedItem,
   SessionSummary,
   SessionJob as JobView,
+  SessionUndoTurnsRequest,
+  SessionUndoTurnsValue,
 } from '../../types.ts'
 import { mergeOrderedBaseline } from '../ordered-baseline.ts'
 import { isRemoteFailure } from '@eddym06/traceagent-api-gateway/client'
@@ -613,6 +615,17 @@ export class SessionManager {
       } })
     }
     return result
+  }
+
+  /**
+   * Contract session.undoTurns: restore one in-place session's workspace to
+   * its state before a turn suffix. The report describes what changed, so the
+   * list needs no projection update.
+   * @param request - session, the lowest turn to undo, and the undo switches.
+   * @returns the report, or the Host failure that refused the restore.
+   */
+  async undoTurns(request: SessionUndoTurnsRequest): Promise<RemoteResult<SessionUndoTurnsValue>> {
+    return await this.remote.session.undoTurns(request)
   }
 
   /**

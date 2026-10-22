@@ -1713,6 +1713,33 @@ describe('fixture Connection RPC', () => {
       && event.data.source?.kind === 'goal' && event.data.source.round === 0)).toBe(false)
   })
 
+  it('answers session/undoTurns with the reason a host without a journal reports', async () => {
+    const rpc = createFixtureConnectionRpc()
+    const sessions = createSessionClient(rpc)
+    const created = await sessions.create({})
+    if (!created.result.ok) throw new Error('create failed')
+    const id = created.result.value.sessionId
+    const undo = (sessionId: string, fromTurn: number) => rpc.call(
+      '/api',
+      'session/undoTurns',
+      { args: { request: { sessionId, fromTurn, partial: true, allowLimited: true } } },
+    )
+
+    // The fixture keeps no workspace journal, so a real session answers `not-in-place`.
+    expect(await undo(id, 1)).toMatchObject({
+      ok: false,
+      error: { code: 'session/undo-unavailable', details: { sessionId: id, reason: 'not-in-place' } },
+    })
+    expect(await undo('missing', 1)).toMatchObject({
+      ok: false,
+      error: { code: 'session/not-found' },
+    })
+    expect(await undo(id, 0)).toMatchObject({
+      ok: false,
+      error: { code: 'gateway/bad-request' },
+    })
+  })
+
   it('maps empty, prompt-reject, and workspace-first query scenarios', async () => {
     vi.stubGlobal('location', {
       search: '?fixture=empty&fixturePrompt=reject&fixtureFrames=workspace-first',

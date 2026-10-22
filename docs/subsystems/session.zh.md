@@ -834,6 +834,13 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 @Remote('fork') fork(request: SessionForkRequest): Promise<SessionForkValue>
 
 /**
+ * Restore one in-place Session's workspace from its change journal.
+ * @param request - Session, lowest turn to undo, and the dry-run, force, partial, and allow-limited switches.
+ * @returns the restored and removed files, the conflicts left untouched, and the skipped count.
+ */
+@Remote('undoTurns') undoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>
+
+/**
  * Admit one prompt after explicitly resuming its Session.
  * @param request - Session identity, prompt content, source metadata, and delivery mode.
  * @param signal - caller cancellation before prompt admission begins.

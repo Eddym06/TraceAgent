@@ -299,6 +299,15 @@ interface FixtureSessionApi {
   }): Promise<ConnectionRpcResult<unknown>>
   rename(request: { readonly sessionId: SessionId; readonly title: string }): Promise<ConnectionRpcResult<unknown>>
   fork(request: { readonly sessionId: SessionId; readonly atSeq?: number }): Promise<ConnectionRpcResult<unknown>>
+  undoTurns(request: {
+    readonly sessionId: SessionId
+    readonly fromTurn: number
+    readonly dryRun?: boolean
+    readonly force?: boolean
+    readonly partial?: boolean
+    readonly allowLimited?: boolean
+    readonly retryConflicts?: boolean
+  }): Promise<ConnectionRpcResult<unknown>>
   history(request: {
     readonly sessionId: SessionId
     readonly throughSeq?: number
@@ -3269,6 +3278,30 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
       }
       return sessionOk({ sessionId: child.sessionId })
     },
+    undoTurns: (request) => {
+      const { sessionId, fromTurn } = request
+      if (summaryOf(sessionId) === undefined) {
+        return sessionErr({
+          code: 'session/not-found',
+          message: `no session ${sessionId}`,
+          details: { sessionId },
+        })
+      }
+      if (!Number.isSafeInteger(fromTurn) || fromTurn < 1) {
+        return sessionErr({
+          code: 'gateway/bad-request',
+          message: 'fromTurn must be a positive integer',
+          details: { sessionId },
+        })
+      }
+      // The fixture keeps no workspace journal, so it answers like a host
+      // without an in-place turn instead of inventing restored files.
+      return sessionErr({
+        code: 'session/undo-unavailable',
+        message: `session ${sessionId} never ran a turn in place`,
+        details: { sessionId, reason: 'not-in-place' },
+      })
+    },
     history: async (request) => {
       const log = logs.get(request.sessionId) ?? []
       const throughSeq = request.throughSeq ?? log.length - 1
@@ -3964,6 +3997,9 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
         )
         case 'session/fork': return sessionApi.fork(
           request as Parameters<FixtureSessionApi['fork']>[0],
+        )
+        case 'session/undoTurns': return sessionApi.undoTurns(
+          request as Parameters<FixtureSessionApi['undoTurns']>[0],
         )
         case 'session/prompt': return sessionApi.prompt(
           request as Parameters<FixtureSessionApi['prompt']>[0],

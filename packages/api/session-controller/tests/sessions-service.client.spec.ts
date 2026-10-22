@@ -1005,6 +1005,62 @@ describe('fork', () => {
   })
 })
 
+describe('undoTurns', () => {
+  it('forwards every switch and returns the Host report', async () => {
+    const b = bench()
+    b.api.onUndoTurns = () => Promise.resolve(ok({
+      applied: [{ path: 'a.txt', action: 'restored' as const }],
+      conflicts: [{ path: 'b.txt', reason: 'content-changed' }],
+      skipped: 1,
+      modeRestored: false,
+      dryRun: false,
+    }))
+
+    const report = await b.svc.undoTurns({
+      sessionId: sid('s1'), fromTurn: 3, force: true, partial: true, allowLimited: true, retryConflicts: true,
+    })
+
+    expect(b.api.callsOf('session.undoTurns')).toEqual([{
+      sessionId: 's1', fromTurn: 3, force: true, partial: true, allowLimited: true, retryConflicts: true,
+    }])
+    expect(report).toMatchObject({
+      applied: [{ path: 'a.txt', action: 'restored' }],
+      conflicts: [{ path: 'b.txt', reason: 'content-changed' }],
+      skipped: 1,
+    })
+  })
+
+  it('omits absent switches and reports a dry run', async () => {
+    const b = bench()
+    b.api.onUndoTurns = () => Promise.resolve(ok({
+      applied: [], conflicts: [], skipped: 0, modeRestored: false, dryRun: true,
+    }))
+
+    await expect(b.svc.undoTurns({ sessionId: sid('s1'), fromTurn: 1, dryRun: true }))
+      .resolves.toMatchObject({ dryRun: true })
+
+    expect(b.api.callsOf('session.undoTurns')).toEqual([{ sessionId: 's1', fromTurn: 1, dryRun: true }])
+  })
+
+  it('keeps the Host code and the machine-readable reason on failure', async () => {
+    const b = bench()
+    b.api.onUndoTurns = () => Promise.resolve(err(new RemoteError(
+      'session/undo-unavailable',
+      'session never ran a turn in place',
+      { sessionId: sid('s1'), reason: 'not-in-place' },
+    )))
+
+    const failure = await b.svc.undoTurns({ sessionId: sid('s1'), fromTurn: 1 })
+      .catch((error: unknown) => error)
+
+    expect(failure).toMatchObject({
+      name: 'SessionUndoTurnsError',
+      sessionId: 's1',
+      rpcError: { code: 'session/undo-unavailable', details: { reason: 'not-in-place' } },
+    })
+  })
+})
+
 describe('scope lifecycle rides the list mirror (entity parity: no client-side pre-birth)', () => {
   it('a session-added frame births the row (blank) and makes the scope resolvable; removal prunes it', async () => {
     const b = bench()

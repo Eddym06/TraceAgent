@@ -106,6 +106,7 @@
     "@eddym06/traceagent-util-workspace-path": "workspace:^",
     "@eddym06/traceagent-workspace": "workspace:^",
     "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/traceagent-workspace-change-journal": "workspace:^",
     "@eddym06/traceagent-workspace-checkpoint-store": "workspace:^",
     "@eddym06/traceagent-workspace-merge": "workspace:^"
   },
@@ -162,6 +163,7 @@
     "@eddym06/traceagent-util-workspace-path": "workspace:^",
     "@eddym06/traceagent-workspace": "workspace:^",
     "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/traceagent-workspace-change-journal": "workspace:^",
     "@eddym06/traceagent-workspace-checkpoint-store": "workspace:^",
     "@eddym06/traceagent-workspace-merge": "workspace:^",
     "@types/mime-types": "^3.0.1"

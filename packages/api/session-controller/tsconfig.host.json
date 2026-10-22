@@ -48,6 +48,7 @@
     { "path": "../../session/session-projection-cache" },
     { "path": "../../session/session-title" },
     { "path": "../../session/workspace-branch-view" },
+    { "path": "../../session/workspace-change-journal" },
     { "path": "../../session/workspace-checkpoint-store" },
     { "path": "../../session/workspace-merge" },
     { "path": "../../session-query/session-query" },

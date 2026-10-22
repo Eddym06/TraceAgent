@@ -191,6 +191,7 @@ export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
   documentPreviews: 'client-side document renderer registry — docs/subsystems/sidebar-right.md owns the API',
   workspaceCheckpointStore: 'optional Host checkpoint persistence service — packages/session/workspace-checkpoint-store/README.md owns the contract',
   workspaceBranchViews: 'optional Host workspace branch view registry — packages/session/workspace-branch-view/README.md owns the contract',
+  workspaceUndo: 'optional Host change-journal undo service — packages/session/session-checkpoint-policy/README.md owns the contract',
 }
 
 /**
@@ -339,6 +340,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SessionFollowRequest: 'session.md',
   SessionForkRequest: 'session.md',
   SessionForkValue: 'session.md',
+  SessionUndoTurnsRequest: 'session.md',
+  SessionUndoTurnsValue: 'session.md',
   SessionId: 'core.md',
   SessionCheckpointUsageValue: 'session.md',
   SessionCheckpointDiffRequest: 'session.md',
@@ -428,6 +431,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   FsEditOutcome: 'filesystem.md',
   FsEditRequest: 'filesystem.md',
   FsInfo: 'filesystem.md',
+  FsMutationKind: 'filesystem.md',
   FsObservation: 'filesystem.md',
   FsPathInfo: 'filesystem.md',
   FsObservationActor: 'filesystem.md',

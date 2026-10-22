@@ -209,6 +209,7 @@ export class LocalFileSystem extends FileSystem {
       const before = diffable
         ? await readTextForDiff(target.targetKey, this.config.diffBasisMaxBytes, signal)
         : null
+      await this.beforeMutate(target, 'write')
       await writeFileAtomic(
         target.targetKey,
         content,
@@ -249,6 +250,7 @@ export class LocalFileSystem extends FileSystem {
       } else if (expected?.kind === 'createIfAbsent' && existing) {
         throw new FsError(`cannot overwrite existing "${target.displayPath}" without reading it first`, 'FS_NOT_OBSERVED')
       }
+      await this.beforeMutate(target, 'write')
       await writeFileAtomic(
         target.targetKey,
         content,
@@ -285,19 +287,21 @@ export class LocalFileSystem extends FileSystem {
         throw new FsError(`cannot remove "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
       }
       if (signal?.aborted) throw new FsError('remove aborted', 'FS_ABORTED')
+      await this.beforeMutate(target, 'remove')
       try {
         await unlink(target.targetKey)
       } catch (error: unknown) {
-        const code = (error as NodeJS.ErrnoException).code
-        if (code === 'ENOENT') {
+        /* v8 ignore start -- a concurrent unlink or an OS fault must land between the probe and
+         * this unlink; both surface as typed errors. */
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
           throw new FsError(`cannot remove "${target.displayPath}": file no longer exists`, 'FS_NOT_FOUND', { cause: error })
         }
-        /* v8 ignore next -- a non-ENOENT unlink failure needs a permission/IO fault; surface it as the typed code. */
         throw new FsError(
           `cannot remove "${target.displayPath}": ${error instanceof Error ? error.message : String(error)}`,
           'FS_IO_ERROR',
           { cause: error },
         )
+        /* v8 ignore stop */
       }
     })
   }
@@ -325,6 +329,7 @@ export class LocalFileSystem extends FileSystem {
       const original = await readForEdit(target.targetKey, target.displayPath, signal)
       const edited = applyLiteralEdit(original.content, edit.oldString, edit.newString, edit.replaceAll, target.displayPath)
       const content = restoreLineEndings(edited.content, original.lineEndings)
+      await this.beforeMutate(target, 'edit')
       await writeFileAtomic(target.targetKey, content, existing.mode, signal, this.internals)
 
       const after = await probe(target.targetKey)

@@ -9,6 +9,7 @@ import type { SubagentAddress } from '@eddym06/traceagent-subagent/client'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import type { RemoteResult } from '@eddym06/traceagent-typert-protocol'
+import type { SessionUndoTurnsRequest, SessionUndoTurnsValue } from '../../types.ts'
 import type { AgentContext } from '../scope.ts'
 import type { SessionSearchResultItem } from '../sessions/manager.ts'
 import type { SessionBinding, SessionListState } from '../sessions/service.ts'
@@ -95,6 +96,16 @@ export interface ISessions {
    * @throws when the fork fails, or when a requested child-title rename fails after creation.
    */
   fork(opts: { sessionId: SessionId; atSeq?: number; rewindTurn?: number; increaseTitle?: boolean }): Promise<SessionId>
+  /**
+   * Restore an in-place session's workspace to its state before a turn suffix,
+   * or report the plan a dry run would apply.
+   * @param opts - session, the lowest turn to undo, and the dry-run, force,
+   *   partial (restore the paths without conflicts), and allow-limited
+   *   (select turns whose journal hit a coverage limit) switches.
+   * @returns the restored and removed files, the conflicts left untouched, and the skipped count.
+   * @throws {SessionUndoTurnsError} with the Host code and the machine-readable reason.
+   */
+  undoTurns(opts: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>
   /**
    * Resolve an Agent-scoped context view (use-and-discard).
    * @param id - session id.

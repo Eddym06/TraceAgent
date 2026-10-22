@@ -98,6 +98,13 @@ export interface FsPathInfo {
 }
 
 /**
+ * Mutation family reported to `fs/before-mutate`: a full-file write, a
+ * literal edit, or a removal. Raw-byte writes report `write` because they are
+ * the same full-file replacement as a text write.
+ */
+export type FsMutationKind = 'write' | 'edit' | 'remove'
+
+/**
  * One direct child returned by {@link FileSystem.listDir}. Listing returns
  * metadata and resolved targets only; it must not read file contents.
  */

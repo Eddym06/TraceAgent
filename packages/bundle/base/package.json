@@ -37,6 +37,7 @@
     "@eddym06/traceagent-time-context": "workspace:^",
     "@eddym06/traceagent-workspace-checkpoint-store": "workspace:^",
     "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/traceagent-workspace-change-journal": "workspace:^",
     "@eddym06/traceagent-schedule": "workspace:^",
     "@eddym06/traceagent-tool-lsp": "workspace:^",
     "@eddym06/traceagent-tool-extras": "workspace:^",

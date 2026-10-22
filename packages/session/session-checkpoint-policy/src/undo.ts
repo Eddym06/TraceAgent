@@ -1,0 +1,784 @@
+/**
+ * Undo for in-place turns: selects the turns from `fromTurn` to the last one,
+ * plans each path from its oldest prior state and newest after state, refuses
+ * paths the user changed (or changed between turns), writes a durable recovery
+ * plan, and applies the restore under a version guard so a concurrent edit is a
+ * conflict instead of an overwrite.
+ *
+ * A conflicting path blocks the whole restore: every applied path is rolled
+ * back and the turns stay restorable. `partial: true` accepts the partial
+ * result instead, restoring the paths without conflicts and consuming the turns
+ * with `mode: 'partial'`, so a later retry reports `already-undone` rather than
+ * rediscovering the same conflict. `retryConflicts` is that later retry: it
+ * reconsiders only the paths the earlier partial undo reported and marks the
+ * turns `mode: 'all'` when none of them conflicts now. `allowLimited` decides
+ * separately whether a turn that hit a coverage limit may be selected at all.
+ * @module @eddym06/traceagent-session-checkpoint-policy/undo
+ */
+
+import { createHash } from 'node:crypto'
+import { runWithSuppressedFsMutations } from '@eddym06/traceagent-fs'
+import type { FileSystem, FsVersion, FsTarget } from '@eddym06/traceagent-fs'
+import {
+  CHANGE_JOURNAL_AFTER_READ_FAILED,
+  CHANGE_JOURNAL_AFTER_UNREADABLE,
+  CHANGE_JOURNAL_CORRUPT,
+  CHANGE_JOURNAL_INTERRUPTED,
+  JournalUndoneError,
+  UNDO_RECOVERY_FILE,
+  deleteUndoRecovery,
+  readUndoRecoveries,
+  UNDO_REASON_ALREADY_UNDONE,
+  UNDO_REASON_CONFLICT,
+  UNDO_REASON_MODIFIED_BETWEEN_TURNS,
+  UNDO_REASON_NOT_A_FILE,
+  UNDO_REASON_NOT_IN_PLACE,
+  UNDO_REASON_NOT_PARTIAL,
+  UNDO_REASON_PRIOR_UNAVAILABLE,
+  UNDO_REASON_RECREATED,
+  UNDO_REASON_SYMLINK,
+  UNDO_REASON_TOO_LARGE,
+  UNDO_REASON_TURN_CORRUPT,
+  UNDO_REASON_TURN_INTERRUPTED,
+  UNDO_REASON_TURN_OPEN,
+  UNDO_REASON_TURN_PARTIAL,
+  UNDO_REASON_TURN_UNAVAILABLE,
+  UNDO_REASON_TURN_UNKNOWN,
+  UNDO_REASON_UNDO_IN_PROGRESS,
+  UNDO_REASON_UNDONE_IN_RANGE,
+  UNDO_REASON_UNREADABLE,
+  UndoApplyError,
+  UndoUnavailableError,
+  writeUndoRecovery,
+} from '@eddym06/traceagent-workspace-change-journal'
+import type {
+  ChangeJournal,
+  JournalEntry,
+  JournalTurnRecord,
+  UndoConflict,
+  UndoRecoveryOutcome,
+  UndoRecoveryRecord,
+  UndoRestoredFile,
+  UndoTurnsReport,
+  UndoTurnsRequest,
+  WorkspaceUndoTarget,
+} from '@eddym06/traceagent-workspace-change-journal'
+
+/** How many paths the planner reads and stores at once. */
+const BLOB_CONCURRENCY = 8
+
+/** Inputs for {@link createWorkspaceUndo}. */
+export interface WorkspaceUndoOptions {
+  /** Durable journal that supplies paths, prior bytes, and the undone marker. */
+  readonly journal: ChangeJournal
+  /** Resolves the mounted filesystem at call time. */
+  readonly files: () => FileSystem | undefined
+  /** Largest content one path may hold while restoring; a larger current file is a conflict. */
+  readonly maxFileBytes: number
+  /** Whether the session currently has an open in-place turn; a running turn blocks undo. */
+  readonly hasOpenTurn: (sessionId: string) => boolean
+  /** Clock for recovery timestamps; defaults to `Date.now`. */
+  readonly now?: () => number
+  /** Diagnostic sink for a recovered or abandoned recovery plan. */
+  readonly warn?: (message: string) => void
+}
+
+/** One path's final plan: the prior state to restore and the state expected now. */
+interface PlannedFile {
+  readonly path: string
+  readonly action: 'restored' | 'removed'
+  /** Hash to restore; absent when the action removes the path. */
+  readonly targetHash?: string
+  /** Hash the path should have now; absent when it should be absent now. */
+  readonly expectedHash?: string
+  /** A turn pair disagrees about the content between them. */
+  readonly brokenChain: boolean
+}
+
+/** Whether a path exists as a regular file, after the symlink and type checks. */
+type Probe =
+  | { readonly kind: 'absent' }
+  | { readonly kind: 'file'; readonly version: FsVersion; readonly size: number }
+  | { readonly kind: 'conflict'; readonly reason: string; readonly detail?: string }
+
+/** A probed file plus the bytes read from it. */
+type CurrentState =
+  | { readonly kind: 'absent' }
+  | { readonly kind: 'file'; readonly bytes: Uint8Array; readonly hash: string; readonly version: FsVersion; readonly size: number }
+  | { readonly kind: 'conflict'; readonly reason: string; readonly detail?: string }
+
+/** What the plan keeps per path once the bytes are stored: no content stays in memory. */
+type KnownState =
+  | { readonly kind: 'absent' }
+  | { readonly kind: 'file'; readonly hash: string; readonly version: FsVersion; readonly size: number }
+  | { readonly kind: 'conflict'; readonly reason: string; readonly detail?: string }
+
+/** Hash raw bytes exactly as the journal did at seal time. */
+function sha256(bytes: Uint8Array): string {
+  return createHash('sha256').update(bytes).digest('hex')
+}
+
+/** Reasons that make a whole turn impossible to restore even with `partial`. */
+const UNAVAILABLE_LIMITS = new Set([CHANGE_JOURNAL_AFTER_READ_FAILED, CHANGE_JOURNAL_AFTER_UNREADABLE])
+
+/** Whether a limit only narrows coverage instead of invalidating the after state. */
+function isPartialLimit(limit: string): boolean {
+  return !UNAVAILABLE_LIMITS.has(limit)
+}
+
+/**
+ * The sandbox policy every restore write runs under. An undo is the user's explicit
+ * request to reverse writes the session already made inside its workspace, so it
+ * may write under that root even when the deployment default is `read-only`; the
+ * root bounds it, so it can never reach outside the turn's workspace. Without this,
+ * the sandboxed filesystem falls back to the deployment default for a call that
+ * belongs to no session and rejects the first restore write.
+ * @param root - absolute logical workspace root recorded by the turn.
+ * @returns the policy to pass to `writeBytes` and `remove`.
+ */
+function restorePolicy(root: string): { mode: 'workspace-write'; workspaceRoot: string } {
+  return { mode: 'workspace-write', workspaceRoot: root }
+}
+
+/** Whether a backend rejection observed a version that moved under the restore. */
+function isStaleVersion(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'FS_STALE_VERSION'
+}
+
+/** The `code` of a backend failure, when it carries one. */
+function errorCode(error: unknown): string | undefined {
+  const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined
+  return typeof code === 'string' ? code : undefined
+}
+
+/**
+ * One session's undo lock. `held` stays true while ownership is handed to a
+ * waiter, so the lock is never free between two holders.
+ */
+interface SessionLock {
+  /** Waiters in arrival order; each one already owns the lock when it runs. */
+  readonly waiters: Array<() => void>
+  held: boolean
+}
+
+/**
+ * Build the undo plan for one file from its oldest and newest entries.
+ * @param path - journal-relative path.
+ * @param oldest - first entry recorded inside the selected turns.
+ * @param newest - last entry recorded inside the selected turns.
+ * @param brokenChain - whether a consecutive turn pair broke the before/after chain.
+ * @returns the plan for that path.
+ */
+function planFile(path: string, oldest: JournalEntry, newest: JournalEntry, brokenChain: boolean): PlannedFile {
+  const targetHash = oldest.existedBefore ? oldest.beforeHash : undefined
+  return {
+    path,
+    action: oldest.existedBefore ? 'restored' : 'removed',
+    ...targetHash === undefined ? {} : { targetHash },
+    ...newest.afterHash === undefined ? {} : { expectedHash: newest.afterHash },
+    brokenChain,
+  }
+}
+
+/**
+ * Restore in-place turns from a change journal.
+ * @param options - journal, filesystem access, size cap, open-turn probe, clock, and diagnostics.
+ * @returns the undo service registered on the context.
+ */
+export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUndoTarget {
+  const now = options.now ?? Date.now
+  const locks = new Map<string, SessionLock>()
+  let recovery: Promise<void> | undefined
+
+  /** The lock record for one session, created on first use. */
+  function lockFor(sessionId: string): SessionLock {
+    const existing = locks.get(sessionId)
+    if (existing !== undefined) return existing
+    const created: SessionLock = { held: false, waiters: [] }
+    locks.set(sessionId, created)
+    return created
+  }
+
+  /** The release callback for `lock`; the first call hands ownership on. */
+  function releaseOf(sessionId: string, lock: SessionLock): () => void {
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      const next = lock.waiters.shift()
+      if (next === undefined) {
+        lock.held = false
+        locks.delete(sessionId)
+        return
+      }
+      // Ownership moves inside this call, so no caller can claim the lock in between.
+      next()
+    }
+  }
+
+  /** Take the lock now, or return `undefined` when another holder has it. */
+  function tryClaim(sessionId: string): (() => void) | undefined {
+    const lock = lockFor(sessionId)
+    if (lock.held) return undefined
+    lock.held = true
+    return releaseOf(sessionId, lock)
+  }
+
+  /** Wait for the lock; the waiter owns it as soon as the promise resolves. */
+  async function claim(sessionId: string): Promise<() => void> {
+    const lock = lockFor(sessionId)
+    if (lock.held) await new Promise<void>((resolve) => { lock.waiters.push(resolve) })
+    else lock.held = true
+    return releaseOf(sessionId, lock)
+  }
+
+  function required(): FileSystem {
+    const files = options.files()
+    if (files === undefined) throw new Error('undo requires the filesystem service')
+    return files
+  }
+
+  /** Select and validate the turn range the request names. */
+  async function selection(sessionId: string, fromTurn: number, allowLimited: boolean): Promise<JournalTurnRecord[]> {
+    if (!Number.isSafeInteger(fromTurn) || fromTurn < 1) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_UNKNOWN)
+    }
+    const recorded = await options.journal.list(sessionId)
+    if (recorded.length === 0) throw new UndoUnavailableError(sessionId, UNDO_REASON_NOT_IN_PLACE)
+    if (recorded.some(record => record.limits.includes(CHANGE_JOURNAL_CORRUPT))) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_CORRUPT)
+    }
+    const selected = recorded.filter(record => record.turn >= fromTurn)
+    if (selected.length === 0) throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_UNKNOWN)
+    // An interrupted turn cannot describe what its process changed after the last
+    // capture, so it needs the same explicit acceptance as any other limited turn;
+    // it never seals, so it is not reported as merely open.
+    const interrupted = selected.filter(record => record.limits.includes(CHANGE_JOURNAL_INTERRUPTED))
+    if (interrupted.length > 0 && !allowLimited) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_INTERRUPTED)
+    }
+    if (selected.some(record => !record.sealed && !record.limits.includes(CHANGE_JOURNAL_INTERRUPTED))) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_OPEN)
+    }
+    // Stepping back one turn at a time: turns undone from the newest end are already
+    // reflected in the workspace, so only the turns still pending are restored. An
+    // undone turn older than a pending one would leave a hole the plan cannot chain over.
+    const pending = selected.filter(record => record.undone === undefined)
+    if (pending.length === 0) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_ALREADY_UNDONE)
+    }
+    const newestPending = Math.max(...pending.map(record => record.turn))
+    if (selected.some(record => record.undone !== undefined && record.turn < newestPending)) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_UNDONE_IN_RANGE)
+    }
+    if (pending.some(record => !record.limits.every(isPartialLimit))) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_UNAVAILABLE)
+    }
+    if (!allowLimited && pending.some(record => record.limits.length > 0)) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_PARTIAL)
+    }
+    const root = pending[0]?.root
+    if (root === undefined || pending.some(record => record.root !== root)) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_NOT_IN_PLACE)
+    }
+    return pending
+  }
+
+  /** Select the turns an earlier `partial` undo consumed and left in conflict. */
+  async function retrySelection(sessionId: string, fromTurn: number): Promise<JournalTurnRecord[]> {
+    if (!Number.isSafeInteger(fromTurn) || fromTurn < 1) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_UNKNOWN)
+    }
+    const recorded = await options.journal.list(sessionId)
+    if (recorded.length === 0) throw new UndoUnavailableError(sessionId, UNDO_REASON_NOT_IN_PLACE)
+    if (recorded.some(record => record.limits.includes(CHANGE_JOURNAL_CORRUPT))) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_CORRUPT)
+    }
+    const selected = recorded.filter(record => record.turn >= fromTurn)
+    if (selected.length === 0) throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_UNKNOWN)
+    // A retry only reconsiders paths the earlier undo reported; anything else
+    // would restore a turn the user already accepted as finished.
+    if (selected.some(record => record.undone?.mode !== 'partial')) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_NOT_PARTIAL)
+    }
+    const root = selected[0]?.root
+    if (root === undefined || selected.some(record => record.root !== root)) {
+      throw new UndoUnavailableError(sessionId, UNDO_REASON_NOT_IN_PLACE)
+    }
+    return selected
+  }
+
+  /**
+   * Probe one planned path without reading its content: the checks that decide
+   * whether a restore may even consider it. `path` comes from a turn record that
+   * `isJournalEntry` validated when it was parsed, which rejects every component
+   * a resolver could read as outside the turn's root.
+   */
+  async function probeState(files: FileSystem, root: string, path: string): Promise<Probe> {
+    const parts = path.split('/')
+    for (let index = 1; index < parts.length; index += 1) {
+      const parent = parts.slice(0, index).join('/')
+      const info = await files.lstat(parent, { cwd: root })
+      if (info?.type === 'symlink') return { kind: 'conflict', reason: UNDO_REASON_SYMLINK }
+    }
+    const entry = await files.lstat(path, { cwd: root })
+    if (entry === undefined) return { kind: 'absent' }
+    if (entry.type === 'symlink') return { kind: 'conflict', reason: UNDO_REASON_SYMLINK }
+    if (entry.type !== 'file') return { kind: 'conflict', reason: UNDO_REASON_NOT_A_FILE }
+    const target = await files.resolve(path, { cwd: root })
+    const info = await files.stat(target)
+    if (info === undefined) return { kind: 'absent' }
+    if (info.type !== 'file') return { kind: 'conflict', reason: UNDO_REASON_NOT_A_FILE }
+    const size = info.size ?? 0
+    if (size > options.maxFileBytes) {
+      return { kind: 'conflict', reason: UNDO_REASON_TOO_LARGE, detail: `${size} bytes` }
+    }
+    return { kind: 'file', version: info.version, size }
+  }
+
+  /** Read the current content of one planned path, hashing the raw bytes. */
+  async function readState(files: FileSystem, root: string, path: string): Promise<CurrentState> {
+    const probe = await probeState(files, root, path)
+    if (probe.kind !== 'file') return probe
+    const target = await files.resolve(path, { cwd: root })
+    try {
+      const bytes = await files.readBytes(target, undefined, options.maxFileBytes)
+      return { kind: 'file', bytes, hash: sha256(bytes), version: probe.version, size: bytes.byteLength }
+    } catch (error) {
+      // A read failure is not a size problem: keep the backend code for the report.
+      return { kind: 'conflict', reason: UNDO_REASON_UNREADABLE, detail: errorCode(error) ?? 'unknown' }
+    }
+  }
+
+  /** Resolve one path against the state the selected turns expect. */
+  function judge(plan: PlannedFile, current: KnownState, force: boolean): UndoConflict | undefined {
+    if (current.kind === 'conflict') {
+      return { path: plan.path, reason: current.reason, ...current.detail === undefined ? {} : { detail: current.detail } }
+    }
+    if (current.kind === 'absent') {
+      if (plan.expectedHash === undefined) return undefined
+      return force ? undefined : { path: plan.path, reason: UNDO_REASON_CONFLICT }
+    }
+    if (plan.expectedHash === undefined) {
+      // The selected turns removed the path; a recreated file is a conflict unless forced.
+      return force ? undefined : { path: plan.path, reason: UNDO_REASON_RECREATED }
+    }
+    if (current.hash === plan.expectedHash) return undefined
+    return force ? undefined : { path: plan.path, reason: UNDO_REASON_CONFLICT }
+  }
+
+  /** Restore one planned path under the version observed immediately before this write. */
+  async function applyOne(
+    files: FileSystem,
+    root: string,
+    plan: PlannedFile,
+    current: KnownState,
+    sessionId: string,
+  ): Promise<void> {
+    const target: FsTarget = await files.resolve(plan.path, { cwd: root })
+    if (plan.action === 'removed') {
+      if (current.kind !== 'file') return
+      await files.remove(target, { version: current.version }, undefined, restorePolicy(root))
+      return
+    }
+    const bytes = await options.journal.readBlob(sessionId, plan.targetHash as string)
+    if (bytes === undefined) throw new Error(`change journal lost the prior bytes of ${plan.path}`)
+    await files.writeBytes(
+      target,
+      bytes,
+      current.kind === 'file' ? { kind: 'replaceIfVersion', version: current.version } : { kind: 'createIfAbsent' },
+      undefined,
+      restorePolicy(root),
+    )
+  }
+
+  /** Rewrite one path to the bytes captured in the recovery plan. */
+  async function rollBackOne(
+    files: FileSystem,
+    root: string,
+    file: UndoRecoveryRecord['files'][number],
+    sessionId: string,
+  ): Promise<void> {
+    const target: FsTarget = await files.resolve(file.path, { cwd: root })
+    if (file.currentHash === null) {
+      await files.remove(target, undefined, undefined, restorePolicy(root))
+      return
+    }
+    const bytes = await options.journal.readBlob(sessionId, file.currentHash)
+    if (bytes === undefined) throw new Error(`change journal lost the rollback bytes of ${file.path}`)
+    await files.writeBytes(target, bytes, undefined, undefined, restorePolicy(root))
+  }
+
+  /** Mark every selected turn undone, ignoring a turn an earlier attempt already marked. */
+  async function markUndone(
+    records: readonly JournalTurnRecord[],
+    conflicts: readonly UndoConflict[],
+    replace = false,
+  ): Promise<void> {
+    const marker = {
+      at: now(),
+      mode: conflicts.length === 0 ? 'all' as const : 'partial' as const,
+      ...conflicts.length === 0 ? {} : { conflicts: conflicts.map(conflict => conflict.path) },
+    }
+    for (const record of records) {
+      try {
+        await options.journal.markUndone(record.sessionId, record.turn, marker, { replace })
+      } catch (error) {
+        if (error instanceof JournalUndoneError && error.reason === 'already-undone') continue
+        throw error
+      }
+    }
+  }
+
+  /** Roll back every applied path, returning the paths whose rollback also failed. */
+  async function rollBack(
+    files: FileSystem,
+    root: string,
+    files_: readonly UndoRecoveryRecord['files'][number][],
+    applied: readonly UndoRestoredFile[],
+    sessionId: string,
+  ): Promise<string[]> {
+    const rollbackFailed: string[] = []
+    await runWithSuppressedFsMutations(async () => {
+      for (const file of [...files_].reverse()) {
+        if (!applied.some(entry => entry.path === file.path)) continue
+        try {
+          await rollBackOne(files, root, file, sessionId)
+        } catch {
+          rollbackFailed.push(file.path)
+        }
+      }
+    })
+    return rollbackFailed
+  }
+
+  /**
+   * Finish a recovery plan left by a process that died mid-restore. Paths that
+   * match neither the recorded current state nor the target state are left
+   * alone and reported as conflicts, and a plan for another root is discarded.
+   */
+  async function resume(record: UndoRecoveryRecord): Promise<UndoConflict[]> {
+    const files = required()
+    const recorded = await options.journal.list(record.sessionId)
+    const root = recorded[0]?.root
+    if (root === undefined || root !== record.root) {
+      options.warn?.(`discarding undo recovery for session "${record.sessionId}": workspace root does not match the journal`)
+      await deleteUndoRecovery(options.journal.root, record.sessionId)
+      return []
+    }
+    const conflicts: UndoConflict[] = []
+    await runWithSuppressedFsMutations(async () => {
+      for (const file of record.files) {
+        const current = await readState(files, record.root, file.path)
+        if (current.kind === 'conflict') {
+          conflicts.push({ path: file.path, reason: current.reason, ...current.detail === undefined ? {} : { detail: current.detail } })
+          continue
+        }
+        const currentHash = current.kind === 'absent' ? null : current.hash
+        if (currentHash === file.targetHash) continue
+        if (currentHash !== file.currentHash) {
+          conflicts.push({ path: file.path, reason: UNDO_REASON_CONFLICT })
+          continue
+        }
+        const plan: PlannedFile = {
+          path: file.path,
+          action: file.action,
+          ...file.targetHash === null ? {} : { targetHash: file.targetHash },
+          brokenChain: false,
+        }
+        try {
+          await applyOne(files, record.root, plan, current, record.sessionId)
+        } catch (error) {
+          conflicts.push({ path: file.path, reason: isStaleVersion(error) ? UNDO_REASON_CONFLICT : UNDO_REASON_UNREADABLE })
+        }
+      }
+    })
+    const turns = recorded.filter(candidate => candidate.turn >= record.fromTurn)
+    await markUndone(turns, conflicts)
+    await deleteUndoRecovery(options.journal.root, record.sessionId)
+    options.warn?.(`recovered an interrupted undo for session "${record.sessionId}" (${conflicts.length} conflict(s))`)
+    return conflicts
+  }
+
+  /** Run every pending recovery once; the first failure is logged and stops the sweep. */
+  async function recoverNow(): Promise<number> {
+    // A process that died mid-turn left a record nobody will seal; name it now so
+    // the next undo explains the turn instead of reporting it as merely open.
+    await options.journal.sweepInterrupted()
+    const pending = await readUndoRecoveries(options.journal.root)
+    let resolved = 0
+    for (const entry of pending) {
+      if (entry.record === undefined) {
+        options.warn?.(`discarding unreadable undo recovery for session "${entry.sessionId}"`)
+        await deleteUndoRecovery(options.journal.root, entry.sessionId).catch(() => {})
+        continue
+      }
+      await resume(entry.record)
+      resolved += 1
+    }
+    return resolved
+  }
+
+  /** Finish one session's pending recovery plan now, if it has one. */
+  async function retryRecovery(sessionId: string): Promise<UndoRecoveryOutcome | undefined> {
+    const pending = (await readUndoRecoveries(options.journal.root)).find(entry => entry.sessionId === sessionId)
+    if (pending === undefined) return undefined
+    if (pending.record === undefined) {
+      options.warn?.(`discarding unreadable undo recovery for session "${sessionId}"`)
+      await deleteUndoRecovery(options.journal.root, sessionId)
+      return { resumed: false, conflicts: [] }
+    }
+    return { resumed: true, conflicts: await resume(pending.record) }
+  }
+
+  const target: WorkspaceUndoTarget = {
+    async undo(request: UndoTurnsRequest): Promise<UndoTurnsReport> {
+      // Take the lock before the first await, so a turn opening now sees it, and
+      // reject instead of queueing, so a duplicate request stays a clear error.
+      const release = tryClaim(request.sessionId)
+      if (release === undefined) {
+        throw new UndoUnavailableError(request.sessionId, UNDO_REASON_UNDO_IN_PROGRESS)
+      }
+      try {
+        if (options.hasOpenTurn(request.sessionId)) {
+          throw new UndoUnavailableError(request.sessionId, UNDO_REASON_UNDO_IN_PROGRESS)
+        }
+        await target.ready()
+        // A dry run must not touch disk: a pending plan is reported, never resumed.
+        if (request.dryRun === true
+          && (await readUndoRecoveries(options.journal.root)).some(entry => entry.sessionId === request.sessionId)) {
+          throw new UndoUnavailableError(request.sessionId, UNDO_REASON_UNDO_IN_PROGRESS)
+        }
+        // A leftover plan is finished here instead of forcing a restart: retryRecovery
+        // either resumes and deletes its record or discards an unreadable one.
+        const outcome = await retryRecovery(request.sessionId)
+        if (outcome !== undefined) return reportAfterRecovery(request, outcome)
+        return await run(request)
+      } finally {
+        release()
+      }
+    },
+
+    async recoverPending(): Promise<number> {
+      const task = recoverNow()
+      recovery = task.then(() => {}, (error: unknown) => { options.warn?.(`undo recovery failed: ${String(error)}`) })
+      await recovery
+      return await task
+    },
+
+    async ready(): Promise<void> {
+      await recovery
+    },
+
+    async claimTurn(sessionId: string): Promise<() => void> {
+      return await claim(sessionId)
+    },
+
+    async retryRecovery(sessionId: string): Promise<UndoRecoveryOutcome | undefined> {
+      return await retryRecovery(sessionId)
+    },
+  }
+
+  /** Report a recovery that finished before the request could start. */
+  function reportAfterRecovery(request: UndoTurnsRequest, outcome: UndoRecoveryOutcome): UndoTurnsReport {
+    options.warn?.(`undo for "${request.sessionId}" finished a pending recovery instead of running`)
+    return {
+      applied: [],
+      conflicts: [],
+      skipped: 0,
+      modeRestored: false,
+      dryRun: request.dryRun ?? false,
+      recovered: outcome,
+    }
+  }
+
+  /** Run one validated undo under the session lock. */
+  async function run(request: UndoTurnsRequest): Promise<UndoTurnsReport> {
+    const retry = request.retryConflicts === true
+    const records = retry
+      ? await retrySelection(request.sessionId, request.fromTurn)
+      : await selection(request.sessionId, request.fromTurn, request.allowLimited ?? false)
+    // A retry reconsiders only the paths the earlier partial undo reported.
+    const retried = retry ? new Set(records.flatMap(record => record.undone?.conflicts ?? [])) : undefined
+    const root = records[0]?.root as string
+    const files = required()
+    const force = request.force ?? false
+    const partial = request.partial ?? false
+    const dryRun = request.dryRun ?? false
+    const untracked = [...new Set(records.flatMap(record => record.untrackedTools ?? []))]
+    // Every report names the tools the selected turns did not cover, so a client
+    // can say what an undo leaves behind.
+    const report = (fields: Pick<UndoTurnsReport, 'applied' | 'conflicts' | 'skipped'>): UndoTurnsReport => ({
+      ...fields,
+      modeRestored: false,
+      dryRun,
+      ...untracked.length === 0 ? {} : { untracked },
+    })
+
+    const collected = new Map<string, { oldest: JournalEntry; newest: JournalEntry; broken: boolean }>()
+    for (const record of records) {
+      for (const entry of record.entries) {
+        if (retried !== undefined && !retried.has(entry.path)) continue
+        const previous = collected.get(entry.path)
+        if (previous === undefined) {
+          collected.set(entry.path, { oldest: entry, newest: entry, broken: false })
+          continue
+        }
+        const chained = entry.existedBefore === (previous.newest.afterHash !== undefined)
+          && entry.beforeHash === previous.newest.afterHash
+        collected.set(entry.path, { oldest: previous.oldest, newest: entry, broken: previous.broken || !chained })
+      }
+    }
+    const planned = [...collected.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([path, { oldest, newest, broken }]) => planFile(path, oldest, newest, broken))
+
+    const conflicts: UndoConflict[] = []
+    const ready: PlannedFile[] = []
+    const recoveryFiles: UndoRecoveryRecord['files'][number][] = []
+    // One read per path, kept as hash plus version only: content never stays in memory.
+    const known = new Map<string, KnownState>()
+    let skipped = 0
+    const candidates: PlannedFile[] = []
+    for (const plan of planned) {
+      if (plan.brokenChain && !force) {
+        conflicts.push({ path: plan.path, reason: UNDO_REASON_MODIFIED_BETWEEN_TURNS })
+        continue
+      }
+      if (plan.action === 'restored' && plan.targetHash === undefined) {
+        conflicts.push({ path: plan.path, reason: UNDO_REASON_PRIOR_UNAVAILABLE })
+        continue
+      }
+      candidates.push(plan)
+    }
+    for (let start = 0; start < candidates.length; start += BLOB_CONCURRENCY) {
+      const batch = candidates.slice(start, start + BLOB_CONCURRENCY)
+      const settled = await Promise.all(batch.map(async (plan) => {
+        const current = await readState(files, root, plan.path)
+        const conflict = judge(plan, current, force)
+        if (conflict !== undefined) return { plan, conflict }
+        if (current.kind === 'absent' && plan.action === 'removed') return { plan, skipped: true as const }
+        const currentHash = current.kind === 'file'
+          ? await options.journal.storeBlob(request.sessionId, current.bytes)
+          : null
+        const state: KnownState = current.kind === 'file'
+          ? { kind: 'file', hash: current.hash, version: current.version, size: current.size }
+          : { kind: 'absent' }
+        return {
+          plan,
+          state,
+          file: { path: plan.path, action: plan.action, targetHash: plan.targetHash ?? null, currentHash },
+        }
+      }))
+      for (const entry of settled) {
+        if ('conflict' in entry) {
+          conflicts.push(entry.conflict)
+          continue
+        }
+        if ('skipped' in entry) {
+          skipped += 1
+          continue
+        }
+        known.set(entry.plan.path, entry.state)
+        recoveryFiles.push(entry.file)
+        ready.push(entry.plan)
+      }
+    }
+
+    if (dryRun) {
+      if (conflicts.length > 0 || skipped > 0) options.warn?.(`undo dry run for "${request.sessionId}": ${conflicts.length} conflict(s)`)
+      return report({ applied: ready.map(plan => ({ path: plan.path, action: plan.action })), conflicts, skipped })
+    }
+    // A conflicted plan leaves the workspace untouched unless the request accepts
+    // a partial restore; forcing is the caller's explicit decision.
+    if (conflicts.length > 0 && !partial) {
+      return report({ applied: [], conflicts, skipped })
+    }
+    const recovery: UndoRecoveryRecord = {
+      version: 1,
+      sessionId: request.sessionId,
+      fromTurn: request.fromTurn,
+      root,
+      startedAt: now(),
+      files: recoveryFiles,
+    }
+    await writeUndoRecovery(options.journal.root, recovery)
+
+    const applied: UndoRestoredFile[] = []
+    let failing: readonly string[] = []
+    let failure: unknown
+    // Mutable through the `reject` closure, so the compiler cannot narrow it.
+    const control = { aborted: false }
+    const reject = (conflict: UndoConflict): void => {
+      conflicts.push(conflict)
+      // Without `partial`, the first write-phase conflict aborts the whole undo.
+      if (!partial) control.aborted = true
+    }
+    try {
+      await runWithSuppressedFsMutations(async () => {
+        for (const plan of ready) {
+          if (control.aborted) break
+          const previous = known.get(plan.path) as CurrentState
+          // Only the version matters here; the bytes are re-read only when the
+          // version moved, so an unchanged file is read once for the whole undo.
+          const probe = await probeState(files, root, plan.path)
+          let current: CurrentState = previous
+          if (probe.kind === 'conflict') {
+            reject({ path: plan.path, reason: probe.reason, ...probe.detail === undefined ? {} : { detail: probe.detail } })
+            continue
+          }
+          const unchanged = probe.kind === 'absent'
+            ? previous.kind === 'absent'
+            : previous.kind === 'file' && probe.version === previous.version
+          if (!unchanged) {
+            current = await readState(files, root, plan.path)
+            const conflict = judge(plan, current, force)
+            if (conflict !== undefined) {
+              reject(conflict)
+              continue
+            }
+          }
+          try {
+            await applyOne(files, root, plan, current, request.sessionId)
+          } catch (error) {
+            if (isStaleVersion(error)) {
+              reject({ path: plan.path, reason: UNDO_REASON_CONFLICT })
+              continue
+            }
+            failing = [plan.path]
+            throw error
+          }
+          applied.push({ path: plan.path, action: plan.action })
+        }
+      })
+    } catch (error) {
+      failure = error
+    }
+
+    if (failure !== undefined) {
+      const rollbackFailed = await rollBack(files, root, recovery.files, applied, request.sessionId)
+      if (rollbackFailed.length === 0) await deleteUndoRecovery(options.journal.root, request.sessionId)
+      throw new UndoApplyError(request.sessionId, failing, rollbackFailed, failure)
+    }
+    if (control.aborted) {
+      const rollbackFailed = await rollBack(files, root, recovery.files, applied, request.sessionId)
+      // A failed rollback leaves the workspace mixed: report it as a failure, never
+      // as a clean conflict-only report, and keep the plan so it can be repaired.
+      if (rollbackFailed.length > 0) {
+        throw new UndoApplyError(request.sessionId, [], rollbackFailed, new Error('undo rollback failed after a write-phase conflict'))
+      }
+      await deleteUndoRecovery(options.journal.root, request.sessionId)
+      return report({ applied: [], conflicts, skipped })
+    }
+    // `partial` accepts the restored paths and records the conflicted ones, so a
+    // later retry reports `already-undone` instead of revisiting the same paths.
+    await markUndone(records, conflicts, retry)
+    await deleteUndoRecovery(options.journal.root, request.sessionId)
+    return report({ applied, conflicts, skipped })
+  }
+
+  return target
+}
+
+/** The recovery basename, re-exported for callers that inspect a journal root. */
+export { UNDO_RECOVERY_FILE }

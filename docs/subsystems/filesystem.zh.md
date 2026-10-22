@@ -553,6 +553,30 @@ Source: [`packages/fs/fs/src/index.ts`](../../packages/fs/fs/src/index.ts)
 
 ### `fs/*` events
 
+<a id="fsbefore-mutate--parallel"></a>
+
+#### `fs/before-mutate` — parallel
+
+Awaited capture boundary immediately before a filesystem mutation. Every listener runs and the caller awaits all of them; a rejected listener fails the tool call before the mutation, so a journal that cannot record the prior state must reject rather than allow an unrestorable write. Unlike the synchronous `fs/observed` recorder, this boundary may perform I/O and therefore cannot use `emit`.
+
+```ts cordis-catalog
+/**
+ * Awaited capture boundary immediately before a filesystem mutation. Every
+ * listener runs and the caller awaits all of them; a rejected listener
+ * fails the tool call before the mutation, so a journal that cannot record
+ * the prior state must reject rather than allow an unrestorable write.
+ * Unlike the synchronous `fs/observed` recorder, this boundary may perform
+ * I/O and therefore cannot use `emit`.
+ * @param target - the resolved target about to be mutated.
+ * @param kind - `write` for full-file writes, `edit` for literal edits, `remove` for unlinks.
+ * @param actor - the opaque tool-execution context from the ambient mutation scope.
+ * @mode parallel
+ */
+'fs/before-mutate'(target: FsTarget, kind: FsMutationKind, actor: object | undefined): Promise<void> | void
+```
+
+Source: [`packages/fs/fs/src/index.ts`](../../packages/fs/fs/src/index.ts)
+
 <a id="fsedit-intent--waterfall"></a>
 
 #### `fs/edit-intent` — waterfall
