@@ -1,11 +1,11 @@
 /**
- * The sandbox-escalation API shared by the `write` and `edit` tools: the
+ * The sandbox-escalation API shared by the mutating tools (`write`, `edit`, `replace_lines`, `delete`): the
  * per-call policy resolution, the advertised escalation fields, and the denial-marker
  * mapping — all delegating the vocabulary and the fail-closed approval
  * sequence to `@eddym06/traceagent-sandbox` (the same pieces `@eddym06/traceagent-tool-bash`
  * uses), so bash and fs escalate identically. Built ONCE per plugin from
  * `ctx.fs.sandboxMode` (the capability fact — is a confining backend mounted?)
- * and shared by both mutating tools.
+ * and shared by every mutating tool.
  *
  * @module @eddym06/traceagent-tool-fs/sandbox
  */

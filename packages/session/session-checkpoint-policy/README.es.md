@@ -90,7 +90,7 @@ Solo se registran las mutaciones que pasan por `ctx.fs`, así que cada herramien
 
 | Clasificación | Motivo registrado | Herramientas |
 |---|---|---|
-| `fs-tracked` | ninguno | `write`, `edit`, `str_replace_editor`, `multi_file_edit`, `ast_replace` |
+| `fs-tracked` | ninguno | `write`, `edit`, `replace_lines`, `delete`, `str_replace_editor`, `multi_file_edit`, `ast_replace` |
 | `read-only` | ninguno | Lectores y estado de sesión: `read`, `glob`, `grep`, `lsp`, web, todo, objetivos, agendas, memoria, consultas de sesión |
 | `shell-not-tracked` | `shell-not-tracked` | `bash`, `pwsh`, control de terminal, `job_kill` |
 | `code-exec-not-tracked` | `code-exec-not-tracked` | `run_code`, ejecución `cordis_*`, todas las herramientas `browser_*` |
@@ -106,7 +106,7 @@ Solo se registran las mutaciones que pasan por `ctx.fs`, así que cada herramien
 
 | Clasificación | Motivo registrado | Herramientas |
 |---|---|---|
-| `fs-tracked` | ninguno | `write`, `edit`, `str_replace_editor`, `multi_file_edit`, `ast_replace` |
+| `fs-tracked` | ninguno | `write`, `edit`, `replace_lines`, `delete`, `str_replace_editor`, `multi_file_edit`, `ast_replace` |
 | `read-only` | ninguno | Lectores y estado de sesión: `read`, `glob`, `grep`, `lsp`, web, todo, objetivos, agendas, memoria, consultas de sesión |
 | `shell-not-tracked` | `shell-not-tracked` | `bash`, `pwsh`, control de terminal, `job_kill` |
 | `code-exec-not-tracked` | `code-exec-not-tracked` | `run_code`, ejecución `cordis_*`, todas las herramientas `browser_*` |

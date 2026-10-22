@@ -14,7 +14,7 @@ import { FsError } from '@eddym06/traceagent-fs'
  * with one path-aware reason and read remedy. The original error remains the
  * cause, and both diagnostics preserve its code for machine routing. Anything
  * else passes through untouched.
- * @param error - the caught value from a write/edit execution.
+ * @param error - the caught value from a write, edit, replace_lines, or delete execution.
  * @param displayPath - the resolved target path shown to the model.
  * @returns a remediated `FsError` for the two guarded-mutation codes, else the original value.
  */

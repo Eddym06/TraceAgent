@@ -246,3 +246,58 @@ describe('in-place undo over real tools', () => {
     process.stdout.write(`in-place turn to first model request: journal ${withJournal.toFixed(0)} ms vs none ${without.toFixed(0)} ms\n`)
   }, 120_000)
 })
+
+describe('in-place undo of delete and replace_lines', () => {
+  /** Turn one deletes a file and turn two replaces and then removes lines of another, through the real tools. */
+  async function deleteAndReplace(): Promise<{
+    ctx: Context
+    workspace: string
+    hashes: { initial: string; afterDelete: string; afterReplace: string }
+  }> {
+    const { ctx, workspace, agent } = await harness({
+      journal: true,
+      calls: [
+        { name: 'delete', arguments: { file_path: 'doomed.txt' } },
+        { name: 'replace_lines', arguments: { file_path: 'notes.txt', start_line: 2, end_line: 3, new_text: 'TWO\nTHREE\nEXTRA' } },
+      ],
+    })
+    await writeFile(join(workspace, 'doomed.txt'), 'keep me\n')
+    await writeFile(join(workspace, 'notes.txt'), 'one\r\ntwo\r\nthree\r\nfour\r\n')
+    const initial = await treeHash(workspace)
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'delete' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+    const afterDelete = await treeHash(workspace)
+    expect(afterDelete).not.toBe(initial)
+    await expect(readFile(join(workspace, 'doomed.txt'), 'utf8')).rejects.toThrow(/ENOENT/)
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'replace' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+    const afterReplace = await treeHash(workspace)
+    expect(afterReplace).not.toBe(afterDelete)
+    expect(await readFile(join(workspace, 'notes.txt'), 'utf8')).toBe('one\r\nTWO\r\nTHREE\r\nEXTRA\r\nfour\r\n')
+    return { ctx, workspace, hashes: { initial, afterDelete, afterReplace } }
+  }
+
+  it('restores the replaced lines byte for byte, then the deleted file', async () => {
+    const run = await deleteAndReplace()
+    const undo = run.ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
+
+    const lines = await undo.undo({ sessionId: 'in-place-flow', fromTurn: 2 })
+    expect(lines.conflicts).toEqual([])
+    expect(await treeHash(run.workspace)).toBe(run.hashes.afterDelete)
+
+    const file = await undo.undo({ sessionId: 'in-place-flow', fromTurn: 1 })
+    expect(file.conflicts).toEqual([])
+    expect(await treeHash(run.workspace)).toBe(run.hashes.initial)
+    expect(await readFile(join(run.workspace, 'doomed.txt'), 'utf8')).toBe('keep me\n')
+  }, 60_000)
+
+  it('restores both turns at once', async () => {
+    const run = await deleteAndReplace()
+    const undo = run.ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
+
+    const undone = await undo.undo({ sessionId: 'in-place-flow', fromTurn: 1 })
+
+    expect(undone.conflicts).toEqual([])
+    expect(await treeHash(run.workspace)).toBe(run.hashes.initial)
+  }, 60_000)
+})

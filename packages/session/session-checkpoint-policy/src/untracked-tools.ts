@@ -57,6 +57,8 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   // Filesystem tools: mutations go through the seam the journal listens on.
   write: 'fs-tracked',
   edit: 'fs-tracked',
+  replace_lines: 'fs-tracked',
+  delete: 'fs-tracked',
   str_replace_editor: 'fs-tracked',
   multi_file_edit: 'fs-tracked',
   ast_replace: 'fs-tracked',

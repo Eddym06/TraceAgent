@@ -24,6 +24,8 @@ describe('tool tracking defaults', () => {
   it('classifies the seam, read-only, shell, MCP, and unknown names', () => {
     expect(toolTracking('write')).toBe('fs-tracked')
     expect(toolTracking('read')).toBe('read-only')
+    expect(toolTracking('replace_lines')).toBe('fs-tracked')
+    expect(toolTracking('delete')).toBe('fs-tracked')
     expect(toolTracking('bash')).toBe(SHELL_NOT_TRACKED)
     expect(toolTracking('mcp__github__create_issue')).toBe(MCP_NOT_TRACKED)
     expect(toolTracking('not_a_registered_tool')).toBe(TOOL_NOT_TRACKED)

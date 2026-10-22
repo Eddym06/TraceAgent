@@ -80,6 +80,19 @@ describe('tool-call-model', () => {
     expect(t(toolRowModel('cordis_unmount', running({ name: 'cordis_unmount', argsRaw: '{}' })).titleKey)).toBe('工具调用')
   })
 
+  it('gives replace_lines the edit row with an openable path and delete a titled generic row without one', () => {
+    const lines = toolRowModel('replace_lines', running({ name: 'replace_lines', argsRaw: '{"file_path":"src/x.ts","start_line":2,"end_line":3}' }))
+    expect(lines.variant).toBe('edit')
+    expect(lines.summary).toBe('src/x.ts')
+    expect(lines.filePath).toBe('src/x.ts')
+    expect(t(lines.titleKey)).toBe('替换行')
+    const removal = toolRowModel('delete', running({ name: 'delete', argsRaw: '{"file_path":"src/old.ts"}' }))
+    expect(removal.variant).toBe('others')
+    expect(removal.summary).toBe('src/old.ts')
+    expect(removal.filePath).toBeUndefined()
+    expect(t(removal.titleKey)).toBe('删除')
+  })
+
   it('gives the pwsh shell row the bash family treatment with its own title', () => {
     const m = toolRowModel('pwsh', running())
     expect(m.variant).toBe('bash')

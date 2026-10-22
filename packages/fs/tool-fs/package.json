@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-tool-fs",
-  "description": "Model-facing filesystem tools (read, write, edit) over the TraceAgent filesystem seam (ctx.fs)",
+  "description": "Model-facing filesystem tools (read, write, edit, replace_lines, delete) over the TraceAgent filesystem seam (ctx.fs)",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

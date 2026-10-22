@@ -207,7 +207,7 @@ async function captureCheckpoint(
 /** Paths an edit-like call is about to change, or an empty list for any other call. */
 export function editedPaths(name: string, args: unknown): string[] {
   const value = (typeof args === 'object' && args !== null ? args : {}) as Record<string, unknown>
-  if (name === 'edit' || name === 'write') return typeof value.file_path === 'string' ? [value.file_path] : []
+  if (name === 'edit' || name === 'write' || name === 'replace_lines' || name === 'delete') return typeof value.file_path === 'string' ? [value.file_path] : []
   if (name === 'multi_file_edit' && Array.isArray(value.edits) && value.preview !== true) {
     return value.edits.flatMap(entry => (typeof (entry as { file_path?: unknown }).file_path === 'string' ? [(entry as { file_path: string }).file_path] : []))
   }

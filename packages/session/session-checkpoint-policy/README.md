@@ -102,7 +102,7 @@ Only `ctx.fs` mutations are journaled, so every tool is classified before it run
 
 | Classification | Reason recorded | Tools |
 |---|---|---|
-| `fs-tracked` | none | `write`, `edit`, `str_replace_editor`, `multi_file_edit`, `ast_replace` |
+| `fs-tracked` | none | `write`, `edit`, `replace_lines`, `delete`, `str_replace_editor`, `multi_file_edit`, `ast_replace` |
 | `read-only` | none | Readers and session-side state: `read`, `glob`, `grep`, `lsp`, web, todo, goals, schedules, memory, session queries |
 | `shell-not-tracked` | `shell-not-tracked` | `bash`, `pwsh`, terminal control, `job_kill` |
 | `code-exec-not-tracked` | `code-exec-not-tracked` | `run_code`, `cordis_*` execution, every `browser_*` tool |

@@ -247,6 +247,20 @@ describe('produced-file Turn data', () => {
     ])
   })
 
+  it('counts a replace_lines call as a produced file and a delete call as none', () => {
+    const value = assembler([
+      at(1, 'turn/start', { turn: 1 }),
+      call(2, 'lines', 'replace_lines', { file_path: 'src/a.ts', start_line: 1, end_line: 1, new_text: 'x' }),
+      result(3, 'lines'),
+      call(4, 'bad', 'replace_lines', { file_path: 'src/b.ts' }),
+      result(5, 'bad'),
+      call(6, 'gone', 'delete', { file_path: 'src/old.ts' }),
+      result(7, 'gone'),
+    ])
+
+    expect(producedForClosing(deliverablesOf(value))).toEqual(['src/a.ts'])
+  })
+
   it.each([
     { caseName: 'write omits content', name: 'write', args: { file_path: 'write.txt' } },
     { caseName: 'write has non-string content', name: 'write', args: { file_path: 'write.txt', content: 1 } },

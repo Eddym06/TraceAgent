@@ -71,7 +71,7 @@ function sameContextPayload(left: UserMessage, right: UserMessage): boolean {
     && isDeepStrictEqual(left.source, right.source)
 }
 
-const FILE_TOUCH_TOOL_NAMES = new Set(['read', 'write', 'edit'])
+const FILE_TOUCH_TOOL_NAMES = new Set(['read', 'write', 'edit', 'replace_lines'])
 
 function filePathFromExecution(exec: ToolExecution): string | undefined {
   if (!FILE_TOUCH_TOOL_NAMES.has(exec.name)) return undefined

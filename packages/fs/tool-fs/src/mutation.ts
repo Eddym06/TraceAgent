@@ -1,7 +1,7 @@
 /**
- * The validated-mutation path shared by `write` and `edit`.
+ * The validated-mutation path shared by `write`, `edit`, `replace_lines`, and `delete`.
  *
- * Both tools change exactly one file, so the recovery question is not a partial
+ * Each tool changes exactly one file, so the recovery question is not a partial
  * multi-file failure but a change that turns out to break the workspace. This
  * module wires that: it runs the deployment's configured checks after the write
  * lands and before the change is accepted, and restores the file when a check

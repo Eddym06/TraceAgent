@@ -317,7 +317,7 @@ describe('FileMutationRow diff card', () => {
 })
 
 describe('fileMutationToolview registration', () => {
-  it('registers one component under both edit and write, and each disposes', () => {
+  it('registers one component under edit, write, and replace_lines, and each disposes', () => {
     const registered: { key: string; locale: unknown; disposed: boolean }[] = []
     const disposers: (() => void)[] = []
     let disposeInjection = (): void => {}
@@ -338,12 +338,35 @@ describe('fileMutationToolview registration', () => {
       },
     }
     fileMutationToolview.apply(ctx as never)
-    expect(registered.map(r => r.key).sort()).toEqual(['edit', 'write'])
-    // Both keys claim the conversation locale seat ToolRow's body copy needs.
-    expect(registered.map(r => r.locale)).toEqual(['conversation', 'conversation'])
+    expect(registered.map(r => r.key).sort()).toEqual(['edit', 'replace_lines', 'write'])
+    // Every key claims the conversation locale seat ToolRow's body copy needs.
+    expect(registered.map(r => r.locale)).toEqual(['conversation', 'conversation', 'conversation'])
     expect(fileMutationToolview.inject).toEqual(['slots'])
     // Disposal removes each contribution (packages/AGENTS.md registry contract).
     disposeInjection()
     expect(registered.every(r => r.disposed)).toBe(true)
+  })
+})
+
+describe('replace_lines diff card', () => {
+  const ARGS_LINES = JSON.stringify({ file_path: 'src/a.ts', start_line: 2, end_line: 3, new_text: 'B', expected_text: 'b\nc' })
+
+  it('previews the replacement while running, with the expected lines as the old side', () => {
+    expect(diffCardModel(running({ name: 'replace_lines', argsRaw: ARGS_LINES }))?.card.diffs)
+      .toEqual([{ path: 'src/a.ts', oldText: 'b\nc', newText: 'B' }])
+    expect(diffCardModel(running({ name: 'replace_lines', argsRaw: JSON.stringify({ file_path: 'src/a.ts', start_line: 2, end_line: 2 }) }))?.card.diffs)
+      .toEqual([{ path: 'src/a.ts', oldText: null, newText: '' }])
+  })
+
+  it('shows the applied hunks once settled and falls back to the generic path without them', () => {
+    const call = { name: 'replace_lines', argsRaw: ARGS_LINES }
+    expect(diffCardModel(settled({ call, meta: { diffs: DIFFS } }))?.card.diffs).toEqual(DIFFS)
+    expect(diffCardModel(settled({ call, meta: undefined }))).toBeNull()
+    expect(diffCardModel(settled({ call, isError: true }))).toBeNull()
+  })
+
+  it('declines malformed text arguments', () => {
+    expect(diffCardModel(running({ name: 'replace_lines', argsRaw: JSON.stringify({ file_path: 'a', new_text: 1 }) }))).toBeNull()
+    expect(diffCardModel(running({ name: 'replace_lines', argsRaw: JSON.stringify({ file_path: 'a', expected_text: 1 }) }))).toBeNull()
   })
 })

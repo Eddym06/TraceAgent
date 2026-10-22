@@ -2793,6 +2793,33 @@ describe('dynamic nested workspace context injection', () => {
     }
   })
 
+  it('attaches nested instructions after a successful replace_lines touches a descendant path', async () => {
+    const root = await tempRepo()
+    const home = await tempRepo()
+    try {
+      await mkdir(join(root, '.git'), { recursive: true })
+      await write(join(root, 'pkg/AGENTS.md'), 'nested package rule')
+      await write(join(root, 'pkg/deep/file.txt'), 'one\ntwo\n')
+      const ctx = new Context()
+      await mountFileToolsAndWorkspaceContext(ctx, { dshHome: home, maxBytes: 65536 })
+      const agent = await stubAgent(root)
+
+      const result = await ctx.tools.execute({
+        signal: testToolSignal,
+        callId: ToolCallId('replace-lines-nested'),
+        name: 'replace_lines',
+        arguments: { file_path: join('pkg', 'deep', 'file.txt'), start_line: 2, end_line: 2, new_text: 'TWO' },
+        agent,
+      })
+
+      expect(result.isError).toBe(false)
+      expect(blocksText(((await syncedWorkspaceContext(ctx, agent))).content)).toContain('nested package rule')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+      await rm(home, { recursive: true, force: true })
+    }
+  })
+
   it('finishes a committed file-result projection after the tool signal ends', async () => {
     const root = await tempRepo()
     const home = await tempRepo()

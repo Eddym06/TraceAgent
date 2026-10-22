@@ -96,6 +96,8 @@ describe('automatic checkpoints', () => {
   it('names the files an edit will change', () => {
     expect(editedPaths('edit', { file_path: 'a.ts' })).toEqual(['a.ts'])
     expect(editedPaths('write', { file_path: 'b.ts' })).toEqual(['b.ts'])
+    expect(editedPaths('replace_lines', { file_path: 'c.ts', start_line: 1, end_line: 1 })).toEqual(['c.ts'])
+    expect(editedPaths('delete', { file_path: 'd.ts' })).toEqual(['d.ts'])
     expect(editedPaths('multi_file_edit', { edits: [{ file_path: 'x' }, { file_path: 'y' }] })).toEqual(['x', 'y'])
     expect(editedPaths('multi_file_edit', { edits: [{ file_path: 'x' }], preview: true })).toEqual([])
     expect(editedPaths('read', { file_path: 'a.ts' })).toEqual([])
