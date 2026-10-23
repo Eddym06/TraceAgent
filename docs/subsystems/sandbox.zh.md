@@ -221,6 +221,25 @@ resolve(request: SandboxPolicyRequest = {}): SandboxExecutionPolicy
 async approveRead<A, C>(request: ReadAccessRequest<A, C>): Promise<void>
 
 /**
+ * List the directories whose reads this session may enter freely without
+ * asking again. The value is folded from the session log, so it survives
+ * restart and matches the `sandboxReadGrants` client projection.
+ * @param session - session whose approvals are read.
+ * @returns the approved directories in approval order.
+ */
+readGrants(session: Session): readonly string[]
+
+/**
+ * Revoke one directory approved for reads outside the workspace. The next
+ * read inside it asks again. The event records the complete remaining list,
+ * so replay and the client projection see the same revocation.
+ * @param session - session whose approval is revoked.
+ * @param directory - directory to revoke, as listed in the `sandboxReadGrants` projection.
+ * @returns whether the directory held a grant and was removed.
+ */
+revokeRead(session: Session, directory: string): boolean
+
+/**
  * Read the session override without applying the deployment default.
  * @param session - session whose log supplies the override.
  * @returns the last logged mode, or `undefined` without one.

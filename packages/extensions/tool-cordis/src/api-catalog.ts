@@ -1552,6 +1552,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['when the user rejects or cancels, or no approval channel can answer.'],
       },
       {
+        signature: 'readGrants(session: Session): readonly string[]',
+        description: 'List the directories whose reads this session may enter freely without asking again. The value is folded from the session log, so it survives restart and matches the `sandboxReadGrants` client projection.',
+        parameters: [{ name: 'session', description: 'session whose approvals are read.' }],
+        returns: 'the approved directories in approval order.',
+      },
+      {
+        signature: 'revokeRead(session: Session, directory: string): boolean',
+        description: 'Revoke one directory approved for reads outside the workspace. The next read inside it asks again. The event records the complete remaining list, so replay and the client projection see the same revocation.',
+        parameters: [{ name: 'session', description: 'session whose approval is revoked.' }, { name: 'directory', description: 'directory to revoke, as listed in the `sandboxReadGrants` projection.' }],
+        returns: 'whether the directory held a grant and was removed.',
+      },
+      {
         signature: 'overrideOf(session: Session): SandboxMode | undefined',
         description: 'Read the session override without applying the deployment default.',
         parameters: [{ name: 'session', description: 'session whose log supplies the override.' }],

@@ -31,6 +31,7 @@ import {
   type EscalationApproval, type SandboxExecutionPolicy, type SandboxMode,
 } from '@eddym06/traceagent-sandbox'
 import type { Session } from '@eddym06/traceagent-session'
+import type {} from '@eddym06/traceagent-session/types'
 import type {} from '@eddym06/traceagent-session-projection'
 import type {} from '@eddym06/traceagent-system-prompt'
 
@@ -117,12 +118,37 @@ const sandboxModeStateSchema = zod.union([
 ]).nullable()
 
 type SandboxModeState = zod.infer<typeof sandboxModeStateSchema>
+
+declare module '@eddym06/traceagent-session/types' {
+  interface SessionEventMap {
+    /**
+     * The complete set of directories whose reads the user approved in this
+     * session — log-only (like `approval/*`): durable, replayable, and never in
+     * the model transcript. Every change records the whole post-change list.
+     */
+    'sandbox/read-grants': {
+      /** Canonical directories outside the workspace that reads may enter freely. */
+      directories: string[]
+    }
+  }
+}
+
 declare module '@eddym06/traceagent-session-projection/types' {
   interface SessionProjectionStateMap {
     /** Last logged sandbox-mode override, or null before one (deployment default applies at resolve time). */
     sandboxMode: SandboxModeState
+    /** Directories approved for reads outside the workspace, in approval order. */
+    sandboxReadGrants: string[]
+  }
+
+  interface SessionProjectionMap {
+    /** Directories approved for reads outside the workspace, in approval order. */
+    sandboxReadGrants: string[]
   }
 }
+
+/** The sandbox read-grant projection's state schema (state equals the public shape). */
+const sandboxReadGrantsSchema = zod.array(zod.string())
 
 /**
  * The sandbox-policy service (`ctx.sandboxPolicy`). Owns the deployment
@@ -140,9 +166,6 @@ export class SandboxPolicyService extends Service {
   })
 
   static inject = ['sessionProjections']
-
-  /** Directories whose read access the user approved, per session. */
-  private readonly readGrants = new WeakMap<Session, Set<string>>()
 
   /** The deployment default mode — the fallback beneath a session override. */
   readonly defaultMode: SandboxMode
@@ -162,6 +185,14 @@ export class SandboxPolicyService extends Service {
       stateSchema: sandboxModeStateSchema,
       init: () => null,
       apply: (state, event) => (event.type === 'sandbox/mode' ? event.data.mode : state),
+    })
+    ctx.sessionProjections.register({
+      key: 'sandboxReadGrants',
+      stateVersion: 1,
+      stateSchema: sandboxReadGrantsSchema,
+      init: () => [],
+      apply: (state, event) => (event.type === 'sandbox/read-grants' ? event.data.directories : state),
+      wire: { viewSchema: sandboxReadGrantsSchema, view: state => state },
     })
 
     ctx.inject(['systemPrompt'], (scope: Context) => {
@@ -213,9 +244,9 @@ export class SandboxPolicyService extends Service {
     const policy = this.resolve(session === undefined ? {} : { session })
     if (policy.mode === 'danger-full-access') return
     const target = canonicalPath(resolvePath(request.path))
-    const granted = session === undefined ? undefined : this.readGrants.get(session)
+    const granted = session === undefined ? [] : this.readGrantsOf(session)
     const free = [request.workspaceRoot ?? policy.workspaceRoot, '/tmp', tmpdir()].map(canonicalPath)
-    if ([...free, ...granted ?? []].some(root => isInside(root, target))) return
+    if ([...free, ...granted].some(root => isInside(root, target))) return
     const directory = request.directory ? target : dirname(target)
     await approveEscalation(
       {
@@ -228,9 +259,34 @@ export class SandboxPolicyService extends Service {
       request.approval,
     )
     if (session === undefined) return
-    const grants = this.readGrants.get(session) ?? new Set<string>()
-    grants.add(directory)
-    this.readGrants.set(session, grants)
+    this.appendReadGrants(session, [...granted, directory])
+  }
+
+  /**
+   * List the directories whose reads this session may enter freely without
+   * asking again. The value is folded from the session log, so it survives
+   * restart and matches the `sandboxReadGrants` client projection.
+   * @param session - session whose approvals are read.
+   * @returns the approved directories in approval order.
+   */
+  readGrants(session: Session): readonly string[] {
+    return this.readGrantsOf(session)
+  }
+
+  /**
+   * Revoke one directory approved for reads outside the workspace. The next
+   * read inside it asks again. The event records the complete remaining list,
+   * so replay and the client projection see the same revocation.
+   * @param session - session whose approval is revoked.
+   * @param directory - directory to revoke, as listed in the `sandboxReadGrants` projection.
+   * @returns whether the directory held a grant and was removed.
+   */
+  revokeRead(session: Session, directory: string): boolean {
+    const target = canonicalPath(resolvePath(directory))
+    const granted = this.readGrantsOf(session)
+    if (!granted.includes(target)) return false
+    this.appendReadGrants(session, granted.filter(grant => grant !== target))
+    return true
   }
 
   /**
@@ -240,6 +296,21 @@ export class SandboxPolicyService extends Service {
    */
   overrideOf(session: Session): SandboxMode | undefined {
     return this.ctx.sessionProjections.stateOf(session, 'sandboxMode') ?? undefined
+  }
+
+  /** The session's approved read directories, folded from its log. */
+  private readGrantsOf(session: Session): string[] {
+    const grants = this.ctx.sessionProjections.stateOf(session, 'sandboxReadGrants')
+    /* v8 ignore next 3 -- the constructor registers this key on the service fiber; it cannot disappear while this service is alive. */
+    if (grants === undefined) {
+      throw new Error('sandboxPolicy requires the sandboxReadGrants projection it registers')
+    }
+    return grants
+  }
+
+  /** Record the complete post-change grant list on the session log. */
+  private appendReadGrants(session: Session, directories: string[]): void {
+    session.append('sandbox/read-grants', { directories })
   }
 }
 

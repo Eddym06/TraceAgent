@@ -2008,7 +2008,7 @@ export interface Config {
 
 Depends on: [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/sandbox/sandbox-policy/src/index.ts:80`](../packages/sandbox/sandbox-policy/src/index.ts)
+Source: [`packages/sandbox/sandbox-policy/src/index.ts:81`](../packages/sandbox/sandbox-policy/src/index.ts)
 
 <a id="eddym06traceagent-sdk-app"></a>
 

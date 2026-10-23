@@ -289,6 +289,36 @@ describe('approveRead', () => {
     expect(asked).toHaveLength(3)
   })
 
+  it('projects approved read directories and revokes one back to asking', async () => {
+    const ctx = await mounted({ mode: 'workspace-write', workspaceRoot: '/ws' })
+    asked.length = 0
+    const active = session('sess-revoke', '/ws')
+    const directory = resolve(outside, '..')
+    await ctx.sandboxPolicy.approveRead({ session: active, path: outside, directory: false, approval: approval() })
+    expect(ctx.sandboxPolicy.readGrants(active)).toEqual([directory])
+    expect(ctx.sessionProjections.stateOf(active, 'sandboxReadGrants')).toEqual([directory])
+    expect(ctx.sessionProjections.snapshot(active, ['sandboxReadGrants']).values).toEqual({
+      sandboxReadGrants: [directory],
+    })
+
+    expect(ctx.sandboxPolicy.revokeRead(active, directory)).toBe(true)
+    expect(ctx.sandboxPolicy.readGrants(active)).toEqual([])
+    expect(ctx.sessionProjections.stateOf(active, 'sandboxReadGrants')).toEqual([])
+    expect(ctx.sessionProjections.snapshot(active, ['sandboxReadGrants']).values).toEqual({
+      sandboxReadGrants: [],
+    })
+    // Revoking an absent directory is a no-op, not a second event.
+    expect(ctx.sandboxPolicy.revokeRead(active, directory)).toBe(false)
+    const grantsEvents = active.snapshotEvents().filter(event => event.type === 'sandbox/read-grants')
+    expect(grantsEvents.map(event => event.data)).toEqual([
+      { directories: [directory] },
+      { directories: [] },
+    ])
+
+    await ctx.sandboxPolicy.approveRead({ session: active, path: outside, directory: false, approval: approval() })
+    expect(asked).toHaveLength(2)
+  })
+
   it('does not treat a sibling that shares the workspace prefix as inside it', async () => {
     const ctx = await mounted({ mode: 'workspace-write', workspaceRoot: '/ws' })
     asked.length = 0

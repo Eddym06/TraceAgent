@@ -61,6 +61,8 @@ interface BenchOptions {
   /** Hot text-ref lexicon (injects a minimal slash stub exposing only lexicon()). */
   lexicon?: ReadonlyMap<'/' | '@', readonly string[]>
   permissions?: { options: { value: string; name: string; description?: string }[]; currentValue: string }
+  /** The `sandboxReadGrants` projection value (absent = policy key not projected). */
+  readGrants?: readonly string[]
   /** The `imageLimits` projection value (absent = no attachment service). */
   imageLimits?: {
     maxImageBytes: number
@@ -181,9 +183,10 @@ function bench(over?: BenchOptions) {
     useProjection: ((key: string, selector?: (v: unknown) => unknown) =>
       (selector ?? (v => v))(key === 'permissions'
         ? over?.permissions
-        : key === 'plan' ? over?.plan
-          : key === 'goal' ? over?.goal
-            : key === 'imageLimits' ? over?.imageLimits : undefined)),
+        : key === 'sandboxReadGrants' ? over?.readGrants
+          : key === 'plan' ? over?.plan
+            : key === 'goal' ? over?.goal
+              : key === 'imageLimits' ? over?.imageLimits : undefined)),
     useInput: bindSnapshotSelector(shell.state),
     inputActions: shell.actions,
     keyboard: shell,
@@ -1650,6 +1653,39 @@ describe('command launcher chrome and control seats', () => {
     expect(openChip.dataset.preset).toBe('danger-full-access')
     expect(openChip.getAttribute('aria-label')).toContain('Full access')
     expect((open.getByRole('switch', { name: 'Sandbox' })).getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('lists approved read folders and revokes one through the sandbox command', () => {
+    const command = vi.fn(() => Promise.resolve(true))
+    const permissions = {
+      options: [
+        { value: 'workspace-write', name: 'workspace-write' },
+        { value: 'danger-full-access', name: 'danger-full-access' },
+      ],
+      currentValue: 'workspace-write',
+    }
+    const { view } = bench({ permissions, readGrants: ['/shared', '/shared two'], command })
+    const trigger = view.getByRole('button', { name: 'Approved folders: 2' })
+    expect(view.queryAllByRole('menuitem')).toHaveLength(0)
+    fireEvent.click(trigger)
+    expect(view.getByText('Approved folders')).toBeTruthy()
+    const items = view.getAllByRole('menuitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]?.textContent).toContain('/shared')
+    expect(items[0]?.textContent).toContain('Revoke')
+    expect(items[1]?.textContent).toContain('/shared two')
+    fireEvent.click(items[0]!)
+    expect(command).toHaveBeenCalledWith('/sandbox revoke /shared')
+    expect(view.queryAllByRole('menuitem')).toHaveLength(0)
+  })
+
+  it('shows no approved-folders chip without grants', () => {
+    const permissions = {
+      options: [{ value: 'workspace-write', name: 'workspace-write' }],
+      currentValue: 'workspace-write',
+    }
+    expect(bench({ permissions }).view.queryByRole('button', { name: /Approved folders/ })).toBeNull()
+    expect(bench({ permissions, readGrants: [] }).view.queryByRole('button', { name: /Approved folders/ })).toBeNull()
   })
 
   it('the Access chip preserves host labels for built-in preset values', () => {

@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import type { PermissionSelect as PermissionSelectValue } from '@eddym06/traceagent-permission-presets/client'
 import {
-  IconChevronDownOutline14, Menu, RiskConfirmation, SHIELD_OUTLINE_PATH, SHIELD_OUTLINE_STROKE,
+  IconChevronDownOutline14, IconFolderOpenOutline16, IconTrashOutline16, Menu, RiskConfirmation,
+  SHIELD_OUTLINE_PATH, SHIELD_OUTLINE_STROKE,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { MenuEntry } from '@eddym06/traceagent-client-ui-primitives'
 import type { ComposerBarProps } from '../contract/slots.ts'
@@ -80,21 +81,25 @@ function permissionLabel(
 
 export interface PermissionSelectProps {
   value: PermissionSelectValue | undefined
+  /** Directories this session may read outside the workspace without asking. */
+  grants: readonly string[]
   locked: boolean
   command: (line: string) => Promise<boolean>
   /** The owning bar's locale seat, passed down as a plain prop. */
   t: ComposerBarProps['t']
 }
 
-export function PermissionSelect({ value, locked, command, t }: PermissionSelectProps) {
+export function PermissionSelect({ value, grants, locked, command, t }: PermissionSelectProps) {
   const [pick, setPick] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
+  const [grantsOpen, setGrantsOpen] = useState(false)
   const [confirmation, setConfirmation] = useState<string | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
 
   useEffect(() => {
     if (!locked && value !== undefined) return
     setOpen(false)
+    setGrantsOpen(false)
     setAcknowledged(false)
     setConfirmation(null)
   }, [locked, value])
@@ -125,6 +130,26 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
         ...icon === undefined ? {} : { icon },
       }
     })
+
+  const grantItems: MenuEntry[] = [
+    { type: 'label', id: 'approved-folders', text: t('access.grants.title') },
+    ...grants.map(directory => ({
+      id: directory,
+      danger: true,
+      icon: <IconTrashOutline16 />,
+      label: (
+        <span className={css.grantRow}>
+          <span className={css.grantPath}>{directory}</span>
+          <span className={css.grantRevoke}>{t('access.grants.revoke')}</span>
+        </span>
+      ),
+    })),
+  ]
+
+  const revokeGrant = (directory: string): void => {
+    setGrantsOpen(false)
+    void command(`/sandbox revoke ${directory}`).catch(() => false)
+  }
 
   const submit = (id: string): void => {
     setPick(id)
@@ -174,7 +199,10 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
             aria-label={t('input.accessMode', { name: currentLabel })}
             title={current?.description}
             disabled={locked || busy}
-            onClick={() => { setOpen(!open) }}
+            onClick={() => {
+              setGrantsOpen(false)
+              setOpen(!open)
+            }}
           >
             {permissionGlyph(currentValue) !== undefined && (
               <span className={css.triggerIcon} aria-hidden>{permissionGlyph(currentValue)}</span>
@@ -202,6 +230,33 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
           </span>
           <span className={css.sandboxLabel}>{t('input.sandbox')}</span>
         </button>
+      )}
+      {grants.length > 0 && (
+        <Menu
+          open={grantsOpen}
+          items={grantItems}
+          onSelect={revokeGrant}
+          onClose={() => { setGrantsOpen(false) }}
+          side="top"
+          anchor={
+            <button
+              type="button"
+              className={css.grants}
+              aria-label={t('access.grants.open', { count: grants.length })}
+              title={t('access.grants.open', { count: grants.length })}
+              disabled={locked || busy}
+              onClick={() => {
+                setOpen(false)
+                setGrantsOpen(!grantsOpen)
+              }}
+            >
+              <span className={css.grantsIcon} aria-hidden>
+                <IconFolderOpenOutline16 />
+              </span>
+              <span className={css.grantsCount}>{grants.length}</span>
+            </button>
+          }
+        />
       )}
       <RiskConfirmation
         open={confirmation !== null}

@@ -162,6 +162,67 @@
   white-space: nowrap;
 }
 
+/* Approved-folders chip: compact count, tinted as an exception to the
+   sandbox fence. The menu lists each directory with its Revoke action. */
+.grants {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 24px;
+  outline: none;
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);
+  color: var(--dsw-alias-state-warn-primary);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.grants:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent);
+}
+
+.grants:focus-visible {
+  box-shadow: 0 0 0 2px var(--dsw-alias-border-l3);
+}
+
+.grants:disabled {
+  color: var(--dsw-alias-label-dimmed);
+  cursor: default;
+}
+
+.grantsIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.grantsCount {
+  font-variant-numeric: tabular-nums;
+}
+
+.grantRow {
+  display: flex;
+  min-width: 0;
+  max-width: 280px;
+  align-items: center;
+  gap: 12px;
+}
+
+.grantPath {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grantRevoke {
+  flex: 0 0 auto;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
 /* Narrow composer: keep only the track, like the access chip drops its label. */
 @container (max-width: 460px) {
   .sandboxLabel {

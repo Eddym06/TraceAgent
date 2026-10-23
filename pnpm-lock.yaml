@@ -2828,6 +2828,9 @@ importers:
       '@eddym06/traceagent-plan-mode':
         specifier: workspace:^
         version: link:../../plan/plan-mode
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
       '@eddym06/traceagent-session':
         specifier: workspace:^
         version: link:../../core/session

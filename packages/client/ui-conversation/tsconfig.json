@@ -72,6 +72,9 @@
       "path": "../../goal/goal"
     },
     {
+      "path": "../../sandbox/sandbox-policy"
+    },
+    {
       "path": "../../todo/tool-todo"
     },
     {

@@ -1,5 +1,6 @@
 /** Package-owned session-event invariants for sandbox policy. @module @eddym06/traceagent-sandbox-policy/invariant */
 
+import { isAbsolute } from 'node:path'
 import type { Context } from '@eddym06/cordis'
 import type { Session, SessionEvent } from '@eddym06/traceagent-session'
 import type { InvariantFailure, InvariantInstaller } from '@eddym06/traceagent-invariants'
@@ -18,12 +19,21 @@ function validateEvent(event: SessionEvent, fail: InvariantFailure): void {
   if (event.type === 'sandbox/mode' && !SANDBOX_MODES.includes(event.data.mode)) {
     fail(`sandbox/mode carries unknown mode ${JSON.stringify(event.data.mode)}`)
   }
+  if (event.type === 'sandbox/read-grants') {
+    const { directories } = event.data
+    if (new Set(directories).size !== directories.length) {
+      fail('sandbox/read-grants carries duplicate directories')
+    }
+    const relative = directories.find(directory => !isAbsolute(directory))
+    if (relative !== undefined) {
+      fail(`sandbox/read-grants carries relative directory ${JSON.stringify(relative)}`)
+    }
+  }
 }
 
 /** Install validation for loaded and newly appended sandbox modes. */
 const install: InvariantInstaller = Object.assign((ctx: Context, fail: InvariantFailure) => {
   for (const session of ctx.sessions.list()) {
-    // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
     for (const event of session.snapshotEvents()) validateEvent(event, fail)
   }
   ctx.on('internal/dispatch', (_mode, eventName, args) => {
