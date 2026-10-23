@@ -556,6 +556,9 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     inPlaceChangeJournal = tracker
     workspaceUndo = undo
     ctx.provide('workspaceUndo' as never, workspaceUndo as never)
+    // The same journal the undo engine restores feeds the Files pane's change
+    // source, so a workspace without Git still shows what its turns changed.
+    ctx.provide('workspaceChangeJournal' as never, journal as never)
     // A process that died mid-restore left a plan behind; finish it before any new turn.
     void workspaceUndo.recoverPending().catch((error: unknown) => {
       ctx.logger.warn('change journal undo recovery failed: %s', error)

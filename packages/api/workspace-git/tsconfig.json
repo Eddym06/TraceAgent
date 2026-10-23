@@ -30,6 +30,12 @@
       "path": "../../typert/protocol"
     },
     {
+      "path": "../../session/workspace-change-journal"
+    },
+    {
+      "path": "../../session/workspace-checkpoint-store"
+    },
+    {
       "path": "../workspace-files/tsconfig.host.json"
     }
   ]

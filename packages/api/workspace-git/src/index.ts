@@ -17,13 +17,18 @@
  */
 
 import type { Context } from '@eddym06/cordis'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import z from '@eddym06/schemastery'
 import type {} from '@eddym06/traceagent-fs'
 import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
 import type {} from '@eddym06/traceagent-subprocess'
 import type {} from '@eddym06/traceagent-session'
+import type {} from '@eddym06/traceagent-workspace-change-journal'
+import type { ChangeJournal, JournalEntry } from '@eddym06/traceagent-workspace-change-journal'
+import { countChangedLines } from '@eddym06/traceagent-workspace-checkpoint-store'
 import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
+import { unifiedPatch } from './unified-patch.ts'
 // The Session-scope lookup and its parameter type are owned by workspaceFiles;
 // this service reuses that registration rather than declaring a second one.
 import type { WorkspaceFileScope } from '@eddym06/traceagent-api-workspace-files'
@@ -41,6 +46,8 @@ import type {
   WorkspaceGitHistory,
   WorkspaceGitHistoryEntry,
   WorkspaceGitCommitDetails,
+  WorkspaceSessionChange,
+  WorkspaceSessionStatus,
 } from './types.ts'
 
 export type * from './types.ts'
@@ -49,6 +56,12 @@ declare module '@eddym06/cordis' {
   interface Context {
     /** Host owner of the `workspaceGit` Remote namespace. */
     workspaceGit: WorkspaceGit
+    /**
+     * Host journal of in-place turn changes, provided by the session checkpoint
+     * policy. Read through {@link WorkspaceGit.sessionStatus}; absence means this
+     * deployment journals nothing and the Session source reports unavailable.
+     */
+    workspaceChangeJournal: ChangeJournal
   }
 }
 
@@ -60,6 +73,12 @@ export interface Config {
   readonly maxStatusBytes?: number
   /** Inclusive byte cap on one diff invocation's stdout; a larger diff is cut and reported truncated. */
   readonly maxDiffBytes?: number
+  /**
+   * Largest current file the Session change source reads to compare with the
+   * journal's prior bytes; a larger file is reported by neither source rather
+   * than by a guess.
+   */
+  readonly maxSessionReadBytes?: number
   /** Number of commits per history page. */
   readonly historyPageSize?: number
   /** Maximum number of directories inspected when the workspace wraps a Git repository. */
@@ -98,6 +117,11 @@ function isGitUnavailable(message: string): boolean {
 
 function samePath(left: string, right: string): boolean {
   return path.relative(path.resolve(left), path.resolve(right)) === ''
+}
+
+/** Content identity of one file version, so two paths compare without holding both bytes twice. */
+function contentKey(bytes: Uint8Array): string {
+  return createHash('sha256').update(bytes).digest('hex')
 }
 
 function isNotRepository(message: string): boolean {
@@ -197,6 +221,7 @@ export class WorkspaceGit extends TypertRemoteService {
     maxEntries: z.number().step(1).min(1).default(5000),
     maxStatusBytes: z.number().step(1).min(1).default(4 * 1024 * 1024),
     maxDiffBytes: z.number().step(1).min(1).default(2 * 1024 * 1024),
+    maxSessionReadBytes: z.number().step(1).min(1).default(4 * 1024 * 1024),
     historyPageSize: z.number().step(1).min(1).max(500).default(50),
     maxDiscoveryDirectories: z.number().step(1).min(1).max(10_000).default(512),
     graceMs: z.number().step(1).min(1).default(5000),
@@ -381,6 +406,65 @@ export class WorkspaceGit extends TypertRemoteService {
   }
 
   /**
+   * Report the paths this Session's own turns changed in its workspace.
+   *
+   * The change journal records the bytes a path held before the turn that first
+   * touched it, so comparing those bytes with the file as it is now yields the
+   * same added/modified/deleted vocabulary the tree paints for Git — including a
+   * rename only when one removed and one added path carry byte-identical
+   * content. Nothing here writes: no checkpoint, no manifest, no temporary file.
+   * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+   * @param signal - caller cancellation.
+   * @returns the Session's changes, or `available: false` when this deployment journals none.
+   */
+  @Remote
+  async sessionStatus(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceSessionStatus> {
+    const journal = this.ctx.get('workspaceChangeJournal')
+    if (journal === undefined) return { available: false, entries: [], truncated: false }
+    const changes = await this.collectSessionChanges(workspaceFileScope, journal, signal)
+    const entries = changes.slice(0, this.config.maxEntries)
+    return {
+      available: true,
+      root: workspaceFileScope.workspaceRoot,
+      entries,
+      truncated: changes.length > entries.length,
+    }
+  }
+
+  /**
+   * Show one path's change as the Session's turns left it.
+   * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+   * @param path - workspace-relative path (as `sessionStatus` reports it).
+   * @param signal - caller cancellation.
+   * @returns the unified patch and its line counts, or the reason it has none.
+   */
+  @Remote
+  async sessionDiff(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceGitDiff> {
+    if (path.length === 0) throw new RemoteError('gateway/bad-request', 'path is required', {})
+    const journal = this.ctx.get('workspaceChangeJournal')
+    const unchanged: WorkspaceGitDiff = { available: true, path, kind: 'unchanged', patch: '', added: 0, removed: 0, truncated: false }
+    if (journal === undefined) return { ...unchanged, available: false }
+    const entry = await this.oldestSessionEntry(workspaceFileScope, journal, path)
+    if (entry === undefined) return unchanged
+    const sides = await this.sessionSides(workspaceFileScope, journal, entry, signal)
+    if (sides === undefined) return unchanged
+    const { before, after } = sides
+    if (before === undefined && after === undefined) return unchanged
+    const kind: WorkspaceGitDiffKind = before === undefined ? 'added' : 'text'
+    if (before?.includes(0) === true || after?.includes(0) === true) {
+      return { available: true, path, kind: 'binary', patch: '', added: 0, removed: 0, truncated: false }
+    }
+    const patch = unifiedPatch(
+      path,
+      before === undefined ? undefined : Buffer.from(before).toString('utf8'),
+      after === undefined ? undefined : Buffer.from(after).toString('utf8'),
+    )
+    if (patch === undefined) return { available: true, path, kind, patch: '', added: 0, removed: 0, truncated: true }
+    const capped = this.capPatch(patch)
+    return { available: true, path, kind, patch: capped.patch, ...countPatchLines(capped.patch), truncated: capped.truncated }
+  }
+
+  /**
    * Apply one staging mutation to a set of workspace-relative paths, and report
    * the status the mutation left behind so the caller repaints in one round trip.
    * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
@@ -489,6 +573,164 @@ export class WorkspaceGit extends TypertRemoteService {
     const kind: WorkspaceGitDiffKind = /^Binary files .* differ$/m.test(run.stdout) ? 'binary' : 'text'
     const counts = kind === 'binary' ? { added: 0, removed: 0 } : countPatchLines(run.stdout)
     return { available: true, path, kind, patch: kind === 'binary' ? '' : run.stdout, ...counts, truncated: run.truncated }
+  }
+
+  /**
+   * The oldest journal entry per path for this Session, in this workspace.
+   *
+   * Only turns recorded against the Session's own workspace root speak for it,
+   * and the first turn that touched a path holds the bytes from before the
+   * Session's first change — the baseline the tree compares against.
+   * @param workspaceFileScope - Session identity and workspace root.
+   * @param journal - the host change journal.
+   * @returns one entry per path, keyed by workspace-relative path.
+   */
+  private async baselineEntries(
+    workspaceFileScope: WorkspaceFileScope,
+    journal: ChangeJournal,
+  ): Promise<Map<string, JournalEntry>> {
+    const records = [...await journal.list(workspaceFileScope.sessionId)]
+      .sort((left, right) => left.turn - right.turn)
+    const baseline = new Map<string, JournalEntry>()
+    for (const record of records) {
+      if (!samePath(record.root, workspaceFileScope.workspaceRoot)) continue
+      for (const entry of record.entries) {
+        if (!baseline.has(entry.path)) baseline.set(entry.path, entry)
+      }
+    }
+    return baseline
+  }
+
+  /**
+   * Read both sides of one path: the bytes the journal kept and the file as it is now.
+   * @param workspaceFileScope - Session identity and workspace root.
+   * @param journal - the host change journal.
+   * @param entry - the path's baseline entry.
+   * @param signal - caller cancellation.
+   * @returns both sides, or `undefined` when a side cannot be compared.
+   */
+  private async sessionSides(
+    workspaceFileScope: WorkspaceFileScope,
+    journal: ChangeJournal,
+    entry: JournalEntry,
+    signal: AbortSignal,
+  ): Promise<{ before?: Uint8Array; after?: Uint8Array } | undefined> {
+    if (signal.aborted) return undefined
+    let before: Uint8Array | undefined
+    if (entry.existedBefore) {
+      // A prior capture that hit a journal limit leaves no bytes: the path is
+      // reported by nothing rather than by a guess.
+      if (entry.beforeHash === undefined) return undefined
+      before = await journal.readBlob(workspaceFileScope.sessionId, entry.beforeHash)
+      if (before === undefined) return undefined
+    }
+    const current = await this.workspaceFileState(workspaceFileScope.workspaceRoot, entry.path)
+    if (current.kind === 'unreadable') return undefined
+    const after = current.kind === 'file' ? current.bytes : undefined
+    return { ...before === undefined ? {} : { before }, ...after === undefined ? {} : { after } }
+  }
+
+  /**
+   * Read one workspace file's current bytes.
+   * @param root - absolute workspace root.
+   * @param path - workspace-relative path.
+   * @returns the file's bytes, that it is absent, or that it cannot be compared.
+   */
+  private async workspaceFileState(
+    root: string,
+    path: string,
+  ): Promise<{ kind: 'absent' } | { kind: 'file'; bytes: Uint8Array } | { kind: 'unreadable' }> {
+    try {
+      const target = await this.ctx.fs.resolve(path, { cwd: root })
+      const info = await this.ctx.fs.stat(target)
+      if (info === undefined) return { kind: 'absent' }
+      // A directory or a symlink is not a file this source can compare; the
+      // journal recorded paths, and reporting a guess for them would mislead.
+      if (info.type !== 'file') return { kind: 'unreadable' }
+      // A file past the cap fails inside the read (`FS_TOO_LARGE`), which the
+      // catch below turns into the same uncomparable answer.
+      return { kind: 'file', bytes: await this.ctx.fs.readBytes(target, undefined, this.config.maxSessionReadBytes) }
+    } catch {
+      // A stat or read the host refuses (permission, a vanished file, a remote
+      // world this host cannot read) leaves the path uncompared, not absent.
+      return { kind: 'unreadable' }
+    }
+  }
+
+  /**
+   * Compare every baseline path with the file as it is now.
+   * @param workspaceFileScope - Session identity and workspace root.
+   * @param journal - the host change journal.
+   * @param signal - caller cancellation.
+   * @returns the Session's changes in path order.
+   */
+  private async collectSessionChanges(
+    workspaceFileScope: WorkspaceFileScope,
+    journal: ChangeJournal,
+    signal: AbortSignal,
+  ): Promise<WorkspaceSessionChange[]> {
+    const baseline = await this.baselineEntries(workspaceFileScope, journal)
+    const measured: { readonly path: string; readonly before?: Uint8Array; readonly after?: Uint8Array }[] = []
+    for (const [path, entry] of [...baseline.entries()].sort(([left], [right]) => left.localeCompare(right, 'en'))) {
+      const sides = await this.sessionSides(workspaceFileScope, journal, entry, signal)
+      if (sides === undefined) continue
+      const { before, after } = sides
+      if (before === undefined && after === undefined) continue
+      // A path the Session changed and then returned to its original bytes is clean.
+      if (before !== undefined && after !== undefined && contentKey(before) === contentKey(after)) continue
+      measured.push({ path, ...sides })
+    }
+    // A rename is one removed path and one added path with identical content,
+    // unique on both sides — the same rule the checkpoint diff applies.
+    const removedByContent = new Map<string, string[]>()
+    const addedByContent = new Map<string, string[]>()
+    for (const item of measured) {
+      if (item.before !== undefined && item.after === undefined) {
+        removedByContent.set(contentKey(item.before), [...(removedByContent.get(contentKey(item.before)) ?? []), item.path])
+      }
+      if (item.before === undefined && item.after !== undefined) {
+        addedByContent.set(contentKey(item.after), [...(addedByContent.get(contentKey(item.after)) ?? []), item.path])
+      }
+    }
+    const renamedFrom = new Map<string, string>()
+    const renamedAway = new Set<string>()
+    for (const [content, removed] of removedByContent) {
+      const added = addedByContent.get(content)
+      if (removed.length !== 1 || added?.length !== 1) continue
+      const from = removed[0] as string
+      renamedFrom.set(added[0] as string, from)
+      renamedAway.add(from)
+    }
+    return measured.flatMap((item): WorkspaceSessionChange[] => {
+      if (renamedAway.has(item.path)) return []
+      const from = renamedFrom.get(item.path)
+      if (from !== undefined) return [{ path: item.path, kind: 'renamed', from }]
+      const kind: WorkspaceGitStatusKind = item.before === undefined
+        ? 'added'
+        : item.after === undefined ? 'deleted' : 'modified'
+      const delta = countChangedLines(item.before, item.after)
+      return [{
+        path: item.path,
+        kind,
+        ...delta === undefined ? {} : { linesAdded: delta.added, linesRemoved: delta.removed },
+      }]
+    })
+  }
+
+  /** The baseline entry of one path, when this Session's journal recorded it. */
+  private async oldestSessionEntry(
+    workspaceFileScope: WorkspaceFileScope,
+    journal: ChangeJournal,
+    path: string,
+  ): Promise<JournalEntry | undefined> {
+    return (await this.baselineEntries(workspaceFileScope, journal)).get(path)
+  }
+
+  /** Cut one patch to the configured byte cap, reporting whether it was cut. */
+  private capPatch(patch: string): { patch: string; truncated: boolean } {
+    const bytes = Buffer.from(patch, 'utf8')
+    if (bytes.byteLength <= this.config.maxDiffBytes) return { patch, truncated: false }
+    return { patch: bytes.subarray(0, this.config.maxDiffBytes).toString('utf8'), truncated: true }
   }
 
   /** Whether `path` is untracked, from a fresh porcelain read; anything else answers `tracked`. */

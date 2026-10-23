@@ -1298,6 +1298,12 @@ importers:
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
+      '@eddym06/traceagent-workspace-change-journal':
+        specifier: workspace:^
+        version: link:../../session/workspace-change-journal
+      '@eddym06/traceagent-workspace-checkpoint-store':
+        specifier: workspace:^
+        version: link:../../session/workspace-checkpoint-store
 
   packages/attachment/attachment:
     devDependencies:
