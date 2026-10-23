@@ -1,0 +1,16 @@
+/* The `+N −M` pair: tabular figures so columns line up, the theme's success
+   colour for additions and its error colour for removals. */
+.counts {
+  display: inline-flex;
+  gap: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.added {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.removed {
+  color: var(--dsw-alias-state-error-primary);
+}

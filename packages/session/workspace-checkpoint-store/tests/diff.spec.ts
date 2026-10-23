@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
-import { createCheckpointStore, diffManifests } from '../src/index.ts'
+import { countChangedLines, createCheckpointStore, diffManifests } from '../src/index.ts'
 
 const temporaryPaths: string[] = []
 
@@ -60,4 +60,17 @@ it('omits line counts for binary and files above the line-diff limit', async () 
   ])
   expect(result.totalLinesAdded).toBe(0)
   expect(result.totalLinesRemoved).toBe(0)
+})
+
+it('counts the lines between two versions and refuses to guess', () => {
+  const utf8 = (text: string): Uint8Array => Buffer.from(text, 'utf8')
+  expect(countChangedLines(utf8('one\ntwo\n'), utf8('one\nTWO\nthree\n'))).toEqual({ added: 2, removed: 1 })
+  // A side that is absent counts as empty: a created or deleted file has one side only.
+  expect(countChangedLines(undefined, utf8('a\nb\n'))).toEqual({ added: 2, removed: 0 })
+  expect(countChangedLines(utf8('a\nb\n'), undefined)).toEqual({ added: 0, removed: 2 })
+  // Identical content is a real measurement of nothing.
+  expect(countChangedLines(utf8('same\n'), utf8('same\n'))).toEqual({ added: 0, removed: 0 })
+  // Binary or oversized sides are unmeasurable, never zero.
+  expect(countChangedLines(utf8('text'), Buffer.from([0, 1, 2]))).toBeUndefined()
+  expect(countChangedLines(utf8('a'.repeat(600 * 1024)), utf8('b'))).toBeUndefined()
 })

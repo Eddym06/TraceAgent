@@ -86,6 +86,27 @@ async function lineCounts(
   if ((before?.entry.size ?? 0) > MAX_LINE_DIFF_BYTES || (after?.entry.size ?? 0) > MAX_LINE_DIFF_BYTES) return undefined
   const oldBytes = before?.entry.hash === undefined ? Buffer.alloc(0) : await store.blob(before.entry.hash)
   const newBytes = after?.entry.hash === undefined ? Buffer.alloc(0) : await store.blob(after.entry.hash)
+  return countChangedLines(oldBytes, newBytes)
+}
+
+/**
+ * Count the lines two versions of one file differ by.
+ *
+ * A side that is absent counts as empty, so a created file reports only added
+ * lines and a deleted one only removed lines. The answer is undefined — never
+ * zero — when either side is binary or longer than the line-diff limits, so a
+ * caller never reports a measurement that was not made.
+ * @param before - the earlier content, or undefined when the file did not exist.
+ * @param after - the later content, or undefined when the file no longer exists.
+ * @returns the added and removed line counts, or undefined when unmeasurable.
+ */
+export function countChangedLines(
+  before: Uint8Array | undefined,
+  after: Uint8Array | undefined,
+): { added: number; removed: number } | undefined {
+  const oldBytes = before ?? Buffer.alloc(0)
+  const newBytes = after ?? Buffer.alloc(0)
+  if (oldBytes.byteLength > MAX_LINE_DIFF_BYTES || newBytes.byteLength > MAX_LINE_DIFF_BYTES) return undefined
   if (oldBytes.includes(0) || newBytes.includes(0)) return undefined
   return counts(oldBytes.toString('utf8'), newBytes.toString('utf8'))
 }

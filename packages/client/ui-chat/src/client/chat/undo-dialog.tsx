@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import type { UndoReport, UndoRequest, UndoTurnsCall } from '../contract/undo.ts'
+import { ChangeCounts } from '@eddym06/traceagent-client-ui-primitives'
 import css from './undo-dialog.module.css'
 
 /** One turn the dialog can undo from. */
@@ -138,11 +139,19 @@ const InfoGlyph = () => <Icon><circle cx="10" cy="10" r="7" /><path d="M10 9v4.5
 const CloseGlyph = () => <Icon><path d="m5 5 10 10M15 5 5 15" /></Icon>
 
 /** One file row: an optional Undo checkbox, directory dimmed, name strong, and an action label. */
-function FileRow({ path, badge, tone, note, selectable }: {
+function FileRow({ path, badge, tone, note, selectable, describeAdded, describeRemoved, linesAdded, linesRemoved }: {
   readonly path: string
   readonly badge: string
   readonly tone: 'restore' | 'remove' | 'conflict' | 'kept'
   readonly note?: string
+  /** Measured lines added, absent when the turn's change was never measured. */
+  readonly linesAdded?: number | undefined
+  /** Measured lines removed, under the same condition. */
+  readonly linesRemoved?: number | undefined
+  /** Localized sentence for one added count. */
+  readonly describeAdded: (count: number) => string
+  /** Localized sentence for one removed count. */
+  readonly describeRemoved: (count: number) => string
   readonly selectable?: {
     readonly checked: boolean
     readonly disabled: boolean
@@ -170,6 +179,12 @@ function FileRow({ path, badge, tone, note, selectable }: {
         </span>
         {note !== undefined && <span className={css.note}>{note}</span>}
       </span>
+      <ChangeCounts
+        added={linesAdded}
+        removed={linesRemoved}
+        describeAdded={describeAdded}
+        describeRemoved={describeRemoved}
+      />
       <span className={css.pill} data-tone={tone}>{badge}</span>
     </li>
   )
@@ -189,6 +204,11 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set())
   const dialogRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
+
+  // The dialog names each measured count in its own words; the pair itself is
+  // composed by the shared ChangeCounts primitive.
+  const describeAdded = useCallback((count: number): string => t('undo.lines.added', { count }), [t])
+  const describeRemoved = useCallback((count: number): string => t('undo.lines.removed', { count }), [t])
 
   const coverage = useMemo(() => ({
     interrupted: turns.some(row => row.reasons.includes('interrupted')),
@@ -418,6 +438,12 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
             <section className={css.section}>
               <h3 className={css.sectionTitle}>
                 {view.kind === 'done' ? t('undo.done.files') : t('undo.plan.heading', { count: files.length })}
+                <ChangeCounts
+                  added={report?.totalLinesAdded}
+                  removed={report?.totalLinesRemoved}
+                  describeAdded={describeAdded}
+                  describeRemoved={describeRemoved}
+                />
               </h3>
               {selectable && <p className={css.help}>{t('undo.review.help')}</p>}
               <ul className={css.list}>
@@ -425,6 +451,10 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
                   <FileRow
                     key={file.path}
                     path={file.path}
+                    linesAdded={file.linesAdded}
+                    linesRemoved={file.linesRemoved}
+                    describeAdded={describeAdded}
+                    describeRemoved={describeRemoved}
                     tone={selectable && kept.has(file.path) ? 'kept' : file.action === 'removed' ? 'remove' : 'restore'}
                     badge={selectable && kept.has(file.path)
                       ? t('undo.badge.keep')
@@ -454,6 +484,8 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
                   <FileRow
                     key={conflict.path}
                     path={conflict.path}
+                    describeAdded={describeAdded}
+                    describeRemoved={describeRemoved}
                     tone="conflict"
                     badge={t('undo.badge.conflict')}
                     note={reasonText(conflict.reason, t)}

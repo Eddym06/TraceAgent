@@ -179,7 +179,7 @@ describe('workspace undo', () => {
     })
 
     const dry = await h.undo.undo({ sessionId: 's1', fromTurn: 1, paths: ['a.txt'], dryRun: true })
-    expect(dry.applied).toEqual([{ path: 'a.txt', action: 'restored' }])
+    expect(dry.applied).toEqual([{ path: 'a.txt', action: 'restored', linesAdded: 1, linesRemoved: 1 }])
 
     const empty = await h.undo.undo({ sessionId: 's1', fromTurn: 1, paths: [], partial: true })
     expect(empty.applied).toEqual([])
@@ -454,7 +454,9 @@ describe('workspace undo', () => {
     const report = await h.undo.undo({ sessionId: 's1', fromTurn: 1, dryRun: true })
 
     expect(report.dryRun).toBe(true)
-    expect(report.applied).toEqual([{ path: 'a.txt', action: 'restored' }])
+    expect(report.applied).toEqual([{ path: 'a.txt', action: 'restored', linesAdded: 1, linesRemoved: 1 }])
+    expect(report.totalLinesAdded).toBe(1)
+    expect(report.totalLinesRemoved).toBe(1)
     expect(await treeHash(h.workspace)).toBe(before)
     expect((await stat(join(h.workspace, 'a.txt'))).mtimeMs).toBe(mtimeBefore)
     expect((await h.journal.read('s1', 1))?.undone).toBeUndefined()

@@ -160,10 +160,10 @@ describe('TrajectoryTable', () => {
     expect(await screen.findByText('Modified')).toBeTruthy()
     expect(screen.getByText('src/app.ts')).toBeTruthy()
     // The two counts keep their order and formatting, each in its own colour span.
-    const lineDelta = document.querySelector('[class*="checkpointLineDelta"]')
+    const lineDelta = document.querySelector('[data-change-counts]')
     expect(lineDelta?.textContent).toBe('+2 −1')
-    expect(lineDelta?.querySelector('[class*="checkpointLinesAdded"]')?.textContent).toBe('+2')
-    expect(lineDelta?.querySelector('[class*="checkpointLinesRemoved"]')?.textContent).toBe('−1')
+    expect(lineDelta?.querySelector('[class*="added"]')?.textContent).toBe('+2')
+    expect(lineDelta?.querySelector('[class*="removed"]')?.textContent).toBe('−1')
     // The same numbers reach a screen reader as words, not as bare signs.
     expect(lineDelta?.getAttribute('aria-label')).toBe('2 added, 1 removed')
     fireEvent.click(screen.getByRole('button', { name: 'Branch from here' }))
@@ -204,11 +204,11 @@ describe('TrajectoryTable', () => {
 
     // An added file reports only what it added; a deleted one only what it removed.
     expect(await screen.findByText('+1')).toBeTruthy()
-    expect([...document.querySelectorAll('[class*="checkpointLineDelta"]')].map(node => node.getAttribute('aria-label')))
+    expect([...document.querySelectorAll('[data-change-counts]')].map(node => node.getAttribute('aria-label')))
       .toEqual(['1 added', '1234 removed', '0 added, 0 removed'])
     // A file with no counts to report prints no figures and invents no zeros.
     const binaryRow = screen.getByText('binary.bin').closest('li')
-    expect(binaryRow?.querySelector('[class*="checkpointLineDelta"]')).toBeNull()
+    expect(binaryRow?.querySelector('[data-change-counts]')).toBeNull()
   })
 
   it('shows known standalone prompt text without a fabricated tool catalog or request options', () => {

@@ -810,8 +810,8 @@ describe('conflict retry', () => {
 
     expect(report).toMatchObject({ dryRun: true, conflicts: [] })
     expect(report.applied).toEqual([
-      { path: 'a.txt', action: 'restored' },
-      { path: 'b.txt', action: 'restored' },
+      { path: 'a.txt', action: 'restored', linesAdded: 1, linesRemoved: 1 },
+      { path: 'b.txt', action: 'restored', linesAdded: 1, linesRemoved: 1 },
     ])
     expect(await readFile(join(h.workspace, 'a.txt'), 'utf8')).toBe('a1\n')
     expect(await h.journal.read('s1', 1)).toMatchObject({ undone: { mode: 'partial' } })

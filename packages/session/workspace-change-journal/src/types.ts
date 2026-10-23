@@ -307,6 +307,13 @@ export interface UndoRestoredFile {
   readonly path: string
   /** Whether the undo wrote prior content or removed a file the turn created. */
   readonly action: 'restored' | 'removed'
+  /**
+   * Lines the undone turns added to this path, when both sides could be read as
+   * text within the counting limits; absent for a binary or oversized side.
+   */
+  readonly linesAdded?: number
+  /** Lines the undone turns removed from this path, under the same condition. */
+  readonly linesRemoved?: number
 }
 
 /** A journaled path the undo left untouched. */
@@ -366,6 +373,10 @@ export interface UndoTurnsReport {
   readonly conflicts: readonly UndoConflict[]
   /** Entries with no restorable prior state, excluded from `applied` and `conflicts`. */
   readonly skipped: number
+  /** Lines the undone turns added across `applied`, absent when none was measurable. */
+  readonly totalLinesAdded?: number
+  /** Lines the undone turns removed across `applied`, absent when none was measurable. */
+  readonly totalLinesRemoved?: number
   /** Whether POSIX permission bits were restored; false because the filesystem seam exposes no chmod. */
   readonly modeRestored: boolean
   /** Whether this report describes a plan instead of applied changes. */

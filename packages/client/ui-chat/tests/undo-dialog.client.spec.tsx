@@ -74,6 +74,38 @@ describe('undo dialog plan', () => {
     expect(screen.getByRole('dialog').getAttribute('data-undo-state')).toBe('partial')
   })
 
+  it('shows the measured line counts per file and for the whole turn', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => report({
+      applied: [
+        { path: 'src/a.txt', action: 'restored', linesAdded: 3, linesRemoved: 1 },
+        { path: 'b.txt', action: 'removed', linesAdded: 2 },
+        { path: 'big.bin', action: 'restored' },
+      ],
+      totalLinesAdded: 5,
+      totalLinesRemoved: 1,
+    }))
+    harness(call)
+    await ready(call)
+
+    const rows = [...document.querySelectorAll('li[data-tone]')]
+    expect(rows.map(row => row.querySelector('[data-change-counts]')?.textContent ?? null))
+      .toEqual(['+3 −1', '+2', null])
+    // The turn total sits in the section heading, spelled for a screen reader.
+    const heading = document.querySelector('[class*="sectionTitle"] [data-change-counts]')
+    expect(heading?.textContent).toBe('+5 −1')
+    expect(heading?.getAttribute('aria-label')).toBe('5 added, 1 removed')
+  })
+
+  it('renders the same plan with no counts when the host measured nothing', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => report())
+    harness(call)
+    await ready(call)
+
+    expect(document.querySelector('[data-change-counts]')).toBeNull()
+    expect(screen.getByText('2 file(s) will change')).toBeDefined()
+    expect(screen.getByText('Restore')).toBeDefined()
+  })
+
   it('shows a single turn without the later-turns sentence and prefers the interruption warning', async () => {
     const call = vi.fn<UndoTurnsCall>(async () => report())
     harness(call, { turns: [{ turn: 3, state: 'partial', reasons: ['interrupted'], untrackedTools: [] }] })

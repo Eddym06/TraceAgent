@@ -13,6 +13,7 @@ import {
   Tooltip,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { JsonTreeLabels, MarkdownLabels } from '@eddym06/traceagent-client-ui-primitives'
+import { ChangeCounts } from '@eddym06/traceagent-client-ui-primitives'
 import { structuredPatch } from 'diff'
 import type { ImageAttachmentRef } from '@eddym06/traceagent-attachment'
 import type { SessionCheckpointDiffValue } from '@eddym06/traceagent-api-session-controller/types'
@@ -3239,28 +3240,12 @@ export function TrajectoryTable({
                           <li key={`${entry.rootIndex}:${entry.path}:${entryIndex}`}>
                             <span className={css.checkpointChangeStatus}>{t(`checkpoint.status.${entry.status}`)}</span>
                             <code>{entry.oldPath === undefined ? entry.path : `${entry.oldPath} → ${entry.path}`}</code>
-                            {(entry.linesAdded !== undefined || entry.linesRemoved !== undefined) && (
-                              <span
-                                className={css.checkpointLineDelta}
-                                role="img"
-                                aria-label={[
-                                  entry.linesAdded === undefined
-                                    ? undefined
-                                    : t('checkpoint.lines.added', { count: entry.linesAdded }),
-                                  entry.linesRemoved === undefined
-                                    ? undefined
-                                    : t('checkpoint.lines.removed', { count: entry.linesRemoved }),
-                                ].filter(part => part !== undefined).join(', ')}
-                              >
-                                {entry.linesAdded !== undefined && (
-                                  <span className={css.checkpointLinesAdded}>+{entry.linesAdded}</span>
-                                )}
-                                {entry.linesAdded !== undefined && entry.linesRemoved !== undefined ? ' ' : null}
-                                {entry.linesRemoved !== undefined && (
-                                  <span className={css.checkpointLinesRemoved}>−{entry.linesRemoved}</span>
-                                )}
-                              </span>
-                            )}
+                            <ChangeCounts
+                              added={entry.linesAdded}
+                              removed={entry.linesRemoved}
+                              describeAdded={count => t('checkpoint.lines.added', { count })}
+                              describeRemoved={count => t('checkpoint.lines.removed', { count })}
+                            />
                           </li>
                         ))}
                       </ul>

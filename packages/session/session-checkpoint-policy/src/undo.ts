@@ -22,6 +22,7 @@
 import { createHash } from 'node:crypto'
 import { runWithSuppressedFsMutations } from '@eddym06/traceagent-fs'
 import type { FileSystem, FsVersion, FsTarget } from '@eddym06/traceagent-fs'
+import { countChangedLines } from '@eddym06/traceagent-workspace-checkpoint-store'
 import {
   CHANGE_JOURNAL_AFTER_READ_FAILED,
   CHANGE_JOURNAL_AFTER_UNREADABLE,
@@ -97,6 +98,22 @@ interface PlannedFile {
   readonly expectedHash?: string
   /** A turn pair disagrees about the content between them. */
   readonly brokenChain: boolean
+}
+
+/** Sum the per-file counts a report carries; absent when nothing was measured. */
+function totalDelta(
+  applied: readonly UndoRestoredFile[],
+): Pick<UndoTurnsReport, 'totalLinesAdded' | 'totalLinesRemoved'> {
+  let added: number | undefined
+  let removed: number | undefined
+  for (const file of applied) {
+    if (file.linesAdded !== undefined) added = (added ?? 0) + file.linesAdded
+    if (file.linesRemoved !== undefined) removed = (removed ?? 0) + file.linesRemoved
+  }
+  return {
+    ...added === undefined ? {} : { totalLinesAdded: added },
+    ...removed === undefined ? {} : { totalLinesRemoved: removed },
+  }
 }
 
 /** Whether a path exists as a regular file, after the symlink and type checks. */
@@ -352,6 +369,35 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
       // A read failure is not a size problem: keep the backend code for the report.
       return { kind: 'conflict', reason: UNDO_REASON_UNREADABLE, detail: errorCode(error) ?? 'unknown' }
     }
+  }
+
+  /** One path's measured change: only the sides the undo actually moved. */
+  type MeasuredDelta = { readonly linesAdded?: number; readonly linesRemoved?: number }
+
+  /**
+   * Measure what the undone turns did to one path, from the journal's prior
+   * bytes and the file as it is now. Both sides are already in hand for the
+   * paths the plan keeps, so this adds no read besides the stored prior blob.
+   */
+  async function measureDelta(
+    sessionId: string,
+    plan: PlannedFile,
+    current: CurrentState,
+  ): Promise<MeasuredDelta | undefined> {
+    const after = current.kind === 'file' ? current.bytes : undefined
+    if (plan.action === 'removed') {
+      // The turns created the path, so every line it holds is an addition.
+      const created = countChangedLines(undefined, after)
+      return created === undefined ? undefined : { linesAdded: created.added }
+    }
+    const before = await options.journal.readBlob(sessionId, plan.targetHash as string)
+    if (before === undefined) return undefined
+    const delta = countChangedLines(before, after)
+    if (delta === undefined) return undefined
+    // A path the turns deleted has nothing left to count as added.
+    return after === undefined
+      ? { linesRemoved: delta.removed }
+      : { linesAdded: delta.added, linesRemoved: delta.removed }
   }
 
   /** Resolve one path against the state the selected turns expect. */
@@ -619,6 +665,7 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     // can say what an undo leaves behind.
     const report = (fields: Pick<UndoTurnsReport, 'applied' | 'conflicts' | 'skipped'>): UndoTurnsReport => ({
       ...fields,
+      ...totalDelta(fields.applied),
       modeRestored: false,
       dryRun,
       ...untracked.length === 0 ? {} : { untracked },
@@ -648,6 +695,8 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     const recoveryFiles: UndoRecoveryRecord['files'][number][] = []
     // One read per path, kept as hash plus version only: content never stays in memory.
     const known = new Map<string, KnownState>()
+    /** Measured line changes per selected path, keyed the same way as {@link known}. */
+    const deltas = new Map<string, MeasuredDelta>()
     let skipped = 0
     const candidates: PlannedFile[] = []
     for (const plan of planned) {
@@ -677,6 +726,11 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
         const currentHash = selected && current.kind === 'file'
           ? await options.journal.storeBlob(request.sessionId, current.bytes)
           : null
+        // Measured before the bytes are dropped: both sides are in hand here.
+        // Only a plan states counts; an apply reports what it wrote, and paying
+        // one prior-blob read per path inside the atomic write sequence is not
+        // work the caller asked for.
+        const delta = selected && dryRun ? await measureDelta(request.sessionId, plan, current) : undefined
         const state: KnownState = current.kind === 'file'
           ? { kind: 'file', hash: current.hash, version: current.version, size: current.size }
           : { kind: 'absent' }
@@ -684,6 +738,7 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
           ? {
             plan,
             state,
+            delta,
             file: { path: plan.path, action: plan.action, targetHash: plan.targetHash ?? null, currentHash },
           }
           : { plan, state }
@@ -700,6 +755,7 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
         allReady.push(entry.plan)
         if ('file' in entry) {
           known.set(entry.plan.path, entry.state)
+          if (entry.delta !== undefined) deltas.set(entry.plan.path, entry.delta)
           ready.push(entry.plan)
           recoveryFiles.push(entry.file)
         }
@@ -718,7 +774,9 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
         && conflicts.every(conflict => requested.has(conflict.path)))
     if (dryRun) {
       if (visibleConflicts.length > 0 || skipped > 0) options.warn?.(`undo dry run for "${request.sessionId}": ${visibleConflicts.length} conflict(s)`)
-      return report({ applied: ready.map(plan => ({ path: plan.path, action: plan.action })), conflicts: visibleConflicts, skipped })
+      // A plan states the counts it measured for each surviving path.
+      const planned = ready.map(plan => ({ path: plan.path, action: plan.action, ...deltas.get(plan.path) }))
+      return report({ applied: planned, conflicts: visibleConflicts, skipped })
     }
     // A conflicted plan leaves the workspace untouched unless the request accepts
     // a partial restore; forcing is the caller's explicit decision.
@@ -780,7 +838,7 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
             failing = [plan.path]
             throw error
           }
-          applied.push({ path: plan.path, action: plan.action })
+          applied.push({ path: plan.path, action: plan.action, ...deltas.get(plan.path) })
         }
       })
     } catch (error) {

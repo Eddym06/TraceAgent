@@ -10,6 +10,10 @@ export interface UndoReportFile {
   readonly path: string
   /** Whether the undo wrote prior content or removed a file the turn created. */
   readonly action: 'restored' | 'removed'
+  /** Lines the undone turns added, absent when the change was not measurable. */
+  readonly linesAdded?: number
+  /** Lines the undone turns removed, under the same condition. */
+  readonly linesRemoved?: number
 }
 
 /** One path the undo left untouched. */
@@ -30,6 +34,10 @@ export interface UndoReport {
   readonly conflicts: readonly UndoReportConflict[]
   /** Entries with no restorable prior state. */
   readonly skipped: number
+  /** Lines the undone turns added across `applied`, absent when none was measurable. */
+  readonly totalLinesAdded?: number
+  /** Lines the undone turns removed across `applied`, absent when none was measurable. */
+  readonly totalLinesRemoved?: number
   /** Whether a pending recovery ran instead of the request. */
   readonly recovered?: { readonly resumed: boolean; readonly conflicts: readonly UndoReportConflict[] }
   /** Tools the selected turns ran that may change files outside the journal. */
