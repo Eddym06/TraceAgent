@@ -364,6 +364,29 @@ Host Remote for Git detection and explicit source-control operations.
 @Remote async diff(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceGitDiff>
 
 /**
+ * Report the paths this Session's own turns changed in its workspace.
+ *
+ * The change journal records the bytes a path held before the turn that first
+ * touched it, so comparing those bytes with the file as it is now yields the
+ * same added/modified/deleted vocabulary the tree paints for Git — including a
+ * rename only when one removed and one added path carry byte-identical
+ * content. Nothing here writes: no checkpoint, no manifest, no temporary file.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param signal - caller cancellation.
+ * @returns the Session's changes, or `available: false` when this deployment journals none.
+ */
+@Remote async sessionStatus(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceSessionStatus>
+
+/**
+ * Show one path's change as the Session's turns left it.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param path - workspace-relative path (as `sessionStatus` reports it).
+ * @param signal - caller cancellation.
+ * @returns the unified patch and its line counts, or the reason it has none.
+ */
+@Remote async sessionDiff(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceGitDiff>
+
+/**
  * Apply one staging mutation to a set of workspace-relative paths, and report
  * the status the mutation left behind so the caller repaints in one round trip.
  * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.

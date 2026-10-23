@@ -242,7 +242,7 @@ describe('FilesBody Git overlay', () => {
     const { view, script, instance } = mountBody()
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
     act(() => {
-      instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified', 'src/a.ts': 'added' })
+      instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified', 'src/a.ts': 'added' }, {})
       instance.actions.pulsed(TAB, `${ROOT}/README.md`, 1)
     })
 
@@ -263,11 +263,28 @@ describe('FilesBody Git overlay', () => {
   it('badges a directory that is itself changed, without a plain dot', async () => {
     const { view, script, instance } = mountBody()
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
-    act(() => { instance.actions.gitLoaded(TAB, true, { src: 'renamed' }) })
+    act(() => { instance.actions.gitLoaded(TAB, true, { src: 'renamed' }, {}) })
     const src = view.container.querySelector(`[data-files-path="${ROOT}/src"] > button`)!
     expect(src.getAttribute('data-files-git-dir')).toBe('renamed')
     expect(src.querySelector('[class*="gitMark"]')?.textContent).toBe('R')
     expect(src.querySelector('[class*="gitDot"]')).toBeNull()
+  })
+
+  it('shows the measured line counts beside a changed file badge, and speaks them', async () => {
+    const { view, script, instance } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => {
+      instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }, { 'README.md': { added: 3, removed: 1 } })
+    })
+    const t = makeTranslate(en)
+    const counts = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-change-counts]`)!
+    expect(counts.textContent).toBe('+3 −1')
+    expect(counts.getAttribute('aria-label')).toBe(
+      `${t('git.count.added', { count: 3 })}, ${t('git.count.removed', { count: 1 })}`,
+    )
+    // A path the source did not measure shows its badge alone.
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified', '.env': 'modified' }, {}) })
+    expect(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-change-counts]`)).toBeNull()
   })
 
 })
@@ -276,7 +293,7 @@ describe('FilesBody diff panel', () => {
   it('opens a changed file diff from its badge without opening the file, and closes it', async () => {
     const { view, script, instance, gitDiff, tabActions } = mountBody()
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
-    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }) })
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }, {}) })
     const t = makeTranslate(en)
     const badge = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!
     expect(badge.getAttribute('aria-label')).toBe(t('git.diff.showFor', { path: 'README.md' }))
@@ -299,7 +316,7 @@ describe('FilesBody diff panel', () => {
   it('closes the panel when the same badge is clicked again', async () => {
     const { view, script, instance, gitDiff } = mountBody()
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
-    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }) })
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }, {}) })
     const badge = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!
     act(() => { fireEvent.click(badge) })
     await flushDiff()
@@ -311,7 +328,7 @@ describe('FilesBody diff panel', () => {
   it('switches the panel to another changed file', async () => {
     const { view, script, instance, gitDiff } = mountBody()
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
-    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified', '.env': 'modified' }) })
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified', '.env': 'modified' }, {}) })
     act(() => { fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!) })
     await flushDiff()
     act(() => { fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/.env"] [data-files-diff-toggle]`)!) })
@@ -326,11 +343,11 @@ describe('FilesBody diff panel', () => {
     const { view, script, instance, gitDiff } = mountBody()
     gitDiff.mockResolvedValue({ ok: false, error })
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
-    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }) })
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }, {}) })
     act(() => { fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!) })
     await flushDiff()
     expect(view.container.querySelector('[data-git-diff="failed"]')?.textContent).toBe(en['git.diff.failed'])
-    act(() => { instance.actions.gitLoaded(TAB, true, {}) })
+    act(() => { instance.actions.gitLoaded(TAB, true, {}, {}) })
     expect(view.container.querySelector('[data-files-diff]')).toBeNull()
   })
 })
@@ -378,7 +395,7 @@ function tabState(over: Partial<FilesTabState>): FilesTabState {
     root: '/w',
     levels: {},
     expanded: ['/w'],
-    git: { loaded: false, available: false, byPath: {} },
+    git: { loaded: false, available: false, byPath: {}, counts: {} },
     diff: null,
     pulses: {},
     ...over,

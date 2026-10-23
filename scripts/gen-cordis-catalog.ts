@@ -192,6 +192,7 @@ export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
   workspaceCheckpointStore: 'optional Host checkpoint persistence service — packages/session/workspace-checkpoint-store/README.md owns the contract',
   workspaceBranchViews: 'optional Host workspace branch view registry — packages/session/workspace-branch-view/README.md owns the contract',
   workspaceUndo: 'optional Host change-journal undo service — packages/session/session-checkpoint-policy/README.md owns the contract',
+  workspaceChangeJournal: 'optional Host change-journal read face for the Files pane — .agents/notes/implemented/architecture/2026-10-24-session-change-source-for-the-files-pane.md owns the contract',
 }
 
 /**
@@ -740,6 +741,7 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   WorkspaceGitSync: 'workspace Git push/pull result is owned by packages/api/workspace-git/README.md',
   WorkspaceGitSyncDirection: 'workspace Git push/pull direction is owned by packages/api/workspace-git/README.md',
   WorkspaceGitBranch: 'workspace Git branch view is owned by packages/api/workspace-git/README.md',
+  WorkspaceSessionStatus: 'session change list is owned by .agents/notes/implemented/architecture/2026-10-24-session-change-source-for-the-files-pane.md',
   AgentPreset: 'discovered preset record is owned by packages/preset/agent-presets/README.md',
   AgentPresetRoster: 'path-free preset roster is owned by packages/preset/agent-presets/README.md',
   AgentPresetDocument: 'preset composition view is owned by packages/preset/agent-presets/README.md',

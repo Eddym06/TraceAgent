@@ -28,7 +28,7 @@ import type { ClientRemote, RemoteResult } from '@eddym06/traceagent-api-remotes
 import type { BoundActions } from '@eddym06/traceagent-client-store'
 import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
 import type { SessionId } from '@eddym06/traceagent-session/types'
-import type { WorkspaceGitDiff, WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
+import type { ChangeSource } from './change-source.ts'
 import type { DirLevel, createFilesStore } from './store.ts'
 
 /** How long to wait after the last change before refreshing the Git overlay, coalescing bursts. */
@@ -47,39 +47,12 @@ export type ListWorkspaceDirectory = (
   signal: AbortSignal,
 ) => Promise<RemoteResult<DirLevel>>
 
-/** The Git overlay a single status read yields, already reduced to what the tree stores. */
-export interface GitOverlayData {
-  /** Whether the workspace is a readable Git repository. */
-  readonly available: boolean
-  /** Change category by workspace-relative, `/`-joined path. */
-  readonly byPath: Record<string, WorkspaceGitStatusKind>
-}
-
-/** One Git status read, bound to a Remote face. */
-export type ReadWorkspaceGit = (sessionId: SessionId, signal: AbortSignal) => Promise<RemoteResult<GitOverlayData>>
-
-/** One changed file's diff read, bound to a Remote face. */
-export type ReadWorkspaceGitDiff = (
-  sessionId: SessionId,
-  path: string,
-  signal: AbortSignal,
-) => Promise<RemoteResult<WorkspaceGitDiff>>
-
-/** One workspace change stream, bound to a Remote face. */
-export type FollowWorkspaceChanges = (
-  sessionId: SessionId,
-  signal: AbortSignal,
-) => AsyncIterable<{ readonly kind: 'ready' } | { readonly kind: 'change'; readonly change: { readonly absolutePath: string } }>
-
-/**
- * The slice of the Client Remote face this package calls: the `workspaceFiles`
- * `list`/`changes` and the `workspaceGit` `status`/`diff`, exactly as the Host's
- * generated client declares them.
- */
-export type FilesTreeRemote = {
-  readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'list' | 'changes'>
-  readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'status' | 'diff'>
-}
+/** The change-source seam this face reads, re-exported where the face is. */
+export type {
+  ChangeLineCounts, ChangeSource, ChangeSourceRemote, FollowWorkspaceChanges,
+  GitOverlayData, ReadWorkspaceGit, ReadWorkspaceGitDiff,
+} from './change-source.ts'
+export { combinedChangeSource, createChangeStream, gitChangeSource, sessionChangeSource } from './change-source.ts'
 
 /**
  * Bind the listing to one Remote face, keeping only what the tree stores.
@@ -92,39 +65,6 @@ export function createList(remote: { readonly workspaceFiles: Pick<ClientRemote[
     if (!result.ok) return result
     return { ok: true, value: { entries: result.value.entries, truncated: result.value.truncated } }
   }
-}
-
-/**
- * Bind the Git status read to one Remote face, reducing it to the overlay.
- * @param remote - the Client Remote face carrying the `workspaceGit` namespace.
- * @returns the status read the tree's face performs.
- */
-export function createGitStatus(remote: { readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'status'> }): ReadWorkspaceGit {
-  return async (sessionId, signal) => {
-    const result = await remote.workspaceGit.status(sessionId, signal)
-    if (!result.ok) return result
-    const byPath: Record<string, WorkspaceGitStatusKind> = {}
-    for (const entry of result.value.entries) byPath[entry.path] = entry.kind
-    return { ok: true, value: { available: result.value.available, byPath } }
-  }
-}
-
-/**
- * Bind one changed file's diff read to a Remote face.
- * @param remote - the Client Remote face carrying the `workspaceGit` namespace.
- * @returns the diff read the tree's face performs.
- */
-export function createGitDiff(remote: { readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'diff'> }): ReadWorkspaceGitDiff {
-  return (sessionId, path, signal) => remote.workspaceGit.diff(sessionId, path, signal)
-}
-
-/**
- * Bind the change feed to one Remote face.
- * @param remote - the Client Remote face carrying `workspaceFiles.changes`.
- * @returns the change stream the tree's face follows.
- */
-export function createChangeStream(remote: { readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'changes'> }): FollowWorkspaceChanges {
-  return (sessionId, signal) => remote.workspaceFiles.changes(sessionId, signal)
 }
 
 /**
@@ -204,19 +144,18 @@ export interface FilesInjected {
 }
 
 /**
- * Bind the tree's face to one listing, one Git read, one diff read, and one change stream.
+ * Bind the tree's face to one listing and one change source.
  * @param list - the bound `workspaceFiles.list` call.
- * @param gitStatus - the bound `workspaceGit.status` read.
- * @param gitDiff - the bound `workspaceGit.diff` read.
- * @param changes - the bound `workspaceFiles.changes` stream.
+ * @param source - the change source: overlay, one path's patch, and the staleness feed.
  * @returns the Slot `inject` factory: session and bound actions in, face out.
  */
 export function filesFace(
   list: ListWorkspaceDirectory,
-  gitStatus: ReadWorkspaceGit,
-  gitDiff: ReadWorkspaceGitDiff,
-  changes: FollowWorkspaceChanges,
+  source: ChangeSource,
 ): (sessionId: SessionId, actions: BoundActions<ReturnType<typeof createFilesStore>>) => FilesInjected {
+  const gitStatus = source.status
+  const gitDiff = source.diff
+  const changes = source.subscribe
   return (
     sessionId: SessionId,
     actions: BoundActions<ReturnType<typeof createFilesStore>>,
@@ -263,7 +202,7 @@ export function filesFace(
       if (signal.aborted) return
       void gitStatus(sessionId, signal).then((result) => {
         if (signal.aborted) return
-        if (result.ok) actions.gitLoaded(tabId, result.value.available, result.value.byPath)
+        if (result.ok) actions.gitLoaded(tabId, result.value.available, result.value.byPath, result.value.counts)
         // A failed status leaves the overlay as it was; a transient carrier
         // error should not blank colours the last good read established.
       })

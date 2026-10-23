@@ -15,6 +15,7 @@ import type { RemoteFailure } from '@eddym06/traceagent-api-remotes/client'
 import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
 import type { WorkspaceDirectoryEntry } from '@eddym06/traceagent-api-workspace-files/types'
 import type { WorkspaceGitDiff, WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
+import type { ChangeLineCounts } from './change-source.ts'
 
 /**
  * One directory's contents, as one expanded level of the tree.
@@ -36,8 +37,9 @@ export type LevelState =
   | { readonly kind: 'failed'; readonly failure: RemoteFailure }
 
 /**
- * The workspace's Git overlay: which paths differ from the last commit, so the
- * tree can colour a changed file and badge a folder holding changed files.
+ * The workspace's change overlay: which paths differ from what the source
+ * compares against, so the tree can colour a changed file and badge a folder
+ * holding changed files.
  *
  * Keyed by workspace-relative, `/`-joined path — the same shape `git status`
  * reports and the same a tree row derives from its absolute path against the
@@ -46,10 +48,15 @@ export type LevelState =
 export interface GitOverlay {
   /** Whether a status has ever been recorded (before the first, the tree paints nothing). */
   loaded: boolean
-  /** Whether the workspace is a Git repository the Host can read. */
+  /** Whether the source can describe this workspace at all. */
   available: boolean
   /** Change category by workspace-relative path; absent means clean or unknown. */
   byPath: Record<string, WorkspaceGitStatusKind>
+  /**
+   * Measured line counts by the same path, for the sources that measure them.
+   * `git status` reports categories only, so a Git overlay leaves this empty.
+   */
+  counts: Record<string, ChangeLineCounts>
 }
 
 /**
@@ -118,7 +125,13 @@ type FilesActions = {
   loaded: (draft: FilesState, tabId: TabId, path: string, level: DirLevel) => void
   failed: (draft: FilesState, tabId: TabId, path: string, failure: RemoteFailure) => void
   toggled: (draft: FilesState, tabId: TabId, path: string) => void
-  gitLoaded: (draft: FilesState, tabId: TabId, available: boolean, byPath: Record<string, WorkspaceGitStatusKind>) => void
+  gitLoaded: (
+    draft: FilesState,
+    tabId: TabId,
+    available: boolean,
+    byPath: Record<string, WorkspaceGitStatusKind>,
+    counts: Record<string, ChangeLineCounts>,
+  ) => void
   diffOpened: (draft: FilesState, tabId: TabId, path: string) => void
   diffLoaded: (draft: FilesState, tabId: TabId, path: string, diff: WorkspaceGitDiff) => void
   diffFailed: (draft: FilesState, tabId: TabId, path: string) => void
@@ -150,7 +163,7 @@ export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> 
           root,
           levels: {},
           expanded: [root],
-          git: { loaded: false, available: false, byPath: {} },
+          git: { loaded: false, available: false, byPath: {}, counts: {} },
           diff: null,
           pulses: {},
         }
@@ -199,16 +212,24 @@ export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> 
         else state.expanded.push(path)
       },
       /**
-       * Record the workspace's Git status: whether it is a repository, and the
-       * change category of every changed path.
+       * Record the workspace's change overlay: whether the source can describe
+       * it, the change category of every changed path, and the line counts it
+       * measured.
        * @param d - draft state.
        * @param tabId - the tab being drawn.
-       * @param available - whether the workspace is a readable Git repository.
+       * @param available - whether the source can describe this workspace.
        * @param byPath - change category by workspace-relative path.
+       * @param counts - measured line counts by the same path.
        */
-      gitLoaded: (d, tabId: TabId, available: boolean, byPath: Record<string, WorkspaceGitStatusKind>) => {
+      gitLoaded: (
+        d: FilesState,
+        tabId: TabId,
+        available: boolean,
+        byPath: Record<string, WorkspaceGitStatusKind>,
+        counts: Record<string, ChangeLineCounts>,
+      ) => {
         const state = bucket(d, tabId)
-        state.git = { loaded: true, available, byPath }
+        state.git = { loaded: true, available, byPath, counts }
         // A path that stopped being changed has no diff to keep showing. A
         // result still in flight settles into a closed panel and writes nothing.
         if (state.diff !== null && byPath[state.diff.path] === undefined) state.diff = null

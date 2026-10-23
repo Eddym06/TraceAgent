@@ -12,13 +12,13 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { RemoteError } from '@eddym06/traceagent-client-test-runtime'
+import type { ClientRemote } from '@eddym06/traceagent-api-remotes/client'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { WorkspaceDirectoryListing, WorkspaceFileWatchFrame } from '@eddym06/traceagent-api-workspace-files/types'
 import {
-  childPath, createChangeStream, createGitDiff, createGitStatus, createList, filesFace,
-  parentPath, workspaceRelative,
+  childPath, createList, filesFace, parentPath, workspaceRelative,
 } from '../src/client/face.ts'
-import type { FilesTreeRemote, GitOverlayData, ReadWorkspaceGit, ReadWorkspaceGitDiff } from '../src/client/face.ts'
+import type { ChangeSource, GitOverlayData, ReadWorkspaceGit, ReadWorkspaceGitDiff } from '../src/client/face.ts'
 import { createFilesStore } from '../src/client/store.ts'
 import type { DirLevel } from '../src/client/store.ts'
 import { scriptedList } from './scripted-list.client.ts'
@@ -55,7 +55,7 @@ function scriptedChanges() {
   }
 }
 
-const OK_STATUS: GitOverlayData = { available: true, byPath: {} }
+const OK_STATUS: GitOverlayData = { available: true, byPath: {}, counts: {} }
 const OK_DIFF = {
   available: true,
   path: 'src/a.ts',
@@ -76,7 +76,8 @@ function mount(overrides?: {
   const feed = overrides?.changes ?? scriptedChanges()
   const gitStatus = overrides?.gitStatus ?? vi.fn<ReadWorkspaceGit>().mockResolvedValue({ ok: true, value: OK_STATUS })
   const gitDiff = overrides?.gitDiff ?? vi.fn<ReadWorkspaceGitDiff>().mockResolvedValue({ ok: true, value: OK_DIFF })
-  const face = filesFace(script.list, gitStatus, gitDiff, feed.follow)(SESSION, instance.actions)
+  const source: ChangeSource = { status: gitStatus, diff: gitDiff, subscribe: feed.follow }
+  const face = filesFace(script.list, source)(SESSION, instance.actions)
   return { ...script, feed, gitStatus, gitDiff, face, instance, snapshot: () => instance.getSnapshot().byTab[TAB] }
 }
 
@@ -169,7 +170,7 @@ describe('createList', () => {
       entries: [{ name: 'a.ts', type: 'file', size: 3 }],
       truncated: true,
     }
-    const list = vi.fn<FilesTreeRemote['workspaceFiles']['list']>()
+    const list = vi.fn<ClientRemote['workspaceFiles']['list']>()
       .mockResolvedValue({ ok: true, value: listing })
     const signal = new AbortController().signal
     const result = await createList({ workspaceFiles: { list } })(SESSION, `${ROOT}/src`, signal)
@@ -179,7 +180,7 @@ describe('createList', () => {
 
   it('returns a failure as the endpoint reported it', async () => {
     const error = new RemoteError('workspace-file/not-directory', 'file', { path: 'x', kind: 'file' })
-    const list = vi.fn<FilesTreeRemote['workspaceFiles']['list']>()
+    const list = vi.fn<ClientRemote['workspaceFiles']['list']>()
       .mockResolvedValue({ ok: false, error })
     const result = await createList({ workspaceFiles: { list } })(SESSION, `${ROOT}/x`, new AbortController().signal)
     expect(result).toEqual({ ok: false, error })
@@ -190,14 +191,19 @@ describe('filesFace Git overlay and change feed', () => {
   /** Let the feed's async-generator loop pick up a pushed frame. */
   const tick = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0))
 
-  it('records the Git overlay on start', async () => {
+  it('records the change overlay on start', async () => {
     const gitStatus = vi.fn<ReadWorkspaceGit>()
-      .mockResolvedValue({ ok: true, value: { available: true, byPath: { 'src/a.ts': 'modified' } } })
+      .mockResolvedValue({ ok: true, value: { available: true, byPath: { 'src/a.ts': 'modified' }, counts: { 'src/a.ts': { added: 2, removed: 1 } } } })
     const { face, snapshot } = mount({ gitStatus })
     face.start(TAB, ROOT, new AbortController().signal)
     await flush()
     expect(gitStatus).toHaveBeenCalledWith(SESSION, expect.any(AbortSignal))
-    expect(snapshot()!.git).toEqual({ loaded: true, available: true, byPath: { 'src/a.ts': 'modified' } })
+    expect(snapshot()!.git).toEqual({
+      loaded: true,
+      available: true,
+      byPath: { 'src/a.ts': 'modified' },
+      counts: { 'src/a.ts': { added: 2, removed: 1 } },
+    })
   })
 
   it('leaves the overlay untouched when the status read fails', async () => {
@@ -206,7 +212,7 @@ describe('filesFace Git overlay and change feed', () => {
     const { face, snapshot } = mount({ gitStatus })
     face.start(TAB, ROOT, new AbortController().signal)
     await flush()
-    expect(snapshot()!.git).toEqual({ loaded: false, available: false, byPath: {} })
+    expect(snapshot()!.git).toEqual({ loaded: false, available: false, byPath: {}, counts: {} })
   })
 
   it('re-lists only a loaded directory when the feed reports a change under it, and pulses the path', async () => {
@@ -373,58 +379,6 @@ describe('filesFace diff', () => {
     pending.resolve({ ok: true, value: OK_DIFF })
     await flush()
     expect(snapshot()).toBeUndefined()
-  })
-})
-
-describe('createGitDiff', () => {
-  it('passes the session, path, and signal through', async () => {
-    const diff = vi.fn<FilesTreeRemote['workspaceGit']['diff']>().mockResolvedValue({ ok: true, value: OK_DIFF })
-    const signal = new AbortController().signal
-    const result = await createGitDiff({ workspaceGit: { diff } })(SESSION, 'src/a.ts', signal)
-    expect(result).toEqual({ ok: true, value: OK_DIFF })
-    expect(diff).toHaveBeenCalledWith(SESSION, 'src/a.ts', signal)
-  })
-
-  it('passes a failure through untouched', async () => {
-    const error = new RemoteError('workspace-git/unavailable', 'no repo', {})
-    const diff = vi.fn<FilesTreeRemote['workspaceGit']['diff']>().mockResolvedValue({ ok: false, error })
-    const result = await createGitDiff({ workspaceGit: { diff } })(SESSION, 'src/a.ts', new AbortController().signal)
-    expect(result).toEqual({ ok: false, error })
-  })
-})
-
-describe('createGitStatus', () => {
-  it('reduces the status entries to a change-by-path overlay', async () => {
-    const status = vi.fn<FilesTreeRemote['workspaceGit']['status']>().mockResolvedValue({
-      ok: true,
-      value: {
-        available: true,
-        entries: [
-          { path: 'src/a.ts', kind: 'modified', staged: false, index: ' ', worktree: 'M' },
-          { path: 'new.ts', kind: 'untracked', staged: false, index: '?', worktree: '?' },
-        ],
-        truncated: false,
-      },
-    })
-    const result = await createGitStatus({ workspaceGit: { status } })(SESSION, new AbortController().signal)
-    expect(result).toEqual({ ok: true, value: { available: true, byPath: { 'src/a.ts': 'modified', 'new.ts': 'untracked' } } })
-  })
-
-  it('passes a failure through untouched', async () => {
-    const error = new RemoteError('workspace-git/unavailable', 'no repo', {})
-    const status = vi.fn<FilesTreeRemote['workspaceGit']['status']>().mockResolvedValue({ ok: false, error })
-    const result = await createGitStatus({ workspaceGit: { status } })(SESSION, new AbortController().signal)
-    expect(result).toEqual({ ok: false, error })
-  })
-})
-
-describe('createChangeStream', () => {
-  it('opens the workspaceFiles change feed for the session', () => {
-    const iterable = (async function* () { /* empty */ })()
-    const changes = vi.fn<FilesTreeRemote['workspaceFiles']['changes']>().mockReturnValue(iterable)
-    const signal = new AbortController().signal
-    expect(createChangeStream({ workspaceFiles: { changes } })(SESSION, signal)).toBe(iterable)
-    expect(changes).toHaveBeenCalledWith(SESSION, signal)
   })
 })
 

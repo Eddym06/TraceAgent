@@ -31,14 +31,14 @@ import type { ReactNode, RefObject } from 'react'
 import clsx from 'clsx'
 import type { RemoteFailure } from '@eddym06/traceagent-api-remotes/client'
 import type { PropsLocale, PropsRuntime, PropsStore, TranslateNS } from '@eddym06/traceagent-client-ui-slots'
-import { IconCloseOutline16, IconRefreshOutline16 } from '@eddym06/traceagent-client-ui-primitives'
+import { ChangeCounts, IconCloseOutline16, IconRefreshOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import { fileAddressFor, pathPartsOf } from '@eddym06/traceagent-util-workspace-path'
 import type { WorkspaceDirectoryEntry } from '@eddym06/traceagent-api-workspace-files/types'
 import type { WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
 import { DiffView } from './DiffView.tsx'
 import { MaterialFileIcon } from './material-file-icon.tsx'
 import { childPath, workspaceRelative } from './face.ts'
-import type { FilesInjected } from './face.ts'
+import type { ChangeLineCounts, FilesInjected } from './face.ts'
 import type { SidebarFilesKey } from './locales.ts'
 import type { FilesTabState, GitOverlay, createFilesStore } from './store.ts'
 import css from './FilesBody.module.css'
@@ -267,6 +267,20 @@ function gitKindOf(git: GitOverlay, rel: string): WorkspaceGitStatusKind | undef
 }
 
 /**
+ * The accessible sentence for one added count, in this namespace's copy.
+ * @param t - namespace-bound translate.
+ * @returns the sentence `ChangeCounts` speaks for an added count.
+ */
+const describeAdded = (t: TranslateNS<'sidebarFiles'>) => (count: number): string => t('git.count.added', { count })
+
+/**
+ * The accessible sentence for one removed count, in this namespace's copy.
+ * @param t - namespace-bound translate.
+ * @returns the sentence `ChangeCounts` speaks for a removed count.
+ */
+const describeRemoved = (t: TranslateNS<'sidebarFiles'>) => (count: number): string => t('git.count.removed', { count })
+
+/**
  * The right-aligned change badge for a row, or nothing when the path is clean.
  *
  * A file badge is the diff control: it toggles the inline panel without opening
@@ -316,6 +330,8 @@ interface RowProps {
   readonly relativePath: string
   /** The change category of this row's own path, if any. */
   readonly gitKind: WorkspaceGitStatusKind | undefined
+  /** The measured line counts of this row's own change, when the source measured them. */
+  readonly counts: ChangeLineCounts | undefined
   /** For a collapsed directory: whether it hides a changed path. */
   readonly inside: boolean
   /** The latest pulse tick observed for this path, re-keying the ring. */
@@ -330,7 +346,7 @@ interface RowProps {
 
 /** One flat row, memoized so an unrelated repaint leaves it untouched. */
 const Row = memo(function Row({
-  row, top, relativePath, gitKind, inside, pulse, diffActive, t, onToggle, onOpen, onDiff,
+  row, top, relativePath, gitKind, counts, inside, pulse, diffActive, t, onToggle, onOpen, onDiff,
 }: RowProps): ReactNode {
   const frame = { position: 'absolute' as const, top, left: EDGE, right: EDGE, height: ROW_HEIGHT }
   const indent = { paddingLeft: BASE_PADDING + row.depth * INDENT_STEP }
@@ -386,6 +402,13 @@ const Row = memo(function Row({
             <MaterialFileIcon name={entry.name} size={16} className={css.fileIcon} />
             <span className={css.name}>{entry.name}</span>
           </button>
+          <ChangeCounts
+            added={counts?.added}
+            removed={counts?.removed}
+            className={css.counts}
+            describeAdded={describeAdded(t)}
+            describeRemoved={describeRemoved(t)}
+          />
           <GitMark
             kind={gitKind}
             t={t}
@@ -537,6 +560,7 @@ export function FilesBody({
             const absolute = from + index
             const rel = row.kind === 'entry' ? workspaceRelative(state.root, row.path) : ''
             const gitKind = row.kind === 'entry' ? gitKindOf(state.git, rel) : undefined
+            const counts = row.kind === 'entry' && row.entry.type === 'file' ? state.git.counts[rel] : undefined
             const inside = row.kind === 'entry' && row.entry.type === 'directory' && !row.expanded && changed.has(rel)
             const pulse = row.kind === 'entry' ? state.pulses[row.path] : undefined
             return (
@@ -546,6 +570,7 @@ export function FilesBody({
                 top={EDGE + absolute * ROW_HEIGHT}
                 relativePath={rel}
                 gitKind={gitKind}
+                counts={counts}
                 inside={inside}
                 pulse={pulse}
                 diffActive={state.diff?.path === rel}

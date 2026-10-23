@@ -37,9 +37,16 @@ interface H {
   readonly undo: ReturnType<typeof createWorkspaceUndo>
 }
 
+/** One workspace observation the undo reported after restoring a path. */
+interface Observation {
+  readonly state: 'present' | 'absent'
+  readonly path: string
+}
+
 async function harness(
   openTurn: (sessionId: string) => boolean = () => false,
   limits: { maxBytesPerSession?: number } = {},
+  observations?: Observation[],
 ): Promise<H> {
   const home = await mkdtemp(join(tmpdir(), 'ta-undo-cov-'))
   homes.push(home)
@@ -50,7 +57,15 @@ async function harness(
   await ctx.plugin(LocalFileSystem, { cwd: workspace })
   const journalRoot = join(home, 'journal')
   const journal = await createChangeJournal({ root: journalRoot, limits: { maxFileBytes: CAP, ...limits } })
-  const undo = createWorkspaceUndo({ journal, files: () => ctx.get('fs'), maxFileBytes: CAP, hasOpenTurn: openTurn })
+  const undo = createWorkspaceUndo({
+    journal,
+    files: () => ctx.get('fs'),
+    maxFileBytes: CAP,
+    hasOpenTurn: openTurn,
+    ...observations === undefined ? {} : {
+      observe: (target, state) => { observations.push({ state, path: ctx.fs.processPath(target) }) },
+    },
+  })
   return { ctx, workspace, journalRoot, journal, undo }
 }
 
@@ -81,6 +96,24 @@ async function withFs<T>(h: H, patch: Record<string, unknown>, work: () => Promi
 }
 
 describe('selection and judgement edges', () => {
+  it('reports every path a restore rewrites as a workspace observation', async () => {
+    const observations: Observation[] = []
+    const h = await harness(() => false, {}, observations)
+    await writeFile(join(h.workspace, 'edited.txt'), 'before\n')
+    await runTurn(h, 1, async (handle) => {
+      await write(h, handle, 'edited.txt', 'after\n')
+      await write(h, handle, 'created.txt', 'fresh\n')
+    })
+
+    const report = await h.undo.undo({ sessionId: 's1', fromTurn: 1 })
+    expect(report.applied.map(file => file.path).sort()).toEqual(['created.txt', 'edited.txt'])
+    // The restored file reports the bytes now on disk; the removed one reports
+    // its absence, which is the frame the Files pane's feed turns into a re-list.
+    expect(observations).toEqual([
+      { state: 'absent', path: join(h.workspace, 'created.txt') },
+      { state: 'present', path: join(h.workspace, 'edited.txt') },
+    ])
+  })
   it('rejects turns recorded against different workspace roots', async () => {
     const h = await harness()
     const other = join(h.workspace, 'nested')

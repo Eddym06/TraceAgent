@@ -544,6 +544,12 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       maxFileBytes: journalLimits.maxFileBytes,
       hasOpenTurn: sessionId => tracker.isInPlace(sessionId as SessionId),
       warn: (message) => { ctx.logger.warn('%s', message) },
+      // A restore is a workspace observation no tool made: the Files pane's
+      // change feed is what refreshes a tree after an undo rewrites files.
+      observe: (target, state, version) => {
+        if (state === 'present' && version !== undefined) ctx.emit('fs/observed', target, { kind: 'present', version }, undefined)
+        else ctx.emit('fs/observed', target, { kind: 'absent' }, undefined)
+      },
     })
     const tracker = createInPlaceChangeJournal({
       journal,

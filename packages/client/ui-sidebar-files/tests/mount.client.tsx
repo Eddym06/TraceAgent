@@ -86,10 +86,10 @@ function harness(cwd: string | null) {
   // The body's own contract is the tree; Git and the change feed are inert here
   // (no repository, an empty feed), so the DOM under test is unchanged by them.
   const gitStatus: ReadWorkspaceGit = vi.fn<ReadWorkspaceGit>()
-    .mockResolvedValue({ ok: true, value: { available: false, byPath: {} } })
+    .mockResolvedValue({ ok: true, value: { available: false, byPath: {}, counts: {} } })
   const gitDiff = vi.fn<ReadWorkspaceGitDiff>().mockResolvedValue({ ok: true, value: DIFF })
   const emptyChanges = (): AsyncIterable<never> => (async function* () { /* no frames */ })()
-  const face = filesFace(script.list, gitStatus, gitDiff, emptyChanges)(SESSION, instance.actions)
+  const face = filesFace(script.list, { status: gitStatus, diff: gitDiff, subscribe: emptyChanges })(SESSION, instance.actions)
   const controller = new AbortController()
   const tabActions: MockedTabActions = {
     openResource: vi.fn<SidebarRightTabActions['openResource']>(),

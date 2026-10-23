@@ -86,6 +86,13 @@ export interface WorkspaceUndoOptions {
   readonly now?: () => number
   /** Diagnostic sink for a recovered or abandoned recovery plan. */
   readonly warn?: (message: string) => void
+  /**
+   * Report one path the restore just rewrote, so the surfaces that watch the
+   * workspace (the Files pane feed) learn about a change no tool made.
+   * @param target - the resolved target the restore wrote or removed.
+   * @param state - the state the restore left behind.
+   */
+  readonly observe?: (target: FsTarget, state: 'present' | 'absent', version?: FsVersion) => void
 }
 
 /** One path's final plan: the prior state to restore and the state expected now. */
@@ -429,17 +436,19 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     if (plan.action === 'removed') {
       if (current.kind !== 'file') return
       await files.remove(target, { version: current.version }, undefined, restorePolicy(root))
+      options.observe?.(target, 'absent')
       return
     }
     const bytes = await options.journal.readBlob(sessionId, plan.targetHash as string)
     if (bytes === undefined) throw new Error(`change journal lost the prior bytes of ${plan.path}`)
-    await files.writeBytes(
+    const outcome = await files.writeBytes(
       target,
       bytes,
       current.kind === 'file' ? { kind: 'replaceIfVersion', version: current.version } : { kind: 'createIfAbsent' },
       undefined,
       restorePolicy(root),
     )
+    options.observe?.(target, 'present', outcome.version)
   }
 
   /** Rewrite one path to the bytes captured in the recovery plan. */
@@ -452,11 +461,13 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     const target: FsTarget = await files.resolve(file.path, { cwd: root })
     if (file.currentHash === null) {
       await files.remove(target, undefined, undefined, restorePolicy(root))
+      options.observe?.(target, 'absent')
       return
     }
     const bytes = await options.journal.readBlob(sessionId, file.currentHash)
     if (bytes === undefined) throw new Error(`change journal lost the rollback bytes of ${file.path}`)
-    await files.writeBytes(target, bytes, undefined, undefined, restorePolicy(root))
+    const outcome = await files.writeBytes(target, bytes, undefined, undefined, restorePolicy(root))
+    options.observe?.(target, 'present', outcome.version)
   }
 
   /** Mark every selected turn undone, ignoring a turn an earlier attempt already marked. */

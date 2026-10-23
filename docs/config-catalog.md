@@ -272,6 +272,12 @@ export interface Config {
   readonly maxStatusBytes?: number
   /** Inclusive byte cap on one diff invocation's stdout; a larger diff is cut and reported truncated. */
   readonly maxDiffBytes?: number
+  /**
+   * Largest current file the Session change source reads to compare with the
+   * journal's prior bytes; a larger file is reported by neither source rather
+   * than by a guess.
+   */
+  readonly maxSessionReadBytes?: number
   /** Number of commits per history page. */
   readonly historyPageSize?: number
   /** Maximum number of directories inspected when the workspace wraps a Git repository. */
@@ -281,7 +287,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/api/workspace-git/src/index.ts:56`](../packages/api/workspace-git/src/index.ts)
+Source: [`packages/api/workspace-git/src/index.ts:69`](../packages/api/workspace-git/src/index.ts)
 
 <a id="eddym06traceagent-attachment-local"></a>
 
