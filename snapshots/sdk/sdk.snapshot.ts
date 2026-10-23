@@ -81,10 +81,10 @@ const sessionWriteMode = recording ? 'record' : refreshing ? 'refresh' : 'replay
 const RUNTIME_WORKSPACE_ENTRIES = [
   '.agents',
   '.child-dsh',
-  '.dsh',
   '.dsh-sdk-background-release',
   '.replay-fixtures',
   '.snapshot-patches',
+  '.ta',
 ] as const
 const dshSdkDiagnosticChildPatch = fileURLToPath(new URL(
   './subagent-dsh-sdk-diagnostic/child.cordis.yml',
@@ -528,7 +528,7 @@ async function runScenario(scenario: CorpusScenario): Promise<{
   cwd: string
 }> {
   const cwd = await mkdtemp(join(tmpdir(), `sdk-snapshot-${scenario.name}-`))
-  const dshHome = join(cwd, '.dsh')
+  const dshHome = join(cwd, '.ta')
   const sessionsRoot = join(dshHome, 'sessions')
   const replayFixtures = recording ? [] : await hydrateReplayFixtures(scenario, cwd)
   const fixtureContents = await Promise.all((await fixtureFiles(scenario)).map(file => readFile(file, 'utf8')))
