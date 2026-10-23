@@ -3174,6 +3174,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the unified patch and its line counts, or the reason it has none.',
       },
       {
+        signature: '@Remote async sessionStatus(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceSessionStatus>',
+        description: 'Report the paths this Session\'s own turns changed in its workspace.\n\nThe change journal records the bytes a path held before the turn that first touched it, so comparing those bytes with the file as it is now yields the same added/modified/deleted vocabulary the tree paints for Git — including a rename only when one removed and one added path carry byte-identical content. Nothing here writes: no checkpoint, no manifest, no temporary file.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the Session\'s changes, or `available: false` when this deployment journals none.',
+      },
+      {
+        signature: '@Remote async sessionDiff(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceGitDiff>',
+        description: 'Show one path\'s change as the Session\'s turns left it.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'path', description: 'workspace-relative path (as `sessionStatus` reports it).' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the unified patch and its line counts, or the reason it has none.',
+      },
+      {
         signature: '@Remote async apply( workspaceFileScope: WorkspaceFileScope, op: WorkspaceGitApplyOp, paths: readonly string[], signal: AbortSignal, ): Promise<WorkspaceGitStatus>',
         description: 'Apply one staging mutation to a set of workspace-relative paths, and report the status the mutation left behind so the caller repaints in one round trip.',
         parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'op', description: 'stage, unstage, or discard.' }, { name: 'paths', description: 'the workspace-relative paths to act on; at least one.' }, { name: 'signal', description: 'caller cancellation.' }],
@@ -6690,11 +6702,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'UndoRestoredFile',
-    declaration: 'export interface UndoRestoredFile {\n    readonly path: string;\n    readonly action: \'restored\' | \'removed\';\n}',
+    declaration: 'export interface UndoRestoredFile {\n    readonly path: string;\n    readonly action: \'restored\' | \'removed\';\n    readonly linesAdded?: number;\n    readonly linesRemoved?: number;\n}',
   },
   {
     name: 'UndoTurnsReport',
-    declaration: 'export interface UndoTurnsReport {\n    readonly applied: readonly UndoRestoredFile[];\n    readonly conflicts: readonly UndoConflict[];\n    readonly skipped: number;\n    readonly modeRestored: boolean;\n    readonly dryRun: boolean;\n    readonly untracked?: readonly string[];\n    readonly recovered?: UndoRecoveryOutcome;\n}',
+    declaration: 'export interface UndoTurnsReport {\n    readonly applied: readonly UndoRestoredFile[];\n    readonly conflicts: readonly UndoConflict[];\n    readonly skipped: number;\n    readonly totalLinesAdded?: number;\n    readonly totalLinesRemoved?: number;\n    readonly modeRestored: boolean;\n    readonly dryRun: boolean;\n    readonly untracked?: readonly string[];\n    readonly recovered?: UndoRecoveryOutcome;\n}',
   },
   {
     name: 'UpdateTeamTaskRequest',
@@ -7023,6 +7035,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkspaceRenameRequest',
     declaration: 'export interface WorkspaceRenameRequest {\n    readonly workspaceId: WorkspaceId;\n    readonly title: string;\n}',
+  },
+  {
+    name: 'WorkspaceSessionChange',
+    declaration: 'export interface WorkspaceSessionChange {\n    readonly path: string;\n    readonly kind: WorkspaceGitStatusKind;\n    readonly from?: string;\n    readonly linesAdded?: number;\n    readonly linesRemoved?: number;\n}',
+  },
+  {
+    name: 'WorkspaceSessionStatus',
+    declaration: 'export interface WorkspaceSessionStatus {\n    readonly available: boolean;\n    readonly root?: string;\n    readonly entries: readonly WorkspaceSessionChange[];\n    readonly truncated: boolean;\n}',
   },
   {
     name: 'WorkspaceTurnCheckpoint',
