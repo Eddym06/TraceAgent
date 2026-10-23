@@ -20,20 +20,24 @@
 - button "Settings":
   - img
   - text: Settings
-- text: Building on the Unexplored Preview
+- text: See every step your agent takes Preview
 - button "Choose workspace":
   - img
   - text: workspace
   - img
-- button "Standard mode":
+- button "Agent":
   - img
-  - text: Standard mode
+  - text: Agent
   - img
 - textbox "Describe what you want to build, / commands, @ files or sessions":
   - paragraph
 - button "Add files or run commands":
   - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Access mode, current: Full access"': Full access
+- switch "Sandbox"
+- 'button "Mode: Agent"': Agent
+- button "InterAgent":
+  - img
 - button "Select model, current DeepSeek-V4-Flash":
   - text: DeepSeek-V4-Flash
   - img

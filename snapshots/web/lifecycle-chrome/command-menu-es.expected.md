@@ -1,0 +1,14 @@
+- listbox "Sugerencias de activación":
+  - text: Añadir
+  - option "Archivo file" [selected]
+  - option "Objetivo goal Define o consulta el objetivo de una tarea de larga duración"
+  - option "Plan Entra o sal del modo plan"
+  - option "Comentarios feedback Registra comentarios sobre esta sesión"
+  - text: Comandos
+  - option "Compactar compact Compacta el historial de conversación más antiguo"
+  - option "Permisos permission Cambia el preajuste de permisos (modo de sandbox + política de aprobación)"
+  - option "Modelo model Selecciona el modelo para esta conversación"
+  - option "MCP Gestionar servidores MCP"
+  - option "Habilidades skill Gestionar habilidades"
+  - option "Exportar export Descarga el registro de esta sesión como archivo ZIP"
+  - option "sandbox List or revoke outside-workspace read approvals for this session"

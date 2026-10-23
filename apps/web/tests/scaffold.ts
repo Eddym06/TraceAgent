@@ -986,6 +986,12 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string)
     const record = normalizeClientTimeZones(mapJsonStringValues(JSON.parse(line), (value) => {
       let normalized = value
         .replace(/Anonymous user: [0-9a-f-]{36}(?=\.$)/gi, 'Anonymous user: {{anonymousUserId}}')
+        // The `time-context` section states the wall clock sampled for this step and the
+        // browser zone it was read in. Both change on every run, and the generic session
+        // scrubber deliberately leaves model-visible text alone, so tokenize them here.
+        .replace(/(Time sampled while preparing turn \d+, step \d+: )[^\n"]+/g, '$1{{clock}}')
+        .replace(/(Browser time zone for this request: )[^.\n"]+/g, '$1{{clientTimeZone}}')
+        .replace(/(Elapsed since the preceding model-visible message: )[^.\n"]+/g, '$1{{elapsed}}')
       for (const cwd of cwdSpellings) normalized = replaceWebCwd(normalized, cwd)
       return normalized
     })) as { type?: unknown; data?: { endpoint?: unknown } }

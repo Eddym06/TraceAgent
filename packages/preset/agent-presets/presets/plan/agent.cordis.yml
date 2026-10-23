@@ -86,10 +86,13 @@
   name: '@eddym06/traceagent-tool-extras'
 
 # Code navigation through a language server (definition, references,
-# diagnostics, outline). It stays inactive until the installer or the user
-# mounts a language-server provider (`lsp-stdio`) in the profile.
+# diagnostics, outline). `lsp` is a deployment capability: the installer or the
+# user mounts a provider (`lsp-stdio`) in the profile. Without one the row is
+# DISABLED, not left waiting, because a preset row that never activates fails
+# the whole agent mount.
 - id: tool-lsp
   name: '@eddym06/traceagent-tool-lsp'
+  disabled: !!js ctx.get('lsp') === undefined
 
 # ── background jobs ────────────────────────────────────────────────────────
 

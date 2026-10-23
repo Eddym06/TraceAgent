@@ -8,4 +8,7 @@
   - option "Compact Compact older conversation history"
   - option "Permission Switch the permission preset (sandbox mode + approval policy)"
   - option "Model Select the model for this conversation"
+  - option "MCP Manage MCP servers"
+  - option "Skills skill Manage skills"
   - option "Export Download this Session log as a ZIP archive"
+  - option "sandbox List or revoke outside-workspace read approvals for this session"
