@@ -15,10 +15,10 @@ import { RemoteError } from '@eddym06/traceagent-client-test-runtime'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { WorkspaceDirectoryListing, WorkspaceFileWatchFrame } from '@eddym06/traceagent-api-workspace-files/types'
 import {
-  childPath, createChangeStream, createGitStatus, createList, filesFace,
+  childPath, createChangeStream, createGitDiff, createGitStatus, createList, filesFace,
   parentPath, workspaceRelative,
 } from '../src/client/face.ts'
-import type { FilesTreeRemote, GitOverlayData, ReadWorkspaceGit } from '../src/client/face.ts'
+import type { FilesTreeRemote, GitOverlayData, ReadWorkspaceGit, ReadWorkspaceGitDiff } from '../src/client/face.ts'
 import { createFilesStore } from '../src/client/store.ts'
 import type { DirLevel } from '../src/client/store.ts'
 import { scriptedList } from './scripted-list.client.ts'
@@ -56,17 +56,28 @@ function scriptedChanges() {
 }
 
 const OK_STATUS: GitOverlayData = { available: true, byPath: {} }
+const OK_DIFF = {
+  available: true,
+  path: 'src/a.ts',
+  kind: 'text',
+  patch: '@@ -1 +1 @@\n-old\n+new\n',
+  added: 1,
+  removed: 1,
+  truncated: false,
+} as const
 
 function mount(overrides?: {
   gitStatus?: ReadWorkspaceGit
+  gitDiff?: ReadWorkspaceGitDiff
   changes?: ReturnType<typeof scriptedChanges>
 }) {
   const instance = createFilesStore().create()
   const script = scriptedList()
   const feed = overrides?.changes ?? scriptedChanges()
   const gitStatus = overrides?.gitStatus ?? vi.fn<ReadWorkspaceGit>().mockResolvedValue({ ok: true, value: OK_STATUS })
-  const face = filesFace(script.list, gitStatus, feed.follow)(SESSION, instance.actions)
-  return { ...script, feed, gitStatus, face, snapshot: () => instance.getSnapshot().byTab[TAB] }
+  const gitDiff = overrides?.gitDiff ?? vi.fn<ReadWorkspaceGitDiff>().mockResolvedValue({ ok: true, value: OK_DIFF })
+  const face = filesFace(script.list, gitStatus, gitDiff, feed.follow)(SESSION, instance.actions)
+  return { ...script, feed, gitStatus, gitDiff, face, instance, snapshot: () => instance.getSnapshot().byTab[TAB] }
 }
 
 /** Let queued microtasks (the face's `.then` writes and the feed loop) run. */
@@ -291,6 +302,94 @@ describe('filesFace Git overlay and change feed', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('filesFace diff', () => {
+  /** A read the spec settles by hand. */
+  function deferred<T>() {
+    let resolve!: (value: T) => void
+    const promise = new Promise<T>((settle) => { resolve = settle })
+    return { promise, resolve }
+  }
+
+  it('opens a path in loading and records the settled diff', async () => {
+    const { face, instance, gitDiff, snapshot } = mount()
+    instance.actions.start(TAB, ROOT)
+    const signal = new AbortController().signal
+    face.loadDiff(TAB, 'src/a.ts', signal)
+    expect(gitDiff).toHaveBeenCalledWith(SESSION, 'src/a.ts', signal)
+    expect(snapshot()!.diff).toEqual({ path: 'src/a.ts', busy: true, result: null })
+    await flush()
+    expect(snapshot()!.diff).toEqual({ path: 'src/a.ts', busy: false, result: OK_DIFF })
+  })
+
+  it('records a failed read as a settled empty diff', async () => {
+    const error = new RemoteError('workspace-git/unavailable', 'no repo', {})
+    const gitDiff = vi.fn<ReadWorkspaceGitDiff>().mockResolvedValue({ ok: false, error })
+    const { face, instance, snapshot } = mount({ gitDiff })
+    instance.actions.start(TAB, ROOT)
+    face.loadDiff(TAB, 'src/a.ts', new AbortController().signal)
+    await flush()
+    expect(snapshot()!.diff).toEqual({ path: 'src/a.ts', busy: false, result: null })
+  })
+
+  it('makes no diff request for a record that already ended', () => {
+    const { face, gitDiff } = mount()
+    const controller = new AbortController()
+    controller.abort()
+    face.loadDiff(TAB, 'src/a.ts', controller.signal)
+    expect(gitDiff).not.toHaveBeenCalled()
+  })
+
+  it('lets the latest read of a path win and drops the retired settlement', async () => {
+    const first = deferred<Awaited<ReturnType<ReadWorkspaceGitDiff>>>()
+    const second = deferred<Awaited<ReturnType<ReadWorkspaceGitDiff>>>()
+    const gitDiff = vi.fn<ReadWorkspaceGitDiff>()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+    const { face, instance, snapshot } = mount({ gitDiff })
+    instance.actions.start(TAB, ROOT)
+    const signal = new AbortController().signal
+    face.loadDiff(TAB, 'src/a.ts', signal)
+    face.loadDiff(TAB, 'src/a.ts', signal)
+    second.resolve({ ok: true, value: { ...OK_DIFF, patch: '+newer\n' } })
+    await flush()
+    expect(snapshot()!.diff?.result).toMatchObject({ patch: '+newer\n' })
+    first.resolve({ ok: true, value: OK_DIFF })
+    await flush()
+    expect(snapshot()!.diff?.result).toMatchObject({ patch: '+newer\n' })
+  })
+
+  it('drops a settlement after the record ended', async () => {
+    const pending = deferred<Awaited<ReturnType<ReadWorkspaceGitDiff>>>()
+    const gitDiff = vi.fn<ReadWorkspaceGitDiff>().mockReturnValue(pending.promise)
+    const { face, snapshot } = mount({ gitDiff })
+    const controller = new AbortController()
+    face.start(TAB, ROOT, controller.signal)
+    face.loadDiff(TAB, 'src/a.ts', controller.signal)
+    controller.abort()
+    expect(snapshot()).toBeUndefined()
+    pending.resolve({ ok: true, value: OK_DIFF })
+    await flush()
+    expect(snapshot()).toBeUndefined()
+  })
+})
+
+describe('createGitDiff', () => {
+  it('passes the session, path, and signal through', async () => {
+    const diff = vi.fn<FilesTreeRemote['workspaceGit']['diff']>().mockResolvedValue({ ok: true, value: OK_DIFF })
+    const signal = new AbortController().signal
+    const result = await createGitDiff({ workspaceGit: { diff } })(SESSION, 'src/a.ts', signal)
+    expect(result).toEqual({ ok: true, value: OK_DIFF })
+    expect(diff).toHaveBeenCalledWith(SESSION, 'src/a.ts', signal)
+  })
+
+  it('passes a failure through untouched', async () => {
+    const error = new RemoteError('workspace-git/unavailable', 'no repo', {})
+    const diff = vi.fn<FilesTreeRemote['workspaceGit']['diff']>().mockResolvedValue({ ok: false, error })
+    const result = await createGitDiff({ workspaceGit: { diff } })(SESSION, 'src/a.ts', new AbortController().signal)
+    expect(result).toEqual({ ok: false, error })
   })
 })
 

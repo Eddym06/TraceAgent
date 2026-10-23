@@ -31,6 +31,11 @@ const ROOT_LEVEL: DirLevel = {
 
 afterEach(() => { cleanup() })
 
+/** Let a settled diff read reach React inside act. */
+async function flushDiff(): Promise<void> {
+  await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 0) }) })
+}
+
 /** Row labels in document order. */
 function names(root: HTMLElement): string[] {
   return [...root.querySelectorAll('[data-files-entry]')].map(li => li.getAttribute('data-files-path')!)
@@ -138,7 +143,7 @@ describe('FilesBody', () => {
   it('a file click opens its session-scoped file: address through the owner; an other entry offers no button', async () => {
     const { view, script, tabActions } = mountBody()
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
-    fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] > button`)!)
+    fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-open]`)!)
     // Every row sits under the tree's root, so the address is the path relative to it.
     expect(tabActions.openResource).toHaveBeenCalledWith(fileAddressFor(SESSION, ROOT, `${ROOT}/README.md`))
     expect(tabActions.openResource).toHaveBeenCalledWith('dsh-resource://file/session/s-test/README.md')
@@ -241,17 +246,17 @@ describe('FilesBody Git overlay', () => {
       instance.actions.pulsed(TAB, `${ROOT}/README.md`, 1)
     })
 
-    const readme = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] > button`)!
-    expect(readme.getAttribute('data-files-git')).toBe('modified')
-    expect(readme.querySelector('[class*="gitMark"]')?.textContent).toBe('M')
-    expect(readme.querySelector('[class*="pulseRing"]')).not.toBeNull()
+    const readme = view.container.querySelector(`[data-files-path="${ROOT}/README.md"]`)!
+    const readmeRow = readme.querySelector('[data-files-git="modified"]')!
+    expect(readmeRow.querySelector('[class*="gitMark"]')?.textContent).toBe('M')
+    expect(readmeRow.querySelector('[class*="pulseRing"]')).not.toBeNull()
 
     const src = view.container.querySelector(`[data-files-path="${ROOT}/src"] > button`)!
     expect(src.getAttribute('data-files-git-dir')).toBe('inside')
     expect(src.querySelector('[class*="gitDot"]')).not.toBeNull()
 
-    const env = view.container.querySelector(`[data-files-path="${ROOT}/.env"] > button`)!
-    expect(env.getAttribute('data-files-git')).toBeNull()
+    const env = view.container.querySelector(`[data-files-path="${ROOT}/.env"]`)!
+    expect(env.querySelector('[data-files-git]')).toBeNull()
     expect(env.querySelector('[class*="gitMark"]')).toBeNull()
   })
 
@@ -265,6 +270,69 @@ describe('FilesBody Git overlay', () => {
     expect(src.querySelector('[class*="gitDot"]')).toBeNull()
   })
 
+})
+
+describe('FilesBody diff panel', () => {
+  it('opens a changed file diff from its badge without opening the file, and closes it', async () => {
+    const { view, script, instance, gitDiff, tabActions } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }) })
+    const t = makeTranslate(en)
+    const badge = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!
+    expect(badge.getAttribute('aria-label')).toBe(t('git.diff.showFor', { path: 'README.md' }))
+    expect(badge.getAttribute('aria-pressed')).toBe('false')
+    act(() => { fireEvent.click(badge) })
+    expect(tabActions.openResource).not.toHaveBeenCalled()
+    expect(gitDiff).toHaveBeenCalledWith(SESSION, 'README.md', expect.any(AbortSignal))
+    expect(view.container.querySelector('[data-files-diff-path="README.md"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-git-diff="loading"]')).not.toBeNull()
+    await flushDiff()
+    expect(view.container.querySelector('[data-git-diff="text"]')).not.toBeNull()
+    expect(view.container.querySelectorAll('[data-diff-line]').length).toBeGreaterThan(0)
+    expect(badge.getAttribute('aria-pressed')).toBe('true')
+    expect(badge.getAttribute('aria-label')).toBe(t('git.diff.hideFor', { path: 'README.md' }))
+    act(() => { fireEvent.click(view.container.querySelector('[data-files-diff-close]')!) })
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
+    expect(badge.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('closes the panel when the same badge is clicked again', async () => {
+    const { view, script, instance, gitDiff } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }) })
+    const badge = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!
+    act(() => { fireEvent.click(badge) })
+    await flushDiff()
+    act(() => { fireEvent.click(badge) })
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
+    expect(gitDiff).toHaveBeenCalledTimes(1)
+  })
+
+  it('switches the panel to another changed file', async () => {
+    const { view, script, instance, gitDiff } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified', '.env': 'modified' }) })
+    act(() => { fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!) })
+    await flushDiff()
+    act(() => { fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/.env"] [data-files-diff-toggle]`)!) })
+    expect(gitDiff).toHaveBeenLastCalledWith(SESSION, '.env', expect.any(AbortSignal))
+    expect(view.container.querySelector('[data-files-diff-path=".env"]')).not.toBeNull()
+    await flushDiff()
+    expect(view.container.querySelector('[data-files-diff-path=".env"]')).not.toBeNull()
+  })
+
+  it('shows a failed read and clears the panel when the path stops being changed', async () => {
+    const error = new RemoteError('workspace-git/unavailable', 'no repo', {})
+    const { view, script, instance, gitDiff } = mountBody()
+    gitDiff.mockResolvedValue({ ok: false, error })
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }) })
+    act(() => { fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!) })
+    await flushDiff()
+    expect(view.container.querySelector('[data-git-diff="failed"]')?.textContent).toBe(en['git.diff.failed'])
+    act(() => { instance.actions.gitLoaded(TAB, true, {}) })
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
+  })
 })
 
 describe('orderEntries', () => {
@@ -311,6 +379,7 @@ function tabState(over: Partial<FilesTabState>): FilesTabState {
     levels: {},
     expanded: ['/w'],
     git: { loaded: false, available: false, byPath: {} },
+    diff: null,
     pulses: {},
     ...over,
   }

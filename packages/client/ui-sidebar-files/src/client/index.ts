@@ -16,7 +16,7 @@ import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-session/client'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import { FILES_ID, filesDefinition } from './definition.tsx'
-import { createChangeStream, createGitStatus, createList, filesFace } from './face.ts'
+import { createChangeStream, createGitDiff, createGitStatus, createList, filesFace } from './face.ts'
 import { FilesBody } from './FilesBody.tsx'
 import { FilesTitle } from './FilesTitle.tsx'
 import { GIT_ID, gitDefinition } from './git-definition.tsx'
@@ -28,10 +28,10 @@ import { createFilesStore } from './store.ts'
 import { createGitStore } from './git-store.ts'
 
 export type { SidebarFilesKey } from './locales.ts'
-export type { DirLevel, FilesState, FilesTabState, LevelState } from './store.ts'
+export type { DirLevel, FilesDiff, FilesState, FilesTabState, LevelState } from './store.ts'
 export type {
   FilesInjected, FilesTreeRemote, FollowWorkspaceChanges, GitOverlayData,
-  ListWorkspaceDirectory, ReadWorkspaceGit,
+  ListWorkspaceDirectory, ReadWorkspaceGit, ReadWorkspaceGitDiff,
 } from './face.ts'
 export type { FilesBodyProps } from './FilesBody.tsx'
 export type { GitState, GitPanelTab, GitNotice } from './git-store.ts'
@@ -57,7 +57,7 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { es, en }), 'ui-sidebar-files: dictionaries')
 
   const store = createFilesStore()
-  const inject = filesFace(createList(ctx.remote), createGitStatus(ctx.remote), createChangeStream(ctx.remote))
+  const inject = filesFace(createList(ctx.remote), createGitStatus(ctx.remote), createGitDiff(ctx.remote), createChangeStream(ctx.remote))
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab', key: FILES_ID, locale: NS, store, inject },
     FilesBody,

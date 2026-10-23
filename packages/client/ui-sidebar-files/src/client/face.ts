@@ -1,11 +1,12 @@
 /**
- * The tree's asynchronous half: listing directories, reading the Git overlay,
- * and following the workspace change feed — all written into the store.
+ * The tree's asynchronous half: listing directories, reading the Git overlay
+ * and one file's diff, and following the workspace change feed — all written
+ * into the store.
  *
  * The component never awaits anything. It calls `start` / `load` / `toggle` /
- * `refreshGit`, and this face performs the work and writes the outcome through
- * the store's own actions — the Slot-standard `inject` shape, so the session id
- * is resolved by the framework and the write set stays the store's.
+ * `refreshGit` / `loadDiff`, and this face performs the work and writes the
+ * outcome through the store's own actions — the Slot-standard `inject` shape, so
+ * the session id is resolved by the framework and the write set stays the store's.
  *
  * ## The incremental cache
  *
@@ -27,7 +28,7 @@ import type { ClientRemote, RemoteResult } from '@eddym06/traceagent-api-remotes
 import type { BoundActions } from '@eddym06/traceagent-client-store'
 import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
 import type { SessionId } from '@eddym06/traceagent-session/types'
-import type { WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
+import type { WorkspaceGitDiff, WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
 import type { DirLevel, createFilesStore } from './store.ts'
 
 /** How long to wait after the last change before refreshing the Git overlay, coalescing bursts. */
@@ -57,6 +58,13 @@ export interface GitOverlayData {
 /** One Git status read, bound to a Remote face. */
 export type ReadWorkspaceGit = (sessionId: SessionId, signal: AbortSignal) => Promise<RemoteResult<GitOverlayData>>
 
+/** One changed file's diff read, bound to a Remote face. */
+export type ReadWorkspaceGitDiff = (
+  sessionId: SessionId,
+  path: string,
+  signal: AbortSignal,
+) => Promise<RemoteResult<WorkspaceGitDiff>>
+
 /** One workspace change stream, bound to a Remote face. */
 export type FollowWorkspaceChanges = (
   sessionId: SessionId,
@@ -65,12 +73,12 @@ export type FollowWorkspaceChanges = (
 
 /**
  * The slice of the Client Remote face this package calls: the `workspaceFiles`
- * `list`/`changes` and the `workspaceGit` `status`, exactly as the Host's
+ * `list`/`changes` and the `workspaceGit` `status`/`diff`, exactly as the Host's
  * generated client declares them.
  */
 export type FilesTreeRemote = {
   readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'list' | 'changes'>
-  readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'status'>
+  readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'status' | 'diff'>
 }
 
 /**
@@ -91,7 +99,7 @@ export function createList(remote: { readonly workspaceFiles: Pick<ClientRemote[
  * @param remote - the Client Remote face carrying the `workspaceGit` namespace.
  * @returns the status read the tree's face performs.
  */
-export function createGitStatus(remote: Pick<FilesTreeRemote, 'workspaceGit'>): ReadWorkspaceGit {
+export function createGitStatus(remote: { readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'status'> }): ReadWorkspaceGit {
   return async (sessionId, signal) => {
     const result = await remote.workspaceGit.status(sessionId, signal)
     if (!result.ok) return result
@@ -99,6 +107,15 @@ export function createGitStatus(remote: Pick<FilesTreeRemote, 'workspaceGit'>): 
     for (const entry of result.value.entries) byPath[entry.path] = entry.kind
     return { ok: true, value: { available: result.value.available, byPath } }
   }
+}
+
+/**
+ * Bind one changed file's diff read to a Remote face.
+ * @param remote - the Client Remote face carrying the `workspaceGit` namespace.
+ * @returns the diff read the tree's face performs.
+ */
+export function createGitDiff(remote: { readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'diff'> }): ReadWorkspaceGitDiff {
+  return (sessionId, path, signal) => remote.workspaceGit.diff(sessionId, path, signal)
 }
 
 /**
@@ -177,18 +194,27 @@ export interface FilesInjected {
    * @param signal - the tab record's lifetime.
    */
   readonly refreshGit: (tabId: TabId, signal: AbortSignal) => void
+  /**
+   * Read one changed file's diff and open it at the bottom of the pane.
+   * @param tabId - the tab being drawn.
+   * @param path - workspace-relative path whose diff was asked for.
+   * @param signal - the tab record's lifetime.
+   */
+  readonly loadDiff: (tabId: TabId, path: string, signal: AbortSignal) => void
 }
 
 /**
- * Bind the tree's face to one listing, one Git read, and one change stream.
+ * Bind the tree's face to one listing, one Git read, one diff read, and one change stream.
  * @param list - the bound `workspaceFiles.list` call.
  * @param gitStatus - the bound `workspaceGit.status` read.
+ * @param gitDiff - the bound `workspaceGit.diff` read.
  * @param changes - the bound `workspaceFiles.changes` stream.
  * @returns the Slot `inject` factory: session and bound actions in, face out.
  */
 export function filesFace(
   list: ListWorkspaceDirectory,
   gitStatus: ReadWorkspaceGit,
+  gitDiff: ReadWorkspaceGitDiff,
   changes: FollowWorkspaceChanges,
 ): (sessionId: SessionId, actions: BoundActions<ReturnType<typeof createFilesStore>>) => FilesInjected {
   return (
@@ -197,6 +223,8 @@ export function filesFace(
   ): FilesInjected => {
     /** Per tab, per absolute path: the listing generation a settlement must match; the latest request wins. */
     const generations = new Map<TabId, Map<string, number>>()
+    /** Per tab, per workspace-relative path: the diff generation a settlement must match. */
+    const diffGenerations = new Map<TabId, Map<string, number>>()
     /** Per tab: the absolute directory paths whose level is currently loaded, so the feed re-lists only those. */
     const loadedDirs = new Map<TabId, Set<string>>()
     /** Per tab: a pending debounced Git refresh, and a monotonic pulse tick. */
@@ -206,6 +234,13 @@ export function filesFace(
     const nextGeneration = (tabId: TabId, path: string): number => {
       const byPath = generations.get(tabId) ?? new Map<string, number>()
       generations.set(tabId, byPath)
+      const generation = (byPath.get(path) ?? 0) + 1
+      byPath.set(path, generation)
+      return generation
+    }
+    const nextDiffGeneration = (tabId: TabId, path: string): number => {
+      const byPath = diffGenerations.get(tabId) ?? new Map<string, number>()
+      diffGenerations.set(tabId, byPath)
       const generation = (byPath.get(path) ?? 0) + 1
       byPath.set(path, generation)
       return generation
@@ -231,6 +266,19 @@ export function filesFace(
         if (result.ok) actions.gitLoaded(tabId, result.value.available, result.value.byPath)
         // A failed status leaves the overlay as it was; a transient carrier
         // error should not blank colours the last good read established.
+      })
+    }
+    const loadDiff = (tabId: TabId, path: string, signal: AbortSignal): void => {
+      if (signal.aborted) return
+      const generation = nextDiffGeneration(tabId, path)
+      actions.diffOpened(tabId, path)
+      void gitDiff(sessionId, path, signal).then((result) => {
+        // The reader left this path, asked again, or the record ended: this
+        // settlement has no open panel to write to.
+        if (signal.aborted) return
+        if (diffGenerations.get(tabId)?.get(path) !== generation) return
+        if (result.ok) actions.diffLoaded(tabId, path, result.value)
+        else actions.diffFailed(tabId, path)
       })
     }
     const scheduleGitRefresh = (tabId: TabId, signal: AbortSignal): void => {
@@ -267,6 +315,7 @@ export function filesFace(
           if (timer !== undefined) clearTimeout(timer)
           gitTimers.delete(tabId)
           generations.delete(tabId)
+          diffGenerations.delete(tabId)
           loadedDirs.delete(tabId)
           actions.forget(tabId)
         }, { once: true })
@@ -280,6 +329,7 @@ export function filesFace(
         if (!loaded) load(tabId, path, signal)
       },
       refreshGit,
+      loadDiff,
     }
   }
 }

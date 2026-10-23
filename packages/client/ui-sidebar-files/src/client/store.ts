@@ -14,7 +14,7 @@ import { defineStore, type EngineStoreHandle } from '@eddym06/traceagent-client-
 import type { RemoteFailure } from '@eddym06/traceagent-api-remotes/client'
 import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
 import type { WorkspaceDirectoryEntry } from '@eddym06/traceagent-api-workspace-files/types'
-import type { WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
+import type { WorkspaceGitDiff, WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
 
 /**
  * One directory's contents, as one expanded level of the tree.
@@ -53,6 +53,22 @@ export interface GitOverlay {
 }
 
 /**
+ * One changed file's diff in the Files pane.
+ *
+ * The path is workspace-relative, the key the Git overlay and
+ * `workspaceGit.diff` share. While `busy` is set the previous result is gone:
+ * the panel shows the read in flight, not a stale patch for another path.
+ */
+export interface FilesDiff {
+  /** Workspace-relative, `/`-joined path this diff describes. */
+  readonly path: string
+  /** Whether the Remote read is still in flight. */
+  readonly busy: boolean
+  /** The settled diff, or `null` before the first result and after a failed read. */
+  readonly result: WorkspaceGitDiff | null
+}
+
+/**
  * One tab's tree: its root, the levels it has asked for, and what is open.
  *
  * Every path here is absolute: the root is the session's working directory as
@@ -67,6 +83,8 @@ export interface FilesTabState {
   expanded: string[]
   /** The Git change overlay for this tree. */
   git: GitOverlay
+  /** The changed file whose diff is open at the bottom of the pane, if any. */
+  diff: FilesDiff | null
   /**
    * Absolute paths the change feed touched this session, and when (a monotonic
    * tick), so a row can pulse briefly when the agent writes it. A path maps to
@@ -101,6 +119,10 @@ type FilesActions = {
   failed: (draft: FilesState, tabId: TabId, path: string, failure: RemoteFailure) => void
   toggled: (draft: FilesState, tabId: TabId, path: string) => void
   gitLoaded: (draft: FilesState, tabId: TabId, available: boolean, byPath: Record<string, WorkspaceGitStatusKind>) => void
+  diffOpened: (draft: FilesState, tabId: TabId, path: string) => void
+  diffLoaded: (draft: FilesState, tabId: TabId, path: string, diff: WorkspaceGitDiff) => void
+  diffFailed: (draft: FilesState, tabId: TabId, path: string) => void
+  diffClosed: (draft: FilesState, tabId: TabId) => void
   pulsed: (draft: FilesState, tabId: TabId, path: string, tick: number) => void
   reset: (draft: FilesState, tabId: TabId) => void
   forget: (draft: FilesState, tabId: TabId) => void
@@ -129,6 +151,7 @@ export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> 
           levels: {},
           expanded: [root],
           git: { loaded: false, available: false, byPath: {} },
+          diff: null,
           pulses: {},
         }
       },
@@ -184,7 +207,52 @@ export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> 
        * @param byPath - change category by workspace-relative path.
        */
       gitLoaded: (d, tabId: TabId, available: boolean, byPath: Record<string, WorkspaceGitStatusKind>) => {
-        bucket(d, tabId).git = { loaded: true, available, byPath }
+        const state = bucket(d, tabId)
+        state.git = { loaded: true, available, byPath }
+        // A path that stopped being changed has no diff to keep showing. A
+        // result still in flight settles into a closed panel and writes nothing.
+        if (state.diff !== null && byPath[state.diff.path] === undefined) state.diff = null
+      },
+      /**
+       * Open one changed file's diff, replacing any other at once.
+       * @param d - draft state.
+       * @param tabId - the tab being drawn.
+       * @param path - workspace-relative path whose diff was asked for.
+       */
+      diffOpened: (d, tabId: TabId, path: string) => {
+        bucket(d, tabId).diff = { path, busy: true, result: null }
+      },
+      /**
+       * Record the settled diff for the path still open.
+       *
+       * A settlement for a path the reader already left writes nothing, so the
+       * panel never swaps a newer request's file.
+       * @param d - draft state.
+       * @param tabId - the tab being drawn.
+       * @param path - workspace-relative path the read asked for.
+       * @param diff - the settled diff.
+       */
+      diffLoaded: (d, tabId: TabId, path: string, diff: WorkspaceGitDiff) => {
+        const state = bucket(d, tabId)
+        if (state.diff?.path === path) state.diff = { path, busy: false, result: diff }
+      },
+      /**
+       * Record that the open path's diff could not be read.
+       * @param d - draft state.
+       * @param tabId - the tab being drawn.
+       * @param path - workspace-relative path the read asked for.
+       */
+      diffFailed: (d, tabId: TabId, path: string) => {
+        const state = bucket(d, tabId)
+        if (state.diff?.path === path) state.diff = { path, busy: false, result: null }
+      },
+      /**
+       * Close the diff panel.
+       * @param d - draft state.
+       * @param tabId - the tab being drawn.
+       */
+      diffClosed: (d, tabId: TabId) => {
+        bucket(d, tabId).diff = null
       },
       /**
        * Mark one absolute path as freshly observed, so its row pulses once.

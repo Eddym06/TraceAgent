@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { RemoteError } from '@eddym06/traceagent-client-test-runtime'
 import { createFilesStore } from '../src/client/store.ts'
 import type { DirLevel } from '../src/client/store.ts'
+import type { WorkspaceGitDiff } from '@eddym06/traceagent-api-workspace-git/types'
 import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
 
 const ROOT = '/work/app'
@@ -20,8 +21,18 @@ const LEVEL: DirLevel = {
   truncated: false,
 }
 
-/** A freshly started tab's Git overlay and pulse map, before any status read. */
-const FRESH = { git: { loaded: false, available: false, byPath: {} }, pulses: {} }
+const DIFF: WorkspaceGitDiff = {
+  available: true,
+  path: 'src/a.ts',
+  kind: 'text',
+  patch: '@@ -1 +1 @@\n-old\n+new\n',
+  added: 1,
+  removed: 1,
+  truncated: false,
+}
+
+/** A freshly started tab's Git overlay, closed diff, and pulse map. */
+const FRESH = { git: { loaded: false, available: false, byPath: {} }, diff: null, pulses: {} }
 
 describe('createFilesStore', () => {
   it('mints an independent instance per call', () => {
@@ -94,6 +105,42 @@ describe('createFilesStore', () => {
     })
     actions.reset(TAB)
     expect(getSnapshot().byTab[TAB]!.git.byPath).toEqual({ 'src/a.ts': 'modified', 'new.ts': 'untracked' })
+  })
+
+  it('opens, settles, fails, and closes one file diff', () => {
+    const store = createFilesStore().create()
+    const { actions } = store
+    const getSnapshot = (): ReturnType<typeof store.getSnapshot> => store.getSnapshot()
+    actions.start(TAB, ROOT)
+    actions.diffOpened(TAB, 'src/a.ts')
+    expect(getSnapshot().byTab[TAB]!.diff).toEqual({ path: 'src/a.ts', busy: true, result: null })
+    // A settlement for a path the reader left is dropped.
+    actions.diffLoaded(TAB, 'src/other.ts', DIFF)
+    expect(getSnapshot().byTab[TAB]!.diff).toEqual({ path: 'src/a.ts', busy: true, result: null })
+    actions.diffLoaded(TAB, 'src/a.ts', DIFF)
+    expect(getSnapshot().byTab[TAB]!.diff).toEqual({ path: 'src/a.ts', busy: false, result: DIFF })
+    actions.diffOpened(TAB, 'src/b.ts')
+    actions.diffFailed(TAB, 'src/a.ts')
+    expect(getSnapshot().byTab[TAB]!.diff).toEqual({ path: 'src/b.ts', busy: true, result: null })
+    actions.diffFailed(TAB, 'src/b.ts')
+    expect(getSnapshot().byTab[TAB]!.diff).toEqual({ path: 'src/b.ts', busy: false, result: null })
+    actions.diffClosed(TAB)
+    expect(getSnapshot().byTab[TAB]!.diff).toBeNull()
+  })
+
+  it('keeps an open diff while its path is changed and drops it when it is not', () => {
+    const store = createFilesStore().create()
+    const { actions } = store
+    const getSnapshot = (): ReturnType<typeof store.getSnapshot> => store.getSnapshot()
+    actions.start(TAB, ROOT)
+    actions.gitLoaded(TAB, true, { 'src/a.ts': 'modified' })
+    expect(getSnapshot().byTab[TAB]!.diff).toBeNull()
+    actions.diffOpened(TAB, 'src/a.ts')
+    actions.diffLoaded(TAB, 'src/a.ts', DIFF)
+    actions.gitLoaded(TAB, true, { 'src/a.ts': 'modified' })
+    expect(getSnapshot().byTab[TAB]!.diff).toEqual({ path: 'src/a.ts', busy: false, result: DIFF })
+    actions.gitLoaded(TAB, true, { 'src/b.ts': 'modified' })
+    expect(getSnapshot().byTab[TAB]!.diff).toBeNull()
   })
 
   it('marks a path with a monotonic pulse tick', () => {

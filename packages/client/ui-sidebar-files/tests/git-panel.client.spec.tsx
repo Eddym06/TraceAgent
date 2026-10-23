@@ -7,7 +7,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
-import { baseName, diffLines, dirName, isStaged, isUnstaged } from '../src/client/GitPanel.tsx'
+import { diffLines } from '../src/client/DiffView.tsx'
+import { baseName, dirName, isStaged, isUnstaged } from '../src/client/GitPanel.tsx'
 import { gitDefinition } from '../src/client/git-definition.tsx'
 import { GitTitle } from '../src/client/GitTitle.tsx'
 import { createGitStore } from '../src/client/git-store.ts'
@@ -49,7 +50,7 @@ describe('GitPanel pure helpers', () => {
 describe('git store', () => {
   it('throws when an action names a tab it never seeded', () => {
     const store = createGitStore().create()
-    expect(() => store.actions.setMessage(TAB, 'x')).toThrow(/no Git view/)
+    expect(() => { store.actions.setMessage(TAB, 'x') }).toThrow(/no Git view/)
   })
 
   it('records status, message, busy, notice, and forgets', () => {

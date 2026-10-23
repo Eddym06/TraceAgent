@@ -15,7 +15,7 @@ import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { SidebarRightTabActions } from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import { filesFace } from '../src/client/face.ts'
-import type { FilesInjected, ReadWorkspaceGit } from '../src/client/face.ts'
+import type { FilesInjected, ReadWorkspaceGit, ReadWorkspaceGitDiff } from '../src/client/face.ts'
 import { FilesBody } from '../src/client/FilesBody.tsx'
 import type { FilesBodyProps } from '../src/client/FilesBody.tsx'
 import { primeMaterialIconMap } from '../src/client/material-file-icon.tsx'
@@ -40,6 +40,17 @@ export const SESSION = 's-test' as SessionId
 export const ROOT = '/work/app'
 export const TAB = 'tab-1' as TabId
 
+/** The default changed-file patch the scripted diff returns. */
+export const DIFF = {
+  available: true,
+  path: 'README.md',
+  kind: 'text',
+  patch: '@@ -1 +1 @@\n-old\n+new\n',
+  added: 1,
+  removed: 1,
+  truncated: false,
+} as const
+
 /** Test-local selector hook over a framework-neutral store instance. */
 function hookOf<T>(inst: { subscribe: (fn: () => void) => () => void; getSnapshot: () => T }) {
   return function useSelector<S>(sel: (s: T) => S): S {
@@ -62,6 +73,7 @@ export interface Mounted {
   readonly view: RenderResult
   readonly instance: FilesStoreInstance
   readonly script: ScriptedList
+  readonly gitDiff: Mock<ReadWorkspaceGitDiff>
   readonly face: FilesInjected
   readonly controller: AbortController
   readonly tabActions: MockedTabActions
@@ -75,8 +87,9 @@ function harness(cwd: string | null) {
   // (no repository, an empty feed), so the DOM under test is unchanged by them.
   const gitStatus: ReadWorkspaceGit = vi.fn<ReadWorkspaceGit>()
     .mockResolvedValue({ ok: true, value: { available: false, byPath: {} } })
+  const gitDiff = vi.fn<ReadWorkspaceGitDiff>().mockResolvedValue({ ok: true, value: DIFF })
   const emptyChanges = (): AsyncIterable<never> => (async function* () { /* no frames */ })()
-  const face = filesFace(script.list, gitStatus, emptyChanges)(SESSION, instance.actions)
+  const face = filesFace(script.list, gitStatus, gitDiff, emptyChanges)(SESSION, instance.actions)
   const controller = new AbortController()
   const tabActions: MockedTabActions = {
     openResource: vi.fn<SidebarRightTabActions['openResource']>(),
@@ -103,7 +116,7 @@ function harness(cwd: string | null) {
     ...face,
     t: makeTranslate(en),
   }
-  return { instance, script, face, controller, tabActions, shared }
+  return { instance, script, gitDiff, face, controller, tabActions, shared }
 }
 
 /**
