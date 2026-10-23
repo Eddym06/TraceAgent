@@ -1622,7 +1622,7 @@ describe('command launcher chrome and control seats', () => {
       .every(icon => icon.closest('[aria-hidden="true"]') !== null)).toBe(true)
     fireEvent.click(trigger)
     const items = view.getAllByRole('menuitem')
-    expect(items.map(o => o.textContent)).toEqual(['Read Only', 'Workspace Write', 'Full access'])
+    expect(items.map(o => o.textContent)).toEqual(['Read Only', 'Workspace Write', 'Full access', 'Sandbox'])
     fireEvent.click(items[1]!)
     // Optimistic pick + disable until admission resolves (command stub resolves true).
     const busy = view.getByLabelText(/^Access mode/) as HTMLButtonElement
@@ -1644,6 +1644,7 @@ describe('command launcher chrome and control seats', () => {
     expect(confinedChip.dataset.preset).toBe('workspace-write')
     // The mode name is the non-color identifier for assistive technology.
     expect(confinedChip.getAttribute('aria-label')).toContain('Workspace Write')
+    fireEvent.click(confinedChip)
     expect((confined.getByRole('switch', { name: 'Sandbox' })).getAttribute('aria-checked')).toBe('true')
     confined.unmount()
 
@@ -1652,6 +1653,7 @@ describe('command launcher chrome and control seats', () => {
     expect(openChip.dataset.access).toBe('full-access')
     expect(openChip.dataset.preset).toBe('danger-full-access')
     expect(openChip.getAttribute('aria-label')).toContain('Full access')
+    fireEvent.click(openChip)
     expect((open.getByRole('switch', { name: 'Sandbox' })).getAttribute('aria-checked')).toBe('false')
   })
 
@@ -1704,7 +1706,7 @@ describe('command launcher chrome and control seats', () => {
     expect(trigger.textContent).toBe('Project Files')
     fireEvent.click(trigger)
     expect(view.getAllByRole('menuitem').map(item => item.textContent))
-      .toEqual(['Review Only', 'Project Files', 'Operator Mode', 'Custom Mode', '__proto__'])
+      .toEqual(['Review Only', 'Project Files', 'Operator Mode', 'Custom Mode', '__proto__', 'Sandbox'])
   })
 
   it('requires explicit risk acknowledgement before submitting full access', async () => {
@@ -1736,7 +1738,7 @@ describe('command launcher chrome and control seats', () => {
     await act(async () => {})
   })
 
-  it('the Sandbox switch is on for a confined preset and turns it off through the Full access gate', async () => {
+  it('the menu Sandbox switch is on for a confined preset and turns it off through the Full access gate', async () => {
     const command = vi.fn(() => Promise.resolve(true))
     const permissions = {
       options: [
@@ -1746,7 +1748,8 @@ describe('command launcher chrome and control seats', () => {
       currentValue: 'workspace-write',
     }
     const { view } = bench({ permissions, command })
-    const toggle = view.getByRole('switch', { name: 'Sandbox' }) as HTMLButtonElement
+    fireEvent.click(view.getByLabelText(/^Access mode/))
+    const toggle = view.getByRole('switch', { name: 'Sandbox' })
     expect(toggle.getAttribute('aria-checked')).toBe('true')
     expect(toggle.title).toContain('Sandbox on')
     fireEvent.click(toggle)
@@ -1768,7 +1771,8 @@ describe('command launcher chrome and control seats', () => {
       currentValue: 'danger-full-access',
     }
     const { view } = bench({ permissions, command })
-    const toggle = view.getByRole('switch', { name: 'Sandbox' }) as HTMLButtonElement
+    fireEvent.click(view.getByLabelText(/^Access mode/))
+    const toggle = view.getByRole('switch', { name: 'Sandbox' })
     expect(toggle.getAttribute('aria-checked')).toBe('false')
     expect(toggle.title).toContain('Sandbox off')
     fireEvent.click(toggle)
@@ -1783,6 +1787,7 @@ describe('command launcher chrome and control seats', () => {
       currentValue: 'danger-full-access',
     }
     const { view } = bench({ permissions })
+    fireEvent.click(view.getByLabelText(/^Access mode/))
     expect(view.queryByRole('switch', { name: 'Sandbox' })).toBeNull()
   })
 
@@ -1798,6 +1803,7 @@ describe('command launcher chrome and control seats', () => {
     const trigger = view.getByLabelText(/^Access mode/)
     expect(trigger.getAttribute('aria-keyshortcuts')).toBe('Control+Alt+M Meta+Alt+M')
     expect(trigger.title).toContain('Ctrl/Cmd+Alt+M')
+    fireEvent.click(trigger)
     const toggle = view.getByRole('switch', { name: 'Sandbox' })
     expect(toggle.getAttribute('aria-keyshortcuts')).toBe('Control+Alt+S Meta+Alt+S')
     expect(toggle.title).toContain('Ctrl/Cmd+Alt+S')

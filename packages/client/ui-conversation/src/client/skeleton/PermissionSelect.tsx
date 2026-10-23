@@ -14,6 +14,8 @@ import css from './PermissionSelect.module.css'
 const FULL_ACCESS = 'danger-full-access'
 /** Preset the Sandbox switch selects while it is on. */
 const SANDBOX = 'workspace-write'
+/** Menu row id of the Sandbox switch (never a preset name). */
+const SANDBOX_ROW = '__sandbox'
 
 /* Shield glyphs (design set 1556) over the ui-primitives shield contour:
    check = read-only, pencil = workspace write, exclamation = full access.
@@ -121,6 +123,10 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
     submit(id)
   }, [submit, value?.currentValue])
 
+  const toggleSandbox = useCallback((): void => {
+    choose(sandboxOn ? FULL_ACCESS : SANDBOX)
+  }, [choose, sandboxOn])
+
   const cycleAccess = useCallback((): void => {
     const presets = value?.options.filter(option => option.value !== 'custom') ?? []
     if (presets.length === 0) return
@@ -149,7 +155,7 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
       const key = event.key.toLowerCase()
       if (key === 's' && hasSandbox) {
         event.preventDefault()
-        choose(sandboxOn ? FULL_ACCESS : SANDBOX)
+        toggleSandbox()
       } else if (key === 'm') {
         event.preventDefault()
         cycleAccess()
@@ -157,7 +163,7 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
     }
     window.addEventListener('keydown', onKeyDown)
     return () => { window.removeEventListener('keydown', onKeyDown) }
-  }, [busy, choose, cycleAccess, hasSandbox, locked, sandboxOn, value])
+  }, [busy, cycleAccess, hasSandbox, locked, sandboxOn, toggleSandbox, value])
 
   if (value === undefined) return null
 
@@ -180,6 +186,29 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
         ...icon === undefined ? {} : { icon },
       }
     })
+
+  // The Sandbox switch is the last row of the access menu, below a separator.
+  const footer: MenuEntry[] = hasSandbox
+    ? [{
+      id: SANDBOX_ROW,
+      disabled: locked || busy,
+      label: (
+        <span className={css.sandboxRow}>
+          <span className={css.sandboxLabel}>{t('input.sandbox')}</span>
+          <span
+            role="switch"
+            aria-checked={sandboxOn}
+            aria-label={t('input.sandbox')}
+            aria-keyshortcuts="Control+Alt+S Meta+Alt+S"
+            title={`${t(sandboxOn ? 'input.sandboxOn' : 'input.sandboxOff')} · ${t('input.sandboxShortcut')}`}
+            className={clsx(css.sandboxTrack, sandboxOn && css.sandboxOn)}
+          >
+            <span className={css.sandboxThumb} />
+          </span>
+        </span>
+      ),
+    }]
+    : []
 
   const grantItems: MenuEntry[] = [
     { type: 'label', id: 'approved-folders', text: t('access.grants.title') },
@@ -219,7 +248,8 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
         open={open}
         items={items}
         selectedId={currentValue}
-        onSelect={choose}
+        footer={footer}
+        onSelect={(id) => { if (id === SANDBOX_ROW) toggleSandbox(); else choose(id) }}
         onClose={() => { setOpen(false) }}
         side="top"
         autoFocus
@@ -248,24 +278,6 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
           </button>
         }
       />
-      {hasSandbox && (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={sandboxOn}
-          aria-label={t('input.sandbox')}
-          aria-keyshortcuts="Control+Alt+S Meta+Alt+S"
-          title={`${t(sandboxOn ? 'input.sandboxOn' : 'input.sandboxOff')} · ${t('input.sandboxShortcut')}`}
-          className={clsx(css.sandbox, sandboxOn && css.sandboxOn)}
-          disabled={locked || busy}
-          onClick={() => { choose(sandboxOn ? FULL_ACCESS : SANDBOX) }}
-        >
-          <span className={css.sandboxTrack} aria-hidden>
-            <span className={css.sandboxThumb} />
-          </span>
-          <span className={css.sandboxLabel}>{t('input.sandbox')}</span>
-        </button>
-      )}
       {grants.length > 0 && (
         <Menu
           open={grantsOpen}
