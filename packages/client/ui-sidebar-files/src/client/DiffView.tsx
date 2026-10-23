@@ -17,23 +17,63 @@ import css from './DiffView.module.css'
 export interface DiffLine {
   readonly kind: 'add' | 'del' | 'hunk' | 'meta' | 'context'
   readonly text: string
+  /** One-based line number in the pre-change file, for a context or deleted line. */
+  readonly oldLine?: number
+  /** One-based line number in the post-change file, for a context or added line. */
+  readonly newLine?: number
+}
+
+/** The `@@ -a,b +c,d @@` counters one hunk header declares; omitted counts mean one line. */
+interface HunkStart {
+  readonly oldStart: number
+  readonly newStart: number
+}
+
+/**
+ * Read one hunk header's starting line numbers.
+ * @param header - a line beginning with `@@`.
+ * @returns both sides' first line numbers, or `undefined` when the header is malformed.
+ */
+function hunkStart(header: string): HunkStart | undefined {
+  const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(header)
+  if (match === null) return undefined
+  return { oldStart: Number(match[1]), newStart: Number(match[2]) }
 }
 
 /**
  * Classify a unified patch's lines for display: additions, deletions, hunk
- * headers, the file-header prologue, and context.
+ * headers, the file-header prologue, and context. Each body line carries the
+ * number it holds on its own side of the file, which is what the gutter prints;
+ * hunk headers and the file-header prologue carry none.
  * @param patch - the unified diff body.
  * @returns one classified line per patch line, trailing blank line dropped.
  */
 export function diffLines(patch: string): DiffLine[] {
   const lines = patch.split('\n')
   if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop()
+  let oldLine = 0
+  let newLine = 0
+  let numbered = false
   return lines.map((text): DiffLine => {
-    if (text.startsWith('@@')) return { kind: 'hunk', text }
-    if (text.startsWith('+++') || text.startsWith('---') || text.startsWith('diff ') || text.startsWith('index ')) return { kind: 'meta', text }
-    if (text.startsWith('+')) return { kind: 'add', text }
-    if (text.startsWith('-')) return { kind: 'del', text }
-    return { kind: 'context', text }
+    if (text.startsWith('@@')) {
+      const start = hunkStart(text)
+      if (start !== undefined) {
+        oldLine = start.oldStart
+        newLine = start.newStart
+        numbered = true
+      }
+      return { kind: 'hunk', text }
+    }
+    if (text.startsWith('+++') || text.startsWith('---') || text.startsWith('diff ') || text.startsWith('index ')) {
+      return { kind: 'meta', text }
+    }
+    if (!numbered) return { kind: text.startsWith('+') ? 'add' : text.startsWith('-') ? 'del' : 'context', text }
+    if (text.startsWith('+')) return { kind: 'add', text, newLine: newLine++ }
+    if (text.startsWith('-')) return { kind: 'del', text, oldLine: oldLine++ }
+    const line: DiffLine = { kind: 'context', text, oldLine, newLine }
+    oldLine += 1
+    newLine += 1
+    return line
   })
 }
 
@@ -57,9 +97,20 @@ export function DiffView({ diff, busy, t, className }: {
   return (
     <pre className={frame} data-git-diff="text">
       {diffLines(diff.patch).map((line, index) => (
-        <span key={index} className={css.diffLine} data-diff-line={line.kind}>{line.text}</span>
+        <span key={index} className={css.diffRow}>
+          <span className={css.lineNumbers} aria-hidden="true">
+            <span className={css.lineNumber} data-line-number="old">{line.oldLine ?? ''}</span>
+            <span className={css.lineNumber} data-line-number="new">{line.newLine ?? ''}</span>
+          </span>
+          <span className={css.diffLine} data-diff-line={line.kind}>{line.text}</span>
+        </span>
       ))}
-      {diff.truncated && <span className={css.diffLine} data-diff-line="meta">{t('truncated')}</span>}
+      {diff.truncated && (
+        <span className={css.diffRow}>
+          <span className={css.lineNumbers} aria-hidden="true" />
+          <span className={css.diffLine} data-diff-line="meta">{t('truncated')}</span>
+        </span>
+      )}
     </pre>
   )
 }

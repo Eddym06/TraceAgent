@@ -45,6 +45,43 @@ describe('GitPanel pure helpers', () => {
     // A patch with no trailing newline keeps its last line.
     expect(diffLines('a\n+b').map(line => line.kind)).toEqual(['context', 'add'])
   })
+
+  it('numbers both sides of each body line and restarts at every hunk', () => {
+    const patch = [
+      'diff --git a/f b/f',
+      '--- a/f',
+      '+++ b/f',
+      '@@ -3,3 +3,4 @@',
+      ' three',
+      '-four',
+      '+FOUR',
+      '+and a half',
+      ' five',
+      '@@ -20,2 +21,1 @@',
+      ' twenty',
+      '-twenty one',
+      '',
+    ].join('\n')
+    expect(diffLines(patch).map(({ kind, oldLine, newLine }) => [kind, oldLine, newLine])).toEqual([
+      ['meta', undefined, undefined],
+      ['meta', undefined, undefined],
+      ['meta', undefined, undefined],
+      ['hunk', undefined, undefined],
+      ['context', 3, 3],
+      ['del', 4, undefined],
+      ['add', undefined, 4],
+      ['add', undefined, 5],
+      ['context', 5, 6],
+      ['hunk', undefined, undefined],
+      ['context', 20, 21],
+      ['del', 21, undefined],
+    ])
+    // A header the patch format never writes leaves the counters alone.
+    expect(diffLines('@@ nonsense @@\n+x').map(line => line.newLine)).toEqual([undefined, undefined])
+    // Outside a hunk the lines still classify, they just have no number to show.
+    expect(diffLines('-gone\n context\n+new').map(({ kind, oldLine, newLine }) => [kind, oldLine, newLine]))
+      .toEqual([['del', undefined, undefined], ['context', undefined, undefined], ['add', undefined, undefined]])
+  })
 })
 
 describe('git store', () => {
@@ -158,6 +195,9 @@ describe('GitPanel', () => {
     expect(diff).not.toBeNull()
     expect(diff?.querySelector('[data-diff-line="add"]')?.textContent).toBe('+new')
     expect(diff?.querySelector('[data-diff-line="del"]')?.textContent).toBe('-old')
+    // The gutter numbers each side of the file; a hunk header has no line of its own.
+    expect([...diff!.querySelectorAll('[data-line-number="old"]')].map(node => node.textContent)).toEqual(['', '1', ''])
+    expect([...diff!.querySelectorAll('[data-line-number="new"]')].map(node => node.textContent)).toEqual(['', '', '1'])
     // Clicking the row again closes the diff.
     fireEvent.click(view.container.querySelector('[data-git-path="fresh.ts"] button[aria-expanded]')!)
     expect(view.container.querySelector('[data-git-diff]')).toBeNull()

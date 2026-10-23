@@ -13,6 +13,26 @@
   border-radius: 8px;
 }
 
+.diffRow {
+  display: flex;
+  gap: 10px;
+}
+
+/* Two right-aligned columns that never shrink: the pre-change and post-change
+   line numbers of one row. Hunk headers and the prologue leave them blank. */
+.lineNumbers {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  color: var(--dsw-alias-label-tertiary);
+  user-select: none;
+}
+
+.lineNumber {
+  min-width: 3ch;
+  text-align: right;
+}
+
 .diffLine {
   display: block;
 }
