@@ -46,6 +46,12 @@ export interface UndoRecoveryRecord {
   readonly startedAt: number
   /** Every path the undo may touch, in apply order. */
   readonly files: readonly UndoRecoveryFile[]
+  /**
+   * Whether finishing this plan consumes the selected turns. A path-scoped
+   * apply writes false so a crash does not turn a kept path into an undone one.
+   * Older records omit it and consume the turns.
+   */
+  readonly consume?: boolean
 }
 
 /** Whether an unknown value is a well-formed recovery entry. */
@@ -73,6 +79,7 @@ export function parseUndoRecovery(value: unknown, sessionId: string): UndoRecove
   if (typeof record.root !== 'string' || record.root.length === 0) return undefined
   if (typeof record.startedAt !== 'number' || !Number.isFinite(record.startedAt)) return undefined
   if (!Array.isArray(record.files) || !record.files.every(isRecoveryFile)) return undefined
+  if (record.consume !== undefined && typeof record.consume !== 'boolean') return undefined
   return {
     version: 1,
     sessionId,
@@ -80,6 +87,7 @@ export function parseUndoRecovery(value: unknown, sessionId: string): UndoRecove
     root: record.root,
     startedAt: record.startedAt,
     files: record.files.map(file => ({ ...file })),
+    ...record.consume === undefined ? {} : { consume: record.consume },
   }
 }
 

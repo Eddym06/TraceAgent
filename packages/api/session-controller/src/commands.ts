@@ -350,7 +350,7 @@ export class SessionCommandController {
 
   /**
    * Restore one in-place Session's workspace to its state before a turn suffix.
-   * @param request - Session, lowest turn to undo, and the dry-run, force, partial, and allow-limited switches.
+   * @param request - Session, lowest turn to undo, the paths to restore, and the dry-run, force, partial, and allow-limited switches.
    * @returns the files restored or removed, the conflicts left untouched, and the skipped count.
    * @throws RemoteError when the deployment journals nothing, the Session never ran in place,
    *   the turn range is not restorable, another undo is running, or a restore failed after rolling back.
@@ -395,6 +395,7 @@ export class SessionCommandController {
       return await undo.undo({
         sessionId: request.sessionId,
         fromTurn: request.fromTurn,
+        ...request.paths === undefined ? {} : { paths: request.paths },
         ...request.dryRun === undefined ? {} : { dryRun: request.dryRun },
         ...request.force === undefined ? {} : { force: request.force },
         ...request.partial === undefined ? {} : { partial: request.partial },

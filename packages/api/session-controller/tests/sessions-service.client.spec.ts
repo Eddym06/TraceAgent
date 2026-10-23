@@ -1017,11 +1017,23 @@ describe('undoTurns', () => {
     }))
 
     const report = await b.svc.undoTurns({
-      sessionId: sid('s1'), fromTurn: 3, force: true, partial: true, allowLimited: true, retryConflicts: true,
+      sessionId: sid('s1'),
+      fromTurn: 3,
+      paths: ['a.txt', 'b.txt'],
+      force: true,
+      partial: true,
+      allowLimited: true,
+      retryConflicts: true,
     })
 
     expect(b.api.callsOf('session.undoTurns')).toEqual([{
-      sessionId: 's1', fromTurn: 3, force: true, partial: true, allowLimited: true, retryConflicts: true,
+      sessionId: 's1',
+      fromTurn: 3,
+      paths: ['a.txt', 'b.txt'],
+      force: true,
+      partial: true,
+      allowLimited: true,
+      retryConflicts: true,
     }])
     expect(report).toMatchObject({
       applied: [{ path: 'a.txt', action: 'restored' }],

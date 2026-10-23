@@ -325,6 +325,12 @@ export interface UndoTurnsRequest {
   readonly sessionId: string
   /** Lowest one-based turn to undo; that turn and every later recorded turn are undone. */
   readonly fromTurn: number
+  /**
+   * Journal-relative paths to restore instead of the complete plan. An apply
+   * that leaves a path needing a write out does not consume the turns, so the
+   * kept paths stay restorable. Unsafe paths are rejected.
+   */
+  readonly paths?: readonly string[]
   /** Report the plan without writing anything (default false). */
   readonly dryRun?: boolean
   /** Restore over a path the user changed after the turn (default false). */

@@ -41,10 +41,13 @@ At the end of the turn call `seal({ read })`. The reader returns the current sta
 | Field | Default | Meaning |
 |---|---|---|
 | `fromTurn` | required | Lowest one-based turn to undo; it and every later recorded turn are undone |
+| `paths` | all | Restore only these journal-relative paths; a selection that leaves a restorable path behind does not consume the turns |
 | `dryRun` | `false` | Report the plan without writing anything |
 | `force` | `false` | Restore over a path the user changed after the turn |
 | `partial` | `false` | Restore the paths without conflicts and report the rest, instead of leaving the workspace untouched |
 | `allowLimited` | `false` | Select turns whose journal hit a coverage limit, restoring the entries it kept |
+
+`paths` backs per-file review. The planner still classifies every path in the suffix, but applies only the requested ones; the turns are marked undone only when the selection covers every path that still needs a write. An already-restored path is skipped, so a later review can finish the remaining files. A recovery plan records whether finishing it consumes the turns, and older plans without that flag consume them.
 
 `partial` and `allowLimited` answer different questions. `allowLimited` decides whether a limited turn may be selected at all; a turn that could not record its after state is rejected either way. `partial` decides what a conflict costs: without it, any conflicting path leaves the whole workspace untouched and the turns keep their undone marker absent, so the request can be retried; with it, the other paths are restored and the turns are consumed with `mode: 'partial'` and the conflicted paths recorded, so a retry reports `already-undone`.
 

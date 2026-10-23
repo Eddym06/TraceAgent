@@ -38,6 +38,29 @@ describe('journal storage edges', () => {
     await expect(readFile(abandonedBlob, 'utf8')).rejects.toThrow()
   })
 
+  it('round-trips the consume flag and rejects a non-boolean one', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'ta-journal-edge-'))
+    homes.push(home)
+    const root = join(home, 'journal')
+    const session = join(root, 's1')
+    await mkdir(session, { recursive: true })
+    const record = {
+      version: 1,
+      sessionId: 's1',
+      fromTurn: 1,
+      root: join(home, 'ws'),
+      startedAt: 1,
+      files: [],
+      consume: false,
+    }
+
+    await writeFile(join(session, 'undo.json'), JSON.stringify(record))
+    expect(await readUndoRecoveries(root)).toEqual([{ sessionId: 's1', record }])
+
+    await writeFile(join(session, 'undo.json'), JSON.stringify({ ...record, consume: 'no' }))
+    expect(await readUndoRecoveries(root)).toEqual([{ sessionId: 's1', record: undefined }])
+  })
+
   it('reports a recovery record it cannot read as pending without a plan', async () => {
     const home = await mkdtemp(join(tmpdir(), 'ta-journal-edge-'))
     homes.push(home)

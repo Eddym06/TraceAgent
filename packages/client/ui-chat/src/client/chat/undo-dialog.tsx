@@ -1,8 +1,10 @@
 /**
  * Workspace undo dialog. It opens on one turn, asks the host for a dry run, and
  * shows what would change in plain words: the files, the ones the user edited
- * since, and the tools the journal cannot see. One primary action applies it;
- * skipping conflicts and overwriting the user's edits appear only when needed.
+ * since, and the tools the journal cannot see. Each restorable file has an
+ * Undo checkbox; kept files stay changed and the turn stays available. One
+ * primary action applies the selection; skipping conflicts and overwriting the
+ * user's edits appear only when needed.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -42,7 +44,7 @@ export interface UndoDialogProps {
 type View =
   | { readonly kind: 'loading' }
   | { readonly kind: 'plan'; readonly report: UndoReport; readonly retry: boolean }
-  | { readonly kind: 'done'; readonly report: UndoReport }
+  | { readonly kind: 'done'; readonly report: UndoReport; readonly partial?: boolean }
   | { readonly kind: 'already' }
   | { readonly kind: 'error'; readonly reason: string | undefined; readonly message: string; readonly danger: boolean }
 
@@ -135,16 +137,32 @@ const AlertGlyph = () => <Icon><path d="M10 3.5 17 16H3z" /><path d="M10 8.5v3.5
 const InfoGlyph = () => <Icon><circle cx="10" cy="10" r="7" /><path d="M10 9v4.5" /><path d="M10 6.5h.01" /></Icon>
 const CloseGlyph = () => <Icon><path d="m5 5 10 10M15 5 5 15" /></Icon>
 
-/** One file row: directory dimmed, name strong, and a label for what the undo does with it. */
-function FileRow({ path, badge, tone, note }: {
+/** One file row: an optional Undo checkbox, directory dimmed, name strong, and an action label. */
+function FileRow({ path, badge, tone, note, selectable }: {
   readonly path: string
   readonly badge: string
-  readonly tone: 'restore' | 'remove' | 'conflict'
+  readonly tone: 'restore' | 'remove' | 'conflict' | 'kept'
   readonly note?: string
+  readonly selectable?: {
+    readonly checked: boolean
+    readonly disabled: boolean
+    readonly label: string
+    readonly onToggle: () => void
+  }
 }) {
   const { dir, name } = splitPath(path)
   return (
-    <li className={css.row} data-tone={tone}>
+    <li className={css.row} data-tone={tone} data-kept={selectable !== undefined && !selectable.checked ? '' : undefined}>
+      {selectable !== undefined && (
+        <input
+          type="checkbox"
+          className={css.check}
+          checked={selectable.checked}
+          disabled={selectable.disabled}
+          aria-label={selectable.label}
+          onChange={selectable.onToggle}
+        />
+      )}
       <span className={css.rowMain}>
         <span className={css.path} title={path}>
           {dir !== '' && <span className={css.dir}>{dir}</span>}
@@ -167,6 +185,8 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
   const [view, setView] = useState<View>({ kind: 'loading' })
   const [working, setWorking] = useState(false)
   const [confirmingForce, setConfirmingForce] = useState(false)
+  /** Paths the user chose to keep changed; every other restorable file is undone. */
+  const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set())
   const dialogRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -192,7 +212,10 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
     void (async () => {
       try {
         const report = await undoTurns({ sessionId, fromTurn: first, dryRun: true })
-        if (alive.current) setView({ kind: 'plan', report, retry: false })
+        if (alive.current) {
+          setKept(new Set())
+          setView({ kind: 'plan', report, retry: false })
+        }
       } catch (error) {
         if (reasonOf(error) !== 'already-undone') {
           if (alive.current) setView(failure(error))
@@ -201,7 +224,14 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
         // A partial undo leaves skipped files that can still be retried; anything else is done.
         try {
           const report = await undoTurns({ sessionId, fromTurn: first, dryRun: true, retryConflicts: true })
-          if (alive.current) setView(report.applied.length > 0 || report.conflicts.length > 0 ? { kind: 'plan', report, retry: true } : { kind: 'already' })
+          if (alive.current) {
+            if (report.applied.length > 0 || report.conflicts.length > 0) {
+              setKept(new Set())
+              setView({ kind: 'plan', report, retry: true })
+            } else {
+              setView({ kind: 'already' })
+            }
+          }
         } catch {
           if (alive.current) setView({ kind: 'already' })
         }
@@ -217,12 +247,14 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
       const report = await undoTurns({ sessionId, fromTurn: first, ...request })
       // Conflicts that appeared since the plan: show them instead of reporting success.
       if (report.applied.length === 0 && report.conflicts.length > 0) {
+        setKept(new Set())
         setView({ kind: 'plan', report, retry: request.retryConflicts === true })
       } else if (report.recovered !== undefined) {
         setView({ kind: 'error', reason: 'recovered', message: t('undo.recovered'), danger: false })
       } else {
-        setView({ kind: 'done', report })
-        onUndone?.({ from: first, through: last })
+        // A path-scoped apply leaves the turn pending; the tail keeps its undo action.
+        setView({ kind: 'done', report, ...request.paths === undefined ? {} : { partial: true } })
+        if (request.paths === undefined) onUndone?.({ from: first, through: last })
       }
     } catch (error) {
       setView(failure(error))
@@ -257,17 +289,43 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
   const untracked = report?.untracked ?? coverage.untracked
   const hasConflicts = conflicts.length > 0
   const tone = view.kind === 'error' ? (view.danger ? 'danger' : 'warn') : view.kind === 'done' ? 'ok' : 'accent'
+  const selected = files.filter(file => !kept.has(file.path))
+  const allSelected = selected.length === files.length
+  const selectable = plan !== undefined && !plan.retry
+  const toggle = (path: string): void => {
+    setKept((current) => {
+      const next = new Set(current)
+      if (next.has(path)) next.delete(path)
+      else next.add(path)
+      return next
+    })
+  }
 
   let primary: ReactNode = null
   if (plan !== undefined && files.length > 0) {
     if (plan.retry) {
       primary = <button type="button" className={css.primary} disabled={disabled} onClick={() => { void run({ retryConflicts: true, ...hasConflicts ? { partial: true } : {} }) }}>{t('undo.retry')}</button>
-    } else if (hasConflicts) {
-      primary = <button type="button" className={css.primary} disabled={disabled} onClick={() => { void run({ partial: true }) }}>{t('undo.applyPartial')}</button>
+    } else if (selected.length === 0) {
+      primary = <button type="button" className={css.primary} disabled>{t('undo.applySelected', { count: 0 })}</button>
+    } else if (allSelected) {
+      primary = hasConflicts
+        ? <button type="button" className={css.primary} disabled={disabled} onClick={() => { void run({ partial: true }) }}>{t('undo.applyPartial')}</button>
+        : (
+          <button type="button" className={css.primary} disabled={disabled} title={busy ? t('undo.busy') : undefined} onClick={() => { void run({}) }}>
+            {t('undo.apply', { count: files.length })}
+          </button>
+        )
     } else {
+      const paths = selected.map(file => file.path)
       primary = (
-        <button type="button" className={css.primary} disabled={disabled} title={busy ? t('undo.busy') : undefined} onClick={() => { void run({}) }}>
-          {t('undo.apply', { count: files.length })}
+        <button
+          type="button"
+          className={css.primary}
+          disabled={disabled}
+          title={busy ? t('undo.busy') : undefined}
+          onClick={() => { void run({ paths, partial: true }) }}
+        >
+          {t('undo.applySelected', { count: selected.length })}
         </button>
       )
     }
@@ -288,7 +346,7 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
         aria-describedby="undo-dialog-subtitle"
         aria-busy={view.kind === 'loading' || working}
         data-undo-state={coverage.partial ? 'partial' : 'tracking'}
-        data-view={view.kind}
+        data-view={view.kind === 'done' && view.partial === true ? 'done-partial' : view.kind}
       >
         <header className={css.header}>
           <span className={css.headIcon} data-tone={tone}><UndoGlyph /></span>
@@ -338,9 +396,11 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
           {view.kind === 'done' && (
             <div className={css.state} role="status">
               <span className={css.stateIcon} data-tone="ok"><CheckGlyph /></span>
-              <strong>{t('undo.done.title')}</strong>
+              <strong>{view.partial === true ? t('undo.done.partialTitle') : t('undo.done.title')}</strong>
               <span className={css.stateText}>
-                {t('undo.done.body', { count: view.report.applied.length })}
+                {view.partial === true
+                  ? t('undo.done.partialBody', { count: view.report.applied.length })
+                  : t('undo.done.body', { count: view.report.applied.length })}
                 {view.report.conflicts.length > 0 ? ` ${t('undo.done.skipped', { count: view.report.conflicts.length })}` : ''}
               </span>
             </div>
@@ -359,13 +419,26 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
               <h3 className={css.sectionTitle}>
                 {view.kind === 'done' ? t('undo.done.files') : t('undo.plan.heading', { count: files.length })}
               </h3>
+              {selectable && <p className={css.help}>{t('undo.review.help')}</p>}
               <ul className={css.list}>
                 {files.map(file => (
                   <FileRow
                     key={file.path}
                     path={file.path}
-                    tone={file.action === 'removed' ? 'remove' : 'restore'}
-                    badge={file.action === 'removed' ? t('undo.badge.remove') : t('undo.badge.restore')}
+                    tone={selectable && kept.has(file.path) ? 'kept' : file.action === 'removed' ? 'remove' : 'restore'}
+                    badge={selectable && kept.has(file.path)
+                      ? t('undo.badge.keep')
+                      : file.action === 'removed' ? t('undo.badge.remove') : t('undo.badge.restore')}
+                    {...selectable
+                      ? {
+                        selectable: {
+                          checked: !kept.has(file.path),
+                          disabled,
+                          label: t('undo.selectFile', { path: file.path }),
+                          onToggle: () => { toggle(file.path) },
+                        },
+                      }
+                      : {}}
                   />
                 ))}
               </ul>

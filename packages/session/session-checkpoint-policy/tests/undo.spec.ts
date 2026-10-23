@@ -169,6 +169,80 @@ describe('workspace undo', () => {
     expect(await readFile(join(h.workspace, 'a.txt'), 'utf8')).toBe('old\n')
   })
 
+  it('restores only the selected paths and consumes the turn when the selection covers the rest', async () => {
+    const h = await harness()
+    await writeFile(join(h.workspace, 'a.txt'), 'a0\n')
+    await writeFile(join(h.workspace, 'b.txt'), 'b0\n')
+    await runTurn(h, 's1', 1, async (turn) => {
+      await writeTurned(h, turn, 'a.txt', 'a1\n')
+      await writeTurned(h, turn, 'b.txt', 'b1\n')
+    })
+
+    const dry = await h.undo.undo({ sessionId: 's1', fromTurn: 1, paths: ['a.txt'], dryRun: true })
+    expect(dry.applied).toEqual([{ path: 'a.txt', action: 'restored' }])
+
+    const empty = await h.undo.undo({ sessionId: 's1', fromTurn: 1, paths: [], partial: true })
+    expect(empty.applied).toEqual([])
+    expect((await h.journal.read('s1', 1))?.undone).toBeUndefined()
+
+    const first = await h.undo.undo({ sessionId: 's1', fromTurn: 1, paths: ['a.txt'], partial: true })
+    expect(first.applied).toEqual([{ path: 'a.txt', action: 'restored' }])
+    expect(await readFile(join(h.workspace, 'a.txt'), 'utf8')).toBe('a0\n')
+    expect(await readFile(join(h.workspace, 'b.txt'), 'utf8')).toBe('b1\n')
+    // The kept path leaves the turn available for a later review.
+    expect((await h.journal.read('s1', 1))?.undone).toBeUndefined()
+
+    // An already-restored path is skipped and does not consume the kept one.
+    const again = await h.undo.undo({ sessionId: 's1', fromTurn: 1, paths: ['a.txt'], partial: true })
+    expect(again.applied).toEqual([])
+    expect(again.skipped).toBe(1)
+    expect((await h.journal.read('s1', 1))?.undone).toBeUndefined()
+
+    const second = await h.undo.undo({ sessionId: 's1', fromTurn: 1, paths: ['b.txt'], partial: true })
+    expect(second.applied).toEqual([{ path: 'b.txt', action: 'restored' }])
+    expect(await readFile(join(h.workspace, 'b.txt'), 'utf8')).toBe('b0\n')
+    expect((await h.journal.read('s1', 1))?.undone).toMatchObject({ mode: 'all' })
+    await expect(h.undo.undo({ sessionId: 's1', fromTurn: 1 }))
+      .rejects.toMatchObject({ name: 'UndoUnavailableError', reason: 'already-undone' })
+  })
+
+  it('keeps a conflict outside the selection from blocking a selected restore', async () => {
+    const h = await harness()
+    await writeFile(join(h.workspace, 'a.txt'), 'a0\n')
+    await writeFile(join(h.workspace, 'b.txt'), 'b0\n')
+    await runTurn(h, 's1', 1, async (turn) => {
+      await writeTurned(h, turn, 'a.txt', 'a1\n')
+      await writeTurned(h, turn, 'b.txt', 'b1\n')
+    })
+    await writeFile(join(h.workspace, 'a.txt'), 'hand\n')
+
+    const report = await h.undo.undo({ sessionId: 's1', fromTurn: 1, paths: ['b.txt'], partial: true })
+    expect(report.applied).toEqual([{ path: 'b.txt', action: 'restored' }])
+    expect(report.conflicts).toEqual([])
+    expect(await readFile(join(h.workspace, 'b.txt'), 'utf8')).toBe('b0\n')
+    expect(await readFile(join(h.workspace, 'a.txt'), 'utf8')).toBe('hand\n')
+    expect((await h.journal.read('s1', 1))?.undone).toBeUndefined()
+  })
+
+  it('does not consume the turns when a path-scoped recovery finishes', async () => {
+    const h = await harness()
+    await writeFile(join(h.workspace, 'a.txt'), 'a0\n')
+    await runTurn(h, 's1', 1, async (turn) => { await writeTurned(h, turn, 'a.txt', 'a1\n') })
+    await writeFile(join(h.journalRoot, 's1', 'undo.json'), JSON.stringify({
+      version: 1,
+      sessionId: 's1',
+      fromTurn: 1,
+      root: h.workspace,
+      startedAt: 1,
+      files: [],
+      consume: false,
+    }))
+
+    expect(await h.undo.recoverPending()).toBe(1)
+    expect((await h.journal.read('s1', 1))?.undone).toBeUndefined()
+    await expect(readFile(join(h.journalRoot, 's1', 'undo.json'), 'utf8')).rejects.toThrow()
+  })
+
   it('reports a file the turn removed and the user recreated as a conflict', async () => {
     const h = await harness()
     await writeFile(join(h.workspace, 'gone.txt'), 'old\n')

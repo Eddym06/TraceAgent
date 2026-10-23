@@ -82,6 +82,7 @@ A session whose workspace is not isolated has no copy to rewind, so its turns ar
 | Switch | Default | Meaning |
 |---|---|---|
 | `fromTurn` | required | Undo this turn and every later recorded turn; earlier turns stay applied |
+| `paths` | all | Restore only these journal-relative paths; a selection that leaves a restorable path behind does not consume the turns |
 | `dryRun` | `false` | Report the plan without writing |
 | `force` | `false` | Restore over a path the user changed after the turn |
 | `partial` | `false` | Restore the paths without conflicts and report the rest, instead of leaving the workspace untouched |
@@ -89,6 +90,8 @@ A session whose workspace is not isolated has no copy to rewind, so its turns ar
 | `retryConflicts` | `false` | Retry only the paths an earlier `partial` undo left in conflict, on the turns it already consumed |
 
 Two policies keep the restore honest. Without `partial` the undo is all-or-nothing: a conflict found during planning or writing rolls back every applied path and leaves the turns restorable. With `partial` the paths without conflicts are restored and the turns are consumed as `mode: 'partial'` with the conflicted paths recorded, so a retry reports `already-undone` instead of rediscovering them. `allowLimited` is a separate question — whether a turn that could not capture everything may be selected at all — and a turn whose after state could not be read is refused either way.
+
+`paths` is the per-file review path. It classifies the full suffix, restores only the named paths, and leaves the turns restorable unless the selection covers every path that still needs a write. A path already at its target is skipped rather than reported as a conflict, so reviewing the remaining files finishes the turn. A recovery plan written by a path-scoped apply carries `consume: false`, so a crash before the last selected write cannot mark a kept path undone.
 
 `retryConflicts` is what a user reaches for after a `partial` undo: it selects turns already marked `mode: 'partial'`, reconsiders only the paths that marker lists, applies the same plan, judgement, and rollback rules, and rewrites the marker to `mode: 'all'` once none of those paths conflict. Selecting turns that no partial undo consumed fails with `not-partial`, and the retry is still all-or-nothing unless the caller also passes `partial`.
 

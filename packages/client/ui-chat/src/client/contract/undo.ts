@@ -42,6 +42,11 @@ export interface UndoRequest {
   readonly sessionId: string
   /** Lowest one-based turn to undo. */
   readonly fromTurn: number
+  /**
+   * Restore only these journal-relative paths. A selection that leaves a path
+   * needing a write behind keeps the turn available for a later review.
+   */
+  readonly paths?: readonly string[]
   /** Report the plan without writing anything. */
   readonly dryRun?: boolean
   /** Restore over a path the user changed after the turn. */

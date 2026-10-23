@@ -5918,7 +5918,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionUndoTurnsRequest',
-    declaration: 'export interface SessionUndoTurnsRequest {\n    readonly sessionId: SessionId;\n    readonly fromTurn: number;\n    readonly dryRun?: boolean;\n    readonly force?: boolean;\n    readonly partial?: boolean;\n    readonly allowLimited?: boolean;\n    readonly retryConflicts?: boolean;\n}',
+    declaration: 'export interface SessionUndoTurnsRequest {\n    readonly sessionId: SessionId;\n    readonly fromTurn: number;\n    readonly paths?: readonly string[];\n    readonly dryRun?: boolean;\n    readonly force?: boolean;\n    readonly partial?: boolean;\n    readonly allowLimited?: boolean;\n    readonly retryConflicts?: boolean;\n}',
   },
   {
     name: 'SessionUndoTurnsValue',

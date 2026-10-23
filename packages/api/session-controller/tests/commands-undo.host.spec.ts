@@ -1,0 +1,147 @@
+/**
+ * Session undo command: every rejection and the request fields it forwards to
+ * the workspace undo service.
+ */
+
+import { describe, expect, it, vi } from 'vitest'
+import type { Context } from '@eddym06/cordis'
+import { SessionQueryError, type SessionObservation } from '@eddym06/traceagent-session-query'
+import type { SessionEvent, SessionId } from '@eddym06/traceagent-session'
+import {
+  UndoApplyError, UndoUnavailableError,
+} from '@eddym06/traceagent-workspace-change-journal'
+import type { UndoTurnsReport } from '@eddym06/traceagent-workspace-change-journal'
+import { SessionCommandController } from '../src/commands.ts'
+import type { ApiSessionAgentController } from '../src/agent.ts'
+
+const sessionId = 's1' as SessionId
+
+const report: UndoTurnsReport = {
+  applied: [{ path: 'a.txt', action: 'restored' }],
+  conflicts: [],
+  skipped: 0,
+  modeRestored: false,
+  dryRun: false,
+}
+
+function observation(inPlace: boolean): SessionObservation {
+  return {
+    events: inPlace
+      ? [{ type: 'turn/start', data: { undo: { state: 'tracking' } } } as unknown as SessionEvent]
+      : [],
+    [Symbol.dispose]() {},
+  } as unknown as SessionObservation
+}
+
+function controller(options: {
+  readonly undo?: { readonly undo: (request: unknown) => Promise<UndoTurnsReport> }
+  readonly observe?: () => Promise<SessionObservation>
+} = {}) {
+  const ctx = {
+    get: (name: string) => name === 'workspaceUndo' ? options.undo : undefined,
+    sessionQuery: { observeSession: options.observe ?? (async () => observation(true)) },
+  } as unknown as Context
+  return new SessionCommandController(ctx, {} as ApiSessionAgentController, '/workspace')
+}
+
+describe('session undoTurns command', () => {
+  it('rejects a turn that is not a positive safe integer', async () => {
+    const commands = controller()
+    await expect(commands.undoTurns({ sessionId, fromTurn: 0 }))
+      .rejects.toMatchObject({ code: 'gateway/bad-request' })
+    await expect(commands.undoTurns({ sessionId, fromTurn: 1.5 }))
+      .rejects.toMatchObject({ code: 'gateway/bad-request' })
+  })
+
+  it('rejects when the deployment mounts no undo service', async () => {
+    const commands = controller()
+    await expect(commands.undoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({
+        code: 'session/undo-unavailable',
+        details: { sessionId: 's1', reason: 'not-in-place' },
+      })
+  })
+
+  it('maps a missing session and an unrelated observation failure', async () => {
+    const missing = controller({
+      undo: { undo: async () => report },
+      observe: async () => { throw new SessionQueryError('gone', 'SESSION_QUERY_SESSION_NOT_FOUND') },
+    })
+    await expect(missing.undoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/not-found', details: { sessionId: 's1' } })
+
+    const broken = controller({
+      undo: { undo: async () => report },
+      observe: async () => { throw new Error('disk offline') },
+    })
+    await expect(broken.undoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({ code: 'gateway/internal' })
+  })
+
+  it('rejects a session that never ran a turn in place', async () => {
+    const commands = controller({
+      undo: { undo: async () => report },
+      observe: async () => observation(false),
+    })
+    await expect(commands.undoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({
+        code: 'session/undo-unavailable',
+        details: { sessionId: 's1', reason: 'not-in-place' },
+      })
+  })
+
+  it('forwards the whole selection and omits absent switches', async () => {
+    const undo = vi.fn(async () => report)
+    const commands = controller({ undo: { undo } })
+
+    await commands.undoTurns({
+      sessionId,
+      fromTurn: 2,
+      paths: ['a.txt'],
+      dryRun: true,
+      force: true,
+      partial: true,
+      allowLimited: true,
+      retryConflicts: true,
+    })
+    expect(undo).toHaveBeenLastCalledWith({
+      sessionId: 's1',
+      fromTurn: 2,
+      paths: ['a.txt'],
+      dryRun: true,
+      force: true,
+      partial: true,
+      allowLimited: true,
+      retryConflicts: true,
+    })
+
+    await commands.undoTurns({ sessionId, fromTurn: 1 })
+    expect(undo).toHaveBeenLastCalledWith({ sessionId: 's1', fromTurn: 1 })
+  })
+
+  it('maps an unavailable turn, a failed restore, and an unexpected failure', async () => {
+    const unavailable = controller({
+      undo: { undo: async () => { throw new UndoUnavailableError('s1', 'turn-not-recorded') } },
+    })
+    await expect(unavailable.undoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({
+        code: 'session/undo-unavailable',
+        details: { sessionId: 's1', reason: 'turn-not-recorded' },
+      })
+
+    const failed = controller({
+      undo: { undo: async () => { throw new UndoApplyError('s1', ['a.txt'], [], new Error('denied')) } },
+    })
+    await expect(failed.undoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({
+        code: 'session/undo-failed',
+        details: { sessionId: 's1', failed: ['a.txt'] },
+      })
+
+    const broken = controller({
+      undo: { undo: async () => { throw new Error('backend down') } },
+    })
+    await expect(broken.undoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({ code: 'gateway/internal' })
+  })
+})

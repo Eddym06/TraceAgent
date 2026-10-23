@@ -484,6 +484,7 @@ export class ClientSessions implements ISessions {
     const result = await this.manager.undoTurns({
       sessionId: opts.sessionId,
       fromTurn: opts.fromTurn,
+      ...opts.paths === undefined ? {} : { paths: opts.paths },
       ...opts.dryRun === undefined ? {} : { dryRun: opts.dryRun },
       ...opts.force === undefined ? {} : { force: opts.force },
       ...opts.partial === undefined ? {} : { partial: opts.partial },

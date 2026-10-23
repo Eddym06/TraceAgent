@@ -98,6 +98,67 @@ describe('undo dialog plan', () => {
     expect(screen.getByRole('button', { name: 'Done' })).toBeDefined()
   })
 
+  it('lets the user keep a file and undoes only the rest', async () => {
+    const call = vi.fn<UndoTurnsCall>(async request => (
+      request.dryRun === true
+        ? report()
+        : report({ applied: [{ path: 'b.txt', action: 'removed' }] })
+    ))
+    const { onUndone } = harness(call)
+    await ready(call)
+
+    const kept = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Undo src/a.txt' })
+    expect(kept.checked).toBe(true)
+    fireEvent.click(kept)
+    expect(kept.checked).toBe(false)
+    expect(screen.getByText('Keep')).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Undo 1 selected file(s)' })).toBeDefined()
+
+    // Checking a kept file puts it back into the selection.
+    fireEvent.click(kept)
+    expect(kept.checked).toBe(true)
+    expect(screen.queryByText('Keep')).toBeNull()
+    fireEvent.click(kept)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo 1 selected file(s)' }))
+    await waitFor(() => { expect(screen.getByText('Selected files restored')).toBeDefined() })
+
+    expect(call).toHaveBeenLastCalledWith({ sessionId: 's1', fromTurn: 1, paths: ['b.txt'], partial: true })
+    expect(screen.getByText('1 file(s) restored. Files you kept stay changed and can still be undone.')).toBeDefined()
+    expect(screen.getByRole('dialog').getAttribute('data-view')).toBe('done-partial')
+    expect(onUndone).not.toHaveBeenCalled()
+  })
+
+  it('keeps the action disabled when every file is kept', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => report())
+    harness(call)
+    await ready(call)
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Undo src/a.txt' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Undo b.txt' }))
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo 0 selected file(s)' }).disabled).toBe(true)
+  })
+
+  it('undoes a selected subset around conflicts and leaves the turn available', async () => {
+    const call = vi.fn<UndoTurnsCall>(async request => (
+      request.dryRun === true
+        ? withConflict
+        : report({ applied: [], conflicts: withConflict.conflicts })
+    ))
+    const { onUndone } = harness(call)
+    await ready(call)
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Undo src/a.txt' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo 1 selected file(s)' }))
+
+    await waitFor(() => {
+      expect(call).toHaveBeenLastCalledWith({ sessionId: 's1', fromTurn: 1, paths: ['b.txt'], partial: true })
+    })
+    expect(screen.queryByText('Changes undone')).toBeNull()
+    expect(onUndone).not.toHaveBeenCalled()
+  })
+
   it('lists conflicts with a plain reason and offers to skip them or to overwrite', async () => {
     const call = vi.fn<UndoTurnsCall>(async () => withConflict)
     harness(call)
@@ -118,7 +179,7 @@ describe('undo dialog plan', () => {
     await ready(call)
 
     fireEvent.click(screen.getByRole('button', { name: 'Overwrite my edits' }))
-    expect(screen.getByText('This replaces the files you edited after the turn. Your edits will be lost.')).toBeDefined()
+    expect(screen.getByText('This restores every file in the plan, even files you kept, and replaces the files you edited after the turn. Your edits will be lost.')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(screen.queryByText(/Your edits will be lost/)).toBeNull()
 
@@ -183,6 +244,8 @@ describe('undo dialog already undone', () => {
     harness(call)
 
     await waitFor(() => { expect(screen.getByRole('button', { name: 'Retry skipped files' })).toBeDefined() })
+    // A retry already scopes the apply to the skipped paths, so it has no per-file selection.
+    expect(screen.queryByRole('checkbox')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Retry skipped files' }))
 
     await waitFor(() => { expect(call).toHaveBeenLastCalledWith({ sessionId: 's1', fromTurn: 1, retryConflicts: true }) })
@@ -318,6 +381,7 @@ describe('undo dialog behaviour', () => {
     await ready(call)
 
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo 2 file(s)' }).disabled).toBe(true)
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Undo src/a.txt' }).disabled).toBe(true)
   })
 
   it('names conflict and refusal reasons, falling back for unknown ones', () => {

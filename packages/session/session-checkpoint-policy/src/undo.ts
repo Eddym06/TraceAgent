@@ -13,6 +13,9 @@
  * reconsiders only the paths the earlier partial undo reported and marks the
  * turns `mode: 'all'` when none of them conflicts now. `allowLimited` decides
  * separately whether a turn that hit a coverage limit may be selected at all.
+ * `paths` narrows an apply to a per-file review selection: it restores only
+ * those paths and leaves the turns pending unless the selection covers every
+ * path that still needs a write.
  * @module @eddym06/traceagent-session-checkpoint-policy/undo
  */
 
@@ -27,6 +30,7 @@ import {
   JournalUndoneError,
   UNDO_RECOVERY_FILE,
   deleteUndoRecovery,
+  normalizeJournalPath,
   readUndoRecoveries,
   UNDO_REASON_ALREADY_UNDONE,
   UNDO_REASON_CONFLICT,
@@ -494,7 +498,7 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
       }
     })
     const turns = recorded.filter(candidate => candidate.turn >= record.fromTurn)
-    await markUndone(turns, conflicts)
+    if (record.consume !== false) await markUndone(turns, conflicts)
     await deleteUndoRecovery(options.journal.root, record.sessionId)
     options.warn?.(`recovered an interrupted undo for session "${record.sessionId}" (${conflicts.length} conflict(s))`)
     return conflicts
@@ -594,7 +598,12 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
 
   /** Run one validated undo under the session lock. */
   async function run(request: UndoTurnsRequest): Promise<UndoTurnsReport> {
-    const retry = request.retryConflicts === true
+    // A path-scoped review selects from the pending plan, never from an earlier
+    // partial undo's conflict list; combining both would make the filter ambiguous.
+    const requested = request.paths === undefined
+      ? undefined
+      : new Set(request.paths.map(normalizeJournalPath))
+    const retry = requested === undefined && request.retryConflicts === true
     const records = retry
       ? await retrySelection(request.sessionId, request.fromTurn)
       : await selection(request.sessionId, request.fromTurn, request.allowLimited ?? false)
@@ -635,6 +644,7 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
 
     const conflicts: UndoConflict[] = []
     const ready: PlannedFile[] = []
+    const allReady: PlannedFile[] = []
     const recoveryFiles: UndoRecoveryRecord['files'][number][] = []
     // One read per path, kept as hash plus version only: content never stays in memory.
     const known = new Map<string, KnownState>()
@@ -655,20 +665,28 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
       const batch = candidates.slice(start, start + BLOB_CONCURRENCY)
       const settled = await Promise.all(batch.map(async (plan) => {
         const current = await readState(files, root, plan.path)
+        // A path already at its target needs no write and is not a conflict.
+        // This is what a later undo sees after a per-file review restored it.
+        const atTarget = plan.action === 'restored'
+          ? current.kind === 'file' && current.hash === plan.targetHash
+          : current.kind === 'absent'
+        if (atTarget) return { plan, skipped: true as const }
         const conflict = judge(plan, current, force)
         if (conflict !== undefined) return { plan, conflict }
-        if (current.kind === 'absent' && plan.action === 'removed') return { plan, skipped: true as const }
-        const currentHash = current.kind === 'file'
+        const selected = requested === undefined || requested.has(plan.path)
+        const currentHash = selected && current.kind === 'file'
           ? await options.journal.storeBlob(request.sessionId, current.bytes)
           : null
         const state: KnownState = current.kind === 'file'
           ? { kind: 'file', hash: current.hash, version: current.version, size: current.size }
           : { kind: 'absent' }
-        return {
-          plan,
-          state,
-          file: { path: plan.path, action: plan.action, targetHash: plan.targetHash ?? null, currentHash },
-        }
+        return selected
+          ? {
+            plan,
+            state,
+            file: { path: plan.path, action: plan.action, targetHash: plan.targetHash ?? null, currentHash },
+          }
+          : { plan, state }
       }))
       for (const entry of settled) {
         if ('conflict' in entry) {
@@ -679,20 +697,33 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
           skipped += 1
           continue
         }
-        known.set(entry.plan.path, entry.state)
-        recoveryFiles.push(entry.file)
-        ready.push(entry.plan)
+        allReady.push(entry.plan)
+        if ('file' in entry) {
+          known.set(entry.plan.path, entry.state)
+          ready.push(entry.plan)
+          recoveryFiles.push(entry.file)
+        }
       }
     }
 
+    // The turns are consumed only when the selection covers every path that
+    // still needs a write. A skipped path is already at its target and cannot
+    // block a later review from finishing the turn.
+    const visibleConflicts = requested === undefined
+      ? conflicts
+      : conflicts.filter(conflict => requested.has(conflict.path))
+    const consume = requested === undefined
+      || (requested.size > 0
+        && allReady.every(plan => requested.has(plan.path))
+        && conflicts.every(conflict => requested.has(conflict.path)))
     if (dryRun) {
-      if (conflicts.length > 0 || skipped > 0) options.warn?.(`undo dry run for "${request.sessionId}": ${conflicts.length} conflict(s)`)
-      return report({ applied: ready.map(plan => ({ path: plan.path, action: plan.action })), conflicts, skipped })
+      if (visibleConflicts.length > 0 || skipped > 0) options.warn?.(`undo dry run for "${request.sessionId}": ${visibleConflicts.length} conflict(s)`)
+      return report({ applied: ready.map(plan => ({ path: plan.path, action: plan.action })), conflicts: visibleConflicts, skipped })
     }
     // A conflicted plan leaves the workspace untouched unless the request accepts
     // a partial restore; forcing is the caller's explicit decision.
-    if (conflicts.length > 0 && !partial) {
-      return report({ applied: [], conflicts, skipped })
+    if (visibleConflicts.length > 0 && !partial) {
+      return report({ applied: [], conflicts: visibleConflicts, skipped })
     }
     const recovery: UndoRecoveryRecord = {
       version: 1,
@@ -701,6 +732,7 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
       root,
       startedAt: now(),
       files: recoveryFiles,
+      consume,
     }
     await writeUndoRecovery(options.journal.root, recovery)
 
@@ -772,9 +804,10 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     }
     // `partial` accepts the restored paths and records the conflicted ones, so a
     // later retry reports `already-undone` instead of revisiting the same paths.
-    await markUndone(records, conflicts, retry)
+    // A path-scoped selection that leaves work behind keeps the turns pending.
+    if (consume) await markUndone(records, conflicts, retry)
     await deleteUndoRecovery(options.journal.root, request.sessionId)
-    return report({ applied, conflicts, skipped })
+    return report({ applied, conflicts: visibleConflicts, skipped })
   }
 
   return target
