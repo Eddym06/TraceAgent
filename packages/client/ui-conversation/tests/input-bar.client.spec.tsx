@@ -1786,6 +1786,156 @@ describe('command launcher chrome and control seats', () => {
     expect(view.queryByRole('switch', { name: 'Sandbox' })).toBeNull()
   })
 
+  it('advertises the access shortcuts on the chip and the Sandbox switch', () => {
+    const permissions = {
+      options: [
+        { value: 'workspace-write', name: 'workspace-write' },
+        { value: 'danger-full-access', name: 'danger-full-access' },
+      ],
+      currentValue: 'workspace-write',
+    }
+    const { view } = bench({ permissions })
+    const trigger = view.getByLabelText(/^Access mode/)
+    expect(trigger.getAttribute('aria-keyshortcuts')).toBe('Control+Alt+M Meta+Alt+M')
+    expect(trigger.title).toContain('Ctrl/Cmd+Alt+M')
+    const toggle = view.getByRole('switch', { name: 'Sandbox' })
+    expect(toggle.getAttribute('aria-keyshortcuts')).toBe('Control+Alt+S Meta+Alt+S')
+    expect(toggle.title).toContain('Ctrl/Cmd+Alt+S')
+  })
+
+  it('toggles the sandbox from the keyboard and gates leaving confinement', async () => {
+    const command = vi.fn(() => Promise.resolve(true))
+    const permissions = {
+      options: [
+        { value: 'workspace-write', name: 'workspace-write' },
+        { value: 'danger-full-access', name: 'danger-full-access' },
+      ],
+      currentValue: 'workspace-write',
+    }
+    const { view } = bench({ permissions, command })
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true })
+    expect(command).not.toHaveBeenCalled()
+    expect(view.getByRole('dialog', { name: 'Enable Full access?' })).toBeTruthy()
+    fireEvent.click(view.getByRole('checkbox', { name: 'I understand the risks and want to continue' }))
+    fireEvent.click(view.getByRole('button', { name: 'Enable Full access' }))
+    expect(command).toHaveBeenCalledExactlyOnceWith('/permission danger-full-access')
+    await act(async () => {})
+  })
+
+  it('toggles the sandbox on from the keyboard without a gate', async () => {
+    const command = vi.fn(() => Promise.resolve(true))
+    const permissions = {
+      options: [
+        { value: 'workspace-write', name: 'workspace-write' },
+        { value: 'danger-full-access', name: 'danger-full-access' },
+      ],
+      currentValue: 'danger-full-access',
+    }
+    bench({ permissions, command })
+    fireEvent.keyDown(window, { key: 'S', metaKey: true, altKey: true })
+    expect(command).toHaveBeenCalledExactlyOnceWith('/permission workspace-write')
+    await act(async () => {})
+  })
+
+  it('cycles the access mode from the keyboard and gates Full access', async () => {
+    const command = vi.fn(() => Promise.resolve(true))
+    const first = bench({
+      permissions: {
+        options: [
+          { value: 'read-only', name: 'read-only' },
+          { value: 'workspace-write', name: 'workspace-write' },
+          { value: 'danger-full-access', name: 'danger-full-access' },
+        ],
+        currentValue: 'read-only',
+      },
+      command,
+    })
+    fireEvent.keyDown(window, { key: 'm', ctrlKey: true, altKey: true })
+    expect(command).toHaveBeenCalledExactlyOnceWith('/permission workspace-write')
+    await act(async () => {})
+    first.view.unmount()
+
+    const second = bench({
+      permissions: {
+        options: [
+          { value: 'workspace-write', name: 'workspace-write' },
+          { value: 'danger-full-access', name: 'danger-full-access' },
+        ],
+        currentValue: 'workspace-write',
+      },
+      command,
+    })
+    fireEvent.keyDown(window, { key: 'm', metaKey: true, altKey: true })
+    expect(second.view.getByRole('dialog', { name: 'Enable Full access?' })).toBeTruthy()
+    expect(command).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores access shortcuts outside the chord, while locked, repeating, or behind a dialog', () => {
+    const permissions = {
+      options: [
+        { value: 'workspace-write', name: 'workspace-write' },
+        { value: 'danger-full-access', name: 'danger-full-access' },
+      ],
+      currentValue: 'workspace-write',
+    }
+    const command = vi.fn(() => Promise.resolve(true))
+    const { view } = bench({ permissions, command })
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true })
+    fireEvent.keyDown(window, { key: 's', altKey: true })
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true, shiftKey: true })
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true, repeat: true })
+    fireEvent.keyDown(window, { key: 'x', ctrlKey: true, altKey: true })
+    const prevented = new KeyboardEvent('keydown', {
+      key: 's', ctrlKey: true, altKey: true, cancelable: true,
+    })
+    prevented.preventDefault()
+    window.dispatchEvent(prevented)
+    expect(command).not.toHaveBeenCalled()
+    view.unmount()
+
+    const locked = bench({ permissions, command, inert: true })
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true })
+    expect(command).not.toHaveBeenCalled()
+    locked.view.unmount()
+
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'dialog')
+    document.body.append(dialog)
+    try {
+      const open = bench({ permissions, command })
+      fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true })
+      expect(command).not.toHaveBeenCalled()
+      open.view.unmount()
+    } finally {
+      dialog.remove()
+    }
+  })
+
+  it('ignores the sandbox chord without a confined preset and cycles nothing for custom-only modes', () => {
+    const command = vi.fn(() => Promise.resolve(true))
+    const fullOnly = bench({
+      permissions: {
+        options: [{ value: 'danger-full-access', name: 'danger-full-access' }],
+        currentValue: 'danger-full-access',
+      },
+      command,
+    })
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true })
+    expect(command).not.toHaveBeenCalled()
+    fullOnly.view.unmount()
+
+    const customOnly = bench({
+      permissions: {
+        options: [{ value: 'custom', name: 'custom' }],
+        currentValue: 'custom',
+      },
+      command,
+    })
+    fireEvent.keyDown(window, { key: 'm', ctrlKey: true, altKey: true })
+    expect(command).not.toHaveBeenCalled()
+    customOnly.view.unmount()
+  })
+
   it('cancels a full access selection without changing permission and resets acknowledgement', () => {
     const command = vi.fn(() => Promise.resolve(true))
     const permissions = {

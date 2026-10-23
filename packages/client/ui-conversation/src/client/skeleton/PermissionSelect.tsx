@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import type { PermissionSelect as PermissionSelectValue } from '@eddym06/traceagent-permission-presets/client'
@@ -96,6 +96,41 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
   const [confirmation, setConfirmation] = useState<string | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
 
+  const pendingValue = pick ?? value?.currentValue
+  const busy = pick !== null || confirmation !== null
+  // Sandbox on = any confined preset; off = Full access. The switch only
+  // exists while the host offers the confined preset it switches to.
+  const sandboxOn = pendingValue !== FULL_ACCESS
+  const hasSandbox = value?.options.some(option => option.value === SANDBOX) ?? false
+
+  const submit = useCallback((id: string): void => {
+    setPick(id)
+    void command(`/permission ${id}`)
+      .catch(() => false)
+      .then(() => { setPick(null) })
+  }, [command])
+
+  const choose = useCallback((id: string): void => {
+    setOpen(false)
+    if (id === value?.currentValue) return
+    if (id === FULL_ACCESS) {
+      setAcknowledged(false)
+      setConfirmation(id)
+      return
+    }
+    submit(id)
+  }, [submit, value?.currentValue])
+
+  const cycleAccess = useCallback((): void => {
+    const presets = value?.options.filter(option => option.value !== 'custom') ?? []
+    if (presets.length === 0) return
+    const index = presets.findIndex(option => option.value === pendingValue)
+    const next = presets[(index + 1) % presets.length]
+    /* v8 ignore next -- presets is non-empty, so the modulo index is in range. */
+    if (next === undefined) return
+    choose(next.value)
+  }, [choose, pendingValue, value?.options])
+
   useEffect(() => {
     if (!locked && value !== undefined) return
     setOpen(false)
@@ -104,6 +139,26 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
     setConfirmation(null)
   }, [locked, value])
 
+  useEffect(() => {
+    if (value === undefined) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || event.repeat || event.shiftKey) return
+      if (!(event.ctrlKey || event.metaKey) || !event.altKey) return
+      if (locked || busy) return
+      if (document.querySelector('[role="dialog"]') !== null) return
+      const key = event.key.toLowerCase()
+      if (key === 's' && hasSandbox) {
+        event.preventDefault()
+        choose(sandboxOn ? FULL_ACCESS : SANDBOX)
+      } else if (key === 'm') {
+        event.preventDefault()
+        cycleAccess()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => { window.removeEventListener('keydown', onKeyDown) }
+  }, [busy, choose, cycleAccess, hasSandbox, locked, sandboxOn, value])
+
   if (value === undefined) return null
 
   const currentValue = pick ?? value.currentValue
@@ -111,14 +166,9 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
   const currentLabel = current === undefined
     ? permissionLabel(currentValue, currentValue, t)
     : permissionLabel(current.value, current.name, t)
-  const busy = pick !== null || confirmation !== null
-  // Sandbox on = any confined preset; off = Full access. The switch only
-  // exists while the host offers the confined preset it switches to.
-  const sandboxOn = currentValue !== FULL_ACCESS
   // The chip tints itself by confinement, not by preset name: Full access is
   // the unconfined state, every other preset runs inside the sandbox.
   const accessState = sandboxOn ? 'sandboxed' : 'full-access'
-  const hasSandbox = value.options.some(option => option.value === SANDBOX)
 
   const items: MenuEntry[] = value.options
     .filter(o => o.value !== 'custom')
@@ -151,24 +201,6 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
     void command(`/sandbox revoke ${directory}`).catch(() => false)
   }
 
-  const submit = (id: string): void => {
-    setPick(id)
-    void command(`/permission ${id}`)
-      .catch(() => false)
-      .then(() => { setPick(null) })
-  }
-
-  const choose = (id: string): void => {
-    setOpen(false)
-    if (id === value.currentValue) return
-    if (id === FULL_ACCESS) {
-      setAcknowledged(false)
-      setConfirmation(id)
-      return
-    }
-    submit(id)
-  }
-
   const closeConfirmation = (): void => {
     setAcknowledged(false)
     setConfirmation(null)
@@ -190,6 +222,7 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
         onSelect={choose}
         onClose={() => { setOpen(false) }}
         side="top"
+        autoFocus
         anchor={
           <button
             type="button"
@@ -197,7 +230,8 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
             data-access={accessState}
             data-preset={currentValue}
             aria-label={t('input.accessMode', { name: currentLabel })}
-            title={current?.description}
+            aria-keyshortcuts="Control+Alt+M Meta+Alt+M"
+            title={[current?.description, t('input.accessShortcut')].filter(Boolean).join(' · ')}
             disabled={locked || busy}
             onClick={() => {
               setGrantsOpen(false)
@@ -220,7 +254,8 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
           role="switch"
           aria-checked={sandboxOn}
           aria-label={t('input.sandbox')}
-          title={t(sandboxOn ? 'input.sandboxOn' : 'input.sandboxOff')}
+          aria-keyshortcuts="Control+Alt+S Meta+Alt+S"
+          title={`${t(sandboxOn ? 'input.sandboxOn' : 'input.sandboxOff')} · ${t('input.sandboxShortcut')}`}
           className={clsx(css.sandbox, sandboxOn && css.sandboxOn)}
           disabled={locked || busy}
           onClick={() => { choose(sandboxOn ? FULL_ACCESS : SANDBOX) }}
