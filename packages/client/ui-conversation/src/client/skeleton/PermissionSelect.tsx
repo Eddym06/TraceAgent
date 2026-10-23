@@ -110,6 +110,9 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
   // Sandbox on = any confined preset; off = Full access. The switch only
   // exists while the host offers the confined preset it switches to.
   const sandboxOn = currentValue !== FULL_ACCESS
+  // The chip tints itself by confinement, not by preset name: Full access is
+  // the unconfined state, every other preset runs inside the sandbox.
+  const accessState = sandboxOn ? 'sandboxed' : 'full-access'
   const hasSandbox = value.options.some(option => option.value === SANDBOX)
 
   const items: MenuEntry[] = value.options
@@ -166,6 +169,8 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
           <button
             type="button"
             className={css.trigger}
+            data-access={accessState}
+            data-preset={currentValue}
             aria-label={t('input.accessMode', { name: currentLabel })}
             title={current?.description}
             disabled={locked || busy}

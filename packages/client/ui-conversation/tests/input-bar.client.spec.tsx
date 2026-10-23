@@ -1630,6 +1630,28 @@ describe('command launcher chrome and control seats', () => {
     expect((view.getByLabelText(/^Access mode/) as HTMLButtonElement).disabled).toBe(false)
   })
 
+  it('marks the Access chip with the session confinement state for quick scanning', () => {
+    const options = [
+      { value: 'workspace-write', name: 'workspace-write' },
+      { value: 'danger-full-access', name: 'danger-full-access' },
+    ]
+    const confined = bench({ permissions: { options, currentValue: 'workspace-write' } }).view
+    const confinedChip = confined.getByLabelText(/^Access mode/) as HTMLButtonElement
+    expect(confinedChip.dataset.access).toBe('sandboxed')
+    expect(confinedChip.dataset.preset).toBe('workspace-write')
+    // The mode name is the non-color identifier for assistive technology.
+    expect(confinedChip.getAttribute('aria-label')).toContain('Workspace Write')
+    expect((confined.getByRole('switch', { name: 'Sandbox' })).getAttribute('aria-checked')).toBe('true')
+    confined.unmount()
+
+    const open = bench({ permissions: { options, currentValue: 'danger-full-access' } }).view
+    const openChip = open.getByLabelText(/^Access mode/) as HTMLButtonElement
+    expect(openChip.dataset.access).toBe('full-access')
+    expect(openChip.dataset.preset).toBe('danger-full-access')
+    expect(openChip.getAttribute('aria-label')).toContain('Full access')
+    expect((open.getByRole('switch', { name: 'Sandbox' })).getAttribute('aria-checked')).toBe('false')
+  })
+
   it('the Access chip preserves host labels for built-in preset values', () => {
     const permissions = {
       options: [
