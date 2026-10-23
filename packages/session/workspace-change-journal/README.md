@@ -30,6 +30,13 @@ At the end of the turn call `seal({ read })`. The reader returns the current sta
 
 `turns/<n>.json` holds `{ version, sessionId, root, turn, startedAt, sealedAt?, sealed, limits, entries }`. Each entry is `{ path, existedBefore, beforeHash?, mode?, afterHash?, size }`, with `/` separators relative to `root`. Blobs live in `blobs/<sha256>` and are reused when two turns store the same prior content. `list` and `read` return a synthetic record with `limits: ["change-journal-corrupt"]` for a malformed or unreadable turn file instead of throwing. An open (`sealed: false`) turn is never undoable.
 
+## Restoration timeline
+
+`restorations/<id>.json` holds `{ version, id, sessionId, root, at, ofTurn, kind, mode, entries }`, one append-only record per undo (`kind: "undo"`) or redo (`kind: "redo"`). `id` is `<kind>-<turn>-<ordinal>`, so recording the same restoration twice — a retry after a crash between the restore and the turn marker — returns the stored record instead of appending a second one. Each entry names the state the undone turn left: `{ path, afterHash }`, with `afterHash: null` when the turn left the path absent. The bytes behind `afterHash` are the ones an undo already stored for its rollback, so a redo re-applies them without a second copy of every changed file.
+
+A turn's `undone` marker may carry `restorationId`, the restoration that consumed it. Both the marker and the restoration are metadata: a turn's captured bytes are never rewritten, so the state before a turn stays readable after its undo. `markRedone` clears the marker, which makes the turn undoable again.
+
+
 ## Limits
 
 `maxFileBytes` (default 32 MiB), `maxFilesPerTurn` (default 2000), and `maxBytesPerSession` (default 1 GiB) bound the journal. A file above the byte caps, or a turn past its file or session cap, records `change-journal-limit` and leaves the mutation in place. This asymmetry is deliberate: the user already chose to work in a large workspace, so a mutation that cannot be captured must still succeed, but the turn reports that it cannot be restored completely. The journal root consumes up to `maxBytesPerSession` per session; lower the caps or delete `change-journal/<sessionId>` to reclaim space.

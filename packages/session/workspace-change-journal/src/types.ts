@@ -137,6 +137,51 @@ export interface JournalUndoneMarker {
   readonly mode: 'all' | 'partial'
   /** Journal-relative paths left untouched, in report order. */
   readonly conflicts?: readonly string[]
+  /**
+   * Restoration record this undo registered, when the journal kept one.
+   *
+   * The marker names the state the workspace was put back to, so a reader can
+   * follow the turn to its restoration. Absent on a record written before
+   * restorations existed, and on an undo whose restoration could not be stored.
+   */
+  readonly restorationId?: string
+}
+
+/** One path a restoration wrote, with the state the turn left it in. */
+export interface JournalRestorationEntry {
+  /** Path relative to the turn's logical root, with `/` separators. */
+  readonly path: string
+  /** SHA-256 of the bytes the turn left, or `null` when it left the path absent. */
+  readonly afterHash: string | null
+}
+
+/**
+ * Durable record of one restoration: an undo that stepped the workspace back to
+ * the state before a turn, or a redo that reapplied what the turn left.
+ *
+ * A restoration never rewrites a turn's captured bytes; it is an append-only
+ * entry in the session's timeline that says which state the workspace was put
+ * in, when, and from which turn.
+ */
+export interface JournalRestorationRecord {
+  /** Record format version. */
+  readonly version: 1
+  /** Stable identity: `undo-<turn>-<ordinal>` or `redo-<turn>-<ordinal>`. */
+  readonly id: string
+  /** Session that owns the restoration. */
+  readonly sessionId: string
+  /** Absolute logical workspace root the entry paths are relative to. */
+  readonly root: string
+  /** Wall-clock time the restoration finished. */
+  readonly at: number
+  /** One-based turn index this restoration reversed (`undo`) or reapplied (`redo`). */
+  readonly ofTurn: number
+  /** Whether the workspace stepped back to the state before the turn, or forward to the state after it. */
+  readonly kind: 'undo' | 'redo'
+  /** Whether every planned path was restored, or only the paths without conflicts. */
+  readonly mode: 'all' | 'partial'
+  /** Paths this restoration wrote, with the state the turn left them in. */
+  readonly entries: readonly JournalRestorationEntry[]
 }
 
 /** Result of one capture. */
@@ -248,6 +293,29 @@ export interface ChangeJournal {
    * @param sessionId - stable session identifier.
    */
   removeSession(sessionId: string): Promise<void>
+  /**
+   * Append one restoration to the session timeline.
+   *
+   * Recording the same id twice with the same content is a no-op, so a retry
+   * after a crash between the restore and the undo marker cannot duplicate it.
+   * @param record - the restoration to keep.
+   * @returns the stored record, which is the existing one when the id repeats.
+   */
+  recordRestoration(record: JournalRestorationRecord): Promise<JournalRestorationRecord>
+  /**
+   * Read every restoration recorded for a session, oldest first.
+   * @param sessionId - stable session identifier.
+   * @returns the recorded restorations; an unreadable one is skipped.
+   */
+  restorations(sessionId: string): Promise<readonly JournalRestorationRecord[]>
+  /**
+   * Clear the undone marker of one turn, so it can be undone again after a redo.
+   * @param sessionId - stable session identifier.
+   * @param turn - one-based turn index.
+   * @returns the updated record.
+   * @throws when the turn is missing or corrupt.
+   */
+  markRedone(sessionId: string, turn: number): Promise<JournalTurnRecord>
   /**
    * Mark every turn a previous process left unsealed with the
    * {@link CHANGE_JOURNAL_INTERRUPTED} limit, so an undo reports an interrupted

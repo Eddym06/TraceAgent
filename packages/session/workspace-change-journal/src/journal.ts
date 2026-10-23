@@ -22,6 +22,8 @@ import {
   type ChangeJournalFileOperations,
   type ChangeJournalTurn,
   type JournalEntry,
+  type JournalRestorationEntry,
+  type JournalRestorationRecord,
   type JournalTurnRecord,
   type JournalUndoneMarker,
   type PriorFileState,
@@ -35,6 +37,7 @@ const TEMP_SUFFIX = '.tmp'
 const ABANDONED_TEMP_MS = 60 * 60 * 1000
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const TURN_FILE = /^(\d+)\.json$/
+const RESTORATION_FILE = /^((?:undo|redo)-\d+-\d+)\.json$/
 const HASH = /^[a-f0-9]{64}$/
 
 /** Host filesystem calls, used when {@link ChangeJournalConfig} supplies no substitution. */
@@ -103,6 +106,39 @@ async function writeJsonAtomic(files: ChangeJournalFileOperations, path: string,
   }
 }
 
+/** Whether an unknown value is a well-formed restoration entry. */
+function isRestorationEntry(value: unknown): value is JournalRestorationEntry {
+  if (typeof value !== 'object' || value === null) return false
+  const entry = value as Partial<JournalRestorationEntry>
+  if (typeof entry.path !== 'string' || !isSafeJournalPath(entry.path)) return false
+  return entry.afterHash === null || (typeof entry.afterHash === 'string' && HASH.test(entry.afterHash))
+}
+
+/** Parse one restoration file, rejecting records that cannot describe this session's timeline. */
+function parseRestoration(value: unknown, sessionId: string): JournalRestorationRecord | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const record = value as Partial<JournalRestorationRecord>
+  if (record.version !== 1 || record.sessionId !== sessionId) return undefined
+  if (typeof record.id !== 'string' || !/^(?:undo|redo)-\d+-\d+$/.test(record.id)) return undefined
+  if (typeof record.root !== 'string' || record.root.length === 0) return undefined
+  if (typeof record.at !== 'number' || !Number.isFinite(record.at)) return undefined
+  if (typeof record.ofTurn !== 'number' || !Number.isSafeInteger(record.ofTurn) || record.ofTurn < 1) return undefined
+  if (record.kind !== 'undo' && record.kind !== 'redo') return undefined
+  if (record.mode !== 'all' && record.mode !== 'partial') return undefined
+  if (!Array.isArray(record.entries) || !record.entries.every(isRestorationEntry)) return undefined
+  return {
+    version: 1,
+    id: record.id,
+    sessionId,
+    root: record.root,
+    at: record.at,
+    ofTurn: record.ofTurn,
+    kind: record.kind,
+    mode: record.mode,
+    entries: record.entries.map(entry => ({ path: entry.path, afterHash: entry.afterHash })),
+  }
+}
+
 /** Whether an unknown value is a well-formed journal entry. */
 function isJournalEntry(value: unknown): value is JournalEntry {
   if (typeof value !== 'object' || value === null) return false
@@ -120,8 +156,14 @@ function isUndoneMarker(value: unknown): value is JournalUndoneMarker {
   const marker = value as Partial<JournalUndoneMarker>
   if (typeof marker.at !== 'number' || !Number.isFinite(marker.at)) return false
   if (marker.mode !== 'all' && marker.mode !== 'partial') return false
+  if (marker.restorationId !== undefined && !/^(?:undo|redo)-\d+-\d+$/.test(marker.restorationId)) return false
   return marker.conflicts === undefined
     || (Array.isArray(marker.conflicts) && marker.conflicts.every(path => typeof path === 'string' && isSafeJournalPath(path)))
+}
+
+/** Whether a record is a well-formed restoration before it is written. */
+function isRestorationRecord(record: JournalRestorationRecord): boolean {
+  return parseRestoration(record, record.sessionId) !== undefined
 }
 
 /** Parse one turn file, rejecting records that cannot describe this session's turn. */
@@ -178,7 +220,7 @@ async function purgeTemporaryFiles(files: ChangeJournalFileOperations, root: str
   const sessions = await files.readdir(root, { withFileTypes: true })
   for (const session of sessions) {
     if (!session.isDirectory()) continue
-    for (const directory of ['turns', 'blobs']) {
+    for (const directory of ['turns', 'blobs', 'restorations']) {
       const directoryPath = join(root, session.name, directory)
       let entries
       try {
@@ -497,6 +539,61 @@ class FileChangeJournal implements ChangeJournal {
     this.loading.delete(session)
   }
 
+  /**
+   * Append one restoration to the session timeline.
+   *
+   * Recording the same id twice with the same content is a no-op, so a retry
+   * after a crash between the restore and the undo marker cannot duplicate it.
+   * @param record - the restoration to keep.
+   * @returns the stored record, which is the existing one when the id repeats.
+   */
+  async recordRestoration(record: JournalRestorationRecord): Promise<JournalRestorationRecord> {
+    const session = assertSessionId(record.sessionId)
+    if (!isRestorationRecord(record)) throw new Error(`invalid change journal restoration ${JSON.stringify(record.id)}`)
+    const existing = await this.readRestoration(session, record.id)
+    // Recording is the last durable step of an undo, so a retry after a crash
+    // between it and the undo marker must reproduce the same record, not a second one.
+    if (existing !== undefined) return existing
+    await writeJsonAtomic(this.files, this.restorationFile(session, record.id), record)
+    return record
+  }
+
+  async restorations(sessionId: string): Promise<readonly JournalRestorationRecord[]> {
+    const session = assertSessionId(sessionId)
+    let entries
+    try {
+      entries = await this.files.readdir(this.restorationsDirectory(session), { withFileTypes: true })
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+      throw error
+    }
+    const records: JournalRestorationRecord[] = []
+    for (const entry of entries) {
+      if (!entry.isFile()) continue
+      const id = RESTORATION_FILE.exec(entry.name)?.[1]
+      if (id === undefined) continue
+      const parsed = await this.readRestoration(session, id)
+      // A listed restoration can vanish before this read; skipping it is the
+      // same answer as an absent one.
+      /* v8 ignore next -- see above */
+      if (parsed === undefined) continue
+      records.push(parsed)
+    }
+    return records.sort((left, right) => left.at - right.at
+      || left.id.localeCompare(right.id, 'en'))
+  }
+
+  async markRedone(sessionId: string, turn: number): Promise<JournalTurnRecord> {
+    const session = assertSessionId(sessionId)
+    assertTurn(turn)
+    const loaded = await this.load(session, turn)
+    if (loaded === 'missing') throw new JournalUndoneError(session, turn, 'missing')
+    if (loaded === 'corrupt') throw new JournalUndoneError(session, turn, 'corrupt')
+    const { undone: _cleared, ...rest } = loaded
+    await this.writeRecord(rest)
+    return rest
+  }
+
   async sweepInterrupted(): Promise<number> {
     let sessions
     try {
@@ -626,6 +723,25 @@ class FileChangeJournal implements ChangeJournal {
     return total
   }
 
+  /** Read one restoration file, or `undefined` when it is absent or unreadable. */
+  private async readRestoration(sessionId: string, id: string): Promise<JournalRestorationRecord | undefined> {
+    let text: string
+    try {
+      text = await this.files.readFile(this.restorationFile(sessionId, id), 'utf8')
+    } catch {
+      /* An unreadable restoration is not a timeline entry; the turn beside it still names the state. */
+      return undefined
+    }
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      return undefined
+    }
+    const record = parseRestoration(parsed, sessionId)
+    return record !== undefined && record.id === id ? record : undefined
+  }
+
   /** Read one turn file without ever throwing for unreadable or malformed content. */
   private async load(sessionId: string, turn: number): Promise<JournalTurnRecord | 'missing' | 'corrupt'> {
     let text: string
@@ -657,6 +773,14 @@ class FileChangeJournal implements ChangeJournal {
 
   private blobFile(sessionId: string, hash: string): string {
     return join(this.sessionDirectory(sessionId), 'blobs', hash)
+  }
+
+  private restorationsDirectory(sessionId: string): string {
+    return join(this.sessionDirectory(sessionId), 'restorations')
+  }
+
+  private restorationFile(sessionId: string, id: string): string {
+    return join(this.restorationsDirectory(sessionId), `${id}.json`)
   }
 }
 

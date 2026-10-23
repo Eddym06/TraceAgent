@@ -55,6 +55,8 @@ export type {
   ChangeJournalLimits,
   ChangeJournalTurn,
   JournalEntry,
+  JournalRestorationEntry,
+  JournalRestorationRecord,
   JournalTurnRecord,
   JournalUndoneMarker,
   PriorFileState,

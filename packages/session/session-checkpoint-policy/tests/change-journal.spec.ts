@@ -269,6 +269,9 @@ describe('capture and seal', () => {
       markUndone: async () => { throw new Error('not used') },
       removeSession: async () => {},
       sweepInterrupted: async () => 0,
+      recordRestoration: async record => record,
+      restorations: async () => [],
+      markRedone: async () => { throw new Error('not used') },
     }
     const instance = tracker(journal, before, after, warn)
     const unavailable = { journalTurn: 1, state: 'unavailable', reasons: [CHANGE_JOURNAL_IO] }
@@ -290,6 +293,9 @@ describe('capture and seal', () => {
       markUndone: async () => { throw new Error('not used') },
       removeSession: async () => {},
       sweepInterrupted: async () => 0,
+      recordRestoration: async record => record,
+      restorations: async () => [],
+      markRedone: async () => { throw new Error('not used') },
     }
     const instance = tracker(journal, before, after, warn)
 
@@ -531,6 +537,9 @@ function fakeJournal(begin: () => Promise<ChangeJournalTurn>): ChangeJournal {
     markUndone: async () => { throw new Error('not used') },
     removeSession: async () => {},
     sweepInterrupted: async () => 0,
+    recordRestoration: async record => record,
+    restorations: async () => [],
+    markRedone: async () => { throw new Error('not used') },
   }
 }
 
