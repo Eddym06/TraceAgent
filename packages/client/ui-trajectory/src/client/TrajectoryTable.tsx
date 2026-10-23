@@ -3240,8 +3240,25 @@ export function TrajectoryTable({
                             <span className={css.checkpointChangeStatus}>{t(`checkpoint.status.${entry.status}`)}</span>
                             <code>{entry.oldPath === undefined ? entry.path : `${entry.oldPath} → ${entry.path}`}</code>
                             {(entry.linesAdded !== undefined || entry.linesRemoved !== undefined) && (
-                              <span className={css.checkpointLineDelta}>
-                                +{entry.linesAdded ?? 0} −{entry.linesRemoved ?? 0}
+                              <span
+                                className={css.checkpointLineDelta}
+                                role="img"
+                                aria-label={[
+                                  entry.linesAdded === undefined
+                                    ? undefined
+                                    : t('checkpoint.lines.added', { count: entry.linesAdded }),
+                                  entry.linesRemoved === undefined
+                                    ? undefined
+                                    : t('checkpoint.lines.removed', { count: entry.linesRemoved }),
+                                ].filter(part => part !== undefined).join(', ')}
+                              >
+                                {entry.linesAdded !== undefined && (
+                                  <span className={css.checkpointLinesAdded}>+{entry.linesAdded}</span>
+                                )}
+                                {entry.linesAdded !== undefined && entry.linesRemoved !== undefined ? ' ' : null}
+                                {entry.linesRemoved !== undefined && (
+                                  <span className={css.checkpointLinesRemoved}>−{entry.linesRemoved}</span>
+                                )}
                               </span>
                             )}
                           </li>

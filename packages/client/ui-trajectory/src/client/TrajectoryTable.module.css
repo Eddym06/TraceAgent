@@ -1241,9 +1241,15 @@
 }
 
 .checkpointLineDelta {
+  display: inline-flex;
+  gap: 0;
   color: var(--dsw-alias-label-tertiary);
   font-variant-numeric: tabular-nums;
 }
+
+.checkpointLinesAdded { color: var(--dsw-alias-state-success-primary); }
+
+.checkpointLinesRemoved { color: var(--dsw-alias-state-error-primary); }
 
 .overviewSection {
   display: flex;

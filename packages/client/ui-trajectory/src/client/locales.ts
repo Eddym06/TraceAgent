@@ -215,8 +215,8 @@ export const en = {
   'checkpoint.status.added': 'Added',
   'checkpoint.status.modified': 'Modified',
   'checkpoint.status.deleted': 'Deleted',
-  'checkpoint.status.renamed': 'Renamed',
-  'checkpoint.forkError': 'Could not create a branch from this checkpoint.',
+  'checkpoint.status.renamed': 'Renamed',    'checkpoint.lines.added': '{count} added',
+  'checkpoint.lines.removed': '{count} removed',  'checkpoint.forkError': 'Could not create a branch from this checkpoint.',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -417,6 +417,6 @@ export const es: Record<keyof typeof en, string> = {
   'checkpoint.status.added': 'Añadido',
   'checkpoint.status.modified': 'Modificado',
   'checkpoint.status.deleted': 'Eliminado',
-  'checkpoint.status.renamed': 'Renombrado',
-  'checkpoint.forkError': 'No se pudo crear una rama desde este punto de control.',
+  'checkpoint.status.renamed': 'Renombrado',    'checkpoint.lines.added': '{count} añadidas',
+  'checkpoint.lines.removed': '{count} eliminadas',  'checkpoint.forkError': 'No se pudo crear una rama desde este punto de control.',
 }
