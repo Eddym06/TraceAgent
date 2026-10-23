@@ -1,7 +1,7 @@
-/** Chat-owned approval detail resolving a correlated Tool call's command. */
+/** Approval-owned detail resolving a correlated Tool call's command. */
 import type { PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
-import type {} from '@eddym06/traceagent-client-ui-approval/client'
-import type { ChatNode } from '../contract/chat-nodes.ts'
+import type { ChatNode } from '@eddym06/traceagent-client-ui-chat/client'
+import type {} from './contract/slots.ts'
 
 interface ApprovalToolCall {
   readonly callId: string

@@ -1,0 +1,53 @@
+/* Approval outcome notice: a slim inline receipt for a denied request. */
+.notice {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--dsh-chat-content-width);
+  margin: 2px auto 6px;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-l2, var(--dsw-alias-interactive-bg-secondary));
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.notice[data-outcome='rejected'],
+.notice[data-outcome='unavailable'] {
+  border-color: var(--dsw-alias-state-warn-secondary);
+  background: var(--dsw-alias-state-warn-tertiary);
+}
+
+.mark {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--dsw-alias-label-tertiary);
+}
+
+.notice[data-outcome='rejected'] .mark,
+.notice[data-outcome='unavailable'] .mark {
+  background: var(--dsw-alias-state-warn-primary);
+}
+
+.body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.title {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+.detail {
+  color: var(--dsw-alias-label-tertiary);
+}

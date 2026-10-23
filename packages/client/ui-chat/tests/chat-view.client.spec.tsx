@@ -1417,6 +1417,35 @@ describe('ChatView', () => {
     expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null, null])
   })
 
+  it('keeps a process-independent node outside compact Turn folding', () => {
+    const notice = {
+      kind: 'approval-decision',
+      seq: 3,
+      time: 3_000,
+      turn: 1,
+      processIndependent: true,
+      data: { toolName: 'bash', outcome: 'rejected' },
+    } as unknown as ConversationNode
+    const h = makeHarness({
+      nodes: [
+        user(1, 'question'),
+        reasoningAssistant(2, 'inspect the repository', 1, 1),
+        notice,
+        assistant(4, 'final answer', 1, 2),
+      ],
+      turnEnds: new Map([[1, 5]]),
+    })
+    const view = render(<h.ChatView {...h.props} />)
+    const row = view.container.querySelector<HTMLElement>('[data-chat-flow-kind="approval-decision"]')
+
+    expect(row).not.toBeNull()
+    expect(row?.hasAttribute('data-turn-process-member')).toBe(false)
+    expect(row?.getAttribute('hidden')).toBeNull()
+    expect(view.container.querySelector<HTMLElement>(
+      '[data-chat-flow-kind="assistant-step"]',
+    )?.getAttribute('hidden')).toBe('until-found')
+  })
+
   it('keeps the first System prompt above User and outside Process through completion and expansion', () => {
     const builder = new ChatSnapshotBuilder()
     const initial = withSystemPrompt(chatSnapshotFixture({

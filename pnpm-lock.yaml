@@ -2478,6 +2478,9 @@ importers:
       '@eddym06/traceagent-client-locale':
         specifier: workspace:^
         version: link:../locale
+      '@eddym06/traceagent-client-ui-chat':
+        specifier: workspace:^
+        version: link:../ui-chat
       '@eddym06/traceagent-client-ui-conversation':
         specifier: workspace:^
         version: link:../ui-conversation
@@ -2502,6 +2505,9 @@ importers:
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
+      '@eddym06/traceagent-user-approval':
+        specifier: workspace:^
+        version: link:../../interaction/user-approval
       '@types/react':
         specifier: ~18.3.1
         version: 18.3.31
@@ -2614,9 +2620,6 @@ importers:
       '@eddym06/traceagent-client-store':
         specifier: workspace:^
         version: link:../store
-      '@eddym06/traceagent-client-ui-approval':
-        specifier: workspace:^
-        version: link:../ui-approval
       '@eddym06/traceagent-client-ui-conversation':
         specifier: workspace:^
         version: link:../ui-conversation
