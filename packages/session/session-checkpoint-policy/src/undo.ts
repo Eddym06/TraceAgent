@@ -21,7 +21,7 @@
 
 import { createHash } from 'node:crypto'
 import { runWithSuppressedFsMutations } from '@eddym06/traceagent-fs'
-import type { FileSystem, FsVersion, FsTarget } from '@eddym06/traceagent-fs'
+import type { FileSystem, FsPathInfo, FsVersion, FsTarget } from '@eddym06/traceagent-fs'
 import { countChangedLines } from '@eddym06/traceagent-workspace-checkpoint-store'
 import {
   CHANGE_JOURNAL_AFTER_READ_FAILED,
@@ -36,11 +36,13 @@ import {
   UNDO_REASON_ALREADY_UNDONE,
   UNDO_REASON_CONFLICT,
   UNDO_REASON_MODIFIED_BETWEEN_TURNS,
+  UNDO_REASON_NOTHING_TO_REDO,
   UNDO_REASON_NOT_A_FILE,
   UNDO_REASON_NOT_IN_PLACE,
   UNDO_REASON_NOT_PARTIAL,
   UNDO_REASON_PRIOR_UNAVAILABLE,
   UNDO_REASON_RECREATED,
+  UNDO_REASON_REDO_UNAVAILABLE,
   UNDO_REASON_SYMLINK,
   UNDO_REASON_TOO_LARGE,
   UNDO_REASON_TURN_CORRUPT,
@@ -59,6 +61,8 @@ import {
 import type {
   ChangeJournal,
   JournalEntry,
+  JournalRestorationEntry,
+  JournalRestorationRecord,
   JournalTurnRecord,
   UndoConflict,
   UndoRecoveryOutcome,
@@ -67,6 +71,7 @@ import type {
   UndoTurnsReport,
   UndoTurnsRequest,
   WorkspaceUndoTarget,
+  WorkspaceUndoTimeline,
 } from '@eddym06/traceagent-workspace-change-journal'
 
 /** How many paths the planner reads and stores at once. */
@@ -343,13 +348,23 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
    * a resolver could read as outside the turn's root.
    */
   async function probeState(files: FileSystem, root: string, path: string): Promise<Probe> {
+    // A backend that raises ENOENT instead of answering "absent" describes the
+    // same workspace, so both spellings reach the same plan decision.
+    const lstat = async (relative: string): Promise<FsPathInfo | undefined> => {
+      try {
+        return await files.lstat(relative, { cwd: root })
+      } catch (error) {
+        if (errorCode(error) === 'ENOENT') return undefined
+        throw error
+      }
+    }
     const parts = path.split('/')
     for (let index = 1; index < parts.length; index += 1) {
       const parent = parts.slice(0, index).join('/')
-      const info = await files.lstat(parent, { cwd: root })
+      const info = await lstat(parent)
       if (info?.type === 'symlink') return { kind: 'conflict', reason: UNDO_REASON_SYMLINK }
     }
-    const entry = await files.lstat(path, { cwd: root })
+    const entry = await lstat(path)
     if (entry === undefined) return { kind: 'absent' }
     if (entry.type === 'symlink') return { kind: 'conflict', reason: UNDO_REASON_SYMLINK }
     if (entry.type !== 'file') return { kind: 'conflict', reason: UNDO_REASON_NOT_A_FILE }
@@ -474,12 +489,14 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
   async function markUndone(
     records: readonly JournalTurnRecord[],
     conflicts: readonly UndoConflict[],
+    restorationId: string,
     replace = false,
   ): Promise<void> {
     const marker = {
       at: now(),
       mode: conflicts.length === 0 ? 'all' as const : 'partial' as const,
       ...conflicts.length === 0 ? {} : { conflicts: conflicts.map(conflict => conflict.path) },
+      restorationId,
     }
     for (const record of records) {
       try {
@@ -489,6 +506,41 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
         throw error
       }
     }
+  }
+
+  /**
+   * Append the restoration one finished plan leaves in the timeline.
+   *
+   * The id is derived from the turn and how many restorations that turn already
+   * has, so finishing the same plan twice — a retry after a crash between the
+   * restore and the marker — reproduces the record instead of adding a second.
+   */
+  async function appendRestoration(
+    sessionId: string,
+    root: string,
+    ofTurn: number,
+    kind: 'undo' | 'redo',
+    mode: 'all' | 'partial',
+    files: readonly UndoRecoveryRecord['files'][number][],
+  ): Promise<JournalRestorationRecord> {
+    const entries = files.map(file => ({ path: file.path, afterHash: file.currentHash }))
+    const existing = (await options.journal.restorations(sessionId)).filter(record => record.ofTurn === ofTurn && record.kind === kind)
+    const identical = existing.find(record => JSON.stringify(record.entries) === JSON.stringify(entries))
+    // Reusing a record is only a retry when the turn already names it: the same
+    // entries after a redo describe a new restoration, not a repeated one.
+    const marker = (await options.journal.list(sessionId)).find(record => record.turn === ofTurn)?.undone
+    if (identical !== undefined && marker?.restorationId === identical.id) return identical
+    return await options.journal.recordRestoration({
+      version: 1,
+      id: `${kind}-${ofTurn}-${existing.length + 1}`,
+      sessionId,
+      root,
+      at: now(),
+      ofTurn,
+      kind,
+      mode,
+      entries,
+    })
   }
 
   /** Roll back every applied path, returning the paths whose rollback also failed. */
@@ -555,7 +607,34 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
       }
     })
     const turns = recorded.filter(candidate => candidate.turn >= record.fromTurn)
-    if (record.consume !== false) await markUndone(turns, conflicts)
+    if (record.kind === 'redo') {
+      // A redo plan finishes forward: the state the turn left, then the marker.
+      await appendRestoration(
+        record.sessionId,
+        record.root,
+        record.fromTurn,
+        'redo',
+        conflicts.length === 0 ? 'all' : 'partial',
+        record.files,
+      )
+      await options.journal.markRedone(record.sessionId, record.fromTurn)
+      await deleteUndoRecovery(options.journal.root, record.sessionId)
+      options.warn?.(`recovered an interrupted redo for session "${record.sessionId}" (${conflicts.length} conflict(s))`)
+      return conflicts
+    }
+    if (record.consume !== false) {
+      // Same completion order the live path uses: the restoration first, so a
+      // crash before the markers repeats this record instead of losing the link.
+      const restoration = await appendRestoration(
+        record.sessionId,
+        record.root,
+        Math.max(...turns.map(turn => turn.turn)),
+        'undo',
+        conflicts.length === 0 ? 'all' : 'partial',
+        record.files,
+      )
+      await markUndone(turns, conflicts, restoration.id)
+    }
     await deleteUndoRecovery(options.journal.root, record.sessionId)
     options.warn?.(`recovered an interrupted undo for session "${record.sessionId}" (${conflicts.length} conflict(s))`)
     return conflicts
@@ -590,6 +669,118 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
       return { resumed: false, conflicts: [] }
     }
     return { resumed: true, conflicts: await resume(pending.record) }
+  }
+
+  /**
+   * Reapply what the newest undone turn left, from the restoration its undo registered.
+   *
+   * The write sequence mirrors {@link run}: a durable plan first, version-guarded
+   * writes under suppressed capture, a rollback of every applied path on failure,
+   * then the restoration and the cleared marker last.
+   */
+  async function redo(sessionId: string): Promise<UndoTurnsReport> {
+    const records = await options.journal.list(sessionId)
+    const undoneTurns = new Set(records.filter(record => record.undone !== undefined).map(record => record.turn))
+    const restorations = await options.journal.restorations(sessionId)
+    const candidate = [...restorations].reverse().find(record => record.kind === 'undo' && undoneTurns.has(record.ofTurn))
+    if (candidate === undefined) throw new UndoUnavailableError(sessionId, UNDO_REASON_NOTHING_TO_REDO)
+    const files = required()
+    const root = candidate.root
+    const conflicts: UndoConflict[] = []
+    // A path whose bytes the journal still holds, ready to write back as the turn
+    // left it; `undefined` bytes means the turn left the path absent.
+    const ready: { entry: JournalRestorationEntry; bytes: Uint8Array | undefined }[] = []
+    const recoveryFiles: UndoRecoveryRecord['files'][number][] = []
+    let skipped = 0
+    for (const entry of candidate.entries) {
+      const current = await readState(files, root, entry.path)
+      if (current.kind === 'conflict') {
+        conflicts.push({ path: entry.path, reason: current.reason, ...current.detail === undefined ? {} : { detail: current.detail } })
+        continue
+      }
+      const atTarget = entry.afterHash === null
+        ? current.kind === 'absent'
+        : current.kind === 'file' && current.hash === entry.afterHash
+      // A path already in the state the turn left needs no write.
+      if (atTarget) {
+        skipped += 1
+        continue
+      }
+      let bytes: Uint8Array | undefined
+      if (entry.afterHash !== null) {
+        bytes = await options.journal.readBlob(sessionId, entry.afterHash)
+        // The journal lost the bytes a redo would write; forcing cannot invent them.
+        if (bytes === undefined) {
+          conflicts.push({ path: entry.path, reason: UNDO_REASON_REDO_UNAVAILABLE })
+          continue
+        }
+      }
+      ready.push({ entry, bytes })
+      recoveryFiles.push({
+        path: entry.path,
+        action: entry.afterHash === null ? 'removed' : 'restored',
+        targetHash: entry.afterHash,
+        currentHash: current.kind === 'file' ? await options.journal.storeBlob(sessionId, current.bytes) : null,
+      })
+    }
+    if (conflicts.length > 0) {
+      // A redo either reapplies the whole restoration or reports why it cannot.
+      return { applied: [], conflicts, skipped, modeRestored: false, dryRun: false }
+    }
+    const recovery: UndoRecoveryRecord = {
+      version: 1,
+      sessionId,
+      fromTurn: candidate.ofTurn,
+      root,
+      startedAt: now(),
+      files: recoveryFiles,
+      consume: false,
+      kind: 'redo',
+    }
+    await writeUndoRecovery(options.journal.root, recovery)
+
+    const applied: UndoRestoredFile[] = []
+    let failing: readonly string[] = []
+    let failure: unknown
+    try {
+      await runWithSuppressedFsMutations(async () => {
+        for (const item of ready) {
+          const probe = await probeState(files, root, item.entry.path)
+          // A path that changed shape since the plan was read aborts the redo: the
+          // applied paths are rolled back rather than left half-reapplied.
+          if (probe.kind === 'conflict') throw new Error(`redo aborted: ${item.entry.path} is now ${probe.reason}`)
+          const target = await files.resolve(item.entry.path, { cwd: root })
+          try {
+            if (item.bytes === undefined) await files.remove(target, undefined, undefined, restorePolicy(root))
+            else await files.writeBytes(target, item.bytes, undefined, undefined, restorePolicy(root))
+          } catch (error) {
+            failing = [item.entry.path]
+            throw error
+          }
+          options.observe?.(target, item.bytes === undefined ? 'absent' : 'present')
+          applied.push({ path: item.entry.path, action: item.bytes === undefined ? 'removed' : 'restored' })
+        }
+      })
+    } catch (error) {
+      failure = error
+    }
+
+    if (failure !== undefined) {
+      const rollbackFailed = await rollBack(files, root, recovery.files, applied, sessionId)
+      if (rollbackFailed.length === 0) await deleteUndoRecovery(options.journal.root, sessionId)
+      throw new UndoApplyError(sessionId, failing, rollbackFailed, failure)
+    }
+    const restoration = await appendRestoration(
+      sessionId,
+      root,
+      candidate.ofTurn,
+      'redo',
+      'all',
+      recoveryFiles,
+    )
+    await options.journal.markRedone(sessionId, candidate.ofTurn)
+    await deleteUndoRecovery(options.journal.root, sessionId)
+    return { applied, conflicts, skipped, modeRestored: false, dryRun: false, restorationId: restoration.id }
   }
 
   const target: WorkspaceUndoTarget = {
@@ -637,6 +828,35 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
 
     async retryRecovery(sessionId: string): Promise<UndoRecoveryOutcome | undefined> {
       return await retryRecovery(sessionId)
+    },
+
+    async redo(sessionId: string): Promise<UndoTurnsReport> {
+      const release = tryClaim(sessionId)
+      if (release === undefined) throw new UndoUnavailableError(sessionId, UNDO_REASON_UNDO_IN_PROGRESS)
+      try {
+        if (options.hasOpenTurn(sessionId)) throw new UndoUnavailableError(sessionId, UNDO_REASON_UNDO_IN_PROGRESS)
+        await target.ready()
+        // A pending plan is finished first: retryRecovery either resumes it or
+        // discards an unreadable one, and the caller resends the request.
+        const outcome = await retryRecovery(sessionId)
+        if (outcome !== undefined) {
+          throw new UndoUnavailableError(sessionId, UNDO_REASON_UNDO_IN_PROGRESS)
+        }
+        return await redo(sessionId)
+      } finally {
+        release()
+      }
+    },
+
+    async timeline(sessionId: string): Promise<WorkspaceUndoTimeline> {
+      const records = await options.journal.list(sessionId)
+      return {
+        turns: records.map(record => ({
+          turn: record.turn,
+          ...record.undone === undefined ? {} : { undone: record.undone },
+        })),
+        restorations: await options.journal.restorations(sessionId),
+      }
     },
   }
 
@@ -874,7 +1094,20 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     // `partial` accepts the restored paths and records the conflicted ones, so a
     // later retry reports `already-undone` instead of revisiting the same paths.
     // A path-scoped selection that leaves work behind keeps the turns pending.
-    if (consume) await markUndone(records, conflicts, retry)
+    if (consume) {
+      const restoration = await appendRestoration(
+        request.sessionId,
+        root,
+        Math.max(...records.map(record => record.turn)),
+        'undo',
+        conflicts.length === 0 ? 'all' : 'partial',
+        recoveryFiles,
+      )
+      await markUndone(records, conflicts, restoration.id, retry)
+      await deleteUndoRecovery(options.journal.root, request.sessionId)
+      return { ...report({ applied, conflicts: visibleConflicts, skipped }), restorationId: restoration.id }
+    }
+    // Nothing was consumed, so no state was reached and no restoration is claimed.
     await deleteUndoRecovery(options.journal.root, request.sessionId)
     return report({ applied, conflicts: visibleConflicts, skipped })
   }

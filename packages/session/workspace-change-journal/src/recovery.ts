@@ -52,6 +52,11 @@ export interface UndoRecoveryRecord {
    * Older records omit it and consume the turns.
    */
   readonly consume?: boolean
+  /**
+   * Direction the plan applies: `undo` restores the state before the turns and
+   * `redo` reapplies what they left. Older records omit it and are undos.
+   */
+  readonly kind?: 'undo' | 'redo'
 }
 
 /** Whether an unknown value is a well-formed recovery entry. */
@@ -80,6 +85,7 @@ export function parseUndoRecovery(value: unknown, sessionId: string): UndoRecove
   if (typeof record.startedAt !== 'number' || !Number.isFinite(record.startedAt)) return undefined
   if (!Array.isArray(record.files) || !record.files.every(isRecoveryFile)) return undefined
   if (record.consume !== undefined && typeof record.consume !== 'boolean') return undefined
+  if (record.kind !== undefined && record.kind !== 'redo') return undefined
   return {
     version: 1,
     sessionId,
@@ -88,6 +94,7 @@ export function parseUndoRecovery(value: unknown, sessionId: string): UndoRecove
     startedAt: record.startedAt,
     files: record.files.map(file => ({ ...file })),
     ...record.consume === undefined ? {} : { consume: record.consume },
+    ...record.kind === undefined ? {} : { kind: record.kind },
   }
 }
 

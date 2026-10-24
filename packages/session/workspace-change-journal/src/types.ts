@@ -451,6 +451,8 @@ export interface UndoTurnsReport {
   readonly dryRun: boolean
   /** Tools the selected turns ran that may change files outside the journal. */
   readonly untracked?: readonly string[]
+  /** Restoration this undo registered in the session timeline, when the journal could store it. */
+  readonly restorationId?: string
   /**
    * Set when a pending recovery ran instead of the request: the caller must
    * resend the request, because this report describes the recovered plan.
@@ -518,6 +520,28 @@ export const UNDO_REASON_UNREADABLE = 'unreadable'
 /** The restore aborted after writing part of the plan; every applied file was rolled back. */
 export const UNDO_REASON_APPLY_FAILED = 'apply-failed'
 
+/** No restoration is available to reapply: nothing was undone, or the undone turn was already redone. */
+export const UNDO_REASON_NOTHING_TO_REDO = 'nothing-to-redo'
+
+/** The bytes a redo needs are no longer in the journal. */
+export const UNDO_REASON_REDO_UNAVAILABLE = 'redo-unavailable'
+
+/** One turn in the session's restoration timeline. */
+export interface UndoTimelineTurn {
+  /** One-based turn index. */
+  readonly turn: number
+  /** The undo marker that consumed it, when one did. */
+  readonly undone?: JournalUndoneMarker
+}
+
+/** The session's restoration timeline: which turns were consumed, and the restorations that did it. */
+export interface WorkspaceUndoTimeline {
+  /** Every recorded turn, oldest first, with its undo marker when it has one. */
+  readonly turns: readonly UndoTimelineTurn[]
+  /** Every restoration, oldest first. */
+  readonly restorations: readonly JournalRestorationRecord[]
+}
+
 /** Host service that restores an in-place session's workspace from its change journal. */
 export interface WorkspaceUndoTarget {
   /**
@@ -553,4 +577,21 @@ export interface WorkspaceUndoTarget {
    * @returns the outcome, or `undefined` when no plan was pending.
    */
   retryRecovery(sessionId: string): Promise<UndoRecoveryOutcome | undefined>
+  /**
+   * Reapply what the newest undone turn left, and clear its marker.
+   *
+   * The bytes come from the restoration the undo registered, so a redo never
+   * needs a second copy of the turn's after state.
+   * @param sessionId - session whose last undo to reverse.
+   * @returns the applied files and the restoration the redo registered.
+   * @throws `UndoUnavailableError` when no undone turn can be reapplied, or
+   *   `UndoApplyError` after a failed redo rolled back every applied file.
+   */
+  redo(sessionId: string): Promise<UndoTurnsReport>
+  /**
+   * Read the session's restoration timeline.
+   * @param sessionId - session whose turns and restorations to read.
+   * @returns the turns with their undo markers and every restoration.
+   */
+  timeline(sessionId: string): Promise<WorkspaceUndoTimeline>
 }

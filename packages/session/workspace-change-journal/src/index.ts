@@ -28,6 +28,8 @@ export {
   resolveChangeJournalLimits,
   UNDO_REASON_ALREADY_UNDONE,
   UNDO_REASON_APPLY_FAILED,
+  UNDO_REASON_NOTHING_TO_REDO,
+  UNDO_REASON_REDO_UNAVAILABLE,
   UNDO_REASON_CONFLICT,
   UNDO_REASON_MODIFIED_BETWEEN_TURNS,
   UNDO_REASON_NOT_A_FILE,
@@ -66,6 +68,8 @@ export type {
   UndoRecoveryOutcome,
   UndoRestoredFile,
   UndoTurnsReport,
+  UndoTimelineTurn,
+  WorkspaceUndoTimeline,
   UndoTurnsRequest,
   WorkspaceUndoTarget,
 } from './types.ts'

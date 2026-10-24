@@ -146,9 +146,12 @@ describe('workspace undo', () => {
       skipped: 0,
       modeRestored: false,
       dryRun: false,
+      // The undo registers the state it put the workspace in, linked from the turn.
+      restorationId: 'undo-1-1',
     })
     expect(await treeHash(h.workspace)).toBe(initial)
-    expect((await h.journal.read('s1', 1))?.undone).toMatchObject({ mode: 'all' })
+    expect((await h.journal.read('s1', 1))?.undone).toMatchObject({ mode: 'all', restorationId: 'undo-1-1' })
+    expect((await h.journal.restorations('s1')).map(record => [record.id, record.kind, record.mode])).toEqual([['undo-1-1', 'undo', 'all']])
     await expect(h.undo.undo({ sessionId: 's1', fromTurn: 1 }))
       .rejects.toMatchObject({ name: 'UndoUnavailableError', reason: 'already-undone' })
   })
