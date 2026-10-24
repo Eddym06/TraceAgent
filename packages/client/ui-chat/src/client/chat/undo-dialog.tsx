@@ -191,6 +191,31 @@ function FileRow({ path, badge, tone, note, selectable, describeAdded, describeR
 }
 
 /**
+ * Sum the counts the section's own rows carry.
+ *
+ * The section heading names the files listed under it, so it adds exactly those
+ * rows: a file the source could not measure contributes nothing, and the
+ * heading keeps equalling the rows even when the Host report carries a total of
+ * its own that describes a different set.
+ * @param rows - the files the section lists.
+ * @returns the summed counts, each absent when no row measured it.
+ */
+export function sumLineCounts(
+  rows: readonly { readonly linesAdded?: number | undefined; readonly linesRemoved?: number | undefined }[],
+): { readonly added?: number; readonly removed?: number } {
+  let added: number | undefined
+  let removed: number | undefined
+  for (const row of rows) {
+    if (row.linesAdded !== undefined) added = (added ?? 0) + row.linesAdded
+    if (row.linesRemoved !== undefined) removed = (removed ?? 0) + row.linesRemoved
+  }
+  return {
+    ...added === undefined ? {} : { added },
+    ...removed === undefined ? {} : { removed },
+  }
+}
+
+/**
  * Render the workspace undo dialog.
  * @param props - session, turns, busy flag, undo call, copy, and handlers.
  */
@@ -306,6 +331,8 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
   const report = plan?.report ?? (view.kind === 'done' ? view.report : undefined)
   const conflicts = report?.conflicts ?? []
   const files = report?.applied ?? []
+  // The heading adds the rows it names, never a separate Host total.
+  const totals = sumLineCounts(files)
   const untracked = report?.untracked ?? coverage.untracked
   const hasConflicts = conflicts.length > 0
   const tone = view.kind === 'error' ? (view.danger ? 'danger' : 'warn') : view.kind === 'done' ? 'ok' : 'accent'
@@ -439,8 +466,8 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
               <h3 className={css.sectionTitle}>
                 {view.kind === 'done' ? t('undo.done.files') : t('undo.plan.heading', { count: files.length })}
                 <ChangeCounts
-                  added={report?.totalLinesAdded}
-                  removed={report?.totalLinesRemoved}
+                  added={totals.added}
+                  removed={totals.removed}
                   describeAdded={describeAdded}
                   describeRemoved={describeRemoved}
                 />

@@ -106,6 +106,77 @@ describe('undo dialog plan', () => {
     expect(screen.getByText('Restore')).toBeDefined()
   })
 
+  it('keeps the section total equal to the rows for added, removed, modified, mixed, and binary files', async () => {
+    const cases: readonly {
+      readonly name: string
+      readonly applied: UndoReport['applied']
+    }[] = [
+      {
+        name: 'added only',
+        applied: [
+          { path: 'a.txt', action: 'restored', linesAdded: 4, linesRemoved: 0 },
+          { path: 'b.txt', action: 'restored', linesAdded: 2, linesRemoved: 0 },
+        ],
+      },
+      {
+        name: 'removed only',
+        applied: [
+          { path: 'a.txt', action: 'removed', linesAdded: 0, linesRemoved: 3 },
+          { path: 'b.txt', action: 'removed', linesAdded: 0, linesRemoved: 1 },
+        ],
+      },
+      {
+        name: 'modified',
+        applied: [
+          { path: 'a.txt', action: 'restored', linesAdded: 2, linesRemoved: 2 },
+          { path: 'b.txt', action: 'restored', linesAdded: 1, linesRemoved: 3 },
+        ],
+      },
+      {
+        name: 'mixed with a binary file the source could not measure',
+        applied: [
+          { path: 'a.txt', action: 'restored', linesAdded: 3 },
+          { path: 'b.bin', action: 'restored' },
+          { path: 'c.txt', action: 'removed', linesRemoved: 2 },
+        ],
+      },
+      {
+        name: 'nothing measured',
+        applied: [{ path: 'a.bin', action: 'restored' }, { path: 'b.bin', action: 'restored' }],
+      },
+    ]
+
+    for (const testCase of cases) {
+      cleanup()
+      // A Host total that disagrees with the rows must not leak into the heading.
+      const call = vi.fn<UndoTurnsCall>(async () => report({
+        applied: testCase.applied,
+        totalLinesAdded: 99,
+        totalLinesRemoved: 99,
+      }))
+      harness(call)
+      await ready(call)
+
+      const rowCounts = [...document.querySelectorAll('li[data-tone] [data-change-counts]')]
+        .map(node => node.textContent)
+      const heading = document.querySelector('[class*="sectionTitle"] [data-change-counts]')
+      const expectedAdded = testCase.applied.reduce((sum, file) => sum + (file.linesAdded ?? 0), 0)
+      const expectedRemoved = testCase.applied.reduce((sum, file) => sum + (file.linesRemoved ?? 0), 0)
+      const measured = testCase.applied.some(file =>
+        file.linesAdded !== undefined || file.linesRemoved !== undefined)
+      if (!measured) {
+        expect(heading, testCase.name).toBeNull()
+        continue
+      }
+      expect(heading?.textContent, testCase.name).toBe(`+${String(expectedAdded)} −${String(expectedRemoved)}`)
+      // Every row's own numbers are the ones the heading adds up.
+      const rowAdded = rowCounts.reduce((sum, text) => sum + Number(/\+(\d+)/.exec(text ?? '')?.[1] ?? 0), 0)
+      const rowRemoved = rowCounts.reduce((sum, text) => sum + Number(/−(\d+)/.exec(text ?? '')?.[1] ?? 0), 0)
+      expect(rowAdded, testCase.name).toBe(expectedAdded)
+      expect(rowRemoved, testCase.name).toBe(expectedRemoved)
+    }
+  })
+
   it('shows a single turn without the later-turns sentence and prefers the interruption warning', async () => {
     const call = vi.fn<UndoTurnsCall>(async () => report())
     harness(call, { turns: [{ turn: 3, state: 'partial', reasons: ['interrupted'], untrackedTools: [] }] })
