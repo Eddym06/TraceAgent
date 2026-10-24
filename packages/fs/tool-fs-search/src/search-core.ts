@@ -28,6 +28,8 @@ import type { RetainedItems } from '@eddym06/traceagent-output-retention'
 import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
 import type { SubprocessHandle, SubprocessOutcome, SubprocessOutputRead, SubprocessSpawnSpec } from '@eddym06/traceagent-subprocess'
 import type { SaveTextSpill, SpillRef } from '@eddym06/traceagent-spill'
+import type {} from '@eddym06/traceagent-sandbox-policy'
+import type {} from '@eddym06/traceagent-user-approval'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 
 /**

@@ -41,7 +41,7 @@ async function run(ctx: Context, name: string, args: Record<string, unknown> = {
     arguments: args,
     signal: new AbortController().signal,
   })
-  if (result.isError === true) throw new Error(JSON.stringify(result.content))
+  if (result.isError) throw new Error(JSON.stringify(result.content))
   return JSON.stringify(result.content)
 }
 
@@ -68,7 +68,8 @@ describe('checkpoint tree', () => {
     await run(ctx, 'checkpoint', { label: 'branch' })
     const tree = await run(ctx, 'checkpoint_list')
     expect(tree).toContain('cp-3')
-    expect(JSON.parse(await readFile(join(store, 'tree.json'), 'utf8')).nodes[2].parent).toBe('cp-1')
+    const stored = JSON.parse(await readFile(join(store, 'tree.json'), 'utf8')) as { nodes: { parent?: string }[] }
+    expect(stored.nodes[2]?.parent).toBe('cp-1')
   })
 
   it('refuses a path outside the workspace and an unknown checkpoint', async () => {

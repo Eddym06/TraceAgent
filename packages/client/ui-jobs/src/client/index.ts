@@ -60,15 +60,14 @@ export function apply(ctx: ClientContext): void {
 
   ctx.effect(() => {
     requestPermissionOnce()
-    if (!ctx.sessions.list) return () => {}
     const t = ctx.locale.bind(NS) as (key: JobKey, vars?: Record<string, unknown>) => string
     const unsubscribe = ctx.sessions.list.subscribe(() => {
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
       // Skip when the tab is visible — the job row in the UI is already in view.
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') return
       const state = ctx.sessions.list.getSnapshot()
-      for (const jobs of Object.values(state.jobsBySession ?? {})) {
-        for (const job of jobs ?? []) {
+      for (const jobs of Object.values(state.jobsBySession)) {
+        for (const job of jobs) {
           const prev = seenStatuses.get(job.id)
           seenStatuses.set(job.id, job.status)
           if (prev === undefined || prev === job.status) continue

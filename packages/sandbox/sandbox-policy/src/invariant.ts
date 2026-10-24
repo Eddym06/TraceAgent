@@ -34,6 +34,10 @@ function validateEvent(event: SessionEvent, fail: InvariantFailure): void {
 /** Install validation for loaded and newly appended sandbox modes. */
 const install: InvariantInstaller = Object.assign((ctx: Context, fail: InvariantFailure) => {
   for (const session of ctx.sessions.list()) {
+    // The loaded history is validated here as it always has been; the
+    // deprecation note keeps such readers unmigrated until a projection carries
+    // the same facts. This is the package's only synchronous history read.
+    // oxlint-disable-next-line typescript/no-deprecated -- loaded-history validation; see the note
     for (const event of session.snapshotEvents()) validateEvent(event, fail)
   }
   ctx.on('internal/dispatch', (_mode, eventName, args) => {

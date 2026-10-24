@@ -53,7 +53,7 @@ type PayloadRest<K extends AgentSubjectEvent> = Omit<PayloadOf<K> & object, 'age
  */
 export interface AgentEventDispatch {
   /** Whether any Cordis listener is registered for this agent event. */
-  has<K extends AgentSubjectEvent>(name: K): boolean
+  has(name: AgentSubjectEvent): boolean
   /**
    * Fire-and-forget notification in the agent's scope. Every listener is
    * invoked; synchronous throws and returned-promise rejections are logged and

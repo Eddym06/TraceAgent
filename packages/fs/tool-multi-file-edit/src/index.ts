@@ -327,8 +327,9 @@ export function apply(ctx: Context): void {
       for (const entry of observed.values()) {
         ctx.emit('fs/observed', entry.target, { kind: 'present', version: entry.version }, exec)
       }
+      const mode: 'preview' | 'apply' = args.preview === true ? 'preview' : 'apply'
       return {
-        mode: (args.preview === true ? 'preview' : 'apply') as 'preview' | 'apply',
+        mode,
         atomic: true as const,
         changedFiles: outcomes.length,
         files: outcomes,

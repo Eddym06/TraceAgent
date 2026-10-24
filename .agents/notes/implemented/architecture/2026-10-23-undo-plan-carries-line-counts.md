@@ -30,6 +30,6 @@ The dialog and the checkpoint card show the same `+N −M` vocabulary, in both l
 
 Manual check, after `pnpm run build`: open a session that ran an in-place turn over a multi-line file, click Undo, and read the per-file counts and the turn total in the dialog heading; a binary file in the same turn shows no figures.
 
-## Estado y siguiente paso
+### Estado y siguiente paso
 
 Fase B is complete on the Host and in the review surfaces. Fase A (the Files pane without Git) and Fase D (immutable checkpoints) are not started; their designs stand as specified in the task and in the Fase A/B notes committed before this one. The Files-pane badge counts from Fase B part 4 depend on Fase A's session source, so they land with it.

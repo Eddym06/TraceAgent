@@ -50,7 +50,7 @@ A crash between 2 and 3 leaves a restoration whose turn is not yet marked; `resu
 - `packages/api/session-controller`, `packages/client/ui-trajectory`, `packages/client/ui-chat`: the timeline read, the redo command, and the three row states with English and Spanish text.
 - Session format: no structural change. `SESSION_FORMAT_VERSION` stays as it is; only an optional field is added to an existing event, and a recorded session replays identically.
 
-## Map of the paths this touches
+### Map of the paths this touches
 
 | Path | Role |
 | --- | --- |

@@ -776,7 +776,7 @@ ${text.slice(0, MAX_MODE_INSTRUCTION_CHARS)}`
     const current = this.selfCtx.sessionProjections.stateOf(agent.session, 'agentPreset')
     const modeSwitch = typeof current === 'string' && SWITCHABLE_MODES.has(current)
       && SWITCHABLE_MODES.has(agentPreset)
-    if (started && modeSwitch && boundary?.openTurnStartSeq !== null) {
+    if (started && modeSwitch && boundary.openTurnStartSeq !== null) {
       throw new RemoteError(
         'agent-preset/locked',
         `session "${agent.id}" is mid-turn; wait for the turn to finish before switching mode`,

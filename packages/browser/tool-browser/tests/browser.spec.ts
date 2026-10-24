@@ -73,7 +73,7 @@ beforeAll(async () => {
     } else if (req.url?.startsWith('/journey/login') && req.method === 'POST') {
       let body = ''
       req.setEncoding('utf8')
-      req.on('data', (chunk) => { body += chunk })
+      req.on('data', (chunk) => { body += String(chunk) })
       req.on('end', () => {
         expect(body).toContain('username=browser-user')
         expect(body).toContain('password=private-passphrase')

@@ -1,6 +1,6 @@
 # Agent Note: Workspace checkpoint store
 
-Status: implemented (Fase 1)
+Status: implemented
 
 ## Problem
 

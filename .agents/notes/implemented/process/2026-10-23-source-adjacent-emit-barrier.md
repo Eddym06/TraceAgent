@@ -20,7 +20,7 @@ The verifier runs in the `hygiene` gate list and in `ciSharedStaticGates`, so pr
 - The cleanup is mechanical: 598 files removed, none of them tracked, no source edited.
 - The `native/` scan uses a deeper walk than the package scan because its packages nest under `native/system/packages/<name>/src`.
 
-## Alternatives
+## Alternatives considered
 
 - **Ignore `*.d.ts` too.** It would hide the leak that the four-extension rule exists to catch, and the declarations would keep shadowing sources for the type program.
 - **Recreate the failing command.** No documented command reproduces it, so there is no command to fix; a candidate fix would be a guess.

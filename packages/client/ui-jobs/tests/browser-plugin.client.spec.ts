@@ -29,7 +29,11 @@ async function bench(): Promise<{ ctx: Context; fiber: ReturnType<Context['plugi
       'conversation.session.header.actions': { kind: 'list', scope: 'session' },
     },
   } as never, () => null)
-  ctx.provide('sessions', {})
+  // The notification effect reads the sessions feed, so the fake carries the
+  // snapshot face every mounted sessions service provides.
+  ctx.provide('sessions', {
+    list: { subscribe: () => () => {}, getSnapshot: () => ({ jobsBySession: {} }) },
+  } as never)
   // The locale plugin binds a settings scope, which reads the connection handle
   // and the forwarded-event port.
   ctx.provide('connection', { api: { settings: {} }, isLoopback: false } as never)

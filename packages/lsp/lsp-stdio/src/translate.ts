@@ -27,6 +27,7 @@ import type {
   WireMarkedString,
   WireProviderCapability,
   WirePublishDiagnosticsParams,
+  WirePosition,
   WireRange,
   WireServerCapabilities,
   WireSymbolInformation,
@@ -200,9 +201,15 @@ function symbolKindName(kind: number | undefined): LspSymbolKind {
   }
 }
 
+/** A range as a server sends one: either end may be missing, whatever the declaration says. */
+interface WireRangeInput {
+  readonly start?: WirePosition | undefined
+  readonly end?: WirePosition | undefined
+}
+
 /** Read a range the server must have sent, or fail loud rather than answer about an invented span. */
-function requireWireRange(range: WireRange | undefined, operation: string): LspRange {
-  if (range === undefined || range.start === undefined || range.end === undefined) {
+function requireWireRange(range: WireRangeInput | undefined, operation: string): LspRange {
+  if (range?.start === undefined || range.end === undefined) {
     throw new Error(`${operation} received a record without a range`)
   }
   return { start: range.start, end: range.end }
@@ -259,7 +266,9 @@ export function normalizeDocumentSymbols(payload: unknown): LspDocumentSymbol[] 
     throw new Error('getFileOutline received a result that is not an array of symbols')
   }
   return payload.map((entry) => {
-    const record = entry as WireDocumentSymbol & WireSymbolInformation
+    // A server answers one of the two forms, so only the fields both carry are
+    // present on every record.
+    const record = entry as Partial<WireDocumentSymbol> & Partial<WireSymbolInformation>
     if (typeof record.name !== 'string' || record.name.length === 0) {
       throw new Error('getFileOutline received a symbol without a name')
     }

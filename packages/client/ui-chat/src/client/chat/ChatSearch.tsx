@@ -17,7 +17,11 @@ function findMatches(list: HTMLElement, query: string): HTMLElement[] {
   const rows = Array.from(
     list.querySelectorAll<HTMLElement>('[data-chat-anchor-key]:not([hidden])'),
   )
-  return rows.filter(row => (row.innerText ?? row.textContent ?? '').toLowerCase().includes(q))
+  return rows.filter((row) => {
+    // jsdom leaves `innerText` unimplemented, so the rendered text falls back to `textContent`.
+    const text = row.innerText || row.textContent || ''
+    return text.toLowerCase().includes(q)
+  })
 }
 
 /**
