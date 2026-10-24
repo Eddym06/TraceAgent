@@ -1692,6 +1692,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the restored and removed files, the conflicts left untouched, and the skipped count.',
       },
       {
+        signature: '@Remote(\'redoTurns\') redoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>',
+        description: 'Reapply what the newest undone turn left, clearing its marker.',
+        parameters: [{ name: 'request', description: 'Session whose last undo to reverse.' }],
+        returns: 'the reapplied files and the restoration the redo registered.',
+      },
+      {
+        signature: '@Remote(\'undoTimeline\') undoTimeline(request: SessionUndoTurnsRequest): Promise<SessionUndoTimelineValue>',
+        description: 'Read one Session\'s restoration timeline: its turns with their undo markers, and every restoration an undo or redo registered.',
+        parameters: [{ name: 'request', description: 'Session whose timeline to read.' }],
+        returns: 'the turns and restorations, oldest first.',
+      },
+      {
         signature: '@Remote(\'prompt\') prompt(request: SessionPromptRequest, signal: AbortSignal): Promise<SessionPromptValue>',
         description: 'Admit one prompt after explicitly resuming its Session.',
         parameters: [{ name: 'request', description: 'Session identity, prompt content, source metadata, and delivery mode.' }, { name: 'signal', description: 'caller cancellation before prompt admission begins.' }],
@@ -4825,6 +4837,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type JobStatus = \'running\' | \'stopping\' | \'completed\' | \'killed\' | \'failed\';',
   },
   {
+    name: 'JournalRestorationEntry',
+    declaration: 'export interface JournalRestorationEntry {\n    readonly path: string;\n    readonly afterHash: string | null;\n}',
+  },
+  {
+    name: 'JournalRestorationRecord',
+    declaration: 'export interface JournalRestorationRecord {\n    readonly version: 1;\n    readonly id: string;\n    readonly sessionId: string;\n    readonly root: string;\n    readonly at: number;\n    readonly ofTurn: number;\n    readonly kind: \'undo\' | \'redo\';\n    readonly mode: \'all\' | \'partial\';\n    readonly entries: readonly JournalRestorationEntry[];\n}',
+  },
+  {
+    name: 'JournalUndoneMarker',
+    declaration: 'export interface JournalUndoneMarker {\n    readonly at: number;\n    readonly mode: \'all\' | \'partial\';\n    readonly conflicts?: readonly string[];\n    readonly restorationId?: string;\n}',
+  },
+  {
     name: 'JsonSchemaNode',
     declaration: 'export interface JsonSchemaNode {\n    type?: JsonSchemaType;\n    oneOf?: JsonSchemaNode[];\n    properties?: Record<string, JsonSchemaNode>;\n    required?: string[];\n    additionalProperties?: boolean;\n    items?: JsonSchemaNode;\n    enum?: JsonSchemaScalar[];\n    const?: JsonSchemaScalar;\n    description?: string;\n    title?: string;\n    default?: JsonValue;\n    examples?: JsonValue;\n}',
   },
@@ -5929,6 +5953,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionTitleUserMessage {\n    readonly seq: SessionSeq;\n    readonly text: string;\n}',
   },
   {
+    name: 'SessionUndoTimelineValue',
+    declaration: 'export type SessionUndoTimelineValue = WorkspaceUndoTimeline;',
+  },
+  {
     name: 'SessionUndoTurnsRequest',
     declaration: 'export interface SessionUndoTurnsRequest {\n    readonly sessionId: SessionId;\n    readonly fromTurn: number;\n    readonly paths?: readonly string[];\n    readonly dryRun?: boolean;\n    readonly force?: boolean;\n    readonly partial?: boolean;\n    readonly allowLimited?: boolean;\n    readonly retryConflicts?: boolean;\n}',
   },
@@ -6705,8 +6733,12 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface UndoRestoredFile {\n    readonly path: string;\n    readonly action: \'restored\' | \'removed\';\n    readonly linesAdded?: number;\n    readonly linesRemoved?: number;\n}',
   },
   {
+    name: 'UndoTimelineTurn',
+    declaration: 'export interface UndoTimelineTurn {\n    readonly turn: number;\n    readonly undone?: JournalUndoneMarker;\n}',
+  },
+  {
     name: 'UndoTurnsReport',
-    declaration: 'export interface UndoTurnsReport {\n    readonly applied: readonly UndoRestoredFile[];\n    readonly conflicts: readonly UndoConflict[];\n    readonly skipped: number;\n    readonly totalLinesAdded?: number;\n    readonly totalLinesRemoved?: number;\n    readonly modeRestored: boolean;\n    readonly dryRun: boolean;\n    readonly untracked?: readonly string[];\n    readonly recovered?: UndoRecoveryOutcome;\n}',
+    declaration: 'export interface UndoTurnsReport {\n    readonly applied: readonly UndoRestoredFile[];\n    readonly conflicts: readonly UndoConflict[];\n    readonly skipped: number;\n    readonly totalLinesAdded?: number;\n    readonly totalLinesRemoved?: number;\n    readonly modeRestored: boolean;\n    readonly dryRun: boolean;\n    readonly untracked?: readonly string[];\n    readonly restorationId?: string;\n    readonly recovered?: UndoRecoveryOutcome;\n}',
   },
   {
     name: 'UpdateTeamTaskRequest',
@@ -7047,6 +7079,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkspaceTurnCheckpoint',
     declaration: 'export interface WorkspaceTurnCheckpoint {\n    readonly manifestId?: string;\n    readonly fileCount?: number;\n    readonly rewindable: boolean;\n    readonly nonRewindableReasons?: readonly string[];\n    readonly failure?: Error;\n    undo?: TurnUndoState;\n    assertHealthy(): void;\n    auditExcludedPaths?(): Promise<readonly string[]>;\n    release(): Promise<void>;\n    abandon?(): Promise<void>;\n}',
+  },
+  {
+    name: 'WorkspaceUndoTimeline',
+    declaration: 'export interface WorkspaceUndoTimeline {\n    readonly turns: readonly UndoTimelineTurn[];\n    readonly restorations: readonly JournalRestorationRecord[];\n}',
   },
   {
     name: 'WorkspaceValue',
