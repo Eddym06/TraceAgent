@@ -27,6 +27,9 @@ import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.ts'
 import { ChatView } from './chat/ChatView.tsx'
 import { registerChatNodeRenderers } from './chat/register-node-renderers.ts'
 import { StatsPills } from './chat/StatsPills.tsx'
+import {
+  isUndone, markRedone, markUndone, resetUndone, useUndoneRevision,
+} from './chat/undo-state.ts'
 import { registerConversationNodes } from './conversation-nodes/register.ts'
 import { en, es, NS } from './locale.ts'
 import { TranscriptViewRow, type TranscriptViewRowInjected } from './settings/TranscriptViewRow.tsx'
@@ -88,6 +91,16 @@ export function apply(ctx: Context): void {
 
   ctx.effect(() => ctx.locale.register(NS, { en, es }), 'ui-chat: dictionaries')
   const t = ctx.locale.bind(NS)
+  // The in-tab undo marker is Chat's, but the Trajectory view's redo also has
+  // to clear it: publish the same store as a context service so that plugin
+  // reaches it without importing this one.
+  ctx.provide('turnUndoMarkers', {
+    markUndone,
+    markRedone,
+    isUndone,
+    useRevision: useUndoneRevision,
+    reset: resetUndone,
+  })
   const chatStore = createChatStore()
   const chatScrollPositions = new Map<SessionId, ChatScrollPosition>()
   const transcriptView = new TranscriptViewPolicy(

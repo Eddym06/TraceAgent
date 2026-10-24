@@ -40,9 +40,6 @@ import {
 import { createConversationStore } from '@eddym06/traceagent-client-ui-conversation/src/client/stores.ts'
 import { en as conversationEn } from '@eddym06/traceagent-client-ui-conversation/src/client/locales.ts'
 import { apply as localeApply, inject as localeInject } from '@eddym06/traceagent-client-locale/client'
-import {
-  isUndone, markUndone, resetUndone,
-} from '@eddym06/traceagent-client-ui-conversation/client'
 import { apply, inject } from '@eddym06/traceagent-client-ui-trajectory/client'
 import { apply as nodeApply } from '@eddym06/traceagent-client-ui-trajectory'
 import type { TrajectoryTurnModel } from '../src/client/layout.ts'
@@ -1540,19 +1537,26 @@ describe('undo and redo face', () => {
 
   it('reads the restoration timeline and clears the in-tab undone marker after a redo', async () => {
     const fixture = await bench()
+    const markRedone = vi.fn(() => true)
+    fixture.ctx.provide('turnUndoMarkers', {
+      markUndone: vi.fn(), markRedone, isUndone: vi.fn(), useRevision: vi.fn(), reset: vi.fn(),
+    } as never)
     const face = faceOf(fixture.slots)
-    resetUndone()
-    markUndone(SID, { from: 1, through: 1 })
-    expect(isUndone(SID, 1)).toBe(true)
 
     await expect(face.undoTimeline()).resolves.toEqual({ turns: [], restorations: [] })
     await face.redoTurn()
 
-    // The Host re-applied the newest undo: the chat footer and the stats pill
-    // stop saying "undone" without a reload.
-    expect(isUndone(SID, 1)).toBe(false)
+    // The Host re-applied the newest undo: the chat footer and stats pill read
+    // the marker Chat provides, so it clears without a reload.
+    expect(markRedone).toHaveBeenCalledWith(SID)
     expect(fixture.runtime.sessions.calls.filter(call => call.method === 'redoTurns')).toHaveLength(1)
     expect(fixture.runtime.sessions.calls.filter(call => call.method === 'undoTimeline')).toHaveLength(1)
-    resetUndone()
+  })
+
+  it('redoes without the marker service when the composition has no Chat plugin', async () => {
+    const fixture = await bench()
+    const face = faceOf(fixture.slots)
+    await expect(face.redoTurn()).resolves.toBeUndefined()
+    expect(fixture.runtime.sessions.calls.filter(call => call.method === 'redoTurns')).toHaveLength(1)
   })
 })

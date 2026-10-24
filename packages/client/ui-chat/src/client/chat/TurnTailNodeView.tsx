@@ -7,7 +7,7 @@ import { assistantText } from './turn-assistant.ts'
 import { workspaceModeOf } from './workspace-mode.ts'
 import { UndoDialog } from './undo-dialog.tsx'
 import type { UndoTurnRow } from './undo-dialog.tsx'
-import { isUndone, markUndone, useUndoneRevision } from '@eddym06/traceagent-client-ui-conversation/client'
+import { isUndone, markUndone, useUndoneRevision } from './undo-state.ts'
 import type { UndoTurnsCall } from '../contract/undo.ts'
 import css from './TurnTailNodeView.module.css'
 

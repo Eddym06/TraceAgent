@@ -1,22 +1,16 @@
-/**
- * Turns this browser tab restored, until a redo re-applies them.
- *
- * The durable record is the Host's change journal: its restoration timeline
- * says which turns an undo consumed and which a redo re-applied. This in-tab
- * marker exists so a turn footer, a stats pill, and a checkpoint row answer
- * without a second Host read, and so every reader re-renders the moment an undo
- * or a redo lands. It lives beside the Conversation shell because the chat, the
- * Trajectory view, and their dialogs all read it.
+﻿/**
+ * Turns this browser tab has undone. The journal is the durable record; this
+ * only lets a turn footer say "Undone" right after a successful undo, without
+ * asking the host again, and re-renders every footer that reads it.
  */
 import { useSyncExternalStore } from 'react'
 
-/** Inclusive range of one-based turns one undo restored. */
+/** Inclusive range of one-based turns an undo restored. */
 export interface UndoneRange {
   readonly from: number
   readonly through: number
 }
 
-/** Ranges per session, oldest first: the order the journal's restorations keep. */
 const ranges = new Map<string, UndoneRange[]>()
 const listeners = new Set<() => void>()
 let version = 0
@@ -30,6 +24,16 @@ export function markUndone(sessionId: string, range: UndoneRange): void {
   ranges.set(sessionId, [...ranges.get(sessionId) ?? [], range])
   version += 1
   for (const listener of listeners) listener()
+}
+
+/**
+ * Whether a turn was undone in this tab.
+ * @param sessionId - session that owns the turn.
+ * @param turn - one-based turn number.
+ * @returns true when a recorded range covers the turn.
+ */
+export function isUndone(sessionId: string, turn: number): boolean {
+  return (ranges.get(sessionId) ?? []).some(range => turn >= range.from && turn <= range.through)
 }
 
 /**
@@ -49,17 +53,7 @@ export function markRedone(sessionId: string): boolean {
   return true
 }
 
-/**
- * Whether a turn is undone in this tab.
- * @param sessionId - session that owns the turn.
- * @param turn - one-based turn number.
- * @returns true when a recorded range covers the turn.
- */
-export function isUndone(sessionId: string, turn: number): boolean {
-  return (ranges.get(sessionId) ?? []).some(range => turn >= range.from && turn <= range.through)
-}
-
-/** Re-render the caller whenever a range is recorded or dropped; returns the current revision. */
+/** Re-render the caller whenever a range is recorded; returns the current revision. */
 export function useUndoneRevision(): number {
   return useSyncExternalStore(
     (listener) => {

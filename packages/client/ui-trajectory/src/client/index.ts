@@ -12,7 +12,6 @@ import type {} from '@eddym06/traceagent-client-locale/client'
 // Type-only: the 'conversation.view' SlotMap row (declared by the slot's
 // owning package) must be in the program for the register calls to type.
 import type {} from '@eddym06/traceagent-client-ui-conversation/client'
-import { markRedone } from '@eddym06/traceagent-client-ui-conversation/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-session/client'
 import { createTrajectoryDurationStore } from './duration-store.ts'
@@ -122,7 +121,8 @@ export function apply(ctx: Context): void {
           await ctx.sessions.redoTurns({ sessionId, fromTurn: 1 })
           // The chat's footer and stats pill read the in-tab marker, not the Host:
           // a redo re-applied the newest undo, so its turns are undone no more.
-          markRedone(sessionId)
+          // Chat owns that marker; a composition without it keeps the Host view.
+          ctx.get('turnUndoMarkers')?.markRedone(sessionId)
         },
       }
     },

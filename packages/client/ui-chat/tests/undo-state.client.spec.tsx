@@ -4,10 +4,10 @@
  * one, and every reader re-renders on either.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import {
   isUndone, markRedone, markUndone, resetUndone, useUndoneRevision,
-} from '../src/client/turn-undo-markers.ts'
+} from '../src/client/chat/undo-state.ts'
 
 afterEach(() => { resetUndone() })
 
@@ -16,7 +16,10 @@ function RevisionReader() {
   return <span data-revision>{useUndoneRevision()}</span>
 }
 
-describe('turn undo markers', () => {
+const revisionText = (): string | null =>
+  document.querySelector('[data-revision]')?.textContent ?? null
+
+describe('undo state', () => {
   it('covers the turns one undo restored', () => {
     markUndone('s1', { from: 2, through: 4 })
     expect(isUndone('s1', 1)).toBe(false)
@@ -46,13 +49,12 @@ describe('turn undo markers', () => {
 
   it('re-renders every reader when a range is recorded or dropped', () => {
     render(<RevisionReader />)
-    const before = screen.getByText((_, el) => el?.hasAttribute('data-revision') === true).textContent
+    const before = revisionText()
     act(() => { markUndone('s1', { from: 1, through: 1 }) })
-    const afterUndo = screen.getByText((_, el) => el?.hasAttribute('data-revision') === true).textContent
+    const afterUndo = revisionText()
     expect(afterUndo).not.toBe(before)
     act(() => { markRedone('s1') })
-    const afterRedo = screen.getByText((_, el) => el?.hasAttribute('data-revision') === true).textContent
-    expect(afterRedo).not.toBe(afterUndo)
+    expect(revisionText()).not.toBe(afterUndo)
   })
 
   it('forgets every range on reset', () => {
