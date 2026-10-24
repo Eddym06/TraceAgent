@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ChatViewSlotProps } from '../contract/slots.ts'
 import css from './ChatSearch.module.css'
 
 interface ChatSearchProps {
   /** The scrollable list element to search within. */
   listRef: React.RefObject<HTMLDivElement | null>
   onClose: () => void
+  /** Chat translator, so the bar reads like the rest of the conversation. */
+  t: ChatViewSlotProps['t']
 }
 
 /** Collect every visible anchor row from the list and return matched indices. */
@@ -21,7 +24,7 @@ function findMatches(list: HTMLElement, query: string): HTMLElement[] {
  * Floating search bar that does case-insensitive substring matching over the
  * rendered chat anchor rows and scrolls to each hit.
  */
-export function ChatSearch({ listRef, onClose }: ChatSearchProps) {
+export function ChatSearch({ listRef, onClose, t }: ChatSearchProps) {
   const [query, setQuery] = useState('')
   const [matches, setMatches] = useState<HTMLElement[]>([])
   const [index, setIndex] = useState(0)
@@ -80,31 +83,31 @@ export function ChatSearch({ listRef, onClose }: ChatSearchProps) {
         ref={inputRef}
         className={css.input}
         type="text"
-        placeholder="Search chat…"
+        placeholder={t('search.placeholder')}
         value={query}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
-        aria-label="Search chat history"
+        aria-label={t('search.aria')}
       />
       <span className={css.count} aria-live="polite">{countLabel}</span>
       <div className={css.divider} />
       <button
         type="button"
         className={css.navBtn}
-        title="Previous match (Shift+Enter)"
+        title={t('search.previousHint')}
         disabled={matches.length === 0}
         onClick={() => navigate(-1)}
-        aria-label="Previous match"
+        aria-label={t('search.previous')}
       >
         ↑
       </button>
       <button
         type="button"
         className={css.navBtn}
-        title="Next match (Enter)"
+        title={t('search.nextHint')}
         disabled={matches.length === 0}
         onClick={() => navigate(1)}
-        aria-label="Next match"
+        aria-label={t('search.next')}
       >
         ↓
       </button>
@@ -112,9 +115,9 @@ export function ChatSearch({ listRef, onClose }: ChatSearchProps) {
       <button
         type="button"
         className={css.closeBtn}
-        title="Close (Esc)"
+        title={t('search.closeHint')}
         onClick={onClose}
-        aria-label="Close search"
+        aria-label={t('search.close')}
       >
         ✕
       </button>

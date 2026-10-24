@@ -10,6 +10,8 @@ export interface MermaidBlockProps {
   copyLabel: string
   /** Copy-button label during the post-copy confirmation window. */
   copiedLabel: string
+  /** Language badge shown above the diagram. */
+  label: string
 }
 
 /** The one Mermaid module, imported on first use so pages without a diagram never load it. */
@@ -65,7 +67,7 @@ type DiagramState =
  * @param props - the diagram source and copy labels.
  * @returns the diagram, or the code block fallback.
  */
-export function MermaidBlock({ code, copyLabel, copiedLabel }: MermaidBlockProps) {
+export function MermaidBlock({ code, copyLabel, copiedLabel, label }: MermaidBlockProps) {
   const dark = useSyncExternalStore(subscribeTheme, readDark, () => false)
   // React ids contain colons, which are not valid in the element ids Mermaid builds selectors from.
   const id = `mmd-${useId().replaceAll(/[^\w-]/g, '')}`
@@ -98,7 +100,7 @@ export function MermaidBlock({ code, copyLabel, copiedLabel }: MermaidBlockProps
   return (
     <figure className={css.block} data-mermaid-block>
       <div className={css.banner}>
-        <span className={css.label}>mermaid</span>
+        <span className={css.label}>{label}</span>
         <button type="button" className={css.copy} onClick={onCopy}>
           {copied ? copiedLabel : copyLabel}
         </button>

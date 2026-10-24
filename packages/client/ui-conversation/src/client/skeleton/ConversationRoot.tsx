@@ -394,6 +394,7 @@ export function ConversationRoot({
           useWorkspaces={useWorkspaces}
           selectWorkspace={selectWorkspace}
           onClose={() => setPaletteOpen(false)}
+          t={t}
         />
       )}
       <div className={css.body}>

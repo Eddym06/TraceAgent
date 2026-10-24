@@ -862,7 +862,7 @@ export function ChatView({
         )}
       </div>
       {searchOpen && (
-        <ChatSearch listRef={listRef} onClose={() => setSearchOpen(false)} />
+        <ChatSearch listRef={listRef} onClose={() => setSearchOpen(false)} t={t} />
       )}
       {fileOpenError !== null && (
         <FileOpenErrorDialog

@@ -233,6 +233,14 @@ export const en = {
   'json.truncated': '… truncated, {total} characters total',
   'clock.md': '{m}/{d}',
   'clock.ymd': '{y}-{m}-{d}',
+  'search.placeholder': 'Search chat…',
+  'search.aria': 'Search chat history',
+  'search.previous': 'Previous match',
+  'search.previousHint': 'Previous match (Shift+Enter)',
+  'search.next': 'Next match',
+  'search.nextHint': 'Next match (Enter)',
+  'search.close': 'Close search',
+  'search.closeHint': 'Close (Esc)',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -462,4 +470,12 @@ export const es: Record<keyof typeof en, string> = {
   'json.truncated': '… truncado, {total} caracteres en total',
   'clock.md': '{d}/{m}',
   'clock.ymd': '{d}/{m}/{y}',
+  'search.placeholder': 'Buscar en el chat…',
+  'search.aria': 'Buscar en el historial del chat',
+  'search.previous': 'Coincidencia anterior',
+  'search.previousHint': 'Coincidencia anterior (Mayús+Intro)',
+  'search.next': 'Coincidencia siguiente',
+  'search.nextHint': 'Coincidencia siguiente (Intro)',
+  'search.close': 'Cerrar la búsqueda',
+  'search.closeHint': 'Cerrar (Esc)',
 }

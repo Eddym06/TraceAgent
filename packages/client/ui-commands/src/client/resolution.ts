@@ -9,6 +9,7 @@ const BUILTINS = {
   feedback: '@eddym06/traceagent-command-feedback',
   compact: '@eddym06/traceagent-command-compact',
   permission: '@eddym06/traceagent-permission-presets',
+  sandbox: '@eddym06/traceagent-permission-presets/sandbox',
   export: '@eddym06/traceagent-session-log-export',
 } as const
 

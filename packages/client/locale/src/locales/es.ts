@@ -38,6 +38,7 @@ export const es: Record<CommonKey, string> = {
   'json.expandNode': 'Expandir nodo JSON',
   'json.label': 'JSON',
   'markdown.footnotes': 'Notas al pie',
+  'markdown.mermaid': 'mermaid',
   'markdown.truncatedCharacters': '… truncado a {total} caracteres',
   'number.thousand': '{value}K',
   'number.million': '{value}M',
