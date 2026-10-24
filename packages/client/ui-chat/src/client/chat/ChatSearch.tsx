@@ -39,7 +39,7 @@ export function ChatSearch({ listRef, onClose, t }: ChatSearchProps) {
       if (e.key === 'Escape') { e.preventDefault(); onClose() }
     }
     window.addEventListener('keydown', handler, { capture: true })
-    return () => window.removeEventListener('keydown', handler, { capture: true })
+    return () => { window.removeEventListener('keydown', handler, { capture: true }) }
   }, [onClose])
 
   const runSearch = useCallback((q: string) => {
@@ -96,7 +96,7 @@ export function ChatSearch({ listRef, onClose, t }: ChatSearchProps) {
         className={css.navBtn}
         title={t('search.previousHint')}
         disabled={matches.length === 0}
-        onClick={() => navigate(-1)}
+        onClick={() => { navigate(-1) }}
         aria-label={t('search.previous')}
       >
         ↑
@@ -106,7 +106,7 @@ export function ChatSearch({ listRef, onClose, t }: ChatSearchProps) {
         className={css.navBtn}
         title={t('search.nextHint')}
         disabled={matches.length === 0}
-        onClick={() => navigate(1)}
+        onClick={() => { navigate(1) }}
         aria-label={t('search.next')}
       >
         ↓

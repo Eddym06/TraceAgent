@@ -180,7 +180,7 @@ describe('viewer', () => {
         for (const theme of ['light', 'dark'] as const) {
           for (const width of [420, 900]) {
             await view.setViewportSize({ width, height: 800 })
-            await view.evaluate(mode => document.documentElement.setAttribute('data-theme', mode), theme)
+            await view.evaluate((mode) => { document.documentElement.setAttribute('data-theme', mode) }, theme)
             await view.waitForTimeout(300)
             writeFileSync(`${shot}/viewer-${theme}-${String(width)}.png`, await view.screenshot())
           }

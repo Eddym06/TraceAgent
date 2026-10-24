@@ -88,7 +88,7 @@ let executablePromise: Promise<string> | undefined
  */
 export function resolveAstGrepPath(): Promise<string> {
   executablePromise ??= Promise.resolve().then(() => {
-    const packagePath = require.resolve('@ast-grep/cli/package.json') as string
+    const packagePath = require.resolve('@ast-grep/cli/package.json')
     return join(dirname(packagePath), process.platform === 'win32' ? 'ast-grep.exe' : 'ast-grep')
   })
   return executablePromise

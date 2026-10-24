@@ -782,7 +782,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
       output: OUTPUT,
       async execute(args: { expression: string }, exec) {
         return await act('browser_eval', exec, args.expression.slice(0, 40), async (_session, tab) => {
-          const result = await tab.page.evaluate(`(async () => (${args.expression}))()`) as unknown
+          const result = await tab.page.evaluate(`(async () => (${args.expression}))()`)
           const rendered = JSON.stringify(result, null, 2) ?? 'undefined'
           const clipped = rendered.length > MAX_CHARS_DEFAULT ? `${rendered.slice(0, MAX_CHARS_DEFAULT)}\n(truncated)` : rendered
           return { text: `${UNTRUSTED_OPEN}\n${clipped}\n${UNTRUSTED_CLOSE}` }

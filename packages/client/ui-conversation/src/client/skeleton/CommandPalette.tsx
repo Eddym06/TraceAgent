@@ -49,7 +49,7 @@ export function CommandPalette({
       if (e.key === 'Escape') { e.preventDefault(); onClose() }
     }
     window.addEventListener('keydown', handler, { capture: true })
-    return () => window.removeEventListener('keydown', handler, { capture: true })
+    return () => { window.removeEventListener('keydown', handler, { capture: true }) }
   }, [onClose])
 
   const q = query.toLowerCase()
@@ -108,7 +108,7 @@ export function CommandPalette({
             type="text"
             placeholder={t('palette.placeholder')}
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value) }}
             aria-label={t('palette.searchAria')}
           />
           <span className={css.kbdHint}>

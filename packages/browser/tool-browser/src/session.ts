@@ -251,8 +251,9 @@ export class Tab {
       const candidates = [...this.elems.values()].filter(candidate =>
         candidate.frame === previous.frame && candidate.fingerprint === previous.fingerprint,
       )
-      if (candidates.length === 1) {
-        elem = candidates[0] as Elem
+      const refreshed = candidates.length === 1 ? candidates[0] : undefined
+      if (refreshed !== undefined) {
+        elem = refreshed
         handle = (await elem.frame.evaluateHandle(`window.__ta.resolve(${String(elem.uid)})`).catch(() => undefined))?.asElement() ?? null
         if (handle !== null) this.notes.push(`Target [${String(id)}] was refreshed as [${String(elem.id)}] after the page changed.`)
       }

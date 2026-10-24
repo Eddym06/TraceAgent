@@ -664,7 +664,7 @@ export function ChatView({
       }
     }
     window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
+    return () => { window.removeEventListener('keydown', handler) }
   }, [])
 
   // A failed/empty page leaves the head unchanged. Once the request leaves
@@ -862,7 +862,7 @@ export function ChatView({
         )}
       </div>
       {searchOpen && (
-        <ChatSearch listRef={listRef} onClose={() => setSearchOpen(false)} t={t} />
+        <ChatSearch listRef={listRef} onClose={() => { setSearchOpen(false) }} t={t} />
       )}
       {fileOpenError !== null && (
         <FileOpenErrorDialog

@@ -22,14 +22,14 @@ async function harness() {
     }))
   }
   const agent = { id: 'a1', session: { header: { id: 's1' } } } as { id: string; session: unknown; ctx?: Context }
-  await ctx.plugin(Object.assign((inner: Context) => { agent.ctx = createScope(inner, agent as never).ctx }, { inject: ['tools', 'systemPrompt'] }))
+  await ctx.plugin(Object.assign((inner: Context) => { agent.ctx = createScope(inner, agent).ctx }, { inject: ['tools', 'systemPrompt'] }))
   const rows = [row('fetch', 'Reads web pages.'), row('db', 'Queries the database.')]
   await ctx.plugin(Object.assign((inner: Context) => { new McpSessionGate(inner, () => Promise.resolve(rows)) }, { inject: ['tools'] }))
   ;(ctx as unknown as { emit(name: string, payload: unknown): void }).emit('agent/created', { agent })
   const call = (name: string, args: Record<string, unknown> = {}) => ctx.tools.execute({
     callId: ToolCallId(`c-${name}`), name, arguments: args, agent: agent as never, signal: new AbortController().signal,
   })
-  const visible = async () => (await ctx.systemPrompt.assemble({ scope: agent as never })).tools.map(tool => tool.name).sort()
+  const visible = async () => (await ctx.systemPrompt.assemble({ scope: agent })).tools.map(tool => tool.name).sort()
   return { call, visible }
 }
 

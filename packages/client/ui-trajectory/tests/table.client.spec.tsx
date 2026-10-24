@@ -170,7 +170,7 @@ describe('TrajectoryTable', () => {
     expect(window.confirm).toHaveBeenCalledWith(
       'Create a branch before turn 2? The original session and workspace will remain unchanged.',
     )
-    await waitFor(() => expect(forkFromCheckpoint).toHaveBeenCalledWith(2))
+    await waitFor(() => { expect(forkFromCheckpoint).toHaveBeenCalledWith(2) })
   })
 
   it('shows only the side each changed file has counts for', async () => {
