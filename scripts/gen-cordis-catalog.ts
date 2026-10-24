@@ -343,6 +343,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SessionForkValue: 'session.md',
   SessionUndoTurnsRequest: 'session.md',
   SessionUndoTurnsValue: 'session.md',
+  SessionUndoTimelineValue: 'session.md',
   SessionId: 'core.md',
   SessionCheckpointUsageValue: 'session.md',
   SessionCheckpointDiffRequest: 'session.md',

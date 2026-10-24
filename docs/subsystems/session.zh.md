@@ -841,6 +841,21 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 @Remote('undoTurns') undoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>
 
 /**
+ * Reapply what the newest undone turn left, clearing its marker.
+ * @param request - Session whose last undo to reverse.
+ * @returns the reapplied files and the restoration the redo registered.
+ */
+@Remote('redoTurns') redoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>
+
+/**
+ * Read one Session's restoration timeline: its turns with their undo markers,
+ * and every restoration an undo or redo registered.
+ * @param request - Session whose timeline to read.
+ * @returns the turns and restorations, oldest first.
+ */
+@Remote('undoTimeline') undoTimeline(request: SessionUndoTurnsRequest): Promise<SessionUndoTimelineValue>
+
+/**
  * Admit one prompt after explicitly resuming its Session.
  * @param request - Session identity, prompt content, source metadata, and delivery mode.
  * @param signal - caller cancellation before prompt admission begins.
