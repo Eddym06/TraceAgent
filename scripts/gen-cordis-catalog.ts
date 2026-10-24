@@ -172,6 +172,7 @@ export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
   settingsScope: 'client-side settings-namespace transport service — packages/client/ui-settings/README.md owns the API',
   settingsNavigation: 'client-side Settings navigation-request service — packages/client/ui-settings/README.md owns the API',
   chatFileMentions: 'client-side slot-contract accessor (ChatFileMentions) — packages/client/ui-chat/README.md owns the API',
+  turnUndoMarkers: 'client-side in-tab undo marker (TurnUndoMarkers) — packages/client/ui-conversation/README.md owns the contract, packages/client/ui-chat/README.md the implementation',
   commandUi: 'client-side interface-typed browser service — packages/client/ui-commands/README.md owns the API',
   conversation: 'client-side interface-typed browser service — packages/client/ui-conversation/README.md owns the API',
   layout: 'client-side interface-typed browser service — packages/client/ui-layout/README.md owns the API',
