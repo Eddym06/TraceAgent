@@ -60,7 +60,6 @@
 - button "Add files or run commands":
   - img
 - 'button "Access mode, current: Full access"': Full access
-- switch "Sandbox"
 - button "InterAgent":
   - img
 - button "Select model, current DeepSeek-V4-Flash":
@@ -70,6 +69,8 @@
 - button "1 turns 2 steps":
   - img
   - text: 1 turns 2 steps
+- img
+- text: No rewind
 - button "310 tok · Cache hit 0%":
   - img
   - text: 310 tokCache hit 0%
