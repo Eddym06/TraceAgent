@@ -7,7 +7,7 @@ import type {
 } from '@eddym06/traceagent-client-ui-conversation/client'
 import type { InjectFace, PropsLocale, PropsRenderSlots } from '@eddym06/traceagent-client-ui-slots'
 import type { SnapshotStore } from '@eddym06/traceagent-client-store'
-import type { SessionCheckpointDiffValue } from '@eddym06/traceagent-api-session-controller/types'
+import type { SessionCheckpointDiffValue, SessionUndoTimelineValue } from '@eddym06/traceagent-api-session-controller/types'
 import {
   TrajectoryTable,
   type TrajectoryRequestNumber,
@@ -32,6 +32,7 @@ import css from './views.module.css'
 
 const EMPTY_TURN_IDS: ReadonlySet<number> = new Set()
 const EMPTY_RECORD_IDS: ReadonlySet<string> = new Set()
+const NO_UNDO_TIMELINE: SessionUndoTimelineValue = { turns: [], restorations: [] }
 const SEARCH_INDEX_THROTTLE_MS = 3_000
 const HISTORY_PAGE_NODES = 50
 
@@ -85,6 +86,10 @@ export interface TrajectoryViewInjected {
   loadImage: MessageImageLoader
   loadCheckpointDiff: (baseManifestId: string, headManifestId: string) => Promise<SessionCheckpointDiffValue>
   forkFromCheckpoint: (turn: number) => Promise<void>
+  /** Read this session's restoration timeline: consumed turns and their restorations. */
+  undoTimeline: () => Promise<SessionUndoTimelineValue>
+  /** Reapply what the newest undone turn left, then the caller re-reads the timeline. */
+  redoTurn: () => Promise<void>
   setActualDuration: (actualDuration: boolean) => void
 }
 
@@ -134,7 +139,8 @@ function addUsage(
 
 export function TrajectoryView({
   useSession, useTrajectory, useDuration, loadOlder, loadImage, setActualDuration,
-  rewindAt, loadCheckpointDiff, forkFromCheckpoint, viewRequest, completeViewRequest, renderSlot, t,
+  rewindAt, loadCheckpointDiff, forkFromCheckpoint, undoTimeline, redoTurn,
+  viewRequest, completeViewRequest, renderSlot, t,
 }: ConvViewProps
   & PropsRenderSlots<'conversation.trajectory.images'>
   & InjectFace<TrajectoryViewInjected>
@@ -163,6 +169,28 @@ export function TrajectoryView({
   } | null>(null)
   const completeInspection = useTrajectory(snapshot => snapshot)
   const checkpoints = completeInspection.checkpoints
+  // An undo writes the journal, not the session log, so the timeline read is
+  // the only source of undo markers; it is re-read whenever a checkpoint
+  // appears and after a redo.
+  const [undoTimelineValue, setUndoTimelineValue] = useState<SessionUndoTimelineValue>(NO_UNDO_TIMELINE)
+  const readUndoTimeline = useRef(undoTimeline)
+  readUndoTimeline.current = undoTimeline
+  const refreshUndoTimeline = useCallback(async () => {
+    try {
+      setUndoTimelineValue(await readUndoTimeline.current())
+    } catch {
+      // A deployment without the change journal has no markers to show.
+      setUndoTimelineValue(NO_UNDO_TIMELINE)
+    }
+  }, [])
+  const redoTurnAndRefresh = useCallback(async () => {
+    await redoTurn()
+    await refreshUndoTimeline()
+  }, [redoTurn, refreshUndoTimeline])
+  const checkpointTurns = checkpoints?.map(checkpoint => checkpoint.turn).join(',') ?? ''
+  useEffect(() => {
+    void refreshUndoTimeline()
+  }, [refreshUndoTimeline, checkpointTurns])
   const latestNodeSeq = completeInspection.eventNodes.at(-1)?.seq
   const [historyTailSeq, setHistoryTailSeq] = useState(latestNodeSeq)
   const [historyNodeLimit, setHistoryNodeLimit] = useState(HISTORY_PAGE_NODES)
@@ -575,7 +603,13 @@ export function TrajectoryView({
           onInspectApplied={completeViewRequest}
         />
         {checkpoints !== undefined && (
-          <CheckpointTree checkpoints={checkpoints} rewindAt={rewindAt} />
+          <CheckpointTree
+            checkpoints={checkpoints}
+            rewindAt={rewindAt}
+            timeline={undoTimelineValue}
+            redoTurn={redoTurnAndRefresh}
+            t={t}
+          />
         )}
       </div>
     </div>

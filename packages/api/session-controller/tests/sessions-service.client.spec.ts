@@ -1073,6 +1073,60 @@ describe('undoTurns', () => {
   })
 })
 
+describe('redoTurns and undoTimeline', () => {
+  it('redoes the newest undone turn and returns the Host report', async () => {
+    const b = bench()
+    b.api.onRedoTurns = () => Promise.resolve(ok({
+      applied: [{ path: 'a.txt', action: 'restored' as const }],
+      conflicts: [],
+      skipped: 0,
+      modeRestored: false,
+      dryRun: false,
+    }))
+
+    await expect(b.svc.redoTurns({ sessionId: sid('s1'), fromTurn: 1 }))
+      .resolves.toMatchObject({ applied: [{ path: 'a.txt', action: 'restored' }] })
+    expect(b.api.callsOf('session.redoTurns')).toEqual([{ sessionId: 's1', fromTurn: 1 }])
+  })
+
+  it('reads the restoration timeline', async () => {
+    const b = bench()
+    b.api.onUndoTimeline = () => Promise.resolve(ok({
+      turns: [{ turn: 1 }, { turn: 2, undone: { at: 5_000, reason: 'undo' as const } }],
+      restorations: [],
+    }))
+
+    await expect(b.svc.undoTimeline({ sessionId: sid('s1'), fromTurn: 1 }))
+      .resolves.toMatchObject({ turns: [{ turn: 1 }, { turn: 2 }] })
+    expect(b.api.callsOf('session.undoTimeline')).toEqual([{ sessionId: 's1', fromTurn: 1 }])
+  })
+
+  it('keeps the Host code on a refused redo and a refused read', async () => {
+    const b = bench()
+    const refused = () => Promise.resolve(err(new RemoteError(
+      'session/undo-unavailable',
+      'nothing to redo',
+      { sessionId: sid('s1'), reason: 'nothing-to-redo' },
+    )))
+    b.api.onRedoTurns = refused
+    b.api.onUndoTimeline = refused
+
+    const redoFailure = await b.svc.redoTurns({ sessionId: sid('s1'), fromTurn: 1 })
+      .catch((error: unknown) => error)
+    expect(redoFailure).toMatchObject({
+      name: 'SessionUndoTurnsError',
+      rpcError: { code: 'session/undo-unavailable', details: { reason: 'nothing-to-redo' } },
+    })
+
+    const readFailure = await b.svc.undoTimeline({ sessionId: sid('s1'), fromTurn: 1 })
+      .catch((error: unknown) => error)
+    expect(readFailure).toMatchObject({
+      name: 'SessionUndoTurnsError',
+      rpcError: { code: 'session/undo-unavailable', details: { reason: 'nothing-to-redo' } },
+    })
+  })
+})
+
 describe('scope lifecycle rides the list mirror (entity parity: no client-side pre-birth)', () => {
   it('a session-added frame births the row (blank) and makes the scope resolvable; removal prunes it', async () => {
     const b = bench()

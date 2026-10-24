@@ -116,6 +116,10 @@ export function apply(ctx: Context): void {
         rewindAt: async (turn: number) => {
           await ctx.sessions.fork({ sessionId, rewindTurn: turn })
         },
+        undoTimeline: async () => await ctx.sessions.undoTimeline({ sessionId, fromTurn: 1 }),
+        redoTurn: async () => {
+          await ctx.sessions.redoTurns({ sessionId, fromTurn: 1 })
+        },
       }
     },
   }, TrajectoryView))

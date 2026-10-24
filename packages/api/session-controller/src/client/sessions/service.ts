@@ -21,7 +21,7 @@ import { workspaceTitleOf } from '@eddym06/traceagent-util-workspace-path'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import { SESSION_SEARCH_RESULT_LIMIT } from '../../types.ts'
 import type {
-  SessionJob as JobView, SessionUndoTurnsRequest, SessionUndoTurnsValue,
+  SessionJob as JobView, SessionUndoTimelineValue, SessionUndoTurnsRequest, SessionUndoTurnsValue,
 } from '../../types.ts'
 import type { SessionProjectionMap } from '@eddym06/traceagent-session-projection/types'
 import {
@@ -491,6 +491,30 @@ export class ClientSessions implements ISessions {
       ...opts.allowLimited === undefined ? {} : { allowLimited: opts.allowLimited },
       ...opts.retryConflicts === undefined ? {} : { retryConflicts: opts.retryConflicts },
     })
+    if (!result.ok) throw new SessionUndoTurnsError(result.error, opts.sessionId)
+    return result.value
+  }
+
+  /**
+   * Reapply what the newest undone turn left and clear its marker.
+   * @param opts - session whose last undo to reverse.
+   * @returns the reapplied files and the restoration the redo registered.
+   * @throws {SessionUndoTurnsError} with the Host code and the machine-readable reason.
+   */
+  async redoTurns(opts: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue> {
+    const result = await this.manager.redoTurns({ sessionId: opts.sessionId, fromTurn: opts.fromTurn })
+    if (!result.ok) throw new SessionUndoTurnsError(result.error, opts.sessionId)
+    return result.value
+  }
+
+  /**
+   * Read the turns an undo consumed and the restorations they registered.
+   * @param opts - session whose timeline to read.
+   * @returns the turns and restorations, oldest first.
+   * @throws {SessionUndoTurnsError} with the Host code and the machine-readable reason.
+   */
+  async undoTimeline(opts: SessionUndoTurnsRequest): Promise<SessionUndoTimelineValue> {
+    const result = await this.manager.undoTimeline({ sessionId: opts.sessionId, fromTurn: opts.fromTurn })
     if (!result.ok) throw new SessionUndoTurnsError(result.error, opts.sessionId)
     return result.value
   }

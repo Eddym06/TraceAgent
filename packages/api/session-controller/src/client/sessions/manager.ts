@@ -12,6 +12,7 @@ import type {
   SessionSummary,
   SessionJob as JobView,
   SessionUndoTurnsRequest,
+  SessionUndoTimelineValue,
   SessionUndoTurnsValue,
 } from '../../types.ts'
 import { mergeOrderedBaseline } from '../ordered-baseline.ts'
@@ -626,6 +627,25 @@ export class SessionManager {
    */
   async undoTurns(request: SessionUndoTurnsRequest): Promise<RemoteResult<SessionUndoTurnsValue>> {
     return await this.remote.session.undoTurns(request)
+  }
+
+  /**
+   * Contract session.redoTurns: reapply what the newest undone turn left.
+   * @param request - session whose last undo to reverse.
+   * @returns the report, or the Host failure that refused the redo.
+   */
+  async redoTurns(request: SessionUndoTurnsRequest): Promise<RemoteResult<SessionUndoTurnsValue>> {
+    return await this.remote.session.redoTurns(request)
+  }
+
+  /**
+   * Contract session.undoTimeline: read the turns an undo consumed and the
+   * restorations they registered.
+   * @param request - session whose timeline to read.
+   * @returns the timeline, or the Host failure that refused the read.
+   */
+  async undoTimeline(request: SessionUndoTurnsRequest): Promise<RemoteResult<SessionUndoTimelineValue>> {
+    return await this.remote.session.undoTimeline(request)
   }
 
   /**

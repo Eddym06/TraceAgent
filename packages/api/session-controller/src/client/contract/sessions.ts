@@ -9,7 +9,9 @@ import type { SubagentAddress } from '@eddym06/traceagent-subagent/client'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import type { RemoteResult } from '@eddym06/traceagent-typert-protocol'
-import type { SessionUndoTurnsRequest, SessionUndoTurnsValue } from '../../types.ts'
+import type {
+  SessionUndoTurnsRequest, SessionUndoTimelineValue, SessionUndoTurnsValue,
+} from '../../types.ts'
 import type { AgentContext } from '../scope.ts'
 import type { SessionSearchResultItem } from '../sessions/manager.ts'
 import type { SessionBinding, SessionListState } from '../sessions/service.ts'
@@ -106,6 +108,20 @@ export interface ISessions {
    * @throws {SessionUndoTurnsError} with the Host code and the machine-readable reason.
    */
   undoTurns(opts: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>
+  /**
+   * Reapply what the newest undone turn left and clear its marker.
+   * @param opts - session whose last undo to reverse.
+   * @returns the reapplied files and the restoration the redo registered.
+   * @throws {SessionUndoTurnsError} with the Host code and the machine-readable reason.
+   */
+  redoTurns(opts: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>
+  /**
+   * Read the turns an undo consumed and the restorations they registered.
+   * @param opts - session whose timeline to read.
+   * @returns the turns with their undo markers and the restorations, oldest first.
+   * @throws {SessionUndoTurnsError} with the Host code and the machine-readable reason.
+   */
+  undoTimeline(opts: SessionUndoTurnsRequest): Promise<SessionUndoTimelineValue>
   /**
    * Resolve an Agent-scoped context view (use-and-discard).
    * @param id - session id.
