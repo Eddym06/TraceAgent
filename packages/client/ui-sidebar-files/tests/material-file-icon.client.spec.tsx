@@ -112,8 +112,8 @@ describe('material icon map store', () => {
     const unsubscribe = subscribeMaterialIconMap(listener)
     let release: ((value: Response) => void) | undefined
     const fetchImpl = vi.fn(() => new Promise<Response>((resolve) => { release = resolve }))
-    const p1 = ensureMaterialIconMap(fetchImpl as unknown as typeof fetch)
-    const p2 = ensureMaterialIconMap(fetchImpl as unknown as typeof fetch)
+    const p1 = ensureMaterialIconMap(fetchImpl)
+    const p2 = ensureMaterialIconMap(fetchImpl)
     expect(p2).toBe(p1)
     expect(fetchImpl).toHaveBeenCalledTimes(1)
     release?.({ ok: true, json: async () => MAP } as unknown as Response)
@@ -125,7 +125,7 @@ describe('material icon map store', () => {
 
   it('is a no-op once loaded', async () => {
     const fetchImpl = vi.fn()
-    await ensureMaterialIconMap(fetchImpl as unknown as typeof fetch)
+    await ensureMaterialIconMap(fetchImpl)
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 

@@ -15,7 +15,7 @@ import { RemoteStreamCarrierError } from '@eddym06/traceagent-api-gateway/client
 import { SESSION_FORMAT_VERSION, SessionSeq } from '@eddym06/traceagent-session/types'
 import { ClientSessions, SessionCreateError } from '../src/client/sessions/service.ts'
 import { scopeOf } from '../src/client/scope.ts'
-import type { SessionFollowFrame } from '../src/types.ts'
+import type { SessionFollowFrame, SessionUndoTimelineValue, SessionUndoTurnsValue } from '../src/types.ts'
 import {
   FakeApiClient,
   deferred,
@@ -1092,7 +1092,7 @@ describe('redoTurns and undoTimeline', () => {
   it('reads the restoration timeline', async () => {
     const b = bench()
     b.api.onUndoTimeline = () => Promise.resolve(ok({
-      turns: [{ turn: 1 }, { turn: 2, undone: { at: 5_000, reason: 'undo' as const } }],
+      turns: [{ turn: 1 }, { turn: 2, undone: { at: 5_000, mode: 'all' as const } }],
       restorations: [],
     }))
 
@@ -1103,13 +1103,13 @@ describe('redoTurns and undoTimeline', () => {
 
   it('keeps the Host code on a refused redo and a refused read', async () => {
     const b = bench()
-    const refused = () => Promise.resolve(err(new RemoteError(
+    const refusal = new RemoteError(
       'session/undo-unavailable',
       'nothing to redo',
       { sessionId: sid('s1'), reason: 'nothing-to-redo' },
-    )))
-    b.api.onRedoTurns = refused
-    b.api.onUndoTimeline = refused
+    )
+    b.api.onRedoTurns = () => Promise.resolve(err<SessionUndoTurnsValue>(refusal))
+    b.api.onUndoTimeline = () => Promise.resolve(err<SessionUndoTimelineValue>(refusal))
 
     const redoFailure = await b.svc.redoTurns({ sessionId: sid('s1'), fromTurn: 1 })
       .catch((error: unknown) => error)

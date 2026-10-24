@@ -34,8 +34,22 @@ function renderTree(options: {
   )
 }
 
+function restoration(at: number, ofTurn: number): SessionUndoTimelineValue['restorations'][number] {
+  return {
+    version: 1, id: `undo-${String(ofTurn)}-1`, sessionId: 's1', root: '/workspace',
+    at, ofTurn, kind: 'undo', mode: 'all', entries: [],
+  }
+}
+
 function rows(container: HTMLElement, state: string): readonly Element[] {
   return [...container.querySelectorAll(`[data-checkpoint-state="${state}"]`)]
+}
+
+/** The one restore button a row renders; indexing would widen to `undefined`. */
+function onlyRestoreButton(): HTMLElement {
+  const found = screen.getAllByText('Restore')[0]
+  if (found === undefined) throw new Error('no Restore button rendered')
+  return found
 }
 
 describe('CheckpointTree states', () => {
@@ -52,10 +66,10 @@ describe('CheckpointTree states', () => {
       timeline: {
         turns: [
           { turn: 1 },
-          { turn: 2, undone: { at: 5_000, reason: 'undo' } },
-          { turn: 3, undone: { at: 5_000, reason: 'undo' } },
+          { turn: 2, undone: { at: 5_000, mode: 'all' } },
+          { turn: 3, undone: { at: 5_000, mode: 'all' } },
         ],
-        restorations: [{ id: 'undo-2-1', at: 5_000, ofTurn: 2, kind: 'undo' }],
+        restorations: [restoration(5_000, 2)],
       },
     })
     expect(rows(container, 'undone')).toHaveLength(2)
@@ -88,7 +102,7 @@ describe('CheckpointTree actions', () => {
   it('rewinds to the requested turn', async () => {
     const rewindAt = vi.fn(async () => {})
     renderTree({ rewindAt })
-    fireEvent.click(screen.getAllByText('Restore')[0])
+    fireEvent.click(onlyRestoreButton())
     // The newest rewindable turn: turn 3 has no checkpoint to fork from.
     expect(rewindAt).toHaveBeenCalledWith(2)
   })
@@ -96,7 +110,7 @@ describe('CheckpointTree actions', () => {
   it('reports a failed restore on its own row', async () => {
     const rewindAt = vi.fn(async () => { throw new Error('fork refused') })
     renderTree({ rewindAt })
-    fireEvent.click(screen.getAllByText('Restore')[0])
+    fireEvent.click(onlyRestoreButton())
     expect(await screen.findByText('Restore failed')).toBeTruthy()
   })
 
@@ -104,8 +118,8 @@ describe('CheckpointTree actions', () => {
     const redoTurn = vi.fn(async () => {})
     renderTree({
       timeline: {
-        turns: [{ turn: 1 }, { turn: 2, undone: { at: 5_000, reason: 'undo' } }],
-        restorations: [{ id: 'undo-2-1', at: 5_000, ofTurn: 2, kind: 'undo' }],
+        turns: [{ turn: 1 }, { turn: 2, undone: { at: 5_000, mode: 'all' } }],
+        restorations: [restoration(5_000, 2)],
       },
       redoTurn,
     })
@@ -117,8 +131,8 @@ describe('CheckpointTree actions', () => {
     const redoTurn = vi.fn(async () => { throw new Error('nothing to redo') })
     renderTree({
       timeline: {
-        turns: [{ turn: 1, undone: { at: 5_000, reason: 'undo' } }],
-        restorations: [{ id: 'undo-1-1', at: 5_000, ofTurn: 1, kind: 'undo' }],
+        turns: [{ turn: 1, undone: { at: 5_000, mode: 'all' } }],
+        restorations: [restoration(5_000, 1)],
       },
       redoTurn,
     })
