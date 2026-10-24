@@ -40,6 +40,9 @@ import {
 import { createConversationStore } from '@eddym06/traceagent-client-ui-conversation/src/client/stores.ts'
 import { en as conversationEn } from '@eddym06/traceagent-client-ui-conversation/src/client/locales.ts'
 import { apply as localeApply, inject as localeInject } from '@eddym06/traceagent-client-locale/client'
+import {
+  isUndone, markUndone, resetUndone,
+} from '@eddym06/traceagent-client-ui-conversation/client'
 import { apply, inject } from '@eddym06/traceagent-client-ui-trajectory/client'
 import { apply as nodeApply } from '@eddym06/traceagent-client-ui-trajectory'
 import type { TrajectoryTurnModel } from '../src/client/layout.ts'
@@ -1523,5 +1526,33 @@ describe('TrajectoryView state', () => {
 describe('node half', () => {
   it('node apply is an intentional no-op (loader-managed lifecycle only)', () => {
     expect(() => { nodeApply() }).not.toThrow()
+  })
+})
+
+describe('undo and redo face', () => {
+  function faceOf(slots: SlotRegistry): TrajectoryViewInjected {
+    const entry = slots.entries('conversation.view').find(candidate => candidate.options.id === 'trajectory')
+    if (entry === undefined) throw new Error('trajectory view is not registered')
+    const injectEntry = entry.inject as ((sessionId: SessionId) => TrajectoryViewInjected) | undefined
+    if (injectEntry === undefined) throw new Error('trajectory view injects no face')
+    return injectEntry(SID)
+  }
+
+  it('reads the restoration timeline and clears the in-tab undone marker after a redo', async () => {
+    const fixture = await bench()
+    const face = faceOf(fixture.slots)
+    resetUndone()
+    markUndone(SID, { from: 1, through: 1 })
+    expect(isUndone(SID, 1)).toBe(true)
+
+    await expect(face.undoTimeline()).resolves.toEqual({ turns: [], restorations: [] })
+    await face.redoTurn()
+
+    // The Host re-applied the newest undo: the chat footer and the stats pill
+    // stop saying "undone" without a reload.
+    expect(isUndone(SID, 1)).toBe(false)
+    expect(fixture.runtime.sessions.calls.filter(call => call.method === 'redoTurns')).toHaveLength(1)
+    expect(fixture.runtime.sessions.calls.filter(call => call.method === 'undoTimeline')).toHaveLength(1)
+    resetUndone()
   })
 })

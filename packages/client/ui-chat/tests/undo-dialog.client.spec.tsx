@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import { en as commonEn } from '@eddym06/traceagent-client-locale/src/locales/en.ts'
 import { UndoDialog, refusalText, reasonText, type UndoDialogProps } from '../src/client/chat/undo-dialog.tsx'
-import { isUndone, markUndone, resetUndone } from '../src/client/chat/undo-state.ts'
+import { isUndone, markUndone, resetUndone } from '@eddym06/traceagent-client-ui-conversation/client'
 import { en, es } from '../src/client/locale.ts'
 import type { UndoReport, UndoTurnsCall } from '../src/client/contract/undo.ts'
 
