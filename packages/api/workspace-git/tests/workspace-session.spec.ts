@@ -8,6 +8,8 @@ import LocalSubprocessRuntime from '@eddym06/traceagent-subprocess-local'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { WorkspaceFileScope } from '@eddym06/traceagent-api-workspace-files'
 import type { ChangeJournal, JournalEntry, JournalTurnRecord } from '@eddym06/traceagent-workspace-change-journal'
+import type { CheckpointManifest, CheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
+import type { BranchView, BranchViewRegistry } from '@eddym06/traceagent-workspace-branch-view'
 import WorkspaceGit, { type Config } from '../src/index.ts'
 
 const contexts: Context[] = []
@@ -50,10 +52,51 @@ function fakeJournal(turns: readonly JournalTurnRecord[], prior: Record<string, 
   } as unknown as ChangeJournal
 }
 
-/** Mount fs-local, subprocess-local, the gateway, and optionally one journal. */
+/** Host faces a Session's isolated copy arrives through, authored by the test. */
+interface IsolatedFaces {
+  readonly view?: BranchView
+  readonly manifests?: readonly CheckpointManifest[]
+  readonly blobs?: Record<string, string>
+  /** Overrides `view` resolution, for a registry that refuses the session. */
+  readonly getView?: () => Promise<BranchView | undefined>
+}
+
+/**
+ * One captured baseline: the paths a turn started with, keyed by the digest
+ * each file's bytes hash to.
+ * @param capturedAt - capture time, which orders baselines oldest first.
+ * @param root - absolute root the baseline describes.
+ * @param files - path-to-content pairs, or `null` for a directory entry.
+ * @returns the manifest the store would list.
+ */
+function manifest(capturedAt: number, root: string, files: Record<string, string | null>): CheckpointManifest {
+  return {
+    id: `manifest-${capturedAt}`,
+    branchId: 'session-under-test',
+    sessionId: 'session-under-test',
+    capturedAt,
+    captureNodeModules: false,
+    roots: [{
+      root,
+      generation: 'generation',
+      entries: Object.entries(files).map(([path, content]) => content === null
+        ? { path, kind: 'dir' as const, executable: false, readonly: false }
+        : { path, kind: 'file' as const, hash: `hash:${content}`, size: content.length, executable: false, readonly: false }),
+    }],
+  }
+}
+
+/**
+ * Mount fs-local, subprocess-local, the gateway, and optionally one journal.
+ * @param config - deployment caps for the service under test.
+ * @param journal - the in-place journal face, when the test supplies one.
+ * @param isolated - the registry and store faces an isolated copy arrives through.
+ * @returns the workspace root the scope points at, and the service.
+ */
 async function harness(
   config: Config = {},
   journal?: ChangeJournal,
+  isolated?: IsolatedFaces,
 ): Promise<{ root: string; git: WorkspaceGit }> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-session-source-'))
   roots.push(root)
@@ -62,6 +105,17 @@ async function harness(
   await ctx.plugin(LocalFileSystem, { cwd: root })
   await ctx.plugin(LocalSubprocessRuntime)
   if (journal !== undefined) ctx.provide('workspaceChangeJournal', journal)
+  if (isolated !== undefined) {
+    const blobs = new Map(Object.entries(isolated.blobs ?? {})
+      .map(([hash, text]) => [hash, Buffer.from(text, 'utf8')]))
+    ctx.provide('workspaceBranchViews', {
+      get: isolated.getView ?? (async () => isolated.view),
+    } as unknown as BranchViewRegistry)
+    ctx.provide('workspaceCheckpointStore', {
+      list: async () => [...isolated.manifests ?? []],
+      blob: async (hash: string) => blobs.get(hash),
+    } as unknown as CheckpointStore)
+  }
   await ctx.plugin(WorkspaceGit, config)
   return { root, git: ctx.get('workspaceGit') as WorkspaceGit }
 }
@@ -156,6 +210,194 @@ describe('WorkspaceGit.sessionStatus', () => {
     const { git } = await harness({}, journal)
     const status = await git.sessionStatus(scopeFor(root), AbortSignal.timeout(30_000))
     expect(status).toMatchObject({ available: true, entries: [] })
+  })
+})
+
+describe('WorkspaceGit.sessionStatus for an isolated copy', () => {
+  it('reports what the copy added, modified, and deleted against its first baseline', async () => {
+    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-original-'))
+    roots.push(original)
+    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-view-'))
+    roots.push(view)
+    await writeFile(join(view, 'edited.txt'), 'one\nTWO\nthree\n')
+    await writeFile(join(view, 'fresh.txt'), 'brand\nnew\n')
+    await mkdir(join(view, 'nested/deeper'), { recursive: true })
+    await writeFile(join(view, 'nested/deeper/deep.txt'), 'same\n')
+    const { git } = await harness({}, undefined, {
+      view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
+      manifests: [manifest(1, view, {
+        'edited.txt': 'one\ntwo\nthree\n', 'gone.txt': 'bye\n', 'nested/deeper/deep.txt': 'same\n', nested: null,
+      })],
+      blobs: { 'hash:one\ntwo\nthree\n': 'one\ntwo\nthree\n', 'hash:bye\n': 'bye\n', 'hash:same\n': 'same\n' },
+    })
+
+    const status = await git.sessionStatus(scopeFor(original), AbortSignal.timeout(30_000))
+    expect(status).toMatchObject({ available: true, root: original, truncated: false })
+    expect(status.entries).toEqual([
+      { path: 'edited.txt', kind: 'modified', linesAdded: 1, linesRemoved: 1 },
+      { path: 'fresh.txt', kind: 'added', linesAdded: 2, linesRemoved: 0 },
+      { path: 'gone.txt', kind: 'deleted', linesAdded: 0, linesRemoved: 1 },
+    ])
+  })
+
+  it('keeps the oldest baseline of a path a later turn captured again', async () => {
+    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-oldest-'))
+    roots.push(original)
+    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-oldest-view-'))
+    roots.push(view)
+    await writeFile(join(view, 'twice.txt'), 'third\n')
+    const older = manifest(1, view, { 'twice.txt': 'first\n' })
+    // A manifest may list several roots; only the one naming this copy speaks for it.
+    older.roots.push({ root: join(original, 'other'), generation: 'generation', entries: [] })
+    const { git } = await harness({}, undefined, {
+      view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
+      // Listed newest first: the second turn's baseline must not displace the first.
+      manifests: [manifest(2, view, { 'twice.txt': 'second\n' }), older],
+      blobs: { 'hash:second\n': 'second\n', 'hash:first\n': 'first\n' },
+    })
+    const status = await git.sessionStatus(scopeFor(original), AbortSignal.timeout(30_000))
+    expect(status.entries).toEqual([{ path: 'twice.txt', kind: 'modified', linesAdded: 1, linesRemoved: 1 }])
+  })
+
+  it('walks the copy without the directories it never holds', async () => {
+    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-skip-'))
+    roots.push(original)
+    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-skip-view-'))
+    roots.push(view)
+    await mkdir(join(view, 'node_modules'))
+    await writeFile(join(view, 'node_modules/dep.js'), 'x\n')
+    const { git } = await harness({}, undefined, {
+      view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
+      manifests: [manifest(1, view, {})],
+    })
+    await expect(git.sessionStatus(scopeFor(original), AbortSignal.timeout(30_000)))
+      .resolves.toMatchObject({ available: true, entries: [] })
+  })
+
+  it('falls back to the journal once the copy is applied and dropped', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-isolated-applied-'))
+    roots.push(root)
+    await writeFile(join(root, 'edited.txt'), 'one\nTWO\n')
+    const journal = fakeJournal([turn(1, root, { 'edited.txt': 'one\ntwo\n' })], { 'before:edited.txt': 'one\ntwo\n' })
+    const { git } = await harness({}, journal, { getView: async () => undefined })
+    await expect(git.sessionStatus(scopeFor(root), AbortSignal.timeout(30_000)))
+      .resolves.toMatchObject({ available: true, entries: [{ path: 'edited.txt', kind: 'modified' }] })
+  })
+
+  it('falls back to the journal when the registry refuses the session', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-isolated-refused-'))
+    roots.push(root)
+    await writeFile(join(root, 'edited.txt'), 'one\nTWO\n')
+    const journal = fakeJournal([turn(1, root, { 'edited.txt': 'one\ntwo\n' })], { 'before:edited.txt': 'one\ntwo\n' })
+    const { git } = await harness({}, journal, {
+      getView: async () => { throw new Error('workspace branch view does not match session session-under-test') },
+    })
+    await expect(git.sessionStatus(scopeFor(root), AbortSignal.timeout(30_000)))
+      .resolves.toMatchObject({ available: true, entries: [{ path: 'edited.txt', kind: 'modified' }] })
+  })
+
+  it('reports nothing when the copy has no captured baseline', async () => {
+    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-empty-'))
+    roots.push(original)
+    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-empty-view-'))
+    roots.push(view)
+    await writeFile(join(view, 'fresh.txt'), 'new\n')
+    const { git } = await harness({}, undefined, {
+      view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
+    })
+    await expect(git.sessionStatus(scopeFor(original), AbortSignal.timeout(30_000)))
+      .resolves.toEqual({ available: false, entries: [], truncated: false })
+  })
+
+  it('ignores a baseline captured for another root', async () => {
+    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-other-'))
+    roots.push(original)
+    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-other-view-'))
+    roots.push(view)
+    const { git } = await harness({}, undefined, {
+      view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
+      manifests: [manifest(1, join(original, 'elsewhere'), { 'edited.txt': 'was\n' })],
+      blobs: { 'hash:was\n': 'was\n' },
+    })
+    await expect(git.sessionStatus(scopeFor(original), AbortSignal.timeout(30_000)))
+      .resolves.toEqual({ available: false, entries: [], truncated: false })
+  })
+
+  it('leaves a path whose baseline bytes are gone out of the report', async () => {
+    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-nobytes-'))
+    roots.push(original)
+    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-nobytes-view-'))
+    roots.push(view)
+    await writeFile(join(view, 'edited.txt'), 'one\nTWO\n')
+    const { git } = await harness({}, undefined, {
+      view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
+      manifests: [manifest(1, view, { 'edited.txt': 'one\ntwo\n' })],
+    })
+    await expect(git.sessionStatus(scopeFor(original), AbortSignal.timeout(30_000)))
+      .resolves.toMatchObject({ available: true, entries: [] })
+  })
+})
+
+describe('WorkspaceGit.sessionDiff for an isolated copy', () => {
+  it('renders the patch between the baseline bytes and the copy', async () => {
+    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-'))
+    roots.push(original)
+    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-view-'))
+    roots.push(view)
+    await writeFile(join(view, 'app.ts'), 'one\nTWO\nthree\nfour\n')
+    const { git } = await harness({}, undefined, {
+      view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
+      manifests: [manifest(1, view, { 'app.ts': 'one\ntwo\nthree\n' })],
+      blobs: { 'hash:one\ntwo\nthree\n': 'one\ntwo\nthree\n' },
+    })
+    const diff = await git.sessionDiff(scopeFor(original), 'app.ts', AbortSignal.timeout(30_000))
+    expect(diff).toMatchObject({ available: true, path: 'app.ts', kind: 'text', added: 2, removed: 1 })
+    expect(diff.patch).toContain('-two')
+    expect(diff.patch).toContain('+TWO')
+  })
+
+  it('reports a created path against an empty side', async () => {
+    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-added-'))
+    roots.push(original)
+    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-added-view-'))
+    roots.push(view)
+    await writeFile(join(view, 'new.txt'), 'a\nb\n')
+    const { git } = await harness({}, undefined, {
+      view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
+      manifests: [manifest(1, view, {})],
+    })
+    const diff = await git.sessionDiff(scopeFor(original), 'new.txt', AbortSignal.timeout(30_000))
+    expect(diff).toMatchObject({ kind: 'added', added: 2, removed: 0 })
+    expect(diff.patch).toContain('--- /dev/null')
+  })
+
+  it('answers unchanged for a baseline entry that recorded no digest', async () => {
+    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-nohash-'))
+    roots.push(original)
+    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-nohash-view-'))
+    roots.push(view)
+    await writeFile(join(view, 'edited.txt'), 'one\nTWO\n')
+    const baseline = manifest(1, view, {})
+    baseline.roots[0]?.entries.push({ path: 'edited.txt', kind: 'file', executable: false, readonly: false })
+    const { git } = await harness({}, undefined, {
+      view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
+      manifests: [baseline],
+    })
+    await expect(git.sessionDiff(scopeFor(original), 'edited.txt', AbortSignal.timeout(30_000)))
+      .resolves.toMatchObject({ kind: 'unchanged', patch: '' })
+  })
+
+  it('answers unchanged for a path the copy does not hold', async () => {
+    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-unknown-'))
+    roots.push(original)
+    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-unknown-view-'))
+    roots.push(view)
+    const { git } = await harness({}, undefined, {
+      view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
+      manifests: [manifest(1, view, {})],
+    })
+    await expect(git.sessionDiff(scopeFor(original), 'unknown.txt', AbortSignal.timeout(30_000)))
+      .resolves.toMatchObject({ kind: 'unchanged', patch: '' })
   })
 })
 

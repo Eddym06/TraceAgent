@@ -1298,6 +1298,9 @@ importers:
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
       '@eddym06/traceagent-workspace-change-journal':
         specifier: workspace:^
         version: link:../../session/workspace-change-journal
