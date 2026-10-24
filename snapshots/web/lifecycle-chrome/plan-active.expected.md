@@ -33,7 +33,6 @@
 - button "Add files or run commands":
   - img
 - 'button "Access mode, current: Full access"': Full access
-- switch "Sandbox"
 - button "Plan mode on, press to turn off": Plan
 - 'button "Mode: Agent"': Agent
 - button "InterAgent":

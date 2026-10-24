@@ -11,4 +11,4 @@
   - option "MCP Gestionar servidores MCP"
   - option "Habilidades skill Gestionar habilidades"
   - option "Exportar export Descarga el registro de esta sesión como archivo ZIP"
-  - option "sandbox List or revoke outside-workspace read approvals for this session"
+  - option "Sandbox Lista o revoca las lecturas aprobadas fuera del espacio de trabajo en esta sesión"

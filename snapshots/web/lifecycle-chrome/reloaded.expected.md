@@ -41,7 +41,6 @@
 - button "Add files or run commands":
   - img
 - 'button "Access mode, current: Full access"': Full access
-- switch "Sandbox"
 - 'button "Mode: Agent"': Agent
 - button "InterAgent":
   - img
