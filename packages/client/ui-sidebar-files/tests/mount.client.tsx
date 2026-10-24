@@ -15,7 +15,7 @@ import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { SidebarRightTabActions } from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import { filesFace } from '../src/client/face.ts'
-import type { FilesInjected, ReadWorkspaceGit, ReadWorkspaceGitDiff } from '../src/client/face.ts'
+import type { FilesInjected, GitOverlayData, ReadWorkspaceGit, ReadWorkspaceGitDiff } from '../src/client/face.ts'
 import { FilesBody } from '../src/client/FilesBody.tsx'
 import type { FilesBodyProps } from '../src/client/FilesBody.tsx'
 import { primeMaterialIconMap } from '../src/client/material-file-icon.tsx'
@@ -73,6 +73,7 @@ export interface Mounted {
   readonly view: RenderResult
   readonly instance: FilesStoreInstance
   readonly script: ScriptedList
+  readonly gitStatus: Mock<ReadWorkspaceGit>
   readonly gitDiff: Mock<ReadWorkspaceGitDiff>
   readonly face: FilesInjected
   readonly controller: AbortController
@@ -80,13 +81,13 @@ export interface Mounted {
 }
 
 /** One store instance, one face, one owner share. */
-function harness(cwd: string | null) {
+function harness(cwd: string | null, status: GitOverlayData) {
   const instance = createFilesStore().create()
   const script = scriptedList()
   // The body's own contract is the tree; Git and the change feed are inert here
   // (no repository, an empty feed), so the DOM under test is unchanged by them.
-  const gitStatus: ReadWorkspaceGit = vi.fn<ReadWorkspaceGit>()
-    .mockResolvedValue({ ok: true, value: { available: false, byPath: {}, counts: {} } })
+  const gitStatus: Mock<ReadWorkspaceGit> = vi.fn<ReadWorkspaceGit>()
+    .mockResolvedValue({ ok: true, value: status })
   const gitDiff = vi.fn<ReadWorkspaceGitDiff>().mockResolvedValue({ ok: true, value: DIFF })
   const emptyChanges = (): AsyncIterable<never> => (async function* () { /* no frames */ })()
   const face = filesFace(script.list, { status: gitStatus, diff: gitDiff, subscribe: emptyChanges })(SESSION, instance.actions)
@@ -116,15 +117,19 @@ function harness(cwd: string | null) {
     ...face,
     t: makeTranslate(en),
   }
-  return { instance, script, gitDiff, face, controller, tabActions, shared }
+  return { instance, script, gitStatus, gitDiff, face, controller, tabActions, shared }
 }
+
+/** An overlay no source can describe: the default a tree body test starts from. */
+const UNAVAILABLE: GitOverlayData = { available: false, byPath: {}, counts: {} }
 
 /**
  * Mount the body.
  * @param cwd - the session's working directory as `useSessions` reports it; `null` for a session without one.
+ * @param status - the overlay the change source reports; unavailable by default.
  */
-export function mountBody(cwd: string | null = ROOT): Mounted {
-  const { shared, ...hands } = harness(cwd)
+export function mountBody(cwd: string | null = ROOT, status: GitOverlayData = UNAVAILABLE): Mounted {
+  const { shared, ...hands } = harness(cwd, status)
   const view = render(<FilesBody {...shared as unknown as FilesBodyProps} />)
   return { ...hands, view }
 }

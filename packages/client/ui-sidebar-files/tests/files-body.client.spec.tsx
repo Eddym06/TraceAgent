@@ -13,8 +13,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent } from '@testing-library/react'
 import { makeTranslate, RemoteError } from '@eddym06/traceagent-client-test-runtime'
 import type { RemoteFailure } from '@eddym06/traceagent-api-remotes/client'
+import type { WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
 import { fileAddressFor } from '@eddym06/traceagent-util-workspace-path'
-import { changedAncestorSet, failureLine, flattenTree, orderEntries, windowRange } from '../src/client/FilesBody.tsx'
+import {
+  changedAncestorSet, deletedRows, failureLine, flattenTree, orderEntries, windowRange,
+} from '../src/client/FilesBody.tsx'
 import type { DirLevel, FilesTabState } from '../src/client/store.ts'
 import { en } from '../src/client/locales.ts'
 import { mountBody, ROOT, SESSION, TAB } from './mount.client.tsx'
@@ -287,6 +290,79 @@ describe('FilesBody Git overlay', () => {
     expect(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-change-counts]`)).toBeNull()
   })
 
+})
+
+describe('FilesBody deleted section', () => {
+  it('lists a deleted path under the tree with a D badge and its removed lines', async () => {
+    const { view, script, instance } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => {
+      instance.actions.gitLoaded(TAB, true, { 'docs/gone.txt': 'deleted' }, { 'docs/gone.txt': { removed: 4 } })
+    })
+    const t = makeTranslate(en)
+    const section = view.container.querySelector('[data-files-deleted]')
+    expect(section?.getAttribute('aria-label')).toBe(t('deleted.list'))
+    expect(section?.textContent).toContain(t('deleted.heading'))
+    const row = view.container.querySelector<HTMLElement>('[data-files-deleted-row]')
+    expect(row?.getAttribute('data-files-path')).toBe('docs/gone.txt')
+    expect(row?.getAttribute('role')).toBe('treeitem')
+    expect(row?.querySelector('[class*="gitMark"]')?.textContent).toBe('D')
+    const counts = row?.querySelector('[data-change-counts]')
+    // An unmeasured side is absent rather than a zero: only the removal was measured.
+    expect(counts?.textContent).toBe('−4')
+    expect(counts?.getAttribute('aria-label')).toBe(t('git.count.removed', { count: 4 }))
+    // The tree itself never reports a path that no longer exists.
+    expect(view.container.querySelector('[data-files-entry="file"][data-files-path="docs/gone.txt"]')).toBeNull()
+  })
+
+  it('drops the row when the path stops being deleted, as an undo does', async () => {
+    const { view, script, instance } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'docs/gone.txt': 'deleted' }, {}) })
+    expect(view.container.querySelector('[data-files-deleted-row]')).not.toBeNull()
+    act(() => { instance.actions.gitLoaded(TAB, true, {}, {}) })
+    expect(view.container.querySelector('[data-files-deleted]')).toBeNull()
+  })
+
+  it('opens a removed file diff from its badge', async () => {
+    const { view, script, instance, gitDiff, tabActions } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'docs/gone.txt': 'deleted' }, {}) })
+    const badge = view.container.querySelector<HTMLElement>('[data-files-deleted-row] [data-files-diff-toggle]')!
+    expect(badge.getAttribute('aria-label')).toBe(makeTranslate(en)('git.diff.showFor', { path: 'docs/gone.txt' }))
+    fireEvent.click(badge)
+    await flushDiff()
+    expect(gitDiff).toHaveBeenLastCalledWith(SESSION, 'docs/gone.txt', expect.any(AbortSignal))
+    expect(view.container.querySelector('[data-files-diff-path="docs/gone.txt"]')).not.toBeNull()
+    expect(tabActions.openResource).not.toHaveBeenCalled()
+    // Pressing it again closes the panel, like a file row's badge.
+    fireEvent.click(view.container.querySelector<HTMLElement>('[data-files-deleted-row] [data-files-diff-toggle]')!)
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
+  })
+})
+
+describe('deletedRows', () => {
+  const overlay = (
+    byPath: Record<string, WorkspaceGitStatusKind>,
+    counts: Record<string, { added?: number; removed?: number }> = {},
+    available = true,
+  ) =>
+    ({ loaded: true, available, byPath, counts })
+
+  it('reports only deleted paths, in path order, with the name from the last segment and any counts', () => {
+    const rows = deletedRows(overlay(
+      { 'z/gone.ts': 'deleted', 'kept.ts': 'modified', 'a/gone.txt': 'deleted' },
+      { 'a/gone.txt': { removed: 2 } },
+    ))
+    expect(rows.map(row => row.path)).toEqual(['a/gone.txt', 'z/gone.ts'])
+    expect(rows.map(row => row.name)).toEqual(['gone.txt', 'gone.ts'])
+    expect(rows[0]?.counts).toEqual({ removed: 2 })
+    expect(rows[1]?.counts).toBeUndefined()
+  })
+
+  it('reports nothing when the source cannot describe the workspace', () => {
+    expect(deletedRows(overlay({ 'a.txt': 'deleted' }, {}, false))).toEqual([])
+  })
 })
 
 describe('FilesBody diff panel', () => {

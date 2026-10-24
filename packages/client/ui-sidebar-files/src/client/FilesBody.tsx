@@ -266,6 +266,41 @@ function gitKindOf(git: GitOverlay, rel: string): WorkspaceGitStatusKind | undef
   return git.available ? git.byPath[rel] : undefined
 }
 
+/** One deleted path the body draws under the tree, with the counts its source measured. */
+export interface DeletedRow {
+  /** Workspace-relative, `/`-joined path that no longer exists on disk. */
+  readonly path: string
+  /** The name the row shows, taken from the path's last segment. */
+  readonly name: string
+  /** Measured line counts, when the source reports them. */
+  readonly counts?: ChangeLineCounts
+}
+
+/**
+ * The deleted paths a listing cannot report.
+ *
+ * A file a turn removed is absent from every directory listing, so the tree
+ * never draws it: its row comes from the overlay instead. The body appends them
+ * under the tree, in path order, so a turn that deletes a file and the undo that
+ * brings it back each read as one list.
+ * @param git - the tab's change overlay.
+ * @returns one row per deleted path, empty when the source reported none.
+ */
+export function deletedRows(git: GitOverlay): readonly DeletedRow[] {
+  if (!git.available) return []
+  return Object.entries(git.byPath)
+    .filter(([, kind]) => kind === 'deleted')
+    .map(([path]) => {
+      const counts = git.counts[path]
+      return {
+        path,
+        name: path.slice(path.lastIndexOf('/') + 1),
+        ...counts === undefined ? {} : { counts },
+      }
+    })
+    .sort((left, right) => left.path.localeCompare(right.path, 'en'))
+}
+
 /**
  * The accessible sentence for one added count, in this namespace's copy.
  * @param t - namespace-bound translate.
@@ -504,12 +539,28 @@ export function FilesBody({
     loadDiff(tab.id, rel, signal)
   }, [actions, loadDiff, tab.id, signal])
 
+  /** A deleted path is already workspace-relative; the tree computes its own. */
+  const onDiffRelative = useCallback((rel: string) => {
+    const tree = stateRef.current
+    /* v8 ignore next 2 -- a row exists only while the tree does, so this never fires */
+    if (tree === undefined) return
+    if (tree.diff?.path === rel) {
+      actions.diffClosed(tab.id)
+      return
+    }
+    loadDiff(tab.id, rel, signal)
+  }, [actions, loadDiff, tab.id, signal])
+
   const rows = useMemo(
     () => (state === undefined ? [] : flattenTree(state)),
     [state?.root, state?.levels, state?.expanded],
   )
   const changed = useMemo(
     () => changedAncestorSet(state?.git.available === true ? state.git.byPath : {}),
+    [state?.git],
+  )
+  const deleted = useMemo(
+    () => (state === undefined ? [] : deletedRows(state.git)),
     [state?.git],
   )
 
@@ -583,6 +634,43 @@ export function FilesBody({
           })}
         </div>
       </div>
+      {deleted.length > 0 && (
+        <section className={css.deleted} data-files-deleted aria-label={t('deleted.list')}>
+          <h3 className={css.deletedTitle}>{t('deleted.heading')}</h3>
+          <ul className={css.deletedList} role="tree" aria-label={t('deleted.list')}>
+            {deleted.map(row => (
+              <li
+                key={row.path}
+                className={clsx(css.item, css.deletedRow)}
+                data-files-entry="deleted"
+                data-files-path={row.path}
+                data-files-deleted-row
+                role="treeitem"
+                aria-level={1}
+              >
+                <div className={clsx(css.row, css.fileRow, css.gitDirty)} data-files-git="deleted">
+                  <MaterialFileIcon name={row.name} size={16} className={css.fileIcon} />
+                  <span className={css.deletedPath} title={row.path}>{row.path}</span>
+                  <ChangeCounts
+                    added={row.counts?.added}
+                    removed={row.counts?.removed}
+                    className={css.counts}
+                    describeAdded={describeAdded(t)}
+                    describeRemoved={describeRemoved(t)}
+                  />
+                  <GitMark
+                    kind="deleted"
+                    t={t}
+                    path={row.path}
+                    active={state.diff?.path === row.path}
+                    onDiff={() => { onDiffRelative(row.path) }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {state.diff !== null && (
         <section className={css.diffPanel} data-files-diff data-files-diff-path={state.diff.path}>
           <div className={css.diffHeader}>

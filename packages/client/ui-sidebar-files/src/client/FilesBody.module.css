@@ -177,8 +177,7 @@
 /* Neither a file nor a directory: shown so the directory is reported whole,
    greyed so nobody tries to open it. */
 .other {
-  color: var(--dsw-alias-label-tertiary);
-  cursor: default;
+  color: var(--dsw-alias-label-tertiary);  cursor: default;
 }
 
 .other:hover {
@@ -410,4 +409,51 @@
   .row,
   .icon { transition: none; }
   .pulseRing { animation: none; display: none; }
+}
+
+/* Paths the tree cannot draw because they no longer exist: a turn or an undo
+   removed them, so no listing reports them. They close the body under their own
+   heading, in row slots of the tree's height so the pane keeps one rhythm. */
+.deleted {
+  padding: 6px 0 2px;
+}
+
+.deletedTitle {
+  margin: 0;
+  padding: 2px 12px 4px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.deletedList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The row frame without a pointer: a deleted path has no file to open, so only
+   its badge is a control. */
+.deletedRow {
+  height: 22px;
+  padding-left: 10px;
+  cursor: default;
+}
+
+.deletedRow:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+/* The path keeps the file rows' inset; it is a label, not a button. */
+.deletedPath {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 6px;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
