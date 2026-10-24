@@ -46,6 +46,7 @@ A crash between 2 and 3 leaves a restoration whose turn is not yet marked; `resu
 
 - `packages/session/workspace-change-journal`: `recordRestoration`, `restorations`, `markRedone` on the journal face, plus parse/validate/idempotency tests and a compatibility test that reads a turn record written without `restorationId` and produces the same result as before.
 - `packages/session/session-checkpoint-policy`: `undo.ts` records restorations inside the atomic sequence, gains `redoTurn`, and reports the restoration id in `UndoTurnsReport`; the invariants (all-or-nothing, `UndoApplyError` with `rollbackFailed` keeping `undo.json`, writes under `runWithSuppressedFsMutations` with version guards, per-session lock, `force` never overriding `symlink`/`not-a-file`/`too-large`/`unreadable`/`prior-unavailable`) are unchanged.
+- `packages/api/session-controller`: `redoTurns`, `undoTimeline`, and the shared `inPlaceUndo` guard the three commands now use, so a deployment without the journal reports the same `session/undo-unavailable` for all of them.
 - `packages/api/session-controller`, `packages/client/ui-trajectory`, `packages/client/ui-chat`: the timeline read, the redo command, and the three row states with English and Spanish text.
 - Session format: no structural change. `SESSION_FORMAT_VERSION` stays as it is; only an optional field is added to an existing event, and a recorded session replays identically.
 

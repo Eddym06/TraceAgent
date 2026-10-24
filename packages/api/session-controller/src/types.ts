@@ -13,7 +13,7 @@ import type { JsonValue } from '@eddym06/traceagent-util-values'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import type { ApprovedConflict, ConflictProposal, MergePlan } from '@eddym06/traceagent-workspace-merge'
 import type { CheckpointDiffEntry } from '@eddym06/traceagent-workspace-checkpoint-store'
-import type { UndoTurnsReport } from '@eddym06/traceagent-workspace-change-journal'
+import type { UndoTurnsReport, WorkspaceUndoTimeline } from '@eddym06/traceagent-workspace-change-journal'
 
 declare module '@eddym06/traceagent-session-projection/types' {
   interface SessionProjectionStateMap {
@@ -434,6 +434,16 @@ export interface SessionUndoTurnsRequest {
 
 /** Files an undo restored or removed, plus the paths it left untouched. */
 export type SessionUndoTurnsValue = UndoTurnsReport
+
+/**
+ * One Session's restoration timeline.
+ *
+ * The turns say which ones an undo consumed; the restorations say which state
+ * the workspace was put in, when, and from which turn — the distinction the
+ * Trajectory sidebar needs to tell a current checkpoint from an undone one and
+ * from the restoration that replaced it.
+ */
+export type SessionUndoTimelineValue = WorkspaceUndoTimeline
 
 /** Session prompt request. */
 export interface SessionPromptRequest {

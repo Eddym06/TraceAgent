@@ -10,7 +10,9 @@ import type { SessionEvent, SessionId } from '@eddym06/traceagent-session'
 import {
   UndoApplyError, UndoUnavailableError,
 } from '@eddym06/traceagent-workspace-change-journal'
-import type { UndoTurnsReport } from '@eddym06/traceagent-workspace-change-journal'
+import type {
+  UndoTurnsReport, WorkspaceUndoTimeline,
+} from '@eddym06/traceagent-workspace-change-journal'
 import { SessionCommandController } from '../src/commands.ts'
 import type { ApiSessionAgentController } from '../src/agent.ts'
 
@@ -34,7 +36,11 @@ function observation(inPlace: boolean): SessionObservation {
 }
 
 function controller(options: {
-  readonly undo?: { readonly undo: (request: unknown) => Promise<UndoTurnsReport> }
+  readonly undo?: {
+    readonly undo: (request: unknown) => Promise<UndoTurnsReport>
+    readonly redo?: (sessionId: string) => Promise<UndoTurnsReport>
+    readonly timeline?: (sessionId: string) => Promise<WorkspaceUndoTimeline>
+  }
   readonly observe?: () => Promise<SessionObservation>
 } = {}) {
   const ctx = {
@@ -143,5 +149,108 @@ describe('session undoTurns command', () => {
     })
     await expect(broken.undoTurns({ sessionId, fromTurn: 1 }))
       .rejects.toMatchObject({ code: 'gateway/internal' })
+  })
+})
+
+describe('session redo and timeline commands', () => {
+  it('reapplies the newest undone turn', async () => {
+    const redo = vi.fn(async () => report)
+    const commands = controller({ undo: { undo: vi.fn(async () => report), redo } })
+    await expect(commands.redoTurns({ sessionId, fromTurn: 1 })).resolves.toBe(report)
+    expect(redo).toHaveBeenCalledWith('s1')
+  })
+
+  it('reads the restoration timeline', async () => {
+    const timeline = vi.fn(async () => ({ turns: [], restorations: [] }))
+    const commands = controller({ undo: { undo: vi.fn(async () => report), timeline } })
+    await expect(commands.undoTimeline({ sessionId, fromTurn: 1 }))
+      .resolves.toEqual({ turns: [], restorations: [] })
+    expect(timeline).toHaveBeenCalledWith('s1')
+  })
+
+  it('shares the in-place guard with the undo command', async () => {
+    const redo = vi.fn(async () => report)
+    const timeline = vi.fn(async () => ({ turns: [], restorations: [] }))
+    const unmounted = controller()
+    await expect(unmounted.redoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/undo-unavailable', details: { reason: 'not-in-place' } })
+    await expect(unmounted.undoTimeline({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/undo-unavailable', details: { reason: 'not-in-place' } })
+
+    const notInPlace = controller({
+      undo: { undo: vi.fn(async () => report), redo, timeline },
+      observe: async () => observation(false),
+    })
+    await expect(notInPlace.redoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/undo-unavailable', details: { reason: 'not-in-place' } })
+    await expect(notInPlace.undoTimeline({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/undo-unavailable', details: { reason: 'not-in-place' } })
+    expect(redo).not.toHaveBeenCalled()
+    expect(timeline).not.toHaveBeenCalled()
+
+    const missing = controller({
+      undo: { undo: vi.fn(async () => report), redo, timeline },
+      observe: async () => { throw new SessionQueryError('gone', 'SESSION_QUERY_SESSION_NOT_FOUND') },
+    })
+    await expect(missing.redoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/not-found' })
+    await expect(missing.undoTimeline({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/not-found' })
+  })
+
+  it('maps every redo and timeline rejection', async () => {
+    const unavailable = controller({
+      undo: {
+        undo: vi.fn(async () => report),
+        redo: async () => { throw new UndoUnavailableError('s1', 'nothing-to-redo') },
+        timeline: async () => { throw new UndoUnavailableError('s1', 'nothing-to-redo') },
+      },
+    })
+    await expect(unavailable.redoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({
+        code: 'session/undo-unavailable',
+        details: { sessionId: 's1', reason: 'nothing-to-redo' },
+      })
+    await expect(unavailable.undoTimeline({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({
+        code: 'session/undo-unavailable',
+        details: { sessionId: 's1', reason: 'nothing-to-redo' },
+      })
+
+    const failed = controller({
+      undo: {
+        undo: vi.fn(async () => report),
+        redo: async () => { throw new UndoApplyError('s1', ['a.txt'], [], new Error('denied')) },
+        timeline: async () => { throw new UndoApplyError('s1', ['a.txt'], [], new Error('denied')) },
+      },
+    })
+    await expect(failed.redoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/undo-failed', details: { failed: ['a.txt'] } })
+    await expect(failed.undoTimeline({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/undo-failed', details: { failed: ['a.txt'] } })
+
+    const redoBroken = controller({
+      undo: {
+        undo: vi.fn(async () => report),
+        redo: async () => { throw new Error('backend down') },
+      },
+    })
+    await expect(redoBroken.redoTurns({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({
+        code: 'gateway/internal',
+        message: 'redo failed for session "s1": Error: backend down',
+      })
+
+    const timelineBroken = controller({
+      undo: {
+        undo: vi.fn(async () => report),
+        timeline: async () => { throw new Error('backend down') },
+      },
+    })
+    await expect(timelineBroken.undoTimeline({ sessionId, fromTurn: 1 }))
+      .rejects.toMatchObject({
+        code: 'gateway/internal',
+        message: 'timeline failed for session "s1": Error: backend down',
+      })
   })
 })
