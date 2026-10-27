@@ -56,6 +56,10 @@ Settings → General exposes a persisted, localized `Normal` / `Compact` convers
 -----
 
 <a id="scroll-ownership"></a>
+## Edited files bar
+
+After a Turn finishes, the `conversation.input.dock` entry `edited-files` lists the files that Turn changed, with line totals taken from the persisted `fileDeltas` of each successful tool result. **Keep** dismisses files; **Undo** opens a confirmation island that lists the files one by one, each with its own Undo button, and an **Undo all** footer when more than one file is listed. Undo calls the Session `revertFiles` Remote and marks a file restored only when the Host reports it so; a refusal or failure shows its cause under the file and leaves it pending. Decisions persist per Session in `localStorage`. The bar is hidden while the Session runs. Expanding a settled Turn's activity pill also shows a trace waterfall of timed steps and a read-only Changes card.
+
 ## Scroll ownership
 
 Chat restores semantic anchors across history prepend and renderer remounts. Pinned scroll deliveries without reader movement update follow ownership immediately, before subsequent layout changes can invalidate their floor. Reader movement remains pending until the sampling interval or `scrollend`, even inside the follow threshold, so layout growth cannot erase small scroll gestures. While the reader is pinned to the floor, `ResizeObserver` follows the new floor and selects the latest loaded Turn without reading row geometry. Once the reader moves away, flow-height changes preserve the top position and the reading-line geometry selects the active Turn. Turn-rail previews paint above sticky Markdown code-block banners, while the rail frame remains inside the transcript band above the composer.

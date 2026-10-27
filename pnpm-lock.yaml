@@ -1060,6 +1060,9 @@ importers:
       '@eddym06/traceagent-fs-local':
         specifier: workspace:^
         version: link:../../fs/fs-local
+      '@eddym06/traceagent-home-paths':
+        specifier: workspace:^
+        version: link:../../util/home-paths
       '@eddym06/traceagent-jobs':
         specifier: workspace:^
         version: link:../../jobs/jobs

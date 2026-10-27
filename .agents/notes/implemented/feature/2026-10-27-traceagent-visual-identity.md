@@ -20,6 +20,8 @@ Activity items carry `durationMs` (tool result time minus tool call time, absent
 
 Expanding a settled Turn's activity pill also shows a trace waterfall (one bar per timed group on a shared axis, click to focus the matching timeline row) and a Changes card that totals each file's net line delta from the persisted per-call `fileDeltas`, with a `new` badge for files the Turn created. The blank hero shows four localized starter-prompt chips under the composer; a pick writes the full prompt into the draft through `InputActions.setDraft` and sends nothing. The chips appear only with a chosen workspace, an empty draft, and an unblocked composer.
 
+An edited-files bar docks above the composer once a Turn ends. It totals each file's net line delta from the persisted `fileDeltas` and offers Keep and Undo for all files or per file in a dropdown. Every Undo opens an island that lists the files one by one, each with its own Undo button and, for more than one file, an Undo-all footer, so no single click restores everything. Undo calls the new `session.revertFiles` Remote: it reads the Turn's `turn/start` checkpoint, rewrites each file from the stored blob or deletes it when the checkpoint did not have it, copies the current file to `~/.ta/undo-backups/<sessionId>/<timestamp>/` first, refuses paths outside the branch-view root (including through symlinked directories), and refuses while a Turn is running. Keep and Undo decisions persist per Session in `localStorage`.
+
 ## Alternatives considered
 
 **Rename the `deepseek-*` tokens to `brand-*`.** Rejected for this change: tests and several packages read the names, so a rename would be a wide mechanical diff mixed with a visual change. The remap keeps one place to edit; a rename can follow separately.
@@ -28,7 +30,7 @@ Expanding a settled Turn's activity pill also shows a trace waterfall (one bar p
 
 **Scale the magnitude bar against the longest step in the Turn.** Rejected because rows are rendered independently from their node keys; a logarithmic scale needs no shared state and keeps short and long steps both readable.
 
-**Revert or accept per file from the Changes card.** Not built: undoing one file needs a per-file restore operation in the checkpoint store, and the existing rewind restores a whole Turn. The card is read-only until that operation exists.
+**Restore through the checkpoint store's `restore`.** Rejected for per-file undo: it restores the whole manifest and refuses when the current state differs from the expected one. Per-file undo reads the manifest and its blobs and writes only the requested files.
 
 **Send the chosen starter prompt immediately.** Rejected because a starter prompt is a template the user will usually adjust; filling the draft keeps send as the user's explicit act.
 
@@ -36,7 +38,7 @@ Expanding a settled Turn's activity pill also shows a trace waterfall (one bar p
 
 ## Consequences
 
-Light and dark palettes change color for link, selection, business state, bubble, and active navigation. The sidebar snapshot and brand-plugin tests pin the new mark geometry. Glass menus rely on `backdrop-filter` and fall back to the opaque layer where unsupported.
+Light and dark palettes change color for link, selection, business state, bubble, and active navigation. The sidebar snapshot and brand-plugin tests pin the new mark geometry. Undo overwrites the current file with its pre-Turn content, including edits the user made by hand after the Turn; the backup copy is the only recovery path and is not pruned automatically. Glass menus rely on `backdrop-filter` and fall back to the opaque layer where unsupported.
 
 ## Testing
 

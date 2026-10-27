@@ -42,6 +42,10 @@ The Session object also carries local submission echoes: `session.beginSubmissio
 The user-invocable `skills/list` metadata includes the winning provider’s optional instruction-file `path`. The composer can preview that file without loading every skill body or activating a cold Agent.
 
 <a id="session-media-references"></a>
+## Restoring files of a Turn
+
+`revertFiles({ sessionId, turn, paths })` restores up to 500 files to the state captured in that Turn's `turn/start` checkpoint: files present then are rewritten from the stored content (keeping the executable bit), files absent then are deleted. It works on the Session's branch view, copies each file to `~/.ta/undo-backups/<sessionId>/<timestamp>/` before changing it, and reports every requested path in exactly one of `reverted` or `failed` (`outside-workspace`, `unsupported-entry`, `write-failed`). It refuses with `session/revert-unavailable` when checkpoints are unavailable, the Turn was not rewindable, or a Turn is still running. A path that is outside the root, or reaches it through a symlinked directory, is never touched.
+
 ## Session media references
 
 `SessionMediaReferences` mounts `GET|HEAD /api/file?path=<absolute path>` on the authenticated `connection.fetch` channel when `connection`, `fs`, and `attachments` are composed. It reads ordinary files through `ctx.fs`, including temporary paths outside registered workspaces and files in remote providers. Neither directory containment nor MIME categories restrict access; `mime-types` supplies the response type, with `application/octet-stream` for unknown extensions. GET reuses `readBytes` for preflight and ongoing byte limits; HEAD reads metadata only. All files use `ctx.attachments.imageLimits.maxImageBytes` (normally 20 MiB); exceeding this limit returns 413. Responses contain the complete file, ignore Range, and carry `private, no-store`, `nosniff`, and a sandbox CSP so directly opened HTML/SVG cannot execute with the API origin. The Client rewrite lives in `ui-chat` (`AssistantMarkdown`); audio/video responses are available, while Markdown audio/video player nodes remain separate work.

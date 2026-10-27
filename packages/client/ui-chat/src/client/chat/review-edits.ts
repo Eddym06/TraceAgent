@@ -1,0 +1,163 @@
+/** Folds one Turn's tool results into per-file edit totals and tracks the user's keep/undo decisions. */
+
+import type { ActivityNodeLike } from './activity-groups.ts'
+
+/** Net line change of one file across a Turn's successful mutations. */
+export interface EditedFile {
+  /** Path exactly as the tool recorded it (absolute or workspace-relative). */
+  readonly path: string
+  readonly linesAdded: number
+  readonly linesRemoved: number
+}
+
+function record(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null ? value as Record<string, unknown> : undefined
+}
+
+/**
+ * Total the persisted `fileDeltas` of every settled, successful tool call.
+ * @param nodes - the Turn's nodes in order; only `tool-call` nodes with a settled root count.
+ * @returns one entry per path, in first-touched order.
+ */
+export function collectEdits(nodes: readonly ActivityNodeLike[]): EditedFile[] {
+  const totals = new Map<string, { added: number; removed: number }>()
+  for (const node of nodes) {
+    if (node.kind !== 'tool-call') continue
+    const root = record(record(node.data)?.root)
+    if (root?.kind !== 'tool-result' || root.isError === true) continue
+    const deltas = record(root.meta)?.fileDeltas
+    if (!Array.isArray(deltas)) continue
+    for (const value of deltas) {
+      const row = record(value)
+      if (typeof row?.path !== 'string' || row.path === '') continue
+      const total = totals.get(row.path) ?? { added: 0, removed: 0 }
+      totals.set(row.path, {
+        added: total.added + (typeof row.linesAdded === 'number' ? row.linesAdded : 0),
+        removed: total.removed + (typeof row.linesRemoved === 'number' ? row.linesRemoved : 0),
+      })
+    }
+  }
+  return [...totals].map(([path, total]) => ({ path, linesAdded: total.added, linesRemoved: total.removed }))
+}
+
+/** Files of one Turn the user has settled. */
+export interface ReviewDecisions {
+  /** Files the user chose to keep. */
+  readonly kept: ReadonlySet<string>
+  /** Files restored to their pre-Turn state. */
+  readonly reverted: ReadonlySet<string>
+}
+
+const EMPTY: ReviewDecisions = { kept: new Set(), reverted: new Set() }
+
+/** Storage seat so decisions survive a reload; the browser provides `localStorage`. */
+export interface DecisionStorage {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+/** Per-session keep/undo decisions with change notification and optional persistence. */
+export class ReviewDecisionStore {
+  private readonly turns = new Map<number, ReviewDecisions>()
+  private readonly listeners = new Set<() => void>()
+
+  /**
+   * @param storageKey - key under which this session's decisions persist.
+   * @param storage - persistence seat; undefined keeps decisions in memory only.
+   */
+  constructor(private readonly storageKey: string, private readonly storage?: DecisionStorage) {
+    const raw = storage?.getItem(storageKey) ?? null
+    const stored = raw === null ? undefined : parseStored(raw)
+    for (const [turn, decisions] of stored ?? []) this.turns.set(turn, decisions)
+  }
+
+  /** Subscribe to any decision change; returns the unsubscriber. */
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener)
+    return () => { this.listeners.delete(listener) }
+  }
+
+  /**
+   * Read one Turn's decisions; the same object is returned until that Turn changes.
+   * @param turn - Turn number.
+   * @returns the decisions, empty when none were made.
+   */
+  snapshot(turn: number): ReviewDecisions {
+    return this.turns.get(turn) ?? EMPTY
+  }
+
+  /**
+   * Mark files as kept.
+   * @param turn - Turn number.
+   * @param paths - files the user keeps.
+   */
+  keep(turn: number, paths: readonly string[]): void {
+    this.add(turn, 'kept', paths)
+  }
+
+  /**
+   * Mark files as restored.
+   * @param turn - Turn number.
+   * @param paths - files that were restored.
+   */
+  markReverted(turn: number, paths: readonly string[]): void {
+    this.add(turn, 'reverted', paths)
+  }
+
+  private add(turn: number, kind: keyof ReviewDecisions, paths: readonly string[]): void {
+    if (paths.length === 0) return
+    const current = this.snapshot(turn)
+    this.turns.set(turn, { ...current, [kind]: new Set([...current[kind], ...paths]) })
+    this.persist()
+    for (const listener of this.listeners) listener()
+  }
+
+  private persist(): void {
+    const body = JSON.stringify([...this.turns].map(([turn, decisions]) => [
+      turn, [...decisions.kept], [...decisions.reverted],
+    ]))
+    try {
+      this.storage?.setItem(this.storageKey, body)
+    } catch {
+      // Quota or disabled storage: decisions stay valid for this page load only.
+    }
+  }
+}
+
+/**
+ * Parse persisted decisions; durable-storage boundary, so malformed data means "no decisions".
+ * @param raw - stored JSON text.
+ * @returns Turn decisions, or undefined when the text is not the expected shape.
+ */
+function parseStored(raw: string): [number, ReviewDecisions][] | undefined {
+  let value: unknown
+  try {
+    value = JSON.parse(raw)
+  } catch {
+    // Corrupt storage is treated as empty.
+    return undefined
+  }
+  if (!Array.isArray(value)) return undefined
+  const turns: [number, ReviewDecisions][] = []
+  for (const row of value) {
+    if (!Array.isArray(row) || typeof row[0] !== 'number' || !Array.isArray(row[1]) || !Array.isArray(row[2])) continue
+    turns.push([row[0], {
+      kept: new Set(row[1].filter((path): path is string => typeof path === 'string')),
+      reverted: new Set(row[2].filter((path): path is string => typeof path === 'string')),
+    }])
+  }
+  return turns
+}
+
+/**
+ * The page's `localStorage`, when the browser grants access to it.
+ * @returns the storage seat, or undefined when access throws (blocked site data, private windows) or no window exists.
+ */
+export function browserStorage(): DecisionStorage | undefined {
+  try {
+    return globalThis.localStorage
+  } catch {
+    // Reading the accessor throws when site data is blocked; decisions then stay in memory.
+    return undefined
+  }
+}

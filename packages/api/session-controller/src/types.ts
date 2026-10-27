@@ -208,6 +208,10 @@ declare module '@eddym06/traceagent-typert-protocol' {
     'session/title-invalid': { readonly sessionId: SessionId }
     'session/fork-unavailable': { readonly sessionId: SessionId }
     'session/merge-unavailable': Record<string, never>
+    'session/revert-unavailable': {
+      readonly sessionId: SessionId
+      readonly reason: 'checkpoints-unavailable' | 'turn-not-rewindable' | 'turn-running'
+    }
     'subagent/not-found': {
       readonly parentSessionId: SessionId
       readonly childSessionId: SessionId
@@ -359,6 +363,27 @@ export interface SessionForkRequest {
   readonly atSeq?: number
   /** Fork from the state immediately before this completed turn and rewind its workspace. */
   readonly rewindTurn?: number
+}
+
+/** Files of one completed Turn to restore to the state they had when the Turn started. */
+export interface SessionRevertFilesRequest {
+  readonly sessionId: SessionId
+  /** Turn whose start checkpoint is the restore point. */
+  readonly turn: number
+  /** At most 500 workspace files, absolute or relative to the workspace root. */
+  readonly paths: readonly string[]
+}
+
+/** One file that was left unchanged, with the reason. */
+export interface SessionRevertFailure {
+  readonly path: string
+  readonly reason: 'outside-workspace' | 'unsupported-entry' | 'write-failed'
+}
+
+/** Per-file outcome of a restore; each requested path is in exactly one list. */
+export interface SessionRevertFilesValue {
+  readonly reverted: readonly string[]
+  readonly failed: readonly SessionRevertFailure[]
 }
 
 /** Checkpoint-store usage exposed to the local settings surface. */
