@@ -154,7 +154,7 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
       ;(window as unknown as { __takeoverSightings: string[] }).__takeoverSightings = sightings
       setInterval(() => {
         if (document.querySelector(
-          '[role="dialog"][aria-label="Internal Testing Notice"], '
+          '[role="dialog"][aria-label="Welcome to TraceAgent"], '
           + '[role="dialog"][aria-label="Add an API key to get started"]',
         ) !== null) {
           sightings.push('chrome')
