@@ -324,6 +324,17 @@ describe('isPermissive', () => {
   })
 })
 
+describe('bundled font authorization', () => {
+  it('authorizes exactly the two OFL-1.1 font packages without relabeling the license', () => {
+    expect(isOwnerAuthorizedRuntime('@fontsource-variable/inter')).toBe(true)
+    expect(isOwnerAuthorizedRuntime('@fontsource-variable/jetbrains-mono')).toBe(true)
+    expect(isOwnerAuthorizedRuntime('@fontsource-variable/roboto')).toBe(false)
+    expect(isPermissive('OFL-1.1')).toBe(false)
+    expect(() => assertRuntimeLicenses([{ name: '@fontsource-variable/inter', license: 'OFL-1.1' }])).not.toThrow()
+    expect(() => assertRuntimeLicenses([{ name: '@fontsource-variable/roboto', license: 'OFL-1.1' }])).toThrow(/not a permissive license/)
+  })
+})
+
 describe('official Claude distribution authorization', () => {
   it('authorizes only the direct SDK identity without relabeling its license', () => {
     expect(isOwnerAuthorizedRuntime(CLAUDE_AGENT_SDK_PACKAGE)).toBe(true)

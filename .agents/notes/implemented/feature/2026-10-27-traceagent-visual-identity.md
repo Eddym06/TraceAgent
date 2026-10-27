@@ -12,7 +12,7 @@ The web client inherited its palette, type stack, and component proportions from
 
 The mark is a gradient tile with a white prompt chevron whose apex continues into a short trace line, with a node at each end, at the apex, and at the tail. `FishLogo` keeps its historical export names but now owns this geometry, with a per-instance gradient id so a hidden copy cannot break another. The favicon, web manifest short name, desktop `icon.png` and `icon.ico` are regenerated from the same geometry.
 
-The UI and code stacks name Inter Variable and JetBrains Mono Variable first and fall back to system faces. Bundling them through `@fontsource-variable/*` is held until the project owner authorizes their OFL-1.1 license, which the third-party notices gate requires for any non-permissive runtime package. The sidebar gains a faint signal glow at the top, an inset signal edge, and a selected-session row with a tinted fill and a leading signal bar. The hero headline reads "Every step, traced" and the first-run notice describes TraceAgent as a followable coding agent in place of the previous testing notice; its acknowledgement version is unchanged, so users who already accepted the old notice are not shown the new one again.
+Inter Variable and JetBrains Mono Variable ship through `@fontsource-variable/*` imported from the web entry, so Vite emits the woff2 files under `assets/fonts/`; the UI and code stacks name them first. The sidebar gains a faint signal glow at the top, an inset signal edge, and a selected-session row with a tinted fill and a leading signal bar. The hero headline reads "Every step, traced" and the first-run notice describes TraceAgent as a followable coding agent in place of the previous testing notice; its acknowledgement version is unchanged, so users who already accepted the old notice are not shown the new one again.
 
 Component polish uses only those tokens: the hero headline wears the brand gradient, the user bubble gets a gradient hairline and an entrance, the composer card gains a focus glow, terminal cards get an inset hairline, and the running-command sweep tints with the brand blue. Every animation has a `prefers-reduced-motion` counterpart.
 
@@ -24,13 +24,15 @@ Expanding a settled Turn's activity pill also shows a trace waterfall (one bar p
 
 **Rename the `deepseek-*` tokens to `brand-*`.** Rejected for this change: tests and several packages read the names, so a rename would be a wide mechanical diff mixed with a visual change. The remap keeps one place to edit; a rename can follow separately.
 
-**Leave the type stack on system faces permanently.** Rejected: the look then depends on the operating system, so the identity would differ per machine. Until the faces are bundled, machines without them installed show the system face.
+**Leave the type stack on system faces.** Rejected: the look then depends on the operating system, so the identity would differ per machine. The two OFL faces cost a dev dependency of the web app and a few hundred kilobytes of lazily loaded woff2 files.
 
 **Scale the magnitude bar against the longest step in the Turn.** Rejected because rows are rendered independently from their node keys; a logarithmic scale needs no shared state and keeps short and long steps both readable.
 
 **Revert or accept per file from the Changes card.** Not built: undoing one file needs a per-file restore operation in the checkpoint store, and the existing rewind restores a whole Turn. The card is read-only until that operation exists.
 
 **Send the chosen starter prompt immediately.** Rejected because a starter prompt is a template the user will usually adjust; filling the draft keeps send as the user's explicit act.
+
+**Bundle the OFL-1.1 faces only after owner authorization.** The third-party notices gate rejects non-permissive runtime licenses unless the project owner authorizes the exact package. The owner authorized `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono` (recorded in `scripts/gen-third-party-notices.ts`); any other OFL package still fails the gate.
 
 ## Consequences
 
