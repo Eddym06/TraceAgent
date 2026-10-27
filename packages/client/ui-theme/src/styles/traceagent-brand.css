@@ -1,44 +1,52 @@
 /* TraceAgent identity layer. Loaded after every inherited sheet, it rebinds
  * the inherited `--dsw-*` tokens (names unchanged, so every consumer keeps
  * working) to the TraceAgent palette and adds the `--ta-*` tokens for type,
- * motion, and surfaces. The palette is the cyan → blue → violet "trace" ink
- * the composer ring already draws. */
+ * motion, and surfaces. The palette is graphite surfaces with one teal
+ * "signal" accent and a teal → cyan → blue trace gradient. */
 
 body {
-  /* Brand ramp: the former deepseek-* slots, now indigo-violet with one
-     accent hue family so link, selection, bubble, and focus read as one brand. */
-  --dsw-static-deepseek-50: rgb(243, 241, 255);
-  --dsw-static-deepseek-100: rgb(235, 231, 254);
-  --dsw-static-deepseek-200: rgb(221, 214, 254);
-  --dsw-static-deepseek-300: rgb(196, 181, 253);
-  --dsw-static-deepseek-400: rgb(167, 139, 250);
-  --dsw-static-deepseek-450: rgb(139, 109, 246);
-  --dsw-static-deepseek-500: rgb(109, 78, 224);
-  --dsw-static-deepseek-600: rgb(91, 63, 192);
-  --dsw-static-deepseek-700-delete: rgb(72, 49, 150);
-  --dsw-static-deepseek-800: rgb(54, 45, 94);
-  --dsw-static-deepseek-900: rgb(38, 32, 66);
+  /* Brand ramp: the former deepseek-* slots, now a deep teal "signal" ramp.
+     The 500 step clears 4.5:1 against white for filled buttons and links. */
+  --dsw-static-deepseek-50: rgb(240, 250, 249);
+  --dsw-static-deepseek-100: rgb(214, 243, 240);
+  --dsw-static-deepseek-200: rgb(176, 232, 226);
+  --dsw-static-deepseek-300: rgb(120, 214, 205);
+  --dsw-static-deepseek-400: rgb(45, 190, 178);
+  --dsw-static-deepseek-450: rgb(20, 168, 156);
+  --dsw-static-deepseek-500: rgb(15, 118, 110);
+  --dsw-static-deepseek-600: rgb(17, 94, 89);
+  --dsw-static-deepseek-700-delete: rgb(19, 78, 74);
+  --dsw-static-deepseek-800: rgb(27, 61, 58);
+  --dsw-static-deepseek-900: rgb(15, 42, 40);
 
-  /* Trace inks: the three stops of the brand gradient. */
-  --ta-ink-a: light-dark(#0891b2, #22d3ee);
-  --ta-ink-b: light-dark(#2563eb, #38bdf8);
-  --ta-ink-c: light-dark(#7c3aed, #a78bfa);
+  /* Graphite light neutrals: a cooler, quieter sidebar and fill than the inherited blue-grey. */
+  --dsw-static-neutral-bluish-50: rgb(246, 248, 248);
+  --dsw-static-neutral-bluish-60: rgb(242, 245, 245);
+  --dsw-static-neutral-bluish-75: rgb(236, 240, 240);
+  --dsw-static-neutral-bluish-100: rgb(229, 234, 234);
+  --dsw-static-neutral-bluish-1000: rgb(12, 16, 17);
+
+  /* Trace inks: the three stops of the brand gradient, teal through cyan to blue. */
+  --ta-ink-a: light-dark(#0f766e, #2dd4bf);
+  --ta-ink-b: light-dark(#0e7490, #22d3ee);
+  --ta-ink-c: light-dark(#1d4ed8, #60a5fa);
+  --ta-signal: light-dark(#0f766e, #2dd4bf);
   --ta-gradient: linear-gradient(120deg, var(--ta-ink-a), var(--ta-ink-b) 50%, var(--ta-ink-c));
   /* Tileable (ends on its first stop) so a 200%-wide background loops without a seam. */
   --ta-gradient-loop: linear-gradient(100deg, var(--ta-ink-a) 0%, var(--ta-ink-b) 25%, var(--ta-ink-c) 50%, var(--ta-ink-b) 75%, var(--ta-ink-a) 100%);
   --ta-gradient-soft: linear-gradient(
     120deg,
-    color-mix(in srgb, var(--ta-ink-a) 14%, transparent),
-    color-mix(in srgb, var(--ta-ink-b) 12%, transparent) 50%,
-    color-mix(in srgb, var(--ta-ink-c) 16%, transparent)
+    color-mix(in srgb, var(--ta-ink-a) 12%, transparent),
+    color-mix(in srgb, var(--ta-ink-b) 10%, transparent) 50%,
+    color-mix(in srgb, var(--ta-ink-c) 12%, transparent)
   );
-  --ta-focus-ring: color-mix(in srgb, var(--ta-ink-c) 55%, transparent);
+  --ta-focus-ring: color-mix(in srgb, var(--ta-signal) 60%, transparent);
 
   /* Type: variable UI face first (used when installed), system faces after. */
   --dsw-font-family: 'Inter Variable', Inter, 'Geist', -apple-system, BlinkMacSystemFont,
     'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue',
     Helvetica, Arial, sans-serif;
-  --ds-font-family-code: 'JetBrains Mono', 'Geist Mono', 'SF Mono', 'Fira Code', Consolas,
+  --ds-font-family-code: 'JetBrains Mono Variable', 'JetBrains Mono', 'Geist Mono', 'SF Mono', 'Fira Code', Consolas,
     'Liberation Mono', Menlo, Courier, 'PingFang SC', 'Microsoft YaHei';
 
   /* Motion scale: three durations and two curves, used by every transition. */
@@ -67,16 +75,24 @@ body {
 }
 
 body[data-ds-dark-theme] {
-  --dsw-static-deepseek-50: rgb(33, 29, 52);
-  --dsw-static-deepseek-100: rgb(44, 38, 72);
-  --dsw-static-deepseek-200: rgb(62, 53, 102);
-  --dsw-static-deepseek-300: rgb(91, 76, 150);
-  --dsw-static-deepseek-400: rgb(167, 139, 250);
-  --dsw-static-deepseek-450: rgb(139, 109, 246);
-  --dsw-static-deepseek-500: rgb(124, 92, 240);
-  --dsw-static-deepseek-600: rgb(109, 78, 224);
-  --dsw-static-deepseek-800: rgb(44, 38, 72);
-  --dsw-static-deepseek-900: rgb(30, 26, 48);
+  --dsw-static-deepseek-50: rgb(14, 36, 34);
+  --dsw-static-deepseek-100: rgb(18, 52, 49);
+  --dsw-static-deepseek-200: rgb(24, 76, 71);
+  --dsw-static-deepseek-300: rgb(31, 110, 102);
+  --dsw-static-deepseek-400: rgb(45, 212, 191);
+  --dsw-static-deepseek-450: rgb(45, 212, 191);
+  --dsw-static-deepseek-500: rgb(20, 184, 166);
+  --dsw-static-deepseek-600: rgb(13, 148, 136);
+  --dsw-static-deepseek-800: rgb(18, 52, 49);
+  --dsw-static-deepseek-900: rgb(11, 36, 34);
+
+  /* Deep graphite surfaces with a faint cool cast, so the teal signal is the only chroma. */
+  --dsw-static-neutral-bluish-950: rgb(10, 12, 14);
+  --dsw-static-neutral-bluish-900: rgb(15, 18, 21);
+  --dsw-static-neutral-bluish-875: rgb(19, 23, 26);
+  --dsw-static-neutral-bluish-850: rgb(24, 28, 32);
+  --dsw-static-neutral-bluish-800: rgb(33, 38, 43);
+  --dsw-static-neutral-bluish-750: rgb(46, 52, 58);
 }
 
 /* Numerals align in every metric, table, and counter. */

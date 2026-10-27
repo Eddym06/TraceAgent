@@ -103,8 +103,8 @@ export const WELCOME_NOTICE_ACK_FIELD = 'welcomeNoticeVersion'
 export const WELCOME_NOTICE_VERSION = '2026-08-13.1'
 export const WELCOME_NOTICE_COPY = {
   zh: {
-    title: '内测声明',
-    body: 'TraceAgent 目前的 0.1 版本仍处在面向 Harness 开发者进行测试的阶段，还有许多地方需要持续改进和打磨，希望听取广大开发者的反馈建议。预计 TraceAgent 的核心插件以及基础 API 都会在接下来的一段时间内快速迭代、持续演化。\n\n我们期待与全球开发者一起，在开源、开放、可复用、可组合的基础设施之上，共同探索智能上限。欢迎全球 Harness 开发者加入 DSH 插件生态。',
+    title: '欢迎使用 TraceAgent',
+    body: 'TraceAgent 是一个可以逐步跟踪的代码智能体的早期预览版。它执行的每个动作都会被记录、计时并可供检查，让你清楚地看到它做了什么、为什么这样做。\n\n产品迭代很快，难免有不完善之处。你的反馈将决定后续方向。',
     continueLabel: '继续',
   },
 } as const

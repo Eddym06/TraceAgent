@@ -33,7 +33,7 @@ The plugin registers Appearance preference cubes and a font-size stepper in the 
 
 ### TraceAgent identity layer
 
-`traceagent-brand.css` mounts last and rebinds the inherited brand slots (`--dsw-static-deepseek-*`) to the TraceAgent violet ramp for both schemes, then adds the `--ta-*` tokens: cyan, blue, and violet brand inks, a gradient, a motion scale (`--ta-dur-*`, `--ta-ease-*`), glass-surface values, and one keyboard focus ring. Feature CSS reads those tokens instead of hardcoding colors or durations. The UI and code type stacks prefer a variable UI face and a code face when installed and fall back to system faces. Glass menus need `backdrop-filter` and keep the opaque layer elsewhere.
+`traceagent-brand.css` mounts last and rebinds the inherited brand slots (`--dsw-static-deepseek-*`) to the TraceAgent teal ramp and retints the neutrals to graphite for both schemes, then adds the `--ta-*` tokens: teal, cyan, and blue brand inks, a gradient, a motion scale (`--ta-dur-*`, `--ta-ease-*`), glass-surface values, and one keyboard focus ring. Feature CSS reads those tokens instead of hardcoding colors or durations. The UI and code type stacks name Inter Variable and JetBrains Mono Variable first and fall back to system faces; the web app does not bundle the faces yet. Glass menus need `backdrop-filter` and keep the opaque layer elsewhere.
 
 ### Registering a theme
 

@@ -1,10 +1,10 @@
-/* Composer outline. Three inks (cyan → sky → violet) read on both schemes:
+/* Composer outline. Three inks (teal → cyan → blue) read on both schemes:
    the deeper set on light, the luminous set on dark, switched by the
    document color-scheme the theme presenter owns. */
 .border {
-  --ring-a: light-dark(#0891b2, #22d3ee);
-  --ring-b: light-dark(#2563eb, #38bdf8);
-  --ring-c: light-dark(#7c3aed, #a78bfa);
+  --ring-a: light-dark(#0f766e, #2dd4bf);
+  --ring-b: light-dark(#0e7490, #22d3ee);
+  --ring-c: light-dark(#1d4ed8, #60a5fa);
   --ring-rest-opacity: 0.5;
   --ring-glow: light-dark(rgb(37 99 235 / 0.45), rgb(56 189 248 / 0.6));
   position: absolute;

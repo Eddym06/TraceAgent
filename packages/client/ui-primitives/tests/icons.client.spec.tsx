@@ -66,15 +66,22 @@ describe('ic_ds_ icon set', () => {
 })
 
 describe('FishLogo', () => {
-  it('renders the brand mark with the official scheme inks at the native ratio', () => {
+  it('renders the gradient tile with the white chevron-and-trace glyph at a square ratio', () => {
     const { container } = render(<primitives.FishLogo />)
     const svg = container.querySelector('svg')!
     expect(svg.getAttribute('width')).toBe('24')
-    expect(Number(svg.getAttribute('height'))).toBeCloseTo(16.62, 1)
-    expect(svg.getAttribute('viewBox')).toBe('0 0 130 90')
-    expect(container.querySelectorAll('path')).toHaveLength(1)
-    expect(container.innerHTML).toContain('currentColor')
-    expect(container.innerHTML).toContain('light-dark(rgb(12, 29, 59), rgb(255, 255, 255))')
+    expect(svg.getAttribute('height')).toBe('24')
+    expect(svg.getAttribute('viewBox')).toBe('0 0 96 96')
+    expect(svg.querySelector('linearGradient stop')).not.toBeNull()
+    expect(svg.querySelectorAll('circle')).toHaveLength(primitives.FISH_LOGO_NODES.length)
+    expect(svg.querySelector('path')?.getAttribute('d')).toBe(primitives.FISH_LOGO_TILE_PATH)
+    expect(container.innerHTML).toContain('var(--ta-ink-a')
+  })
+
+  it('gives each rendered mark its own gradient id so a hidden copy cannot break another', () => {
+    const { container } = render(<><primitives.FishLogo /><primitives.FishLogo /></>)
+    const ids = [...container.querySelectorAll('linearGradient')].map(node => node.id)
+    expect(new Set(ids).size).toBe(2)
   })
 })
 
@@ -83,9 +90,10 @@ describe('TraceAgentMark', () => {
     const { container } = render(<primitives.TraceAgentMark size={34} />)
     const svg = container.querySelector('svg')!
     expect(svg.getAttribute('width')).toBe('34')
-    expect(svg.getAttribute('viewBox')).toBe('0 0 130 90')
-    expect(svg.querySelector('path')?.getAttribute('d')).toBe(primitives.FISH_LOGO_PATH)
-    expect(container.innerHTML).toContain('currentColor')
+    expect(svg.getAttribute('viewBox')).toBe('0 0 96 96')
+    const [tile, glyph] = svg.querySelectorAll('path')
+    expect(tile?.getAttribute('d')).toBe(primitives.FISH_LOGO_TILE_PATH)
+    expect(glyph?.getAttribute('d')).toBe(primitives.FISH_LOGO_PATH)
   })
 })
 

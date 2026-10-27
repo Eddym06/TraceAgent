@@ -71,7 +71,7 @@
   padding: 24px;
 }
 
-/* Brand hairline along the top edge, the same cyan to violet as the composer border. */
+/* Brand hairline along the top edge, the same teal to blue as the composer border. */
 .accent {
   position: absolute;
   top: 0;
@@ -79,7 +79,7 @@
   right: 32px;
   height: 2px;
   border-radius: 0 0 2px 2px;
-  background: linear-gradient(90deg, transparent, #22d3ee, #818cf8, #c084fc, transparent);
+  background: linear-gradient(90deg, transparent, var(--ta-ink-a), var(--ta-ink-b), var(--ta-ink-c), transparent);
 }
 
 .header {

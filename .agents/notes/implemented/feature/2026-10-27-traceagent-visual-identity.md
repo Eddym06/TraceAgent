@@ -8,7 +8,11 @@ The web client inherited its palette, type stack, and component proportions from
 
 ## Decision
 
-`ui-theme` ships `traceagent-brand.css`, mounted after every inherited sheet. It rebinds the inherited `--dsw-static-deepseek-*` slots to a violet ramp for light and dark, keeping the token names so no consumer changes, and adds `--ta-*` tokens: the cyan, blue, violet brand inks already drawn by the composer ring; a gradient; a motion scale (three durations, two curves) that also feeds the inherited `--ds-*` transition tokens; a glass surface for menus and dialogs; and one keyboard focus ring. The UI type stack names a variable UI face and a code face first and falls back to system faces, so installing the faces changes the look and not installing them changes nothing.
+`ui-theme` ships `traceagent-brand.css`, mounted after every inherited sheet. It rebinds the inherited `--dsw-static-deepseek-*` slots to a deep teal "signal" ramp (the 500 step clears 4.5:1 against white), keeping the token names so no consumer changes. It also retints the neutrals: a cooler graphite for the light sidebar and fill, and a deep graphite dark scale whose only chroma is the teal signal. It adds `--ta-*` tokens: three brand inks (teal, cyan, blue), a gradient and a tileable loop of it, a motion scale (three durations, two curves) that also feeds the inherited `--ds-*` transition tokens, a glass surface for menus and dialogs, and one keyboard focus ring limited to interactive controls. An earlier violet accent was removed: with graphite surfaces it read as generic and consumer-grade, not as a code agent.
+
+The mark is a gradient tile with a white prompt chevron whose apex continues into a short trace line, with a node at each end, at the apex, and at the tail. `FishLogo` keeps its historical export names but now owns this geometry, with a per-instance gradient id so a hidden copy cannot break another. The favicon, web manifest short name, desktop `icon.png` and `icon.ico` are regenerated from the same geometry.
+
+The UI and code stacks name Inter Variable and JetBrains Mono Variable first and fall back to system faces. Bundling them through `@fontsource-variable/*` is held until the project owner authorizes their OFL-1.1 license, which the third-party notices gate requires for any non-permissive runtime package. The sidebar gains a faint signal glow at the top, an inset signal edge, and a selected-session row with a tinted fill and a leading signal bar. The hero headline reads "Every step, traced" and the first-run notice describes TraceAgent as a followable coding agent in place of the previous testing notice; its acknowledgement version is unchanged, so users who already accepted the old notice are not shown the new one again.
 
 Component polish uses only those tokens: the hero headline wears the brand gradient, the user bubble gets a gradient hairline and an entrance, the composer card gains a focus glow, terminal cards get an inset hairline, and the running-command sweep tints with the brand blue. Every animation has a `prefers-reduced-motion` counterpart.
 
@@ -20,7 +24,7 @@ Expanding a settled Turn's activity pill also shows a trace waterfall (one bar p
 
 **Rename the `deepseek-*` tokens to `brand-*`.** Rejected for this change: tests and several packages read the names, so a rename would be a wide mechanical diff mixed with a visual change. The remap keeps one place to edit; a rename can follow separately.
 
-**Bundle a webfont.** Rejected because it adds a dependency and licensing surface to every install; the stack already prefers the faces when present.
+**Leave the type stack on system faces permanently.** Rejected: the look then depends on the operating system, so the identity would differ per machine. Until the faces are bundled, machines without them installed show the system face.
 
 **Scale the magnitude bar against the longest step in the Turn.** Rejected because rows are rendered independently from their node keys; a logarithmic scale needs no shared state and keeps short and long steps both readable.
 
@@ -30,7 +34,7 @@ Expanding a settled Turn's activity pill also shows a trace waterfall (one bar p
 
 ## Consequences
 
-Light and dark palettes change color for link, selection, business state, bubble, and active navigation. The brand mark is unchanged and still the inherited geometry; replacing it is a separate design decision. Glass menus rely on `backdrop-filter` and fall back to the opaque layer where unsupported.
+Light and dark palettes change color for link, selection, business state, bubble, and active navigation. The sidebar snapshot and brand-plugin tests pin the new mark geometry. Glass menus rely on `backdrop-filter` and fall back to the opaque layer where unsupported.
 
 ## Testing
 

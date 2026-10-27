@@ -15,8 +15,25 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
+.sessionRow {
+  position: relative;
+  transition: background var(--ta-dur-fast) var(--ta-ease-out);
+}
+
+/* Selected session: tinted fill plus a short signal bar on the leading edge. */
 .sessionRow.selected {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: color-mix(in srgb, var(--ta-signal) 9%, var(--dsw-alias-interactive-bg-hover));
+}
+
+.sessionRow.selected::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--ta-signal);
 }
 
 .searchResultRow {
