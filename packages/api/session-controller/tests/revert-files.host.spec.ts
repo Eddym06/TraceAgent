@@ -8,7 +8,9 @@ import { revertFiles, type RevertFilesPlan } from '../src/revert-files.ts'
 const temporaryPaths: string[] = []
 
 afterEach(async () => {
-  await Promise.all(temporaryPaths.splice(0).map(path => rm(path, { recursive: true, force: true })))
+  await Promise.all(temporaryPaths.splice(0).map(path => rm(path, {
+    recursive: true, force: true, maxRetries: 10, retryDelay: 50,
+  })))
 })
 
 /** A workspace captured at "turn start" and then edited, the way an Agent turn leaves it. */

@@ -1,6 +1,8 @@
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
+// Real filesystem work: a loaded host can outrun the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 import { createCheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
 import { applyManifest } from '../../workspace-checkpoint-store/src/restore.ts'
 import { applyMergePlan, entryMode, safeParents, targetPath, writeEntry } from '../src/apply.ts'

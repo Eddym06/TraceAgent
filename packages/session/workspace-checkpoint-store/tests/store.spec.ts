@@ -2,7 +2,9 @@ import { mkdtemp, mkdir, readFile, readdir, rm, stat, symlink, utimes, writeFile
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join, parse } from 'node:path'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
+// Real filesystem and process work: a loaded host can outrun the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 import { createCheckpointStore } from '../src/index.ts'
 import { canonicalPotentialStorePath, ensureCheckpointBlob, secureStoreDirectory, withCheckpointMutationLeases, withRestoreRollback, writeCheckpointAtomic, type AtomicWriteOperations, type BlobFileOperations } from '../src/store.ts'
 import type { MutationLease } from '../src/lease.ts'

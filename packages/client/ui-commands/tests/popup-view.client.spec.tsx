@@ -221,10 +221,13 @@ describe('PopupSelectView', () => {
     expect(screen.getByRole('alert').textContent).toContain('directory down')
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-      await Promise.resolve()
     })
     expect(attempts).toBe(2)
-    expect(rowLabels()).toEqual(['Dark', 'Light', 'Sepia'])
+    // The retry resolves through the view's own promise chain, whose depth the
+    // test does not own: wait for the rows instead of counting microtasks.
+    await vi.waitFor(() => {
+      expect(rowLabels()).toEqual(['Dark', 'Light', 'Sepia'])
+    })
   })
 
   it('an onSelect failure keeps the shell open with the error strip and no retry button (re-select is the retry)', async () => {

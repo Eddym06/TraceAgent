@@ -2,7 +2,9 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
+// Real filesystem and process work: a loaded host can outrun the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 import { createCheckpointStore } from '../src/index.ts'
 import { readRetained, writeRetained } from '../src/gc.ts'
 

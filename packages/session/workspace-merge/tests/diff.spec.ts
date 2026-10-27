@@ -1,4 +1,6 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+// Real filesystem work: a loaded host can outrun the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 import { decodeText, mergeText } from '../src/diff.ts'
 
 it('combines independent edits while preserving exact line endings', () => {

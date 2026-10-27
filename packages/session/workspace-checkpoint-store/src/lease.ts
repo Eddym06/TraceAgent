@@ -49,15 +49,18 @@ export async function processStartIdentity(
 ): Promise<string | undefined> {
   if (platform === 'win32') {
     try {
+      // A missing process is reported as an empty probe rather than an error:
+      // PowerShell localizes its message, so matching the English text would
+      // read a dead pid as an unsupported lease.
       const identity = (await operations.run('powershell.exe', [
         '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
-        `(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToUniversalTime().Ticks`,
+        `$target = Get-Process -Id ${pid} -ErrorAction SilentlyContinue; `
+        + 'if ($null -eq $target) { \'\' } else { $target.StartTime.ToUniversalTime().Ticks }',
       ])).trim()
       return identity === '' ? undefined : identity
     } catch (error) {
       const probeError = error as NodeJS.ErrnoException & { stderr?: string }
       if (probeError.code === 'ENOENT') throw new LeaseUnsupportedError('PowerShell process-start probe is unavailable')
-      if (/Cannot find a process with the process identifier/i.test(probeError.stderr ?? '')) return undefined
       throw new LeaseUnsupportedError(`process-start probe for pid ${pid} was ambiguous`)
     }
   }
@@ -99,12 +102,34 @@ export async function writeLeaseOwnerFile(
   }
 }
 
+/**
+ * Create a hard link, retrying the codes a busy Windows volume reports while a
+ * fresh handle is still closing. A volume that genuinely cannot link reports
+ * ENOTSUP/EOPNOTSUPP/EXDEV and keeps failing through every attempt.
+ * @param existingPath - the file to link.
+ * @param newPath - the link to create.
+ * @returns nothing once the link exists.
+ */
+async function linkWithRetry(existingPath: string, newPath: string): Promise<void> {
+  const transient = new Set(['EPERM', 'EACCES', 'EBUSY'])
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await link(existingPath, newPath)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (code === 'EEXIST' || attempt >= 5 || !transient.has(code ?? '')) throw error
+      await new Promise<void>((resolve) => { setTimeout(resolve, attempt * 10) })
+    }
+  }
+}
+
 export async function reclaimIfStale(
   lockPath: string,
   heartbeatPath: string,
   recoveryPath: string,
   probe: (pid: number) => Promise<string | undefined> = processStartIdentity,
-  hardLink: (existingPath: string, newPath: string) => Promise<void> = link,
+  hardLink: (existingPath: string, newPath: string) => Promise<void> = linkWithRetry,
 ): Promise<boolean> {
   const recoveryTemp = `${recoveryPath}.${randomUUID()}.tmp`
   try {
@@ -165,7 +190,7 @@ export async function acquireMutationLease(
   const recoveryPath = join(locks, `${key}.recovery`)
   let processStart: string | undefined
   const probe = internals.probe ?? processStartIdentity
-  const hardLink = internals.hardLink ?? link
+  const hardLink = internals.hardLink ?? linkWithRetry
   const writeOwner = internals.writeOwner ?? writeLeaseOwnerFile
   if (probe === processStartIdentity) {
     currentProcessStart ??= processStartIdentity(process.pid)

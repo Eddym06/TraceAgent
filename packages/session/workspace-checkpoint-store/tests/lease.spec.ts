@@ -41,7 +41,10 @@ it('probes Windows and Linux process start identities and fails closed on ambigu
   await expect(processStartIdentity(1, 'linux', { run: async () => '', read: async () => { throw Object.assign(new Error('gone'), { code: 'ENOENT' }) } })).resolves.toBeUndefined()
   await expect(processStartIdentity(1, 'linux', { run: async () => '', read: async () => { throw Object.assign(new Error('denied'), { code: 'EACCES' }) } })).rejects.toThrow('denied')
   await expect(processStartIdentity(1, 'win32', { ...windows, run: async () => { throw Object.assign(new Error('missing'), { code: 'ENOENT' }) } })).rejects.toThrow('unavailable')
-  await expect(processStartIdentity(1, 'win32', { ...windows, run: async () => { throw Object.assign(new Error('missing'), { stderr: 'Cannot find a process with the process identifier' }) } })).resolves.toBeUndefined()
+  // The probe reads an absent process as an empty result instead of parsing
+  // PowerShell's message, which is localized: any real failure stays ambiguous
+  // whichever language the host speaks.
+  await expect(processStartIdentity(1, 'win32', { ...windows, run: async () => { throw Object.assign(new Error('missing'), { stderr: 'No se puede encontrar un proceso con el identificador' }) } })).rejects.toThrow('ambiguous')
   await expect(processStartIdentity(1, 'win32', { ...windows, run: async () => { throw new Error('ambiguous') } })).rejects.toThrow('ambiguous')
   if (process.platform === 'linux') expect(await processStartIdentity(process.pid, 'linux')).toBeTypeOf('string')
   else expect(await processStartIdentity(process.pid, 'linux')).toBeUndefined()

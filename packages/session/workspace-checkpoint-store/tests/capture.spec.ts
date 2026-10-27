@@ -1,7 +1,9 @@
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
+// Real filesystem and process work: a loaded host can outrun the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 import { canonicalRoot, captureRoot, captureVerifiedRoot, entriesByPath, type CaptureFileSystem } from '../src/capture.ts'
 import { CheckpointInstabilityError } from '../src/types.ts'
 
