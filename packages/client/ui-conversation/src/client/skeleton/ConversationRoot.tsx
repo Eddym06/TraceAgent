@@ -7,7 +7,7 @@ import clsx from 'clsx'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import type { ConversationSlotProps, InputZone } from '../contract/slots.ts'
 import { conversationPhase } from '../contract/snapshot.ts'
-import { HeroShell, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
+import { HeroShell, HeroSuggestions, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
 import { CommandPalette } from './CommandPalette.tsx'
 import css from './ConversationRoot.module.css'
 
@@ -132,7 +132,7 @@ function WidthHandle(props: {
 export function ConversationRoot({
   sessionId, useSession, useSessions, useSessionPendingInteraction,
   useWorkspaces, useConversation, useInput, useComposerBlock,
-  renderSlot, renderSlotChain, selectWorkspace, t,
+  renderSlot, renderSlotChain, selectWorkspace, inputActions, t,
 }: ConversationRootProps) {
   const session = useSession(s => s)
   const pendingInteraction = useSessionPendingInteraction(snapshot =>
@@ -364,6 +364,9 @@ export function ConversationRoot({
       {hero && heroWorkspaceRow}
       {zone !== undefined && renderSlot('conversation.input.dock', zone)}
       {inputBar}
+      {hero && !inert && !blocked && inputActions !== undefined && inputState?.draft === '' && (
+        <HeroSuggestions t={t} onPick={inputActions.setDraft} />
+      )}
     </div>
   )
 

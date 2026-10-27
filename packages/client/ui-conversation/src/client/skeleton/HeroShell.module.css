@@ -209,3 +209,48 @@
   line-height: 18px;
   color: var(--dsw-alias-state-error-primary);
 }
+
+/* Starter prompts: quiet pills under the composer that light up in the brand gradient on hover. */
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.suggestion {
+  padding: 6px 14px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--ta-radius-pill);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+  transition:
+    background var(--ta-dur-base) var(--ta-ease-out),
+    color var(--ta-dur-base) var(--ta-ease-out),
+    transform var(--ta-dur-base) var(--ta-ease-out);
+}
+
+.suggestion:hover {
+  background: var(--ta-gradient-soft);
+  color: var(--dsw-alias-label-primary);
+  transform: translateY(-1px);
+}
+
+.suggestion:active {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suggestion {
+    transition: none;
+  }
+
+  .suggestion:hover {
+    transform: none;
+  }
+}

@@ -10,6 +10,7 @@ import {
   RemoteError, SlotTestRuntime, usePinnedBrowserLanguages, stubSettingsScope,
 } from '@eddym06/traceagent-client-test-runtime'
 import { InputHub } from '../src/client/input/hub.ts'
+import { zh } from '../src/client/locales.ts'
 import { apply, inject, type EmptyWorkspaceOwnerProps } from '@eddym06/traceagent-client-ui-conversation/client'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
@@ -186,6 +187,29 @@ describe('resident composer', () => {
       draft.blank = false
     })
     expect(view.container.querySelector<HTMLDivElement>('[data-composer-input]')).toBe(hero)
+    await runtime.dispose()
+  })
+})
+
+describe('hero starter prompts', () => {
+  it('offers chips only once a workspace is chosen, and a pick fills the draft without sending', async () => {
+    const runtime = await bench({ blank: true })
+    const view = runtime.renderRoot()
+    expect(view.container.querySelector('[data-hero-suggestions]')).toBeNull()
+
+    await runtime.workspaces.update((draft) => {
+      draft.items = [{ workspaceId: 'w1', title: 'Proj', path: '/proj', sessionIds: [SID] }] as never
+    })
+    const group = await view.findByRole('group', { name: zh['hero.suggestions'] })
+    const chips = group.querySelectorAll('button')
+    expect(chips).toHaveLength(4)
+
+    fireEvent.click(chips[0]!)
+    await waitFor(() => {
+      expect(view.container.querySelector('[data-composer-input]')!.textContent)
+        .toContain(zh['hero.suggestion.explore.prompt'])
+    })
+    expect(view.container.querySelector('[data-hero-suggestions]')).toBeNull()
     await runtime.dispose()
   })
 })
