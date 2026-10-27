@@ -165,16 +165,53 @@ describe('combinedChangeSource', () => {
   it('reads Git while it can describe the workspace, and answers its patches from Git too', async () => {
     const status = vi.fn(async () => GIT_STATUS)
     const diff = vi.fn(async () => ({ ok: true, value: DIFF }))
-    const sessionStatus = vi.fn(async () => SESSION_STATUS)
+    const sessionStatus = vi.fn(async () => ({ ok: true, value: { available: false, entries: [], truncated: false } }))
     const sessionDiff = vi.fn(async () => ({ ok: true, value: DIFF }))
     const source = combinedChangeSource(remote({ status, diff, sessionStatus, sessionDiff }))
 
     const overlay = await source.status(SESSION, SIGNAL)
     expect(overlay).toMatchObject({ ok: true, value: { available: true, byPath: { 'src/a.ts': 'modified' } } })
-    expect(sessionStatus).not.toHaveBeenCalled()
     await source.diff(SESSION, 'src/a.ts', SIGNAL)
     expect(diff).toHaveBeenCalledTimes(1)
     expect(sessionDiff).not.toHaveBeenCalled()
+  })
+
+  it('adds what the Session changed beside Git: its extra paths, and its counts for every path', async () => {
+    const diff = vi.fn(async () => ({ ok: true, value: DIFF }))
+    const sessionDiff = vi.fn(async () => ({ ok: true, value: DIFF }))
+    const sessionStatus = vi.fn(async () => ({
+      ok: true as const,
+      value: {
+        available: true,
+        root: '/work/app',
+        truncated: false,
+        entries: [
+          { path: 'src/a.ts', kind: 'modified' as const, linesAdded: 3, linesRemoved: 1 },
+          { path: 'committed.txt', kind: 'added' as const, linesAdded: 5, linesRemoved: 0 },
+        ],
+      },
+    }))
+    const source = combinedChangeSource(remote({ diff, sessionDiff, sessionStatus }))
+    const overlay = await source.status(SESSION, SIGNAL)
+    expect(overlay).toEqual({
+      ok: true,
+      value: {
+        available: true,
+        byPath: { 'src/a.ts': 'modified', 'new.ts': 'untracked', 'committed.txt': 'added' },
+        counts: { 'src/a.ts': { added: 3, removed: 1 }, 'committed.txt': { added: 5, removed: 0 } },
+      },
+    })
+    // A path both know is read against Git; one only the journal knows is read from the journal.
+    await source.diff(SESSION, 'src/a.ts', SIGNAL)
+    expect(diff).toHaveBeenCalledTimes(1)
+    await source.diff(SESSION, 'committed.txt', SIGNAL)
+    expect(sessionDiff).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the Git overlay when the journal read fails beside it', async () => {
+    const error = new RemoteError('workspace-git/unavailable', 'journal down', {})
+    const source = combinedChangeSource(remote({ sessionStatus: vi.fn(async () => ({ ok: false, error })) }))
+    await expect(source.status(SESSION, SIGNAL)).resolves.toMatchObject({ ok: true, value: { byPath: { 'src/a.ts': 'modified' } } })
   })
 
   it('falls back to the Session journal when Git cannot describe the workspace, and keeps reading patches from it', async () => {
@@ -214,7 +251,7 @@ describe('combinedChangeSource', () => {
     expect(sessionStatus).not.toHaveBeenCalled()
   })
 
-  it('returns a failed Session read as it is', async () => {
+  it('returns a failed Session read as it is when Git has nothing to say', async () => {
     const error = new RemoteError('workspace-git/unavailable', 'carrier down', {})
     const sessionStatus = vi.fn(async () => ({ ok: false, error }))
     const source = combinedChangeSource(remote({ status: vi.fn(async () => GIT_UNAVAILABLE), sessionStatus }))

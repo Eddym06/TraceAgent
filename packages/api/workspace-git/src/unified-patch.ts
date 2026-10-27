@@ -20,8 +20,8 @@ export const MAX_PATCH_LINES = 20_000
 /** Most cells the line alignment may fill; beyond it the answer is unavailable. */
 export const MAX_PATCH_CELLS = 1_000_000
 
-/** Context lines printed around each run of changes. */
-const CONTEXT = 3
+/** Context lines printed around each run of changes unless the caller asks for another number. */
+export const DEFAULT_CONTEXT = 3
 
 /** One classified body line: unchanged, added, or removed. */
 type PatchLine = { readonly kind: 'context' | 'add' | 'del'; readonly text: string }
@@ -98,8 +98,8 @@ interface Hunk {
   readonly lines: readonly PatchLine[]
 }
 
-/** Group an edit script into hunks that each carry {@link CONTEXT} unchanged lines around its changes. */
-function hunks(script: readonly PatchLine[]): Hunk[] {
+/** Group an edit script into hunks that each carry `context` unchanged lines around its changes. */
+function hunks(script: readonly PatchLine[], context: number): Hunk[] {
   // The line number each side holds immediately before the line at one index.
   const oldBefore: number[] = []
   const newBefore: number[] = []
@@ -117,8 +117,8 @@ function hunks(script: readonly PatchLine[]): Hunk[] {
   let last = -1
   const flush = (): void => {
     if (first < 0) return
-    const from = Math.max(0, first - CONTEXT)
-    const to = Math.min(script.length, last + CONTEXT + 1)
+    const from = Math.max(0, first - context)
+    const to = Math.min(script.length, last + context + 1)
     result.push({
       oldStart: oldBefore[from] as number,
       newStart: newBefore[from] as number,
@@ -129,7 +129,7 @@ function hunks(script: readonly PatchLine[]): Hunk[] {
   }
   for (const index of changes) {
     // Two runs separated by more than twice the context belong to separate hunks.
-    if (first >= 0 && index - last - 1 > CONTEXT * 2) flush()
+    if (first >= 0 && index - last - 1 > context * 2) flush()
     if (first < 0) first = index
     last = index
   }
@@ -142,12 +142,18 @@ function hunks(script: readonly PatchLine[]): Hunk[] {
  * @param path - workspace-relative path named in the header lines.
  * @param before - the earlier text, or `undefined` when the file did not exist.
  * @param after - the later text, or `undefined` when the file no longer exists.
+ * @param context - unchanged lines kept around each change; a number past the file length keeps the whole file.
  * @returns the patch, or `undefined` when either side exceeds the writer's caps.
  */
-export function unifiedPatch(path: string, before: string | undefined, after: string | undefined): string | undefined {
+export function unifiedPatch(
+  path: string,
+  before: string | undefined,
+  after: string | undefined,
+  context: number = DEFAULT_CONTEXT,
+): string | undefined {
   const script = align(lines(before ?? ''), lines(after ?? ''))
   if (script === undefined) return undefined
-  const body = hunks(script)
+  const body = hunks(script, context)
   if (body.length === 0) return ''
   const header = [
     `diff --git a/${path} b/${path}`,

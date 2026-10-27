@@ -1,6 +1,6 @@
 /**
- * Background-job plugin, browser half: contributes one session-header action
- * that renders this session's `ctx.jobs` records. The data arrives entirely
+ * Background-job plugin, browser half: contributes the Background Tasks block
+ * of the header's Overview menu, which renders this session's `ctx.jobs` records. The data arrives entirely
  * through the `jobsBySession` list mirror, so the plugin issues no RPC and
  * holds no state of its own beyond popover visibility.
  *
@@ -9,7 +9,9 @@
  * notification permission; silently skipped when denied or unsupported).
  */
 import type { Context as ClientContext } from '@eddym06/cordis'
-import { JobListAction } from './JobListAction.tsx'
+import { TasksSection, type TasksSectionInjected } from './TasksSection.tsx'
+import type {} from '@eddym06/traceagent-client-ui-sidebar-terminal/client'
+import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import type {} from '@eddym06/traceagent-client-locale/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-session/client'
@@ -22,10 +24,10 @@ declare module '@eddym06/traceagent-client-ui-slots' {
   }
 }
 
-export type { JobListActionProps } from './JobListAction.tsx'
+export type { TasksSectionInjected, TasksSectionProps } from './TasksSection.tsx'
 
 /** Required services for locale registration and header-slot contribution. */
-export const inject = ['sessions', 'slots', 'locale']
+export const inject = ['sessions', 'slots', 'locale', 'sidebarRight']
 
 /** Terminal statuses: transitions into these fire a browser notification. */
 const SETTLED: ReadonlySet<string> = new Set(['completed', 'killed', 'failed'])
@@ -43,16 +45,18 @@ function requestPermissionOnce(): void {
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { es, en }), 'ui-job: dictionaries')
-  ctx.slots.inject(
-    'conversation.session.header.actions',
+  ctx.effect(() => ctx.slots.inject(
+    'sidebar.right.overview.tasks',
     () => ctx.slots.register({
-      name: 'conversation.session.header.actions',
+      name: 'sidebar.right.overview.tasks',
       id: 'job-list',
-      // After the subagent catalog: session lineage reads before process work.
-      order: 20,
+      order: 10,
       locale: NS,
-    }, JobListAction),
-  )
+      inject: (): TasksSectionInjected => ({
+        openOutput: (sessionId, jobId) => { ctx.sidebarRight.openTabIn(sessionId, 'job-output', { params: { jobId } }) },
+      }),
+    }, TasksSection),
+  ), 'ui-job: overview tasks block')
 
   // Browser notifications for settled jobs.
   // Track the last-seen status per job id so we fire exactly once per transition.

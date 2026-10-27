@@ -236,6 +236,8 @@ export interface SubprocessTerminalSpawnSpec {
   cwd: string
   /** Explicit environment layered after the provider's ambient scrub. */
   env?: Record<string, string> | undefined
+  /** Terminal type the child sees in `TERM`; omission selects `dumb`, which the agent-facing line interface needs. */
+  term?: string | undefined
   /** Initial terminal row count. */
   rows: number
   /** Initial terminal column count. */
@@ -272,6 +274,13 @@ export interface SubprocessTerminalHandle {
    * @param data - text to deliver without implicit newline conversion.
    */
   write(data: string): Promise<void>
+  /**
+   * Change the terminal size. Optional: a provider that cannot resize leaves it absent,
+   * and a caller that needs a human-sized view checks for it first.
+   * @param cols - new column count.
+   * @param rows - new row count.
+   */
+  resize?(cols: number, rows: number): void
   /**
    * Inspect the current foreground process group.
    * @returns its id and input-wait fact, or undefined when no foreground group can be resolved.

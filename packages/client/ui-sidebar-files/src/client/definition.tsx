@@ -10,6 +10,13 @@ import type { TranslateNS } from '@eddym06/traceagent-client-locale/client'
 import type {} from './locales.ts'
 import { FileTypeIcon, type IconProps } from '@eddym06/traceagent-client-ui-primitives'
 
+declare module '@eddym06/traceagent-client-ui-sidebar-right/client' {
+  interface SidebarRightTabParamsMap {
+    /** Files tab navigation: `review` lands on the first edited file with its whole diff open. */
+    files: { readonly review?: boolean }
+  }
+}
+
 /** The tab kind this package owns. */
 export const FILES_KIND = 'files'
 

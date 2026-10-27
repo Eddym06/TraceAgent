@@ -22,6 +22,7 @@
     "src/model-selection-projection.ts",
     "src/prompt-test.ts",
     "src/skill-catalog.ts",
+    "src/terminals.ts",
     "src/workspace-merge.ts",
     "src/workspace-merge-proposer.ts"
   ],
@@ -38,6 +39,7 @@
     { "path": "../../client/connection/tsconfig.host.json" },
     { "path": "../../interaction/permission-presets" },
     { "path": "../../jobs/jobs" },
+    { "path": "../../subprocess/subprocess" },
     { "path": "../../fs/fs" },
     { "path": "../../llm/llm" },
     { "path": "../../util/deque" },

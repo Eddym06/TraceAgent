@@ -24,6 +24,8 @@ export type SidebarFilesKey = keyof typeof en
 /** English dictionary and key-set source of truth. */
 export const en = {
   'type.label': 'Files',
+  'overview.review': 'Review',
+  'changes.heading': 'Changed files',
   'guide.title': 'Workspace files',
   'guide.description': 'Browse files in this session\'s workspace',
   loading: 'Reading…',
@@ -48,6 +50,8 @@ export const en = {
   'deleted.list': 'Deleted files',
   'git.unavailable': 'This workspace is not a Git repository.',
   'git.title': 'Source Control',
+  'git.session.title': 'Session changes',
+  'git.session.note': 'Not a Git repository: showing what this session changed.',
   'git.guide.title': 'Source Control',
   'git.guide.description': 'Stage, commit, and sync this workspace\'s Git changes',
   'git.branch.detached': 'detached HEAD',
@@ -89,6 +93,8 @@ export const en = {
 /** Spanish dictionary, checked complete against the English key set. */
 export const es: Record<keyof typeof en, string> = {
   'type.label': 'Archivos',
+  'overview.review': 'Revisar',
+  'changes.heading': 'Archivos modificados',
   'guide.title': 'Archivos del espacio de trabajo',
   'guide.description': 'Explora los archivos del espacio de trabajo de esta sesión',
   loading: 'Leyendo…',
@@ -113,6 +119,8 @@ export const es: Record<keyof typeof en, string> = {
   'deleted.list': 'Archivos eliminados',
   'git.unavailable': 'Este espacio de trabajo no es un repositorio Git.',
   'git.title': 'Control de versiones',
+  'git.session.title': 'Cambios de la sesión',
+  'git.session.note': 'No es un repositorio Git: se muestra lo que cambió esta sesión.',
   'git.guide.title': 'Control de versiones',
   'git.guide.description': 'Prepara, confirma y sincroniza los cambios Git de este espacio de trabajo',
   'git.branch.detached': 'HEAD separado',

@@ -9,6 +9,7 @@ import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import type {} from '@eddym06/traceagent-client-ui-input-trigger/client'
 // The `file` entry of `SidebarRightResourceParamsMap`, which types `{ params: { line } }` below.
 import type {} from '@eddym06/traceagent-client-ui-sidebar-documentpreview/client'
+import { ChangesDock, type ChangesDockInjected } from './chat/ChangesDock.tsx'
 import { fileAddressFor } from '@eddym06/traceagent-util-workspace-path'
 // Type-only service and declaration merges used by the apply world.
 import type {} from '@eddym06/traceagent-client-locale/client'
@@ -244,6 +245,18 @@ export function apply(ctx: Context): void {
     }, ChatView)
     return disposeView
   })
+
+  ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock',
+    id: 'changes',
+    // After the todo list (0) and the queue (20): what was changed reads last, nearest the composer.
+    order: 30,
+    locale: NS,
+    inject: (sessionId: SessionId): ChangesDockInjected => ({
+      undoTurns: async request => await ctx.sessions.undoTurns({ ...request, sessionId: request.sessionId as SessionId }),
+      openReview: () => { ctx.sidebarRight.openTabIn(sessionId, 'git-tree') },
+    }),
+  }, ChangesDock))
 
   ctx.slots.inject('conversation.composer.dock', () =>
     ctx.slots.register({

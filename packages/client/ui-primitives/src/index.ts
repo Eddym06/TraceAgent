@@ -74,3 +74,5 @@ export type { MarkdownCodeLabels, MarkdownFileMentions, MarkdownLabels, Markdown
 export { extractMarkdownPlainText } from './markdown/plain-text.ts'
 export type { MarkdownPlainTextMode, MarkdownPlainTextOptions } from './markdown/plain-text.ts'
 export * from './icons/index.tsx'
+export { parseAnsiLines } from './ansi.ts'
+export type { AnsiLine, AnsiSpan } from './ansi.ts'

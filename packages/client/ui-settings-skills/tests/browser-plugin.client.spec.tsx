@@ -35,6 +35,8 @@ async function bench() {
   ctx.provide('remote.skillManager', remote)
   const open = vi.fn()
   ctx.provide('settingsNavigation', { open })
+  // The Overview submenu section only needs the sidebar to exist; its face is never called here.
+  ctx.provide('sidebarRight', {} as never)
   const registered: Record<string, unknown>[] = []
   const disposeCommand = vi.fn()
   ctx.provide('commandUi', {
@@ -56,7 +58,7 @@ describe('ui-settings-skills browser plugin', () => {
   })
 
   it('declares only the services used by the Settings Remote contribution', () => {
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.skillManager', 'settingsNavigation'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.skillManager', 'settingsNavigation', 'sidebarRight'])
   })
 
   it('registers a localized tab without reading the Remote eagerly', async () => {

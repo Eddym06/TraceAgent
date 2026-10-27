@@ -11,7 +11,9 @@ import type { ClientRemote, RemoteFailure } from '@eddym06/traceagent-api-remote
 import type { BoundActions } from '@eddym06/traceagent-client-store'
 import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
 import type { SessionId } from '@eddym06/traceagent-session/types'
-import type { WorkspaceGitApplyOp, WorkspaceGitSyncDirection } from '@eddym06/traceagent-api-workspace-git/types'
+import type {
+  WorkspaceGitApplyOp, WorkspaceGitEntry, WorkspaceGitSyncDirection, WorkspaceSessionChange,
+} from '@eddym06/traceagent-api-workspace-git/types'
 import type { createGitStore } from './git-store.ts'
 
 /** How long to wait after the last change before re-reading status, coalescing bursts. */
@@ -19,7 +21,7 @@ const REFRESH_DEBOUNCE_MS = 400
 
 /** The slice of the Client Remote face the Git view calls. */
 export type GitPanelRemote = {
-  readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'status' | 'branch' | 'apply' | 'commit' | 'sync' | 'diff' | 'history' | 'commitDetails'>
+  readonly workspaceGit: Pick<ClientRemote['workspaceGit'], 'status' | 'branch' | 'apply' | 'commit' | 'sync' | 'diff' | 'history' | 'commitDetails' | 'sessionStatus' | 'sessionDiff'>
   readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'changes'>
 }
 
@@ -43,6 +45,19 @@ export interface GitInjected {
   readonly loadCommitDetails: (tabId: TabId, hash: string, signal: AbortSignal) => void
 }
 
+/** One journal change in the shape the Git rows draw: no index, only an unstaged mark. */
+function entryFromSessionChange(change: WorkspaceSessionChange): WorkspaceGitEntry {
+  const worktree = change.kind === 'untracked' || change.kind === 'added' ? 'A' : change.kind === 'deleted' ? 'D' : 'M'
+  return {
+    path: change.path,
+    kind: change.kind,
+    staged: false,
+    index: ' ',
+    worktree,
+    ...change.from === undefined ? {} : { from: change.from },
+  }
+}
+
 /** Turn a Remote failure into a notice key and params for the panel to render. */
 function noticeForFailure(failure: RemoteFailure): { key: string; params?: Record<string, string> } {
   if (failure.code === 'workspace-git/nothing-to-commit') return { key: 'git.notice.nothingToCommit' }
@@ -63,6 +78,7 @@ export function gitFace(
     const historyReads = new Map<TabId, number>()
     const detailReads = new Map<TabId, number>()
     const diffReads = new Map<TabId, number>()
+    const modes = new Map<TabId, 'git' | 'session'>()
 
     const loadHistory = (tabId: TabId, offset: number, signal: AbortSignal): void => {
       if (signal.aborted) return
@@ -84,14 +100,43 @@ export function gitFace(
       void Promise.all([
         remote.workspaceGit.status(sessionId, signal),
         remote.workspaceGit.branch(sessionId, signal),
-      ]).then(([status, branch]) => {
+        remote.workspaceGit.sessionStatus(sessionId, signal),
+      ]).then(([status, branch, journal]) => {
         if (signal.aborted || statusReads.get(tabId) !== generation) return
         if (!status.ok) {
           actions.statusFailed(tabId, { kind: 'error', ...noticeForFailure(status.error) })
           return
         }
+        const counts: Record<string, { added?: number; removed?: number }> = {}
+        if (journal.ok) {
+          for (const change of journal.value.entries) {
+            if (change.linesAdded === undefined && change.linesRemoved === undefined) continue
+            counts[change.path] = {
+              ...change.linesAdded === undefined ? {} : { added: change.linesAdded },
+              ...change.linesRemoved === undefined ? {} : { removed: change.linesRemoved },
+            }
+          }
+        }
+        // Git describes the workspace when it can; a folder that is not a
+        // repository falls back to what this Session's turns changed.
+        if (!status.value.available && journal.ok && journal.value.available) {
+          modes.set(tabId, 'session')
+          actions.loaded(tabId, {
+            available: true,
+            mode: 'session',
+            counts,
+            root: journal.value.root,
+            branch: null,
+            entries: journal.value.entries.map(entryFromSessionChange),
+            truncated: journal.value.truncated,
+          })
+          return
+        }
+        modes.set(tabId, 'git')
         actions.loaded(tabId, {
           available: status.value.available,
+          mode: 'git',
+          counts,
           root: status.value.root,
           branch: branch.ok ? branch.value : null,
           entries: status.value.entries,
@@ -146,6 +191,7 @@ export function gitFace(
           historyReads.delete(tabId)
           detailReads.delete(tabId)
           diffReads.delete(tabId)
+          modes.delete(tabId)
           actions.forget(tabId)
         }, { once: true })
         refresh(tabId, signal)
@@ -194,7 +240,10 @@ export function gitFace(
         if (signal.aborted) return
         const generation = (diffReads.get(tabId) ?? 0) + 1
         diffReads.set(tabId, generation)
-        void remote.workspaceGit.diff(sessionId, path, signal).then((result) => {
+        const read = modes.get(tabId) === 'session'
+          ? remote.workspaceGit.sessionDiff(sessionId, path, signal)
+          : remote.workspaceGit.diff(sessionId, path, signal)
+        void read.then((result) => {
           if (signal.aborted || diffReads.get(tabId) !== generation) return
           actions.diffLoaded(tabId, result.ok ? result.value : null)
         })

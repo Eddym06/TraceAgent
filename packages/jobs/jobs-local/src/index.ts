@@ -17,7 +17,7 @@ import type { ScopeLayer } from '@eddym06/traceagent-scope'
 import { deadline, timeoutOf } from '@eddym06/traceagent-timeout'
 import { JobRegistry, JobId } from '@eddym06/traceagent-jobs'
 import type {
-  JobDoneListener, JobKind, JobOutcome, JobRead, JobSnapshot, JobStart, JobStatus,
+  JobDoneListener, JobKind, JobOutcome, JobPeek, JobRead, JobSnapshot, JobStart, JobStatus,
   JobsChangedListener,
 } from '@eddym06/traceagent-jobs'
 
@@ -27,6 +27,9 @@ export const TASK_WAIT_TIMEOUT = 'TASK_WAIT_TIMEOUT'
 /** Default maximum number of active jobs in one exact-owner bucket. */
 const DEFAULT_MAX_CONCURRENT_TASKS_PER_OWNER = 10
 
+/** Default characters of output retained per job for the viewer. */
+const DEFAULT_OUTPUT_RETENTION_CHARS = 512 * 1024
+
 /** Configuration for the process-local job registry. */
 export interface Config {
   /**
@@ -34,6 +37,11 @@ export interface Config {
    * omission defaults to 10.
    */
   maxConcurrentJobsPerOwner?: number
+  /**
+   * Characters of output retained per job for the human output viewer; omission
+   * defaults to 524288. Output the model has not read yet is never trimmed.
+   */
+  outputRetentionChars?: number
 }
 
 /** The registry's mutable per-job record (never handed out — see {@link LocalJobRegistry.snapshot}). */
@@ -49,6 +57,16 @@ interface TrackedTask {
   status: JobStatus
   detail: string | undefined
   output: string | undefined
+  /**
+   * Everything a stream producer has printed, pulled out of its single consuming
+   * cursor. The model's `read` takes the slice after {@link teeRead}; the human
+   * viewer's `peek` takes all of it, so neither starves the other.
+   */
+  tee: string
+  /** Index into {@link tee} the model has consumed up to. */
+  teeRead: number
+  /** Characters trimmed off the front of {@link tee} to stay within the retention bound. */
+  teeDropped: number
   startedAt: number
   finishedAt: number | undefined
   reported: boolean
@@ -95,10 +113,16 @@ export class LocalJobRegistry extends JobRegistry {
       .min(1)
       .max(Number.MAX_SAFE_INTEGER)
       .default(DEFAULT_MAX_CONCURRENT_TASKS_PER_OWNER),
+    outputRetentionChars: z.number()
+      .step(1)
+      .min(1024)
+      .max(Number.MAX_SAFE_INTEGER)
+      .default(DEFAULT_OUTPUT_RETENTION_CHARS),
   })
 
   /** Schemastery-defaulted active-job limit. */
   private readonly maxConcurrentJobsPerOwner: number
+  private readonly outputRetentionChars: number
   private store = new Map<JobId, TrackedTask>()
   private counters = new Map<string, number>()
   /**
@@ -124,6 +148,7 @@ export class LocalJobRegistry extends JobRegistry {
     super(ctx)
     // Schemastery validates and fills the default before constructing the service.
     this.maxConcurrentJobsPerOwner = (config as Required<Config>).maxConcurrentJobsPerOwner
+    this.outputRetentionChars = (config as Required<Config>).outputRetentionChars
     this.selfCtx = ctx
     ctx.effect(() => () => this.disposeAll(), 'jobs teardown')
   }
@@ -165,6 +190,9 @@ export class LocalJobRegistry extends JobRegistry {
       status: 'running',
       detail: undefined,
       output: undefined,
+      tee: '',
+      teeRead: 0,
+      teeDropped: 0,
       startedAt: Date.now(),
       finishedAt: undefined,
       reported: false,
@@ -205,11 +233,46 @@ export class LocalJobRegistry extends JobRegistry {
   read(id: JobId, caller?: Agent): JobRead {
     const job = this.expect(id)
     this.assertAccess(job, caller)
-    const text = job.readOutput !== undefined
-      ? job.readOutput()
-      : isTerminal(job.status) ? job.output ?? '' : ''
+    let text: string
+    if (job.readOutput !== undefined) {
+      this.pump(job)
+      text = job.tee.slice(job.teeRead)
+      job.teeRead = job.tee.length
+      this.trimTee(job)
+    } else {
+      text = isTerminal(job.status) ? job.output ?? '' : ''
+    }
     if (isTerminal(job.status)) job.reported = true
     return { text, snapshot: this.snapshot(job) }
+  }
+
+  peek(id: JobId, caller?: Agent): JobPeek {
+    const job = this.expect(id)
+    this.assertAccess(job, caller)
+    let text: string
+    if (job.readOutput !== undefined) {
+      this.pump(job)
+      text = job.tee
+    } else {
+      text = isTerminal(job.status) ? job.output ?? '' : ''
+    }
+    return { text, omitted: job.teeDropped, snapshot: this.snapshot(job) }
+  }
+
+  /** Move what the producer printed since its last pull into the shared tee. */
+  private pump(job: TrackedTask): void {
+    const chunk = job.readOutput?.() ?? ''
+    if (chunk !== '') job.tee += chunk
+  }
+
+  /** Drop already-consumed output from the front once the tee passes its bound; unread output is never dropped. */
+  private trimTee(job: TrackedTask): void {
+    const excess = job.tee.length - this.outputRetentionChars
+    if (excess <= 0) return
+    const drop = Math.min(excess, job.teeRead)
+    job.tee = job.tee.slice(drop)
+    job.teeRead -= drop
+    job.teeDropped += drop
   }
 
   kill(id: JobId, caller?: Agent, reason?: string): 'requested' | 'already-finished' {

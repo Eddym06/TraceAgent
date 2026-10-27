@@ -10,10 +10,10 @@
  * place. Every asynchronous act goes through the injected face; the panel only
  * decides what to draw and what a gesture means.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
-  IconBranchOutline16, IconCheckOutline16, IconCloseOutline16, IconDownloadOutline16,
+  ChangeCounts, IconBranchOutline16, IconCheckOutline16, IconCloseOutline16, IconDownloadOutline16,
   IconPlusOutline16, IconRefreshOutline16, IconRightUpOutline16, IconTrashOutline16, Tooltip,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { PropsLocale, PropsRuntime, PropsStore, TranslateNS } from '@eddym06/traceagent-client-ui-slots'
@@ -69,12 +69,13 @@ function Action(
 }
 
 /** One changed-file row: icon, name, dimmed directory, its actions, and its status letter. */
-function GitRow({ entry, t, selected, onSelect, primary, discard, confirming, onConfirm, onCancel, disabled, diffContent }: {
+function GitRow({ entry, counts, t, selected, onSelect, primary, discard, confirming, onConfirm, onCancel, disabled, diffContent }: {
   entry: WorkspaceGitEntry
+  counts?: { readonly added?: number; readonly removed?: number } | undefined
   t: TranslateNS<'sidebarFiles'>
   selected: boolean
   onSelect: () => void
-  primary: { label: string; icon: ReactNode; run: () => void }
+  primary: { label: string; icon: ReactNode; run: () => void } | undefined
   discard: (() => void) | undefined
   confirming: boolean
   onConfirm: () => void
@@ -98,6 +99,13 @@ function GitRow({ entry, t, selected, onSelect, primary, discard, confirming, on
           <span className={css.name}>{baseName(entry.path)}</span>
           {dir !== '' && <span className={css.dir}>{dir}</span>}
         </button>
+        <ChangeCounts
+          added={counts?.added}
+          removed={counts?.removed}
+          className={css.counts}
+          describeAdded={count => t('git.count.added', { count })}
+          describeRemoved={count => t('git.count.removed', { count })}
+        />
         <span className={css.rowActions}>
           {confirming
             ? (
@@ -109,7 +117,7 @@ function GitRow({ entry, t, selected, onSelect, primary, discard, confirming, on
             : (
               <>
                 {discard !== undefined && <Action label={t('git.action.discard')} icon={<IconTrashOutline16 />} run={discard} disabled={disabled} mark="discard" />}
-                <Action label={primary.label} icon={primary.icon} run={primary.run} disabled={disabled} mark="primary" />
+                {primary !== undefined && <Action label={primary.label} icon={primary.icon} run={primary.run} disabled={disabled} mark="primary" />}
               </>
             )}
           <span className={css.mark} data-git-kind={entry.kind} title={t(GIT_LABEL[entry.kind])} aria-label={t(GIT_LABEL[entry.kind])}>
@@ -166,10 +174,11 @@ export function GitPanel({
   }
   const diffNode = <DiffView diff={view.diff} busy={view.diffBusy} t={t} className={css.diffFrame} />
   type RowPrimary = { label: string; icon: ReactNode; run: () => void }
-  const renderRow = (entry: WorkspaceGitEntry, primary: RowPrimary, discardable: boolean): ReactNode => (
+  const renderRow = (entry: WorkspaceGitEntry, primary: RowPrimary | undefined, discardable: boolean): ReactNode => (
     <GitRow
       key={entry.path}
       entry={entry}
+      counts={view.counts[entry.path]}
       t={t}
       selected={view.selected === entry.path}
       onSelect={() => { onSelect(entry.path) }}
@@ -182,6 +191,49 @@ export function GitPanel({
       diffContent={null}
     />
   )
+
+  if (view.mode === 'session') {
+    const totals = view.entries.reduce(
+      (sum, entry) => ({
+        added: sum.added + (view.counts[entry.path]?.added ?? 0),
+        removed: sum.removed + (view.counts[entry.path]?.removed ?? 0),
+      }),
+      { added: 0, removed: 0 },
+    )
+    return (
+      <div className={css.root} data-git-state="session">
+        <div className={css.header}>
+          <span className={css.branch}>
+            <IconBranchOutline16 className={css.branchIcon} />
+            <span className={css.branchName}>{t('git.session.title')}</span>
+            <ChangeCounts
+              added={totals.added}
+              removed={totals.removed}
+              className={css.counts}
+              describeAdded={count => t('git.count.added', { count })}
+              describeRemoved={count => t('git.count.removed', { count })}
+            />
+          </span>
+          <span className={css.headerActions}>
+            <HeaderButton label={t('reload')} onClick={() => { refresh(tab.id, signal) }} disabled={false} icon={<IconRefreshOutline16 />} />
+          </span>
+        </div>
+        <div className={css.notice} data-git-notice="info" role="status">{t('git.session.note')}</div>
+        <div className={css.body}>
+          {view.entries.length === 0 && <p className={css.clean} data-git-row="clean">{t('git.clean')}</p>}
+          {view.entries.length > 0 && (
+            <ul className={css.level} data-git-session-list>
+              {view.entries.map(entry => (
+                <Fragment key={entry.path}>{renderRow(entry, undefined, false)}</Fragment>
+              ))}
+            </ul>
+          )}
+          {view.truncated && <p className={css.clean} data-git-row="truncated">{t('truncated')}</p>}
+          {view.selected !== null && <div data-git-selected-diff><div className={css.detailMeta}>{view.selected}</div>{diffNode}</div>}
+        </div>
+      </div>
+    )
+  }
 
   const commitReady = view.message.trim() !== '' && staged.length > 0 && !view.busy
   const branchName = view.branch?.name ?? t('git.branch.detached')

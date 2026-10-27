@@ -93,7 +93,7 @@ describe('git store', () => {
   it('records status, message, busy, notice, and forgets', () => {
     const store = createGitStore().create()
     store.actions.start(TAB)
-    store.actions.loaded(TAB, { available: true, root: ROOT, branch: branchOf(), entries: [entryOf('a', 'M', ' ', 'modified')], truncated: true })
+    store.actions.loaded(TAB, { available: true, mode: 'git', counts: {}, root: ROOT, branch: branchOf(), entries: [entryOf('a', 'M', ' ', 'modified')], truncated: true })
     store.actions.setMessage(TAB, 'hi')
     store.actions.setBusy(TAB, true)
     store.actions.setNotice(TAB, { kind: 'info', key: 'git.notice.pushed' })

@@ -213,7 +213,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/api/session-controller/src/index.ts:100`](../packages/api/session-controller/src/index.ts)
+Source: [`packages/api/session-controller/src/index.ts:111`](../packages/api/session-controller/src/index.ts)
 
 <a id="eddym06traceagent-api-settings-controller"></a>
 
@@ -278,6 +278,11 @@ export interface Config {
    * than by a guess.
    */
   readonly maxSessionReadBytes?: number
+  /**
+   * Unchanged lines shown around each change in a diff; omission shows whole files, so a
+   * reviewer reads every edit in the file it was made in.
+   */
+  readonly diffContextLines?: number
   /** Number of commits per history page. */
   readonly historyPageSize?: number
   /** Maximum number of directories inspected when the workspace wraps a Git repository. */
@@ -287,7 +292,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/api/workspace-git/src/index.ts:69`](../packages/api/workspace-git/src/index.ts)
+Source: [`packages/api/workspace-git/src/index.ts:114`](../packages/api/workspace-git/src/index.ts)
 
 <a id="eddym06traceagent-attachment-local"></a>
 
@@ -1148,10 +1153,15 @@ export interface Config {
    * omission defaults to 10.
    */
   maxConcurrentJobsPerOwner?: number
+  /**
+   * Characters of output retained per job for the human output viewer; omission
+   * defaults to 524288. Output the model has not read yet is never trimmed.
+   */
+  outputRetentionChars?: number
 }
 ```
 
-Source: [`packages/jobs/jobs-local/src/index.ts:31`](../packages/jobs/jobs-local/src/index.ts)
+Source: [`packages/jobs/jobs-local/src/index.ts:34`](../packages/jobs/jobs-local/src/index.ts)
 
 <a id="eddym06traceagent-llm-deepseek"></a>
 
@@ -3832,6 +3842,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-client-ui-sidebar-documentpreview` ([`packages/client/ui-sidebar-documentpreview/src/index.ts`](../packages/client/ui-sidebar-documentpreview/src/index.ts))
 - `@eddym06/traceagent-client-ui-sidebar-files` ([`packages/client/ui-sidebar-files/src/index.ts`](../packages/client/ui-sidebar-files/src/index.ts))
 - `@eddym06/traceagent-client-ui-sidebar-right` ([`packages/client/ui-sidebar-right/src/index.ts`](../packages/client/ui-sidebar-right/src/index.ts))
+- `@eddym06/traceagent-client-ui-sidebar-terminal` ([`packages/client/ui-sidebar-terminal/src/index.ts`](../packages/client/ui-sidebar-terminal/src/index.ts))
 - `@eddym06/traceagent-client-ui-skill` ([`packages/client/ui-skill/src/index.ts`](../packages/client/ui-skill/src/index.ts))
 - `@eddym06/traceagent-client-ui-subagent` ([`packages/client/ui-subagent/src/index.ts`](../packages/client/ui-subagent/src/index.ts))
 - `@eddym06/traceagent-client-ui-theme` ([`packages/client/ui-theme/src/index.ts`](../packages/client/ui-theme/src/index.ts))

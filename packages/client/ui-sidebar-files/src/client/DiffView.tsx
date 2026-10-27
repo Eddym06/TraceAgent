@@ -97,7 +97,7 @@ export function DiffView({ diff, busy, t, className }: {
   return (
     <pre className={frame} data-git-diff="text">
       {diffLines(diff.patch).map((line, index) => (
-        <span key={index} className={css.diffRow}>
+        <span key={index} className={css.diffRow} data-diff-row={line.kind}>
           <span className={css.lineNumbers} aria-hidden="true">
             <span className={css.lineNumber} data-line-number="old">{line.oldLine ?? ''}</span>
             <span className={css.lineNumber} data-line-number="new">{line.newLine ?? ''}</span>

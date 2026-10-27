@@ -1,10 +1,10 @@
 /**
- * ui-job plugin halves: the browser entry's dictionary and header-slot
+ * ui-job plugin halves: the browser entry's dictionary and Overview-slot
  * registrations against the real SlotRegistry (with fiber teardown proving
  * removal — HMR safety), and the inert node entry.
  */
 import { Context } from '@eddym06/cordis'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
 import { stubSettingsScope } from '@eddym06/traceagent-client-test-runtime'
 import { apply as applyLocale, inject as localeInject } from '@eddym06/traceagent-client-locale/client'
@@ -12,21 +12,22 @@ import { apply, inject } from '../src/client/index.ts'
 import { apply as applyNode } from '../src/index.ts'
 import { en, NS } from '../src/client/locales.ts'
 
-/** Slot ledger reader: entry ids currently registered in the header list. */
+/** Slot ledger reader: entry ids currently registered in the Overview menu's task list. */
 function headerEntryIds(ctx: Context): (string | undefined)[] {
   return ctx.slots
-    .entries('conversation.session.header.actions')
+    .entries('sidebar.right.overview.tasks')
     .map(entry => entry.options.id)
 }
 
 /** Boot the browser half over a real slot tree that declares the header list. */
 async function bench(): Promise<{ ctx: Context; fiber: ReturnType<Context['plugin']> }> {
   const ctx = new Context()
+  const openTabIn = vi.fn()
   await ctx.plugin(SlotRegistry).await()
   ctx.slots.register({
     name: 'root',
     children: {
-      'conversation.session.header.actions': { kind: 'list', scope: 'session' },
+      'sidebar.right.overview.tasks': { kind: 'list', scope: 'session' },
     },
   } as never, () => null)
   // The notification effect reads the sessions feed, so the fake carries the
@@ -38,6 +39,8 @@ async function bench(): Promise<{ ctx: Context; fiber: ReturnType<Context['plugi
   // and the forwarded-event port.
   ctx.provide('connection', { api: { settings: {} }, isLoopback: false } as never)
   ctx.provide('remote', { $on: () => () => {} } as never)
+  // The block only needs the Overview menu's owner to exist; the sidebar's own face is never called.
+  ctx.provide('sidebarRight', { openTabIn } as never)
   ctx.provide('settingsScope', { bind: () => stubSettingsScope().scope } as never)
   await ctx.plugin({ inject: localeInject, apply: applyLocale }).await()
   // These specs assert the shipped Chinese copy. There is no jsdom `window` in
@@ -51,10 +54,10 @@ async function bench(): Promise<{ ctx: Context; fiber: ReturnType<Context['plugi
 
 describe('ui-job browser half', () => {
   it('declares the services it binds', () => {
-    expect(inject).toEqual(['sessions', 'slots', 'locale'])
+    expect(inject).toEqual(['sessions', 'slots', 'locale', 'sidebarRight'])
   })
 
-  it('registers the header action, and fiber teardown removes it (HMR safety)', async () => {
+  it('registers the Overview tasks block, and fiber teardown removes it (HMR safety)', async () => {
     const { ctx, fiber } = await bench()
     expect(headerEntryIds(ctx)).toContain('job-list')
     await fiber.dispose()

@@ -14,6 +14,12 @@ import { GenericToolCard, type GenericToolCardProps } from '../src/client/tool/t
 import { FileMutationRow, fileMutationToolview } from '../src/client/tool/toolviews/file-mutation-row.tsx'
 import { en } from '@eddym06/traceagent-client-ui-conversation/src/client/locales.ts'
 
+/** Match the element whose flattened text is `text`: counts are split into coloured spans. */
+const hasText = (text: string) => (_content: string, element: Element | null): boolean => {
+  const flat = (node: Element): string => (node.textContent ?? '').replace(/\s+/g, ' ').trim()
+  return element !== null && flat(element) === text && ![...element.children].some(child => flat(child) === text)
+}
+
 afterEach(cleanup)
 
 type FileMutationRowProps = Parameters<typeof FileMutationRow>[0]
@@ -246,10 +252,10 @@ describe('FileMutationRow diff card', () => {
       meta: { diffs: [] },
     }), 'write')} />)
     // The collapsed row already carries the card's +/- totals beside the path.
-    expect(view.getByText('+1 -0')).toBeTruthy()
+    expect(view.getByText(hasText('+1 -0'))).toBeTruthy()
     // The footer counts live inside the collapsed diff card.
     toggleRow(view)
-    expect(view.getByText('└ +1 -0 · 1 file')).toBeTruthy()
+    expect(view.getByText(hasText('└ +1 -0 · 1 file'))).toBeTruthy()
   })
 
   it('reflects the run state on its leading slot', () => {

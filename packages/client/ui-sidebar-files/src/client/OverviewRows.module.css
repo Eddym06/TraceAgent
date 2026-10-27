@@ -1,0 +1,5 @@
+/* The label grows so the change counts sit at the row's right edge. */
+.grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}

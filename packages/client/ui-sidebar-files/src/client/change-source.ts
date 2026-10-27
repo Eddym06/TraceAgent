@@ -136,36 +136,63 @@ export function sessionChangeSource(remote: ChangeSourceRemote): ChangeSource {
 }
 
 /**
- * The source the pane installs: Git when it can describe the workspace, the
- * Session journal when it cannot.
+ * The source the pane installs: what Git reports, plus what this Session's own turns changed.
  *
- * The status read decides, and the decision sticks for that session until the
- * next status read replaces it, so a patch always comes from the source that
- * produced the overlay the reader clicked. A Git read that fails is returned as
- * it is — the tree keeps the overlay it already had rather than swapping
- * sources on a carrier error.
+ * A reviewer wants every file the agent edited, and Git alone misses the ones it
+ * already committed or that sit in an ignored or non-repository folder, while the
+ * journal alone misses what the user changed by hand. So the overlay is their
+ * union: a path both sources know is described by Git (its patch is against the
+ * last commit) and measured by the journal (Git reports no line counts), and a
+ * path only the journal knows is read from the journal. When Git cannot describe
+ * the workspace at all, the journal stands alone.
+ *
+ * The status read decides which source answers each path, and the decision sticks
+ * until the next status read replaces it, so a patch always comes from the source
+ * that produced the overlay the reader clicked. A Git read that fails is returned
+ * as it is — the tree keeps the overlay it already had rather than swapping
+ * sources on a carrier error — and a journal read that fails beside a working Git
+ * read only costs the journal's extra paths and counts.
  * @param remote - the Client Remote face carrying `workspaceGit` and `workspaceFiles`.
  * @returns the composite source.
  */
 export function combinedChangeSource(remote: ChangeSourceRemote): ChangeSource {
   const git = gitChangeSource(remote)
   const session = sessionChangeSource(remote)
-  const chosen = new Map<SessionId, ChangeSource>()
-  const current = (sessionId: SessionId): ChangeSource => chosen.get(sessionId) ?? git
+  /** Per session: the paths only the journal described; every other path is Git's. */
+  const journalOnly = new Map<SessionId, ReadonlySet<string>>()
+  /** Per session: whether Git described the workspace at the last status read. */
+  const gitDescribed = new Map<SessionId, boolean>()
   return {
     status: async (sessionId, signal) => {
       const fromGit = await git.status(sessionId, signal)
       if (!fromGit.ok) return fromGit
-      if (fromGit.value.available) {
-        chosen.set(sessionId, git)
+      const fromSession = await session.status(sessionId, signal)
+      if (!fromGit.value.available) {
+        if (!fromSession.ok) return fromSession
+        gitDescribed.set(sessionId, false)
+        journalOnly.set(sessionId, new Set(Object.keys(fromSession.value.byPath)))
+        return fromSession
+      }
+      gitDescribed.set(sessionId, true)
+      if (!fromSession.ok || !fromSession.value.available) {
+        journalOnly.set(sessionId, new Set())
         return fromGit
       }
-      const fromSession = await session.status(sessionId, signal)
-      if (!fromSession.ok) return fromSession
-      chosen.set(sessionId, session)
-      return fromSession
+      const extra = new Set(Object.keys(fromSession.value.byPath).filter(path => fromGit.value.byPath[path] === undefined))
+      journalOnly.set(sessionId, extra)
+      return {
+        ok: true,
+        value: {
+          available: true,
+          byPath: { ...fromSession.value.byPath, ...fromGit.value.byPath },
+          counts: { ...fromGit.value.counts, ...fromSession.value.counts },
+        },
+      }
     },
-    diff: (sessionId, path, signal) => current(sessionId).diff(sessionId, path, signal),
+    diff: (sessionId, path, signal) => {
+      const fromJournal = gitDescribed.get(sessionId) === false || journalOnly.get(sessionId)?.has(path) === true
+      return (fromJournal ? session : git).diff(sessionId, path, signal)
+    },
     // One feed serves both: it reports every instrumented write, whichever
     // source reads it afterwards.
     subscribe: git.subscribe,

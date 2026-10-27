@@ -3,6 +3,9 @@
 /** English dictionary. */
 export const en = {
   tab: 'MCP',
+  overviewTitle: 'MCP servers',
+  overviewManage: 'Manage MCP servers',
+  overviewEmpty: 'No MCP servers configured.',
   commandLabel: 'MCP',
   commandDescription: 'Manage MCP servers',
   title: 'MCP servers',
@@ -47,6 +50,9 @@ export const en = {
 /** Spanish dictionary, checked complete against the English key set. */
 export const es: Record<keyof typeof en, string> = {
   tab: 'MCP',
+  overviewTitle: 'Servidores MCP',
+  overviewManage: 'Gestionar servidores MCP',
+  overviewEmpty: 'No hay servidores MCP configurados.',
   commandLabel: 'MCP',
   commandDescription: 'Gestionar servidores MCP',
   title: 'Servidores MCP',

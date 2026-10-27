@@ -73,6 +73,8 @@ import type {
 export interface TestSessionRemote {
   canOpenWorkspacePath(): Promise<RemoteResult<boolean>>
   checkpointUsage(): Promise<RemoteResult<SessionCheckpointUsageValue>>
+  jobOutput(request: import('../src/types.ts').SessionJobRequest): Promise<RemoteResult<import('../src/types.ts').SessionJobOutputValue>>
+  jobKill(request: import('../src/types.ts').SessionJobRequest): Promise<RemoteResult<import('../src/types.ts').SessionJobKillValue>>
   checkpointDiff(request: SessionCheckpointDiffRequest): Promise<RemoteResult<{
     entries: readonly import('@eddym06/traceagent-workspace-checkpoint-store').CheckpointDiffEntry[]
     totalLinesAdded: number
@@ -350,6 +352,8 @@ export function createSessionTestRemote(
   return {
     canOpenWorkspacePath: () => remoteResult(() => direct.canOpenWorkspacePath()),
     checkpointUsage: () => remoteResult(() => direct.checkpointUsage()),
+    jobOutput: request => remoteResult(() => direct.jobOutput(request)),
+    jobKill: request => remoteResult(() => direct.jobKill(request)),
     checkpointDiff: request => remoteResult(() => direct.checkpointDiff(request)),
     workspaceMergePreview: request => remoteResult(() => direct.workspaceMergePreview(request)),
     workspaceMergePropose: request => remoteResult(() => direct.workspaceMergePropose(request)),

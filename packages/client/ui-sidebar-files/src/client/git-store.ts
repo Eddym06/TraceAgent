@@ -28,8 +28,15 @@ export interface GitNotice {
 export interface GitPanelTab {
   /** Whether a status has ever been read (before the first, the panel shows a spinner). */
   loaded: boolean
-  /** Whether the workspace is a Git repository the Host can read. */
+  /** Whether the workspace is a Git repository the Host can read, or the session journal stands in for it. */
   available: boolean
+  /**
+   * Where the change list comes from: Git itself, or this Session's change
+   * journal when the workspace is not a repository (no stage/commit/history).
+   */
+  mode: 'git' | 'session'
+  /** Measured line counts by path, from the journal; a path absent here was never measured. */
+  counts: Readonly<Record<string, { readonly added?: number; readonly removed?: number }>>
   /** Absolute working-tree root, when available. */
   root?: string | undefined
   /** The branch standing, or `null` before the first read or when unavailable. */
@@ -98,6 +105,8 @@ type GitActions = {
   start: (draft: GitState, tabId: TabId) => void
   loaded: (draft: GitState, tabId: TabId, view: {
     available: boolean
+    mode: 'git' | 'session'
+    counts: Readonly<Record<string, { readonly added?: number; readonly removed?: number }>>
     root: string | undefined
     branch: WorkspaceGitBranch | null
     entries: readonly WorkspaceGitEntry[]
@@ -170,7 +179,7 @@ export function createGitStore(): EngineStoreHandle<GitState, GitActions> {
        */
       start: (d, tabId: TabId) => {
         d.byTab[tabId] = {
-          loaded: false, available: false, branch: null, entries: [], truncated: false, message: '', busy: false, notice: null,
+          loaded: false, available: false, mode: 'git', counts: {}, branch: null, entries: [], truncated: false, message: '', busy: false, notice: null,
           selected: null, diff: null, diffBusy: false, confirmingDiscard: null,
           changesCollapsed: false, history: [], historyLoaded: false, historyBusy: false,
           historyNext: undefined, historyOffset: 0, historyError: null,
@@ -187,6 +196,8 @@ export function createGitStore(): EngineStoreHandle<GitState, GitActions> {
         const tab = bucket(d, tabId)
         tab.loaded = true
         tab.available = view.available
+        tab.mode = view.mode
+        tab.counts = view.counts
         tab.root = view.root
         tab.branch = view.branch
         tab.entries = view.entries

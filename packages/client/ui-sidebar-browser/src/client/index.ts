@@ -15,6 +15,7 @@ import { BROWSER_ID, BROWSER_KIND, browserDefinition } from './definition.tsx'
 import { createBrowserBody, type BrowserTheme } from './BrowserBody.tsx'
 import { BROWSER_TOOLS, createBrowserRow } from './BrowserRow.tsx'
 import { BrowserTitle } from './BrowserTitle.tsx'
+import { BrowserOverviewRow } from './OverviewRow.tsx'
 import { en, NS, es } from './locales.ts'
 
 export type { SidebarBrowserKey } from './locales.ts'
@@ -22,6 +23,7 @@ export type { BrowserBodyProps, BrowserTheme, BrowserThemeFace } from './Browser
 export type { CallDescription } from './BrowserRow.tsx'
 export { viewerUrl } from './BrowserBody.tsx'
 export { describeCall } from './BrowserRow.tsx'
+export type { BrowserOverviewRowInjected, BrowserOverviewRowProps } from './OverviewRow.tsx'
 
 /** Required browser services: the tab registry, slots, locale, and the theme. */
 export const inject = ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'theme']
@@ -48,6 +50,15 @@ export function apply(ctx: ClientContext): void {
     { name: 'sidebar.right.pane.tab.title', key: BROWSER_ID },
     BrowserTitle,
   )), 'ui-sidebar-browser: browser tab title')
+
+  // The Browser row, below MCP & Skills in the header's Overview menu.
+  ctx.effect(() => ctx.slots.inject('sidebar.right.overview.more', () => ctx.slots.register({
+    name: 'sidebar.right.overview.more',
+    id: 'browser',
+    order: 10,
+    locale: NS,
+    inject: () => ({ open: (sessionId) => { ctx.sidebarRight.openTabIn(sessionId, BROWSER_KIND) } }),
+  }, BrowserOverviewRow)), 'ui-sidebar-browser: overview row')
 
   const opened = new Set<string>()
   const BrowserRow = createBrowserRow((sessionId) => {

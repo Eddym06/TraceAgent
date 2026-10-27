@@ -1,19 +1,31 @@
-/* Composer outline. Three inks (cyan → sky → violet) read on both schemes:
-   the deeper set on light, the luminous set on dark, switched by the
-   document color-scheme the theme presenter owns. */
+/* Composer outline. Three inks from the theme's beam tokens (cyan → green → lime,
+   with a light/dark fallback) are laid on a conic gradient whose last stop is its
+   first, so the ring has no seam. At rest the ring is still and faint; focus lifts
+   it. While the session processes, the gradient turns slowly around the card and
+   a blurred copy of the same ring breathes beneath it: one calm colour flow, no
+   moving dash. */
+@property --ring-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .border {
   --ring-a: var(--ta-beam-a, light-dark(#0891b2, #22d3ee));
   --ring-b: var(--ta-beam-b, light-dark(#2563eb, #38bdf8));
   --ring-c: var(--ta-beam-c, light-dark(#7c3aed, #a78bfa));
   --ring-rest-opacity: 0.5;
-  --ring-glow: var(--ta-beam-glow, light-dark(rgb(37 99 235 / 0.45), rgb(56 189 248 / 0.6)));
+  --ring-sweep: conic-gradient(
+    from var(--ring-angle),
+    var(--ring-a),
+    var(--ring-b) 33%,
+    var(--ring-c) 66%,
+    var(--ring-a)
+  );
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
   border-radius: 22px;
+  pointer-events: none;
 }
 
 /* Focus lifts the resting stroke; :focus-within follows the editor inside the card. */
@@ -21,69 +33,58 @@
   --ring-rest-opacity: 0.95;
 }
 
-.stopA { stop-color: var(--ring-a); }
-.stopB { stop-color: var(--ring-b); }
-.stopC { stop-color: var(--ring-c); }
-
-/* Geometry as CSS: the stroke is centered on a half-pixel inset so the 1.25px
-   line sits fully inside the card and keeps the 22px corner. */
-.rest,
-.beam {
-  x: 0.75px;
-  y: 0.75px;
-  width: calc(100% - 1.5px);
-  height: calc(100% - 1.5px);
-  rx: 21.25px;
-  ry: 21.25px;
-  fill: none;
+/* The ring: the gradient shows only in a 1.25px band, by masking out the content box. */
+.ring,
+.glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ring-sweep);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
-.rest {
-  stroke-width: 1.25px;
+.ring {
+  padding: 1.25px;
   opacity: var(--ring-rest-opacity);
-  transition: opacity 240ms ease;
+  transition: opacity 300ms ease;
 }
 
-/* The traveling beam: a 24% arc of the normalized perimeter, soft-edged by
-   round caps and a colored halo; hidden until processing. */
-.beam {
-  stroke-width: 2px;
-  stroke-linecap: round;
-  stroke-dasharray: 24 76;
-  stroke-dashoffset: 0;
+/* The glow is the same ring, wider and blurred, and invisible until processing. */
+.glow {
+  padding: 3px;
+  filter: blur(8px);
   opacity: 0;
-  filter: drop-shadow(0 0 4px var(--ring-glow));
-  transition: opacity 320ms ease;
+  transition: opacity 400ms ease;
 }
 
-.processing .beam {
+.processing .ring {
   opacity: 1;
-  animation: composer-beam 2.8s linear infinite;
+  animation: ring-turn 7s linear infinite;
 }
 
-.processing .rest {
-  opacity: 0.32;
+.processing .glow {
+  animation: ring-turn 7s linear infinite, ring-breathe 3.2s ease-in-out infinite;
 }
 
-@keyframes composer-beam {
-  to { stroke-dashoffset: -100; }
+@keyframes ring-turn {
+  to { --ring-angle: 360deg; }
 }
 
-/* Reduced motion: no travel; processing is a slow breathing of the full ring. */
+@keyframes ring-breathe {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.75; }
+}
+
+/* Reduced motion: no turning; processing is a steady, brighter ring with a still glow. */
 @media (prefers-reduced-motion: reduce) {
-  .processing .beam {
+  .processing .ring,
+  .processing .glow {
     animation: none;
-    stroke-dasharray: none;
-    stroke-width: 1.25px;
-    opacity: 0.7;
   }
 
-  .processing .rest {
-    animation: composer-breathe 2.4s ease-in-out infinite;
+  .processing .glow {
+    opacity: 0.3;
   }
-}
-
-@keyframes composer-breathe {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.9; }
 }
