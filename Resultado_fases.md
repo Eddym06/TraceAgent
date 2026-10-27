@@ -44,6 +44,21 @@ Entorno preparado: WSL Ubuntu con Node v24.21.0 instalado en `~/.local/node` (si
 
 Chromium de Playwright ya estaba instalado (`chromium-1228`) y `ldd` no reporta ninguna librería ausente, así que el lane web puede arrancar aquí. Bubblewrap no está instalado y no se puede instalar sin `sudo`; `test:web` no lo necesita.
 
+### Estado medido del corpus (replay, sin clave)
+
+`pnpm run test:snapshot` en WSL: **107 fallos de 133**. Dos causas, ambas reales:
+
+1. **Goldens que contenían una ruta, no contenido.** `snapshots/acp/escalation-approved/tool-schemas.expected.json` y sus dos hermanos llevaban el texto `../../session/text-turn/...`, y `parseToolSchemasSnapshot` hace `JSON.parse` directo, así que lanzaba `SyntaxError` antes de comparar. Los escenarios ya resuelven esos pines desde `snapshot.yml` (`systemPromptSource` / `toolSchemasSource`), así que los tres ficheros se eliminaron.
+2. **Fixtures anteriores al rebranding.** Los `.jsonl` grabados dicen «Current **DSH** file policy» y el producto emite «Current **TraceAgent** file policy». Son goldens derivados: se regeneran en modo `refresh` sin clave, porque las respuestas del modelo vienen del fixture de `llm-replay`.
+
+No hay `.env` ni `DEEPSEEK_API_KEY` en esta máquina, así que **no se pueden regrabar** los fixtures que exigen llamadas reales (`test:web` en modo `record`). Los deterministas sí.
+
+### Por qué el refresco moría (causa raíz de entorno)
+
+Los tres primeros intentos dejaron el log con 300 bytes y ningún proceso vivo. No fue OOM: la distro tiene 28 GB y no aparece ningún `killed process`. La causa es que WSL2 apaga la distro en cuanto se va el último proceso de la sesión, y `nohup` no lo evita; además un `Ctrl+C` de la terminal de Windows llegó al proceso hijo (`EXIT=130`).
+
+La forma que sí sobrevive: `setsid` + `< /dev/null` para desacoplar el refresco, y una sesión `wsl -- sleep 5400` en paralelo que mantiene la distro viva mientras dura.
+
 ## 3. Cadenas sin i18n
 
 `pnpm run verify-client-ui-i18n` → **verde**, 676 ficheros de UI con copy localizado y 0 cadenas incrustadas.
@@ -75,6 +90,12 @@ Arreglos con causa raíz, sin skips ni reintentos:
 
 **No verificado:** `pnpm exec vitest run packages` completo. En este host el worker de vitest muere por timeout antes de terminar (los tests de navegador de `tool-browser` agotan 5 s cada uno). No hay resultado que puedas llamar verde y por eso no lo presento como tal.
 
+### Núcleo (`core`, `session`, `session-query`, `fs`)
+
+183 ficheros, 4177 pasadas. Aparecieron 6 fallos, los seis en specs que hacen IO real o abren sockets: `session-persistence-jsonl` (publicación durable), `v2-system-migration`, `multi-edge-publication` y los tres `egress` de `session-telemetry-otel`.
+
+No eran regresiones: al ejecutar esos cuatro ficheros **solos** dan `4 passed`, `197 passed`. La causa es contención de CPU, porque estaban corriendo a la vez el refresco de snapshots en WSL y otra suite en Windows, y el presupuesto por defecto de vitest son 5 s. Queda anotado como límite medido: en este host no se pueden solapar dos suites con IO real.
+
 ## 5. Gates ejecutados
 
 | Comando | Resultado |
@@ -88,6 +109,10 @@ Arreglos con causa raíz, sin skips ni reintentos:
 | `verify-config-catalog`, `verify-client-catalog`, `verify-cordis-catalog`, `verify-cordis-inspect-catalog`, `verify-tool-catalog`, `verify-persistence-catalog`, `verify-session-format-catalog` | exit 0 |
 | `pnpm run lint` | exit 0 |
 | `pnpm run lint:contracts-ready` (oxlint) | exit 0, 0 errores |
+| `vitest run` tras portar el árbol sucio (16 paquetes, incluido `ui-sidebar-terminal`) | 225 ficheros, 3576 passed, 2 skipped |
+| `vitest run` de `workspace-merge`, `session-controller`, `workspace-git` y `workspace-checkpoint-store`, 5 pasadas seguidas | 1018 passed, 2 skipped en cada una |
+| `vitest run packages/client/ui-commands`, 20 pasadas seguidas | 125 passed en cada una |
+| Prueba real del LSP contra `~/.ta/tools/node/.../typescript-language-server` | 1 diagnóstico real en 2727 ms, cerrado por silencio (presupuesto 30 s), sin servidor huérfano |
 
 ### Lint
 
@@ -95,7 +120,7 @@ Arreglos con causa raíz, sin skips ni reintentos:
 
 `pnpm run lint` termina ahora con exit 0 y 0 errores.
 
-## 5. Limpieza de `~/.ta`
+## 6. Limpieza de `~/.ta`
 
 No hay ningún `*.bak-lsp`. Hay 13 carpetas de sesiones; estas cuatro son de pruebas y son las únicas candidatas:
 
@@ -112,14 +137,24 @@ Remove-Item -Recurse -Force "$env:USERPROFILE\.ta\sessions\--C-Users-eddym-AppDa
 
 Las otras nueve carpetas son de workspaces reales y no deben tocarse.
 
-## 6. Entrega
+## 7. Entrega
 
 Rama `chore/close-debt` empujada y PR abierto contra `main`: https://github.com/Eddym06/TraceAgent/pull/10 (**sin mergear**).
 
 Commits, en orden: merge de integración, diccionarios i18n, timeout del spec de paridad, arreglo de plegado y copy del pill, timeouts de `workspace-git`, catálogos regenerados, `processIndependent` en el contrato, deuda de lint, informe, y copy del aviso de bienvenida.
 
-## 7. Lo que falta y necesito de ti
+## 8. Limpieza de ramas
 
-1. **Árbol sucio (`wip/pre-sync-2026-10-27`)**: es el dock alternativo + Overview + revisión sin git + diff viewer. El criterio por defecto del encargo es que #9 manda en el deshacer de ficheros, así que hay que decidir si el `ChangesDock` se descarta y solo se portan Overview, `change-source`/`unified-patch` y el visor de diff, o si se replantea.
-2. **Snapshots en WSL** (apartado 2): sin ejecutar.
-3. **Suite completa** y **`test:web`**: no verificadas en este host por el motivo de la sección 4.
+Pediste dejar solo `main` y sus cambios. Borrado con `-d` (solo borra si está mergeada) de las dos ramas locales cuyo contenido ya está dentro de `main` y que no están protegidas por las reglas del repo: `fix/rebrand-clean-build` y `safety/pre-tool-fs-unification`.
+
+No se tocaron, y conviene que decidas tú:
+
+- `rebrand/finish-traceagent-rename` y `recovery/restore-lost-work`: están mergeadas en `main`, pero las reglas del repo prohíben borrar `rebrand/*` y `recovery/*` sin tu palabra.
+- `fix/browser-viewer-keeps-last-session`: está checkouteada en el worktree `ta-wt-browser`; borrarla exige quitar ese worktree.
+- `chore/close-debt` (73 commits, PR #10), `fix/catalog-and-test-debt` (58, rama #9), `wip/pre-sync-2026-10-27` (59), `fix/client-build-and-gate` (9), `feat/agentic-browser-v2` (1): sin mergear. Borrarlas tira trabajo y cierra los PR #9 y #10, así que no lo hice. Siguen recuperables mientras existan en `origin`.
+
+## 9. Lo que falta y necesito de ti
+
+1. **Snapshots en WSL** (apartado 2): el refresco está lanzado; el replay de comprobación va después. Sin `DEEPSEEK_API_KEY` no se pueden regrabar los fixtures que llaman al modelo.
+2. **Suite completa** y **`test:web`**: no verificadas en este host por los motivos de la sección 4.
+3. **Borrado de ramas sin mergear** (apartado 8): dime si quieres que también desaparezcan, sabiendo que eso cierra los PR #9 y #10.
