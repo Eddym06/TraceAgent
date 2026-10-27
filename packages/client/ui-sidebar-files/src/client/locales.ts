@@ -84,6 +84,14 @@ export const en = {
   'git.notice.pulled': 'Pulled from upstream.',
   'git.notice.nothingToCommit': 'Nothing staged to commit.',
   'git.notice.failed': 'Git error: {message}',
+  'git.safety.title': 'Safety copies',
+  'git.safety.empty': 'No safety copies yet. One is taken every few minutes while you have uncommitted work.',
+  'git.safety.hint': 'Restoring writes the copy into a new folder in the workspace; your files and branch are not touched.',
+  'git.safety.files': '{count} files',
+  'git.safety.restore': 'Restore',
+  'git.safety.restored': 'Restored {count} files into {directory}',
+  'git.safety.failed': 'Could not read the safety copies.',
+  'git.safety.restoreFailed': 'Could not restore that copy.',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -149,4 +157,12 @@ export const es: Record<keyof typeof en, string> = {
   'git.notice.pulled': 'Traído desde el remoto.',
   'git.notice.nothingToCommit': 'No hay nada preparado para confirmar.',
   'git.notice.failed': 'Error de Git: {message}',
+  'git.safety.title': 'Copias de seguridad',
+  'git.safety.empty': 'Aún no hay copias. Se hace una cada pocos minutos mientras tengas trabajo sin commitear.',
+  'git.safety.hint': 'Restaurar escribe la copia en una carpeta nueva del espacio de trabajo; tus archivos y tu rama no se tocan.',
+  'git.safety.files': '{count} archivos',
+  'git.safety.restore': 'Restaurar',
+  'git.safety.restored': 'Se restauraron {count} archivos en {directory}',
+  'git.safety.failed': 'No se pudieron leer las copias.',
+  'git.safety.restoreFailed': 'No se pudo restaurar esa copia.',
 }

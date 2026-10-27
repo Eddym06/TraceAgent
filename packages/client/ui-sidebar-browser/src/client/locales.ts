@@ -52,6 +52,14 @@ export const en = {
   'action.eval': 'Run script',
   'action.dialog': 'Resolve dialog',
   'action.other': 'Action',
+  'settings.profile.title': 'Keep browser logins',
+  'settings.profile.description': "Keep the agent browser's cookies and logins between sessions. Only one session can use the profile at a time.",
+  'settings.engine.title': 'Agent browser',
+  'settings.engine.loading': 'Reading…',
+  'settings.engine.unreadable': 'Could not read the browser details.',
+  'settings.engine.idle': 'Not started yet. It will use Google Chrome or Microsoft Edge, whichever is installed.',
+  'settings.engine.running': 'Running on {name} {version}.',
+  'settings.engine.custom': 'Custom executable',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -87,4 +95,12 @@ export const es: Record<keyof typeof en, string> = {
   'action.eval': 'Ejecutar script',
   'action.dialog': 'Resolver diálogo',
   'action.other': 'Acción',
+  'settings.profile.title': 'Conservar sesiones del navegador',
+  'settings.profile.description': 'Conserva las cookies y sesiones del navegador del agente entre sesiones. Solo una sesión puede usar el perfil a la vez.',
+  'settings.engine.title': 'Navegador del agente',
+  'settings.engine.loading': 'Leyendo…',
+  'settings.engine.unreadable': 'No se pudieron leer los datos del navegador.',
+  'settings.engine.idle': 'Aún no se ha iniciado. Usará Google Chrome o Microsoft Edge, el que esté instalado.',
+  'settings.engine.running': 'En ejecución con {name} {version}.',
+  'settings.engine.custom': 'Ejecutable personalizado',
 }

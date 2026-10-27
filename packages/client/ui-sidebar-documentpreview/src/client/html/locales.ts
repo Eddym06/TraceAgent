@@ -23,11 +23,3 @@ declare module '@eddym06/traceagent-client-ui-slots' {
     documentHtml: HtmlPreviewKey
   }
 }
-
-// Spanish dictionary; missing keys fall back to English.
-export const es: Partial<Record<HtmlPreviewKey, string>> = {
-  'title': 'HTML',
-  'frame': 'Vista previa del documento HTML',
-  'loading': 'Preparando vista previa HTML…',
-  'failed': 'No se pudo previsualizar este documento HTML.',
-}

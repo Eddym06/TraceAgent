@@ -374,6 +374,7 @@ export const TYPERT_REMOTE: TypertRemoteContribution = {
           lookup: 'workspaceFileScope',
           codec: { mode: 'strict', typeSymbol: '@eddym06/traceagent-session/types#SessionId', schema: sessionIdSchema },
         },
+        {
           name: 'path',
           wire: 'path',
           source: 'json',

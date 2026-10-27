@@ -25,12 +25,3 @@ declare module '@eddym06/traceagent-client-ui-slots' {
     sidebarImage: ImagePreviewKey
   }
 }
-
-// Spanish dictionary; missing keys fall back to English.
-export const es: Partial<Record<ImagePreviewKey, string>> = {
-  'title': 'Imagen',
-  'preview': 'Vista previa de imagen: {name}',
-  'loading': 'Abriendo imagen…',
-  'failed': 'No se pudo mostrar esta imagen.',
-  'unsupported': 'La vista previa de imagen requiere el contenido completo del archivo.',
-}

@@ -199,6 +199,15 @@ export const en = {
   'palette.shortcut.sendMessage': 'Send message',
   'palette.shortcut.closeOverlay': 'Close overlay / cancel',
   'palette.shortcut.escape': 'Esc',
+  'hero.suggestions': 'Try one of these',
+  'hero.suggestion.explore': 'Explore the project',
+  'hero.suggestion.explore.prompt': 'Explore this repository and summarize its structure, main modules, and entry points.',
+  'hero.suggestion.fix': 'Fix a failure',
+  'hero.suggestion.fix.prompt': 'Find the failing tests or type errors, locate the cause, and fix them.',
+  'hero.suggestion.tests': 'Add tests',
+  'hero.suggestion.tests.prompt': 'Find important code that lacks tests and write tests for it.',
+  'hero.suggestion.review': 'Review my changes',
+  'hero.suggestion.review.prompt': 'Review the uncommitted changes in the workspace and point out bugs and simplifications.',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -391,4 +400,13 @@ export const es: Record<keyof typeof en, string> = {
   'palette.shortcut.sendMessage': 'Enviar el mensaje',
   'palette.shortcut.closeOverlay': 'Cerrar la capa / cancelar',
   'palette.shortcut.escape': 'Esc',
+  'hero.suggestions': 'Prueba una de estas',
+  'hero.suggestion.explore': 'Explorar el proyecto',
+  'hero.suggestion.explore.prompt': 'Explora este repositorio y resume su estructura, sus módulos principales y sus puntos de entrada.',
+  'hero.suggestion.fix': 'Arreglar un fallo',
+  'hero.suggestion.fix.prompt': 'Encuentra las pruebas o errores de tipos que fallan, localiza la causa y corrígelos.',
+  'hero.suggestion.tests': 'Añadir pruebas',
+  'hero.suggestion.tests.prompt': 'Encuentra código importante sin pruebas y escribe pruebas para él.',
+  'hero.suggestion.review': 'Revisar mis cambios',
+  'hero.suggestion.review.prompt': 'Revisa los cambios sin confirmar del espacio de trabajo y señala errores y simplificaciones.',
 }

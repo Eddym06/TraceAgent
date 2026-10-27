@@ -23,11 +23,3 @@ declare module '@eddym06/traceagent-client-ui-slots' {
     documentMarkdown: MarkdownPreviewKey
   }
 }
-
-// Spanish dictionary; missing keys fall back to English.
-export const es: Partial<Record<MarkdownPreviewKey, string>> = {
-  'viewer.label': 'Markdown',
-  'code.copy': 'Copiar',
-  'code.copied': 'Copiado',
-  'footnotes': 'Notas al pie',
-}

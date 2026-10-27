@@ -112,7 +112,7 @@ describe('ui-job turn-finished notification', () => {
     sessions.set(false)
     expect(shown).toHaveLength(1)
     expect(chimes).toBe(1)
-    expect(shown[0]?.[1].body).toBe(zh['notify.turnDone'].replace('{title}', 'Fix the build'))
+    expect(shown[0]?.[1].body).toBe(en['notify.turnDone'].replace('{title}', 'Fix the build'))
     sessions.set(false)
     expect(shown).toHaveLength(1)
 
