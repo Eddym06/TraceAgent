@@ -381,7 +381,7 @@ describe('viewer', () => {
       expect(await send('input', { kind: 'press', key: 'Backspace' })).toBe(200)
       expect(await page.locator('#q').inputValue()).toBe('lam')
       expect(await send('input', { kind: 'scroll', x: 100, y: 100, dx: 0, dy: 400 })).toBe(200)
-      await expect.poll(async () => await page.evaluate('window.scrollY') as number, { timeout: 5000 }).toBeGreaterThan(0)
+      await expect.poll(async () => await page.evaluate('window.scrollY'), { timeout: 5000 }).toBeGreaterThan(0)
 
       // What the user did shows in the timeline without the text they typed.
       const labels = session.status().actions.filter(action => action.tool === 'user_input').map(action => action.label)

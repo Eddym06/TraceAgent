@@ -330,8 +330,8 @@ describe('bundled font authorization', () => {
     expect(isOwnerAuthorizedRuntime('@fontsource-variable/jetbrains-mono')).toBe(true)
     expect(isOwnerAuthorizedRuntime('@fontsource-variable/roboto')).toBe(false)
     expect(isPermissive('OFL-1.1')).toBe(false)
-    expect(() => assertRuntimeLicenses([{ name: '@fontsource-variable/inter', license: 'OFL-1.1' }])).not.toThrow()
-    expect(() => assertRuntimeLicenses([{ name: '@fontsource-variable/roboto', license: 'OFL-1.1' }])).toThrow(/not a permissive license/)
+    expect(() => { assertRuntimeLicenses([{ name: '@fontsource-variable/inter', license: 'OFL-1.1' }]) }).not.toThrow()
+    expect(() => { assertRuntimeLicenses([{ name: '@fontsource-variable/roboto', license: 'OFL-1.1' }]) }).toThrow(/not a permissive license/)
   })
 })
 

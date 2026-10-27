@@ -71,12 +71,13 @@ describe('TraceWaterfall', () => {
   it('focuses and scrolls to the matching timeline row on click', () => {
     const row = document.createElement('button')
     row.dataset.activityGroup = 'b'
-    row.scrollIntoView = vi.fn()
+    const scrollIntoView = vi.fn()
+    row.scrollIntoView = scrollIntoView
     document.body.append(row)
     const view = render(<TraceWaterfall groups={groups} t={t} />)
     const bars = view.container.querySelectorAll('button')
     fireEvent.click(bars[1]!)
-    expect(row.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' })
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' })
     expect(document.activeElement).toBe(row)
     fireEvent.click(bars[0]!)
     row.remove()

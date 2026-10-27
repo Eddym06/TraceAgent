@@ -365,7 +365,7 @@ export function ConversationRoot({
       {zone !== undefined && renderSlot('conversation.input.dock', zone)}
       {inputBar}
       {hero && !inert && !blocked && inputActions !== undefined && inputState?.draft === '' && (
-        <HeroSuggestions t={t} onPick={inputActions.setDraft} />
+        <HeroSuggestions t={t} onPick={(text) => { inputActions.setDraft(text) }} />
       )}
     </div>
   )

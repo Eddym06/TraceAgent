@@ -184,7 +184,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
   async function challengeNote(tab: Tab): Promise<string | undefined> {
     try {
       const text = await Promise.race([
-        tab.page.evaluate(() => document.body?.innerText.slice(0, 1200) ?? ''),
+        tab.page.evaluate(() => document.body.innerText.slice(0, 1200)),
         new Promise<string>((resolve) => { setTimeout(() => { resolve('') }, 1500).unref() }),
       ])
       const title = await Promise.race([tab.page.title(), new Promise<string>((resolve) => { setTimeout(() => { resolve('') }, 500).unref() })])

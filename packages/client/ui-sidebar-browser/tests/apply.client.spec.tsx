@@ -152,7 +152,7 @@ describe('ui-sidebar-browser apply', () => {
 
   it('sends a link clicked in the chat to the agent browser, until the plugin is disposed', async () => {
     const { registered, openTab, fiber } = await boot()
-    const Body = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.component as unknown as ComponentType<Record<string, unknown>>
+    const Body = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.component as ComponentType<Record<string, unknown>>
     const { container } = render(<Body sessionId="s-1" t={makeTranslate(en)} />)
     const frame = container.querySelector('iframe') as HTMLIFrameElement
     const post = vi.fn()
@@ -200,7 +200,7 @@ describe('ui-sidebar-browser apply', () => {
   it('says which browser the agent drives, or that none has started', async () => {
     const { registered } = await boot()
     const entry = registered.find(item => item.name === 'settings.general.item' && (item as { id?: string }).id === 'browser-engine')
-    const Row = entry?.component as unknown as ComponentType<Record<string, unknown>>
+    const Row = entry?.component as ComponentType<Record<string, unknown>>
     const answer = (body: unknown, ok = true) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok, json: async () => body }))
 
     answer({ via: 'msedge', version: '154.0.1' })
@@ -221,7 +221,7 @@ describe('ui-sidebar-browser apply', () => {
 
   it('opens the tab from a row button and on a visited address, every time', async () => {
     const { registered, openTab } = await boot()
-    const Row = registered.find(entry => entry.name === 'tool.call.toolview')?.component as unknown as ComponentType<Record<string, unknown>>
+    const Row = registered.find(entry => entry.name === 'tool.call.toolview')?.component as ComponentType<Record<string, unknown>>
     const block = { kind: 'result', call: { argsRaw: '{"url":"https://example.com/a"}' }, isError: false, content: [] }
     const { getByRole } = render(<Row toolName="browser_navigate" block={block} sessionId="s-9" t={makeTranslate(en)} />)
     act(() => { getByRole('button', { name: en['row.open'] }).click() })

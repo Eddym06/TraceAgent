@@ -51,7 +51,7 @@ export const TraceWaterfall = memo(function TraceWaterfall({ groups, t }: TraceW
           <span className={css.lane}>
             <span className={css.bar} style={{ left: `${offset.toFixed(2)}%`, width: `${width.toFixed(2)}%` }} />
           </span>
-          <span className={css.time}>{t('duration.seconds', { seconds: formatLatencySeconds(group.durationMs!) })}</span>
+          <span className={css.time}>{t('duration.seconds', { seconds: formatLatencySeconds(group.durationMs ?? 0) })}</span>
         </button>
       ))}
     </div>
