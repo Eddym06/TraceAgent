@@ -9,6 +9,7 @@ import {
 import { liveText, summaryText } from './activity-labels.ts'
 import { formatRunDuration } from './message-chrome.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
+import { TraceWaterfall } from './TraceWaterfall.tsx'
 import { useActivityNodes } from './use-activity-nodes.ts'
 import css from './TurnProcessNodeView.module.css'
 
@@ -108,35 +109,38 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   if (!turnProcess.foldable) return null
   const state = attention.pending ? 'pending' : attention.error ? 'error' : live ? 'running' : 'ok'
   return (
-    <button
-      type="button"
-      className={css.root}
-      data-open={open || undefined}
-      data-state={state}
-      data-turn-process={spec.turn}
-      data-turn-process-messages={spec.messageCount}
-      data-turn-process-tool-calls={spec.toolCallCount}
-      data-turn-process-subagents={spec.subagentCount}
-      aria-expanded={open}
-      onClick={(event) => {
-        event.currentTarget.focus()
-        pinDuringLayout(event.currentTarget)
-        turnProcess.setOpen(!open)
-      }}
-    >
-      <svg className={css.spark} viewBox="0 0 16 16" width="14" height="14" aria-hidden>
-        <path d="M8 1.5l1.6 4.4 4.4 1.6-4.4 1.6L8 13.5 6.4 9.1 2 7.5l4.4-1.6z" fill="currentColor" />
-      </svg>
-      <span className={css.labels}>
-        <span key={label} className={css.label} data-live={live || undefined}>{label}</span>
-        {leaving !== undefined && <span className={css.leaving} aria-hidden>{leaving}</span>}
-      </span>
-      {!live && state === 'ok' && (
-        <svg className={css.check} viewBox="0 0 16 16" width="12" height="12" aria-hidden>
-          <path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    <>
+      <button
+        type="button"
+        className={css.root}
+        data-open={open || undefined}
+        data-state={state}
+        data-turn-process={spec.turn}
+        data-turn-process-messages={spec.messageCount}
+        data-turn-process-tool-calls={spec.toolCallCount}
+        data-turn-process-subagents={spec.subagentCount}
+        aria-expanded={open}
+        onClick={(event) => {
+          event.currentTarget.focus()
+          pinDuringLayout(event.currentTarget)
+          turnProcess.setOpen(!open)
+        }}
+      >
+        <svg className={css.spark} viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+          <path d="M8 1.5l1.6 4.4 4.4 1.6-4.4 1.6L8 13.5 6.4 9.1 2 7.5l4.4-1.6z" fill="currentColor" />
         </svg>
-      )}
-      <IconChevronDownOutline14 className={css.chevron} />
-    </button>
+        <span className={css.labels}>
+          <span key={label} className={css.label} data-live={live || undefined}>{label}</span>
+          {leaving !== undefined && <span className={css.leaving} aria-hidden>{leaving}</span>}
+        </span>
+        {!live && state === 'ok' && (
+          <svg className={css.check} viewBox="0 0 16 16" width="12" height="12" aria-hidden>
+            <path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        )}
+        <IconChevronDownOutline14 className={css.chevron} />
+      </button>
+      {open && !live && <TraceWaterfall groups={groups} t={t} />}
+    </>
   )
 })

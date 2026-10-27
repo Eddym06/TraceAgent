@@ -39,6 +39,8 @@ export interface ActivityItem {
   readonly text?: string
   /** Wall time from tool call to tool result; absent while running or when the call left the loaded window. */
   readonly durationMs?: number
+  /** Epoch ms of the tool call; present with {@link ActivityItem.durationMs}. */
+  readonly startMs?: number
 }
 
 /** Consecutive items of one kind and phase, rendered as one timeline row. */
@@ -57,6 +59,8 @@ export interface ActivityGroup {
   readonly linesRemoved: number
   /** Sum of the members' known durations; absent when none is known. */
   readonly durationMs?: number
+  /** Earliest known member start, epoch ms. */
+  readonly startMs?: number
 }
 
 /** One count in the pill summary, in display order. */
@@ -194,7 +198,7 @@ function toolItem(key: string, root: ToolRootLike): ActivityItem {
     linesAdded: delta.added,
     linesRemoved: delta.removed,
     ...(settled && root.time !== undefined && typeof root.callTime === 'number'
-      ? { durationMs: Math.max(0, root.time - root.callTime) }
+      ? { durationMs: Math.max(0, root.time - root.callTime), startMs: root.callTime }
       : {}),
   }
 }
@@ -314,6 +318,7 @@ export function countItems(kind: ActivityKind, items: readonly ActivityItem[]): 
 
 function toGroup(lead: ActivityItem, items: readonly ActivityItem[]): ActivityGroup {
   const known = items.flatMap(item => item.durationMs === undefined ? [] : [item.durationMs])
+  const starts = items.flatMap(item => item.startMs === undefined ? [] : [item.startMs])
   return {
     id: items[0]?.key ?? lead.key,
     phase: phaseOf(lead),
@@ -325,6 +330,7 @@ function toGroup(lead: ActivityItem, items: readonly ActivityItem[]): ActivityGr
     linesAdded: items.reduce((sum, item) => sum + item.linesAdded, 0),
     linesRemoved: items.reduce((sum, item) => sum + item.linesRemoved, 0),
     ...(known.length === 0 ? {} : { durationMs: known.reduce((sum, ms) => sum + ms, 0) }),
+    ...(starts.length === 0 ? {} : { startMs: Math.min(...starts) }),
   }
 }
 
@@ -415,4 +421,37 @@ export function groupMembership(groups: readonly ActivityGroup[]): Map<string, G
     })
   }
   return membership
+}
+
+/** One bar of the Turn trace waterfall. */
+export interface WaterfallRow {
+  /** Group id, the key of its timeline row. */
+  readonly id: string
+  readonly group: ActivityGroup
+  /** Bar start as a percentage of the Turn trace span. */
+  readonly offset: number
+  /** Bar width as a percentage of the span, never below the visible minimum. */
+  readonly width: number
+}
+
+/** Minimum bar width in percent so instant steps stay visible and clickable. */
+const MIN_BAR_PERCENT = 1.5
+
+/**
+ * Lay timed groups on one shared time axis.
+ * @param groups - Turn groups in chronological order.
+ * @returns the span in ms and one row per group with a known start and duration; fewer than two timed groups yield no rows because a lone bar shows nothing a row does not.
+ */
+export function buildWaterfall(groups: readonly ActivityGroup[]): { spanMs: number; rows: WaterfallRow[] } {
+  const timed = groups.filter(group => group.startMs !== undefined && group.durationMs !== undefined)
+  if (timed.length < 2) return { spanMs: 0, rows: [] }
+  const begin = Math.min(...timed.map(group => group.startMs!))
+  const end = Math.max(...timed.map(group => group.startMs! + group.durationMs!))
+  const spanMs = Math.max(1, end - begin)
+  const rows = timed.map((group): WaterfallRow => {
+    const offset = ((group.startMs! - begin) / spanMs) * 100
+    const width = Math.max(MIN_BAR_PERCENT, (group.durationMs! / spanMs) * 100)
+    return { id: group.id, group, offset: Math.min(offset, 100 - MIN_BAR_PERCENT), width: Math.min(width, 100 - offset) }
+  })
+  return { spanMs, rows }
 }

@@ -46,7 +46,7 @@
 
 /* Headline text wears the brand gradient; the badge keeps its own pill. */
 .titleGroup > span:first-child {
-  background: var(--ta-gradient);
+  background: var(--ta-gradient-loop);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;

@@ -24,6 +24,8 @@ body {
   --ta-ink-b: light-dark(#2563eb, #38bdf8);
   --ta-ink-c: light-dark(#7c3aed, #a78bfa);
   --ta-gradient: linear-gradient(120deg, var(--ta-ink-a), var(--ta-ink-b) 50%, var(--ta-ink-c));
+  /* Tileable (ends on its first stop) so a 200%-wide background loops without a seam. */
+  --ta-gradient-loop: linear-gradient(100deg, var(--ta-ink-a) 0%, var(--ta-ink-b) 25%, var(--ta-ink-c) 50%, var(--ta-ink-b) 75%, var(--ta-ink-a) 100%);
   --ta-gradient-soft: linear-gradient(
     120deg,
     color-mix(in srgb, var(--ta-ink-a) 14%, transparent),
@@ -94,11 +96,11 @@ samp {
   font-feature-settings: 'calt', 'liga';
 }
 
-/* One focus treatment for keyboard users, brand-colored on both schemes. */
-:focus-visible {
+/* One focus treatment for keyboard users, brand-colored on both schemes.
+   Limited to controls: headings and dialogs that script focus on open keep no ring. */
+:is(a[href], button, input, select, textarea, summary, [role='button'], [role='menuitem'], [role='tab'], [role='option'], [tabindex]:not([tabindex='-1'])):focus-visible {
   outline: 2px solid var(--ta-focus-ring);
   outline-offset: 2px;
-  border-radius: inherit;
 }
 
 ::selection {
@@ -148,7 +150,7 @@ samp {
 
 /* Brand text: gradient fill for wordmarks and hero titles. */
 .ta-gradient-text {
-  background: var(--ta-gradient);
+  background: var(--ta-gradient-loop);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
