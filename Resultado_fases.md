@@ -75,11 +75,14 @@ Arreglos con causa raíz, sin skips ni reintentos:
 | `pnpm run verify:workspace` | exit 0 |
 | `pnpm exec tsx scripts/verify-translation-pairing.ts` | exit 0 |
 | `verify-config-catalog`, `verify-client-catalog`, `verify-cordis-catalog`, `verify-cordis-inspect-catalog`, `verify-tool-catalog`, `verify-persistence-catalog`, `verify-session-format-catalog` | exit 0 |
-| `pnpm run lint` | ver sección siguiente |
+| `pnpm run lint` | exit 0 |
+| `pnpm run lint:contracts-ready` (oxlint) | exit 0, 0 errores |
 
 ### Lint
 
-`pnpm run lint` venía **rojo en `main`**: 28 errores, 11 de ellos en ficheros byte a byte idénticos a `origin/main`. Se arreglaron todos los del merge y también los de `main` (`buildWaterfall` sin aserciones no nulas, `BrowserRowActions` como propiedades función, aserciones redundantes de `className`, cadenas opcionales muertas, `JSON.parse(init.body as string)`, funciones flecha que devolvían `void`).
+`pnpm run lint` venía **rojo en `main`**: 28 errores, 11 de ellos en ficheros byte a byte idénticos a `origin/main`. Se arreglaron los 12 que introdujo el merge y también los 17 de deuda previa: `buildWaterfall` sin aserciones no nulas, `BrowserRowActions` como propiedades función (para que el destructuring siga enlazado), aserciones redundantes de `className`, cadenas opcionales muertas en el feed de jobs y en la lectura de `open-in-app`, `JSON.parse(init.body as string)` y las flechas que devolvían `void` en el spec de avisos.
+
+`pnpm run lint` termina ahora con exit 0 y 0 errores.
 
 ## 6. Lo que falta y necesito de ti
 
