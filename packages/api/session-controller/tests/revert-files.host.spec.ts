@@ -39,7 +39,10 @@ describe('revertFiles', () => {
     expect(result).toEqual({ reverted: ['src/a.ts', join(root, 'run.sh'), 'src/new.ts'], failed: [] })
     expect(await readFile(join(root, 'src', 'a.ts'), 'utf8')).toBe('export const a = 1\n')
     expect(await readFile(join(root, 'run.sh'), 'utf8')).toBe('#!/bin/sh\n')
-    expect((await stat(join(root, 'run.sh'))).mode & 0o111).not.toBe(0)
+    // NTFS has no POSIX mode bits, so only a POSIX host can prove the bit survived.
+    if (process.platform !== 'win32') {
+      expect((await stat(join(root, 'run.sh'))).mode & 0o111).not.toBe(0)
+    }
     await expect(stat(join(root, 'src', 'new.ts'))).rejects.toThrow()
   })
 

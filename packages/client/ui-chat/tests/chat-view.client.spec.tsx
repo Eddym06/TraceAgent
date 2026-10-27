@@ -1365,7 +1365,7 @@ describe('ChatView', () => {
       turnEnds: new Map([[1, 6]]),
     })
     const view = render(<h.ChatView {...h.props} />)
-    const toggle = view.getByRole('button', { name: '1 tool call · 1 message · 1 subagent' })
+    const toggle = view.getByRole('button', { name: /^Worked / })
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(toggle.getAttribute('data-turn-process-tool-calls')).toBe('1')
     expect(toggle.getAttribute('data-turn-process-messages')).toBe('1')
@@ -1398,12 +1398,12 @@ describe('ChatView', () => {
     expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null, null])
 
     act(() => { h.set({ nodes: [user(1, 'question'), first] }) })
-    expect(view.getByRole('button', { name: 'Thought for a while' }).getAttribute('aria-expanded')).toBe('false')
+    expect(view.getByRole('button', { name: /^Worked / }).getAttribute('aria-expanded')).toBe('false')
     expect(members[0]?.getAttribute('hidden')).toBeNull()
     act(() => { h.set({
       nodes: [user(1, 'question'), first, toolResult(3, 'a'), toolResult(4, 'b', 'subagent'), second],
     }) })
-    const renewedToggle = view.getByRole('button', { name: '1 tool call · 1 message · 1 subagent' })
+    const renewedToggle = view.getByRole('button', { name: /^Worked / })
     expect(renewedToggle.getAttribute('aria-expanded')).toBe('true')
     expect(members[0]?.getAttribute('hidden')).toBeNull()
   })
@@ -1873,7 +1873,7 @@ describe('ChatView', () => {
     const pill = turnProcessControl(view.container)!
     expect(pill.getAttribute('data-state')).toBe('running')
     // Nothing is mid-flight, so the pill says the agent is thinking rather than naming a stale action.
-    expect(pill.textContent).toContain('正在思考')
+    expect(pill.textContent).toContain('Thinking')
     const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
     expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
     // Narration stays in the flow; only the Tool calls fold.

@@ -257,7 +257,7 @@ export interface ProcessRange {
  * @returns whether the node is process evidence rather than prompt, answer or tail.
  */
 export function isProcessMember(node: ActivityNodeLike, range: ProcessRange): boolean {
-  if (TURN_PROCESS_INDEPENDENT_KINDS.has(node.kind) || node.anchorSeq === undefined) return false
+  if (TURN_PROCESS_INDEPENDENT_KINDS.has(node.kind) || node.processIndependent === true || node.anchorSeq === undefined) return false
   if (node.anchorSeq < range.startSeq) return false
   // A retry notice is live status, so it stays in the flow while the Turn runs.
   if (range.endSeq === null) return node.key !== range.keepKey && node.kind !== 'model-retry'
