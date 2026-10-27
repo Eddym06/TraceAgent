@@ -10,6 +10,7 @@ import { liveText, summaryText } from './activity-labels.ts'
 import { formatRunDuration } from './message-chrome.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
 import { TraceWaterfall } from './TraceWaterfall.tsx'
+import { TurnChanges } from './TurnChanges.tsx'
 import { useActivityNodes } from './use-activity-nodes.ts'
 import css from './TurnProcessNodeView.module.css'
 
@@ -141,6 +142,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
         <IconChevronDownOutline14 className={css.chevron} />
       </button>
       {open && !live && <TraceWaterfall groups={groups} t={t} />}
+      {open && !live && <TurnChanges groups={groups} t={t} />}
     </>
   )
 })

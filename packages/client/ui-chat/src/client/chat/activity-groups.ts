@@ -455,3 +455,33 @@ export function buildWaterfall(groups: readonly ActivityGroup[]): { spanMs: numb
   })
   return { spanMs, rows }
 }
+
+/** Net line change of one file across a Turn's successful edits and writes. */
+export interface FileChange {
+  readonly path: string
+  readonly linesAdded: number
+  readonly linesRemoved: number
+  /** True when the Turn created the file through a write call. */
+  readonly created: boolean
+}
+
+/**
+ * Total a Turn's successful file mutations per path, in first-touched order.
+ * @param groups - Turn groups in chronological order.
+ * @returns one entry per mutated path; failed calls and untargeted items are skipped.
+ */
+export function summarizeChanges(groups: readonly ActivityGroup[]): FileChange[] {
+  const byPath = new Map<string, { added: number; removed: number; created: boolean }>()
+  for (const item of groups.flatMap(group => group.items)) {
+    if ((item.kind !== 'edit' && item.kind !== 'create') || item.status !== 'ok' || item.target === undefined) continue
+    const total = byPath.get(item.target) ?? { added: 0, removed: 0, created: false }
+    byPath.set(item.target, {
+      added: total.added + item.linesAdded,
+      removed: total.removed + item.linesRemoved,
+      created: total.created || item.kind === 'create',
+    })
+  }
+  return [...byPath].map(([path, total]) => ({
+    path, linesAdded: total.added, linesRemoved: total.removed, created: total.created,
+  }))
+}
