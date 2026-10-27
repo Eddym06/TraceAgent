@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { durationRatio } from '../src/client/chat/ActivityGroupHeader.tsx'
 import {
   activityAttention, activityItemFromNode, currentActivity, groupActivity, groupMembership,
   isProcessMember, liveAnswerKey, phaseOf, summarizeActivity, type ActivityNodeLike,
@@ -23,6 +24,27 @@ function tool(name: string, args: Record<string, unknown>, extra: Record<string,
 
 const done = { kind: 'tool-result', isError: false }
 const items = (nodes: ActivityNodeLike[]) => nodes.map(activityItemFromNode)
+
+describe('activity durations', () => {
+  it('sums settled call wall times per group and omits unknown ones', () => {
+    const timed = (callTime: number | null, time: number) => ({ ...done, time, callTime })
+    const groups = groupActivity(items([
+      tool('read', { path: 'a.ts' }, timed(1_000, 1_400)),
+      tool('read', { path: 'b.ts' }, timed(2_000, 2_600)),
+      tool('edit', { path: 'a.ts' }, timed(null, 3_000)),
+      tool('bash', { command: 'pnpm test' }, timed(5_000, 4_000)),
+      tool('bash', { command: 'pnpm lint' }),
+    ]))
+    expect(groups.map(group => group.durationMs)).toEqual([1_000, undefined, 0])
+  })
+
+  it('maps durations to a clamped logarithmic bar ratio', () => {
+    expect(durationRatio(0)).toBe(0.04)
+    expect(durationRatio(1_000)).toBeGreaterThan(0.04)
+    expect(durationRatio(1_000)).toBeLessThan(durationRatio(10_000))
+    expect(durationRatio(600_000)).toBe(1)
+  })
+})
 
 describe('activity groups', () => {
   it('merges consecutive calls of the same kind and counts distinct files', () => {

@@ -5,11 +5,23 @@ import type { ChatViewSlotProps } from '../contract/slots.ts'
 import type { ChatNodeStore } from '../contract/snapshot.ts'
 import { activityItemFromNode, groupActivity, type ActivityGroup } from './activity-groups.ts'
 import { baseName, groupTitle, stateText, summaryText } from './activity-labels.ts'
+import { formatLatencySeconds } from './message-chrome.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
 import { useActivityNodes } from './use-activity-nodes.ts'
 import css from './ActivityGroupHeader.module.css'
 
 const MAX_CHIPS = 3
+/** Duration at which the magnitude bar is full; longer steps clamp. */
+const BAR_FULL_MS = 60_000
+
+/**
+ * Fill ratio of the magnitude bar: logarithmic so a 200 ms read and a 40 s test run both stay visible.
+ * @param ms - step wall time.
+ * @returns ratio in [0.04, 1].
+ */
+export function durationRatio(ms: number): number {
+  return Math.min(1, Math.max(0.04, Math.log10(1 + ms) / Math.log10(1 + BAR_FULL_MS)))
+}
 
 interface ActivityGroupHeaderProps {
   readonly keys: readonly string[]
@@ -51,6 +63,18 @@ function Result({ group }: { group: ActivityGroup }): ReactNode {
   return group.kind === 'command' || group.kind === 'subagent'
     ? <span className={css.ok} aria-hidden>✓</span>
     : null
+}
+
+function Duration({ group, t }: { group: ActivityGroup; t: ChatViewSlotProps['t'] }): ReactNode {
+  if (group.durationMs === undefined) return null
+  return (
+    <span className={css.duration} data-activity-duration={group.durationMs}>
+      <span className={css.durationBar} aria-hidden>
+        <span className={css.durationFill} style={{ width: `${(durationRatio(group.durationMs) * 100).toFixed(1)}%` }} />
+      </span>
+      <span className={css.durationText}>{t('duration.seconds', { seconds: formatLatencySeconds(group.durationMs) })}</span>
+    </span>
+  )
 }
 
 function Detail({ group, t }: { group: ActivityGroup; t: ChatViewSlotProps['t'] }): ReactNode {
@@ -96,6 +120,7 @@ export const ActivityGroupHeader = memo(function ActivityGroupHeader({
       >
         <span className={css.title}>{groupTitle(t, group)}</span>
         <span className={css.detail}><Detail group={group} t={t} /></span>
+        <Duration group={group} t={t} />
         <span className={css.state}>{stateText(t, group.status)}</span>
         <Result group={group} />
         <IconChevronDownOutline14 className={css.chevron} />

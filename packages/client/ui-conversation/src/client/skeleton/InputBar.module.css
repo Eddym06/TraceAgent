@@ -72,6 +72,18 @@
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
+/* Focus lifts the card: a soft brand glow under the gradient ring. */
+.card {
+  transition: box-shadow var(--ta-dur-base) var(--ta-ease-out), transform var(--ta-dur-base) var(--ta-ease-out);
+}
+
+.card:focus-within {
+  box-shadow:
+    var(--dsw-elevation-soft),
+    0 8px 32px -8px color-mix(in srgb, var(--ta-ink-c) 35%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--ta-ink-b) 8%, transparent);
+}
+
 /* No-workspace trigger state: dashed l4 stroke marks the card as a pick-a-
    workspace affordance rather than a live composer; hover answers in the
    business blue to invite the click. Native `dashed` has a fixed browser

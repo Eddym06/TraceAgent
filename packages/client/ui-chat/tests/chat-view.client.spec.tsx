@@ -1384,6 +1384,7 @@ describe('ChatView', () => {
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(3)
+    expect(view.container.querySelector('[data-activity-duration]')?.getAttribute('data-activity-duration')).toBe('500')
     expect(members.map(member => member.getAttribute('hidden')))
       .toEqual(['until-found', 'until-found', 'until-found'])
     expandGroups(view.container)

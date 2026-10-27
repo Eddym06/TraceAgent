@@ -37,6 +37,8 @@ export interface ActivityItem {
   readonly tool?: string
   /** First non-empty line of reasoning or message text. */
   readonly text?: string
+  /** Wall time from tool call to tool result; absent while running or when the call left the loaded window. */
+  readonly durationMs?: number
 }
 
 /** Consecutive items of one kind and phase, rendered as one timeline row. */
@@ -53,6 +55,8 @@ export interface ActivityGroup {
   readonly status: ActivityStatus
   readonly linesAdded: number
   readonly linesRemoved: number
+  /** Sum of the members' known durations; absent when none is known. */
+  readonly durationMs?: number
 }
 
 /** One count in the pill summary, in display order. */
@@ -123,6 +127,8 @@ interface ToolRootLike {
   readonly isError?: boolean
   readonly call?: { readonly name: string; readonly argsRaw: string } | null
   readonly meta?: unknown
+  readonly time?: number
+  readonly callTime?: number | null
 }
 
 interface BlockLike {
@@ -187,6 +193,9 @@ function toolItem(key: string, root: ToolRootLike): ActivityItem {
     ...(kind === 'tool' && name !== '' ? { tool: name } : {}),
     linesAdded: delta.added,
     linesRemoved: delta.removed,
+    ...(settled && root.time !== undefined && typeof root.callTime === 'number'
+      ? { durationMs: Math.max(0, root.time - root.callTime) }
+      : {}),
   }
 }
 
@@ -304,6 +313,7 @@ export function countItems(kind: ActivityKind, items: readonly ActivityItem[]): 
 }
 
 function toGroup(lead: ActivityItem, items: readonly ActivityItem[]): ActivityGroup {
+  const known = items.flatMap(item => item.durationMs === undefined ? [] : [item.durationMs])
   return {
     id: items[0]?.key ?? lead.key,
     phase: phaseOf(lead),
@@ -314,6 +324,7 @@ function toGroup(lead: ActivityItem, items: readonly ActivityItem[]): ActivityGr
     status: groupStatus(items),
     linesAdded: items.reduce((sum, item) => sum + item.linesAdded, 0),
     linesRemoved: items.reduce((sum, item) => sum + item.linesRemoved, 0),
+    ...(known.length === 0 ? {} : { durationMs: known.reduce((sum, ms) => sum + ms, 0) }),
   }
 }
 
