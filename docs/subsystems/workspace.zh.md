@@ -366,14 +366,17 @@ Host Remote for Git detection and explicit source-control operations.
 /**
  * Report the paths this Session's own turns changed in its workspace.
  *
- * The change journal records the bytes a path held before the turn that first
- * touched it, so comparing those bytes with the file as it is now yields the
- * same added/modified/deleted vocabulary the tree paints for Git — including a
- * rename only when one removed and one added path carry byte-identical
- * content. Nothing here writes: no checkpoint, no manifest, no temporary file.
+ * An isolated Session copy answers from its own files: the earliest baseline
+ * its turns captured holds the bytes from before the Session started, and the
+ * copy holds them now, so the report keeps the same added/modified/deleted
+ * vocabulary the tree paints for Git — including a rename only when one
+ * removed and one added path carry byte-identical content. An in-place Session
+ * answers from the journal, which recorded the bytes a path held before the
+ * turn that first touched it. Nothing here writes: no checkpoint, no manifest,
+ * no temporary file.
  * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
  * @param signal - caller cancellation.
- * @returns the Session's changes, or `available: false` when this deployment journals none.
+ * @returns the Session's changes, or `available: false` when this deployment describes none.
  */
 @Remote async sessionStatus(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceSessionStatus>
 

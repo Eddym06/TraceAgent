@@ -29,7 +29,10 @@ export interface TurnUndoMarkers {
    * @returns true when a recorded range covers the turn.
    */
   isUndone(sessionId: string, turn: number): boolean
-  /** Re-render the caller whenever a range is recorded or dropped; returns the current revision. */
+  /**
+   * Re-render the caller whenever a range is recorded or dropped.
+   * @returns the current revision, which changes on every recorded or dropped range.
+   */
   useRevision(): number
   /** Forget every recorded range.
    * @returns nothing; tests and session resets call it. */
