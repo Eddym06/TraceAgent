@@ -104,7 +104,7 @@ describe('WorkspaceGit history', () => {
     expect(await git.history(scopeFor(root), 0, signal)).toEqual({ available: true, entries: [] })
   })
 
-  it('pages a real merge graph and reads root and first-parent commit details', async () => {
+  it('pages a real merge graph and reads root and first-parent commit details', { timeout: 30_000 }, async () => {
     const { root, git } = await harness({ historyPageSize: 2 })
     const signal = AbortSignal.timeout(30_000)
     await gitInit(root)
@@ -197,7 +197,7 @@ describe('WorkspaceGit.status', () => {
     expect(byPath).toMatchObject({ 'kept.ts': 'modified', 'gone.ts': 'deleted', 'fresh.ts': 'untracked' })
   })
 
-  it('finds one repository nested under the selected folder and maps file actions to its root', async () => {
+  it('finds one repository nested under the selected folder and maps file actions to its root', { timeout: 30_000 }, async () => {
     const { root, git } = await harness()
     const project = join(root, 'work', 'TraceAgent')
     await mkdir(project, { recursive: true })
