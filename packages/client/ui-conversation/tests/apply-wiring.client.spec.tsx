@@ -8,7 +8,7 @@ import type { ObservableSnapshot } from '@eddym06/traceagent-client-store'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import { apply, inject, type ViewTab } from '@eddym06/traceagent-client-ui-conversation/client'
 
-usePinnedBrowserLanguages('zh-CN')
+usePinnedBrowserLanguages('es-ES')
 
 const SID = 'session-1' as SessionId
 
@@ -102,13 +102,13 @@ describe('target-neutral Conversation apply wiring', () => {
       label: () => b.runtime.ctx.locale.getSnapshot().active,
     }, (() => null) as never)
     await vi.waitFor(() => {
-      expect(source?.getSnapshot()).toEqual([{ id: 'probe', label: 'zh' }])
+      expect(source?.getSnapshot()).toEqual([{ id: 'probe', label: 'es' }])
     })
-    const chinese = source?.getSnapshot()
+    const spanish = source?.getSnapshot()
 
     b.runtime.ctx.locale.setLocale('en')
     expect(source?.getSnapshot()).toEqual([{ id: 'probe', label: 'en' }])
-    expect(source?.getSnapshot()).not.toBe(chinese)
+    expect(source?.getSnapshot()).not.toBe(spanish)
 
     disposeView()
     await vi.waitFor(() => { expect(source?.getSnapshot()).toEqual([]) })

@@ -85,24 +85,24 @@ it('shows English loading and recovery actions without a Host document', async (
   expect(page.element('main').getAttribute('aria-busy')).toBe('true')
 })
 
-it('shows Chinese loading and recovery copy', async () => {
-  const page = startup('zh-CN')
+it('shows Spanish loading and recovery copy', async () => {
+  const page = startup('es')
   await expect.poll(() => page.element('#title').textContent).not.toBe('')
-  expect(page.document.documentElement.lang).toBe('zh-CN')
+  expect(page.document.documentElement.lang).toBe('es')
   expect(page.copy()).toMatchInlineSnapshot(`
-    "正在启动 TraceAgent…
-    准备就绪后将自动打开工作区。"
+    "Iniciando TraceAgent…
+    Tu espacio de trabajo se abrirá cuando esté listo."
   `)
-  page.publish({ phase: 'error', profileRecovery: true, message: '插件加载失败' })
+  page.publish({ phase: 'error', profileRecovery: true, message: 'Error al cargar el plugin' })
   expect(page.copy()).toMatchInlineSnapshot(`
-    "TraceAgent 无法启动
-    请选择下方的恢复操作。禁用第三方插件会保留插件文件。
-    重置 Desktop 会删除桌面端的全部 profile 配置和第三方插件，不保留备份，然后重新初始化并启动。共享任务和设置会保留。
-    如果应用文件缺失或损坏，请关闭应用并重新安装。任务数据存储在独立位置。
-    插件加载失败
-    关闭并重启
-    禁用全部第三方插件并重试
-    重置 Desktop 并重试"
+    "TraceAgent no se pudo iniciar
+    Elige una acción de recuperación abajo. Desactivar los plugins de terceros conserva sus archivos.
+    Restablecer Desktop elimina toda la configuración del perfil de escritorio y los plugins de terceros sin copia de seguridad, y después inicia un perfil nuevo. Las tareas y los ajustes compartidos se conservan.
+    Si faltan o están dañados los archivos de la aplicación, ciérrala y vuelve a instalarla. Tus tareas se guardan por separado.
+    Error al cargar el plugin
+    Cerrar y reiniciar
+    Desactivar todos los plugins de terceros y reintentar
+    Restablecer Desktop y reintentar"
   `)
 })
 
@@ -137,7 +137,7 @@ it('keeps subscribed state when initial status arrives late and detaches on page
   expect(page.unsubscribe).toHaveBeenCalledOnce()
 })
 
-it.each(['en', 'zh-CN'])('offers recovery actions with %s guidance and preserves diagnostic text', async (locale) => {
+it.each(['en', 'es'])('offers recovery actions with %s guidance and preserves diagnostic text', async (locale) => {
   const page = startup(locale)
   await expect.poll(() => page.button('#restart').disabled).toBe(true)
   page.publish({ phase: 'error', profileRecovery: true, message: 'Failure details' })
@@ -157,11 +157,11 @@ it.each(['en', 'zh-CN'])('offers recovery actions with %s guidance and preserves
 })
 
 it('keeps emergency diagnostics inert without shell assets', () => {
-  const html = startupFailureDocument(resolveDesktopLocale('zh-CN'), '<script>alert(1)</script>', true)
+  const html = startupFailureDocument(resolveDesktopLocale('es'), '<script>alert(1)</script>', true)
   const dom = new JSDOM(html)
   expect(dom.window.document.querySelector('script')).toBeNull()
   expect(dom.window.document.querySelector('pre')?.textContent).toBe('<script>alert(1)</script>')
-  expect(dom.window.document.querySelector('p')?.textContent).toContain('重新安装')
+  expect(dom.window.document.querySelector('p')?.textContent).toContain('Si faltan o están dañados')
   expect([...dom.window.document.querySelectorAll('form')].map(form => form.action)).toEqual([
     'traceagent-recovery://restart', 'traceagent-recovery://plugins', 'traceagent-recovery://reset',
   ])

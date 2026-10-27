@@ -37,6 +37,12 @@
       "path": "../../spill/spill"
     },
     {
+      "path": "../../sandbox/sandbox-policy"
+    },
+    {
+      "path": "../../interaction/user-approval"
+    },
+    {
       "path": "../../util/timeout"
     }
   ]

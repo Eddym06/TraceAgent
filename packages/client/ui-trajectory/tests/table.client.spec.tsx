@@ -159,12 +159,56 @@ describe('TrajectoryTable', () => {
 
     expect(await screen.findByText('Modified')).toBeTruthy()
     expect(screen.getByText('src/app.ts')).toBeTruthy()
-    expect(screen.getByText('+2 −1')).toBeTruthy()
+    // The two counts keep their order and formatting, each in its own colour span.
+    const lineDelta = document.querySelector('[data-change-counts]')
+    expect(lineDelta?.textContent).toBe('+2 −1')
+    expect(lineDelta?.querySelector('[class*="added"]')?.textContent).toBe('+2')
+    expect(lineDelta?.querySelector('[class*="removed"]')?.textContent).toBe('−1')
+    // The same numbers reach a screen reader as words, not as bare signs.
+    expect(lineDelta?.getAttribute('aria-label')).toBe('2 added, 1 removed')
     fireEvent.click(screen.getByRole('button', { name: 'Branch from here' }))
     expect(window.confirm).toHaveBeenCalledWith(
       'Create a branch before turn 2? The original session and workspace will remain unchanged.',
     )
-    await waitFor(() => expect(forkFromCheckpoint).toHaveBeenCalledWith(2))
+    await waitFor(() => { expect(forkFromCheckpoint).toHaveBeenCalledWith(2) })
+  })
+
+  it('shows only the side each changed file has counts for', async () => {
+    const loadCheckpointDiff = vi.fn(async () => ({
+      entries: [
+        { rootIndex: 0, path: 'new.ts', status: 'added' as const, linesAdded: 1 },
+        { rootIndex: 0, path: 'gone.ts', status: 'deleted' as const, linesRemoved: 1234 },
+        { rootIndex: 0, path: 'binary.bin', status: 'modified' as const },
+        { rootIndex: 0, path: 'same.ts', status: 'modified' as const, linesAdded: 0, linesRemoved: 0 },
+      ],
+      totalLinesAdded: 1,
+      totalLinesRemoved: 1234,
+    }))
+    const turns: readonly TrajectoryTurnModel[] = [{
+      turn: 3,
+      groups: [{
+        title: 'Step 1',
+        cells: [{
+          index: 1,
+          kind: 'context',
+          text: 'Workspace checkpoint captured',
+          checkpointTurn: 3,
+          checkpointDiff: { baseManifestId: 'base', headManifestId: 'head' },
+          timeSeconds: 0,
+        }],
+      }],
+    }]
+
+    render(<TrajectoryTable turns={turns} {...FOLD_PROPS} loadCheckpointDiff={loadCheckpointDiff} />)
+    fireEvent.click(screen.getByRole('row', { name: /CONTEXT, Workspace checkpoint captured/ }))
+
+    // An added file reports only what it added; a deleted one only what it removed.
+    expect(await screen.findByText('+1')).toBeTruthy()
+    expect([...document.querySelectorAll('[data-change-counts]')].map(node => node.getAttribute('aria-label')))
+      .toEqual(['1 added', '1234 removed', '0 added, 0 removed'])
+    // A file with no counts to report prints no figures and invents no zeros.
+    const binaryRow = screen.getByText('binary.bin').closest('li')
+    expect(binaryRow?.querySelector('[data-change-counts]')).toBeNull()
   })
 
   it('shows known standalone prompt text without a fabricated tool catalog or request options', () => {
@@ -217,7 +261,7 @@ describe('TrajectoryTable', () => {
       />,
     )
 
-    expect(screen.getByText('2 个工具调用 · bash')).toBeTruthy()
+    expect(screen.getByText('2 tool calls · bash')).toBeTruthy()
   })
 
   it('shows assistant timing facts after keyboard selection', () => {
@@ -468,7 +512,7 @@ describe('TrajectoryTable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Request #1' }))
 
     view.rerender(
-      <TrajectoryTable turns={[turn('步骤 1')]} requestNumbers={request('步骤 1')} {...FOLD_PROPS} />,
+      <TrajectoryTable turns={[turn('Step 1')]} requestNumbers={request('Step 1')} {...FOLD_PROPS} />,
     )
 
     expect(screen.getByRole('button', { name: 'Request #1' })

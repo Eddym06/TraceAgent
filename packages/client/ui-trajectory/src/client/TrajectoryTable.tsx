@@ -13,6 +13,7 @@ import {
   Tooltip,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { JsonTreeLabels, MarkdownLabels } from '@eddym06/traceagent-client-ui-primitives'
+import { ChangeCounts } from '@eddym06/traceagent-client-ui-primitives'
 import { structuredPatch } from 'diff'
 import type { ImageAttachmentRef } from '@eddym06/traceagent-attachment'
 import type { SessionCheckpointDiffValue } from '@eddym06/traceagent-api-session-controller/types'
@@ -241,7 +242,7 @@ function jsonTreeLabels(t: TrajectoryTranslate): JsonTreeLabels {
 
 function markdownLabels(t: TrajectoryTranslate): MarkdownLabels {
   return {
-    code: { copyLabel: t('copy'), copiedLabel: t('copied') },
+    code: { copyLabel: t('copy'), copiedLabel: t('copied'), mermaidLabel: t('markdown.mermaid') },
     footnotes: t('markdown.footnotes'),
   }
 }
@@ -3239,11 +3240,12 @@ export function TrajectoryTable({
                           <li key={`${entry.rootIndex}:${entry.path}:${entryIndex}`}>
                             <span className={css.checkpointChangeStatus}>{t(`checkpoint.status.${entry.status}`)}</span>
                             <code>{entry.oldPath === undefined ? entry.path : `${entry.oldPath} → ${entry.path}`}</code>
-                            {(entry.linesAdded !== undefined || entry.linesRemoved !== undefined) && (
-                              <span className={css.checkpointLineDelta}>
-                                +{entry.linesAdded ?? 0} −{entry.linesRemoved ?? 0}
-                              </span>
-                            )}
+                            <ChangeCounts
+                              added={entry.linesAdded}
+                              removed={entry.linesRemoved}
+                              describeAdded={count => t('checkpoint.lines.added', { count })}
+                              describeRemoved={count => t('checkpoint.lines.removed', { count })}
+                            />
                           </li>
                         ))}
                       </ul>

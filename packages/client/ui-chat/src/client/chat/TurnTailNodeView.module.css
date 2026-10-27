@@ -10,3 +10,39 @@
   margin-top: 4px;
   margin-left: -6px;
 }
+
+/* The per-turn undo action sits in the footer with the other quiet actions: a
+   ghost button that reads like the meta text beside it and lights up on hover. */
+.undoAction,
+.undoneLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font: inherit;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  white-space: nowrap;
+}
+
+.undoAction {
+  cursor: pointer;
+}
+
+.undoAction:hover {
+  background: var(--ta-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.undoAction:focus-visible {
+  outline: var(--ta-ring-width, 2px) solid var(--ta-focus);
+  outline-offset: 2px;
+}
+
+.undoneLabel {
+  color: var(--ta-ok);
+}

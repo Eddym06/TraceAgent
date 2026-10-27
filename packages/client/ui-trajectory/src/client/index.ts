@@ -15,7 +15,7 @@ import type {} from '@eddym06/traceagent-client-ui-conversation/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-session/client'
 import { createTrajectoryDurationStore } from './duration-store.ts'
-import { en, es, NS, zh } from './locales.ts'
+import { en, NS, es } from './locales.ts'
 import { registerTrajectoryAssistantDefinition } from './trajectory-assistant-definition.ts'
 import { registerTrajectoryCheckpointDefinition } from './trajectory-checkpoint-definition.ts'
 import { registerTrajectoryCompactionDefinitions } from './trajectory-compaction-definition.ts'
@@ -60,8 +60,7 @@ export function apply(ctx: Context): void {
     }
     return source
   }
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-trajectory: dictionaries')
-  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-trajectory: Spanish dictionary')
+  ctx.effect(() => ctx.locale.register(NS, { es, en }), 'ui-trajectory: dictionaries')
   // Registration-time text (the view tab label) reads through the bound
   // translate as a thunk, so it follows the active locale without
   // re-registration.
@@ -116,6 +115,14 @@ export function apply(ctx: Context): void {
         setActualDuration: (value) => { duration.set(value) },
         rewindAt: async (turn: number) => {
           await ctx.sessions.fork({ sessionId, rewindTurn: turn })
+        },
+        undoTimeline: async () => await ctx.sessions.undoTimeline({ sessionId, fromTurn: 1 }),
+        redoTurn: async () => {
+          await ctx.sessions.redoTurns({ sessionId, fromTurn: 1 })
+          // The chat's footer and stats pill read the in-tab marker, not the Host:
+          // a redo re-applied the newest undo, so its turns are undone no more.
+          // Chat owns that marker; a composition without it keeps the Host view.
+          ctx.get('turnUndoMarkers')?.markRedone(sessionId)
         },
       }
     },

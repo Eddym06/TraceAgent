@@ -21,6 +21,8 @@ interface AfterScheduleRecord {
   readonly afterSeconds: number
   /** Four-digit-year RFC 3339 UTC target. */
   readonly scheduledAt: string
+  /** A silent check-in: dispatch framing tells the model to stay quiet unless something changed. */
+  readonly silent?: true
 }
 ```
 
@@ -35,6 +37,8 @@ interface AtScheduleRecord {
   readonly prompt: string
   /** Four-digit-year RFC 3339 UTC target. */
   readonly scheduledAt: string
+  /** A silent check-in: dispatch framing tells the model to stay quiet unless something changed. */
+  readonly silent?: true
 }
 ```
 
@@ -51,6 +55,8 @@ interface EveryScheduleRecord {
   readonly everySeconds: number
   /** Earliest anchor-aligned occurrence not yet dispatched. */
   readonly scheduledAt: string
+  /** A silent check-in: dispatch framing tells the model to stay quiet unless something changed. */
+  readonly silent?: true
 }
 ```
 

@@ -83,7 +83,7 @@ async function main(): Promise<void> {
     }
   } finally {
     await manager.dispose()
-    await new Promise<void>(resolve => server.close(() => resolve()))
+    await new Promise<void>((resolve) => { server.close(() => { resolve() }) })
   }
 
   const fullTotal = measurements.reduce((total, result) => total + result.fullTokens, 0)

@@ -37,7 +37,7 @@ export function FileMutationRow({ toolName, block, cwd, home, openFile, inspect,
   )
 }
 
-/** Registers the edit and write conversation rows. */
+/** Registers the edit, write, and replace_lines conversation rows. */
 export const fileMutationToolview = {
   name: 'file-mutation-toolview',
   inject: ['slots'],
@@ -45,6 +45,7 @@ export const fileMutationToolview = {
     ctx.slots.inject('tool.call.toolview', function* () {
       yield ctx.slots.register({ name: 'tool.call.toolview', key: 'edit', locale: NS }, FileMutationRow)
       yield ctx.slots.register({ name: 'tool.call.toolview', key: 'write', locale: NS }, FileMutationRow)
+      yield ctx.slots.register({ name: 'tool.call.toolview', key: 'replace_lines', locale: NS }, FileMutationRow)
     })
   },
 }

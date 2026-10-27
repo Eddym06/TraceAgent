@@ -8,6 +8,7 @@
  * - LSP_FAKE_SYNC: textDocumentSync value as JSON (default 1/Full).
  * - LSP_FAKE_CAPS: JSON of extra capability flags merged into the defaults.
  * - LSP_FAKE_DEF / LSP_FAKE_REFS / LSP_FAKE_IMPL / LSP_FAKE_HOVER: JSON result per request.
+ * - LSP_FAKE_DIAG: JSON result of the pull request textDocument/diagnostic (needs diagnosticProvider in LSP_FAKE_CAPS).
  * - LSP_FAKE_HANG: "1" makes textDocument/* requests never respond (for abort/timeout tests).
  * - LSP_FAKE_CRASH_ON_OPEN: "1" exits the process when a didOpen arrives (crash test).
  * - LSP_FAKE_EXIT_AFTER_REPLY: "1" exits the process right after answering a textDocument/* request,
@@ -19,6 +20,8 @@
  * - LSP_FAKE_NO_SHUTDOWN: "1" ignores the shutdown request (forces kill escalation).
  * - LSP_FAKE_ON_OPEN: server→client request to emit when a didOpen arrives, one of
  *   "configuration" | "applyEdit" | "notification" | "unknown"; the reply is logged to stderr.
+ * - LSP_FAKE_PUBLISH: JSON array of `{ delayMs, uri?, diagnostics?, exit? }` steps run after didOpen:
+ *   publish `textDocument/publishDiagnostics` (default uri: the opened document) or exit the process.
  * - LSP_FAKE_ERROR: "1" answers textDocument/* requests with a JSON-RPC error response.
  * - LSP_FAKE_GARBAGE: "1" emits an unframed garbage byte before the initialize reply.
  *
@@ -56,6 +59,7 @@ function resultFor(method: string): unknown {
     case 'textDocument/definition': return envJson('LSP_FAKE_DEF', null)
     case 'textDocument/references': return envJson('LSP_FAKE_REFS', null)
     case 'textDocument/implementation': return envJson('LSP_FAKE_IMPL', null)
+    case 'textDocument/diagnostic': return envJson('LSP_FAKE_DIAG', { kind: 'full', items: [] })
     case 'textDocument/hover': {
       // LSP_FAKE_ECHO_ENV names a variable whose VALUE becomes the hover
       // contents — a test can assert exactly what env reached this process.
@@ -141,6 +145,7 @@ function handle(message: { id?: number; method?: string; params?: unknown; resul
       appendFileSync(openMarker, `${JSON.stringify(params?.textDocument?.text)}\n`)
     }
     if (onOpen !== undefined) emitServerRequest(onOpen)
+    schedulePublications((message.params as { textDocument: { uri: string } }).textDocument.uri)
     return
   }
   if (method === 'initialized') {
@@ -163,6 +168,20 @@ function handle(message: { id?: number; method?: string; params?: unknown; resul
   }
   // Unknown request with an id: answer null so the client never stalls.
   if (id !== undefined) send({ id, result: null })
+}
+
+/**
+ * After a didOpen, run the LSP_FAKE_PUBLISH script: each step waits `delayMs`, then either exits the
+ * process (`exit`) or publishes `diagnostics` for `uri` (default: the opened document).
+ */
+function schedulePublications(openedUri: string): void {
+  const script = envJson('LSP_FAKE_PUBLISH', []) as Array<{ delayMs: number; uri?: string; diagnostics?: unknown; exit?: boolean }>
+  for (const step of script) {
+    setTimeout(() => {
+      if (step.exit === true) process.exit(1)
+      send({ method: 'textDocument/publishDiagnostics', params: { uri: step.uri ?? openedUri, diagnostics: step.diagnostics } })
+    }, step.delayMs)
+  }
 }
 
 /** Append one teardown event when the fixture is configured to expose process ordering. */

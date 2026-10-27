@@ -3,15 +3,14 @@ import type { Context } from '@eddym06/cordis'
 import type {} from '../index.ts'
 import { CodeBody } from './CodeBody.tsx'
 import { CODE_EXTENSIONS } from './languages.ts'
-import { en, es, zh } from './locales.ts'
+import { en, es } from './locales.ts'
 
 const ID = '@eddym06/traceagent-client-ui-sidebar-documentpreview/code'
 const NS = 'sidebarCodePreview'
 
 /** @param ctx - owning plugin context. Register localized metadata and the matching keyed document body. */
 export function apply(ctx: Context): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }))
-  ctx.effect(() => ctx.locale.register(NS, 'es', es as never))
+  ctx.effect(() => ctx.locale.register(NS, { es, en }))
   const t = ctx.locale.bind(NS)
   ctx.effect(() => ctx.documentPreviews.register({
     id: ID,

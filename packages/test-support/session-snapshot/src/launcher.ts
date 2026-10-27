@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlink
 import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
 import { Readable, Writable } from 'node:stream'
-import { pathToFileURL } from 'node:url'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 import * as yaml from 'js-yaml'
 import {
   client as createAcpClientApp,
@@ -129,7 +129,7 @@ export function launchAcpTestAgent(options: AcpTestLaunchOptions): LaunchedAcpTe
     ...agent.profile === undefined ? {} : { sourceImport: 'tsx/esm' },
     env: {
       ...options.env,
-      DSH_HOME: join(cwd, '.dsh'),
+      DSH_HOME: join(cwd, '.ta'),
       DSH_AGENTS_HOME: join(cwd, '.agents'),
     },
   })
@@ -375,11 +375,23 @@ function barePackageName(specifier: string): string | undefined {
   return first.startsWith('@') ? `${first}/${second}` : first
 }
 
-/** Find a bare package's directory from the authored patch's module-resolution anchor. */
+/**
+ * Find a bare package's directory from the authored patch, then from this harness.
+ *
+ * An authored patch may live in a tree with no `node_modules` of its own —
+ * `snapshots/` is one — so resolving only from there leaves the temporary
+ * profile without the package the patch names. This harness declares the replay
+ * packages those patches mount, which makes it the anchor that can always answer.
+ * @param source - authored profile patch path.
+ * @param packageName - the bare package the patch names.
+ * @returns the package's canonical directory, or `undefined` when neither anchor resolves it.
+ */
 function packageDirFromPatch(source: string, packageName: string): string | undefined {
-  for (const searchPath of createRequire(pathToFileURL(source)).resolve.paths(packageName) ?? []) {
-    const candidate = join(searchPath, packageName)
-    if (existsSync(join(candidate, 'package.json'))) return realpathSync(candidate)
+  for (const anchor of [source, fileURLToPath(import.meta.url)]) {
+    for (const searchPath of createRequire(pathToFileURL(anchor)).resolve.paths(packageName) ?? []) {
+      const candidate = join(searchPath, packageName)
+      if (existsSync(join(candidate, 'package.json'))) return realpathSync(candidate)
+    }
   }
   return undefined
 }
@@ -393,7 +405,7 @@ function linkProfilePackage(source: string, cwd: string, packageName: string): v
   const packageDir = packageDirFromPatch(source, packageName)
   // The package may instead belong to the dsh installation; profile boot heals those links.
   if (packageDir === undefined) return
-  const link = join(cwd, '.dsh', 'profiles', 'node_modules', packageName)
+  const link = join(cwd, '.ta', 'profiles', 'node_modules', packageName)
   mkdirSync(dirname(link), { recursive: true })
   if (existsSync(link)) {
     if (realpathSync(link) !== packageDir) {

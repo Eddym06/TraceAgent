@@ -19,6 +19,7 @@ import type {
   ChatNodeProcessSource, ChatNodeSource, ChatSnapshot, ChatTurnProcessPresentation,
 } from './snapshot.ts'
 import type { TurnProcessSpec } from './turn-process.ts'
+import type { UndoTurnsCall } from './undo.ts'
 import type { TranscriptViewMode } from '../../chat-settings.ts'
 
 /** Selector hook over the current Conversation binding's Chat target. */
@@ -78,6 +79,8 @@ export interface ChatNodeTurnDataInjected {
 
 /** Stable owner currency delivered to a keyed Chat renderer. */
 export interface ChatNodeOwnerProps {
+  /** Session this transcript belongs to; the undo action addresses it. */
+  sessionId?: string | undefined
   cwd?: string | undefined
   /** Open the current source file of a skill referenced by a sent message. */
   openSkill: (name: string) => void
@@ -101,6 +104,11 @@ export interface ChatNodeOwnerProps {
   fileMentions: (owner: TurnTailOwnerProps) => MarkdownFileMentions | undefined
   /** Turn-process state when this Node belongs to a projected Turn. */
   turnProcess?: TurnProcessOwnerProps | undefined
+  /**
+   * Workspace-undo call injected by the assembly; absent when the deployment
+   * has no Host undo, which also hides the per-turn action.
+   */
+  undoTurns?: UndoTurnsCall | undefined
 }
 
 /** Shared presentation state for one Turn-process answer generation. */
@@ -140,6 +148,8 @@ export interface ChatScrollPosition {
 
 /** Business callbacks injected into the Chat view. */
 export interface ChatViewInjected {
+  /** Workspace-undo call over `ctx.sessions.undoTurns`; omitted when the assembly cannot undo. */
+  undoTurns?: UndoTurnsCall
   hooks: {
     /** Persisted completed-Turn transcript presentation. */
     transcriptView: SnapshotStore<TranscriptViewMode>

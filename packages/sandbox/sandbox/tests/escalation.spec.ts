@@ -81,6 +81,12 @@ describe('approveEscalation', () => {
     expect(seen[0]?.reason).toBe('escalate sandbox to workspace-write: the user asked to write in the workspace')
   })
 
+  it('a request-supplied reason replaces the default audit wording', async () => {
+    const seen: { reason?: string }[] = []
+    await approveEscalation(req({ reason: 'read /data outside the workspace' }), ingredients({ approver: approver('allowed-once', r => seen.push(r as { reason?: string })) }))
+    expect(seen[0]?.reason).toBe('read /data outside the workspace')
+  })
+
   it('a non-widening request fails closed with its own text and never asks', async () => {
     const seen: unknown[] = []
     const spy = ingredients({ approver: approver('allowed-once', r => seen.push(r)) })

@@ -16,12 +16,43 @@ import type { Session } from '@eddym06/traceagent-session'
 import type { Agent } from '@eddym06/traceagent-agent'
 import { createScope } from '@eddym06/traceagent-scope'
 import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import CommandRuntime from '@eddym06/traceagent-commands'
-import PermissionPresetService from '@eddym06/traceagent-permission-presets'
+import PermissionPresetService, { PERMISSION_SETTINGS_NAMESPACE } from '@eddym06/traceagent-permission-presets'
 import type { Config } from '@eddym06/traceagent-permission-presets'
+import SandboxPolicyService from '@eddym06/traceagent-sandbox-policy'
 import ApprovalService from '@eddym06/traceagent-user-approval'
+import { SettingsProvider } from '@eddym06/traceagent-settings'
+import type { SettingsNamespace } from '@eddym06/traceagent-settings'
 
-async function harness(options: { withPermission?: boolean; config?: Config } = {}): Promise<{ ctx: Context; session: Session }> {
+/** Writable memory provider for the preset-memory command specs. */
+class MemorySettings extends SettingsProvider {
+  readonly doc: Record<string, unknown> = {}
+  readonly writable = true
+
+  protected load(): Promise<Record<string, unknown>> {
+    return Promise.resolve(structuredClone(this.doc))
+  }
+
+  protected persist(ns: SettingsNamespace, section: Record<string, unknown>): Promise<void> {
+    this.doc[ns] = structuredClone(section)
+    return Promise.resolve()
+  }
+}
+
+/** Settings provider whose write always fails, for the best-effort warning path. */
+class FailingSettings extends MemorySettings {
+  protected override persist(): Promise<void> {
+    return Promise.reject(new Error('settings disk full'))
+  }
+}
+
+async function harness(options: {
+  withPermission?: boolean
+  config?: Config
+  settings?: 'memory' | 'failing'
+} = {}): Promise<{ ctx: Context; session: Session }> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
@@ -33,6 +64,9 @@ async function harness(options: { withPermission?: boolean; config?: Config } = 
     start() { throw new Error('permission tests do not execute bash') },
   })
   await ctx.plugin(ApprovalService)
+  await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: '/ws' })
+  if (options.settings === 'memory') await ctx.plugin(MemorySettings)
+  if (options.settings === 'failing') await ctx.plugin(FailingSettings)
   if (options.withPermission !== false) await ctx.plugin(PermissionPresetService, options.config ?? {})
   return { ctx, session: ctx.sessions.create(SessionId('perm-projected')) }
 }
@@ -103,6 +137,28 @@ describe('/permission command', () => {
     expect(run?.data).toMatchObject({ name: 'permission', args: ' danger-full-access' })
   })
 
+  it('remembers a switched preset as the default but skips a no-op selection', async () => {
+    const { ctx, session } = await harness({ settings: 'memory' })
+    const { agent } = await agentFor(ctx, session)
+    const update = vi.spyOn(ctx.settings, 'update')
+    await ctx.commands.execute(agent, '/permission workspace-write', [], new AbortController().signal)
+    expect(update).not.toHaveBeenCalled()
+    await ctx.commands.execute(agent, '/permission danger-full-access', [], new AbortController().signal)
+    expect(update).toHaveBeenCalledWith(PERMISSION_SETTINGS_NAMESPACE, { defaultPreset: 'danger-full-access' })
+    await vi.waitFor(() => { expect(ctx.permissionPresets.defaultPreset).toBe('danger-full-access') })
+  })
+
+  it('keeps the session switch when remembering the default fails', async () => {
+    const { ctx, session } = await harness({ settings: 'failing' })
+    const { agent } = await agentFor(ctx, session)
+    const warnings: unknown[] = []
+    ctx.logger.warn = ((...args: unknown[]) => { warnings.push(args) }) as typeof ctx.logger.warn
+    const execution = await ctx.commands.execute(agent, '/permission danger-full-access', [], new AbortController().signal)
+    expect(execution?.result).toEqual({ kind: 'success', text: 'preset danger-full-access' })
+    await vi.waitFor(() => { expect(warnings).toHaveLength(1) })
+    expect(ctx.permissionPresets.current(session)).toBe('danger-full-access')
+  })
+
   it('reports the current preset and the table on bare invocation', async () => {
     const { ctx, session } = await harness()
     const { agent } = await agentFor(ctx, session)
@@ -129,5 +185,34 @@ describe('/permission command', () => {
     })
     expect(session.snapshotEvents().filter(event =>
       event.type !== 'command/run' && event.type !== 'command/done')).toEqual(before)
+  })
+})
+
+describe('/sandbox command', () => {
+  it('reports the approved folders and revokes one by its full path', async () => {
+    const { ctx, session } = await harness()
+    const { agent } = await agentFor(ctx, session)
+    const folder = join(tmpdir(), 'traceagent-approved folder')
+    const other = join(tmpdir(), 'traceagent-other-folder')
+    session.append('sandbox/read-grants', { directories: [folder, other] })
+    const empty = await ctx.commands.execute(agent, '/sandbox', [], new AbortController().signal)
+    expect(empty?.result).toEqual({ kind: 'success', text: `approved folders: ${folder}, ${other}` })
+    const revoked = await ctx.commands.execute(agent, `/sandbox revoke ${folder}`, [], new AbortController().signal)
+    expect(revoked?.result).toEqual({ kind: 'success', text: `revoked ${folder}` })
+    expect(ctx.sessionProjections.stateOf(session, 'sandboxReadGrants')).toEqual([other])
+    // `list` is an explicit alias for the bare invocation.
+    expect((await ctx.commands.execute(agent, '/sandbox list', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'success', text: `approved folders: ${other}` })
+  })
+
+  it('reports an empty list, usage errors, and unknown folders', async () => {
+    const { ctx, session } = await harness()
+    const { agent } = await agentFor(ctx, session)
+    expect((await ctx.commands.execute(agent, '/sandbox', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'success', text: 'no approved folders' })
+    expect((await ctx.commands.execute(agent, '/sandbox forget /tmp', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'error', text: 'usage: /sandbox [revoke <directory>]' })
+    expect((await ctx.commands.execute(agent, '/sandbox revoke /not/approved', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'error', text: 'not an approved folder: /not/approved' })
   })
 })

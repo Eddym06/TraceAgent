@@ -13,6 +13,7 @@ import type { JsonValue } from '@eddym06/traceagent-util-values'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import type { ApprovedConflict, ConflictProposal, MergePlan } from '@eddym06/traceagent-workspace-merge'
 import type { CheckpointDiffEntry } from '@eddym06/traceagent-workspace-checkpoint-store'
+import type { UndoTurnsReport, WorkspaceUndoTimeline } from '@eddym06/traceagent-workspace-change-journal'
 
 declare module '@eddym06/traceagent-session-projection/types' {
   interface SessionProjectionStateMap {
@@ -207,6 +208,8 @@ declare module '@eddym06/traceagent-typert-protocol' {
     'session/steer-unavailable': { readonly itemId: MessageId }
     'session/title-invalid': { readonly sessionId: SessionId }
     'session/fork-unavailable': { readonly sessionId: SessionId }
+    'session/undo-unavailable': { readonly sessionId: SessionId; readonly reason: string }
+    'session/undo-failed': { readonly sessionId: SessionId; readonly failed: readonly string[] }
     'session/merge-unavailable': Record<string, never>
     'session/revert-unavailable': {
       readonly sessionId: SessionId
@@ -425,6 +428,47 @@ export interface SessionPromptTestValue {
 export interface SessionForkValue {
   readonly sessionId: SessionId
 }
+
+/** Request to restore an in-place Session's workspace from its change journal. */
+export interface SessionUndoTurnsRequest {
+  readonly sessionId: SessionId
+  /** Lowest one-based turn to undo; that turn and every later recorded turn are undone. */
+  readonly fromTurn: number
+  /**
+   * Journal-relative paths to restore instead of the complete plan. A subset
+   * that leaves a path needing a write behind does not consume the turns.
+   */
+  readonly paths?: readonly string[]
+  /** Report the plan without writing anything (default false). */
+  readonly dryRun?: boolean
+  /** Restore over a path the user changed after the turn (default false). */
+  readonly force?: boolean
+  /**
+   * Restore the paths without conflicts and report the rest, instead of leaving
+   * the workspace untouched when any path conflicts (default false).
+   */
+  readonly partial?: boolean
+  /** Accept turns whose journal hit a storage limit, restoring the entries it kept (default false). */
+  readonly allowLimited?: boolean
+  /**
+   * Retry only the paths an earlier `partial` undo left in conflict, on the turns
+   * it already consumed (default false).
+   */
+  readonly retryConflicts?: boolean
+}
+
+/** Files an undo restored or removed, plus the paths it left untouched. */
+export type SessionUndoTurnsValue = UndoTurnsReport
+
+/**
+ * One Session's restoration timeline.
+ *
+ * The turns say which ones an undo consumed; the restorations say which state
+ * the workspace was put in, when, and from which turn — the distinction the
+ * Trajectory sidebar needs to tell a current checkpoint from an undone one and
+ * from the restoration that replaced it.
+ */
+export type SessionUndoTimelineValue = WorkspaceUndoTimeline
 
 /** Session prompt request. */
 export interface SessionPromptRequest {

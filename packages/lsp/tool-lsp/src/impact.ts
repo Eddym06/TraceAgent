@@ -199,7 +199,7 @@ export async function collectImpact(
 
   let truncated = false
 
-  while (frontier.length > 0 && !truncated) {
+  while (frontier.length > 0) {
     const next: { readonly file: string; readonly symbol: ImpactSymbol; readonly depth: number }[] = []
     for (const current of frontier) {
       const references = await referencesAt(current.file, current.symbol.selectionRange.start)

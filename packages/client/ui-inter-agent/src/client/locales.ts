@@ -1,40 +1,7 @@
 /** Copy dictionaries for the InterAgent composer action. */
 
-/** Simplified Chinese dictionary and key source of truth. */
-export const zh = {
-  trigger: 'InterAgent',
-  title: 'InterAgent',
-  close: '关闭',
-  statusOff: '未连接',
-  statusHosting: '链接已就绪',
-  statusJoined: '已加入',
-  intro: '把这个平台与另一个智能体平台连接起来。由其中一方生成私有链接，另一方粘贴即可加入。',
-  tabShare: '生成链接',
-  tabJoin: '加入链接',
-  generate: '生成链接',
-  generating: '正在生成…',
-  linkLabel: '你的私有链接',
-  copy: '复制',
-  copied: '已复制',
-  reachLocal: '此链接目前只能在本机访问。要让其他设备连接，请用 --host 0.0.0.0 启动，或在配置中设置 publicUrl。',
-  reachNetwork: '同一网络中的平台可以使用此链接加入。',
-  stopSharing: '停止共享',
-  joinLabel: '粘贴对方的链接',
-  joinPlaceholder: 'http://…/interagent/join/…',
-  connect: '连接',
-  connecting: '正在连接…',
-  leave: '断开连接',
-  members: '成员',
-  you: '你',
-  leader: '主导',
-  follower: '跟随',
-  joinedHint: '你已加入另一个平台的链接。',
-  failed: '操作失败：{reason}',
-  unavailable: '暂时无法读取链接状态。',
-} satisfies Record<string, string>
-
 /** English dictionary. */
-export const en: Record<keyof typeof zh, string> = {
+export const en = {
   trigger: 'InterAgent',
   title: 'InterAgent',
   close: 'Close',
@@ -64,31 +31,29 @@ export const en: Record<keyof typeof zh, string> = {
   joinedHint: 'You joined another platform\'s link.',
   failed: 'Action failed: {reason}',
   unavailable: 'The link state could not be read right now.',
-}
+} satisfies Record<string, string>
 
-/** Dictionary key union of the InterAgent action. */
-export type InterAgentLocaleKey = keyof typeof zh
-
-/** Spanish dictionary (partial: missing keys fall back to English). */
-export const es: Partial<Record<InterAgentLocaleKey, string>> = {
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
   trigger: 'InterAgent',
   title: 'InterAgent',
   close: 'Cerrar',
-  statusOff: 'Sin conexión',
+  statusOff: 'No conectado',
   statusHosting: 'Enlace listo',
   statusJoined: 'Unido',
   intro: 'Conecta esta plataforma con otra plataforma de agentes. Un lado genera un enlace privado; el otro lo pega para unirse.',
-  tabShare: 'Compartir enlace',
-  tabJoin: 'Unirse a un enlace',
+  tabShare: 'Compartir un enlace',
+  tabJoin: 'Unirse con un enlace',
   generate: 'Generar enlace',
   generating: 'Generando…',
   linkLabel: 'Tu enlace privado',
   copy: 'Copiar',
   copied: 'Copiado',
-  reachLocal: 'Por ahora este enlace solo funciona en esta máquina. Para que otros dispositivos se conecten, inicia con --host 0.0.0.0 o define publicUrl en la configuración del plugin.',
-  reachNetwork: 'Las plataformas en la misma red pueden unirse con este enlace.',
+  reachLocal: 'Por ahora este enlace solo funciona en este equipo. Para que otros dispositivos se conecten, inicia con --host 0.0.0.0 o define publicUrl en la configuración del plugin.',
+  reachNetwork: 'Las plataformas de la misma red pueden unirse con este enlace.',
   stopSharing: 'Dejar de compartir',
   joinLabel: 'Pega el enlace de la otra plataforma',
+  joinPlaceholder: 'http://…/interagent/join/…',
   connect: 'Conectar',
   connecting: 'Conectando…',
   leave: 'Desconectar',
@@ -97,7 +62,9 @@ export const es: Partial<Record<InterAgentLocaleKey, string>> = {
   leader: 'Líder',
   follower: 'Seguidor',
   joinedHint: 'Te uniste al enlace de otra plataforma.',
-  failed: 'Falló la acción: {reason}',
+  failed: 'La acción falló: {reason}',
   unavailable: 'No se pudo leer el estado del enlace en este momento.',
-  joinPlaceholder: 'http://…/interagent/join/…',
 }
+
+/** Dictionary key union of the InterAgent action. */
+export type InterAgentLocaleKey = keyof typeof en

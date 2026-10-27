@@ -18,7 +18,7 @@ import type { SessionId } from '@eddym06/traceagent-session/types'
 import type {
   WorkspaceGitApplyOp, WorkspaceGitBackups, WorkspaceGitBranch, WorkspaceGitRestore, WorkspaceGitCommit, WorkspaceGitDiff,
   WorkspaceGitStatus, WorkspaceGitSync, WorkspaceGitSyncDirection,
-  WorkspaceGitHistory, WorkspaceGitCommitDetails,
+  WorkspaceGitHistory, WorkspaceGitCommitDetails, WorkspaceSessionStatus,
 } from './types.ts'
 
 // The SessionId wire schema the shared `workspaceFileScope` lookup carries, as
@@ -96,11 +96,31 @@ const detailsResultSchema = z.object({
   truncated: z.boolean().readonly(),
 })
 
+const sessionChangeSchema = z.object({
+  path: z.string().readonly(),
+  kind: z.union([
+    z.literal('added'), z.literal('modified'), z.literal('deleted'),
+    z.literal('renamed'), z.literal('untracked'), z.literal('conflicted'),
+  ]).readonly(),
+  from: z.string().readonly().optional(),
+  linesAdded: z.number().readonly().optional(),
+  linesRemoved: z.number().readonly().optional(),
+})
+
+const sessionStatusResultSchema = z.object({
+  available: z.boolean().readonly(),
+  root: z.string().readonly().optional(),
+  entries: z.array(sessionChangeSchema).readonly(),
+  truncated: z.boolean().readonly(),
+})
+
 declare module '@eddym06/traceagent-typert-protocol' {
   interface TypertRemoteNamespace$776f726b7370616365476974 {
     history: (workspaceFileScopeId: SessionId, offset: number, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitHistory>>
     commitDetails: (workspaceFileScopeId: SessionId, hash: string, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitCommitDetails>>
     status: (workspaceFileScopeId: SessionId, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitStatus>>
+    sessionStatus: (workspaceFileScopeId: SessionId, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceSessionStatus>>
+    sessionDiff: (workspaceFileScopeId: SessionId, path: string, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitDiff>>
     diff: (workspaceFileScopeId: SessionId, path: string, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitDiff>>
     apply: (
       workspaceFileScopeId: SessionId, op: WorkspaceGitApplyOp, paths: readonly string[], signal?: AbortSignal,
@@ -117,6 +137,8 @@ declare module '@eddym06/traceagent-typert-protocol' {
     'workspaceGit/history': (workspaceFileScopeId: SessionId, offset: number, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitHistory>>
     'workspaceGit/commitDetails': (workspaceFileScopeId: SessionId, hash: string, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitCommitDetails>>
     'workspaceGit/status': (workspaceFileScopeId: SessionId, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitStatus>>
+    'workspaceGit/sessionStatus': (workspaceFileScopeId: SessionId, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceSessionStatus>>
+    'workspaceGit/sessionDiff': (workspaceFileScopeId: SessionId, path: string, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitDiff>>
     'workspaceGit/diff': (workspaceFileScopeId: SessionId, path: string, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitDiff>>
     'workspaceGit/apply': (workspaceFileScopeId: SessionId, op: WorkspaceGitApplyOp, paths: readonly string[], signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitStatus>>
     'workspaceGit/commit': (workspaceFileScopeId: SessionId, message: string, signal?: AbortSignal) => Promise<RemoteResult<WorkspaceGitCommit>>
@@ -316,10 +338,10 @@ export const TYPERT_REMOTE: TypertRemoteContribution = {
       sourceLocation: { file: 'packages/api/workspace-git/src/index.ts', line: 331, column: 3 },
     },
     {
-      id: '@eddym06/traceagent-api-workspace-git#workspaceGit/backups',
+      id: '@eddym06/traceagent-api-workspace-git#workspaceGit/sessionStatus',
       service: 'workspaceGit',
       namespace: 'workspaceGit',
-      method: 'backups',
+      method: 'sessionStatus',
       invocation: { kind: 'direct' },
       parameters: [
         {
@@ -331,8 +353,59 @@ export const TYPERT_REMOTE: TypertRemoteContribution = {
         },
       ],
       cancellation: { parameter: 'signal' },
+      result: {
+        mode: 'strict',
+        typeSymbol: '@eddym06/traceagent-api-workspace-git/types#WorkspaceSessionStatus',
+        schema: sessionStatusResultSchema,
+      },
+      sourceLocation: { file: 'packages/api/workspace-git/src/index.ts', line: 506, column: 3 },
+    },
+    {
+      id: '@eddym06/traceagent-api-workspace-git#workspaceGit/sessionDiff',
+      service: 'workspaceGit',
+      namespace: 'workspaceGit',
+      method: 'sessionDiff',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'workspaceFileScope',
+          wire: 'workspaceFileScopeId',
+          source: 'lookup',
+          lookup: 'workspaceFileScope',
+          codec: { mode: 'strict', typeSymbol: '@eddym06/traceagent-session/types#SessionId', schema: sessionIdSchema },
+        },
+          name: 'path',
+          wire: 'path',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: '@eddym06/traceagent-api-workspace-git#workspaceGit/sessionDiff:path',
+            schema: z.string(),
+          },
+        },
+      ],
+      cancellation: { parameter: 'signal' },
+      result: { mode: 'strict', typeSymbol: '@eddym06/traceagent-api-workspace-git/types#WorkspaceGitDiff', schema: diffResultSchema },
+      sourceLocation: { file: 'packages/api/workspace-git/src/index.ts', line: 527, column: 3 },
+    },
+    {
+      id: '@eddym06/traceagent-api-workspace-git#workspaceGit/backups',
+      service: 'workspaceGit',
+      namespace: 'workspaceGit',
+      method: 'backups',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'workspaceFileScopeId',
+          wire: 'workspaceFileScopeId',
+          source: 'lookup',
+          lookup: 'workspaceFileScope',
+          codec: { mode: 'strict', typeSymbol: '@eddym06/traceagent-session/types#SessionId', schema: sessionIdSchema },
+        },
+      ],
+      cancellation: { parameter: 'signal' },
       result: { mode: 'strict', typeSymbol: '@eddym06/traceagent-api-workspace-git/types#WorkspaceGitBackups', schema: backupsResultSchema },
-      sourceLocation: { file: 'packages/api/workspace-git/src/index.ts', line: 349, column: 3 },
+      sourceLocation: { file: 'packages/api/workspace-git/src/index.ts', line: 663, column: 3 },
     },
     {
       id: '@eddym06/traceagent-api-workspace-git#workspaceGit/restoreBackup',
@@ -342,7 +415,7 @@ export const TYPERT_REMOTE: TypertRemoteContribution = {
       invocation: { kind: 'direct' },
       parameters: [
         {
-          name: 'workspaceFileScope',
+          name: 'workspaceFileScopeId',
           wire: 'workspaceFileScopeId',
           source: 'lookup',
           lookup: 'workspaceFileScope',
@@ -357,7 +430,7 @@ export const TYPERT_REMOTE: TypertRemoteContribution = {
       ],
       cancellation: { parameter: 'signal' },
       result: { mode: 'strict', typeSymbol: '@eddym06/traceagent-api-workspace-git/types#WorkspaceGitRestore', schema: restoreResultSchema },
-      sourceLocation: { file: 'packages/api/workspace-git/src/index.ts', line: 361, column: 3 },
+      sourceLocation: { file: 'packages/api/workspace-git/src/index.ts', line: 677, column: 3 },
     },
   ],
 }

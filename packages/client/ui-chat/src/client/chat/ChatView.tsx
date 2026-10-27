@@ -219,7 +219,7 @@ const ChatNodeList = memo(function ChatNodeList({ order, ...seatProps }: ChatNod
  */
 export function ChatView({
   useSession, useChat, useChatNode, useChatNodeProcess, useSessions, useStore, actions, renderSlot,
-  sessionId, openFile, openSkill, loadOlder, loadThrough, loadImage, openView, chatScroll, forkAt, resubmit, fileMentions,
+  sessionId, openFile, openSkill, loadOlder, loadThrough, loadImage, openView, chatScroll, forkAt, resubmit, undoTurns, fileMentions,
   useTranscriptView, useProjection, t,
 }: ChatViewSlotProps) {
   const order = useChat(s => s.order)
@@ -672,7 +672,7 @@ export function ChatView({
       }
     }
     window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
+    return () => { window.removeEventListener('keydown', handler) }
   }, [])
 
   // A failed/empty page leaves the head unchanged. Once the request leaves
@@ -822,6 +822,8 @@ export function ChatView({
             inspectCall={inspectCall}
             forkAt={forkAt}
             resubmit={resubmit}
+            undoTurns={undoTurns}
+            sessionId={sessionId}
             loadImage={loadImage}
             renderMessageImages={renderMessageImages}
             fileMentions={fileMentions}
@@ -869,7 +871,7 @@ export function ChatView({
         )}
       </div>
       {searchOpen && (
-        <ChatSearch listRef={listRef} onClose={() => setSearchOpen(false)} />
+        <ChatSearch listRef={listRef} onClose={() => { setSearchOpen(false) }} t={t} />
       )}
       {fileOpenError !== null && (
         <FileOpenErrorDialog

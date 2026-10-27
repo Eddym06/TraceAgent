@@ -271,7 +271,8 @@ export class CommandUiRuntime extends Service implements CommandUiContract {
    * action submits nothing and runs regardless.
    *
    * A typed token is resolved through the localized claim tokens, so a line
-   * written as `/计划` reaches the `plan` descriptor and executes as `/plan`.
+   * written with a localized claim token reaches its descriptor and executes
+   * under the canonical command name.
    */
   private async matchEnter(
     session: ClientSessionContext,

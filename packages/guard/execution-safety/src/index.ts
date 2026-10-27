@@ -12,6 +12,10 @@
 import { Context, Service } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { FsTarget } from '@eddym06/traceagent-fs'
+import type { SandboxExecutionPolicy } from '@eddym06/traceagent-sandbox'
+import type {} from '@eddym06/traceagent-sandbox-policy'
+import type { Session } from '@eddym06/traceagent-session'
+import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
 import type {} from '@eddym06/traceagent-subprocess'
 import { randomUUID } from '@eddym06/traceagent-util-crypto'
@@ -72,6 +76,20 @@ export interface RollbackOutcome {
   readonly unchanged: number
   /** Per-file restoration failures; empty on a clean rollback. */
   readonly failures: readonly RollbackFailure[]
+}
+
+/** Options of {@link ExecutionSafety.begin}. */
+export interface BeginOptions {
+  /** Cancellation for the capture reads. */
+  signal?: AbortSignal
+  /**
+   * The sandbox policy the transaction restores under, normally from
+   * {@link ExecutionSafety.standingPolicy}. A confining filesystem fences the
+   * rollback writes and removals with it; without one it falls back to the
+   * deployment default policy, which rejects a workspace outside the server's
+   * own root. Omit it on a filesystem that does not confine.
+   */
+  sandboxPolicy?: SandboxExecutionPolicy
 }
 
 /** One live transaction. */
@@ -189,12 +207,13 @@ export class ExecutionSafety extends Service {
    * target is read through `ctx.fs`, so the snapshot belongs to the same execution
    * world as the mutations it protects.
    * @param targets - resolved targets to capture; duplicates are captured once.
-   * @param opts - optional cancellation for the capture reads.
+   * @param opts - cancellation for the capture reads and the sandbox policy the rollback runs under.
    * @returns the live transaction.
    * @throws Error when a target is not a regular file, or when a configured file-count or byte limit is exceeded.
    */
-  async begin(targets: readonly FsTarget[], opts?: { signal?: AbortSignal }): Promise<ExecutionTransaction> {
+  async begin(targets: readonly FsTarget[], opts?: BeginOptions): Promise<ExecutionTransaction> {
     const signal = opts?.signal
+    const sandboxPolicy = opts?.sandboxPolicy
     const unique = dedupe(targets)
     if (unique.length > this.config.maxFiles) {
       throw new Error(`execution-safety: ${String(unique.length)} targets exceed the ${String(this.config.maxFiles)}-file transaction limit`)
@@ -244,13 +263,13 @@ export class ExecutionSafety extends Service {
               unchanged += 1
               continue
             }
-            await this.ctx.fs.remove(snapshot.target)
+            await this.ctx.fs.remove(snapshot.target, undefined, undefined, sandboxPolicy)
             removed += 1
             continue
           }
           // Unconditional by design: the snapshot exists to overwrite whatever the
           // operation left behind, so a version guard would defeat the restoration.
-          await this.ctx.fs.writeBytes(snapshot.target, snapshot.content ?? new Uint8Array())
+          await this.ctx.fs.writeBytes(snapshot.target, snapshot.content ?? new Uint8Array(), undefined, undefined, sandboxPolicy)
           restored += 1
         } catch (error: unknown) {
           failures.push({
@@ -294,6 +313,31 @@ export class ExecutionSafety extends Service {
       },
     })
     return transaction
+  }
+
+  /**
+   * The sandbox policy a session's standing mode puts on its file mutations: the
+   * session's mode (else the deployment default) rooted at its workspace, or at
+   * its isolated branch view when it has one. This is the policy the `write`,
+   * `edit`, and `delete` tools stamp before any escalation, so a tool that
+   * mutates through `ctx.fs` stamps it on every write and passes it to
+   * {@link begin} to fence the rollback the same way.
+   * @param session - the calling session; omit for a call that belongs to none.
+   * @returns the policy, or `undefined` when the mounted filesystem does not
+   *   confine (nothing to stamp).
+   * @throws Error when the filesystem confines but `ctx.sandboxPolicy` is not mounted.
+   */
+  async standingPolicy(session?: Session): Promise<SandboxExecutionPolicy | undefined> {
+    if (this.ctx.fs.sandboxMode === undefined) return undefined
+    const policy = this.ctx.get('sandboxPolicy')
+    if (policy === undefined) {
+      throw new Error('execution-safety: the mounted filesystem confines but ctx.sandboxPolicy is missing')
+    }
+    const standing = policy.resolve(session === undefined ? {} : { session })
+    const isolatedRoot = session === undefined
+      ? undefined
+      : await resolveBranchWorkspaceRoot(this.ctx.get('workspaceBranchViews'), session.id, standing.workspaceRoot)
+    return isolatedRoot === undefined ? standing : { ...standing, workspaceRoot: isolatedRoot }
   }
 
   /** Report transactions that outlived the abandonment window without forcing them closed. */

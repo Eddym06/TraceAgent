@@ -1,21 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { chmod, copyFile, lstat, mkdir, readdir, readlink, realpath, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
-import type { Dirent, Stats } from 'node:fs'
+import { mkdir, readdir, readlink, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import type { Dirent } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { claimSpare, noteWorkspaceUsed, prepareSpare, recentWorkspaces } from './spare-pool.ts'
+import { copyWorkspaceTree, HOST_COPY_FILES } from './tree-copy.ts'
+import type { SparePoolContext } from './spare-pool.ts'
 import type { BranchView, BranchViewConfig } from './types.ts'
-
-export interface WorkspaceCopyOperations {
-  lstat(path: string): Promise<Stats>
-  mkdir(path: string, options?: { recursive?: boolean; mode?: number }): Promise<unknown>
-  readdir(path: string, options: { withFileTypes: true }): Promise<Dirent[]>
-  readlink(path: string): Promise<string>
-  symlink(target: string, path: string): Promise<void>
-  copyFile(source: string, destination: string): Promise<void>
-  stat(path: string): Promise<Stats>
-  chmod(path: string, mode: number): Promise<void>
-}
-
-const HOST_COPY_FILES: WorkspaceCopyOperations = { lstat, mkdir, readdir, readlink, symlink, copyFile, stat, chmod }
 
 export interface WorkspaceSymlinkAuditOperations {
   readdir(path: string, options: { withFileTypes: true }): Promise<Dirent[]>
@@ -117,49 +107,50 @@ export async function hasExternalWorkspaceSymlink(
   }
 }
 
-export async function copyWorkspaceTree(
-  source: string,
-  destination: string,
-  files: WorkspaceCopyOperations = HOST_COPY_FILES,
-  roots: { source: string; destination: string } = { source, destination },
-): Promise<void> {
-  const info = await files.lstat(source)
-  if (info.isSymbolicLink()) throw new Error(`workspace root must not be a symlink: ${source}`)
-  if (!info.isDirectory()) throw new Error(`workspace root must be a directory: ${source}`)
-  await files.mkdir(destination, { recursive: true, mode: info.mode & 0o777 })
-  const entries = await files.readdir(source, { withFileTypes: true })
-  for (const entry of entries) {
-    if (entry.name === '.git' || entry.name === '.hg' || entry.name === '.svn') continue
-    if (entry.name === 'node_modules' && entry.isDirectory()) continue
-    const from = join(source, entry.name)
-    const to = join(destination, entry.name)
-    if (entry.isDirectory()) {
-      await copyWorkspaceTree(from, to, files, roots)
-      continue
-    }
-    if (entry.isSymbolicLink()) {
-      const target = await files.readlink(from)
-      const copiedTarget = isAbsolute(target)
-        ? join(roots.destination, relative(roots.source, resolve(target)))
-        : target
-      await files.symlink(copiedTarget, to)
-      continue
-    }
-    if (entry.isFile()) {
-      await files.mkdir(dirname(to), { recursive: true, mode: 0o700 })
-      await files.copyFile(from, to)
-      const fileInfo = await files.stat(from)
-      await files.chmod(to, fileInfo.mode & 0o777)
-      continue
-    }
-    throw new Error(`unsupported workspace entry: ${from}`)
-  }
-  await files.chmod(destination, info.mode & 0o777)
-}
-
 export function physicalBranchPath(viewsRoot: string, branchId: string): string {
   validateBranchId(branchId)
   return join(resolve(viewsRoot), branchId)
+}
+
+/** Spare pool settings for a registry config, or `undefined` when standby copies are off. */
+function spareContext(config: BranchViewConfig, limiter: BranchViewConfig['io']): SparePoolContext | undefined {
+  if (config.spares === undefined || config.spares.max < 1) return undefined
+  return {
+    config: config.spares,
+    sparesRoot: resolve(config.spares.root ?? join(config.viewsRoot, '.spares')),
+    ...limiter === undefined ? {} : { limiter },
+  }
+}
+
+/**
+ * Prepare or refresh standby copies of workspaces so later views claim them.
+ * One unreadable or oversized workspace never blocks the others.
+ *
+ * @param config - registry settings, including the standby copy policy.
+ * @param options - `logicalRoot` limits preparation to one workspace; otherwise every recent one is prepared.
+ * @returns the canonical workspace roots whose standby copy was prepared or refreshed.
+ */
+export async function prepareBranchSpares(
+  config: BranchViewConfig,
+  options: { logicalRoot?: string } = {},
+): Promise<string[]> {
+  const context = spareContext(config, config.backgroundIo ?? config.io)
+  if (context === undefined) return []
+  const viewsRoot = resolve(config.viewsRoot)
+  const canonicalViewsRoot = await canonicalPotentialBranchPath(viewsRoot)
+  const roots = options.logicalRoot === undefined ? await recentWorkspaces(context) : [options.logicalRoot]
+  const prepared: string[] = []
+  for (const root of roots) {
+    try {
+      const logicalRoot = await realpath(root)
+      assertSeparateRoots(logicalRoot, canonicalViewsRoot)
+      await assertWorkspaceSymlinksContained(logicalRoot)
+      if (await prepareSpare(context, logicalRoot)) prepared.push(logicalRoot)
+    } catch (error) {
+      if (options.logicalRoot !== undefined) throw error
+    }
+  }
+  return prepared
 }
 
 export async function materializeBranchView(
@@ -184,7 +175,17 @@ export async function materializeBranchView(
   try {
     await mkdir(stagedBranch, { recursive: false, mode: 0o700 })
     if (options.manifestId === undefined) {
-      await copyWorkspaceTree(logicalRoot, stagedRoot, HOST_COPY_FILES, { source: logicalRoot, destination: stagedRoot })
+      const spares = spareContext(config, config.io)
+      let claimed = false
+      if (spares !== undefined) claimed = await claimSpare(spares, logicalRoot, stagedRoot, physicalRoot)
+      if (!claimed) {
+        await copyWorkspaceTree(
+          logicalRoot, stagedRoot, HOST_COPY_FILES, { source: logicalRoot, destination: physicalRoot },
+          // Nobody syncs a view's copy later, so its files are not measured.
+          { measureFiles: false, ...config.io === undefined ? {} : { limiter: config.io } },
+        )
+      }
+      if (spares !== undefined) await noteWorkspaceUsed(spares, logicalRoot)
     } else {
       await mkdir(stagedRoot, { recursive: true, mode: 0o700 })
       const manifest = await config.store.get(options.manifestId)

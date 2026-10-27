@@ -165,7 +165,7 @@ export function ConversationRoot({
       }
     }
     window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
+    return () => { window.removeEventListener('keydown', handler) }
   }, [])
 
   // Publishes the two live measurements floating View chrome reads off the
@@ -396,7 +396,8 @@ export function ConversationRoot({
           useSessions={useSessions}
           useWorkspaces={useWorkspaces}
           selectWorkspace={selectWorkspace}
-          onClose={() => setPaletteOpen(false)}
+          onClose={() => { setPaletteOpen(false) }}
+          t={t}
         />
       )}
       <div className={css.body}>

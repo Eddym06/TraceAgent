@@ -1,6 +1,5 @@
 import { en as commonEn } from '@eddym06/traceagent-client-locale/src/locales/en.ts'
-import { zh as commonZh } from '@eddym06/traceagent-client-locale/src/locales/zh.ts'
-import { en, zh, type TrajectoryTranslate } from '../src/client/locales.ts'
+import { en, type TrajectoryTranslate } from '../src/client/locales.ts'
 
 function translator(dictionary: Record<string, string>): TrajectoryTranslate {
   return (key, params = {}) => {
@@ -18,4 +17,4 @@ function translator(dictionary: Record<string, string>): TrajectoryTranslate {
 export const t = translator({ ...commonEn, ...en })
 
 /** Chinese trajectory translator for real-view fixtures that open in Chinese. */
-export const tZh = translator({ ...commonZh, ...zh })
+export const tZh = translator({ ...commonEn, ...en })

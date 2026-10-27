@@ -1,4 +1,4 @@
-/** Cold V2 restoration mounts the shipped PTC preset and publishes only a V3 successor. */
+/** Cold V2 restoration of the retired `code` preset composes the agent mode and publishes only a V3 successor. */
 
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -16,7 +16,7 @@ import { launchWebScaffold, webSnapshotMode } from './scaffold.ts'
 const fixturePath = fileURLToPath(new URL('../../../snapshots/web/preset-migration/session.v2.jsonl', import.meta.url))
 
 describe.skipIf(webSnapshotMode() === 'record')('historical preset restoration through the Web Host', () => {
-  it.each([false, true])('resumes code as PTC (selection events=%s)', async (withSelections) => {
+  it.each([false, true])('restores the retired code preset as the agent mode (selection events=%s)', async (withSelections) => {
     const scaffold = await launchWebScaffold()
     try {
       const id = SessionId('preset-migration')
@@ -43,7 +43,10 @@ describe.skipIf(webSnapshotMode() === 'record')('historical preset restoration t
 
       const resolved = await scaffold.ctx.sessionController.resolveAgent(id)
       if ('error' in resolved) throw resolved.error
-      expect(scaffold.ctx.agentPresets.composedPreset(resolved.agent.ctx)).toBe('ptc')
+      // The migration keeps the recorded `ptc` spelling in the durable header;
+      // the roster composes the mode that replaced it, so the running agent
+      // answers `agent`.
+      expect(scaffold.ctx.agentPresets.composedPreset(resolved.agent.ctx)).toBe('agent')
       expect(resolved.agent.session.header.agentPreset).toBe('ptc')
       expect(resolved.agent.session.snapshotEvents()
         .filter(event => event.type === 'agent-preset/selected')

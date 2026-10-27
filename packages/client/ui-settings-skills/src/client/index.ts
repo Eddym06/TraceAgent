@@ -8,7 +8,7 @@ import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-commands/client'
 import { IconSkillOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import { SkillsSettingsTab, type SkillsSettingsTabInjected } from './SkillsSettingsTab.tsx'
-import { en, es, zh, type SkillsLocaleKey } from './locales.ts'
+import { en, es, type SkillsLocaleKey } from './locales.ts'
 
 export type { SkillsSettingsTabInjected, SkillsSettingsTabProps } from './SkillsSettingsTab.tsx'
 export type { SkillsLocaleKey } from './locales.ts'
@@ -28,8 +28,7 @@ export const inject = ['slots', 'locale', 'remote', 'remote.skillManager', 'sett
 
 /** Contribute the Skills tab to the Plugins settings section and the `/skill` composer command that opens it. */
 export function apply(ctx: ClientContext): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-settings-skills: dictionaries')
-  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-settings-skills: Spanish dictionary')
+  ctx.effect(() => ctx.locale.register(NS, { es, en }), 'ui-settings-skills: dictionaries')
 
   const t = ctx.locale.bind(NS)
   const injected: SkillsSettingsTabInjected = {

@@ -61,6 +61,14 @@
   word-break: break-all;
 }
 
+.consequence {
+  margin: 0;
+  padding-bottom: 2px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
 .actionRow {
   display: flex;
   justify-content: flex-end;

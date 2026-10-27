@@ -76,6 +76,7 @@
       "@eddym06/traceagent-workspace/types": ["./packages/workspace/workspace/src/types.ts"],
       "@eddym06/traceagent-util-workspace-path": ["./packages/util/workspace-path/src/index.ts"],
       "@eddym06/traceagent-workspace-branch-view": ["./packages/session/workspace-branch-view/src/index.ts"],
+      "@eddym06/traceagent-workspace-change-journal": ["./packages/session/workspace-change-journal/src/index.ts"],
         "@eddym06/traceagent-workspace-checkpoint-store": ["./packages/session/workspace-checkpoint-store/src/index.ts"],
         "@eddym06/traceagent-workspace-merge": ["./packages/session/workspace-merge/src/index.ts"],
       "@eddym06/traceagent-session-stats/types": ["./packages/session/session-stats/src/types.ts"],

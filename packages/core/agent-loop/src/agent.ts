@@ -294,6 +294,7 @@ export class ReactLoopAgent implements Agent {
           ...(checkpoint.fileCount === undefined ? {} : { checkpointFileCount: checkpoint.fileCount }),
           rewindable: checkpoint.rewindable,
           ...(checkpointReasons.size === 0 ? {} : { nonRewindableReasons: [...checkpointReasons] }),
+          ...(checkpoint.undo === undefined ? {} : { undo: checkpoint.undo }),
         },
       })
     } catch (error: unknown) {
@@ -365,12 +366,16 @@ export class ReactLoopAgent implements Agent {
           }
         }
         if (turnEnds === null) throw new Error('agent turn exited without a terminal reason')
+        if (this.dispatch.has('agent/turn-ending')) {
+          await this.dispatch.serial('agent/turn-ending', { turn, checkpoint })
+        }
         this.session.append('turn/end', {
           turn,
           reason: turnEnds,
           ...checkpoint === undefined ? {} : {
             rewindable: checkpoint.rewindable && checkpointReasons.size === 0,
             ...(checkpointReasons.size === 0 ? {} : { nonRewindableReasons: [...checkpointReasons] }),
+            ...(checkpoint.undo === undefined ? {} : { undo: checkpoint.undo }),
           },
         })
       } catch (error: unknown) {

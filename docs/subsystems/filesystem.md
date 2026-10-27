@@ -330,11 +330,25 @@ Native safety service mounted as `ctx.executionSafety`.
  * target is read through `ctx.fs`, so the snapshot belongs to the same execution
  * world as the mutations it protects.
  * @param targets - resolved targets to capture; duplicates are captured once.
- * @param opts - optional cancellation for the capture reads.
+ * @param opts - cancellation for the capture reads and the sandbox policy the rollback runs under.
  * @returns the live transaction.
  * @throws Error when a target is not a regular file, or when a configured file-count or byte limit is exceeded.
  */
-async begin(targets: readonly FsTarget[], opts?: { signal?: AbortSignal }): Promise<ExecutionTransaction>
+async begin(targets: readonly FsTarget[], opts?: BeginOptions): Promise<ExecutionTransaction>
+
+/**
+ * The sandbox policy a session's standing mode puts on its file mutations: the
+ * session's mode (else the deployment default) rooted at its workspace, or at
+ * its isolated branch view when it has one. This is the policy the `write`,
+ * `edit`, and `delete` tools stamp before any escalation, so a tool that
+ * mutates through `ctx.fs` stamps it on every write and passes it to
+ * {@link begin} to fence the rollback the same way.
+ * @param session - the calling session; omit for a call that belongs to none.
+ * @returns the policy, or `undefined` when the mounted filesystem does not
+ *   confine (nothing to stamp).
+ * @throws Error when the filesystem confines but `ctx.sandboxPolicy` is not mounted.
+ */
+async standingPolicy(session?: Session): Promise<SandboxExecutionPolicy | undefined>
 
 /**
  * List the ids of transactions still awaiting commit or rollback.
@@ -358,6 +372,8 @@ async observeGit(signal?: AbortSignal): Promise<GitObservation>
  */
 async checkpoint(signal?: AbortSignal): Promise<GitCheckpoint>
 ```
+
+Types: [SandboxExecutionPolicy](sandbox.md) · [Session](session.md)
 
 Source: [`packages/guard/execution-safety/src/index.ts`](../../packages/guard/execution-safety/src/index.ts)
 
@@ -562,6 +578,30 @@ Source: [`packages/fs/fs/src/index.ts`](../../packages/fs/fs/src/index.ts)
 <a id="fs-events"></a>
 
 ### `fs/*` events
+
+<a id="fsbefore-mutate--parallel"></a>
+
+#### `fs/before-mutate` — parallel
+
+Awaited capture boundary immediately before a filesystem mutation. Every listener runs and the caller awaits all of them; a rejected listener fails the tool call before the mutation, so a journal that cannot record the prior state must reject rather than allow an unrestorable write. Unlike the synchronous `fs/observed` recorder, this boundary may perform I/O and therefore cannot use `emit`.
+
+```ts cordis-catalog
+/**
+ * Awaited capture boundary immediately before a filesystem mutation. Every
+ * listener runs and the caller awaits all of them; a rejected listener
+ * fails the tool call before the mutation, so a journal that cannot record
+ * the prior state must reject rather than allow an unrestorable write.
+ * Unlike the synchronous `fs/observed` recorder, this boundary may perform
+ * I/O and therefore cannot use `emit`.
+ * @param target - the resolved target about to be mutated.
+ * @param kind - `write` for full-file writes, `edit` for literal edits, `remove` for unlinks.
+ * @param actor - the opaque tool-execution context from the ambient mutation scope.
+ * @mode parallel
+ */
+'fs/before-mutate'(target: FsTarget, kind: FsMutationKind, actor: object | undefined): Promise<void> | void
+```
+
+Source: [`packages/fs/fs/src/index.ts`](../../packages/fs/fs/src/index.ts)
 
 <a id="fsedit-intent--waterfall"></a>
 

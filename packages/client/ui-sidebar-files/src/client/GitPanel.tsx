@@ -17,7 +17,8 @@ import {
   IconPlusOutline16, IconRefreshOutline16, IconRightUpOutline16, IconTrashOutline16, Tooltip,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { PropsLocale, PropsRuntime, PropsStore, TranslateNS } from '@eddym06/traceagent-client-ui-slots'
-import type { WorkspaceGitDiff, WorkspaceGitEntry } from '@eddym06/traceagent-api-workspace-git/types'
+import type { WorkspaceGitEntry } from '@eddym06/traceagent-api-workspace-git/types'
+import { DiffView } from './DiffView.tsx'
 import { GIT_LABEL, GIT_LETTER } from './FilesBody.tsx'
 import { MaterialFileIcon } from './material-file-icon.tsx'
 import type { GitInjected } from './git-face.ts'
@@ -53,46 +54,6 @@ export function baseName(path: string): string {
 export function dirName(path: string): string {
   const at = path.lastIndexOf('/')
   return at < 0 ? '' : path.slice(0, at)
-}
-
-/** One classified line of a unified patch, for the inline diff view. */
-export interface DiffLine {
-  readonly kind: 'add' | 'del' | 'hunk' | 'meta' | 'context'
-  readonly text: string
-}
-
-/**
- * Classify a unified patch's lines for display: additions, deletions, hunk
- * headers, the file-header prologue, and context.
- * @param patch - the unified diff body.
- * @returns one classified line per patch line, trailing blank line dropped.
- */
-export function diffLines(patch: string): DiffLine[] {
-  const lines = patch.split('\n')
-  if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop()
-  return lines.map((text): DiffLine => {
-    if (text.startsWith('@@')) return { kind: 'hunk', text }
-    if (text.startsWith('+++') || text.startsWith('---') || text.startsWith('diff ') || text.startsWith('index ')) return { kind: 'meta', text }
-    if (text.startsWith('+')) return { kind: 'add', text }
-    if (text.startsWith('-')) return { kind: 'del', text }
-    return { kind: 'context', text }
-  })
-}
-
-/** The inline diff for the selected file: loading, the patch, or why there is none. */
-function DiffView({ diff, busy, t }: { diff: WorkspaceGitDiff | null; busy: boolean; t: TranslateNS<'sidebarFiles'> }): ReactNode {
-  if (busy) return <div className={css.diff} data-git-diff="loading">{t('loading')}</div>
-  if (diff === null) return <div className={css.diff} data-git-diff="failed">{t('git.diff.failed')}</div>
-  if (diff.kind === 'binary') return <div className={css.diff} data-git-diff="binary">{t('git.diff.binary')}</div>
-  if (diff.patch === '') return <div className={css.diff} data-git-diff="empty">{t('git.diff.empty')}</div>
-  return (
-    <pre className={css.diff} data-git-diff="text">
-      {diffLines(diff.patch).map((line, index) => (
-        <span key={index} className={css.diffLine} data-diff-line={line.kind}>{line.text}</span>
-      ))}
-      {diff.truncated && <span className={css.diffLine} data-diff-line="meta">{t('truncated')}</span>}
-    </pre>
-  )
 }
 
 /** A small icon action with a tooltip. */
@@ -205,7 +166,7 @@ export function GitPanel({
     actions.select(tab.id, path)
     loadDiff(tab.id, path, signal)
   }
-  const diffNode = <DiffView diff={view.diff} busy={view.diffBusy} t={t} />
+  const diffNode = <DiffView diff={view.diff} busy={view.diffBusy} t={t} className={css.diffFrame} />
   type RowPrimary = { label: string; icon: ReactNode; run: () => void }
   const renderRow = (entry: WorkspaceGitEntry, primary: RowPrimary, discardable: boolean): ReactNode => (
     <GitRow

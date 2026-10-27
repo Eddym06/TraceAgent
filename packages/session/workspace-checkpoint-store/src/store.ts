@@ -1,7 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto'
 import { chmod, lstat, mkdir, open, readFile, readdir, realpath, rename, rm } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { canonicalRoot, captureRoot, captureVerifiedRoot, entriesByPath, type CapturedRoot } from './capture.ts'
+import { canonicalRoot, captureRoot, captureVerifiedRoot, createBoundedLimiter, entriesByPath, type CapturedRoot, type HashIndex } from './capture.ts'
 import { collectGarbage, readRetained, writeRetained } from './gc.ts'
 import { measureCheckpointUsage } from './usage.ts'
 import { withCheckpointPerformanceLog } from './performance.ts'
@@ -168,6 +168,11 @@ async function readBlob(storePath: string, hash: string): Promise<Buffer> {
   return content
 }
 
+/** Identity-to-hash records of one workspace scope: `[size, mtime rounded to a millisecond, hash]` per path. */
+type HashRecords = Map<string, [number, number, string]>
+
+const HASH_INDEX_VERSION = 1
+
 /** Fault seams for verifying capture and lease cleanup without mutating user files. */
 export interface CheckpointStoreInternals {
   acquireMutationLease?: typeof acquireMutationLease
@@ -182,12 +187,13 @@ export async function createCheckpointStore(
   if (!isAbsolute(config.storePath)) throw new Error(`checkpoint store path must be absolute: ${config.storePath}`)
   let storePath = resolve(config.storePath)
   storePath = await canonicalPotentialStorePath(storePath)
+  const io = config.io ?? createBoundedLimiter()
   let initialized = false
   async function ensureStore(): Promise<void> {
     if (initialized) return
     await mkdir(storePath, { recursive: true, mode: OWNER_MODE })
     await secureStoreDirectory(storePath)
-    for (const directory of ['blobs', 'manifests', 'locks', 'journal', 'gc']) {
+    for (const directory of ['blobs', 'manifests', 'locks', 'journal', 'gc', 'hash-index']) {
       await mkdir(join(storePath, directory), { recursive: true, mode: OWNER_MODE })
       await secureStoreDirectory(join(storePath, directory))
     }
@@ -199,6 +205,67 @@ export async function createCheckpointStore(
     return await withCheckpointMutationLeases(storePath, roots, operation)
   }
 
+  const hashRecords = new Map<string, HashRecords>()
+
+  function hashIndexPath(scope: string): string {
+    return join(storePath, 'hash-index', `${sha256(Buffer.from(scope)).slice(0, 24)}.json`)
+  }
+
+  /** Records of earlier captures under a scope; an unreadable or foreign file counts as empty. */
+  async function loadHashRecords(scope: string): Promise<HashRecords> {
+    const cached = hashRecords.get(scope)
+    if (cached !== undefined) return cached
+    let records: HashRecords = new Map()
+    try {
+      const parsed = JSON.parse(await readFile(hashIndexPath(scope), 'utf8')) as { version?: number; files?: Record<string, [number, number, string]> }
+      if (parsed.version === HASH_INDEX_VERSION && typeof parsed.files === 'object') records = new Map(Object.entries(parsed.files))
+    } catch {
+      // No index yet, or one this build cannot read: captures simply read their files.
+    }
+    hashRecords.set(scope, records)
+    return records
+  }
+
+  /**
+   * A lookup that only answers while the recorded blob is still stored. Blobs
+   * are written whole (temporary file, then rename), so presence is enough;
+   * listing a blob prefix directory once answers for every file under it,
+   * where asking per file would cost a system call each.
+   */
+  function hashIndexOver(records: HashRecords): HashIndex {
+    const listings = new Map<string, Promise<Set<string>>>()
+    const stored = async (hash: string): Promise<boolean> => {
+      const prefix = hash.slice(0, 2)
+      let listing = listings.get(prefix)
+      if (listing === undefined) {
+        listing = readdir(join(storePath, 'blobs', prefix)).then(names => new Set(names), () => new Set<string>())
+        listings.set(prefix, listing)
+      }
+      return (await listing).has(hash)
+    }
+    return {
+      async lookup(path, size, mtimeMs) {
+        const known = records.get(path)
+        if (known === undefined || known[0] !== size || known[1] !== Math.round(mtimeMs)) return undefined
+        return await stored(known[2]) ? known[2] : undefined
+      },
+    }
+  }
+
+  /** Replace a scope's records with the files of a finished capture. Best effort: a lost write only costs reads. */
+  async function saveHashRecords(scope: string, root: RootManifest): Promise<void> {
+    const records: HashRecords = new Map()
+    for (const entry of root.entries) {
+      if (entry.kind === 'file') records.set(entry.path, [entry.size as number, Math.round(entry.mtimeMs as number), entry.hash as string])
+    }
+    hashRecords.set(scope, records)
+    try {
+      await atomicWrite(hashIndexPath(scope), JSON.stringify({ version: HASH_INDEX_VERSION, files: Object.fromEntries(records) }))
+    } catch {
+      // The in-memory records still serve this process.
+    }
+  }
+
   async function persistManifest(manifest: CheckpointManifest): Promise<void> {
     await atomicWrite(join(storePath, 'manifests', `${manifest.id}.json`), JSON.stringify(manifest))
     const ids = await readRetained(storePath)
@@ -206,9 +273,24 @@ export async function createCheckpointStore(
     await writeRetained(storePath, ids, atomicWrite)
   }
 
+  /** Persist blobs in parallel; every write settles before the first failure is reported. */
+  async function persistBlobs(blobs: Map<string, Buffer>): Promise<void> {
+    let failure: { error: unknown } | undefined
+    await Promise.all([...blobs].map(([hash, content]) => io.run(async () => {
+      if (failure !== undefined) return
+      try {
+        await ensureCheckpointBlob(storePath, hash, content)
+        if (internals.afterBlobPersist !== undefined) await internals.afterBlobPersist(hash)
+      } catch (error) {
+        failure ??= { error }
+      }
+    })))
+    if (failure !== undefined) throw failure.error
+  }
+
   async function captureMapped(
     rootPairs: Array<{ manifestRoot: string; physicalRoot: string }>,
-    options: Pick<CaptureOptions, 'branchId' | 'sessionId' | 'captureNodeModules' | 'previousManifest'>,
+    options: Pick<CaptureOptions, 'branchId' | 'sessionId' | 'captureNodeModules' | 'previousManifest' | 'hashScope'>,
   ): Promise<CheckpointManifest> {
     const canonicalPairs = await Promise.all(rootPairs.map(async pair => ({
       manifestRoot: pair.manifestRoot,
@@ -228,6 +310,9 @@ export async function createCheckpointStore(
     }
     const roots: RootManifest[] = []
     const blobs = new Map<string, Buffer>()
+    // Only a single-root capture has paths that identify files unambiguously within a scope.
+    const scope = canonicalPairs.length === 1 ? options.hashScope : undefined
+    const hashIndex = scope === undefined ? undefined : hashIndexOver(await loadHashRecords(scope))
     for (const pair of canonicalPairs) {
       const previousRoot = previousManifest?.roots.find(root => root.root === pair.manifestRoot)
       const mappedPreviousManifest = previousRoot === undefined ? undefined : {
@@ -235,15 +320,14 @@ export async function createCheckpointStore(
         roots: [{ ...previousRoot, root: pair.physicalRoot }],
       }
       const accepted = await (internals.captureVerifiedRoot ?? captureVerifiedRoot)(
-        pair.physicalRoot, options.captureNodeModules, captureRoot, undefined, mappedPreviousManifest,
+        pair.physicalRoot, options.captureNodeModules, captureRoot, undefined, mappedPreviousManifest, undefined,
+        hashIndex === undefined ? { limiter: io } : { limiter: io, hashIndex },
       )
       for (const [hash, content] of accepted.blobs) blobs.set(hash, content)
       roots.push({ ...accepted.manifest, root: pair.manifestRoot })
     }
-    for (const [hash, content] of blobs) {
-      await ensureCheckpointBlob(storePath, hash, content)
-      if (internals.afterBlobPersist !== undefined) await internals.afterBlobPersist(hash)
-    }
+    await persistBlobs(blobs)
+    if (scope !== undefined) await saveHashRecords(scope, roots[0] as RootManifest)
     const manifest: CheckpointManifest = {
       id: randomUUID(), branchId: options.branchId, sessionId: options.sessionId,
       capturedAt: Date.now(), captureNodeModules: options.captureNodeModules ?? false, roots,
@@ -360,6 +444,17 @@ export async function createCheckpointStore(
         throw error
       }
     },
+    async seedHashIndex(options) {
+      await ensureStore()
+      const root = await canonicalRoot(options.root, storePath)
+      const limiter = options.io ?? io
+      const seeded = await captureRoot(root, false, undefined, undefined, undefined, {
+        limiter,
+        hashIndex: hashIndexOver(await loadHashRecords(options.hashScope)),
+        sink: (hash, bytes) => limiter.run(() => ensureCheckpointBlob(storePath, hash, bytes)),
+      })
+      await saveHashRecords(options.hashScope, seeded.manifest)
+    },
     async restore(manifestId: string, options: RestoreOptions) {
       await ensureStore()
       const targetBeforeLock = await getManifest(manifestId)
@@ -385,7 +480,7 @@ export async function createCheckpointStore(
         const actualByRoot = new Map<string, CapturedRoot>()
         for (const root of target.roots) {
           const physicalRoot = destinations[root.root] as string
-          const actual = await captureRoot(physicalRoot, expected.captureNodeModules)
+          const actual = await captureRoot(physicalRoot, expected.captureNodeModules, undefined, undefined, undefined, { limiter: io })
           actualByRoot.set(physicalRoot, actual)
         }
         const conflicts = await compareRoots(expected, actualByRoot, destinations)

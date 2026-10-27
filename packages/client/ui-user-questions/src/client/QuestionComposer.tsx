@@ -28,7 +28,7 @@ type Feedback = { key: 'error.incomplete' | 'error.unanswered' } | { text: strin
  * @returns Display label plus recommendation state.
  */
 export function parseRecommendedLabel(label: string): { label: string; recommended: boolean } {
-  const suffix = /\s*(?:\((?:recommended|推荐)\)|（(?:recommended|推荐)）)\s*$/i
+  const suffix = /\s*(?:\((?:recommended|recomendado)\)|（(?:recommended|recomendado)）)\s*$/i
   return suffix.test(label)
     ? { label: label.replace(suffix, ''), recommended: true }
     : { label, recommended: false }
@@ -132,7 +132,7 @@ type QuestionFlowProps =
 function QuestionFlow({ pending, t, useStore, actions }: QuestionFlowProps) {
   const questions = pending.questions
   const markdownLabels = useMemo(() => ({
-    code: { copyLabel: t('copy'), copiedLabel: t('copied') },
+    code: { copyLabel: t('copy'), copiedLabel: t('copied'), mermaidLabel: t('markdown.mermaid') },
     footnotes: t('markdown.footnotes'),
   }), [t])
   const initialProgress = useMemo<QuestionDraftProgress>(() => ({

@@ -255,6 +255,9 @@ function settledNode(
       ? { kind: 'session' as const }
       : { kind: 'turn' as const, turn },
     visibility: 'visible' as const,
+    ...((node as { processIndependent?: boolean }).processIndependent === true
+      ? { processIndependent: true as const }
+      : {}),
   }
   switch (node.kind) {
     case 'assistant':

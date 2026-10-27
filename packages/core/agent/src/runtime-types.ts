@@ -328,6 +328,18 @@ declare module '@eddym06/cordis' {
       next: () => Promise<WorkspaceTurnCheckpoint | undefined>,
     ): Promise<WorkspaceTurnCheckpoint | undefined>
 
+    /**
+     * Seal per-turn capture state immediately before `turn/end` is recorded.
+     * Listeners may update the checkpoint's `undo` field; a rejection fails the
+     * turn, so capture listeners must contain their own failures.
+     * Scope-filtered dispatch (`@eddym06/traceagent-scope`): agent-scoped listeners receive only that agent.
+     * @param payload.agent - agent whose turn is ending.
+     * @param payload.turn - turn that is ending.
+     * @param payload.checkpoint - checkpoint acquired for this turn, when the workspace supports it.
+     * @mode serial
+     */
+    'agent/turn-ending'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; checkpoint: WorkspaceTurnCheckpoint | undefined }): Promise<void> | void
+
     // ---- the machine's extension points ----
     /**
      * Reject a proposed step or replace the messages that enter it. Calling

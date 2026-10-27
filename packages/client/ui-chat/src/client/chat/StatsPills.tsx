@@ -7,7 +7,7 @@
 
 import { memo, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { IconDatabaseOutline16, IconGaugeOutline16 } from '@eddym06/traceagent-client-ui-primitives'
+import { IconBranchOutline16, IconDatabaseOutline16, IconGaugeOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import type { UseProjection } from '@eddym06/traceagent-api-session-controller/client'
 import type { SnapshotSelectorHook } from '@eddym06/traceagent-client-ui-slots'
 // Type-only: merges the sessionStats key into SessionProjectionMap for useProjection.
@@ -19,6 +19,9 @@ import { formatTokensPerSecond } from './message-chrome.ts'
 import { assistantStepReading } from '../contract/turn-metrics.ts'
 import { formatCacheHitPercent, formatExactTokens, formatTokens } from './token-format.ts'
 import { MEASURE_STYLE, useStatDialog } from './stat-dialog.ts'
+import { latestWorkspaceEntry, workspaceUndoState, type WorkspaceMode } from './workspace-mode.ts'
+import { isUndone, useUndoneRevision } from './undo-state.ts'
+import { reasonText } from './undo-dialog.tsx'
 import css from './StatsPills.module.css'
 import dialogCss from './stat-dialog.module.css'
 
@@ -124,6 +127,8 @@ export function billedInputTokens(usage: TokenUsageProjection): number {
 export interface StatsPillsProps {
   useChat: SnapshotSelectorHook<ChatSnapshot>
   useProjection: UseProjection
+  /** Session owning the turns the workspace pill describes. */
+  sessionId: string
   /** The owning dock's locale seat. */
   t: ChatViewSlotProps['t']
 }
@@ -314,8 +319,61 @@ function UsagePill({ usage, t, dialog }: {
   )
 }
 
-export const StatsPills = memo(function StatsPills({ useChat, useProjection, t }: StatsPillsProps) {
+/** Names how the latest turn treated the workspace; read-only, with the reason in its tooltip. */
+export function WorkspacePill({ mode, undone = false, t }: {
+  mode: WorkspaceMode
+  /** Whether this tab already undid the turn that states the mode. */
+  undone?: boolean
+  t: ChatViewSlotProps['t']
+}) {
+  const undo = mode.kind === 'in-place' ? workspaceUndoState(mode) : undefined
+  const reason = mode.kind === 'in-place' ? mode.undo?.reasons[0] : undefined
+  const label = undone
+    ? t('stats.workspace.undone')
+    : mode.kind === 'isolated'
+      ? t('stats.workspace.isolated')
+      : mode.kind === 'in-place'
+        ? undo === 'tracking' ? t('stats.workspace.undoable')
+          : undo === 'partial' ? t('stats.workspace.partial')
+            : undo === 'unavailable' ? t('stats.workspace.noUndo')
+              : t('stats.workspace.inPlace')
+        : t('stats.workspace.limited')
+  const hint = undone
+    ? t('stats.workspace.undoneHint')
+    : mode.kind === 'isolated'
+      ? t('stats.workspace.isolatedHint')
+      : mode.kind !== 'in-place'
+        ? t('stats.workspace.limitedHint')
+        : undo === 'tracking'
+          ? t('stats.workspace.undoableHint')
+          : undo === 'partial'
+            ? t('stats.workspace.partialHint', { reason: reason === undefined ? '' : reasonText(reason, t) })
+            : undo === 'unavailable'
+              ? t('stats.workspace.noUndoHint', { reason: reason === undefined ? '' : reasonText(reason, t) })
+              : t('stats.workspace.inPlaceHint')
+  return (
+    <span className={css.anchor}>
+      <span
+        className={css.pill}
+        data-workspace-mode={mode.kind}
+        data-undo-state={undo ?? undefined}
+        title={hint}
+        aria-label={`${label}. ${hint}`}
+      >
+        <IconBranchOutline16 />
+        <span className={css.label}>{label}</span>
+      </span>
+    </span>
+  )
+}
+
+export const StatsPills = memo(function StatsPills({ useChat, useProjection, sessionId, t }: StatsPillsProps) {
   const settledNodes = useChat(s => s.legacy.nodes)
+  const timeline = useChat(s => s.timeline)
+  const workspace = useMemo(() => latestWorkspaceEntry(timeline.turnOrder, timeline.turns), [timeline])
+  // Re-render when this tab records an undo, so the pill stops saying the turn can be undone.
+  useUndoneRevision()
+  const undone = workspace !== null && isUndone(sessionId, workspace.turn)
   const usage = useProjection('tokenUsage')
   // One exclusive slot for both dialogs: opening either pill closes the other.
   const [openPill, setOpenPill] = useState<'time' | 'usage' | null>(null)
@@ -329,7 +387,7 @@ export const StatsPills = memo(function StatsPills({ useChat, useProjection, t }
   // billing (e.g. every request failed) shows its counts without a usage pill.
   const hasTokens = usage !== undefined
     && (billedInputTokens(usage) > 0 || usage.outputTokens > 0)
-  if (stats.steps === 0 && !hasTokens) return null
+  if (stats.steps === 0 && !hasTokens && workspace === null) return null
   // data-composer-stats: InputBar's `.root:has([data-composer-stats])` rule
   // tightens the composer's bottom clearance only while this row renders.
   return (
@@ -344,6 +402,7 @@ export const StatsPills = memo(function StatsPills({ useChat, useProjection, t }
           }}
         />
       )}
+      {workspace !== null && <WorkspacePill mode={workspace.mode} undone={undone} t={t} />}
       {hasTokens && (
         <UsagePill
           usage={usage}

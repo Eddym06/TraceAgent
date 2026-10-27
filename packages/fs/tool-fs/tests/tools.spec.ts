@@ -179,9 +179,9 @@ describe('session cwd resolution', () => {
 })
 
 describe('registration', () => {
-  it('registers read, write, and edit', async () => {
+  it('registers read, write, edit, replace_lines, and delete', async () => {
     const { ctx } = await setup()
-    expect(ctx.tools.schemas().map(s => s.name).sort()).toEqual(['edit', 'read', 'write'])
+    expect(ctx.tools.schemas().map(s => s.name).sort()).toEqual(['delete', 'edit', 'read', 'replace_lines', 'write'])
   })
 
   it('declares read parallel-safe while write/edit remain exclusive', async () => {
@@ -219,9 +219,9 @@ describe('registration', () => {
     const fiber = await ctx.plugin(ToolFs)
     // Each tool contributes BOTH a schema and a prompt section; disposal must
     // withdraw both, not just the schemas.
-    expect(ctx.tools.schemas()).toHaveLength(3)
+    expect(ctx.tools.schemas()).toHaveLength(5)
     const sectionNames = (a: { sections: { name: string }[] }) => a.sections.map(s => s.name).sort()
-    expect(sectionNames(await ctx.systemPrompt.assemble())).toEqual(['deployment:persona-prefix', 'deployment:persona-suffix', 'harness:identity', 'tool:edit', 'tool:read', 'tool:write'])
+    expect(sectionNames(await ctx.systemPrompt.assemble())).toEqual(['deployment:persona-prefix', 'deployment:persona-suffix', 'harness:identity', 'tool:delete', 'tool:edit', 'tool:read', 'tool:replace_lines', 'tool:write'])
     await fiber.dispose()
     expect(ctx.tools.schemas()).toHaveLength(0)
     // Only the system-prompt plugin's own built-in sections remain.
@@ -802,6 +802,12 @@ describe('sandbox escalation API (write/edit)', () => {
     override get sandboxMode(): SandboxMode {
       return 'workspace-write'
     }
+    /** `ws/` paths land inside the session workspace, `rel/` paths carry a non-local display path. */
+    override async resolve(path: string): Promise<FsTarget> {
+      if (path.startsWith('ws/')) return { targetKey: FsTargetKey(`key:${path}`), displayPath: `/session-project/${path.slice(3)}` }
+      if (path.startsWith('rel/')) return { targetKey: FsTargetKey(`key:${path}`), displayPath: path }
+      return super.resolve(path)
+    }
     override async writeText(
       target: FsTarget,
       content: string,
@@ -1008,6 +1014,49 @@ describe('sandbox escalation API (write/edit)', () => {
     expect(text(result)).toContain('no agent to route it through')
   })
 
+  it('a read inside the session workspace, or on a backend without local paths, never asks', async () => {
+    const { ctx, fs } = await setupConfining({ approval: true })
+    const asked: string[] = []
+    ctx.on('approval/request', (request) => { asked.push(String(request.reason)); return Promise.resolve('rejected' as const) })
+    fs.files.set('key:ws/in.txt', 'inside')
+    fs.files.set('key:rel/remote.txt', 'remote')
+    expect((await call(ctx, 'read', { file_path: 'ws/in.txt' }, escalationAgent())).isError).toBe(false)
+    expect((await call(ctx, 'read', { file_path: 'rel/remote.txt' }, escalationAgent())).isError).toBe(false)
+    expect(asked).toEqual([])
+  })
+
+  it('a read outside the workspace asks the user once, then reads that directory freely', async () => {
+    const { ctx, fs } = await setupConfining({ approval: true })
+    const asked: string[] = []
+    ctx.on('approval/request', (request) => { asked.push(String(request.reason)); return Promise.resolve('allowed-once' as const) })
+    fs.files.set('key:a.txt', 'alpha')
+    fs.files.set('key:b.txt', 'beta')
+    const agent = escalationAgent()
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt' }, agent))).toContain('alpha')
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toContain('read files outside the workspace in')
+    expect(text(await call(ctx, 'read', { file_path: 'b.txt' }, agent))).toContain('beta')
+    expect(asked).toHaveLength(1)
+  })
+
+  it('a rejected outside read fails closed and never touches the file', async () => {
+    const { ctx, fs } = await setupConfining({ approval: true })
+    ctx.on('approval/request', () => Promise.resolve('rejected' as const))
+    fs.files.set('key:a.txt', 'alpha')
+    const readSpy = vi.spyOn(fs, 'readText')
+    const result = await call(ctx, 'read', { file_path: 'a.txt' }, escalationAgent())
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain('the user rejected escalating this read')
+    expect(readSpy).not.toHaveBeenCalled()
+  })
+
+  it('an outside read with no agent to route the approval through fails closed', async () => {
+    const { ctx } = await setupConfining({ approval: true })
+    const result = await call(ctx, 'read', { file_path: 'a.txt' })
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain('no agent to route it through')
+  })
+
   it('rejects the escalation argument pairing (one field without the other)', async () => {
     const { ctx } = await setupConfining()
     const missing = await call(ctx, 'write', { file_path: 'a.txt', content: 'x', sandbox_permissions: 'workspace-write' }, escalationAgent())
@@ -1036,13 +1085,22 @@ const originalGuidance = {
   read: 'Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files.',
   write: 'Use the write tool to create files or completely replace file contents. Existing files are overwritten, so read an existing file first (the default fs-observation-policy requires it) and prefer edit for targeted changes.',
   edit: 'Use the edit tool for targeted changes to existing UTF-8 text files. It replaces literal old_string with new_string; by default old_string must appear exactly once. If old_string appears multiple times, provide a more specific old_string or set replace_all to true. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session.',
+  replace_lines: 'Use the replace_lines tool to replace or delete whole lines of an existing UTF-8 text file when you already know their 1-based line numbers, both ends inclusive, as read shows them. An empty new_text deletes the lines. Pass expected_text with the current lines so a wrong range fails instead of overwriting other code. Line numbers move after every change, so read again before the next call. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session. Prefer edit when the change is easier to locate by its text.',
+  delete: 'Use the delete tool to remove one whole file instead of a shell command such as rm. It never deletes directories or symbolic links. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session.',
+}
+
+/** The oracle text of one tool's guidance when the listed tools are visible. */
+function guidanceFor(name: keyof typeof originalGuidance, visible: readonly string[]): string {
+  if (name === 'write' && !visible.includes('edit')) return originalGuidance.write.replace(' and prefer edit for targeted changes', '')
+  if (name === 'replace_lines' && !visible.includes('edit')) return originalGuidance.replace_lines.replace(' Prefer edit when the change is easier to locate by its text.', '')
+  return originalGuidance[name]
 }
 
 describe('scope-aware filesystem guidance', () => {
-  it.each(Array.from({ length: 8 }, (_, mask) => mask))('preserves exact text for visible tools (mask %i)', async (mask) => {
+  it.each(Array.from({ length: 32 }, (_, mask) => mask))('preserves exact text for visible tools (mask %i)', async (mask) => {
     const { ctx } = await setup()
     const { key, scope } = await guidanceScope(ctx)
-    const names = ['read', 'write', 'edit'] as const
+    const names = ['read', 'write', 'edit', 'replace_lines', 'delete'] as const
     const allow = names.filter((_, index) => (mask & (1 << index)) !== 0)
     const baseline = withPersona(...names.map(name => originalGuidance[name]))
     expect(renderPrompt(await ctx.systemPrompt.assemble())).toBe(baseline)
@@ -1050,9 +1108,7 @@ describe('scope-aware filesystem guidance', () => {
     try {
       const assembly = await ctx.systemPrompt.assemble({ scope: key })
       expect(assembly.tools.map(tool => tool.name)).toEqual([...allow].sort())
-      const expected = withPersona(...allow.map(name => name === 'write' && !allow.includes('edit')
-        ? originalGuidance.write.replace(' and prefer edit for targeted changes', '')
-        : originalGuidance[name]))
+      const expected = withPersona(...names.filter(name => allow.includes(name)).map(name => guidanceFor(name, allow)))
       expect(renderPrompt(assembly)).toBe(expected)
       expect(renderPrompt(await ctx.systemPrompt.assemble())).toBe(baseline)
       release()
@@ -1068,15 +1124,17 @@ describe('scope-aware filesystem guidance', () => {
     const write = ctx.tools.get('write')!
     scope.ctx.tools.restrict({ deny: ['write', 'edit'] })
     try {
-      expect(renderPrompt(await ctx.systemPrompt.assemble({ scope: key }))).toBe(withPersona(originalGuidance.read))
+      expect(renderPrompt(await ctx.systemPrompt.assemble({ scope: key }))).toBe(withPersona(originalGuidance.read,
+        guidanceFor('replace_lines', ['read', 'replace_lines', 'delete']), originalGuidance.delete))
       const denied = await call(ctx, 'write', { file_path: '/blocked', content: 'blocked' }, key)
       expect(denied.isError).toBe(true)
       expect(text(denied)).toContain('unknown tool "write"')
       scope.ctx.tools.register(write)
       const assembly = await ctx.systemPrompt.assemble({ scope: key })
-      expect(assembly.tools.map(tool => tool.name)).toEqual(['read', 'write'])
+      expect(assembly.tools.map(tool => tool.name)).toEqual(['delete', 'read', 'replace_lines', 'write'])
       expect(renderPrompt(assembly)).toBe(withPersona(originalGuidance.read,
-        originalGuidance.write.replace(' and prefer edit for targeted changes', '')))
+        originalGuidance.write.replace(' and prefer edit for targeted changes', ''),
+        guidanceFor('replace_lines', ['read', 'write', 'replace_lines', 'delete']), originalGuidance.delete))
     } finally {
       await scope.dispose()
     }
@@ -1109,7 +1167,7 @@ describe('scope-aware PTC guidance', () => {
       const release = scope.ctx.tools.restrict({ allow: ['read'] })
       const assembly = await ctx.systemPrompt.assemble({ scope: key })
       expect(assembly.tools.map(tool => tool.name)).toEqual(mode === 'ptc' ? ['run_code'] : ['read', 'run_code'])
-      expect(assembly.sections.filter(section => ['tool:read', 'tool:write', 'tool:edit'].includes(section.name))
+      expect(assembly.sections.filter(section => ['tool:read', 'tool:write', 'tool:edit', 'tool:replace_lines', 'tool:delete'].includes(section.name))
         .map(section => section.text).filter(Boolean)).toEqual([originalGuidance.read])
       expect(renderPrompt(assembly)).toContain(originalGuidance.read)
       expect(renderPrompt(assembly)).not.toContain(originalGuidance.write)

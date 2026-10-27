@@ -146,6 +146,11 @@ function findPython() {
 const venvBin = () => join(toolsDir, 'venv', isWindows ? 'Scripts' : 'bin')
 const markitdownPath = () => join(venvBin(), isWindows ? 'markitdown.exe' : 'markitdown')
 const lspCli = () => join(toolsDir, 'node', 'node_modules', 'typescript-language-server', 'lib', 'cli.mjs')
+// TraceAgent's own TypeScript, the language server's fallback when a workspace has none. It must
+// be a release that ships lib/tsserver.js: an unpinned install fetches the native 7.x line, which
+// does not, and the server then reports "Could not find a valid TypeScript installation".
+const TYPESCRIPT_SPEC = 'typescript@^6.0.3'
+const tsserverJs = () => join(toolsDir, 'node', 'node_modules', 'typescript', 'lib', 'tsserver.js')
 
 function installMarkitdown() {
   step('markitdown (read PDF, Office and other documents)')
@@ -166,12 +171,12 @@ function installMarkitdown() {
 
 function installLanguageServer() {
   step('TypeScript language server (code navigation)')
-  if (existsSync(lspCli())) return say(`  present: ${lspCli()}`)
-  if (checkOnly) return say('  not installed')
+  if (existsSync(lspCli()) && existsSync(tsserverJs())) return say(`  present: ${lspCli()}`)
+  if (checkOnly) return say(existsSync(lspCli()) ? '  installed, but its TypeScript has no tsserver.js (run the installer to repair it)' : '  not installed')
   const prefix = join(toolsDir, 'node')
   mkdirSync(prefix, { recursive: true })
   if (!existsSync(join(prefix, 'package.json'))) writeFileSync(join(prefix, 'package.json'), '{ "name": "traceagent-tools", "private": true }\n')
-  if (!run('npm', ['install', '--prefix', prefix, '--no-audit', '--no-fund', 'typescript', 'typescript-language-server'])) {
+  if (!run('npm', ['install', '--prefix', prefix, '--no-audit', '--no-fund', TYPESCRIPT_SPEC, 'typescript-language-server'])) {
     return warn('npm could not install typescript-language-server (no network?). Code navigation stays off.')
   }
   say('  installed')
@@ -197,6 +202,10 @@ function lspBlock() {
     '          typescript:',
     '            command: node',
     `            args: [${JSON.stringify(lspCli())}, '--stdio']`,
+    '            initializationOptions:',
+    '              tsserver:',
+    '                # A workspace with its own TypeScript keeps using it; this one is only the fallback.',
+    `                fallbackPath: ${JSON.stringify(tsserverJs())}`,
     '            extensionToLanguage:',
     ...lines,
     END,

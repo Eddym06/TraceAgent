@@ -101,6 +101,15 @@ function value(result: ToolExecutionResult): unknown {
   return result.value
 }
 
+/**
+ * A tool refusal with its stable code and a message the model reads.
+ * @param code - the failure code the tool must report.
+ * @returns the expected object, its message matched by type rather than by text.
+ */
+function failure(code: string): Record<string, unknown> {
+  return { code, message: expect.any(String) }
+}
+
 describe('memory tools', () => {
   it('memory_list starts empty', async () => {
     const test = await harness('/workspace/a')
@@ -133,19 +142,19 @@ describe('memory tools', () => {
   it('memory_remember with an unknown id returns not_found', async () => {
     const test = await harness('/workspace/a')
     expect(value(await execute(test, 'memory_remember', { text: 'x', id: 'nope' })))
-      .toEqual({ code: 'not_found', message: expect.any(String) })
+      .toEqual(failure('not_found'))
   })
 
   it('memory_remember rejects empty text', async () => {
     const test = await harness('/workspace/a')
     expect(value(await execute(test, 'memory_remember', { text: '   ' })))
-      .toEqual({ code: 'invalid_text', message: expect.any(String) })
+      .toEqual(failure('invalid_text'))
   })
 
   it('memory_remember rejects text over the length ceiling', async () => {
     const test = await harness('/workspace/a')
     expect(value(await execute(test, 'memory_remember', { text: 'x'.repeat(MAX_ENTRY_TEXT_LENGTH + 1) })))
-      .toEqual({ code: 'invalid_text', message: expect.any(String) })
+      .toEqual(failure('invalid_text'))
   })
 
   it('memory_remember reports capacity_exceeded once a workspace is full', async () => {
@@ -154,7 +163,7 @@ describe('memory tools', () => {
       value(await execute(test, 'memory_remember', { text: `entry ${String(index)}` }))
     }
     expect(value(await execute(test, 'memory_remember', { text: 'one more' })))
-      .toEqual({ code: 'capacity_exceeded', message: expect.any(String) })
+      .toEqual(failure('capacity_exceeded'))
   })
 
   it('memory_forget on an unknown id reports deleted: false without error', async () => {
@@ -222,7 +231,7 @@ describe('memory tools', () => {
     const test = await harness('/workspace/a')
     const spy = vi.spyOn(AgentMemoryStore.prototype, 'remember').mockRejectedValueOnce(new Error('disk unavailable'))
     expect(value(await execute(test, 'memory_remember', { text: 'x' })))
-      .toEqual({ code: 'internal_error', message: expect.any(String) })
+      .toEqual(failure('internal_error'))
     spy.mockRestore()
   })
 })

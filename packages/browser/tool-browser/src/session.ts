@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
-import type { Browser, BrowserContext, CDPSession, Dialog, ElementHandle, Frame, Page } from 'playwright-core'
+import type { Browser, BrowserContext, CDPSession, Dialog, ElementHandle, Frame, JSHandle, Page } from 'playwright-core'
 import { AGENT_SCRIPT } from './page/agent-script.ts'
 import { RECORD_BINDING, TabLog, recorderInitScript } from './recorder.ts'
 import type { BrowserActionEntry, BrowserStatus, BrowserTabInfo, RecordedEvent } from './contract.ts'
@@ -18,6 +18,18 @@ import { checkUrl } from './policy.ts'
 import type { BrowserPolicy } from './policy.ts'
 import { makeGrid, pointIn, regionOf } from './grid.ts'
 import type { Grid } from './grid.ts'
+
+/**
+ * The element behind one evaluated handle, or nothing when the value is not an element.
+ *
+ * Playwright declares `asElement` as always answering an element while it
+ * answers nothing for a primitive handle, so the union is named here once.
+ * @param handle - the evaluated handle, absent when evaluation failed.
+ * @returns the element handle, or `null` when there is none.
+ */
+function elementHandleOf(handle: JSHandle | undefined): ElementHandle | null {
+  return handle?.asElement() ?? null
+}
 
 /** Everything a deployment can tune. */
 export interface BrowserConfig extends BrowserPolicy {
@@ -308,16 +320,17 @@ export class Tab {
     if (elem === undefined) {
       throw new Error(`There is no element [${String(id)}] in the latest view. Call browser_observe and use the numbers it shows.`)
     }
-    let handle = (await elem.frame.evaluateHandle(`window.__ta.resolve(${String(elem.uid)})`).catch(() => undefined))?.asElement() ?? null
+    let handle = elementHandleOf(await elem.frame.evaluateHandle(`window.__ta.resolve(${String(elem.uid)})`).catch(() => undefined))
     if (handle === null && this.lastObservation?.url === this.page.url()) {
       const previous = elem
       await this.observe()
       const candidates = [...this.elems.values()].filter(candidate =>
         candidate.frame === previous.frame && candidate.fingerprint === previous.fingerprint,
       )
-      if (candidates.length === 1) {
-        elem = candidates[0] as Elem
-        handle = (await elem.frame.evaluateHandle(`window.__ta.resolve(${String(elem.uid)})`).catch(() => undefined))?.asElement() ?? null
+      const refreshed = candidates.length === 1 ? candidates[0] : undefined
+      if (refreshed !== undefined) {
+        elem = refreshed
+        handle = elementHandleOf(await elem.frame.evaluateHandle(`window.__ta.resolve(${String(elem.uid)})`).catch(() => undefined))
         if (handle !== null) this.notes.push(`Target [${String(id)}] was refreshed as [${String(elem.id)}] after the page changed.`)
       }
     }

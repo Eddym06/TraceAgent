@@ -20,7 +20,9 @@ import { SessionSeq, type SessionId } from '@eddym06/traceagent-session/types'
 import { workspaceTitleOf } from '@eddym06/traceagent-util-workspace-path'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import { SESSION_SEARCH_RESULT_LIMIT } from '../../types.ts'
-import type { SessionJob as JobView } from '../../types.ts'
+import type {
+  SessionJob as JobView, SessionUndoTimelineValue, SessionUndoTurnsRequest, SessionUndoTurnsValue,
+} from '../../types.ts'
 import type { SessionProjectionMap } from '@eddym06/traceagent-session-projection/types'
 import {
   createSnapshotStore, type SnapshotStore,
@@ -121,6 +123,23 @@ export class SessionForkError extends Error {
     readonly sourceSessionId: SessionId,
   ) {
     super(`session fork failed: ${rpcError.code}: ${rpcError.message}`)
+  }
+}
+
+/** Structured failure of an in-place session's workspace undo. */
+export class SessionUndoTurnsError extends Error {
+  override readonly name = 'SessionUndoTurnsError'
+
+  /**
+   * @param rpcError - Host business or folded transport error; `details.reason`
+   *   carries the machine-readable undo reason when the Host supplied one.
+   * @param sessionId - the session whose undo was refused or failed.
+   */
+  constructor(
+    readonly rpcError: RemoteFailure,
+    readonly sessionId: SessionId,
+  ) {
+    super(`session undo failed: ${rpcError.code}: ${rpcError.message}`)
   }
 }
 
@@ -452,6 +471,52 @@ export class ClientSessions implements ISessions {
       if (!renamed.ok) throw new Error(`fork child rename failed: ${renamed.error.code}: ${renamed.error.message}`)
     }
     return childId
+  }
+
+  /**
+   * Restore an in-place session's workspace to its state before a turn suffix.
+   * @param opts - session, the lowest turn to undo, and the dry-run, force,
+   *   partial, and allow-limited switches.
+   * @returns the restored and removed files, the conflicts left untouched, and the skipped count.
+   * @throws {SessionUndoTurnsError} with the Host code and the machine-readable reason.
+   */
+  async undoTurns(opts: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue> {
+    const result = await this.manager.undoTurns({
+      sessionId: opts.sessionId,
+      fromTurn: opts.fromTurn,
+      ...opts.paths === undefined ? {} : { paths: opts.paths },
+      ...opts.dryRun === undefined ? {} : { dryRun: opts.dryRun },
+      ...opts.force === undefined ? {} : { force: opts.force },
+      ...opts.partial === undefined ? {} : { partial: opts.partial },
+      ...opts.allowLimited === undefined ? {} : { allowLimited: opts.allowLimited },
+      ...opts.retryConflicts === undefined ? {} : { retryConflicts: opts.retryConflicts },
+    })
+    if (!result.ok) throw new SessionUndoTurnsError(result.error, opts.sessionId)
+    return result.value
+  }
+
+  /**
+   * Reapply what the newest undone turn left and clear its marker.
+   * @param opts - session whose last undo to reverse.
+   * @returns the reapplied files and the restoration the redo registered.
+   * @throws {SessionUndoTurnsError} with the Host code and the machine-readable reason.
+   */
+  async redoTurns(opts: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue> {
+    const result = await this.manager.redoTurns({ sessionId: opts.sessionId, fromTurn: opts.fromTurn })
+    if (!result.ok) throw new SessionUndoTurnsError(result.error, opts.sessionId)
+    return result.value
+  }
+
+  /**
+   * Read the turns an undo consumed and the restorations they registered.
+   * @param opts - session whose timeline to read.
+   * @returns the turns and restorations, oldest first.
+   * @throws {SessionUndoTurnsError} with the Host code and the machine-readable reason.
+   */
+  async undoTimeline(opts: SessionUndoTurnsRequest): Promise<SessionUndoTimelineValue> {
+    const result = await this.manager.undoTimeline({ sessionId: opts.sessionId, fromTurn: opts.fromTurn })
+    if (!result.ok) throw new SessionUndoTurnsError(result.error, opts.sessionId)
+    return result.value
   }
 
   /**

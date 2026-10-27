@@ -15,7 +15,7 @@ import { RemoteStreamCarrierError } from '@eddym06/traceagent-api-gateway/client
 import { SESSION_FORMAT_VERSION, SessionSeq } from '@eddym06/traceagent-session/types'
 import { ClientSessions, SessionCreateError } from '../src/client/sessions/service.ts'
 import { scopeOf } from '../src/client/scope.ts'
-import type { SessionFollowFrame } from '../src/types.ts'
+import type { SessionFollowFrame, SessionUndoTimelineValue, SessionUndoTurnsValue } from '../src/types.ts'
 import {
   FakeApiClient,
   deferred,
@@ -1002,6 +1002,128 @@ describe('fork', () => {
     await expect(b.svc.fork({ sessionId: sid('source'), increaseTitle: true }))
       .rejects.toThrow('fork child rename failed: session/title-invalid: rejected')
     expect(b.svc.binding(sid('child'))).toBeDefined()
+  })
+})
+
+describe('undoTurns', () => {
+  it('forwards every switch and returns the Host report', async () => {
+    const b = bench()
+    b.api.onUndoTurns = () => Promise.resolve(ok({
+      applied: [{ path: 'a.txt', action: 'restored' as const }],
+      conflicts: [{ path: 'b.txt', reason: 'content-changed' }],
+      skipped: 1,
+      modeRestored: false,
+      dryRun: false,
+    }))
+
+    const report = await b.svc.undoTurns({
+      sessionId: sid('s1'),
+      fromTurn: 3,
+      paths: ['a.txt', 'b.txt'],
+      force: true,
+      partial: true,
+      allowLimited: true,
+      retryConflicts: true,
+    })
+
+    expect(b.api.callsOf('session.undoTurns')).toEqual([{
+      sessionId: 's1',
+      fromTurn: 3,
+      paths: ['a.txt', 'b.txt'],
+      force: true,
+      partial: true,
+      allowLimited: true,
+      retryConflicts: true,
+    }])
+    expect(report).toMatchObject({
+      applied: [{ path: 'a.txt', action: 'restored' }],
+      conflicts: [{ path: 'b.txt', reason: 'content-changed' }],
+      skipped: 1,
+    })
+  })
+
+  it('omits absent switches and reports a dry run', async () => {
+    const b = bench()
+    b.api.onUndoTurns = () => Promise.resolve(ok({
+      applied: [], conflicts: [], skipped: 0, modeRestored: false, dryRun: true,
+    }))
+
+    await expect(b.svc.undoTurns({ sessionId: sid('s1'), fromTurn: 1, dryRun: true }))
+      .resolves.toMatchObject({ dryRun: true })
+
+    expect(b.api.callsOf('session.undoTurns')).toEqual([{ sessionId: 's1', fromTurn: 1, dryRun: true }])
+  })
+
+  it('keeps the Host code and the machine-readable reason on failure', async () => {
+    const b = bench()
+    b.api.onUndoTurns = () => Promise.resolve(err(new RemoteError(
+      'session/undo-unavailable',
+      'session never ran a turn in place',
+      { sessionId: sid('s1'), reason: 'not-in-place' },
+    )))
+
+    const failure = await b.svc.undoTurns({ sessionId: sid('s1'), fromTurn: 1 })
+      .catch((error: unknown) => error)
+
+    expect(failure).toMatchObject({
+      name: 'SessionUndoTurnsError',
+      sessionId: 's1',
+      rpcError: { code: 'session/undo-unavailable', details: { reason: 'not-in-place' } },
+    })
+  })
+})
+
+describe('redoTurns and undoTimeline', () => {
+  it('redoes the newest undone turn and returns the Host report', async () => {
+    const b = bench()
+    b.api.onRedoTurns = () => Promise.resolve(ok({
+      applied: [{ path: 'a.txt', action: 'restored' as const }],
+      conflicts: [],
+      skipped: 0,
+      modeRestored: false,
+      dryRun: false,
+    }))
+
+    await expect(b.svc.redoTurns({ sessionId: sid('s1'), fromTurn: 1 }))
+      .resolves.toMatchObject({ applied: [{ path: 'a.txt', action: 'restored' }] })
+    expect(b.api.callsOf('session.redoTurns')).toEqual([{ sessionId: 's1', fromTurn: 1 }])
+  })
+
+  it('reads the restoration timeline', async () => {
+    const b = bench()
+    b.api.onUndoTimeline = () => Promise.resolve(ok({
+      turns: [{ turn: 1 }, { turn: 2, undone: { at: 5_000, mode: 'all' as const } }],
+      restorations: [],
+    }))
+
+    await expect(b.svc.undoTimeline({ sessionId: sid('s1'), fromTurn: 1 }))
+      .resolves.toMatchObject({ turns: [{ turn: 1 }, { turn: 2 }] })
+    expect(b.api.callsOf('session.undoTimeline')).toEqual([{ sessionId: 's1', fromTurn: 1 }])
+  })
+
+  it('keeps the Host code on a refused redo and a refused read', async () => {
+    const b = bench()
+    const refusal = new RemoteError(
+      'session/undo-unavailable',
+      'nothing to redo',
+      { sessionId: sid('s1'), reason: 'nothing-to-redo' },
+    )
+    b.api.onRedoTurns = () => Promise.resolve(err<SessionUndoTurnsValue>(refusal))
+    b.api.onUndoTimeline = () => Promise.resolve(err<SessionUndoTimelineValue>(refusal))
+
+    const redoFailure = await b.svc.redoTurns({ sessionId: sid('s1'), fromTurn: 1 })
+      .catch((error: unknown) => error)
+    expect(redoFailure).toMatchObject({
+      name: 'SessionUndoTurnsError',
+      rpcError: { code: 'session/undo-unavailable', details: { reason: 'nothing-to-redo' } },
+    })
+
+    const readFailure = await b.svc.undoTimeline({ sessionId: sid('s1'), fromTurn: 1 })
+      .catch((error: unknown) => error)
+    expect(readFailure).toMatchObject({
+      name: 'SessionUndoTurnsError',
+      rpcError: { code: 'session/undo-unavailable', details: { reason: 'nothing-to-redo' } },
+    })
   })
 })
 

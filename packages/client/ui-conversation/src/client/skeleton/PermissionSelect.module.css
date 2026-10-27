@@ -26,6 +26,28 @@
   box-shadow: 0 0 0 2px var(--dsw-alias-border-l3);
 }
 
+/* Confinement is visible before the label is read: Full access carries the
+   warning tint, every confined preset the success tint. The mode name and
+   its distinct shield glyph remain the non-color identifiers, and both tints
+   derive from theme tokens so light and dark keep their contrast. */
+.trigger[data-access='full-access'] {
+  color: var(--dsw-alias-state-warn-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
+}
+
+.trigger[data-access='sandboxed'] {
+  color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent);
+}
+
+.trigger[data-access='full-access']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 18%, transparent);
+}
+
+.trigger[data-access='sandboxed']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent);
+}
+
 .trigger:disabled {
   color: var(--dsw-alias-label-dimmed);
   cursor: default;
@@ -73,4 +95,125 @@
 
 .chevronOpen {
   transform: rotate(180deg);
+}
+
+/* Sandbox switch: the last row of the access menu. A small caption on the
+   left, an iOS-style switch on the right. On = confined to the workspace;
+   off = full disk access. */
+.sandboxRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-width: 140px;
+}
+
+.sandboxLabel {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+}
+
+.sandboxTrack {
+  position: relative;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 16px;
+  border-radius: 16px;
+  background: var(--dsw-alias-border-l3);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2, transparent);
+  transition: background 160ms ease;
+}
+
+.sandboxOn {
+  background: var(--dsw-alias-label-primary);
+  box-shadow: none;
+}
+
+.sandboxThumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--dsw-alias-surface-base);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+  transition: transform 160ms cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+.sandboxOn .sandboxThumb {
+  transform: translateX(12px);
+}
+
+/* Approved-folders chip: compact count, tinted as an exception to the
+   sandbox fence. The menu lists each directory with its Revoke action. */
+.grants {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 24px;
+  outline: none;
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);
+  color: var(--dsw-alias-state-warn-primary);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.grants:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent);
+}
+
+.grants:focus-visible {
+  box-shadow: 0 0 0 2px var(--dsw-alias-border-l3);
+}
+
+.grants:disabled {
+  color: var(--dsw-alias-label-dimmed);
+  cursor: default;
+}
+
+.grantsIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.grantsCount {
+  font-variant-numeric: tabular-nums;
+}
+
+.grantRow {
+  display: flex;
+  min-width: 0;
+  max-width: 280px;
+  align-items: center;
+  gap: 12px;
+}
+
+.grantPath {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grantRevoke {
+  flex: 0 0 auto;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+/* Narrow composer: keep only the track, like the access chip drops its label. */
+@container (max-width: 460px) {
+  .sandboxLabel {
+    display: none;
+  }
 }

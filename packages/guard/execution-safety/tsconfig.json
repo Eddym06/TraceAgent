@@ -10,6 +10,10 @@
     { "path": "../../../vendor/cordis" },
     { "path": "../../../vendor/schemastery" },
     { "path": "../../fs/fs" },
+    { "path": "../../sandbox/sandbox" },
+    { "path": "../../sandbox/sandbox-policy" },
+    { "path": "../../core/session" },
+    { "path": "../../session/workspace-branch-view" },
     { "path": "../../subprocess/subprocess" }
   ]
 }

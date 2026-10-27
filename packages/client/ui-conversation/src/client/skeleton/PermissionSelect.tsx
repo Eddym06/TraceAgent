@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import type { PermissionSelect as PermissionSelectValue } from '@eddym06/traceagent-permission-presets/client'
 import {
-  IconChevronDownOutline14, Menu, RiskConfirmation, SHIELD_OUTLINE_PATH, SHIELD_OUTLINE_STROKE,
+  IconChevronDownOutline14, IconFolderOpenOutline16, IconTrashOutline16, Menu, RiskConfirmation,
+  SHIELD_OUTLINE_PATH, SHIELD_OUTLINE_STROKE,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { MenuEntry } from '@eddym06/traceagent-client-ui-primitives'
 import type { ComposerBarProps } from '../contract/slots.ts'
@@ -11,6 +12,10 @@ import { en } from '../locales.ts'
 import css from './PermissionSelect.module.css'
 
 const FULL_ACCESS = 'danger-full-access'
+/** Preset the Sandbox switch selects while it is on. */
+const SANDBOX = 'workspace-write'
+/** Menu row id of the Sandbox switch (never a preset name). */
+const SANDBOX_ROW = '__sandbox'
 
 /* Shield glyphs (design set 1556) over the ui-primitives shield contour:
    check = read-only, pencil = workspace write, exclamation = full access.
@@ -78,24 +83,87 @@ function permissionLabel(
 
 export interface PermissionSelectProps {
   value: PermissionSelectValue | undefined
+  /** Directories this session may read outside the workspace without asking. */
+  grants: readonly string[]
   locked: boolean
   command: (line: string) => Promise<boolean>
   /** The owning bar's locale seat, passed down as a plain prop. */
   t: ComposerBarProps['t']
 }
 
-export function PermissionSelect({ value, locked, command, t }: PermissionSelectProps) {
+export function PermissionSelect({ value, grants, locked, command, t }: PermissionSelectProps) {
   const [pick, setPick] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
+  const [grantsOpen, setGrantsOpen] = useState(false)
   const [confirmation, setConfirmation] = useState<string | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
+
+  const pendingValue = pick ?? value?.currentValue
+  const busy = pick !== null || confirmation !== null
+  // Sandbox on = any confined preset; off = Full access. The switch only
+  // exists while the host offers the confined preset it switches to.
+  const sandboxOn = pendingValue !== FULL_ACCESS
+  const hasSandbox = value?.options.some(option => option.value === SANDBOX) ?? false
+
+  const submit = useCallback((id: string): void => {
+    setPick(id)
+    void command(`/permission ${id}`)
+      .catch(() => false)
+      .then(() => { setPick(null) })
+  }, [command])
+
+  const choose = useCallback((id: string): void => {
+    setOpen(false)
+    if (id === value?.currentValue) return
+    if (id === FULL_ACCESS) {
+      setAcknowledged(false)
+      setConfirmation(id)
+      return
+    }
+    submit(id)
+  }, [submit, value?.currentValue])
+
+  const toggleSandbox = useCallback((): void => {
+    choose(sandboxOn ? FULL_ACCESS : SANDBOX)
+  }, [choose, sandboxOn])
+
+  const cycleAccess = useCallback((): void => {
+    const presets = value?.options.filter(option => option.value !== 'custom') ?? []
+    if (presets.length === 0) return
+    const index = presets.findIndex(option => option.value === pendingValue)
+    const next = presets[(index + 1) % presets.length]
+    /* v8 ignore next -- presets is non-empty, so the modulo index is in range. */
+    if (next === undefined) return
+    choose(next.value)
+  }, [choose, pendingValue, value?.options])
 
   useEffect(() => {
     if (!locked && value !== undefined) return
     setOpen(false)
+    setGrantsOpen(false)
     setAcknowledged(false)
     setConfirmation(null)
   }, [locked, value])
+
+  useEffect(() => {
+    if (value === undefined) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || event.repeat || event.shiftKey) return
+      if (!(event.ctrlKey || event.metaKey) || !event.altKey) return
+      if (locked || busy) return
+      if (document.querySelector('[role="dialog"]') !== null) return
+      const key = event.key.toLowerCase()
+      if (key === 's' && hasSandbox) {
+        event.preventDefault()
+        toggleSandbox()
+      } else if (key === 'm') {
+        event.preventDefault()
+        cycleAccess()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => { window.removeEventListener('keydown', onKeyDown) }
+  }, [busy, cycleAccess, hasSandbox, locked, sandboxOn, toggleSandbox, value])
 
   if (value === undefined) return null
 
@@ -104,7 +172,9 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
   const currentLabel = current === undefined
     ? permissionLabel(currentValue, currentValue, t)
     : permissionLabel(current.value, current.name, t)
-  const busy = pick !== null || confirmation !== null
+  // The chip tints itself by confinement, not by preset name: Full access is
+  // the unconfined state, every other preset runs inside the sandbox.
+  const accessState = sandboxOn ? 'sandboxed' : 'full-access'
 
   const items: MenuEntry[] = value.options
     .filter(o => o.value !== 'custom')
@@ -117,22 +187,47 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
       }
     })
 
-  const submit = (id: string): void => {
-    setPick(id)
-    void command(`/permission ${id}`)
-      .catch(() => false)
-      .then(() => { setPick(null) })
-  }
+  // The Sandbox switch is the last row of the access menu, below a separator.
+  const footer: MenuEntry[] = hasSandbox
+    ? [{
+      id: SANDBOX_ROW,
+      disabled: locked || busy,
+      label: (
+        <span className={css.sandboxRow}>
+          <span className={css.sandboxLabel}>{t('input.sandbox')}</span>
+          <span
+            role="switch"
+            aria-checked={sandboxOn}
+            aria-label={t('input.sandbox')}
+            aria-keyshortcuts="Control+Alt+S Meta+Alt+S"
+            title={`${t(sandboxOn ? 'input.sandboxOn' : 'input.sandboxOff')} · ${t('input.sandboxShortcut')}`}
+            className={clsx(css.sandboxTrack, sandboxOn && css.sandboxOn)}
+          >
+            <span className={css.sandboxThumb} />
+          </span>
+        </span>
+      ),
+    }]
+    : []
 
-  const choose = (id: string): void => {
-    setOpen(false)
-    if (id === value.currentValue) return
-    if (id === FULL_ACCESS) {
-      setAcknowledged(false)
-      setConfirmation(id)
-      return
-    }
-    submit(id)
+  const grantItems: MenuEntry[] = [
+    { type: 'label', id: 'approved-folders', text: t('access.grants.title') },
+    ...grants.map(directory => ({
+      id: directory,
+      danger: true,
+      icon: <IconTrashOutline16 />,
+      label: (
+        <span className={css.grantRow}>
+          <span className={css.grantPath}>{directory}</span>
+          <span className={css.grantRevoke}>{t('access.grants.revoke')}</span>
+        </span>
+      ),
+    })),
+  ]
+
+  const revokeGrant = (directory: string): void => {
+    setGrantsOpen(false)
+    void command(`/sandbox revoke ${directory}`).catch(() => false)
   }
 
   const closeConfirmation = (): void => {
@@ -153,17 +248,25 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
         open={open}
         items={items}
         selectedId={currentValue}
-        onSelect={choose}
+        footer={footer}
+        onSelect={(id) => { if (id === SANDBOX_ROW) toggleSandbox(); else choose(id) }}
         onClose={() => { setOpen(false) }}
         side="top"
+        autoFocus
         anchor={
           <button
             type="button"
             className={css.trigger}
+            data-access={accessState}
+            data-preset={currentValue}
             aria-label={t('input.accessMode', { name: currentLabel })}
-            title={current?.description}
+            aria-keyshortcuts="Control+Alt+M Meta+Alt+M"
+            title={[current?.description, t('input.accessShortcut')].filter(Boolean).join(' · ')}
             disabled={locked || busy}
-            onClick={() => { setOpen(!open) }}
+            onClick={() => {
+              setGrantsOpen(false)
+              setOpen(!open)
+            }}
           >
             {permissionGlyph(currentValue) !== undefined && (
               <span className={css.triggerIcon} aria-hidden>{permissionGlyph(currentValue)}</span>
@@ -175,6 +278,33 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
           </button>
         }
       />
+      {grants.length > 0 && (
+        <Menu
+          open={grantsOpen}
+          items={grantItems}
+          onSelect={revokeGrant}
+          onClose={() => { setGrantsOpen(false) }}
+          side="top"
+          anchor={
+            <button
+              type="button"
+              className={css.grants}
+              aria-label={t('access.grants.open', { count: grants.length })}
+              title={t('access.grants.open', { count: grants.length })}
+              disabled={locked || busy}
+              onClick={() => {
+                setOpen(false)
+                setGrantsOpen(!grantsOpen)
+              }}
+            >
+              <span className={css.grantsIcon} aria-hidden>
+                <IconFolderOpenOutline16 />
+              </span>
+              <span className={css.grantsCount}>{grants.length}</span>
+            </button>
+          }
+        />
+      )}
       <RiskConfirmation
         open={confirmation !== null}
         title={t('access.confirm.title')}

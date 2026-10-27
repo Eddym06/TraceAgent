@@ -34,12 +34,14 @@
   "peerDependencies": {
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-output-retention": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
     "@eddym06/traceagent-spill": "workspace:^",
     "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/traceagent-timeout": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-user-approval": "workspace:^",
     "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
@@ -48,11 +50,13 @@
     "@eddym06/traceagent-subprocess-local": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-output-retention": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
     "@eddym06/traceagent-spill": "workspace:^",
     "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/traceagent-timeout": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-user-approval": "workspace:^",
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-scope": "workspace:^"
   }

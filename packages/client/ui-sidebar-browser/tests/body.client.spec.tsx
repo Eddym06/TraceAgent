@@ -75,7 +75,7 @@ describe('BrowserBody', () => {
     const { container } = render(<Body {...props('s-2')} />)
     const frame = container.querySelector('iframe') as HTMLIFrameElement
     Object.defineProperty(frame, 'contentWindow', { value: null })
-    expect(() => act(() => { theme.set('dark') })).not.toThrow()
+    expect(() => { act(() => { theme.set('dark') }) }).not.toThrow()
   })
 })
 

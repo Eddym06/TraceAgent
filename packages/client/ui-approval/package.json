@@ -31,6 +31,7 @@
         "@eddym06/traceagent-api-remotes",
         "@eddym06/traceagent-api-session-controller",
         "@eddym06/traceagent-client-locale",
+        "@eddym06/traceagent-client-ui-chat",
         "@eddym06/traceagent-client-ui-conversation",
         "@eddym06/traceagent-client-ui-renderer",
         "@eddym06/traceagent-client-ui-session"
@@ -53,6 +54,7 @@
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-api-remotes": "workspace:^",
     "@eddym06/traceagent-client-locale": "workspace:^",
+    "@eddym06/traceagent-client-ui-chat": "workspace:^",
     "@eddym06/traceagent-client-ui-conversation": "workspace:^",
     "@eddym06/traceagent-client-ui-primitives": "workspace:^",
     "@eddym06/traceagent-client-ui-renderer": "workspace:^",
@@ -60,7 +62,8 @@
     "@eddym06/traceagent-client-ui-slots": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
-    "@eddym06/traceagent-typert-protocol": "workspace:^"
+    "@eddym06/traceagent-typert-protocol": "workspace:^",
+    "@eddym06/traceagent-user-approval": "workspace:^"
   },
   "files": [
     "lib/index.js",

@@ -9,8 +9,8 @@
 - scrollbar-width: auto
 - scrollbar-color: auto
 - ::-webkit-scrollbar-thumb:hover declarations: var(--dsh-scrollbar-thumb-hover)
-- --dsh-scrollbar-thumb, pointer over the list: rgb(229, 229, 229)
-- --dsh-scrollbar-thumb-hover, pointer over the list: rgb(212, 212, 212)
+- --dsh-scrollbar-thumb, pointer over the list: oklch(0.2 0.03 265 / 0.18)
+- --dsh-scrollbar-thumb-hover, pointer over the list: oklch(0.2 0.03 265 / 0.3)
 - list overflows: true
 - reserved band: 8px
 - scrollbar inset from the sidebar edge: 2px

@@ -102,10 +102,10 @@ export const WELCOME_NOTICE_SETTINGS_NAMESPACE = 'ui-onboarding'
 export const WELCOME_NOTICE_ACK_FIELD = 'welcomeNoticeVersion'
 export const WELCOME_NOTICE_VERSION = '2026-08-13.1'
 export const WELCOME_NOTICE_COPY = {
-  zh: {
-    title: '欢迎使用 TraceAgent',
-    body: 'TraceAgent 是一个可以逐步跟踪的代码智能体的早期预览版。它执行的每个动作都会被记录、计时并可供检查，让你清楚地看到它做了什么、为什么这样做。\n\n产品迭代很快，难免有不完善之处。你的反馈将决定后续方向。',
-    continueLabel: '继续',
+  en: {
+    title: 'Internal Testing Notice',
+    body: "TraceAgent 0.1 remains in testing for Harness developers. Many areas need further improvement, and we welcome feedback from the developer community. TraceAgent's core plugins and foundational APIs will continue to evolve rapidly over the coming months.\n\nWe look forward to exploring the limits of intelligence with developers around the world, building on open-source, open, reusable, and composable infrastructure. We welcome Harness developers everywhere to join the DSH plugin ecosystem.",
+    continueLabel: 'Continue',
   },
 } as const
 
@@ -364,8 +364,8 @@ export interface LaunchOptions {
   /** Leave the current welcome notice pending; ordinary scenarios pre-acknowledge it before browser boot. */
   welcomeNoticePending?: boolean
   /**
-   * Mount the retained DeepSeek search provider on a deterministic endpoint and
-   * credential reference (the shipped composition searches through Obscura). Browser search scenarios keep the real provider and
+   * Patch the shipped DeepSeek search row to a deterministic endpoint and
+   * credential reference. Browser search scenarios keep the real provider and
    * credentials seam while avoiding external search traffic and ambient keys.
    */
   deepSeekSearch?: {
@@ -559,9 +559,6 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     // workspace, keeping the composition untouched.
     { id: 'agent-instructions', disabled: true },
     { id: 'session-title-llm', disabled: true },
-    // The always-on search engine downloads a pinned binary and spawns a process at boot;
-    // browser scenarios must not do either (a search then reports the provider unavailable).
-    { id: 'web-search-obscura', disabled: true },
     // Fixture sessions must never leave the process: the shipped row defaults
     // to the production OTLP endpoint (or whatever DSH_TELEMETRY_OTLP_URL
     // names in the ambient environment). A scenario with a local collector
@@ -629,20 +626,13 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       : [],
     ...options.deepSeekSearch === undefined
       ? []
-      // The shipped composition no longer mounts the DeepSeek search provider (web search is
-      // Obscura-backed), so a scenario that wants it inserts the retained package explicitly
-      // and pins the seam to it.
-      : [
-        { insert: [{
-          id: 'web-search-deepseek',
-          name: '@eddym06/traceagent-web-search-deepseek',
-          config: {
-            apiKeyEnv: options.deepSeekSearch.apiKeyEnv,
-            baseURL: options.deepSeekSearch.baseURL,
-          },
-        }] },
-        { id: 'web', config: { searchProvider: 'deepseek-official', fetchProvider: 'http' } },
-      ],
+      : [{
+        id: 'web-search-deepseek',
+        config: {
+          apiKeyEnv: options.deepSeekSearch.apiKeyEnv,
+          baseURL: options.deepSeekSearch.baseURL,
+        },
+      }],
     ...mode === 'record' || options.deepSeekMissingCredential === true
       ? []
       : [{ id: 'llm-deepseek', disabled: true }],
@@ -996,6 +986,12 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string)
     const record = normalizeClientTimeZones(mapJsonStringValues(JSON.parse(line), (value) => {
       let normalized = value
         .replace(/Anonymous user: [0-9a-f-]{36}(?=\.$)/gi, 'Anonymous user: {{anonymousUserId}}')
+        // The `time-context` section states the wall clock sampled for this step and the
+        // browser zone it was read in. Both change on every run, and the generic session
+        // scrubber deliberately leaves model-visible text alone, so tokenize them here.
+        .replace(/(Time sampled while preparing turn \d+, step \d+: )[^\n"]+/g, '$1{{clock}}')
+        .replace(/(Browser time zone for this request: )[^.\n"]+/g, '$1{{clientTimeZone}}')
+        .replace(/(Elapsed since the preceding model-visible message: )[^.\n"]+/g, '$1{{elapsed}}')
       for (const cwd of cwdSpellings) normalized = replaceWebCwd(normalized, cwd)
       return normalized
     })) as { type?: unknown; data?: { endpoint?: unknown } }
@@ -1400,8 +1396,7 @@ export async function readPersistedEvents(scaffold: WebScaffold, id: SessionId):
  * live wall-clock state asks for it instead. Anchored on an aria label's
  * closing quote, where the bucket is always last.
  */
-const ARIA_AGE =
-  /(?:now|\d+min|\d+h|\d+d|\d+mo|\d+y|刚刚|\d+分钟|\d+小时|\d+天|\d+个月|\d+年)(?=")/g
+const ARIA_AGE = /(?:now|\d+min|\d+h|\d+d|\d+mo|\d+y)(?=")/g
 
 function normalizeAria(snapshot: string, workspaceCwd: string, age: boolean): string {
   // The session heading renders the workspace's basename, not the full
@@ -1418,10 +1413,6 @@ function normalizeAria(snapshot: string, workspaceCwd: string, age: boolean): st
       duration => duration.startsWith('~') ? duration : '{{duration}}',
     )
     .replace(/\b\d[\d,]*(?:\.\d+)? ms\b/g, '{{duration}}')
-    .replace(
-      /约\d+(?:年(?:\d+个月)?|个月(?:\d+天)?)|\d+(?:天(?:\d+小时(?:\d+分\d+秒)?)?|小时\d+分\d+秒|分\d+秒|(?:\.\d+)?秒)/g,
-      duration => duration.startsWith('约') ? duration : '{{duration}}',
-    )
     .replace(/\d+(?:\.\d+)?(?= tok\/s(?!\w))/g, '{{throughput}}')
     // Seeded compaction prices realized file paths, whose length differs
     // between local worktrees and CI scratch directories.
@@ -1429,8 +1420,6 @@ function normalizeAria(snapshot: string, workspaceCwd: string, age: boolean): st
     // Session summaries and Message IconActions clocks cross calendar
     // boundaries; collapse every shape so goldens stay stable across them.
     .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g, '{{timestamp}}')
-    .replace(/\d{4}年\d{1,2}月\d{1,2}日 \d{2}:\d{2}/g, '{{clock}}')
-    .replace(/\d{1,2}月\d{1,2}日 \d{2}:\d{2}/g, '{{clock}}')
     .replace(/(?<!\d)\d{1,2}:\d{2}:\d{2}(?:\.\d+)?(?:\s*[AP]M)?(?!\d)/gi, '{{clock}}')
     .replace(/(?<!\d)\d{2}:\d{2}(?!\d)/g, '{{clock}}')
 }

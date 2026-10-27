@@ -38,9 +38,11 @@
   row-gap: 12px;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
-  line-height: 32px;
-  font-weight: 500;
+  /* Fluid between 24px and 36px with the viewport (the token falls back to the 26px figma size). */
+  font-size: var(--ta-text-display, 26px);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--dsw-alias-label-primary);
 }
 

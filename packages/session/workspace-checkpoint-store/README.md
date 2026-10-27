@@ -18,7 +18,11 @@ This package stores complete local workspace snapshots as SHA-256-addressed file
 
 ## Use
 
-Create the store with an absolute private path, then call `capture`, `restore`, `get`, `list`, `release`, or `gc`. Captures exclude `node_modules` by default and fail on special files or a workspace that changes during verification. Pass `previousManifest` to `capture` to reuse hashes where file size and modification time match; all other files are read and hashed, then only those read files are content-verified on the second pass. Modification time is an optimization hint, not part of restore conflict identity. Restore compares the current workspace with the supplied expected manifest and returns conflicts without applying changes. If no expected manifest is supplied, the destination must have no files included by the checkpoint policy.
+Create the store with an absolute private path, then call `capture`, `restore`, `get`, `list`, `release`, or `gc`. Captures exclude `node_modules` by default and fail on special files or a workspace that changes during verification. Pass `previousManifest` to `capture` to reuse hashes where file size and modification time match; all other files are read and hashed, then only those read files are content-verified on the second pass. File reads, directory listings, and blob writes run through the optional `io` limiter, or a fixed 32-wide bound without one, so a large workspace does not exhaust file descriptors. Modification time is an optimization hint, not part of restore conflict identity. Restore compares the current workspace with the supplied expected manifest and returns conflicts without applying changes. If no expected manifest is supplied, the destination must have no files included by the checkpoint policy.
+
+### Hash index
+
+Pass `hashScope` (one value per logical workspace) to `capture` or `beginTurnCapture` and the store keeps, per scope, the hash of every file it captured, keyed by path, size, and modification time rounded to a millisecond. A later capture under the same scope, including one of a different physical root such as another branch view, reuses a recorded hash when the identity matches and the blob is still stored, and reads only the files that changed. Presence is judged from one listing per blob prefix directory, since blobs are written whole. `seedHashIndex({ root, hashScope, io })` fills the index ahead of time without taking any lease or recording a checkpoint, so it can run in the background without delaying a turn's capture; it uses the `io` it is given instead of the store's. A recorded hash is a hint: a file rewritten with the same size and modification time reports its earlier content.
 
 ```ts
 import { createCheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
@@ -37,6 +41,8 @@ None. The package provides local filesystem storage and does not call a model.
 - Process-start identity probing supports Windows PowerShell, Linux `/proc`, and macOS `ps`; other hosts fail closed until a reliable probe is implemented.
 - Restore applies files sequentially under a recovery journal; consumers must stop all managed writers for the affected roots first.
 - Checkpoint data can contain secrets from the workspace and should be stored in a user-private data directory.
+- The hash index is rewritten whole after each scoped capture, so its size and write cost grow with the file count of the workspace.
+- A seeded blob that no retained manifest references is eligible for garbage collection; the index then misses it and the next capture reads the file again.
 
 ## Dev Note
 

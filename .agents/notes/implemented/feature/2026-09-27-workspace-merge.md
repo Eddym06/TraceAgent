@@ -1,6 +1,6 @@
 # Agent Note: Checkpoint-backed three-way workspace merge
 
-Status: implemented (Fase 5)
+Status: implemented
 
 ## Design
 

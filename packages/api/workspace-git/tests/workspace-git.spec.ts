@@ -166,8 +166,13 @@ describe('WorkspaceGit.status', () => {
   it('publishes status and diff under the workspaceGit namespace', async () => {
     const { git } = await harness()
     expect(git.typertRemote).toMatchObject({ serviceKey: 'workspaceGit', namespace: 'workspaceGit' })
+    // The Session's own change source rides the same namespace the Files tree
+    // already reads, so one client contract covers both sources.
     expect(remoteMethods(git).map(entry => entry.method).sort())
-      .toEqual(['apply', 'backups', 'branch', 'commit', 'commitDetails', 'diff', 'history', 'restoreBackup', 'status', 'sync'])
+      .toEqual([
+        'apply', 'backups', 'branch', 'commit', 'commitDetails', 'diff',
+        'history', 'restoreBackup', 'sessionDiff', 'sessionStatus', 'status', 'sync',
+      ])
   })
 
   it('reports unavailable for a directory that is not a git repository', async () => {

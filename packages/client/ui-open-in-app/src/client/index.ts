@@ -14,7 +14,7 @@ import { setPathRefsService } from '@eddym06/traceagent-client-ui-primitives'
 import { OPEN_IN_APP_ICON_PREFIX } from '@eddym06/traceagent-host-open-in-app/shared'
 import { OpenInAppController } from './controller.ts'
 import { OpenInAppAction, type OpenInAppActionInjected } from './OpenInAppAction.tsx'
-import { en, es, NS, zh, type OpenInAppKey } from './locales.ts'
+import { en, es, NS, type OpenInAppKey } from './locales.ts'
 
 declare module '@eddym06/traceagent-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -35,8 +35,7 @@ export const inject = ['sessions', 'slots', 'locale']
 export function apply(ctx: ClientContext): void {
   const controller = new OpenInAppController()
   void controller.load()
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'open-in-app: dictionaries')
-  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'open-in-app: Spanish dictionary')
+  ctx.effect(() => ctx.locale.register(NS, { es, en }), 'open-in-app: dictionaries')
   // Paths the agent writes into a message become files and folders to open; this is the part that can ask the Host.
   ctx.effect(() => setPathRefsService({
     stat: paths => controller.stat(paths),

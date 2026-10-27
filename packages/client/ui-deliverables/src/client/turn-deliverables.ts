@@ -60,6 +60,8 @@ function mutationPath(name: string, argsRaw: string): string | null {
       return typeof args.content === 'string' ? pathValue(args.file_path) : null
     case 'edit':
       return validEditArgs(args) ? pathValue(args.file_path) : null
+    case 'replace_lines':
+      return typeof args.start_line === 'number' ? pathValue(args.file_path) : null
     case 'str_replace_editor':
       return editorMutationPath(args)
     default:
@@ -114,7 +116,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /**
  * Files produced by one Turn data value.
  *
- * The source is the arguments of successful `write`, `edit`, and mutating
+ * The source is the arguments of successful `write`, `edit`, `replace_lines`, and mutating
  * `str_replace_editor` calls, not the closing prose: a produced file must be
  * listed whether or not the model remembered to name it. Reads, unsupported
  * tools, malformed calls, and failed results contribute nothing. Paths keep

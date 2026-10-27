@@ -15,7 +15,7 @@ import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { SidebarRightTabActions } from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import { filesFace } from '../src/client/face.ts'
-import type { FilesInjected, ReadWorkspaceGit } from '../src/client/face.ts'
+import type { FilesInjected, GitOverlayData, ReadWorkspaceGit, ReadWorkspaceGitDiff } from '../src/client/face.ts'
 import { FilesBody } from '../src/client/FilesBody.tsx'
 import type { FilesBodyProps } from '../src/client/FilesBody.tsx'
 import { primeMaterialIconMap } from '../src/client/material-file-icon.tsx'
@@ -30,7 +30,7 @@ primeMaterialIconMap({
   folderNamesExpanded: { src: 'folder-src-open' },
   light: { fileExtensions: {}, fileNames: {}, folderNames: {}, folderNamesExpanded: {} },
 })
-import { zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 import { createFilesStore } from '../src/client/store.ts'
 import { scriptedList } from './scripted-list.client.ts'
 import type { ScriptedList } from './scripted-list.client.ts'
@@ -39,6 +39,17 @@ import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
 export const SESSION = 's-test' as SessionId
 export const ROOT = '/work/app'
 export const TAB = 'tab-1' as TabId
+
+/** The default changed-file patch the scripted diff returns. */
+export const DIFF = {
+  available: true,
+  path: 'README.md',
+  kind: 'text',
+  patch: '@@ -1 +1 @@\n-old\n+new\n',
+  added: 1,
+  removed: 1,
+  truncated: false,
+} as const
 
 /** Test-local selector hook over a framework-neutral store instance. */
 function hookOf<T>(inst: { subscribe: (fn: () => void) => () => void; getSnapshot: () => T }) {
@@ -62,21 +73,24 @@ export interface Mounted {
   readonly view: RenderResult
   readonly instance: FilesStoreInstance
   readonly script: ScriptedList
+  readonly gitStatus: Mock<ReadWorkspaceGit>
+  readonly gitDiff: Mock<ReadWorkspaceGitDiff>
   readonly face: FilesInjected
   readonly controller: AbortController
   readonly tabActions: MockedTabActions
 }
 
 /** One store instance, one face, one owner share. */
-function harness(cwd: string | null) {
+function harness(cwd: string | null, status: GitOverlayData) {
   const instance = createFilesStore().create()
   const script = scriptedList()
   // The body's own contract is the tree; Git and the change feed are inert here
   // (no repository, an empty feed), so the DOM under test is unchanged by them.
-  const gitStatus: ReadWorkspaceGit = vi.fn<ReadWorkspaceGit>()
-    .mockResolvedValue({ ok: true, value: { available: false, byPath: {} } })
+  const gitStatus: Mock<ReadWorkspaceGit> = vi.fn<ReadWorkspaceGit>()
+    .mockResolvedValue({ ok: true, value: status })
+  const gitDiff = vi.fn<ReadWorkspaceGitDiff>().mockResolvedValue({ ok: true, value: DIFF })
   const emptyChanges = (): AsyncIterable<never> => (async function* () { /* no frames */ })()
-  const face = filesFace(script.list, gitStatus, emptyChanges)(SESSION, instance.actions)
+  const face = filesFace(script.list, { status: gitStatus, diff: gitDiff, subscribe: emptyChanges })(SESSION, instance.actions)
   const controller = new AbortController()
   const tabActions: MockedTabActions = {
     openResource: vi.fn<SidebarRightTabActions['openResource']>(),
@@ -90,7 +104,7 @@ function harness(cwd: string | null) {
       sidebar: { expanded: true, fullscreen: false },
       panel: { id: 'pane-1' },
       tab: {
-        id: TAB, kind: 'files', contentId: 'files', title: zh['type.label'], visible: true,
+        id: TAB, kind: 'files', contentId: 'files', title: en['type.label'], visible: true,
         navigation: { address: 'files', params: undefined, revision: 1 },
         signal: controller.signal,
         actions: tabActions,
@@ -101,17 +115,21 @@ function harness(cwd: string | null) {
     useStore: hookOf(instance),
     actions: instance.actions,
     ...face,
-    t: makeTranslate(zh),
+    t: makeTranslate(en),
   }
-  return { instance, script, face, controller, tabActions, shared }
+  return { instance, script, gitStatus, gitDiff, face, controller, tabActions, shared }
 }
+
+/** An overlay no source can describe: the default a tree body test starts from. */
+const UNAVAILABLE: GitOverlayData = { available: false, byPath: {}, counts: {} }
 
 /**
  * Mount the body.
  * @param cwd - the session's working directory as `useSessions` reports it; `null` for a session without one.
+ * @param status - the overlay the change source reports; unavailable by default.
  */
-export function mountBody(cwd: string | null = ROOT): Mounted {
-  const { shared, ...hands } = harness(cwd)
+export function mountBody(cwd: string | null = ROOT, status: GitOverlayData = UNAVAILABLE): Mounted {
+  const { shared, ...hands } = harness(cwd, status)
   const view = render(<FilesBody {...shared as unknown as FilesBodyProps} />)
   return { ...hands, view }
 }

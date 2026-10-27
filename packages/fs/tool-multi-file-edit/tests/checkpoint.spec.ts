@@ -41,7 +41,7 @@ async function run(ctx: Context, name: string, args: Record<string, unknown> = {
     arguments: args,
     signal: new AbortController().signal,
   })
-  if (result.isError === true) throw new Error(JSON.stringify(result.content))
+  if (result.isError) throw new Error(JSON.stringify(result.content))
   return JSON.stringify(result.content)
 }
 
@@ -68,7 +68,8 @@ describe('checkpoint tree', () => {
     await run(ctx, 'checkpoint', { label: 'branch' })
     const tree = await run(ctx, 'checkpoint_list')
     expect(tree).toContain('cp-3')
-    expect(JSON.parse(await readFile(join(store, 'tree.json'), 'utf8')).nodes[2].parent).toBe('cp-1')
+    const stored = JSON.parse(await readFile(join(store, 'tree.json'), 'utf8')) as { nodes: { parent?: string }[] }
+    expect(stored.nodes[2]?.parent).toBe('cp-1')
   })
 
   it('refuses a path outside the workspace and an unknown checkpoint', async () => {
@@ -96,6 +97,8 @@ describe('automatic checkpoints', () => {
   it('names the files an edit will change', () => {
     expect(editedPaths('edit', { file_path: 'a.ts' })).toEqual(['a.ts'])
     expect(editedPaths('write', { file_path: 'b.ts' })).toEqual(['b.ts'])
+    expect(editedPaths('replace_lines', { file_path: 'c.ts', start_line: 1, end_line: 1 })).toEqual(['c.ts'])
+    expect(editedPaths('delete', { file_path: 'd.ts' })).toEqual(['d.ts'])
     expect(editedPaths('multi_file_edit', { edits: [{ file_path: 'x' }, { file_path: 'y' }] })).toEqual(['x', 'y'])
     expect(editedPaths('multi_file_edit', { edits: [{ file_path: 'x' }], preview: true })).toEqual([])
     expect(editedPaths('read', { file_path: 'a.ts' })).toEqual([])

@@ -10,6 +10,8 @@ export interface ChatConversationViewNode extends ConversationViewNode {
   readonly anchorSeq: number
   readonly location: ConversationLocation
   readonly visibility: 'visible' | 'hidden'
+  /** Keep this node visible when compact mode folds Turn process rows into a disclosure. */
+  readonly processIndependent?: boolean
 }
 
 /** Merge-extensible payload registry keyed by final Chat renderer kind. */

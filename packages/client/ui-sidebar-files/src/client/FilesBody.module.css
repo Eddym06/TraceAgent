@@ -127,6 +127,35 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
+/* A file row holds two controls: the name opens the file, the change badge
+   toggles its diff. The row itself is only the shared frame. */
+.fileRow {
+  gap: 0;
+}
+
+.fileOpen {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.fileOpen:focus-visible,
+.diffClose:focus-visible,
+.gitMarkButton:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: -2px;
+}
+
 /* The folder glyph rides the tertiary ink, as the workspace tree's does (ui-workspace Rows `.slot`). */
 .icon {
   flex: 0 0 auto;
@@ -148,8 +177,7 @@
 /* Neither a file nor a directory: shown so the directory is reported whole,
    greyed so nobody tries to open it. */
 .other {
-  color: var(--dsw-alias-label-tertiary);
-  cursor: default;
+  color: var(--dsw-alias-label-tertiary);  cursor: default;
 }
 
 .other:hover {
@@ -253,6 +281,25 @@
 .gitMark[data-files-git='conflicted'] { color: var(--dsw-alias-state-error-primary); }
 .gitMark[data-files-git='renamed'] { color: var(--dsw-alias-state-business-primary); }
 
+/* The changed-file badge is the diff toggle; its letter and colour are the
+   mark's, the button supplies only the hit area and pressed state. */
+.gitMarkButton {
+  padding: 0 0 0 6px;
+  font-family: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.gitMarkButton:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.gitMarkButton[aria-pressed='true'] {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
 /* A collapsed folder that hides changed files, but is itself clean, gets a small
    amber dot instead of a letter, so a change is never lost behind a closed row. */
 .gitDot {
@@ -263,6 +310,69 @@
   border-radius: 50%;
   corner-shape: round;
   background: var(--dsw-alias-state-warn-primary);
+}
+
+/* ── Inline diff ─────────────────────────────────────────────────────────────
+   The panel sits below the tree, not inside its scroller: the tree keeps its
+   percentage height and the diff takes the bottom slice of the pane. */
+.diffPanel {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
+}
+
+.diffHeader {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+}
+
+.diffPath {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-family: var(--dsh-font-mono, ui-monospace, 'SF Mono', 'Cascadia Code', monospace);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.diffClose {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.diffClose:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.diffClose svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Two classes so this cap wins over the shared renderer's 320px default
+   regardless of the order the two style sheets arrive in. */
+.diffPanel .diffBody {
+  max-height: 34vh;
+  margin: 0 10px 10px;
 }
 
 /* ── Motion ──────────────────────────────────────────────────────────────────
@@ -299,4 +409,51 @@
   .row,
   .icon { transition: none; }
   .pulseRing { animation: none; display: none; }
+}
+
+/* Paths the tree cannot draw because they no longer exist: a turn or an undo
+   removed them, so no listing reports them. They close the body under their own
+   heading, in row slots of the tree's height so the pane keeps one rhythm. */
+.deleted {
+  padding: 6px 0 2px;
+}
+
+.deletedTitle {
+  margin: 0;
+  padding: 2px 12px 4px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.deletedList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The row frame without a pointer: a deleted path has no file to open, so only
+   its badge is a control. */
+.deletedRow {
+  height: 22px;
+  padding-left: 10px;
+  cursor: default;
+}
+
+.deletedRow:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+/* The path keeps the file rows' inset; it is a label, not a button. */
+.deletedPath {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 6px;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }

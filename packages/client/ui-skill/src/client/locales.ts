@@ -3,21 +3,10 @@
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'skill'
 
-/** Simplified Chinese dictionary (the key-set source of truth). */
-export const zh = {
-  'row.title': 'Skill',
-  'row.running': '正在加载 skill',
-  'row.failed': 'skill 加载失败',
-  'row.stopped': 'skill 加载已中止',
-  'row.instructions': '说明',
-  'row.inspect': '查看',
-  'menu.userOnly': '仅用户',
-} satisfies Record<string, string>
-
 /** The skill namespace key union. */
-export type SkillKey = keyof typeof zh
+export type SkillKey = keyof typeof en
 
-/** English dictionary, checked complete against the zh key set. */
+/** English dictionary (the key-set source of truth). */
 export const en = {
   'row.title': 'Skill',
   'row.running': 'Loading skill',
@@ -26,14 +15,14 @@ export const en = {
   'row.instructions': 'Instructions',
   'row.inspect': 'Inspect',
   'menu.userOnly': 'user-only',
-} satisfies Record<SkillKey, string>
+} satisfies Record<string, string>
 
-// Spanish dictionary; missing keys fall back to English.
-export const es: Partial<Record<SkillKey, string>> = {
-  'row.title': 'Skill',
-  'row.running': 'Cargando skill',
-  'row.failed': 'Falló la carga del skill',
-  'row.stopped': 'Carga del skill detenida',
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
+  'row.title': 'Habilidad',
+  'row.running': 'Cargando habilidad',
+  'row.failed': 'Error al cargar la habilidad',
+  'row.stopped': 'Carga de la habilidad detenida',
   'row.instructions': 'Instrucciones',
   'row.inspect': 'Inspeccionar',
   'menu.userOnly': 'solo usuario',

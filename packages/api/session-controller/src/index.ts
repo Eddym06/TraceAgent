@@ -14,6 +14,7 @@ import type { SessionObservation } from '@eddym06/traceagent-session-query'
 import {
   diffManifests, type CheckpointStore,
 } from '@eddym06/traceagent-workspace-checkpoint-store'
+import type { WorkspaceUndoTarget } from '@eddym06/traceagent-workspace-change-journal'
 import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
 import {
   ApiSessionAgentController,
@@ -74,6 +75,9 @@ import type {
   SessionSearchValue,
   SessionSelectModelRequest,
   SessionSelectModelValue,
+  SessionUndoTurnsRequest,
+  SessionUndoTimelineValue,
+  SessionUndoTurnsValue,
   SessionUpdateQueueRequest,
   SessionUpdateQueueValue,
 } from './types.ts'
@@ -89,6 +93,8 @@ declare module '@eddym06/cordis' {
     sessionController: SessionController
     /** Optional local checkpoint store exposed by the session checkpoint policy. */
     workspaceCheckpointStore: CheckpointStore
+    /** Optional change-journal undo exposed by the session checkpoint policy. */
+    workspaceUndo: WorkspaceUndoTarget
   }
 }
 
@@ -494,6 +500,37 @@ export class SessionController extends TypertRemoteService {
   }
 
   /**
+   * Restore one in-place Session's workspace from its change journal.
+   * @param request - Session, lowest turn to undo, and the dry-run, force, partial, and allow-limited switches.
+   * @returns the restored and removed files, the conflicts left untouched, and the skipped count.
+   */
+  @Remote('undoTurns')
+  undoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue> {
+    return this.commands.undoTurns(request)
+  }
+
+  /**
+   * Reapply what the newest undone turn left, clearing its marker.
+   * @param request - Session whose last undo to reverse.
+   * @returns the reapplied files and the restoration the redo registered.
+   */
+  @Remote('redoTurns')
+  redoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue> {
+    return this.commands.redoTurns(request)
+  }
+
+  /**
+   * Read one Session's restoration timeline: its turns with their undo markers,
+   * and every restoration an undo or redo registered.
+   * @param request - Session whose timeline to read.
+   * @returns the turns and restorations, oldest first.
+   */
+  @Remote('undoTimeline')
+  undoTimeline(request: SessionUndoTurnsRequest): Promise<SessionUndoTimelineValue> {
+    return this.commands.undoTimeline(request)
+  }
+
+  /**
    * Admit one prompt after explicitly resuming its Session.
    * @param request - Session identity, prompt content, source metadata, and delivery mode.
    * @param signal - caller cancellation before prompt admission begins.
@@ -528,9 +565,11 @@ export class SessionController extends TypertRemoteService {
       () => { this.promptWaiters.delete(waiter) },
       () => { this.promptWaiters.delete(waiter) },
     )
-    const cancel = () => waiter.dispose(new RemoteError(
-      'gateway/cancelled', 'session test prompt was cancelled', {},
-    ))
+    const cancel = () => {
+      waiter.dispose(new RemoteError(
+        'gateway/cancelled', 'session test prompt was cancelled', {},
+      ))
+    }
     signal.addEventListener('abort', cancel, { once: true })
     try {
       const admission = this.commands.prompt({

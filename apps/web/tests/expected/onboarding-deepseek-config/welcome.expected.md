@@ -1,5 +1,5 @@
-- dialog "欢迎使用 TraceAgent":
-  - heading "欢迎使用 TraceAgent" [level=2]
-  - paragraph: TraceAgent 是一个可以逐步跟踪的代码智能体的早期预览版。它执行的每个动作都会被记录、计时并可供检查，让你清楚地看到它做了什么、为什么这样做。
-  - paragraph: 产品迭代很快，难免有不完善之处。你的反馈将决定后续方向。
-  - button "继续"
+- dialog "Internal Testing Notice":
+  - heading "Internal Testing Notice" [level=2]
+  - paragraph: TraceAgent 0.1 remains in testing for Harness developers. Many areas need further improvement, and we welcome feedback from the developer community. TraceAgent's core plugins and foundational APIs will continue to evolve rapidly over the coming months.
+  - paragraph: We look forward to exploring the limits of intelligence with developers around the world, building on open-source, open, reusable, and composable infrastructure. We welcome Harness developers everywhere to join the DSH plugin ecosystem.
+  - button "Continue"

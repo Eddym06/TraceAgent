@@ -31,7 +31,16 @@ interface SessionEventMap {
    * step; otherwise the following identified `user/message` event or batch
    * records the messages entering the step.
    */
-  'turn/start': { turn: number }
+  'turn/start': {
+    turn: number
+    checkpointManifestId?: string
+    /** Count of regular files in the captured manifest, when one was recorded. */
+    checkpointFileCount?: number
+    rewindable?: boolean
+    nonRewindableReasons?: readonly string[]
+    /** In-place capture state; absent for isolated or unconfigured turns. */
+    undo?: TurnUndoState
+  }
   /**
    * Closes turn `turn` with the {@link TurnEndReason} that ended it. A turn
    * with no entered step has no `step/start` or `step/end`. The loop does not await a
@@ -40,7 +49,14 @@ interface SessionEventMap {
    * `whenIdle()` flush themselves. Success commits the turn; rejection is
    * reported live and does not prevent later work.
    */
-  'turn/end': { turn: number; reason: TurnEndReason }
+  'turn/end': {
+    turn: number
+    reason: TurnEndReason
+    rewindable?: boolean
+    nonRewindableReasons?: readonly string[]
+    /** Final in-place capture state; absent for isolated or unconfigured turns. */
+    undo?: TurnUndoState
+  }
   /** Opens step `step` of turn `turn` — one model call plus the tool executions it requested. */
   'step/start': { turn: number; step: number }
   /** Closes step `step` of turn `turn`. */
@@ -835,6 +851,28 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
  * @returns per-file outcome; files in `failed` were left unchanged.
  */
 @Remote('revertFiles') revertFiles(request: SessionRevertFilesRequest): Promise<SessionRevertFilesValue>
+
+/**
+ * Restore one in-place Session's workspace from its change journal.
+ * @param request - Session, lowest turn to undo, and the dry-run, force, partial, and allow-limited switches.
+ * @returns the restored and removed files, the conflicts left untouched, and the skipped count.
+ */
+@Remote('undoTurns') undoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>
+
+/**
+ * Reapply what the newest undone turn left, clearing its marker.
+ * @param request - Session whose last undo to reverse.
+ * @returns the reapplied files and the restoration the redo registered.
+ */
+@Remote('redoTurns') redoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>
+
+/**
+ * Read one Session's restoration timeline: its turns with their undo markers,
+ * and every restoration an undo or redo registered.
+ * @param request - Session whose timeline to read.
+ * @returns the turns and restorations, oldest first.
+ */
+@Remote('undoTimeline') undoTimeline(request: SessionUndoTurnsRequest): Promise<SessionUndoTimelineValue>
 
 /**
  * Admit one prompt after explicitly resuming its Session.

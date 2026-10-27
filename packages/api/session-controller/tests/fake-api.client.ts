@@ -19,6 +19,8 @@ import type {
   SessionProjectionBaseline,
   SessionSelectModelRequest,
   SessionSelectModelValue,
+  SessionUndoTurnsValue,
+  SessionUndoTimelineValue,
 } from '@eddym06/traceagent-api-session-controller/types'
 import type { WorkspaceRemote } from '@eddym06/traceagent-api-workspace-controller/client'
 import type { WorkspaceFollowFrame } from '@eddym06/traceagent-api-workspace-controller/types'
@@ -138,6 +140,14 @@ export class FakeApiClient {
     }))
   onRename: (payload: unknown) => Promise<RemoteResult<{ title: string; seq: number }>> = () => Promise.resolve(ok({ title: 'fk-renamed', seq: 0 }))
   onFork: (payload: unknown) => Promise<RemoteResult<{ sessionId: SessionId }>> = () => Promise.resolve(ok({ sessionId: 'fk-fork' as SessionId }))
+  onUndoTurns: (payload: unknown) => Promise<RemoteResult<SessionUndoTurnsValue>> = () => Promise.resolve(ok({
+    applied: [], conflicts: [], skipped: 0, modeRestored: false, dryRun: false,
+  }))
+  onRedoTurns: (payload: unknown) => Promise<RemoteResult<SessionUndoTurnsValue>> = () => Promise.resolve(ok({
+    applied: [], conflicts: [], skipped: 0, modeRestored: false, dryRun: false,
+  }))
+  onUndoTimeline: (payload: unknown) => Promise<RemoteResult<SessionUndoTimelineValue>> =
+    () => Promise.resolve(ok({ turns: [], restorations: [] }))
   onHistory: (payload: { sessionId: SessionId; throughSeq?: number; beforeSeq?: number; maxMessages?: number })
   => Promise<RemoteResult<SessionPage & { readonly projections?: SessionProjectionBaseline }>> =
     () => Promise.resolve(ok({ records: [], hasMore: false }))
@@ -244,6 +254,9 @@ export class FakeApiClient {
         ),
         rename: payload => this.record('session.rename', payload, this.onRename(payload)),
         fork: payload => this.record('session.fork', payload, this.onFork(payload)),
+        undoTurns: payload => this.record('session.undoTurns', payload, this.onUndoTurns(payload)),
+        redoTurns: payload => this.record('session.redoTurns', payload, this.onRedoTurns(payload)),
+        undoTimeline: payload => this.record('session.undoTimeline', payload, this.onUndoTimeline(payload)),
         prompt: payload => this.record('session.prompt', payload, this.onPrompt(payload)),
         attachment: payload => this.record('session.attachment', payload, this.onAttachment(payload)),
         updateQueue: payload => this.record('session.updateQueue', payload, this.onUpdateQueue(payload)),
