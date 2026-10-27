@@ -61,6 +61,7 @@ Arreglos con causa raíz, sin skips ni reintentos:
 - Expectativas en chino en tres specs (`skeleton`, `chat-view`, `assembly-surfaces`) y en el copy del héroe: se alinean con el texto inglés que realmente se envía. El titular vuelve al de #9, «Every step, traced» / «Cada paso, trazado».
 - Dos casos de `workspace-git.spec.ts` lanzan `git` real y agotaban 5 s mientras el propio test se daba 30 s de `AbortSignal`: se les dio ese presupuesto.
 - `revert-files.host.spec.ts` comprobaba el bit ejecutable, que NTFS no tiene: la comprobación se acota a POSIX con el motivo escrito.
+- El aviso de bienvenida: el diccionario de la rama seguía con el texto de «Internal Testing Notice» mientras el componente y su spec usan el copy nuevo de la identidad. Se alinearon diccionario (`en` y `es`), `scaffold.ts`, la etiqueta del e2e y el golden.
 
 **No verificado:** `pnpm exec vitest run packages` completo. En este host el worker de vitest muere por timeout antes de terminar (los tests de navegador de `tool-browser` agotan 5 s cada uno). No hay resultado que puedas llamar verde y por eso no lo presento como tal.
 
@@ -84,7 +85,13 @@ Arreglos con causa raíz, sin skips ni reintentos:
 
 `pnpm run lint` termina ahora con exit 0 y 0 errores.
 
-## 6. Lo que falta y necesito de ti
+## 6. Entrega
+
+Rama `chore/close-debt` empujada y PR abierto contra `main`: https://github.com/Eddym06/TraceAgent/pull/10 (**sin mergear**).
+
+Commits, en orden: merge de integración, diccionarios i18n, timeout del spec de paridad, arreglo de plegado y copy del pill, timeouts de `workspace-git`, catálogos regenerados, `processIndependent` en el contrato, deuda de lint, informe, y copy del aviso de bienvenida.
+
+## 7. Lo que falta y necesito de ti
 
 1. **Árbol sucio (`wip/pre-sync-2026-10-27`)**: es el dock alternativo + Overview + revisión sin git + diff viewer. El criterio por defecto del encargo es que #9 manda en el deshacer de ficheros, así que hay que decidir si el `ChangesDock` se descarta y solo se portan Overview, `change-source`/`unified-patch` y el visor de diff, o si se replantea.
 2. **Snapshots en WSL** (apartado 2): sin ejecutar.
