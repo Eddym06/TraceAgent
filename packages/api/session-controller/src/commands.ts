@@ -22,7 +22,9 @@ import { canonicalClientTimeZone } from '@eddym06/traceagent-util-time'
 import { assertNever } from '@eddym06/traceagent-util-values'
 import { RemoteError, remoteErrorOf } from '@eddym06/traceagent-typert-protocol'
 import type { Workspace } from '@eddym06/traceagent-workspace'
+import { dshHomePath } from '@eddym06/traceagent-home-paths'
 import { hasExcludedNodeModules } from '@eddym06/traceagent-workspace-branch-view'
+import { revertFiles } from './revert-files.ts'
 import {
   ApiSessionAgentController,
   ApiSessionCwdConflict,
@@ -46,12 +48,17 @@ import type {
   SessionPromptValue,
   SessionRenameRequest,
   SessionRenameValue,
+  SessionRevertFilesRequest,
+  SessionRevertFilesValue,
   SessionSelectModelRequest,
   SessionSelectModelValue,
   SessionUpdateQueueRequest,
   SessionUpdateQueueValue,
   SessionRequestId,
 } from './types.ts'
+
+/** Upper bound on files restored by one request. */
+const MAX_REVERT_PATHS = 500
 
 interface SessionReadState {
   readonly id: SessionId
@@ -192,6 +199,54 @@ export class SessionCommandController {
         `failed to rename session "${request.sessionId}": ${String(error)}`,
         {},
       )
+    }
+  }
+
+  /**
+   * Restore chosen files to the state they had when one Turn started, copying
+   * each file's current content to a backup directory first.
+   * @param request - Session, Turn number, and the files to restore.
+   * @returns the files restored and the files left unchanged with their reasons.
+   */
+  async revertFiles(request: SessionRevertFilesRequest): Promise<SessionRevertFilesValue> {
+    if (!Number.isSafeInteger(request.turn) || request.turn < 1
+      || request.paths.length === 0 || request.paths.length > MAX_REVERT_PATHS) {
+      throw new RemoteError('gateway/bad-request', `turn must be a positive integer and paths must list 1 to ${String(MAX_REVERT_PATHS)} files`, {})
+    }
+    const unavailable = (reason: 'checkpoints-unavailable' | 'turn-not-rewindable' | 'turn-running') =>
+      new RemoteError('session/revert-unavailable', `cannot restore files of session "${request.sessionId}": ${reason}`, {
+        sessionId: request.sessionId, reason,
+      })
+    const store = this.ctx.get('workspaceCheckpointStore')
+    const views = this.ctx.get('workspaceBranchViews')
+    if (store === undefined || views === undefined) throw unavailable('checkpoints-unavailable')
+    let observed: SessionObservation
+    try {
+      observed = await this.ctx.sessionQuery.observeSession(request.sessionId)
+    } catch (error) {
+      if (error instanceof SessionQueryError && error.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
+        throw new RemoteError('session/not-found', `session "${request.sessionId}" not found`, { sessionId: request.sessionId })
+      }
+      throw new RemoteError('gateway/internal', `restore source unavailable for session "${request.sessionId}": ${String(error)}`, {})
+    }
+    using source = observed
+    const start = source.events.find(event => event.type === 'turn/start' && event.data.turn === request.turn)
+    if (start?.type !== 'turn/start' || start.data.rewindable !== true || start.data.checkpointManifestId === undefined) {
+      throw unavailable('turn-not-rewindable')
+    }
+    const lastStart = source.events.findLast(event => event.type === 'turn/start')
+    const lastEnd = source.events.findLast(event => event.type === 'turn/end')
+    if (lastStart !== undefined && (lastEnd === undefined || lastEnd.seq < lastStart.seq)) throw unavailable('turn-running')
+    const view = await views.get(request.sessionId)
+    if (view === undefined) throw unavailable('checkpoints-unavailable')
+    try {
+      return await revertFiles({
+        store, manifestId: start.data.checkpointManifestId, physicalRoot: view.physicalRoot,
+        logicalRoot: view.logicalRoot,
+        backupDir: dshHomePath('undo-backups', request.sessionId, String(Date.now())),
+      }, request.paths)
+    } catch (error) {
+      throw new RemoteError('gateway/internal', `failed to restore files of session "${request.sessionId}": ${String(error)}`, {})
     }
   }
 

@@ -106,8 +106,8 @@ function mount(
 describe('WelcomeNotice', () => {
   it('uses the exact owner copy in both GUI locales', () => {
     expect(WELCOME_NOTICE_COPY.en).toEqual({
-      title: 'Internal Testing Notice',
-      body: "TraceAgent 0.1 remains in testing for Harness developers. Many areas need further improvement, and we welcome feedback from the developer community. TraceAgent's core plugins and foundational APIs will continue to evolve rapidly over the coming months.\n\nWe look forward to exploring the limits of intelligence with developers around the world, building on open-source, open, reusable, and composable infrastructure. We welcome Harness developers everywhere to join the DSH plugin ecosystem.",
+      title: 'Welcome to TraceAgent',
+      body: 'TraceAgent is an early preview of a coding agent you can follow step by step. Every action it takes is recorded, timed, and open to inspection, so you can see what it did and why.\n\nExpect rough edges while it evolves quickly. Your feedback shapes what comes next.',
       continueLabel: 'Continue',
     })
     expect(en.welcomeBody).toBe(WELCOME_NOTICE_COPY.en.body)

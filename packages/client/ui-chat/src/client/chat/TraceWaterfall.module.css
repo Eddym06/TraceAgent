@@ -1,0 +1,88 @@
+/* Trace waterfall: name, a lane carrying the bar at its time offset, and the wall time. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 8px 22px;
+  padding: 8px 10px;
+  border-radius: var(--ta-radius-card);
+  background: var(--ta-gradient-soft);
+  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l2);
+  animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-out);
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 4px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+
+.span {
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lane {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--ta-ink-b);
+  transition: filter var(--ta-dur-fast) var(--ta-ease-out);
+}
+
+.row:hover .bar {
+  filter: brightness(1.15);
+}
+
+.row[data-phase='explore'] .bar { background: var(--ta-ink-a); }
+.row[data-phase='change'] .bar { background: var(--ta-ink-c); }
+.row[data-phase='verify'] .bar { background: var(--dsw-alias-state-success-primary); }
+.row[data-status='error'] .bar { background: var(--dsw-alias-state-error-primary); }
+
+.time {
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    animation: none;
+  }
+}

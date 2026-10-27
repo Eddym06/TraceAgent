@@ -1,0 +1,182 @@
+/* TraceAgent identity layer. Loaded after every inherited sheet, it rebinds
+ * the inherited `--dsw-*` tokens (names unchanged, so every consumer keeps
+ * working) to the TraceAgent palette and adds the `--ta-*` tokens for type,
+ * motion, and surfaces. The palette is graphite surfaces with one teal
+ * "signal" accent and a teal → cyan → blue trace gradient. */
+
+body {
+  /* Brand ramp: the former deepseek-* slots, now a deep teal "signal" ramp.
+     The 500 step clears 4.5:1 against white for filled buttons and links. */
+  --dsw-static-deepseek-50: rgb(240, 250, 249);
+  --dsw-static-deepseek-100: rgb(214, 243, 240);
+  --dsw-static-deepseek-200: rgb(176, 232, 226);
+  --dsw-static-deepseek-300: rgb(120, 214, 205);
+  --dsw-static-deepseek-400: rgb(45, 190, 178);
+  --dsw-static-deepseek-450: rgb(20, 168, 156);
+  --dsw-static-deepseek-500: rgb(15, 118, 110);
+  --dsw-static-deepseek-600: rgb(17, 94, 89);
+  --dsw-static-deepseek-700-delete: rgb(19, 78, 74);
+  --dsw-static-deepseek-800: rgb(27, 61, 58);
+  --dsw-static-deepseek-900: rgb(15, 42, 40);
+
+  /* Graphite light neutrals: a cooler, quieter sidebar and fill than the inherited blue-grey. */
+  --dsw-static-neutral-bluish-50: rgb(246, 248, 248);
+  --dsw-static-neutral-bluish-60: rgb(242, 245, 245);
+  --dsw-static-neutral-bluish-75: rgb(236, 240, 240);
+  --dsw-static-neutral-bluish-100: rgb(229, 234, 234);
+  --dsw-static-neutral-bluish-1000: rgb(12, 16, 17);
+
+  /* Trace inks: the three stops of the brand gradient, teal through cyan to blue. */
+  --ta-ink-a: light-dark(#0f766e, #2dd4bf);
+  --ta-ink-b: light-dark(#0e7490, #22d3ee);
+  --ta-ink-c: light-dark(#1d4ed8, #60a5fa);
+  --ta-signal: light-dark(#0f766e, #2dd4bf);
+  --ta-gradient: linear-gradient(120deg, var(--ta-ink-a), var(--ta-ink-b) 50%, var(--ta-ink-c));
+  /* Tileable (ends on its first stop) so a 200%-wide background loops without a seam. */
+  --ta-gradient-loop: linear-gradient(100deg, var(--ta-ink-a) 0%, var(--ta-ink-b) 25%, var(--ta-ink-c) 50%, var(--ta-ink-b) 75%, var(--ta-ink-a) 100%);
+  --ta-gradient-soft: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--ta-ink-a) 12%, transparent),
+    color-mix(in srgb, var(--ta-ink-b) 10%, transparent) 50%,
+    color-mix(in srgb, var(--ta-ink-c) 12%, transparent)
+  );
+  --ta-focus-ring: color-mix(in srgb, var(--ta-signal) 60%, transparent);
+
+  /* Type: variable UI face first (used when installed), system faces after. */
+  --dsw-font-family: 'Inter Variable', Inter, 'Geist', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue',
+    Helvetica, Arial, sans-serif;
+  --ds-font-family-code: 'JetBrains Mono Variable', 'JetBrains Mono', 'Geist Mono', 'SF Mono', 'Fira Code', Consolas,
+    'Liberation Mono', Menlo, Courier, 'PingFang SC', 'Microsoft YaHei';
+
+  /* Motion scale: three durations and two curves, used by every transition. */
+  --ta-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ta-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ta-dur-fast: 120ms;
+  --ta-dur-base: 200ms;
+  --ta-dur-slow: 360ms;
+  --ds-ease-in-out: var(--ta-ease-out);
+  --ds-transition-duration-fast: var(--ta-dur-fast);
+  --ds-transition-duration: var(--ta-dur-base);
+  --ds-transition-duration-slow: var(--ta-dur-slow);
+
+  /* Surfaces: translucent glass for floating layers, lit on the top edge. */
+  --ta-glass-blur: blur(18px) saturate(1.4);
+  --ta-glass-bg: color-mix(in srgb, var(--dsw-alias-bg-layer-3) 82%, transparent);
+  --ta-sheen: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.06));
+  --ta-radius-card: 14px;
+  --ta-radius-pill: 999px;
+
+  font-family: var(--dsw-font-family);
+  font-optical-sizing: auto;
+  font-feature-settings: 'cv11', 'ss03', 'calt';
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body[data-ds-dark-theme] {
+  --dsw-static-deepseek-50: rgb(14, 36, 34);
+  --dsw-static-deepseek-100: rgb(18, 52, 49);
+  --dsw-static-deepseek-200: rgb(24, 76, 71);
+  --dsw-static-deepseek-300: rgb(31, 110, 102);
+  --dsw-static-deepseek-400: rgb(45, 212, 191);
+  --dsw-static-deepseek-450: rgb(45, 212, 191);
+  --dsw-static-deepseek-500: rgb(20, 184, 166);
+  --dsw-static-deepseek-600: rgb(13, 148, 136);
+  --dsw-static-deepseek-800: rgb(18, 52, 49);
+  --dsw-static-deepseek-900: rgb(11, 36, 34);
+
+  /* Deep graphite surfaces with a faint cool cast, so the teal signal is the only chroma. */
+  --dsw-static-neutral-bluish-950: rgb(10, 12, 14);
+  --dsw-static-neutral-bluish-900: rgb(15, 18, 21);
+  --dsw-static-neutral-bluish-875: rgb(19, 23, 26);
+  --dsw-static-neutral-bluish-850: rgb(24, 28, 32);
+  --dsw-static-neutral-bluish-800: rgb(33, 38, 43);
+  --dsw-static-neutral-bluish-750: rgb(46, 52, 58);
+}
+
+/* Numerals align in every metric, table, and counter. */
+table,
+time,
+[data-tabular],
+code,
+pre {
+  font-variant-numeric: tabular-nums;
+}
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--ds-font-family-code);
+  font-feature-settings: 'calt', 'liga';
+}
+
+/* One focus treatment for keyboard users, brand-colored on both schemes.
+   Limited to controls: headings and dialogs that script focus on open keep no ring. */
+:is(a[href], button, input, select, textarea, summary, [role='button'], [role='menuitem'], [role='tab'], [role='option'], [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid var(--ta-focus-ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--ta-ink-c) 28%, transparent);
+}
+
+/* Floating layers (menus, popups, dialogs) become glass on browsers that
+   support backdrop-filter; others keep the opaque layer-3 fill. */
+@supports (backdrop-filter: blur(1px)) {
+  [role='menu'],
+  [role='listbox'],
+  [role='dialog'][data-floating],
+  [data-popup] {
+    background: var(--ta-glass-bg);
+    -webkit-backdrop-filter: var(--ta-glass-blur);
+    backdrop-filter: var(--ta-glass-blur);
+  }
+}
+
+/* Shared entrance for transient surfaces. */
+@keyframes ta-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ta-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ta-gradient-drift {
+  to { background-position: 200% 0; }
+}
+
+[role='menu'],
+[role='listbox'],
+[role='dialog'] {
+  animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-out);
+}
+
+/* Brand text: gradient fill for wordmarks and hero titles. */
+.ta-gradient-text {
+  background: var(--ta-gradient-loop);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [role='menu'],
+  [role='listbox'],
+  [role='dialog'] {
+    animation: none;
+  }
+}

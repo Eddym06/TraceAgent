@@ -214,3 +214,41 @@
     transition: none;
   }
 }
+
+/* Trace magnitude: a hairline bar filled in the brand gradient plus the wall time. */
+.duration {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.durationBar {
+  position: relative;
+  width: 36px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.durationFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ta-gradient);
+  transition: width var(--ta-dur-slow) var(--ta-ease-out);
+}
+
+.root[data-status='error'] .durationFill {
+  background: var(--dsw-alias-state-error-primary);
+}
+
+@media (max-width: 480px) {
+  .durationBar {
+    display: none;
+  }
+}

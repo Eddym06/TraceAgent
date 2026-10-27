@@ -22,6 +22,7 @@
     "src/model-selection-projection.ts",
     "src/prompt-test.ts",
     "src/skill-catalog.ts",
+    "src/revert-files.ts",
     "src/workspace-merge.ts",
     "src/workspace-merge-proposer.ts"
   ],
@@ -41,6 +42,7 @@
     { "path": "../../fs/fs" },
     { "path": "../../llm/llm" },
     { "path": "../../util/deque" },
+    { "path": "../../util/home-paths" },
     { "path": "../../util/native-command" },
     { "path": "../../preset/agent-presets" },
     { "path": "../../session/session-persistence" },

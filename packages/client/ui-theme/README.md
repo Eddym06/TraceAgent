@@ -31,6 +31,10 @@ Users switch the color scheme and content font size from two rows in Settings (G
 
 The plugin registers Appearance preference cubes and a font-size stepper in the General section. The stepper accepts integer values from 12 through 17 px and defaults to 14 px. It changes conversation headings and base text by the same increment, including the user bubble and composer draft; flow-row titles, summaries, and tables follow one step under the body size, while small text and code keep fixed sizes. Each accepted change writes through the Host settings API. Rapid changes serialize in gesture order with namespace revisions, and a rejected latest write reloads the durable values. Non-loopback pages keep both choices process-local.
 
+### TraceAgent identity layer
+
+`traceagent-brand.css` mounts last and rebinds the inherited brand slots (`--dsw-static-deepseek-*`) to the TraceAgent teal ramp and retints the neutrals to graphite for both schemes, then adds the `--ta-*` tokens: teal, cyan, and blue brand inks, a gradient, a motion scale (`--ta-dur-*`, `--ta-ease-*`), glass-surface values, and one keyboard focus ring. Feature CSS reads those tokens instead of hardcoding colors or durations. The UI and code type stacks name Inter Variable and JetBrains Mono Variable first (the web app bundles both) and fall back to system faces. Glass menus need `backdrop-filter` and keep the opaque layer elsewhere.
+
 ### Registering a theme
 
 A composition can register a third-party theme id with alias-token overrides through `ctx.theme`; the override layer folds into the active snapshot's tokens in registration order. Removing one never overwrites the last durable built-in preference. Third-party theme ids remain an in-process extension and do not cross the built-in settings schema.

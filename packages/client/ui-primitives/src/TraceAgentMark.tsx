@@ -3,8 +3,8 @@ import type { IconProps } from './icons/props.ts'
 
 /**
  * The TraceAgent mark used by the desktop icon and product chrome. It renders
- * the one official geometry and ink that {@link FishLogo} owns.
- * @param props.size - width in px (default 24; height keeps the 130:90 ratio).
+ * the one official geometry and gradient that {@link FishLogo} owns.
+ * @param props.size - width and height in px (default 24).
  * @param props.className - extra class for layout placement.
  * @returns the brand mark svg.
  */

@@ -834,6 +834,13 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 @Remote('fork') fork(request: SessionForkRequest): Promise<SessionForkValue>
 
 /**
+ * Restore chosen files to the state they had when one completed Turn started.
+ * @param request - Session, Turn, and files to restore.
+ * @returns per-file outcome; files in `failed` were left unchanged.
+ */
+@Remote('revertFiles') revertFiles(request: SessionRevertFilesRequest): Promise<SessionRevertFilesValue>
+
+/**
  * Admit one prompt after explicitly resuming its Session.
  * @param request - Session identity, prompt content, source metadata, and delivery mode.
  * @param signal - caller cancellation before prompt admission begins.

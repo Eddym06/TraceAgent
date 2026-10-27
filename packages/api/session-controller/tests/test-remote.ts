@@ -54,6 +54,8 @@ import type {
   SessionPromptValue,
   SessionRenameRequest,
   SessionRenameValue,
+  SessionRevertFilesRequest,
+  SessionRevertFilesValue,
   SessionSearchRequest,
   SessionSearchValue,
   SessionCheckpointUsageValue,
@@ -73,6 +75,7 @@ import type {
 export interface TestSessionRemote {
   canOpenWorkspacePath(): Promise<RemoteResult<boolean>>
   checkpointUsage(): Promise<RemoteResult<SessionCheckpointUsageValue>>
+  revertFiles(request: SessionRevertFilesRequest): Promise<RemoteResult<SessionRevertFilesValue>>
   checkpointDiff(request: SessionCheckpointDiffRequest): Promise<RemoteResult<{
     entries: readonly import('@eddym06/traceagent-workspace-checkpoint-store').CheckpointDiffEntry[]
     totalLinesAdded: number
@@ -350,6 +353,7 @@ export function createSessionTestRemote(
   return {
     canOpenWorkspacePath: () => remoteResult(() => direct.canOpenWorkspacePath()),
     checkpointUsage: () => remoteResult(() => direct.checkpointUsage()),
+    revertFiles: request => remoteResult(() => direct.revertFiles(request)),
     checkpointDiff: request => remoteResult(() => direct.checkpointDiff(request)),
     workspaceMergePreview: request => remoteResult(() => direct.workspaceMergePreview(request)),
     workspaceMergePropose: request => remoteResult(() => direct.workspaceMergePropose(request)),

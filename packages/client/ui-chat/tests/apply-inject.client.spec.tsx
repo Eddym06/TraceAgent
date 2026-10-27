@@ -15,6 +15,7 @@ import {
 import {
   apply as applyChat, inject as injectChat, type ChatViewInjected,
 } from '@eddym06/traceagent-client-ui-chat/client'
+import type { EditedFilesInjected } from '../src/client/chat/EditedFilesDock.tsx'
 import { SessionSeq, type SessionId } from '@eddym06/traceagent-session/types'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import { createChatStore } from '../src/client/stores.ts'
@@ -56,7 +57,10 @@ async function bench() {
   const openWorkspacePath = vi.fn<ClientRemote['session']['openWorkspacePath']>(
     () => Promise.resolve({ ok: true, value: { opened: true } }),
   )
-  new TestRemote(runtime.ctx, { session: { openWorkspacePath } })
+  const revertFiles = vi.fn<ClientRemote['session']['revertFiles']>(
+    () => Promise.resolve({ ok: true, value: { reverted: ['a.ts'], failed: [{ path: 'b.ts', reason: 'write-failed' }] } }),
+  )
+  new TestRemote(runtime.ctx, { session: { openWorkspacePath, revertFiles } })
   runtime.ctx.provide('uiWorkspace', {
     openWorkspace: vi.fn(async (_workspaceId: WorkspaceId, beforeOpen: (id: SessionId) => void) => {
       beforeOpen(ROOT)
@@ -89,7 +93,7 @@ async function bench() {
     ) => ChatViewInjected)(id, instance.actions)
     return { instance, injected }
   }
-  return { runtime, layout, openWorkspacePath, sidebarRight, session, chatViewApi }
+  return { runtime, layout, openWorkspacePath, revertFiles, sidebarRight, session, chatViewApi }
 }
 
 describe('Chat inject API', () => {
@@ -228,6 +232,25 @@ describe('Chat inject API', () => {
     ) => ChatViewInjected
     expect(() => injectView('never-listed' as SessionId, {} as ChatActions))
       .toThrow(/unknown session/)
+    await b.runtime.dispose()
+  })
+
+  it('wires the edited-files dock to the revert Remote and one decision store per Session', async () => {
+    const b = await bench()
+    const entry = b.runtime.slots.entries('conversation.input.dock').find(candidate => (candidate.options as { id?: string }).id === 'edited-files')!
+    const injectDock = entry.inject as unknown as (sessionId: SessionId) => EditedFilesInjected
+    const dock = injectDock(ROOT)
+    expect(injectDock(ROOT).decisions).toBe(dock.decisions)
+
+    await expect(dock.revert(2, ['a.ts', 'b.ts'])).resolves.toEqual({
+      reverted: ['a.ts'], failed: [{ path: 'b.ts', reason: 'failed' }],
+    })
+    expect(b.revertFiles).toHaveBeenCalledWith({ sessionId: ROOT, turn: 2, paths: ['a.ts', 'b.ts'] })
+
+    b.revertFiles.mockResolvedValueOnce({ ok: false, error: { code: 'session/revert-unavailable' } } as never)
+    await expect(dock.revert(2, ['a.ts'])).resolves.toEqual({
+      reverted: [], failed: [{ path: 'a.ts', reason: 'unavailable' }],
+    })
     await b.runtime.dispose()
   })
 

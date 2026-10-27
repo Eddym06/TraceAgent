@@ -37,6 +37,10 @@ export interface ActivityItem {
   readonly tool?: string
   /** First non-empty line of reasoning or message text. */
   readonly text?: string
+  /** Wall time from tool call to tool result; absent while running or when the call left the loaded window. */
+  readonly durationMs?: number
+  /** Epoch ms of the tool call; present with {@link ActivityItem.durationMs}. */
+  readonly startMs?: number
 }
 
 /** Consecutive items of one kind and phase, rendered as one timeline row. */
@@ -53,6 +57,10 @@ export interface ActivityGroup {
   readonly status: ActivityStatus
   readonly linesAdded: number
   readonly linesRemoved: number
+  /** Sum of the members' known durations; absent when none is known. */
+  readonly durationMs?: number
+  /** Earliest known member start, epoch ms. */
+  readonly startMs?: number
 }
 
 /** One count in the pill summary, in display order. */
@@ -123,6 +131,8 @@ interface ToolRootLike {
   readonly isError?: boolean
   readonly call?: { readonly name: string; readonly argsRaw: string } | null
   readonly meta?: unknown
+  readonly time?: number
+  readonly callTime?: number | null
 }
 
 interface BlockLike {
@@ -187,6 +197,9 @@ function toolItem(key: string, root: ToolRootLike): ActivityItem {
     ...(kind === 'tool' && name !== '' ? { tool: name } : {}),
     linesAdded: delta.added,
     linesRemoved: delta.removed,
+    ...(settled && root.time !== undefined && typeof root.callTime === 'number'
+      ? { durationMs: Math.max(0, root.time - root.callTime), startMs: root.callTime }
+      : {}),
   }
 }
 
@@ -304,6 +317,8 @@ export function countItems(kind: ActivityKind, items: readonly ActivityItem[]): 
 }
 
 function toGroup(lead: ActivityItem, items: readonly ActivityItem[]): ActivityGroup {
+  const known = items.flatMap(item => item.durationMs === undefined ? [] : [item.durationMs])
+  const starts = items.flatMap(item => item.startMs === undefined ? [] : [item.startMs])
   return {
     id: items[0]?.key ?? lead.key,
     phase: phaseOf(lead),
@@ -314,6 +329,8 @@ function toGroup(lead: ActivityItem, items: readonly ActivityItem[]): ActivityGr
     status: groupStatus(items),
     linesAdded: items.reduce((sum, item) => sum + item.linesAdded, 0),
     linesRemoved: items.reduce((sum, item) => sum + item.linesRemoved, 0),
+    ...(known.length === 0 ? {} : { durationMs: known.reduce((sum, ms) => sum + ms, 0) }),
+    ...(starts.length === 0 ? {} : { startMs: Math.min(...starts) }),
   }
 }
 
@@ -404,4 +421,67 @@ export function groupMembership(groups: readonly ActivityGroup[]): Map<string, G
     })
   }
   return membership
+}
+
+/** One bar of the Turn trace waterfall. */
+export interface WaterfallRow {
+  /** Group id, the key of its timeline row. */
+  readonly id: string
+  readonly group: ActivityGroup
+  /** Bar start as a percentage of the Turn trace span. */
+  readonly offset: number
+  /** Bar width as a percentage of the span, never below the visible minimum. */
+  readonly width: number
+}
+
+/** Minimum bar width in percent so instant steps stay visible and clickable. */
+const MIN_BAR_PERCENT = 1.5
+
+/**
+ * Lay timed groups on one shared time axis.
+ * @param groups - Turn groups in chronological order.
+ * @returns the span in ms and one row per group with a known start and duration; fewer than two timed groups yield no rows because a lone bar shows nothing a row does not.
+ */
+export function buildWaterfall(groups: readonly ActivityGroup[]): { spanMs: number; rows: WaterfallRow[] } {
+  const timed = groups.filter(group => group.startMs !== undefined && group.durationMs !== undefined)
+  if (timed.length < 2) return { spanMs: 0, rows: [] }
+  const begin = Math.min(...timed.map(group => group.startMs!))
+  const end = Math.max(...timed.map(group => group.startMs! + group.durationMs!))
+  const spanMs = Math.max(1, end - begin)
+  const rows = timed.map((group): WaterfallRow => {
+    const offset = ((group.startMs! - begin) / spanMs) * 100
+    const width = Math.max(MIN_BAR_PERCENT, (group.durationMs! / spanMs) * 100)
+    return { id: group.id, group, offset: Math.min(offset, 100 - MIN_BAR_PERCENT), width: Math.min(width, 100 - offset) }
+  })
+  return { spanMs, rows }
+}
+
+/** Net line change of one file across a Turn's successful edits and writes. */
+export interface FileChange {
+  readonly path: string
+  readonly linesAdded: number
+  readonly linesRemoved: number
+  /** True when the Turn created the file through a write call. */
+  readonly created: boolean
+}
+
+/**
+ * Total a Turn's successful file mutations per path, in first-touched order.
+ * @param groups - Turn groups in chronological order.
+ * @returns one entry per mutated path; failed calls and untargeted items are skipped.
+ */
+export function summarizeChanges(groups: readonly ActivityGroup[]): FileChange[] {
+  const byPath = new Map<string, { added: number; removed: number; created: boolean }>()
+  for (const item of groups.flatMap(group => group.items)) {
+    if ((item.kind !== 'edit' && item.kind !== 'create') || item.status !== 'ok' || item.target === undefined) continue
+    const total = byPath.get(item.target) ?? { added: 0, removed: 0, created: false }
+    byPath.set(item.target, {
+      added: total.added + item.linesAdded,
+      removed: total.removed + item.linesRemoved,
+      created: total.created || item.kind === 'create',
+    })
+  }
+  return [...byPath].map(([path, total]) => ({
+    path, linesAdded: total.added, linesRemoved: total.removed, created: total.created,
+  }))
 }

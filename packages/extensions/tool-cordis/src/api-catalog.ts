@@ -1661,6 +1661,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the new Session identity.',
       },
       {
+        signature: '@Remote(\'revertFiles\') revertFiles(request: SessionRevertFilesRequest): Promise<SessionRevertFilesValue>',
+        description: 'Restore chosen files to the state they had when one completed Turn started.',
+        parameters: [{ name: 'request', description: 'Session, Turn, and files to restore.' }],
+        returns: 'per-file outcome; files in `failed` were left unchanged.',
+      },
+      {
         signature: '@Remote(\'prompt\') prompt(request: SessionPromptRequest, signal: AbortSignal): Promise<SessionPromptValue>',
         description: 'Admit one prompt after explicitly resuming its Session.',
         parameters: [{ name: 'request', description: 'Session identity, prompt content, source metadata, and delivery mode.' }, { name: 'signal', description: 'caller cancellation before prompt admission begins.' }],
@@ -3166,6 +3172,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'signal', description: 'caller cancellation.' }],
         returns: 'the branch name, upstream, and ahead/behind counts, or `available:false`.',
       },
+      {
+        signature: '@Remote async backups(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceGitBackups>',
+        description: 'The safety copies taken of the workspace\'s uncommitted work, newest first.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the copies, or `available:false` when the workspace is not a readable repository.',
+      },
+      {
+        signature: '@Remote async restoreBackup(workspaceFileScope: WorkspaceFileScope, ref: string, signal: AbortSignal): Promise<WorkspaceGitRestore>',
+        description: 'Write one safety copy\'s files into a new folder inside the repository. Nothing else is touched.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'ref', description: 'a ref returned by the backups listing.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the folder and how many files it holds.',
+      },
     ],
   },
   {
@@ -4027,7 +4045,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BrowserConfig',
-    declaration: 'export interface BrowserConfig extends BrowserPolicy {\n    readonly headless?: boolean;\n    readonly executablePath?: string;\n    readonly viewport?: {\n        readonly width: number;\n        readonly height: number;\n    };\n    readonly idleMs?: number;\n    readonly paceMs?: number;\n    readonly maskAllInputs?: boolean;\n    readonly dataDir?: string;\n    readonly memoryBudgetBytes?: number;\n    readonly profileDir?: string;\n}',
+    declaration: 'export interface BrowserConfig extends BrowserPolicy {\n    readonly headless?: boolean;\n    readonly executablePath?: string;\n    readonly viewport?: {\n        readonly width: number;\n        readonly height: number;\n    };\n    readonly idleMs?: number;\n    readonly endedSessionsKept?: number;\n    readonly paceMs?: number;\n    readonly maskAllInputs?: boolean;\n    readonly dataDir?: string;\n    readonly memoryBudgetBytes?: number;\n    readonly profileDir?: string;\n}',
+  },
+  {
+    name: 'BrowserEngine',
+    declaration: 'export interface BrowserEngine {\n    readonly via: \'custom\' | \'playwright\' | \'chrome\' | \'msedge\';\n    readonly version?: string;\n}',
   },
   {
     name: 'BrowserLive',
@@ -4035,7 +4057,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BrowserManager',
-    declaration: 'export class BrowserManager {\n    readonly sessions: Map<string, BrowserSession>;\n    constructor(readonly config: BrowserConfig);\n    async session(sessionId: string): Promise<BrowserSession>;\n    peek(sessionId: string): BrowserSession | undefined;\n    async closeSession(sessionId: string): Promise<void>;\n    async dispose(): Promise<void>;\n}',
+    declaration: 'export class BrowserManager {\n    readonly sessions: Map<string, BrowserSession>;\n    constructor(readonly config: BrowserConfig);\n    engine(): BrowserEngine | undefined;\n    async session(sessionId: string): Promise<BrowserSession>;\n    peek(sessionId: string): BrowserSession | undefined;\n    async openForUser(sessionId: string, url: string): Promise<\'busy\' | \'opened\'>;\n    async userInput(sessionId: string, input: UserInput): Promise<\'none\' | \'busy\' | \'done\'>;\n    setUserControl(sessionId: string, on: boolean): boolean;\n    ended(sessionId: string): EndedBrowserSession | undefined;\n    async closeSession(sessionId: string): Promise<void>;\n    async dispose(): Promise<void>;\n}',
   },
   {
     name: 'BrowserPolicy',
@@ -4043,11 +4065,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BrowserSession',
-    declaration: 'export class BrowserSession {\n    readonly tabs: Map<string, Tab>;\n    active: Tab | undefined;\n    readonly actions: BrowserActionEntry[];\n    readonly visitedHosts: Set<string>;\n    readonly viewport: {\n        width: number;\n        height: number;\n    };\n    constructor(readonly id: string, readonly context: BrowserContext, private readonly config: BrowserConfig, private readonly dir: string | undefined, private readonly onIdle: (session: BrowserSession) => void);\n    async init(): Promise<void>;\n    async tab(): Promise<Tab>;\n    async newTab(): Promise<Tab>;\n    syncPages(): void;\n    touch(): void;\n    beginAction(tool: string, label: string, tab: Tab): number;\n    finishAction(seq: number, state: \'waiting\' | \'done\' | \'unchanged\' | \'error\', ms: number, tab: Tab | undefined, detail?: string): void;\n    tabCounts(): {\n        count: number;\n        active: number;\n    };\n    status(): BrowserStatus;\n    async close(): Promise<void>;\n}',
+    declaration: 'export class BrowserSession {\n    readonly tabs: Map<string, Tab>;\n    active: Tab | undefined;\n    readonly actions: BrowserActionEntry[];\n    readonly visitedHosts: Set<string>;\n    readonly viewport: {\n        width: number;\n        height: number;\n    };\n    constructor(readonly id: string, readonly context: BrowserContext, private readonly config: BrowserConfig, private readonly dir: string | undefined, private readonly onIdle: (session: BrowserSession) => void);\n    async init(): Promise<void>;\n    async tab(): Promise<Tab>;\n    async newTab(): Promise<Tab>;\n    syncPages(): void;\n    touch(): void;\n    get userControl(): boolean;\n    setUserControl(on: boolean): void;\n    async userInput(input: UserInput): Promise<\'busy\' | \'done\'>;\n    beginAction(tool: string, label: string, tab: Tab): number;\n    finishAction(seq: number, state: \'waiting\' | \'done\' | \'unchanged\' | \'error\', ms: number, tab: Tab | undefined, detail?: string): void;\n    tabCounts(): {\n        count: number;\n        active: number;\n    };\n    status(): BrowserStatus;\n    ended(): EndedBrowserSession;\n    async close(): Promise<void>;\n}',
   },
   {
     name: 'BrowserStatus',
-    declaration: 'export interface BrowserStatus {\n    readonly open: boolean;\n    readonly activeTabId: string | undefined;\n    readonly tabs: readonly BrowserTabInfo[];\n    readonly actions: readonly BrowserActionEntry[];\n    readonly viewport: {\n        readonly width: number;\n        readonly height: number;\n    };\n}',
+    declaration: 'export interface BrowserStatus {\n    readonly open: boolean;\n    readonly ended?: boolean;\n    readonly activeTabId: string | undefined;\n    readonly tabs: readonly BrowserTabInfo[];\n    readonly actions: readonly BrowserActionEntry[];\n    readonly viewport: {\n        readonly width: number;\n        readonly height: number;\n    };\n}',
   },
   {
     name: 'BrowserTabInfo',
@@ -4448,6 +4470,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'EncodedImageAttachment',
     declaration: 'export interface EncodedImageAttachment {\n    mediaType: ImageMediaType;\n    data: string;\n    name?: string;\n}',
+  },
+  {
+    name: 'EndedBrowserSession',
+    declaration: 'export interface EndedBrowserSession {\n    readonly status: BrowserStatus;\n    readonly logs: ReadonlyMap<string, TabLog>;\n}',
   },
   {
     name: 'EpochHeader',
@@ -5730,6 +5756,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionResultRange {\n    from?: number;\n    to?: number;\n}',
   },
   {
+    name: 'SessionRevertFailure',
+    declaration: 'export interface SessionRevertFailure {\n    readonly path: string;\n    readonly reason: \'outside-workspace\' | \'unsupported-entry\' | \'write-failed\';\n}',
+  },
+  {
+    name: 'SessionRevertFilesRequest',
+    declaration: 'export interface SessionRevertFilesRequest {\n    readonly sessionId: SessionId;\n    readonly turn: number;\n    readonly paths: readonly string[];\n}',
+  },
+  {
+    name: 'SessionRevertFilesValue',
+    declaration: 'export interface SessionRevertFilesValue {\n    readonly reverted: readonly string[];\n    readonly failed: readonly SessionRevertFailure[];\n}',
+  },
+  {
     name: 'SessionSearchCursor',
     declaration: 'export type SessionSearchCursor = Branded<\'SessionSearchCursor\'>;',
   },
@@ -6239,7 +6277,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'TabLog',
-    declaration: 'export class TabLog {\n    constructor(readonly tabId: string, private readonly dir: string | undefined, private readonly memoryBudgetBytes: number, private readonly diskBudgetBytes: number);\n    get next(): number;\n    push(batch: readonly RecordedEvent[]): void;\n    annotate(tag: string, payload: unknown): void;\n    async pull(since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull>;\n    history(): ReplayPull;\n    close(): void;\n}',
+    declaration: 'export class TabLog {\n    constructor(readonly tabId: string, private readonly dir: string | undefined, private readonly memoryBudgetBytes: number, private readonly diskBudgetBytes: number);\n    static restore(tabId: string, file: string): TabLog | undefined;\n    get next(): number;\n    push(batch: readonly RecordedEvent[]): void;\n    annotate(tag: string, payload: unknown): void;\n    async pull(since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull>;\n    history(): ReplayPull;\n    close(): void;\n}',
   },
   {
     name: 'TeamId',
@@ -6606,6 +6644,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface UpdateTeamTaskRequest {\n    readonly taskId: TeamTaskId;\n    readonly expectedRevision: number;\n    readonly action: TeamTaskAction;\n    readonly subject?: string;\n    readonly description?: string;\n    readonly blockedBy?: readonly TeamTaskId[];\n    readonly writeScopes?: readonly string[];\n    readonly owner?: string;\n}',
   },
   {
+    name: 'UserInput',
+    declaration: 'export type UserInput = {\n    readonly kind: \'click\';\n    readonly x: number;\n    readonly y: number;\n    readonly button?: \'left\' | \'right\' | \'middle\';\n    readonly clicks?: number;\n} | {\n    readonly kind: \'scroll\';\n    readonly x: number;\n    readonly y: number;\n    readonly dx: number;\n    readonly dy: number;\n} | {\n    readonly kind: \'type\';\n    readonly text: string;\n} | {\n    readonly kind: \'press\';\n    readonly key: string;\n};',
+  },
+  {
     name: 'UserMessage',
     declaration: 'export interface UserMessage extends Message {\n    readonly role: \'user\';\n}',
   },
@@ -6862,6 +6904,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type WorkspaceGitApplyOp = \'stage\' | \'unstage\' | \'discard\';',
   },
   {
+    name: 'WorkspaceGitBackup',
+    declaration: 'export interface WorkspaceGitBackup {\n    readonly ref: string;\n    readonly takenAt: string;\n    readonly files: number;\n}',
+  },
+  {
+    name: 'WorkspaceGitBackups',
+    declaration: 'export interface WorkspaceGitBackups {\n    readonly available: boolean;\n    readonly entries: readonly WorkspaceGitBackup[];\n}',
+  },
+  {
     name: 'WorkspaceGitBranch',
     declaration: 'export interface WorkspaceGitBranch {\n    readonly available: boolean;\n    readonly name?: string;\n    readonly upstream?: string;\n    readonly ahead: number;\n    readonly behind: number;\n}',
   },
@@ -6896,6 +6946,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkspaceGitHistoryEntry',
     declaration: 'export interface WorkspaceGitHistoryEntry {\n    readonly hash: string;\n    readonly parents: readonly string[];\n    readonly author: string;\n    readonly email: string;\n    readonly date: string;\n    readonly refs: readonly string[];\n    readonly subject: string;\n}',
+  },
+  {
+    name: 'WorkspaceGitRestore',
+    declaration: 'export interface WorkspaceGitRestore {\n    readonly directory: string;\n    readonly files: number;\n}',
   },
   {
     name: 'WorkspaceGitStatus',

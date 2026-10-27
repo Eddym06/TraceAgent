@@ -27,6 +27,8 @@ import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.ts'
 import { ApprovalCommand } from './chat/ApprovalCommand.tsx'
 import { ChatView } from './chat/ChatView.tsx'
 import { registerChatNodeRenderers } from './chat/register-node-renderers.ts'
+import { EditedFilesDock, type EditedFilesInjected } from './chat/EditedFilesDock.tsx'
+import { browserStorage, ReviewDecisionStore } from './chat/review-edits.ts'
 import { StatsPills } from './chat/StatsPills.tsx'
 import { registerConversationNodes } from './conversation-nodes/register.ts'
 import { en, es, NS, zh } from './locale.ts'
@@ -92,6 +94,15 @@ export function apply(ctx: Context): void {
   const t = ctx.locale.bind(NS)
   const chatStore = createChatStore()
   const chatScrollPositions = new Map<SessionId, ChatScrollPosition>()
+  const reviewStores = new Map<SessionId, ReviewDecisionStore>()
+  const reviewDecisions = (sessionId: SessionId): ReviewDecisionStore => {
+    let store = reviewStores.get(sessionId)
+    if (store === undefined) {
+      store = new ReviewDecisionStore(`dsh.review.${sessionId}`, browserStorage())
+      reviewStores.set(sessionId, store)
+    }
+    return store
+  }
   const transcriptView = new TranscriptViewPolicy(
     ctx.settingsScope.bind<ChatSettings>({ namespace: CHAT_SETTINGS_NAMESPACE }),
   )
@@ -232,6 +243,22 @@ export function apply(ctx: Context): void {
     }, ChatView)
     return disposeView
   })
+
+  ctx.slots.inject('conversation.input.dock', () =>
+    ctx.slots.register({
+      name: 'conversation.input.dock', id: 'edited-files', order: 5, locale: NS,
+      inject: (sessionId: SessionId): EditedFilesInjected => ({
+        decisions: reviewDecisions(sessionId),
+        revert: async (turn, paths) => {
+          const result = await ctx.remote.session.revertFiles({ sessionId, turn, paths: [...paths] })
+          if (!result.ok) return { reverted: [], failed: paths.map(path => ({ path, reason: 'unavailable' as const })) }
+          return {
+            reverted: result.value.reverted,
+            failed: result.value.failed.map(failure => ({ path: failure.path, reason: 'failed' as const })),
+          }
+        },
+      }),
+    }, EditedFilesDock))
 
   ctx.slots.inject('conversation.composer.dock', () =>
     ctx.slots.register({

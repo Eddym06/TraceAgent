@@ -100,3 +100,30 @@ export function HeroShell({ t, renderSlot, children }: HeroShellProps) {
     </div>
   )
 }
+
+/** Starter prompts offered under the hero composer, in display order. */
+const SUGGESTIONS = ['explore', 'fix', 'tests', 'review'] as const
+
+/**
+ * Starter-prompt chips under the hero composer. Picking one writes its full
+ * prompt into the draft; nothing is sent until the user submits.
+ * @param props.t - the owner's locale seat.
+ * @param props.onPick - receives the localized prompt text of the chosen chip.
+ * @returns the chip row.
+ */
+export function HeroSuggestions({ t, onPick }: { t: HeroTranslate; onPick: (prompt: string) => void }) {
+  return (
+    <div className={css.suggestions} role="group" aria-label={t('hero.suggestions')} data-hero-suggestions>
+      {SUGGESTIONS.map(id => (
+        <button
+          key={id}
+          type="button"
+          className={css.suggestion}
+          onClick={() => { onPick(t(`hero.suggestion.${id}.prompt`)) }}
+        >
+          {t(`hero.suggestion.${id}`)}
+        </button>
+      ))}
+    </div>
+  )
+}

@@ -399,6 +399,23 @@ Host Remote for Git detection and explicit source-control operations.
  * @returns the branch name, upstream, and ahead/behind counts, or `available:false`.
  */
 @Remote async branch(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceGitBranch>
+
+/**
+ * The safety copies taken of the workspace's uncommitted work, newest first.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param signal - caller cancellation.
+ * @returns the copies, or `available:false` when the workspace is not a readable repository.
+ */
+@Remote async backups(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceGitBackups>
+
+/**
+ * Write one safety copy's files into a new folder inside the repository. Nothing else is touched.
+ * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
+ * @param ref - a ref returned by the backups listing.
+ * @param signal - caller cancellation.
+ * @returns the folder and how many files it holds.
+ */
+@Remote async restoreBackup(workspaceFileScope: WorkspaceFileScope, ref: string, signal: AbortSignal): Promise<WorkspaceGitRestore>
 ```
 
 Source: [`packages/api/workspace-git/src/index.ts`](../../packages/api/workspace-git/src/index.ts)

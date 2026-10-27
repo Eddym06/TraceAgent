@@ -42,6 +42,8 @@
     "@eddym06/traceagent-experimental-webworker-runtime": "workspace:^",
     "@eddym06/traceagent-launch-environment": "workspace:^",
     "@eddym06/traceagent-pwsh-local": "workspace:^",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
     "@types/node": "^22.0.0",
     "@types/react": "~18.3.1",
     "@types/react-dom": "~18.3.0",

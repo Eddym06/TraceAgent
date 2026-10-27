@@ -25,8 +25,12 @@
      the bubble widens with a user-dragged or adaptive column; percentage
      keeps narrow windows sane. */
   max-width: 100%;
-  background: var(--dsw-specific-bubble);
+  background:
+    linear-gradient(var(--dsw-specific-bubble), var(--dsw-specific-bubble)) padding-box,
+    var(--ta-gradient-soft) border-box;
+  border: 0.5px solid transparent;
   border-radius: 22px;
+  animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-out) both;
   /* 42px single-line bubble at the default size: 22 line + 10 vertical
      padding each side; the Settings font-size preference moves size and line
      height together through the body-published axis. */
@@ -273,6 +277,12 @@
   margin-right: 6px;
   color: var(--dsw-alias-state-warn-primary);
   font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    animation: none;
+  }
 }
 
 @keyframes retry-shimmer {

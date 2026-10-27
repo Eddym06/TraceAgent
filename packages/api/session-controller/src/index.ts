@@ -68,6 +68,8 @@ import type {
   SessionRequestId,
   SessionRenameRequest,
   SessionRenameValue,
+  SessionRevertFilesRequest,
+  SessionRevertFilesValue,
   SessionSearchRequest,
   SessionSearchValue,
   SessionSelectModelRequest,
@@ -479,6 +481,16 @@ export class SessionController extends TypertRemoteService {
   @Remote('fork')
   fork(request: SessionForkRequest): Promise<SessionForkValue> {
     return this.commands.fork(request)
+  }
+
+  /**
+   * Restore chosen files to the state they had when one completed Turn started.
+   * @param request - Session, Turn, and files to restore.
+   * @returns per-file outcome; files in `failed` were left unchanged.
+   */
+  @Remote('revertFiles')
+  revertFiles(request: SessionRevertFilesRequest): Promise<SessionRevertFilesValue> {
+    return this.commands.revertFiles(request)
   }
 
   /**

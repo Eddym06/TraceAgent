@@ -1,0 +1,227 @@
+/**
+ * Edited-files bar above the composer: summarizes the latest completed Turn's
+ * file edits, lets the user keep them or undo them, and confirms every undo in
+ * an island that lists the files one by one.
+ */
+import { memo, useMemo, useState, useSyncExternalStore } from 'react'
+import {
+  Button, IconCheckOutline14, IconChevronDownOutline14, MaterialFileIcon, Modal,
+} from '@eddym06/traceagent-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
+import { baseName } from './activity-labels.ts'
+import { collectEdits, type EditedFile, type ReviewDecisionStore } from './review-edits.ts'
+import { useActivityNodes } from './use-activity-nodes.ts'
+import css from './EditedFilesDock.module.css'
+
+/** Outcome of one undo request, as the dock reports it to the user. */
+export interface RevertOutcome {
+  /** Paths restored to their pre-Turn state. */
+  readonly reverted: readonly string[]
+  /** Paths left unchanged with a localizable cause. */
+  readonly failed: readonly { readonly path: string; readonly reason: 'unavailable' | 'failed' }[]
+}
+
+/** Injected face of the dock entry. */
+export interface EditedFilesInjected {
+  /** The session's keep/undo decisions. */
+  readonly decisions: ReviewDecisionStore
+  /**
+   * Restore files of one Turn to the state they had when it started.
+   * @param turn - Turn number.
+   * @param paths - files to restore.
+   */
+  readonly revert: (turn: number, paths: readonly string[]) => Promise<RevertOutcome>
+}
+
+/** Full props of the dock entry. */
+export type EditedFilesDockProps =
+  PropsRuntime<'conversation.input.dock'>
+  & InjectFace<EditedFilesInjected>
+  & PropsLocale<'chat'>
+
+type Translate = EditedFilesDockProps['t']
+
+function Delta({ file }: { file: EditedFile }) {
+  return (
+    <span className={css.delta}>
+      <span className={css.added}>+{file.linesAdded}</span>
+      <span className={css.removed}>−{file.linesRemoved}</span>
+    </span>
+  )
+}
+
+interface UndoIslandProps {
+  readonly files: readonly EditedFile[]
+  readonly restored: ReadonlySet<string>
+  readonly busy: ReadonlySet<string>
+  readonly errors: ReadonlyMap<string, string>
+  readonly onUndo: (paths: readonly string[]) => void
+  readonly onClose: () => void
+  readonly t: Translate
+}
+
+/** Confirmation island: every file of the request with its own Undo button and one Undo-all footer. */
+function UndoIsland({ files, restored, busy, errors, onUndo, onClose, t }: UndoIslandProps) {
+  const pending = files.filter(file => !restored.has(file.path))
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t('review.dialogTitle')}
+      closeLabel={t('review.close')}
+      description={t('review.dialogHint')}
+      className={css.island}
+      footer={(
+        <div className={css.footer}>
+          <Button variant="outline" onClick={onClose}>{t('review.cancel')}</Button>
+          {files.length > 1 && (
+            <Button
+              variant="primary"
+              disabled={pending.length === 0 || busy.size > 0}
+              onClick={() => { onUndo(pending.map(file => file.path)) }}
+            >
+              {t('review.undoAll')}
+            </Button>
+          )}
+        </div>
+      )}
+    >
+      <ul className={css.islandList}>
+        {files.map((file) => {
+          const done = restored.has(file.path)
+          const error = errors.get(file.path)
+          return (
+            <li key={file.path} className={css.islandRow} data-restored={done || undefined}>
+              <MaterialFileIcon name={baseName(file.path)} size={16} className={css.icon} />
+              <span className={css.fileText} title={file.path}>
+                <span className={css.fileName}>{baseName(file.path)}</span>
+                {error !== undefined && <span className={css.error} role="alert">{error}</span>}
+              </span>
+              <Delta file={file} />
+              {done
+                ? <span className={css.done}><IconCheckOutline14 />{t('review.restored')}</span>
+                : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy.has(file.path)}
+                    onClick={() => { onUndo([file.path]) }}
+                  >
+                    {busy.has(file.path) ? t('review.restoring') : t('review.undo')}
+                  </Button>
+                )}
+            </li>
+          )
+        })}
+      </ul>
+    </Modal>
+  )
+}
+
+/**
+ * Dock entry: the bar, its per-file dropdown, and the undo island.
+ * @param props - slot runtime, injected decisions and revert verb, and the locale seat.
+ * @returns the bar, or null while the session runs, the latest turn is unfinished, or nothing is pending.
+ */
+export const EditedFilesDock = memo(function EditedFilesDock({
+  useChat, useSession, decisions, revert, t,
+}: EditedFilesDockProps) {
+  const running = useSession(session => session.running)
+  const turn = useChat(snapshot => snapshot.timeline.turnOrder.at(-1))
+  const ended = useChat(snapshot => turn !== undefined && snapshot.legacy.turnEnds.has(turn))
+  const keys = useChat(snapshot => turn === undefined ? [] : snapshot.locations.getTurn(turn))
+  const nodeStore = useChat(snapshot => snapshot.nodes)
+  const nodes = useActivityNodes(nodeStore, keys)
+  const edits = useMemo(() => collectEdits(nodes), [nodes])
+  const decided = useSyncExternalStore(
+    decisions.subscribe,
+    () => decisions.snapshot(turn ?? 0),
+    () => decisions.snapshot(turn ?? 0),
+  )
+  const [expanded, setExpanded] = useState(false)
+  const [island, setIsland] = useState<readonly string[] | undefined>()
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
+  const [errors, setErrors] = useState<ReadonlyMap<string, string>>(new Map())
+
+  const pending = edits.filter(file => !decided.kept.has(file.path) && !decided.reverted.has(file.path))
+  const islandFiles = island === undefined ? [] : edits.filter(file => island.includes(file.path))
+
+  const undo = (paths: readonly string[]): void => {
+    if (turn === undefined) return
+    setBusy(new Set(paths))
+    setErrors(new Map())
+    void revert(turn, paths).then((outcome) => {
+      decisions.markReverted(turn, outcome.reverted)
+      setErrors(new Map(outcome.failed.map(failure => [
+        failure.path, failure.reason === 'unavailable' ? t('review.unavailable') : t('review.failed'),
+      ])))
+    }).finally(() => { setBusy(new Set()) })
+  }
+
+  const closeIsland = (): void => {
+    setIsland(undefined)
+    setErrors(new Map())
+  }
+
+  if (turn === undefined || running || !ended) return null
+  const added = pending.reduce((sum, file) => sum + file.linesAdded, 0)
+  const removed = pending.reduce((sum, file) => sum + file.linesRemoved, 0)
+  const showIsland = island !== undefined && islandFiles.length > 0
+
+  return (
+    <>
+      {pending.length > 0 && (
+        <div className={css.root} data-edited-files data-expanded={expanded || undefined}>
+          <div className={css.bar}>
+            <button
+              type="button"
+              className={css.summary}
+              aria-expanded={expanded}
+              aria-label={t('review.toggle')}
+              onClick={() => { setExpanded(value => !value) }}
+            >
+              <IconChevronDownOutline14 className={css.chevron} />
+              <span>{t('review.summary', { count: pending.length })}</span>
+              <span className={css.delta}>
+                <span className={css.added}>+{added}</span>
+                <span className={css.removed}>−{removed}</span>
+              </span>
+            </button>
+            <div className={css.actions}>
+              <Button size="sm" variant="outline" onClick={() => { setIsland(pending.map(file => file.path)) }}>
+                {t('review.undo')}
+              </Button>
+              <Button size="sm" variant="primary" onClick={() => { decisions.keep(turn, pending.map(file => file.path)) }}>
+                {t('review.keep')}
+              </Button>
+            </div>
+          </div>
+          {expanded && (
+            <ul className={css.list}>
+              {pending.map(file => (
+                <li key={file.path} className={css.row}>
+                  <MaterialFileIcon name={baseName(file.path)} size={14} className={css.icon} />
+                  <span className={css.fileName} title={file.path}>{baseName(file.path)}</span>
+                  <Delta file={file} />
+                  <Button size="sm" variant="ghost" onClick={() => { setIsland([file.path]) }}>{t('review.undo')}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => { decisions.keep(turn, [file.path]) }}>{t('review.keep')}</Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {showIsland && (
+        <UndoIsland
+          files={islandFiles}
+          restored={decided.reverted}
+          busy={busy}
+          errors={errors}
+          onUndo={undo}
+          onClose={closeIsland}
+          t={t}
+        />
+      )}
+    </>
+  )
+})

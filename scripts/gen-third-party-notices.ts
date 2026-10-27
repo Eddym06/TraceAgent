@@ -54,13 +54,23 @@ const CLAUDE_PLATFORM_PACKAGE_PREFIX = `${CLAUDE_AGENT_SDK_PACKAGE}-`
 const CLAUDE_PLATFORM_DECLARED_LICENSE = 'SEE LICENSE IN LICENSE.md'
 
 /**
+ * Bundled web fonts under SIL OFL-1.1. The owner authorized shipping exactly
+ * these two packages: the license permits redistribution with software, so the
+ * woff2 files may be bundled unmodified together with their license text.
+ */
+export const OWNER_AUTHORIZED_FONT_PACKAGES: ReadonlySet<string> = new Set([
+  '@fontsource-variable/inter',
+  '@fontsource-variable/jetbrains-mono',
+])
+
+/**
  * Whether a non-permissive runtime declaration has an identity-scoped owner
  * authorization. This does not reclassify its terms as permissive.
  * @param name - exact npm package identity.
- * @returns true only for the official Claude Agent SDK package.
+ * @returns true for the official Claude Agent SDK package and the two authorized OFL-1.1 font packages.
  */
 export function isOwnerAuthorizedRuntime(name: string): boolean {
-  return name === CLAUDE_AGENT_SDK_PACKAGE
+  return name === CLAUDE_AGENT_SDK_PACKAGE || OWNER_AUTHORIZED_FONT_PACKAGES.has(name)
 }
 
 /**
