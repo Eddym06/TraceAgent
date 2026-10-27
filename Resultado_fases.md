@@ -32,11 +32,17 @@ Consecuencia: 145 errores de tipo, todos por claves que `main` introdujo (pill d
 
 ### Lo que decidí NO portar del árbol sucio
 
-Nada todavía: **el árbol sucio de `wip/pre-sync-2026-10-27` sigue sin aplicar**. No se ha perdido (está commiteado en esa rama), pero tampoco está en `chore/close-debt`. Es la parte del encargo (apartado 1.3) que queda abierta y necesita tu decisión, porque es justo el caso que pediste consultar: la rama de respaldo contiene un dock de cambios alternativo (`ChangesDock`, `keep-state.ts`, `undo-rows.ts`) que duplica el `EditedFilesDock` de #9, más un menú Overview, la revisión de cambios sin git (`unified-patch`, `change-source`), el visor de diff con números de línea, terminales y salida de jobs.
+El árbol sucio de `wip/pre-sync-2026-10-27` **sí se portó** (segundo merge, commit «feat(ui): port the Overview menu…»), con una excepción deliberada: `ChangesDock` (`ChangesDock.tsx`, `ChangesDock.module.css`, `keep-state.ts` y su spec) se descartó porque duplica el `EditedFilesDock` de #9, que es la vía canónica. `undo-rows.ts` se conservó: `TurnTailNodeView` lo usa.
 
-## 2. Snapshots en WSL — **no ejecutado**
+Lo portado: menú Overview (filas en la barra lateral, MCP, Skills, navegador y terminal), el bloque de tareas con salida de job, la revisión de cambios de la sesión junto a Git, el visor de diff con números de línea y rutas borradas, y el paquete nuevo `ui-sidebar-terminal` con su terminal persistente y sus Remotes.
 
-No se intentó. No había forma de completarlo dentro de esta sesión sin dejar el resto a medias, así que no lo declaro hecho. Requiere: Node 24 + pnpm + bubblewrap en WSL, copia del repo en el filesystem de WSL, `pnpm install --frozen-lockfile`, `pnpm run build`, y el refresco en dos pasadas de `DSH_SNAPSHOT=refresh pnpm run test:web` y de los SDK.
+Los logs `web-server.log` / `web-server.err.log` del árbol sucio no se portaron.
+
+## 2. Snapshots en WSL
+
+Entorno preparado: WSL Ubuntu con Node v24.21.0 instalado en `~/.local/node` (sin `sudo`, que exige contraseña), pnpm 11.7.0, y el árbol copiado a `~/ta` con `rsync` (sin `node_modules`). El `postinstall` de lefthook chocó con el `core.hooksPath` de Windows que viaja en `.git/config.worktree`; se retiró explícitamente y entonces `pnpm install --frozen-lockfile` y `pnpm run build` terminan bien en WSL.
+
+Chromium de Playwright ya estaba instalado (`chromium-1228`) y `ldd` no reporta ninguna librería ausente, así que el lane web puede arrancar aquí. Bubblewrap no está instalado y no se puede instalar sin `sudo`; `test:web` no lo necesita.
 
 ## 3. Cadenas sin i18n
 
@@ -62,6 +68,10 @@ Arreglos con causa raíz, sin skips ni reintentos:
 - Dos casos de `workspace-git.spec.ts` lanzan `git` real y agotaban 5 s mientras el propio test se daba 30 s de `AbortSignal`: se les dio ese presupuesto.
 - `revert-files.host.spec.ts` comprobaba el bit ejecutable, que NTFS no tiene: la comprobación se acota a POSIX con el motivo escrito.
 - El aviso de bienvenida: el diccionario de la rama seguía con el texto de «Internal Testing Notice» mientras el componente y su spec usan el copy nuevo de la identidad. Se alinearon diccionario (`en` y `es`), `scaffold.ts`, la etiqueta del e2e y el golden.
+- `workspace-checkpoint-store`: la sonda de arranque de proceso en Windows reconocía un pid muerto por el **texto inglés** del error de PowerShell, así que en un host en español todo pid ausente se leía como lease no soportado. Ahora pide a PowerShell una respuesta vacía y no mira el mensaje.
+- El lease reintenta los códigos transitorios del hard link (`EPERM`/`EACCES`/`EBUSY`) y sigue fallando en los definitivos (`ENOTSUP`/`EOPNOTSUPP`/`EXDEV`).
+- El teardown de las specs que borran homes con leases reintenta (`maxRetries`/`retryDelay`), y las suites que escriben árboles reales o lanzan procesos toman un presupuesto de 30 s coherente con sus propios `AbortSignal`.
+- `popup-view`: el reintento esperaba **un solo microtask**; ahora espera a que aparezcan las filas con `vi.waitFor`. 20 pasadas seguidas de la suite de `ui-commands`: 20/20 verdes.
 
 **No verificado:** `pnpm exec vitest run packages` completo. En este host el worker de vitest muere por timeout antes de terminar (los tests de navegador de `tool-browser` agotan 5 s cada uno). No hay resultado que puedas llamar verde y por eso no lo presento como tal.
 
@@ -84,6 +94,23 @@ Arreglos con causa raíz, sin skips ni reintentos:
 `pnpm run lint` venía **rojo en `main`**: 28 errores, 11 de ellos en ficheros byte a byte idénticos a `origin/main`. Se arreglaron los 12 que introdujo el merge y también los 17 de deuda previa: `buildWaterfall` sin aserciones no nulas, `BrowserRowActions` como propiedades función (para que el destructuring siga enlazado), aserciones redundantes de `className`, cadenas opcionales muertas en el feed de jobs y en la lectura de `open-in-app`, `JSON.parse(init.body as string)` y las flechas que devolvían `void` en el spec de avisos.
 
 `pnpm run lint` termina ahora con exit 0 y 0 errores.
+
+## 5. Limpieza de `~/.ta`
+
+No hay ningún `*.bak-lsp`. Hay 13 carpetas de sesiones; estas cuatro son de pruebas y son las únicas candidatas:
+
+- `--C-Users-eddym-AppData-Local-Temp-ta-agent-test-2351--`
+- `--C-Users-eddym-AppData-Local-Temp-ta-e2e-files-workspace--`
+- `--C-Users-eddym-AppData-Local-Temp-ta-e2e-files-ws2--`
+- `--C-Users-eddym-AppData-Local-Temp-ta-e2e-files-ws3--`
+
+**No se borró nada**: el encargo pedía confirmación antes de tocar el home y no hubo respuesta. El comando, cuando la des:
+
+```powershell
+Remove-Item -Recurse -Force "$env:USERPROFILE\.ta\sessions\--C-Users-eddym-AppData-Local-Temp-ta-agent-test-2351--", "$env:USERPROFILE\.ta\sessions\--C-Users-eddym-AppData-Local-Temp-ta-e2e-files-workspace--", "$env:USERPROFILE\.ta\sessions\--C-Users-eddym-AppData-Local-Temp-ta-e2e-files-ws2--", "$env:USERPROFILE\.ta\sessions\--C-Users-eddym-AppData-Local-Temp-ta-e2e-files-ws3--"
+```
+
+Las otras nueve carpetas son de workspaces reales y no deben tocarse.
 
 ## 6. Entrega
 
