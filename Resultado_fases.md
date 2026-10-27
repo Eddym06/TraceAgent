@@ -48,8 +48,8 @@ Chromium de Playwright ya estaba instalado (`chromium-1228`) y `ldd` no reporta 
 
 `pnpm run test:snapshot` en WSL: **107 fallos de 133**. Dos causas, ambas reales:
 
-1. **Goldens que contenían una ruta, no contenido.** `snapshots/acp/escalation-approved/tool-schemas.expected.json` y sus dos hermanos llevaban el texto `../../session/text-turn/...`, y `parseToolSchemasSnapshot` hace `JSON.parse` directo, así que lanzaba `SyntaxError` antes de comparar. Los escenarios ya resuelven esos pines desde `snapshot.yml` (`systemPromptSource` / `toolSchemasSource`), así que los tres ficheros se eliminaron.
-2. **Fixtures anteriores al rebranding.** Los `.jsonl` grabados dicen «Current **DSH** file policy» y el producto emite «Current **TraceAgent** file policy». Son goldens derivados: se regeneran en modo `refresh` sin clave, porque las respuestas del modelo vienen del fixture de `llm-replay`.
+1. **Sidecars escritos como texto, no como enlaces.** Primer diagnóstico, y era erróneo: los tres ficheros no eran goldens corruptos. `git ls-tree` los marca `120000`, o sea enlaces simbólicos, y Windows tiene `core.symlinks=false`, así que el checkout escribió un fichero de texto con la ruta destino dentro y `parseToolSchemasSnapshot` hacía `JSON.parse` de esa ruta. Se restauraron desde `2bd3d3b^` y con `core.symlinks=true` el árbol ya los materializa como enlaces reales; en WSL pasaba lo mismo porque el `.git/config` heredado del rsync traía también `core.symlinks=false`. Commit `2dca825`.
+2. **Fixtures anteriores al rebranding.** Los `.jsonl` grabados dicen «Current **DSH** file policy» y el producto emite «Current **TraceAgent** file policy». Son goldens derivados: se regeneran en modo `refresh` sin clave, porque las respuestas del modelo vienen del fixture de `llm-replay`. Comprobado en `snapshots/acp/cancel`: el refresh cambia una línea por fichero y el resultado ya no contiene ninguna mención a `DSH`.
 
 No hay `.env` ni `DEEPSEEK_API_KEY` en esta máquina, así que **no se pueden regrabar** los fixtures que exigen llamadas reales (`test:web` en modo `record`). Los deterministas sí.
 
@@ -58,6 +58,23 @@ No hay `.env` ni `DEEPSEEK_API_KEY` en esta máquina, así que **no se pueden re
 Los tres primeros intentos dejaron el log con 300 bytes y ningún proceso vivo. No fue OOM: la distro tiene 28 GB y no aparece ningún `killed process`. La causa es que WSL2 apaga la distro en cuanto se va el último proceso de la sesión, y `nohup` no lo evita; además un `Ctrl+C` de la terminal de Windows llegó al proceso hijo (`EXIT=130`).
 
 La forma que sí sobrevive: `setsid` + `< /dev/null` para desacoplar el refresco, y una sesión `wsl -- sleep 5400` en paralelo que mantiene la distro viva mientras dura.
+
+Además, el `.git/config` que viajó por rsync traía `core.symlinks=false` y `core.filemode` sin fijar. Corregido en `~/ta`: `core.symlinks true` (los sidecars vuelven a ser enlaces) y `core.filemode false` (rsync desde NTFS no conserva el bit ejecutable, y sin esto git marcaba 10882 ficheros como modificados).
+
+### Medición tras el arreglo
+
+En WSL, las siete comprobaciones de estructura del corpus pasan (`every registered scenario has its required fixture files`, `every pinning fixture composes one tokenized header sequence with its referenced sidecars`, `stores each distinct prompt and tool-schema snapshot once`, y cuatro más). Antes del arreglo tres de ellas estaban en rojo.
+
+`snapshots/acp` sigue en rojo por dos motivos distintos, ninguno de ellos un golden obsoleto:
+
+1. **`llm-replay: script exhausted — session requested model call #4 but its script has only 3; re-record the scenario`.** El agente pide una llamada al modelo más que las grabadas. Solo se corrige con `DSH_SNAPSHOT=record` y una clave real. Es la señal más útil del frente: apunta a un cambio en el número de pasos del turno, no a un texto viejo.
+2. **Rutas del directorio temporal.** En Windows el golden guarda `C:\\Users\\…\\acp-snap-cwd-<aleatorio>` porque el texto llega con las barras escapadas dentro del JSON y el normalizador busca la grafía nativa. En WSL no aparece, pero allí el servidor ACP no llega a arrancar: los escenarios fallan en 1,7 s con un `RequestError: Internal error` sin detalle, mientras en Windows el mismo servidor responde con el mensaje completo.
+
+El test del paquete que consume estos ficheros sí queda verde en Windows: `packages/test-support/session-snapshot`, 7 ficheros, 343 pasadas, 1 saltada.
+
+### El corpus grande se atasca
+
+`scripts/session-snapshot-corpus.corpus.ts` no termina: los escenarios `--profile sdk` dejan un subproceso `apps/cli/lib/bin.js` vivo cada dos o tres minutos (llegué a contar seis huérfanos simultáneos, con edades de 11:49 a 0:15) y ninguno muere. `testTimeout` es de 120 s y el proceso hijo no se mata al expirar el test. Detuve la pasada con `SIGTERM` (`EXIT=143`) y limpié los huérfanos y `/tmp/sdk-snapshot-*`.
 
 ## 3. Cadenas sin i18n
 
