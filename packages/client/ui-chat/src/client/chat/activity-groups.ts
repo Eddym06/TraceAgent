@@ -21,6 +21,8 @@ export interface ActivityNodeLike {
   readonly key: string
   readonly kind: string
   readonly anchorSeq?: number
+  /** Set when the producer keeps this node out of the Turn's process fold. */
+  readonly processIndependent?: boolean
   readonly data: unknown
 }
 
