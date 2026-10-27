@@ -3,6 +3,9 @@
 /** English dictionary. */
 export const en = {
   tab: 'Skills',
+  overviewTitle: 'Skills',
+  overviewManage: 'Manage skills',
+  overviewEmpty: 'No skills available.',
   commandLabel: 'Skills',
   commandDescription: 'Manage skills',
   title: 'Skills',
@@ -43,6 +46,9 @@ export const en = {
 /** Spanish dictionary, checked complete against the English key set. */
 export const es: Record<keyof typeof en, string> = {
   tab: 'Habilidades',
+  overviewTitle: 'Habilidades',
+  overviewManage: 'Gestionar habilidades',
+  overviewEmpty: 'No hay habilidades disponibles.',
   commandLabel: 'Habilidades',
   commandDescription: 'Gestionar habilidades',
   title: 'Habilidades',

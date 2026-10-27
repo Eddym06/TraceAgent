@@ -9,13 +9,13 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The right Sidebar: where the docking kit meets this product. It holds one docking surface per session, draws it as one edge-anchored panel in the frame's right column in either of two presentations, puts the expand button in the conversation header, and owns the navigation controller (`ctx.sidebarRight`), the tab-type registry (`ctx.sidebarRightTabs`), and the Tab domain that tells each open tab how it was navigated to and how long it lives.
+The right Sidebar: where the docking kit meets this product. It holds one docking surface per session, draws it as one edge-anchored panel in the frame's right column in either of two presentations, puts the Overview menu and the sidebar toggle in the conversation header, and owns the navigation controller (`ctx.sidebarRight`), the tab-type registry (`ctx.sidebarRightTabs`), and the Tab domain that tells each open tab how it was navigated to and how long it lives.
 
 ## Table of Contents
 
 - [What lives here, and what does not](#what-lives-here-and-what-does-not)
 - [Presentations](#presentations)
-- [The expand button](#the-expand-button)
+- [The Overview menu and the toggle](#the-overview-menu-and-the-toggle)
 - [State](#state)
 - [Extension seats](#extension-seats)
 - [`ctx.sidebarRight`](#ctxsidebarright)
@@ -48,9 +48,9 @@ The seat reports presentation through `ctx.layout.openRightbar(track, fullscreen
 The panel has no header row. Its two controls — the presentation switch and the collapse button — ride the kit's chrome seat at the far end of the top-right pane's tab strip, so the strip is the panel's whole top edge. Each strip reads, left to right: the tab capsules with close controls where allowed, the add control (drawn only while that pane holds no guide tab; it opens the guide there through `ctx.sidebarRight.openTab`), the pane's split control, and in the top-right pane the two panel controls. Only the chips give way in a narrow pane; the controls after them never shrink or clip.
 
 <a id="the-expand-button"></a>
-## The expand button
+## The Overview menu and the toggle
 
-While the panel is hidden, one button in the conversation header's corner seat (`conversation.session.header.corner`, past the utilities' right edge and level with the Session log control) is the way back in. Its glyph is the left sidebar's collapse icon mirrored. It shares the panel's store (the slot runtime allows one handle across two same-scope seats); while the panel is shown it renders nothing, and the corner seat collapses with it. A collapsed Sidebar therefore costs the conversation nothing: no rail, no width, and the transcript's scrollbar stays at the column's edge. Without a session there is no button and no panel.
+Two buttons sit in the conversation header's corner seat (`conversation.session.header.corner`, past the utilities' right edge). The toggle's glyph is the left sidebar's collapse icon mirrored: it opens a collapsed panel and collapses an expanded one, reporting which through `aria-pressed`. The Overview button opens a menu that owns no content — Review, Files, the MCP & Skills submenu, Browser, and Background Tasks are registrations into the `sidebar.right.overview.nav`, `.extensions`, `.more` and `.tasks` seats by the packages that know their data, and a row opens its tab with `ctx.sidebarRight.openTabIn`, which expands the panel in the same step. Both buttons share the panel's store (the slot runtime allows one handle across two same-scope seats). A collapsed Sidebar costs the conversation nothing: no rail, no width, and the transcript's scrollbar stays at the column's edge. Without a session there is no button and no panel.
 
 The panel takes the conversation's ground colour and content font sizes rather than a raised layer of its own: it is a column of the page, not a card over it.
 

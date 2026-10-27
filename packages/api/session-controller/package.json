@@ -89,6 +89,7 @@
     "@eddym06/traceagent-fs": "workspace:^",
     "@eddym06/traceagent-jobs": "workspace:^",
     "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-native-command": "workspace:^",
     "@eddym06/traceagent-scope": "workspace:^",
@@ -113,6 +114,9 @@
   },
   "peerDependenciesMeta": {
     "@eddym06/traceagent-jobs": {
+      "optional": true
+    },
+    "@eddym06/traceagent-subprocess": {
       "optional": true
     },
     "@eddym06/traceagent-session-persistence": {
@@ -141,6 +145,7 @@
     "@eddym06/traceagent-fs-local": "workspace:^",
     "@eddym06/traceagent-jobs": "workspace:^",
     "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-native-command": "workspace:^",
     "@eddym06/traceagent-permission-presets": "workspace:^",

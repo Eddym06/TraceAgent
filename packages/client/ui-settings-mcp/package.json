@@ -31,7 +31,8 @@
         "@eddym06/traceagent-api-remotes",
         "@eddym06/traceagent-client-ui-settings",
         "@eddym06/traceagent-client-locale",
-        "@eddym06/traceagent-client-ui-commands"
+        "@eddym06/traceagent-client-ui-commands",
+        "@eddym06/traceagent-client-ui-sidebar-right"
       ],
       "platform": "web"
     }
@@ -53,6 +54,7 @@
     "@eddym06/traceagent-client-ui-primitives": "workspace:^",
     "@eddym06/traceagent-client-ui-renderer": "workspace:^",
     "@eddym06/traceagent-client-ui-settings": "workspace:^",
+    "@eddym06/traceagent-client-ui-sidebar-right": "workspace:^",
     "@eddym06/traceagent-client-ui-slots": "workspace:^",
     "@testing-library/react": "^16.1.0",
     "@types/react": "~18.3.1",

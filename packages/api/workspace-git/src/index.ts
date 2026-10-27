@@ -127,6 +127,11 @@ export interface Config {
    * than by a guess.
    */
   readonly maxSessionReadBytes?: number
+  /**
+   * Unchanged lines shown around each change in a diff; omission shows whole files, so a
+   * reviewer reads every edit in the file it was made in.
+   */
+  readonly diffContextLines?: number
   /** Number of commits per history page. */
   readonly historyPageSize?: number
   /** Maximum number of directories inspected when the workspace wraps a Git repository. */
@@ -282,6 +287,7 @@ export class WorkspaceGit extends TypertRemoteService {
     maxStatusBytes: z.number().step(1).min(1).default(4 * 1024 * 1024),
     maxDiffBytes: z.number().step(1).min(1).default(2 * 1024 * 1024),
     maxSessionReadBytes: z.number().step(1).min(1).default(4 * 1024 * 1024),
+    diffContextLines: z.number().step(1).min(0).default(1_000_000),
     historyPageSize: z.number().step(1).min(1).max(500).default(50),
     maxDiscoveryDirectories: z.number().step(1).min(1).max(10_000).default(512),
     graceMs: z.number().step(1).min(1).default(5000),
@@ -449,7 +455,7 @@ export class WorkspaceGit extends TypertRemoteService {
       // the same as "no tracked change" and falls through to the untracked check.
       const tracked = await this.runGit(
         root,
-        ['diff', '--no-color', 'HEAD', '--', gitPath],
+        ['diff', '--no-color', `-U${String(this.config.diffContextLines)}`, 'HEAD', '--', gitPath],
         this.config.maxDiffBytes,
         signal,
       ).catch((error: unknown) => {
@@ -463,7 +469,7 @@ export class WorkspaceGit extends TypertRemoteService {
       if (kind === 'untracked') {
         const added = await this.runGit(
           root,
-          ['diff', '--no-color', '--no-index', '--', nullDevice(), gitPath],
+          ['diff', '--no-color', `-U${String(this.config.diffContextLines)}`, '--no-index', '--', nullDevice(), gitPath],
           this.config.maxDiffBytes,
           signal,
         ).catch((error: unknown) => {
@@ -543,6 +549,7 @@ export class WorkspaceGit extends TypertRemoteService {
       path,
       before === undefined ? undefined : Buffer.from(before).toString('utf8'),
       after === undefined ? undefined : Buffer.from(after).toString('utf8'),
+      this.config.diffContextLines,
     )
     if (patch === undefined) return { available: true, path, kind, patch: '', added: 0, removed: 0, truncated: true }
     const capped = this.capPatch(patch)

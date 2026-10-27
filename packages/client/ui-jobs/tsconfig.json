@@ -30,6 +30,12 @@
       "path": "../ui-session"
     },
     {
+      "path": "../ui-sidebar-right"
+    },
+    {
+      "path": "../ui-sidebar-terminal"
+    },
+    {
       "path": "../ui-slots"
     }
   ]

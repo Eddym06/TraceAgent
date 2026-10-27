@@ -7,11 +7,13 @@ import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 // Type-only: pulls the command UI's Context merge (ctx.commandUi).
 import type {} from '@eddym06/traceagent-client-ui-commands/client'
 import { IconSkillOutline16 } from '@eddym06/traceagent-client-ui-primitives'
+import { SkillsOverviewSection, type SkillsOverviewSectionInjected } from './OverviewSection.tsx'
 import { SkillsSettingsTab, type SkillsSettingsTabInjected } from './SkillsSettingsTab.tsx'
 import { en, es, type SkillsLocaleKey } from './locales.ts'
 
 export type { SkillsSettingsTabInjected, SkillsSettingsTabProps } from './SkillsSettingsTab.tsx'
 export type { SkillsLocaleKey } from './locales.ts'
+export type { SkillsOverviewSectionInjected, SkillsOverviewSectionProps } from './OverviewSection.tsx'
 
 declare module '@eddym06/traceagent-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -24,7 +26,7 @@ declare module '@eddym06/traceagent-client-ui-slots' {
 export const NS = 'settings.skills'
 
 /** Services required by the Settings registration and generated Remote face. */
-export const inject = ['slots', 'locale', 'remote', 'remote.skillManager', 'settingsNavigation']
+export const inject = ['slots', 'locale', 'remote', 'remote.skillManager', 'settingsNavigation', 'sidebarRight']
 
 /** Contribute the Skills tab to the Plugins settings section and the `/skill` composer command that opens it. */
 export function apply(ctx: ClientContext): void {
@@ -65,6 +67,19 @@ export function apply(ctx: ClientContext): void {
       ui: { kind: 'action', run: () => { ctx.settingsNavigation.open('plugins', 'skills') } },
     }), 'ui-settings-skills: /skill command')
   })
+
+  // The Skills block of the header Overview menu's MCP & Skills submenu.
+  const overview: SkillsOverviewSectionInjected = {
+    list: injected.list,
+    manage: () => { ctx.settingsNavigation.open('plugins', 'skills') },
+  }
+  ctx.effect(() => ctx.slots.inject('sidebar.right.overview.extensions', () => ctx.slots.register({
+    name: 'sidebar.right.overview.extensions',
+    id: 'skills',
+    order: 20,
+    locale: NS,
+    inject: () => overview,
+  }, SkillsOverviewSection)), 'ui-settings-skills: overview section')
 
   ctx.slots.inject('settings.plugins.tab', () => ctx.slots.register({
     name: 'settings.plugins.tab',

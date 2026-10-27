@@ -10,7 +10,7 @@
  * only. The two pure helpers the rows are built from are checked on their own.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent } from '@testing-library/react'
+import { act, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import { makeTranslate, RemoteError } from '@eddym06/traceagent-client-test-runtime'
 import type { RemoteFailure } from '@eddym06/traceagent-api-remotes/client'
 import type { WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
@@ -20,6 +20,7 @@ import {
 } from '../src/client/FilesBody.tsx'
 import type { DirLevel, FilesTabState } from '../src/client/store.ts'
 import { en } from '../src/client/locales.ts'
+import type { GitOverlayData } from '../src/client/change-source.ts'
 import { mountBody, ROOT, SESSION, TAB } from './mount.client.tsx'
 
 const ROOT_LEVEL: DirLevel = {
@@ -544,5 +545,54 @@ describe('windowRange', () => {
     expect(end).toBe(Math.ceil(1800 / 28) + 8)
     expect(start).toBeGreaterThan(0)
     expect(end).toBeLessThan(1000)
+  })
+})
+
+describe('FilesBody changed files', () => {
+  const CHANGED: GitOverlayData = {
+    available: true,
+    byPath: { 'src/b.ts': 'modified', 'a.txt': 'added', 'gone.txt': 'deleted' },
+    counts: { 'src/b.ts': { added: 4, removed: 1 } },
+  }
+
+  it('lists the edited files above the tree in path order, with their counts, leaving deleted ones to their own list', async () => {
+    const { view, script } = mountBody(ROOT, CHANGED)
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    const rows = [...view.container.querySelectorAll('[data-files-change]')]
+    expect(rows.map(row => row.getAttribute('data-files-change'))).toEqual(['a.txt', 'src/b.ts'])
+    expect(rows[1]?.textContent).toContain('+4')
+    expect(rows[1]?.textContent).toContain('−1')
+    expect(view.container.querySelector('[data-files-changes]')?.textContent).toContain('2')
+  })
+
+  it('opens the whole diff of a file from its row, and closes it from the same row', async () => {
+    const { view, script, gitDiff } = mountBody(ROOT, CHANGED)
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    const row = view.container.querySelector<HTMLElement>('[data-files-change="src/b.ts"] button')!
+    await act(async () => { fireEvent.click(row) })
+    expect(gitDiff).toHaveBeenCalledWith(SESSION, 'src/b.ts', expect.anything())
+    expect(view.container.querySelector('[data-files-diff-path="src/b.ts"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-files-diff-open]')).not.toBeNull()
+    await act(async () => { fireEvent.click(row) })
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
+  })
+
+  it('shows no changes section when nothing was edited', async () => {
+    const { view, script } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    expect(view.container.querySelector('[data-files-changes]')).toBeNull()
+  })
+
+  it('lands on the first edited file with its diff open when opened for review', async () => {
+    const { view, script, gitDiff } = mountBody(ROOT, CHANGED, { review: true })
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    await waitFor(() => { expect(view.container.querySelector('[data-files-diff-path="a.txt"]')).not.toBeNull() })
+    expect(gitDiff).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not open a diff on a plain open', async () => {
+    const { view, script } = mountBody(ROOT, CHANGED)
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
   })
 })

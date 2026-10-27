@@ -4,7 +4,7 @@ import type { ChatNodeViewProps, TurnTailOwnerProps } from '../contract/slots.ts
 import { MessageIconActions } from './MessageIconActions.tsx'
 import { TurnTimePanel, TurnUsagePanel } from './TurnUsagePanel.tsx'
 import { assistantText } from './turn-assistant.ts'
-import { workspaceModeOf } from './workspace-mode.ts'
+import { undoRowsOf } from './undo-rows.ts'
 import { UndoDialog } from './undo-dialog.tsx'
 import type { UndoTurnRow } from './undo-dialog.tsx'
 import { isUndone, markUndone, useUndoneRevision } from './undo-state.ts'
@@ -93,17 +93,7 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({
     snapshot.locations.getTurn(data.turn).at(-1) !== node.key)
   const isLatestTurn = useChat(snapshot => snapshot.timeline.turnOrder.at(-1) === data.turn)
   // Every turn that reported journal coverage, so the dialog can name the suffix.
-  const undoRows = useChat((snapshot): readonly UndoTurnRow[] => {
-    const rows: UndoTurnRow[] = []
-    for (const number of snapshot.timeline.turnOrder) {
-      const location = snapshot.timeline.turns.get(number)
-      if (location === undefined) continue
-      const mode = workspaceModeOf(location)
-      if (mode?.kind !== 'in-place' || mode.undo === undefined) continue
-      rows.push({ turn: number, ...mode.undo })
-    }
-    return rows
-  })
+  const undoRows = useChat(undoRowsOf)
   const turn = node.location.kind === 'turn' || node.location.kind === 'step'
     ? node.location.turn
     : undefined

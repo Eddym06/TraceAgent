@@ -108,3 +108,11 @@
   font: var(--dsw-font-markdown-code-block);
   color: var(--dsw-alias-label-tertiary);
 }
+
+.footerAdded {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.footerRemoved {
+  color: var(--dsw-alias-state-error-primary);
+}

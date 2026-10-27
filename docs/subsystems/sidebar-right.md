@@ -90,7 +90,7 @@ Placement is the caller's option, never a type's property. The conversation call
 
 ## Slots and owner props
 
-The Sidebar declares four extension slots; its document tab declares the additional keyed document body below ([hierarchy](slots.md)).
+The Sidebar declares eight extension slots (four of them feed the header's Overview menu, below); its document tab declares the additional keyed document body below ([hierarchy](slots.md)).
 
 | Slot | Cardinality | Purpose |
 |---|---|---|
@@ -98,11 +98,19 @@ The Sidebar declares four extension slots; its document tab declares the additio
 | `sidebar.right.pane.tab.title` | keyed by the definition's `id`, Session scope | The chip's title, with the same owner share as the body. Optional: without an entry the chip shows the `title(address)` text captured at open time; a type with a live title reads its own store here. |
 | `sidebar.right.tab.guide` | chain, Session scope | Replaces the guide tab's contents without replacing the tab; the first non-declining entry takes the body, otherwise the shipped guide renders. |
 | `sidebar.right.tab.menu.item` | list, Session scope | Content-level actions appended after the kit's own layout actions. An item that acts must call the owner's `dismiss()`. |
+| `sidebar.right.overview.nav` | list, Session scope | Rows opening a view at the top of the header's Overview menu (Review, Files). A row is a `button[data-overview-row]`; the menu styles it, and an acting row must call the owner's `dismiss()`. |
+| `sidebar.right.overview.extensions` | list, Session scope | Sections of the menu's "MCP & Skills" submenu, one per contributor (MCP servers, Skills). Drawn only while the submenu is open. |
+| `sidebar.right.overview.more` | list, Session scope | Rows below the "MCP & Skills" entry (Browser). Same row contract as `.nav`. |
+| `sidebar.right.overview.tasks` | list, Session scope | The menu's Background Tasks block. An occurrence draws its own heading and rows and renders nothing while it has nothing to show. |
 | `sidebar.right.tab.document` | keyed by the document implementation's `id`, Session scope | The selected file renderer inside the document tab; the parent owns shared loading and toolbar controls. |
 
 A body, title and guide replacement receive the framework-injected `useTabInfo()`. It returns `{ sidebar, panel, tab }`: `sidebar` holds `expanded` and `fullscreen`, `panel.id` names the containing pane, and `tab` contains its record fields plus `visible`, `navigation`, `signal`, and `actions`. Docked bodies are visible only while expanded and active; docked titles need only expansion; floats stay visible. `signal` aborts when the record disappears or the plugin unloads, not on hiding or Session switching. `tab.actions` provides `openResource`, `openTab`, and `close`, bound to the tab's own Session. Open placement defaults to its current pane; `revealIfOpened` defaults to `true`, and `replaceTab: true` replaces this record in the same history entry. Menu entries retain plain `tab` and `dismiss` owner parameters.
 
 `navigation.revision` increments on every navigation to the tab whether or not `params` changed, so a body can act on "navigated again" alone; it is `1` for a tab opened by address and `0` for a record nobody opened by address — a seeded guide, or a tab restored by undo. The Tab domain holds one occurrence per open record: a record that appears is pinned in the resource model, so switching tabs unmounts a body without dropping its content; a record that vanishes is aborted and dropped; a record restored by undo is a new occurrence ([Tab domain](../../packages/client/ui-sidebar-right/README.md#the-tab-domain)).
+
+## Overview menu
+
+The conversation header's corner holds two controls from this package: the Overview button and the sidebar toggle (it opens a collapsed panel, collapses an expanded one, and reports which through `aria-pressed`). The Overview button opens a menu that owns no content: Review and Files come from `ui-sidebar-files`, the MCP & Skills submenu sections from `ui-settings-mcp` and `ui-settings-skills`, Browser from `ui-sidebar-browser`, and Background Tasks from `ui-jobs`, each through the `sidebar.right.overview.*` slots above. Rows open their tab with `ctx.sidebarRight.openTabIn(sessionId, kind)`, which expands the panel in the same step. Terminal and Task output come from `ui-sidebar-terminal`: the user's own full-access shell in the workspace (a Host-owned PTY outside the agent's sandbox policy, kept alive across reloads), and a live, stoppable view of one background task read without taking its output from the model.
 
 ## Document renderers
 

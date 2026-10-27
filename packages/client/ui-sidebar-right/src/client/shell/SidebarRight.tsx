@@ -16,7 +16,7 @@
  * and collapse — ride the docking kit's chrome seat at the end of the top-right
  * pane's tab strip, so the strip is the panel's whole top edge. The way back in
  * while collapsed is not here either: it is one button in the conversation
- * header (`ExpandButton.tsx`), because it exists only while this panel is
+ * header (`OverviewControls.tsx`), because it exists only while this panel is
  * hidden. Floating panels portal out because they must cross the column and the
  * conversation, and the kit already positions them in viewport coordinates.
  *

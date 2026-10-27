@@ -13,6 +13,9 @@ import type { WorkspaceFileScope } from '@eddym06/traceagent-api-workspace-files
 import WorkspaceGit, { classifyStatus, countPatchLines, parsePorcelain, type Config } from '../src/index.ts'
 
 const run = promisify(execFile)
+// Every case that opens a repository shells out to git, which a loaded filesystem
+// can hold well past the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 const contexts: Context[] = []
 const roots: string[] = []
 
@@ -104,7 +107,7 @@ describe('WorkspaceGit history', () => {
     expect(await git.history(scopeFor(root), 0, signal)).toEqual({ available: true, entries: [] })
   })
 
-  it('pages a real merge graph and reads root and first-parent commit details', { timeout: 30_000 }, async () => {
+  it('pages a real merge graph and reads root and first-parent commit details', async () => {
     const { root, git } = await harness({ historyPageSize: 2 })
     const signal = AbortSignal.timeout(30_000)
     await gitInit(root)
@@ -197,7 +200,7 @@ describe('WorkspaceGit.status', () => {
     expect(byPath).toMatchObject({ 'kept.ts': 'modified', 'gone.ts': 'deleted', 'fresh.ts': 'untracked' })
   })
 
-  it('finds one repository nested under the selected folder and maps file actions to its root', { timeout: 30_000 }, async () => {
+  it('finds one repository nested under the selected folder and maps file actions to its root', async () => {
     const { root, git } = await harness()
     const project = join(root, 'work', 'TraceAgent')
     await mkdir(project, { recursive: true })

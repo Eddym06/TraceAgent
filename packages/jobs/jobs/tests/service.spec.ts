@@ -3,7 +3,7 @@ import { Context } from '@eddym06/cordis'
 import type { Agent } from '@eddym06/traceagent-agent'
 import { JobId, JobRegistry } from '@eddym06/traceagent-jobs'
 import type {
-  JobDoneListener, JobRead, JobSnapshot, JobStart, JobsChangedListener,
+  JobDoneListener, JobPeek, JobRead, JobSnapshot, JobStart, JobsChangedListener,
 } from '@eddym06/traceagent-jobs'
 
 /**
@@ -38,6 +38,10 @@ class StubJobRegistry extends JobRegistry {
 
   read(id: JobId): JobRead {
     return { text: '', snapshot: this.snapshotOf(id) }
+  }
+
+  peek(id: JobId): JobPeek {
+    return { text: '', omitted: 0, snapshot: this.snapshotOf(id) }
   }
 
   kill(): 'requested' | 'already-finished' {

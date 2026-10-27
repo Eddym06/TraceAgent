@@ -18,6 +18,7 @@ import { FilesBody } from '../src/client/FilesBody.tsx'
 import { FilesTitle } from '../src/client/FilesTitle.tsx'
 import { GitPanel } from '../src/client/GitPanel.tsx'
 import { GitTitle } from '../src/client/GitTitle.tsx'
+import { FilesRow, ReviewRow } from '../src/client/OverviewRows.tsx'
 import { en, es } from '../src/client/locales.ts'
 
 interface Recorded {
@@ -57,7 +58,9 @@ async function boot() {
     }),
   }
   const workspaceFiles = { list: vi.fn(), changes: vi.fn() }
-  const workspaceGit = { status: vi.fn(), branch: vi.fn(), apply: vi.fn(), commit: vi.fn(), sync: vi.fn() }
+  const workspaceGit = { status: vi.fn(), branch: vi.fn(), apply: vi.fn(), commit: vi.fn(), sync: vi.fn(), sessionStatus: vi.fn() }
+  const sidebarRight = { openTabIn: vi.fn() }
+  ctx.provide('sidebarRight', sidebarRight as never)
   ctx.provide('sidebarRightTabs', tabs as never)
   ctx.provide('slots', slots as never)
   ctx.provide('locale', locale as never)
@@ -66,7 +69,7 @@ async function boot() {
   ctx.provide('remote.workspaceGit', workspaceGit as never)
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
-  return { tabs, registered, dictionaries, fiber }
+  return { tabs, registered, dictionaries, fiber, sidebarRight }
 }
 
 describe('ui-sidebar-files apply', () => {
@@ -96,11 +99,22 @@ describe('ui-sidebar-files apply', () => {
       ['sidebar.right.pane.tab.title', FILES_ID, undefined, FilesTitle],
       ['sidebar.right.pane.tab', GIT_ID, 'sidebarFiles', GitPanel],
       ['sidebar.right.pane.tab.title', GIT_ID, undefined, GitTitle],
+      ['sidebar.right.overview.nav', undefined, 'sidebarFiles', ReviewRow],
+      ['sidebar.right.overview.nav', undefined, 'sidebarFiles', FilesRow],
     ])
     expect(registered[0]?.store).toBeDefined()
     expect(typeof registered[0]?.inject).toBe('function')
     expect(registered[2]?.store).toBeDefined()
     expect(typeof registered[2]?.inject).toBe('function')
+  })
+
+  it('hands the Overview rows the per-session open and a totals read', async () => {
+    const { registered, sidebarRight } = await boot()
+    const row = registered.find(entry => entry.component === ReviewRow)
+    const operations = (row?.inject as () => { openTab: (sessionId: string, kind: string) => void; readTotals: unknown })()
+    operations.openTab('s-1', 'git-tree')
+    expect(sidebarRight.openTabIn).toHaveBeenCalledWith('s-1', 'git-tree')
+    expect(typeof operations.readTotals).toBe('function')
   })
 
   it('takes every registration back when the plugin is disposed', async () => {

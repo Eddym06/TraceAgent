@@ -70,4 +70,19 @@ describe('unifiedPatch', () => {
     expect(1200 * 1200).toBeGreaterThan(MAX_PATCH_CELLS)
     expect(unifiedPatch('wide.txt', side('before'), side('after'))).toBeUndefined()
   })
+
+  it('keeps the whole file around a distant pair of edits when the context is large', () => {
+    const before = Array.from({ length: 30 }, (_, i) => `line ${String(i + 1)}`)
+    const after = [...before]
+    after[1] = 'changed 2'
+    after[27] = 'changed 28'
+    const patch = unifiedPatch('far.txt', `${before.join('\n')}\n`, `${after.join('\n')}\n`, 1_000_000) ?? ''
+    expect(patch.match(/^@@/gm)).toHaveLength(1)
+    const body = patch.split('\n').slice(4)
+    expect(body.filter(line => line.startsWith(' '))).toHaveLength(28)
+    expect(body).toContain('-line 2')
+    expect(body).toContain('+changed 28')
+    // The default still splits distant edits into separate hunks.
+    expect((unifiedPatch('far.txt', `${before.join('\n')}\n`, `${after.join('\n')}\n`) ?? '').match(/^@@/gm)).toHaveLength(2)
+  })
 })

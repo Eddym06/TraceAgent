@@ -12,6 +12,12 @@ import { ToolRow } from '../src/client/tool/components/ToolRow.tsx'
 import { GenericToolCard, type GenericToolCardProps } from '../src/client/tool/toolviews/GenericToolCard.tsx'
 import { en } from '@eddym06/traceagent-client-ui-conversation/src/client/locales.ts'
 
+/** Match the element whose flattened text is `text`: counts are split into coloured spans. */
+const hasText = (text: string) => (_content: string, element: Element | null): boolean => {
+  const flat = (node: Element): string => (node.textContent ?? '').replace(/\s+/g, ' ').trim()
+  return element !== null && flat(element) === text && ![...element.children].some(child => flat(child) === text)
+}
+
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
@@ -289,11 +295,12 @@ describe('ToolRow', () => {
     // One changed line inside a three-line hunk: the unchanged lines are context, not changes.
     const diff = { card: { diffs: [{ path: 'a.txt', oldText: 'uno\ndos\ntres', newText: 'uno\nDOS\ntres' }] } }
     const exact = render(<ToolRow {...rowProps} diff={diff} fileDeltas={[{ path: 'a.txt', linesAdded: 1, linesRemoved: 1 }]} />)
-    expect(exact.getByText('+1 -1')).toBeTruthy()
+    expect(exact.getByText(hasText('+1 -1'))).toBeTruthy()
     exact.unmount()
 
+    // Without recorded deltas the row falls back to the hunk's own unchanged-line-free split.
     const fallback = render(<ToolRow {...rowProps} diff={diff} />)
-    expect(fallback.getByText('+1 -1')).toBeTruthy()
+    expect(fallback.getByText(hasText('+1 -1'))).toBeTruthy()
   })
 
   it('formats the argument body only while expanding it', () => {

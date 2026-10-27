@@ -217,6 +217,16 @@ abstract get(id: JobId, caller?: Agent): JobSnapshot
 abstract read(id: JobId, caller?: Agent): JobRead
 
 /**
+ * Read everything the job has printed without moving the model's read cursor
+ * or marking the job reported, so the human can watch a job the model is also
+ * collecting. Throws for an unknown or foreign job.
+ * @param id - job to look at.
+ * @param caller - reading agent checked against the owner.
+ * @returns the retained output, how much older output was dropped, and the snapshot.
+ */
+abstract peek(id: JobId, caller?: Agent): JobPeek
+
+/**
  * Request cancellation, then mark the job stopping and reported. A producer
  * throw propagates without changing job state. Throws for an unknown or
  * foreign job.

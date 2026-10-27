@@ -215,6 +215,8 @@ declare module '@eddym06/traceagent-typert-protocol' {
       readonly sessionId: SessionId
       readonly reason: 'checkpoints-unavailable' | 'turn-not-rewindable' | 'turn-running'
     }
+    'session/terminal-unavailable': { readonly sessionId: SessionId; readonly reason: string }
+    'session/job-unavailable': { readonly sessionId: SessionId; readonly jobId: string }
     'subagent/not-found': {
       readonly parentSessionId: SessionId
       readonly childSessionId: SessionId
@@ -726,6 +728,73 @@ export interface SessionJob {
   readonly startedAt: number
   readonly finishedAt?: number
 }
+
+/** Request to look at one background job of a Session. */
+export interface SessionJobRequest {
+  readonly sessionId: SessionId
+  readonly jobId: JobId
+}
+
+/** Everything one background job has printed, read without taking it from the model. */
+export interface SessionJobOutputValue {
+  /** The job as the Session list shows it. */
+  readonly job: SessionJob
+  /** Retained output from the start of the job, or its final output once settled. */
+  readonly text: string
+  /** Characters of earlier output dropped to stay within the retention bound. */
+  readonly omitted: number
+}
+
+/** Result of asking a background job to stop. */
+export interface SessionJobKillValue {
+  /** `requested` for live work, `already-finished` when it had settled. */
+  readonly outcome: 'requested' | 'already-finished'
+}
+
+/** Request to open (or reattach to) one interactive terminal of a Session. */
+export interface SessionTerminalOpenRequest {
+  readonly sessionId: SessionId
+  /** Terminal to reattach to; a new one is opened when absent. */
+  readonly terminalId?: string
+  /** Viewer width in columns. */
+  readonly cols: number
+  /** Viewer height in rows. */
+  readonly rows: number
+}
+
+/** Where an opened terminal runs. */
+export interface SessionTerminalOpenValue {
+  readonly terminalId: string
+  /** Working directory the shell started in. */
+  readonly cwd: string
+}
+
+/** Names one terminal of a Session. */
+export interface SessionTerminalRef {
+  readonly sessionId: SessionId
+  readonly terminalId: string
+}
+
+/** Input typed into a terminal, escape sequences included. */
+export interface SessionTerminalWriteRequest extends SessionTerminalRef {
+  readonly data: string
+}
+
+/** A new viewer size for a terminal. */
+export interface SessionTerminalResizeRequest extends SessionTerminalRef {
+  readonly cols: number
+  readonly rows: number
+}
+
+/** The terminals a Session currently keeps. */
+export interface SessionTerminalListValue {
+  readonly terminalIds: readonly string[]
+}
+
+/** One frame of a terminal stream: output, then the exit of the shell. */
+export type SessionTerminalFrame =
+  | { readonly type: 'data'; readonly text: string }
+  | { readonly type: 'exit'; readonly exitCode: number | null }
 
 /** Complete live control baseline emitted once per control stream generation. */
 export interface SessionControlBaseline {

@@ -11,6 +11,11 @@ export type SidebarRightKey = keyof typeof en
 
 /** English dictionary and key-set source of truth. */
 export const en = {
+  'overview.title': 'Overview',
+  'overview.trigger': 'Overview',
+  'overview.extensions': 'MCP & Skills',
+  'overview.extensions.empty': 'No MCP servers or skills yet.',
+  'chrome.toggle': 'Toggle sidebar',
   'chrome.expand': 'Open sidebar',
   'chrome.expandAria': 'Open right sidebar',
   'chrome.collapse': 'Collapse sidebar',
@@ -36,6 +41,11 @@ export const en = {
 
 /** Spanish dictionary, checked complete against the English key set. */
 export const es: Record<keyof typeof en, string> = {
+  'overview.title': 'Resumen',
+  'overview.trigger': 'Resumen',
+  'overview.extensions': 'MCP y Skills',
+  'overview.extensions.empty': 'Aún no hay servidores MCP ni skills.',
+  'chrome.toggle': 'Alternar panel lateral',
   'chrome.expand': 'Abrir el panel lateral',
   'chrome.expandAria': 'Abrir el panel lateral derecho',
   'chrome.collapse': 'Contraer el panel lateral',

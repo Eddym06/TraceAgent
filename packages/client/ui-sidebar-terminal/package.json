@@ -1,0 +1,78 @@
+{
+  "name": "@eddym06/traceagent-client-ui-sidebar-terminal",
+  "description": "Terminal and task-output tab types for the right Sidebar: the shell of the user in the workspace, and the live output of background tasks",
+  "version": "0.1.5-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/client/ui-sidebar-terminal"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@eddym06/traceagent-api-remotes",
+        "@eddym06/traceagent-client-locale",
+        "@eddym06/traceagent-client-ui-renderer",
+        "@eddym06/traceagent-client-ui-session",
+        "@eddym06/traceagent-client-ui-sidebar-right",
+        "@eddym06/traceagent-client-ui-theme"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0"
+  },
+  "peerDependencies": {
+    "@eddym06/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-api-remotes": "workspace:^",
+    "@eddym06/traceagent-api-session-controller": "workspace:^",
+    "@eddym06/traceagent-client-locale": "workspace:^",
+    "@eddym06/traceagent-client-test-runtime": "workspace:^",
+    "@eddym06/traceagent-client-ui-primitives": "workspace:^",
+    "@eddym06/traceagent-client-ui-renderer": "workspace:^",
+    "@eddym06/traceagent-client-ui-session": "workspace:^",
+    "@eddym06/traceagent-client-ui-sidebar-right": "workspace:^",
+    "@eddym06/traceagent-client-ui-slots": "workspace:^",
+    "@eddym06/traceagent-client-ui-theme": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "~18.3.1",
+    "@types/react-dom": "~18.3.0",
+    "clsx": "^2.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts"
+  ]
+}

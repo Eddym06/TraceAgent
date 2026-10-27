@@ -85,3 +85,5 @@ export { setPathRefsService, usePathKind, usePathRefsService } from './path-refs
 export type { PathKind, PathRefsService } from './path-refs-service.ts'
 export { baseName, findPaths, guessPathKind, isWholePath } from './path-refs.ts'
 export type { PathMatch } from './path-refs.ts'
+export { parseAnsiLines } from './ansi.ts'
+export type { AnsiLine, AnsiSpan } from './ansi.ts'

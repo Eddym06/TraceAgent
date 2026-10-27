@@ -57,7 +57,8 @@ async function boot(scheme: 'dark' | 'light' = 'dark') {
   const openTab = vi.fn()
   const theme = { current: scheme, getTheme: () => ({ active: { colorScheme: theme.current } }) }
   ctx.provide('sidebarRightTabs', tabs as never)
-  ctx.provide('sidebarRight', { openTab } as never)
+  const openTabIn = vi.fn()
+  ctx.provide('sidebarRight', { openTab, openTabIn } as never)
   ctx.provide('slots', slots as never)
   ctx.provide('locale', locale as never)
   ctx.provide('theme', theme as never)
@@ -79,7 +80,7 @@ async function boot(scheme: 'dark' | 'light' = 'dark') {
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
   booted.push(fiber)
-  return { ctx, tabs, registered, dictionaries, fiber, openTab, theme, stored, writes, listeners }
+  return { ctx, tabs, registered, dictionaries, fiber, openTab, openTabIn, theme, stored, writes, listeners }
 }
 
 afterEach(async () => {
@@ -101,11 +102,21 @@ describe('ui-sidebar-browser apply', () => {
     expect(definition?.guide?.map(entry => [entry.order, entry.title(), entry.description?.()]))
       .toEqual([[20, 'guide.title', 'guide.description']])
     expect(dictionaries.get('sidebarBrowser')).toEqual({ en, es })
-    const seats = registered.filter(entry => entry.name !== 'tool.call.toolview' && entry.name !== 'settings.general.item')
+    const seats = registered.filter(entry => entry.name !== 'tool.call.toolview'
+      && entry.name !== 'settings.general.item' && entry.name !== 'sidebar.right.overview.more')
     expect(seats.map(entry => [entry.name, entry.key, entry.locale, entry.component === BrowserTitle])).toEqual([
       ['sidebar.right.pane.tab', BROWSER_ID, 'sidebarBrowser', false],
       ['sidebar.right.pane.tab.title', BROWSER_ID, undefined, true],
     ])
+  })
+
+  it('puts the Browser row below MCP & Skills in the Overview menu and opens the tab for its session', async () => {
+    const { registered, openTabIn } = await boot()
+    const row = registered.find(entry => entry.name === 'sidebar.right.overview.more') as (Recorded & { id: string; inject: unknown }) | undefined
+    if (row === undefined) throw new Error('the Browser row is not registered')
+    expect(row.id).toBe('browser')
+    ;(row.inject as () => { open: (sessionId: string) => void })().open('s-1')
+    expect(openTabIn).toHaveBeenCalledWith('s-1', BROWSER_KIND)
   })
 
   it('registers one keyed tool row for every browser_* tool', async () => {

@@ -228,7 +228,9 @@ export function DiffBlock({ diffs, labels, maxLines = DEFAULT_DIFF_MAX_LINES, cl
           <div key={index} className={clsx(css.line, ROW_CLASS[row.kind])}>{row.text}</div>
         ))}
       </div>
-      <div className={css.footer}>└ +{added} -{removed} · {labels.files(files)}</div>
+      <div className={css.footer}>
+        └ <span className={css.footerAdded}>+{added}</span> <span className={css.footerRemoved}>-{removed}</span> · {labels.files(files)}
+      </div>
     </div>
   )
 }

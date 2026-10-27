@@ -22,7 +22,9 @@
       "inject": [
         "@eddym06/traceagent-client-locale",
         "@eddym06/traceagent-client-ui-conversation",
-        "@eddym06/traceagent-client-ui-primitives"
+        "@eddym06/traceagent-client-ui-primitives",
+        "@eddym06/traceagent-client-ui-sidebar-right",
+        "@eddym06/traceagent-client-ui-sidebar-terminal"
       ],
       "platform": "web"
     }
@@ -51,6 +53,8 @@
     "@eddym06/traceagent-client-test-runtime": "workspace:^",
     "@eddym06/traceagent-client-ui-conversation": "workspace:^",
     "@eddym06/traceagent-client-ui-primitives": "workspace:^",
+    "@eddym06/traceagent-client-ui-sidebar-right": "workspace:^",
+    "@eddym06/traceagent-client-ui-sidebar-terminal": "workspace:^",
     "@eddym06/traceagent-client-ui-slots": "workspace:^",
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-client-ui-renderer": "workspace:^",

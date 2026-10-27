@@ -81,7 +81,7 @@ export interface Mounted {
 }
 
 /** One store instance, one face, one owner share. */
-function harness(cwd: string | null, status: GitOverlayData) {
+function harness(cwd: string | null, status: GitOverlayData, params?: unknown) {
   const instance = createFilesStore().create()
   const script = scriptedList()
   // The body's own contract is the tree; Git and the change feed are inert here
@@ -105,7 +105,7 @@ function harness(cwd: string | null, status: GitOverlayData) {
       panel: { id: 'pane-1' },
       tab: {
         id: TAB, kind: 'files', contentId: 'files', title: en['type.label'], visible: true,
-        navigation: { address: 'files', params: undefined, revision: 1 },
+        navigation: { address: 'files', params, revision: 1 },
         signal: controller.signal,
         actions: tabActions,
       },
@@ -127,9 +127,10 @@ const UNAVAILABLE: GitOverlayData = { available: false, byPath: {}, counts: {} }
  * Mount the body.
  * @param cwd - the session's working directory as `useSessions` reports it; `null` for a session without one.
  * @param status - the overlay the change source reports; unavailable by default.
+ * @param params - the navigation parameters the tab was opened with.
  */
-export function mountBody(cwd: string | null = ROOT, status: GitOverlayData = UNAVAILABLE): Mounted {
-  const { shared, ...hands } = harness(cwd, status)
+export function mountBody(cwd: string | null = ROOT, status: GitOverlayData = UNAVAILABLE, params?: unknown): Mounted {
+  const { shared, ...hands } = harness(cwd, status, params)
   const view = render(<FilesBody {...shared as unknown as FilesBodyProps} />)
   return { ...hands, view }
 }

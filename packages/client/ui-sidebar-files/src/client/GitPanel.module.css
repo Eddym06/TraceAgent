@@ -444,3 +444,12 @@
   .tool, .commit, .rowAction, .sectionAction, .commitRow, .foldArrow, .graphLines circle { transition: none; }
   .commitDetails { animation: none; }
 }
+
+/* Measured line counts beside a row or in the header: small, tabular, never
+   shrinking, so the `+N −M` pair keeps its colours and its width. */
+.counts {
+  flex: none;
+  margin: 0 6px;
+  font-family: var(--ds-font-family-code);
+  font-size: 11px;
+}

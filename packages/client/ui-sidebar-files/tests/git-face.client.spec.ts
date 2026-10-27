@@ -55,6 +55,8 @@ function setup() {
       diff: vi.fn(),
       history: vi.fn().mockResolvedValue({ ok: true, value: { available: true, entries: [] } }),
       commitDetails: vi.fn(),
+      sessionStatus: vi.fn().mockResolvedValue({ ok: true, value: { available: false, entries: [], truncated: false } }),
+      sessionDiff: vi.fn(),
     },
     workspaceFiles: { changes: vi.fn(() => feed.iterable) },
   }
@@ -63,6 +65,72 @@ function setup() {
 }
 
 afterEach(() => { vi.useRealTimers() })
+
+describe('git face session fallback', () => {
+  const journal = {
+    available: true,
+    root: ROOT,
+    truncated: false,
+    entries: [
+      { path: 'src/a.ts', kind: 'modified', linesAdded: 4, linesRemoved: 1 },
+      { path: 'new.txt', kind: 'untracked', linesAdded: 2 },
+      { path: 'gone.txt', kind: 'deleted' },
+    ],
+  }
+
+  it('shows the journal, with counts and no branch, when the folder is not a repository', async () => {
+    const { store, remote, face } = setup()
+    remote.workspaceGit.status.mockResolvedValue({ ok: true, value: { available: false, entries: [], truncated: false } })
+    remote.workspaceGit.sessionStatus.mockResolvedValue({ ok: true, value: journal })
+    face.start(TAB, new AbortController().signal)
+    await tick()
+    const view = store.getSnapshot().byTab[TAB]!
+    expect(view).toMatchObject({ available: true, mode: 'session', branch: null, root: ROOT })
+    expect(view.entries.map(entry => [entry.path, entry.kind, entry.index, entry.worktree])).toEqual([
+      ['src/a.ts', 'modified', ' ', 'M'],
+      ['new.txt', 'untracked', ' ', 'A'],
+      ['gone.txt', 'deleted', ' ', 'D'],
+    ])
+    expect(view.counts).toEqual({ 'src/a.ts': { added: 4, removed: 1 }, 'new.txt': { added: 2 } })
+  })
+
+  it('reads a selected path from the journal in session mode, and from Git otherwise', async () => {
+    const { remote, face } = setup()
+    remote.workspaceGit.status.mockResolvedValue({ ok: true, value: { available: false, entries: [], truncated: false } })
+    remote.workspaceGit.sessionStatus.mockResolvedValue({ ok: true, value: journal })
+    remote.workspaceGit.sessionDiff.mockResolvedValue({ ok: true, value: { available: true, path: 'src/a.ts', kind: 'text', patch: 'x', added: 1, removed: 0, truncated: false } })
+    const controller = new AbortController()
+    face.start(TAB, controller.signal)
+    await tick()
+    face.loadDiff(TAB, 'src/a.ts', controller.signal)
+    expect(remote.workspaceGit.sessionDiff).toHaveBeenCalledWith(SESSION, 'src/a.ts', controller.signal)
+    expect(remote.workspaceGit.diff).not.toHaveBeenCalled()
+  })
+
+  it('prefers Git when it can describe the workspace, still carrying the journal counts', async () => {
+    const { store, remote, face } = setup()
+    remote.workspaceGit.status.mockResolvedValue({
+      ok: true,
+      value: { available: true, root: ROOT, truncated: false, entries: [{ path: 'src/a.ts', kind: 'modified', staged: false, index: ' ', worktree: 'M' }] },
+    })
+    remote.workspaceGit.sessionStatus.mockResolvedValue({ ok: true, value: journal })
+    face.start(TAB, new AbortController().signal)
+    await tick()
+    const view = store.getSnapshot().byTab[TAB]!
+    expect(view.mode).toBe('git')
+    expect(view.branch).not.toBeNull()
+    expect(view.counts['src/a.ts']).toEqual({ added: 4, removed: 1 })
+  })
+
+  it('keeps Git unavailable when the journal cannot be read either', async () => {
+    const { store, remote, face } = setup()
+    remote.workspaceGit.status.mockResolvedValue({ ok: true, value: { available: false, entries: [], truncated: false } })
+    remote.workspaceGit.sessionStatus.mockResolvedValue({ ok: false, error: { code: 'x', message: 'boom' } })
+    face.start(TAB, new AbortController().signal)
+    await tick()
+    expect(store.getSnapshot().byTab[TAB]).toMatchObject({ available: false, mode: 'git', counts: {} })
+  })
+})
 
 describe('git face', () => {
   it('short-circuits every operation when the signal is already aborted', () => {

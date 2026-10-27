@@ -7,11 +7,13 @@ import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 // Type-only: pulls the command UI's Context merge (ctx.commandUi).
 import type {} from '@eddym06/traceagent-client-ui-commands/client'
 import { IconSettingsOutline16 } from '@eddym06/traceagent-client-ui-primitives'
+import { McpOverviewSection, type McpOverviewSectionInjected } from './OverviewSection.tsx'
 import { McpSettingsTab, type McpSettingsTabInjected } from './McpSettingsTab.tsx'
 import { en, es, type McpLocaleKey } from './locales.ts'
 
 export type { McpSettingsTabInjected, McpSettingsTabProps } from './McpSettingsTab.tsx'
 export type { McpLocaleKey } from './locales.ts'
+export type { McpOverviewSectionInjected, McpOverviewSectionProps } from './OverviewSection.tsx'
 
 declare module '@eddym06/traceagent-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -24,7 +26,7 @@ declare module '@eddym06/traceagent-client-ui-slots' {
 export const NS = 'settings.mcp'
 
 /** Services required by the Settings registration and generated Remote face. */
-export const inject = ['slots', 'locale', 'remote', 'remote.mcpManager', 'settingsNavigation']
+export const inject = ['slots', 'locale', 'remote', 'remote.mcpManager', 'settingsNavigation', 'sidebarRight']
 
 /** Contribute the MCP tab to the Plugins settings section and the `/mcp` composer command that opens it. */
 export function apply(ctx: ClientContext): void {
@@ -65,6 +67,19 @@ export function apply(ctx: ClientContext): void {
       ui: { kind: 'action', run: () => { ctx.settingsNavigation.open('plugins', 'mcp') } },
     }), 'ui-settings-mcp: /mcp command')
   })
+
+  // The MCP block of the header Overview menu's MCP & Skills submenu.
+  const overview: McpOverviewSectionInjected = {
+    list: injected.list,
+    manage: () => { ctx.settingsNavigation.open('plugins', 'mcp') },
+  }
+  ctx.effect(() => ctx.slots.inject('sidebar.right.overview.extensions', () => ctx.slots.register({
+    name: 'sidebar.right.overview.extensions',
+    id: 'mcp',
+    order: 10,
+    locale: NS,
+    inject: () => overview,
+  }, McpOverviewSection)), 'ui-settings-mcp: overview section')
 
   ctx.slots.inject('settings.plugins.tab', () => ctx.slots.register({
     name: 'settings.plugins.tab',

@@ -1,5 +1,5 @@
 /**
- * Browser half: fill the frame's right column with the panel, put the expand
+ * Browser half: fill the frame's right column with the panel, put the overview and toggle
  * button in the conversation header, and own the seats a tab type registers
  * into.
  *
@@ -31,7 +31,7 @@ import type { SessionId } from '@eddym06/traceagent-session/types'
 import type {} from './contract/slots.ts'
 import { GuideBody, type GuideInjected } from './tabs/guide/GuideBody.tsx'
 import { GuideTitle } from './tabs/guide/GuideTitle.tsx'
-import { ExpandButton } from './shell/ExpandButton.tsx'
+import { OverviewControls } from './shell/OverviewControls.tsx'
 import { RightbarSeat, type SidebarRightInjected } from './shell/SidebarRight.tsx'
 import { RightbarRoot } from './shell/RightbarRoot.tsx'
 import { createSidebarRightController, type SidebarRightController } from './service.ts'
@@ -45,7 +45,7 @@ import { defaultSeed } from './contract/seed.ts'
 
 export type { RightbarSeatProps, SidebarRightInjected, SidebarRightPresentation } from './shell/SidebarRight.tsx'
 export type { GuideBodyProps, GuideInjected } from './tabs/guide/GuideBody.tsx'
-export type { ExpandButtonProps } from './shell/ExpandButton.tsx'
+export type { OverviewControlsProps } from './shell/OverviewControls.tsx'
 export type { SidebarRightState, SurfaceState } from './stores.ts'
 export type {
   ISidebarRight, SidebarRightBinding, SidebarRightOpenResourceOptions, SidebarRightOpenTabOptions,
@@ -175,7 +175,13 @@ export function apply(ctx: ClientContext): void {
       name: 'conversation.session.header.corner',
       locale: NS,
       store,
-    }, ExpandButton))
+      children: {
+        'sidebar.right.overview.nav': { kind: 'list', scope: 'session' },
+        'sidebar.right.overview.more': { kind: 'list', scope: 'session' },
+        'sidebar.right.overview.extensions': { kind: 'list', scope: 'session' },
+        'sidebar.right.overview.tasks': { kind: 'list', scope: 'session' },
+      },
+    }, OverviewControls))
     // Stage two for the guide: it declares the chain child it hosts and reads
     // the registry's entry boxes, which an ordinary type has no reason to do.
     const guideInjected: GuideInjected = {

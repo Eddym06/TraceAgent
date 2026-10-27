@@ -1281,6 +1281,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'output text and the post-read snapshot.',
       },
       {
+        signature: 'abstract peek(id: JobId, caller?: Agent): JobPeek',
+        description: 'Read everything the job has printed without moving the model\'s read cursor or marking the job reported, so the human can watch a job the model is also collecting. Throws for an unknown or foreign job.',
+        parameters: [{ name: 'id', description: 'job to look at.' }, { name: 'caller', description: 'reading agent checked against the owner.' }],
+        returns: 'the retained output, how much older output was dropped, and the snapshot.',
+      },
+      {
         signature: 'abstract kill(id: JobId, caller?: Agent, reason?: string): \'requested\' | \'already-finished\'',
         description: 'Request cancellation, then mark the job stopping and reported. A producer throw propagates without changing job state. Throws for an unknown or foreign job.',
         parameters: [{ name: 'id', description: 'job to cancel.' }, { name: 'caller', description: 'killing agent checked against the owner.' }, { name: 'reason', description: 'logged reason forwarded to the producer.' }],
@@ -1690,6 +1696,54 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Restore chosen files to the state they had when one completed Turn started.',
         parameters: [{ name: 'request', description: 'Session, Turn, and files to restore.' }],
         returns: 'per-file outcome; files in `failed` were left unchanged.',
+      },
+      {
+        signature: '@Remote(\'jobOutput\') jobOutput(request: SessionJobRequest): Promise<SessionJobOutputValue>',
+        description: 'Read everything one of the Session\'s background jobs has printed, without moving the model\'s read cursor on it.',
+        parameters: [{ name: 'request', description: 'the Session and job to look at.' }],
+        returns: 'the job, its retained output, and how much older output was dropped.',
+        throws: ['RemoteError when the Session is not live or the job is not its own.'],
+      },
+      {
+        signature: '@Remote(\'jobKill\') jobKill(request: SessionJobRequest): Promise<SessionJobKillValue>',
+        description: 'Ask one of the Session\'s background jobs to stop.',
+        parameters: [{ name: 'request', description: 'the Session and job to stop.' }],
+        returns: 'whether the stop was requested or the job had already settled.',
+        throws: ['RemoteError when the Session is not live or the job is not its own.'],
+      },
+      {
+        signature: '@Remote(\'terminalOpen\') async terminalOpen(request: SessionTerminalOpenRequest): Promise<SessionTerminalOpenValue>',
+        description: 'Open an interactive terminal for the person at the UI, in the workspace of the Session, or reattach to a live one. It is the own shell of the user: full access, outside the sandbox policy of the Agent.',
+        parameters: [{ name: 'request', description: 'Session, optional terminal to reattach to, and the viewer size.' }],
+        returns: 'the terminal id and its working directory.',
+        throws: ['RemoteError when the Session has no workspace directory or no terminal provider exists.'],
+      },
+      {
+        signature: '@Remote({ mode: \'stream\' }) terminalStream(request: SessionTerminalRef, signal: AbortSignal): AsyncIterable<SessionTerminalFrame>',
+        description: 'Follow one terminal: its retained output first, then live output, then its exit.',
+        parameters: [{ name: 'request', description: 'the terminal to follow.' }, { name: 'signal', description: 'cancellation owned by the Remote stream carrier.' }],
+        returns: 'data frames and a final exit frame.',
+      },
+      {
+        signature: '@Remote(\'terminalWrite\') async terminalWrite(request: SessionTerminalWriteRequest): Promise<void>',
+        description: 'Type into a terminal.',
+        parameters: [{ name: 'request', description: 'the terminal and the raw input.' }],
+      },
+      {
+        signature: '@Remote(\'terminalResize\') terminalResize(request: SessionTerminalResizeRequest): Promise<void>',
+        description: 'Resize a terminal to its viewer.',
+        parameters: [{ name: 'request', description: 'the terminal and its new size.' }],
+      },
+      {
+        signature: '@Remote(\'terminalClose\') async terminalClose(request: SessionTerminalRef): Promise<void>',
+        description: 'Close a terminal and everything running in it.',
+        parameters: [{ name: 'request', description: 'the terminal to close; an unknown one is already closed.' }],
+      },
+      {
+        signature: '@Remote(\'terminalList\') terminalList(request: { readonly sessionId: SessionId }): Promise<SessionTerminalListValue>',
+        description: 'List the terminals a Session currently keeps, so a returning page can reattach.',
+        parameters: [{ name: 'request', description: 'the Session.' }],
+        returns: 'the live terminal ids, oldest first.',
       },
       {
         signature: '@Remote(\'undoTurns\') undoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>',
@@ -4843,6 +4897,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface JobOutcome {\n    status: \'completed\' | \'killed\' | \'failed\';\n    detail?: string;\n    output?: string;\n}',
   },
   {
+    name: 'JobPeek',
+    declaration: 'export interface JobPeek {\n    text: string;\n    omitted: number;\n    snapshot: JobSnapshot;\n}',
+  },
+  {
     name: 'JobRead',
     declaration: 'export interface JobRead {\n    text: string;\n    snapshot: JobSnapshot;\n}',
   },
@@ -5711,6 +5769,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionJob {\n    readonly id: JobId;\n    readonly kind: string;\n    readonly label: string;\n    readonly status: \'running\' | \'stopping\' | \'completed\' | \'killed\' | \'failed\';\n    readonly detail?: string;\n    readonly startedAt: number;\n    readonly finishedAt?: number;\n}',
   },
   {
+    name: 'SessionJobKillValue',
+    declaration: 'export interface SessionJobKillValue {\n    readonly outcome: \'requested\' | \'already-finished\';\n}',
+  },
+  {
+    name: 'SessionJobOutputValue',
+    declaration: 'export interface SessionJobOutputValue {\n    readonly job: SessionJob;\n    readonly text: string;\n    readonly omitted: number;\n}',
+  },
+  {
+    name: 'SessionJobRequest',
+    declaration: 'export interface SessionJobRequest {\n    readonly sessionId: SessionId;\n    readonly jobId: JobId;\n}',
+  },
+  {
     name: 'SessionLineageNode',
     declaration: 'export interface SessionLineageNode {\n    session: SessionRecord;\n    descendants: SessionLineageNode[];\n}',
   },
@@ -5945,6 +6015,34 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionTelemetrySharingStatus',
     declaration: 'export type SessionTelemetrySharingStatus = \'full\' | \'feedback-only\' | \'disabled\';',
+  },
+  {
+    name: 'SessionTerminalFrame',
+    declaration: 'export type SessionTerminalFrame = {\n    readonly type: \'data\';\n    readonly text: string;\n} | {\n    readonly type: \'exit\';\n    readonly exitCode: number | null;\n};',
+  },
+  {
+    name: 'SessionTerminalListValue',
+    declaration: 'export interface SessionTerminalListValue {\n    readonly terminalIds: readonly string[];\n}',
+  },
+  {
+    name: 'SessionTerminalOpenRequest',
+    declaration: 'export interface SessionTerminalOpenRequest {\n    readonly sessionId: SessionId;\n    readonly terminalId?: string;\n    readonly cols: number;\n    readonly rows: number;\n}',
+  },
+  {
+    name: 'SessionTerminalOpenValue',
+    declaration: 'export interface SessionTerminalOpenValue {\n    readonly terminalId: string;\n    readonly cwd: string;\n}',
+  },
+  {
+    name: 'SessionTerminalRef',
+    declaration: 'export interface SessionTerminalRef {\n    readonly sessionId: SessionId;\n    readonly terminalId: string;\n}',
+  },
+  {
+    name: 'SessionTerminalResizeRequest',
+    declaration: 'export interface SessionTerminalResizeRequest extends SessionTerminalRef {\n    readonly cols: number;\n    readonly rows: number;\n}',
+  },
+  {
+    name: 'SessionTerminalWriteRequest',
+    declaration: 'export interface SessionTerminalWriteRequest extends SessionTerminalRef {\n    readonly data: string;\n}',
   },
   {
     name: 'SessionTitleAutomaticMode',
@@ -6340,7 +6438,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SubprocessTerminalHandle',
-    declaration: 'export interface SubprocessTerminalHandle {\n    readonly pid: number;\n    readonly output: Readable;\n    readonly done: Promise<SubprocessOutcome>;\n    write(data: string): Promise<void>;\n    inspectForeground(): Promise<SubprocessTerminalForeground | undefined>;\n    signalForeground(signal: SubprocessTerminalSignal): Promise<number>;\n    terminate(): Promise<void>;\n}',
+    declaration: 'export interface SubprocessTerminalHandle {\n    readonly pid: number;\n    readonly output: Readable;\n    readonly done: Promise<SubprocessOutcome>;\n    write(data: string): Promise<void>;\n    resize?(cols: number, rows: number): void;\n    inspectForeground(): Promise<SubprocessTerminalForeground | undefined>;\n    signalForeground(signal: SubprocessTerminalSignal): Promise<number>;\n    terminate(): Promise<void>;\n}',
   },
   {
     name: 'SubprocessTerminalSignal',
@@ -6348,7 +6446,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SubprocessTerminalSpawnSpec',
-    declaration: 'export interface SubprocessTerminalSpawnSpec {\n    argv: readonly string[];\n    cwd: string;\n    env?: Record<string, string> | undefined;\n    rows: number;\n    cols: number;\n    graceMs: number;\n    signal?: AbortSignal | undefined;\n}',
+    declaration: 'export interface SubprocessTerminalSpawnSpec {\n    argv: readonly string[];\n    cwd: string;\n    env?: Record<string, string> | undefined;\n    term?: string | undefined;\n    rows: number;\n    cols: number;\n    graceMs: number;\n    signal?: AbortSignal | undefined;\n}',
   },
   {
     name: 'SurfaceEvent',
