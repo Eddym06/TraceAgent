@@ -262,7 +262,10 @@ function localeOf(name: string): { locale: 'es' | 'en'; pair: string } | undefin
 }
 
 describe('shipped locale dictionaries', () => {
-  it('declares the same keys in es and en, so the single fallback locale always resolves', () => {
+  // The sweep parses every workspace source with TypeScript, which outruns the
+  // default 5 s budget on a Windows filesystem; the discovery guard below keeps
+  // it from passing narrow.
+  it('declares the same keys in es and en, so the single fallback locale always resolves', { timeout: 120_000 }, () => {
     const files = sourceFiles()
     // Guard the discovery itself: an empty or narrowed sweep would pass every
     // assertion below while checking nothing.
