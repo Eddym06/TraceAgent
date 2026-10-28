@@ -1,5 +1,5 @@
 ---
-description: "The model-facing todo_write tool over the TraceAgent session log: whole-list replacement, per-session ownership, and the todos projection, for users and maintainers choosing, configuring, or debugging the tool."
+description: "The model-facing todo_write tool over the TraceAgent session log: creating a list once and changing it by task id, per-session ownership, and the todos projection, for users and maintainers choosing, configuring, or debugging the tool."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-tool-todo` gives the agent a structured task list to plan with: break multi-step work into concrete tasks, mark the task you are working on, and check tasks off as they finish. The list survives across turns and reopened sessions, so the agent and the UI always see the latest plan. One configuration flag decides whether several tasks may be in progress at once, for agents that run work in parallel. Use it wherever an agent should keep a visible task list; each update replaces the whole list, and only the owning agent session can change it.
+`dsh-tool-todo` gives the agent a structured task list to plan with: break multi-step work into concrete tasks, mark the task you are working on, and check tasks off as they finish. The list survives across turns and reopened sessions, so the agent and the UI always see the latest plan. One configuration flag decides whether several tasks may be in progress at once, for agents that run work in parallel. Use it wherever an agent should keep a visible task list; the agent creates the list once and then changes only what changed, by task id, and only the owning agent session can change it.
 
 ## Table of Contents
 
@@ -29,7 +29,7 @@ Use this package when you want the agent to maintain a visible task list while i
 
 ### When to choose it
 
-Choose it when one agent session should own the task list and whole-list updates are fine — the common shape for planning tools. Avoid it when several agents must share one list or when you need per-item edits: the list belongs to one agent and every update replaces the whole list. It needs an agent session to exist at all; automation-only surfaces that never run an agent cannot use it.
+Choose it when one agent session should own the task list — the common shape for planning tools. Avoid it when several agents must share one list: the list belongs to one agent. It needs an agent session to exist at all; automation-only surfaces that never run an agent cannot use it.
 
 ### Minimal configuration
 
@@ -49,7 +49,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 ### What each call does
 
-The agent sends the ENTIRE list on every update; the new list replaces the previous one, so there are no partial updates or per-item edits. Each item is a short task description plus a status of `pending`, `in_progress`, or `completed`. A successful update returns the new counts — `Updated todo list: <pending> pending, <inProgress> in progress, <completed> completed.` — and the UI shows the new plan. Updates fail visibly when a task description is empty or duplicated, when an item carries fields beyond the description and status, or — when parallel work is disabled — when more than one task is marked in progress.
+The first call sends `todos`, the list to create; each task gets an id (`t1`, `t2`, …). Later calls send only what changed: `update` (a new status or text, by id), `add` (new tasks, at the end or `after` an id) and `remove` (ids). Sending `todos` again replaces the whole list and cannot be combined with the other three. Each task is a short description plus a status of `pending`, `in_progress`, or `completed`. A successful call returns the counts and every task with its id, so the model always knows the ids — `Todo list (<changes>): <completed> completed, <inProgress> in progress, <pending> pending.` — and the UI shows the new plan. Calls fail visibly when a task description is empty or duplicated, when an id is unknown (the error names the ids that exist), when there is no list yet in the turn, when nothing is asked, or — when parallel work is disabled — when more than one task is marked in progress.
 
 ### Single owner
 
@@ -69,7 +69,7 @@ This section explains the design decisions behind the tool and points at the cod
 
 The tool is built on four commitments:
 
-- **Whole-list replace, log-backed state.** The model resends the entire list; the `todo/write` snapshot lives on the event-sourced session log, so durability, replay, and resume reconstruction come from the log rather than a service.
+- **Changes by id, log-backed state.** The model sends only the change; the tool reads the current list from the `todos` projection and appends a `todo/write` snapshot of the whole resulting list to the event-sourced session log, so durability, replay, and resume reconstruction come from the log rather than a service.
 - **Single owner.** The list belongs to the calling agent session; there is no shared or swarm scope, and non-agent callers are rejected.
 - **Deployment policy, not a coded rule.** `allowParallelInProgress` is a required composition choice because the tool cannot observe runtime concurrency; the durable-log invariant deliberately stays silent on the active count so a log written under one policy still replays under another.
 - **Validation keeps the logged snapshot honest.** Schema-level rejection of unknown keys and `execute`-level rejection of empty or duplicate content keep the durable snapshot equal to what the model believes it wrote.
@@ -126,7 +126,7 @@ Read these pages when the package-level contract is not enough. They move from t
 
 #### What the model sees
 
-The model sees the generated [`todo_write` schema](../../../docs/tool-catalog.md#deepseek-aidsh-tool-todo): an object with one required `todos` array of `{ content, status }` items, where `status` is `pending`, `in_progress`, or `completed`. The description is the composed whole-list instruction whose active-status clause follows `allowParallelInProgress`.
+The model sees the generated [`todo_write` schema](../../../docs/tool-catalog.md#deepseek-aidsh-tool-todo): an object with four optional arrays — `todos`, `update`, `add` and `remove` — where a task's `status` is `pending`, `in_progress`, or `completed`. The description is the composed create-once-then-change instruction whose active-status clause follows `allowParallelInProgress`.
 
 #### Token effect
 
@@ -140,7 +140,7 @@ Prefix-stable while the definition and visibility are unchanged. Plugin lifecycl
 
 #### What the model sees
 
-Each assistant tool call retains the entire replacement list in its arguments. Success returns exactly `Updated todo list: <pending> pending, <inProgress> in progress, <completed> completed.` Stable failures are ``Error: invalid todo: `content` must be a non-empty string``, `Error: invalid todos: duplicate content "<content>"`, `Error: todo_write requires an owning agent session`, and — only where the deployment set `allowParallelInProgress: false` — `Error: invalid todos: at most one task may be in_progress (got <n>)`. The full `todo/write` session event is UI and replay state, not a second model message.
+Each assistant tool call retains only the change in its arguments. Success returns `Todo list (<changes>): <completed> completed, <inProgress> in progress, <pending> pending.` followed by one `<id> [<mark>] <content>` line per task. Stable failures are ``Error: invalid todo: `content` must be a non-empty string``, `Error: unknown task id "<id>"; the current ids are: <ids>`, `Error: there is no task list yet: create it first by sending \`todos\``, `Error: invalid todos: duplicate content "<content>"`, `Error: todo_write requires an owning agent session`, and — only where the deployment set `allowParallelInProgress: false` — `Error: invalid todos: at most one task may be in_progress (got <n>)`. The full `todo/write` session event is UI and replay state, not a second model message.
 
 #### Token effect
 
@@ -158,8 +158,8 @@ Append-only; newly visible content follows the reusable request prefix and does 
 These limits define when the tool is a poor fit. They are current package constraints, not a task backlog.
 
 - **Single-owner scope only** — the list belongs to the one calling agent session; subagent, shared, and swarm scopes are a deliberate cut, and a non-agent caller is rejected.
-- **The item shape is deliberately minimal** — `content` plus three-state `status`; whole-list replacement needs no stable id, priority, or active-form fields.
-- **Whole-list replacement is the only operation** — no partial updates, no read-back tool, and no per-item edits; the model must resend the entire list each call.
+- **The item shape is deliberately minimal** — `id`, `content` and three-state `status`; no priority or active-form fields. `id` is absent only in snapshots written before tasks could be changed by id.
+- **The list lasts one turn** — the `todos` projection clears at the next `turn/start`, so a change in a later turn is rejected until the model creates a list again. There is no read-back tool; every call returns the list.
 
 <a id="dev-note"></a>
 ### Dev Note

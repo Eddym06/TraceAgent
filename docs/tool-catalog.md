@@ -2321,7 +2321,7 @@ All nine tools are scoped to implicit Team Leads and durable teammates. The ship
 
 ### `todo_write`
 
-Record and update a structured task list for the current work. Send the ENTIRE list every call — it REPLACES the previous list (there are no partial updates, no per-item edits). Use it to plan multi-step work and show progress: add one todo per concrete step before you start. Mark every todo being actively worked on `in_progress` — several at once when work genuinely runs in parallel (e.g. concurrent subagents or background commands), one for sequential work; while work remains, at least one task should be `in_progress`. Mark a todo `completed` the moment it is done (do not batch completions), and allow no `in_progress` item only once all work is complete. Skip the list for trivial single-step tasks. Statuses: `pending` (not started), `in_progress` (being worked on now), `completed` (finished).
+Keep a structured task list for the current work. Create it ONCE with `todos` (one concrete step per item) before you start multi-step work. After that never resend the list: change only what changed with `update` (by task id, for example mark `t2` completed), `add` tasks you discover (optionally `after` an id) and `remove` tasks that are no longer needed. Every call returns the current list with the id of each task. Passing `todos` again replaces the whole list and cannot be combined with `update`, `add` or `remove`. Mark every task being actively worked `in_progress` — several at once when work genuinely runs in parallel (e.g. concurrent subagents or background commands), one for sequential work; while work remains, at least one task should be `in_progress`. Mark a task `completed` the moment it is done (do not batch completions), and allow no `in_progress` task only once all work is complete. Skip the list for trivial single-step tasks. Statuses: `pending` (not started), `in_progress` (being worked on now), `completed` (finished).
 
 ```json
 {
@@ -2329,7 +2329,7 @@ Record and update a structured task list for the current work. Send the ENTIRE l
   "properties": {
     "todos": {
       "type": "array",
-      "description": "The COMPLETE task list, replacing any previous list.",
+      "description": "Create the task list, or replace it entirely. Use once at the start; never to change a status.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -2340,7 +2340,7 @@ Record and update a structured task list for the current work. Send the ENTIRE l
           },
           "status": {
             "type": "string",
-            "description": "pending (not started) | in_progress (now) | completed (done).",
+            "description": "Defaults to pending.",
             "enum": [
               "pending",
               "in_progress",
@@ -2349,15 +2349,78 @@ Record and update a structured task list for the current work. Send the ENTIRE l
           }
         },
         "required": [
-          "content",
-          "status"
+          "content"
         ]
       }
+    },
+    "update": {
+      "type": "array",
+      "description": "Change existing tasks by id: usually just a new status.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Task id from the list, for example t2."
+          },
+          "status": {
+            "type": "string",
+            "description": "pending (not started) | in_progress (now) | completed (done).",
+            "enum": [
+              "pending",
+              "in_progress",
+              "completed"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "description": "New text, only when the task itself changed."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "add": {
+      "type": "array",
+      "description": "Add tasks you discovered. They go at the end unless `after` names a task id.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "What the task is — a short imperative line."
+          },
+          "status": {
+            "type": "string",
+            "description": "Defaults to pending.",
+            "enum": [
+              "pending",
+              "in_progress",
+              "completed"
+            ]
+          },
+          "after": {
+            "type": "string",
+            "description": "Insert right after the task with this id."
+          }
+        },
+        "required": [
+          "content"
+        ]
+      }
+    },
+    "remove": {
+      "type": "array",
+      "description": "Ids of tasks that are no longer needed.",
+      "items": {
+        "type": "string"
+      }
     }
-  },
-  "required": [
-    "todos"
-  ]
+  }
 }
 ```
 
