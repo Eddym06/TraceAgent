@@ -76,6 +76,25 @@ El test del paquete que consume estos ficheros sí queda verde en Windows: `pack
 
 `scripts/session-snapshot-corpus.corpus.ts` no termina: los escenarios `--profile sdk` dejan un subproceso `apps/cli/lib/bin.js` vivo cada dos o tres minutos (llegué a contar seis huérfanos simultáneos, con edades de 11:49 a 0:15) y ninguno muere. `testTimeout` es de 120 s y el proceso hijo no se mata al expirar el test. Detuve la pasada con `SIGTERM` (`EXIT=143`) y limpié los huérfanos y `/tmp/sdk-snapshot-*`.
 
+**Arreglado.** `runScenario` acepta ahora `runTimeoutMs` (por defecto 110 s, por debajo del `testTimeout`). El techo resuelve con el mismo resultado discriminado que ya usa el flujo, así que el teardown — incluido `close('SIGKILL')`, que espera el borde de salida del hijo — se ejecuta también cuando el escenario se cuelga, y el fallo se reporta junto a los de limpieza. Antes, un escenario colgado dejaba el hijo vivo indefinidamente porque el teardown vive después del `await` del escenario.
+
+`packages/test-support/session-snapshot`: 344 pasadas, 1 saltada, y 100% en sentencias, ramas, funciones y líneas para `src/harness.ts`. Nota del cambio en `.agents/notes/implemented/testing/2026-10-27-snapshot-scenario-run-ceiling.md`.
+
+### La cuarta llamada al modelo: no existe
+
+La sospecha razonable era una llamada extra introducida por el merge, con coste en tokens, que una regrabación habría escondido. La evidencia dice lo contrario: **el mensaje está grabado dentro de los propios fixtures**.
+
+Cinco `.jsonl` de `snapshots/` contienen literalmente `llm-replay: script exhausted — session requested model call #4 but its script has only 3`. El escenario no pide una llamada nueva: reproduce un fixture que ya se cortó al agotarse su guion, y el error quedó persistido como contenido.
+
+Los dos casos que lo muestran:
+
+- `snapshots/sdk/subagent-continuable-inheritance` declara `recording: authored`. Su guion se escribe a mano con tres respuestas y la sesión necesita cuatro. `record` salta por diseño todo escenario cuyo `recording` no sea `live` (`scenarioSkipped`), así que este no se puede regrabar: hay que completar el guion.
+- `snapshots/sdk/subagent-spawn-in-process` es `recording: live` y el error vive en su fixture hijo (`session.1.v2.jsonl`), grabado el 2026-10-05 en el commit del rebranding. La grabación de ese día se agotó y guardó el error.
+
+Los guiones `.v2.jsonl` de ambos escenarios son **idénticos a `main`**: `git diff 1a7a241 HEAD` sobre esos directorios solo toca los `.v3.jsonl` y los expected. No hay regresión del merge en este punto; la deuda viene de antes.
+
+Regrabar no es la salida general: los `authored` no admiten `record`, y el `live` falla al ejecutarse (`subagent-spawn-in-process ... exited 1`) antes de llegar a grabar. Queda como trabajo aparte con el alcance escrito.
+
 ## 3. Cadenas sin i18n
 
 `pnpm run verify-client-ui-i18n` → **verde**, 676 ficheros de UI con copy localizado y 0 cadenas incrustadas.
