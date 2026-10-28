@@ -26,7 +26,8 @@ function validateTodos(value: unknown, fail: InvariantFailure): void {
   const seen = new Set<string>()
   for (const item of value) {
     if (typeof item !== 'object' || item === null) fail('todo/write entries must be objects')
-    const { content, status } = item as Record<string, unknown>
+    const { id, content, status } = item as Record<string, unknown>
+    if (id !== undefined && (typeof id !== 'string' || id.length === 0)) fail('todo/write id must be a non-empty string when present')
     if (typeof content !== 'string' || content.length === 0 || content.trim() !== content) {
       fail('todo/write content must be non-empty and already trimmed')
     }

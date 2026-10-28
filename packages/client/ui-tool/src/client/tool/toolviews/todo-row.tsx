@@ -23,6 +23,30 @@ interface RowSummary {
   extra: number
 }
 
+/** The items of one change list, tolerating a missing or mistyped field in model JSON. */
+function itemsOf(value: unknown): PlanItemLike[] {
+  return Array.isArray(value) ? value.filter(isItem) : []
+}
+
+/**
+ * Summary of a call that changes the list instead of sending it: how many tasks were completed,
+ * started, otherwise edited, added or removed. Null when the call names no change.
+ */
+function changeSummary(args: { update?: unknown; add?: unknown; remove?: unknown }, t: TodoRowProps['t']): RowSummary | null {
+  const updates = itemsOf(args.update)
+  const completed = updates.filter(item => item.status === 'completed').length
+  const started = updates.filter(item => item.status === 'in_progress').length
+  const parts = [
+    { key: 'todo.change.completed', count: completed },
+    { key: 'todo.change.started', count: started },
+    { key: 'todo.change.edited', count: updates.length - completed - started },
+    { key: 'todo.change.added', count: itemsOf(args.add).length },
+    { key: 'todo.change.removed', count: Array.isArray(args.remove) ? args.remove.length : 0 },
+  ].filter(part => part.count > 0)
+  if (parts.length === 0) return null
+  return { text: parts.map(part => t(part.key, { count: part.count })).join(' · '), extra: 0 }
+}
+
 function summarize(argsRaw: string, t: TodoRowProps['t']): RowSummary | null {
   let parsed: unknown
   try {
@@ -35,6 +59,7 @@ function summarize(argsRaw: string, t: TodoRowProps['t']): RowSummary | null {
   // a rejected tool/call retains such args verbatim): same generic fallback.
   if (typeof parsed !== 'object' || parsed === null) return null
   const todos = (parsed as { todos?: unknown }).todos
+  if (todos === undefined) return changeSummary(parsed, t)
   if (!Array.isArray(todos) || !todos.every(isItem)) return null
   const { done, total, activeContent, activeExtra } = planSummary(todos)
   const head = t('todo.completed', { done, total })

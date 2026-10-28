@@ -53,37 +53,44 @@ function text(result: { content: { type: string; text?: string }[] }): string {
 }
 
 describe('dsh-tool-todo', () => {
-  it('registers a `todo_write` tool whose schema is an array of {content,status}', async () => {
+  it('registers a `todo_write` tool with create, update, add and remove parameters', async () => {
     const ctx = await setup(true)
     const schema = ctx.tools.schemas().find(s => s.name === 'todo_write')
     expect(schema).toBeDefined()
     const props = (schema!.parameters as { properties?: Record<string, unknown> }).properties ?? {}
-    expect(Object.keys(props)).toEqual(['todos'])
+    expect(Object.keys(props)).toEqual(['todos', 'update', 'add', 'remove'])
     const todos = props.todos as { type: string; items?: { properties?: Record<string, { type: string; enum?: string[] }> } }
     expect(todos.type).toBe('array')
     const itemProps = todos.items?.properties ?? {}
     expect(Object.keys(itemProps).sort()).toEqual(['content', 'status'])
+    const update = props.update as { items?: { properties?: Record<string, unknown> } }
+    expect(Object.keys(update.items?.properties ?? {}).sort()).toEqual(['content', 'id', 'status'])
     expect(itemProps.status?.enum).toEqual(['pending', 'in_progress', 'completed'])
   })
 
   it('appends a todo/write event carrying the whole list to the calling session', async () => {
     const ctx = await setup(true)
     const agent = agentWithSession('writer')
-    const todos: TodoItem[] = [
+    const result = await callTodo(ctx, { todos: [
       { content: 'plan', status: 'in_progress' },
       { content: 'build', status: 'pending' },
-    ]
-    const result = await callTodo(ctx, { todos }, { agent })
+    ] }, { agent })
     expect(result.isError).toBe(false)
     if (result.isError) throw new Error('expected todo_write success')
+    const expected: TodoItem[] = [
+      { id: 't1', content: 'plan', status: 'in_progress' },
+      { id: 't2', content: 'build', status: 'pending' },
+    ]
     expect(result.value).toEqual({
-      todos,
+      todos: expected,
+      changes: ['created 2 tasks'],
       counts: { pending: 1, inProgress: 1, completed: 0 },
     })
-    expect(text(result)).toContain('1 pending, 1 in progress, 0 completed')
+    expect(text(result)).toContain('0 completed, 1 in progress, 1 pending')
+    expect(text(result)).toContain('t2 [ ] build')
 
     const event = agent.session.snapshotEvents().findLast(e => e.type === 'todo/write')!
-    expect(event.data.todos).toEqual(todos)
+    expect(event.data.todos).toEqual(expected)
   })
 
   it('stores the trimmed content (the dedupe/length key), not the raw input', async () => {
@@ -93,10 +100,10 @@ describe('dsh-tool-todo', () => {
     expect(result.isError).toBe(false)
 
     const event = agent.session.snapshotEvents().findLast(e => e.type === 'todo/write')!
-    expect(event.data.todos).toEqual([{ content: 'plan the work', status: 'pending' }])
+    expect(event.data.todos).toEqual([{ id: 't1', content: 'plan the work', status: 'pending' }])
   })
 
-  it('replaces the list on a second call (last-write-wins on the log)', async () => {
+  it('replaces the whole list when `todos` is sent again (last-write-wins on the log)', async () => {
     const ctx = await setup(true)
     const agent = agentWithSession('writer-2')
     await callTodo(ctx, { todos: [{ content: 'a', status: 'pending' }] }, { agent })
@@ -107,9 +114,126 @@ describe('dsh-tool-todo', () => {
 
     const current = agent.session.snapshotEvents().findLast(e => e.type === 'todo/write')!.data.todos
     expect(current).toEqual([
-      { content: 'a', status: 'completed' },
-      { content: 'b', status: 'in_progress' },
+      { id: 't1', content: 'a', status: 'completed' },
+      { id: 't2', content: 'b', status: 'in_progress' },
     ])
+  })
+
+  describe('changing the list without resending it', () => {
+    async function started(allowParallel = true) {
+      const ctx = await setup(allowParallel)
+      const agent = agentWithSession('edit')
+      agent.session.append('turn/start', { turn: 1 })
+      await callTodo(ctx, { todos: [
+        { content: 'read the config', status: 'in_progress' },
+        { content: 'write the test', status: 'pending' },
+        { content: 'run the suite', status: 'pending' },
+      ] }, { agent })
+      const latest = () => agent.session.snapshotEvents().findLast(e => e.type === 'todo/write')!.data.todos
+      return { ctx, agent, latest }
+    }
+
+    it('marks a task by id and leaves every other task untouched', async () => {
+      const { ctx, agent, latest } = await started()
+      const result = await callTodo(ctx, { update: [{ id: 't1', status: 'completed' }, { id: 't2', status: 'in_progress' }] }, { agent })
+      expect(result.isError).toBe(false)
+      expect(latest()).toEqual([
+        { id: 't1', content: 'read the config', status: 'completed' },
+        { id: 't2', content: 'write the test', status: 'in_progress' },
+        { id: 't3', content: 'run the suite', status: 'pending' },
+      ])
+      expect(text(result)).toContain('t1 [x] read the config')
+    })
+
+    it('adds a task at the end, or right after a named task, with a fresh id', async () => {
+      const { ctx, agent, latest } = await started()
+      await callTodo(ctx, { add: [{ content: 'update the docs' }] }, { agent })
+      await callTodo(ctx, { add: [{ content: 'lint', after: 't1', status: 'in_progress' }] }, { agent })
+      expect(latest().map(todo => [todo.id, todo.content, todo.status])).toEqual([
+        ['t1', 'read the config', 'in_progress'],
+        ['t5', 'lint', 'in_progress'],
+        ['t2', 'write the test', 'pending'],
+        ['t3', 'run the suite', 'pending'],
+        ['t4', 'update the docs', 'pending'],
+      ])
+    })
+
+    it('removes a task, rewrites the text of another, and never reuses a listed id', async () => {
+      const { ctx, agent, latest } = await started()
+      await callTodo(ctx, { remove: ['t2'], update: [{ id: 't3', content: 'run the full suite' }] }, { agent })
+      expect(latest()).toEqual([
+        { id: 't1', content: 'read the config', status: 'in_progress' },
+        { id: 't3', content: 'run the full suite', status: 'pending' },
+      ])
+      await callTodo(ctx, { add: [{ content: 'tag the release' }] }, { agent })
+      expect(latest().at(-1)).toEqual({ id: 't4', content: 'tag the release', status: 'pending' })
+    })
+
+    it('rejects an unknown id and names the ids that exist, without touching the log', async () => {
+      const { ctx, agent, latest } = await started()
+      const before = latest()
+      const result = await callTodo(ctx, { update: [{ id: 't9', status: 'completed' }] }, { agent })
+      expect(result.isError).toBe(true)
+      expect(text(result)).toContain('unknown task id "t9"; the current ids are: t1, t2, t3')
+      expect(latest()).toBe(before)
+    })
+
+    it('rejects a call that mixes the whole list with changes, or changes nothing', async () => {
+      const { ctx, agent } = await started()
+      const mixed = await callTodo(ctx, { todos: [{ content: 'x' }], update: [{ id: 't1', status: 'completed' }] }, { agent })
+      expect(mixed.isError).toBe(true)
+      expect(text(mixed)).toContain('not both')
+      const empty = await callTodo(ctx, {}, { agent })
+      expect(empty.isError).toBe(true)
+      expect(text(empty)).toContain('nothing to do')
+    })
+
+    it('rejects a change when no list exists yet in this turn', async () => {
+      const ctx = await setup(true)
+      const result = await callTodo(ctx, { update: [{ id: 't1', status: 'completed' }] })
+      expect(result.isError).toBe(true)
+      expect(text(result)).toContain('no task list yet')
+    })
+
+    it('enforces the single-active policy on the resulting list', async () => {
+      const { ctx, agent, latest } = await started(false)
+      const before = latest()
+      const result = await callTodo(ctx, { update: [{ id: 't2', status: 'in_progress' }] }, { agent })
+      expect(result.isError).toBe(true)
+      expect(text(result)).toContain('at most one task may be in_progress')
+      expect(latest()).toBe(before)
+    })
+
+    it('rejects a change that makes two tasks share the same text', async () => {
+      const { ctx, agent } = await started()
+      const result = await callTodo(ctx, { update: [{ id: 't2', content: 'read the config' }] }, { agent })
+      expect(result.isError).toBe(true)
+      expect(text(result)).toContain('duplicate')
+    })
+
+    it('adds to a list written before tasks had ids and numbers the new task from the start', async () => {
+      const ctx = await setup(true)
+      const agent = agentWithSession('legacy')
+      agent.session.append('turn/start', { turn: 1 })
+      agent.session.append('todo/write', { todos: [{ content: 'old task', status: 'in_progress' }] })
+      const result = await callTodo(ctx, { add: [{ content: 'new task' }] }, { agent })
+      expect(result.isError).toBe(false)
+      if (result.isError) throw new Error('expected todo_write success')
+      expect((result.value as unknown as { todos: TodoItem[] }).todos).toEqual([
+        { content: 'old task', status: 'in_progress' },
+        { id: 't1', content: 'new task', status: 'pending' },
+      ])
+      expect(text(result)).toContain('? [>] old task')
+    })
+
+    it('starts the next turn without a list, so a stale change is rejected', async () => {
+      const { ctx, agent } = await started()
+      agent.session.append('turn/end', { turn: 1, reason: 'completed' } as never)
+      agent.session.append('turn/start', { turn: 2 })
+      const result = await callTodo(ctx, { update: [{ id: 't1', status: 'completed' }] }, { agent })
+      expect(result.isError).toBe(true)
+      expect(text(result)).toContain('no task list yet')
+    })
   })
 
   it('rejects a malformed status before execute runs (registry arg-validation)', async () => {
@@ -135,11 +259,13 @@ describe('dsh-tool-todo', () => {
     const result = await callTodo(ctx, { todos }, { agent })
     expect(result.isError).toBe(false)
     if (result.isError) throw new Error('expected todo_write success')
+    const withIds = todos.map((todo, index) => ({ id: `t${index + 1}`, ...todo }))
     expect(result.value).toEqual({
-      todos,
+      todos: withIds,
+      changes: ['created 3 tasks'],
       counts: { pending: 1, inProgress: 2, completed: 0 },
     })
-    expect(agent.session.snapshotEvents().findLast(e => e.type === 'todo/write')!.data.todos).toEqual(todos)
+    expect(agent.session.snapshotEvents().findLast(e => e.type === 'todo/write')!.data.todos).toEqual(withIds)
   })
 
   describe('allowParallelInProgress', () => {
@@ -177,7 +303,7 @@ describe('dsh-tool-todo', () => {
     it('instructs the model to keep at most one active, while true instructs parallel', async () => {
       const single = await setup(false)
       const singleDesc = single.tools.schemas().find(s => s.name === 'todo_write')!.description
-      expect(singleDesc).toContain('Keep AT MOST ONE todo `in_progress`')
+      expect(singleDesc).toContain('Keep AT MOST ONE task `in_progress`')
       expect(singleDesc).not.toContain('several at once')
 
       const parallelDesc = (await setup(true)).tools.schemas().find(s => s.name === 'todo_write')!.description
@@ -204,11 +330,11 @@ describe('dsh-tool-todo', () => {
     expect(text(result)).toContain('owning agent session')
   })
 
-  it('presents the call with a stable title and the list as raw input', async () => {
+  it('presents the call with a stable title and the arguments as raw input', async () => {
     const ctx = await setup(true)
     const def = ctx.tools.get('todo_write')!
-    const todos = [{ content: 'a', status: 'pending' }]
-    expect(def.presentCall?.({ todos })).toEqual({ card: 'generic', title: 'Update todo list', kind: 'other', rawInput: todos })
+    const args = { update: [{ id: 't1', status: 'completed' }] }
+    expect(def.presentCall?.(args)).toEqual({ card: 'generic', title: 'Update todo list', kind: 'other', rawInput: args })
   })
 
   it('unregisters the tool when its contributing fiber is disposed (HMR-safety)', async () => {

@@ -1,7 +1,9 @@
 /**
- * Model-facing whole-list replacement. Each call appends a `todo/write` snapshot to the calling
- * agent's session; replay is last-write-wins, and UIs render from session events. A non-agent
- * caller has no owning list and is rejected. Named exports preserve loader injection metadata.
+ * Model-facing task list. The first call creates the list; later calls change only what changed
+ * (update a status, add a task, remove a task). Each call appends a `todo/write` snapshot of the
+ * resulting list to the calling agent's session; replay is last-write-wins, and UIs render from
+ * session events. A non-agent caller has no owning list and is rejected. Named exports preserve
+ * loader injection metadata.
  * @module @eddym06/traceagent-tool-todo
  */
 
@@ -43,25 +45,27 @@ export const Config: z<Config> = z.object({
 })
 
 const DESCRIPTION_HEAD =
-  'Record and update a structured task list for the current work. Send the ENTIRE '
-  + 'list every call — it REPLACES the previous list (there are no partial updates, '
-  + 'no per-item edits). Use it to plan multi-step work and show progress: add one '
-  + 'todo per concrete step before you start. '
+  'Keep a structured task list for the current work. Create it ONCE with `todos` (one concrete '
+  + 'step per item) before you start multi-step work. After that never resend the list: change only '
+  + 'what changed with `update` (by task id, for example mark `t2` completed), `add` tasks you '
+  + 'discover (optionally `after` an id) and `remove` tasks that are no longer needed. Every call '
+  + 'returns the current list with the id of each task. Passing `todos` again replaces the whole '
+  + 'list and cannot be combined with `update`, `add` or `remove`. '
 
 const DESCRIPTION_PARALLEL =
-  'Mark every todo being actively worked '
-  + 'on `in_progress` — several at once when work genuinely runs in parallel (e.g. '
+  'Mark every task being actively worked '
+  + '`in_progress` — several at once when work genuinely runs in parallel (e.g. '
   + 'concurrent subagents or background commands), one for sequential work; while '
   + 'work remains, at least one task should be `in_progress`. '
 
 const DESCRIPTION_SINGLE =
-  'Keep AT MOST ONE todo `in_progress` at a '
+  'Keep AT MOST ONE task `in_progress` at a '
   + 'time; while work remains, exactly one active task should be `in_progress`. '
 
 const DESCRIPTION_TAIL =
-  'Mark a todo '
+  'Mark a task '
   + '`completed` the moment it is done (do not batch completions), and allow no '
-  + '`in_progress` item only once all work is complete. Skip the list for trivial '
+  + '`in_progress` task only once all work is complete. Skip the list for trivial '
   + 'single-step tasks. Statuses: `pending` (not started), `in_progress` (being '
   + 'worked on now), `completed` (finished).'
 
@@ -77,47 +81,205 @@ function describe(allowParallel: boolean): string {
     + DESCRIPTION_TAIL
 }
 
+/** A task the model creates: its text and, optionally, where it starts. */
+interface NewTask {
+  content: string
+  status?: string
+  after?: string
+}
+
+/** One change to an existing task. */
+interface TaskUpdate {
+  id: string
+  content?: string
+  status?: string
+}
+
+/** The model-supplied arguments of one `todo_write` call, already schema-checked. */
+interface TodoArgs {
+  todos?: NewTask[]
+  add?: NewTask[]
+  update?: TaskUpdate[]
+  remove?: string[]
+}
+
+/** The list after one call and the short lines that say what changed. */
+interface TodoChange {
+  todos: TodoItem[]
+  changes: string[]
+}
+
+const ID_PATTERN = /^t(\d+)$/
+
 /**
- * Validate the value constraints the ParameterSchemaSpec can't express and build the canonical {@link
- * TodoItem}[]: trimmed non-empty unique content, and at most one `in_progress` item unless the
- * deployment allows parallel work. The registry has already enforced the status enum and rejected
- * unknown item keys (`additionalProperties: false` — the logged snapshot must equal what the model
- * believes it wrote, so a nested/extended item shape fails loud at the schema boundary instead of
- * silently flattening); the cast below records that guarantee.
- * @param raw - the model-supplied list, already schema-checked.
- * @param allowParallel - whether several items may be `in_progress` at once.
- * @returns the canonical list.
+ * The next free task id: one past the highest numeric id in the list, so ids are never reused
+ * while a task that carries a lower one is still listed.
+ * @param todos - the current list.
+ * @returns a fresh `t<number>` id.
  */
-function toTodoList(raw: { content: string; status: string }[], allowParallel: boolean): TodoItem[] {
-  const todos: TodoItem[] = []
+function nextId(todos: readonly TodoItem[]): string {
+  let highest = 0
+  for (const todo of todos) {
+    const match = ID_PATTERN.exec(todo.id ?? '')
+    if (match !== null) highest = Math.max(highest, Number(match[1]))
+  }
+  return `t${highest + 1}`
+}
+
+/**
+ * Validate and trim one task's text.
+ * @param content - model-supplied text.
+ * @returns the trimmed text.
+ * @throws when the text is empty after trimming.
+ */
+function cleanContent(content: string): string {
+  const trimmed = content.trim()
+  if (trimmed.length === 0) throw new Error('invalid todo: `content` must be a non-empty string')
+  return trimmed
+}
+
+/**
+ * Narrow a model-supplied status; an absent one starts the task as `pending`.
+ * @param status - model-supplied status, already checked against the enum by the registry.
+ * @returns the status.
+ */
+function cleanStatus(status: string | undefined): TodoItem['status'] {
+  return (status ?? 'pending') as TodoItem['status']
+}
+
+/**
+ * Check the whole list against the value constraints the parameter schema cannot express: unique
+ * content, and at most one `in_progress` task unless the deployment allows parallel work.
+ * @param todos - the resulting list.
+ * @param allowParallel - whether several tasks may be `in_progress` at once.
+ * @throws when a constraint fails.
+ */
+function checkList(todos: readonly TodoItem[], allowParallel: boolean): void {
   const seen = new Set<string>()
   let active = 0
-  for (const item of raw) {
-    const content = item.content.trim()
-    if (content.length === 0) {
-      throw new Error('invalid todo: `content` must be a non-empty string')
-    }
-    if (seen.has(content)) {
-      throw new Error(`invalid todos: duplicate content ${JSON.stringify(content)}`)
-    }
-    seen.add(content)
-    if (item.status === 'in_progress') active++
-    todos.push({ content, status: item.status as TodoItem['status'] })
+  for (const todo of todos) {
+    if (seen.has(todo.content)) throw new Error(`invalid todos: duplicate content ${JSON.stringify(todo.content)}`)
+    seen.add(todo.content)
+    if (todo.status === 'in_progress') active++
   }
-  if (!allowParallel && active > 1) {
-    throw new Error(`invalid todos: at most one task may be in_progress (got ${active})`)
+  if (!allowParallel && active > 1) throw new Error(`invalid todos: at most one task may be in_progress (got ${active})`)
+}
+
+/**
+ * Build a list from scratch: every task gets a fresh id.
+ * @param tasks - the model-supplied tasks, in order.
+ * @returns the new list.
+ */
+function createList(tasks: readonly NewTask[]): TodoChange {
+  const todos: TodoItem[] = []
+  for (const task of tasks) {
+    todos.push({ id: nextId(todos), content: cleanContent(task.content), status: cleanStatus(task.status) })
   }
-  return todos
+  return { todos, changes: [`created ${todos.length} task${todos.length === 1 ? '' : 's'}`] }
+}
+
+/**
+ * Index of the task with `id`.
+ * @param todos - the list being edited.
+ * @param id - the model-supplied id.
+ * @returns the position of the task.
+ * @throws naming the ids that do exist, so the model can retry.
+ */
+function indexOfId(todos: readonly TodoItem[], id: string): number {
+  const index = todos.findIndex(todo => todo.id === id)
+  if (index === -1) {
+    const known = todos.map(todo => todo.id).join(', ')
+    throw new Error(`unknown task id ${JSON.stringify(id)}; the current ids are: ${known}`)
+  }
+  return index
+}
+
+/**
+ * Apply removals, updates and additions, in that order, to a copy of the list.
+ * @param current - the list before the call.
+ * @param args - the model-supplied changes.
+ * @returns the resulting list and what changed.
+ * @throws when an id is unknown.
+ */
+function editList(current: readonly TodoItem[], args: TodoArgs): TodoChange {
+  const todos = current.map(todo => ({ ...todo }))
+  const changes: string[] = []
+  for (const id of args.remove ?? []) {
+    todos.splice(indexOfId(todos, id), 1)
+    changes.push(`removed ${id}`)
+  }
+  for (const change of args.update ?? []) {
+    const todo = todos[indexOfId(todos, change.id)] as TodoItem
+    if (change.content !== undefined) todo.content = cleanContent(change.content)
+    if (change.status !== undefined) todo.status = change.status as TodoItem['status']
+    changes.push(`updated ${change.id}`)
+  }
+  for (const task of args.add ?? []) {
+    const added: TodoItem = { id: nextId(todos), content: cleanContent(task.content), status: cleanStatus(task.status) }
+    todos.splice(task.after === undefined ? todos.length : indexOfId(todos, task.after) + 1, 0, added)
+    changes.push(`added ${added.id}`)
+  }
+  return { todos, changes }
+}
+
+/**
+ * Resolve one call into the resulting list.
+ * @param current - the list before the call, or `null` when none exists in this turn.
+ * @param args - the model-supplied arguments.
+ * @param allowParallel - whether several tasks may be `in_progress` at once.
+ * @returns the resulting list and what changed.
+ * @throws when the call mixes a full list with edits, makes no change, edits a list that does not exist,
+ *   or leaves a list that breaks the constraints.
+ */
+function resolveCall(current: readonly TodoItem[] | null, args: TodoArgs, allowParallel: boolean): TodoChange {
+  const editing = args.add !== undefined || args.update !== undefined || args.remove !== undefined
+  if (args.todos !== undefined && editing) {
+    throw new Error('send either `todos` (the whole list) or `update`/`add`/`remove` (changes), not both')
+  }
+  if (args.todos === undefined && !editing) {
+    throw new Error('nothing to do: send `todos` to create the list, or `update`, `add` or `remove` to change it')
+  }
+  let result: TodoChange
+  if (args.todos !== undefined) {
+    result = createList(args.todos)
+  } else {
+    if (current === null || current.length === 0) {
+      throw new Error('there is no task list yet: create it first by sending `todos`')
+    }
+    result = editList(current, args)
+  }
+  checkList(result.todos, allowParallel)
+  return result
+}
+
+/**
+ * The text the model reads back: the counts, then one line per task with its id and status.
+ * @param todos - the resulting list.
+ * @param changes - what the call changed.
+ * @returns the model-visible result.
+ */
+function renderList(todos: readonly TodoItem[], changes: readonly string[]): string {
+  const count = (status: TodoItem['status']): number => todos.filter(todo => todo.status === status).length
+  const mark = { pending: ' ', in_progress: '>', completed: 'x' } as const
+  const head = `Todo list (${changes.join(', ')}): ${count('completed')} completed, ${count('in_progress')} in progress, ${count('pending')} pending.`
+  return [head, ...todos.map(todo => `${todo.id ?? '?'} [${mark[todo.status]}] ${todo.content}`)].join('\n')
 }
 
 /** Wire payload schema of the `todos` projection (whole list or pre-first-write null). */
 const todosProjectionSchema: ZodType<TodoItem[] | null> = zod.union([
   zod.array(zod.object({
+    id: zod.string().optional(),
     content: zod.string(),
     status: zod.union([zod.literal('pending'), zod.literal('in_progress'), zod.literal('completed')]),
   })),
   zod.null(),
 ])
+
+const STATUS_PARAMETER = {
+  type: 'string',
+  enum: [...STATUSES],
+  description: 'pending (not started) | in_progress (now) | completed (done).',
+} as const
 
 /**
  * Register the `todo_write` tool on `ctx.tools` and the `todos` unit on
@@ -141,7 +303,7 @@ export function apply(ctx: Context, config: Config): void {
       return state
     },
     wire: { viewSchema: todosProjectionSchema, view: state => state },
-    stateVersion: 2,
+    stateVersion: 3,
   })
   ctx.tools.register(defineTool({
     name: 'todo_write',
@@ -149,21 +311,46 @@ export function apply(ctx: Context, config: Config): void {
     parameters: {
       todos: {
         type: 'array',
-        required: true,
-        description: 'The COMPLETE task list, replacing any previous list.',
+        description: 'Create the task list, or replace it entirely. Use once at the start; never to change a status.',
         items: {
           type: 'object',
           additionalProperties: false,
           properties: {
             content: { type: 'string', required: true, description: 'What the task is — a short imperative line.' },
-            status: {
-              type: 'string',
-              required: true,
-              enum: [...STATUSES],
-              description: 'pending (not started) | in_progress (now) | completed (done).',
-            },
+            status: { ...STATUS_PARAMETER, description: 'Defaults to pending.' },
           },
         },
+      },
+      update: {
+        type: 'array',
+        description: 'Change existing tasks by id: usually just a new status.',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            id: { type: 'string', required: true, description: 'Task id from the list, for example t2.' },
+            status: STATUS_PARAMETER,
+            content: { type: 'string', description: 'New text, only when the task itself changed.' },
+          },
+        },
+      },
+      add: {
+        type: 'array',
+        description: 'Add tasks you discovered. They go at the end unless `after` names a task id.',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            content: { type: 'string', required: true, description: 'What the task is — a short imperative line.' },
+            status: { ...STATUS_PARAMETER, description: 'Defaults to pending.' },
+            after: { type: 'string', description: 'Insert right after the task with this id.' },
+          },
+        },
+      },
+      remove: {
+        type: 'array',
+        description: 'Ids of tasks that are no longer needed.',
+        items: { type: 'string' },
       },
     },
     output: {
@@ -178,11 +365,13 @@ export function apply(ctx: Context, config: Config): void {
               type: 'object',
               additionalProperties: false,
               properties: {
+                id: { type: 'string' },
                 content: { type: 'string', required: true },
                 status: { type: 'string', required: true, enum: [...STATUSES] },
               },
             },
           },
+          changes: { type: 'array', required: true, items: { type: 'string' } },
           counts: {
             type: 'object',
             additionalProperties: false,
@@ -195,22 +384,21 @@ export function apply(ctx: Context, config: Config): void {
           },
         },
       },
-      render: (_args, value) => [{
-        type: 'text',
-        text: `Updated todo list: ${value.counts.pending} pending, ${value.counts.inProgress} in progress, ${value.counts.completed} completed.`,
-      }],
+      render: (_args, value) => [{ type: 'text', text: renderList(value.todos, value.changes) }],
     },
     execute(args, exec) {
-      const todos = toTodoList(args.todos, allowParallel)
       if (!exec.agent) {
         // The list is per-agent-session state; a non-agent caller (no owning
         // session) has nowhere to write it. Reject rather than silently no-op.
         throw new Error('todo_write requires an owning agent session')
       }
+      const current = ctx.sessionProjections.stateOf(exec.agent.session, 'todos') ?? null
+      const { todos, changes } = resolveCall(current, args as TodoArgs, allowParallel)
       exec.agent.session.append('todo/write', { todos })
       const count = (status: TodoItem['status']): number => todos.filter(t => t.status === status).length
       return Promise.resolve({
-        todos: todos.map(todo => ({ content: todo.content, status: todo.status })),
+        todos: todos.map(todo => ({ ...todo.id === undefined ? {} : { id: todo.id }, content: todo.content, status: todo.status })),
+        changes,
         counts: {
           pending: count('pending'),
           inProgress: count('in_progress'),
@@ -218,6 +406,6 @@ export function apply(ctx: Context, config: Config): void {
         },
       })
     },
-    presentCall: args => ({ card: 'generic', title: 'Update todo list', kind: 'other', rawInput: args.todos }),
+    presentCall: args => ({ card: 'generic', title: 'Update todo list', kind: 'other', rawInput: args }),
   }))
 }

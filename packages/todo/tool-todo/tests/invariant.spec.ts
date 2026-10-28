@@ -97,6 +97,20 @@ describe('todo snapshot invariants', () => {
     await expect(ctx.plugin(TodoInvariant).then(() => undefined)).rejects.toThrow(/repeats content "duplicate"/)
   })
 
+  it.each([
+    { label: 'empty', id: '' },
+    { label: 'not a string', id: 7 },
+  ])('rejects a snapshot whose task id is $label', async ({ id }) => {
+    const ctx = new Context()
+    await ctx.plugin(SessionStore)
+    const session = ctx.sessions.create()
+    session.append('turn/start', { turn: 1 })
+    session.append('todo/write', { todos: [{ id, content: 'a', status: 'pending' }] } as never)
+    await ctx.plugin(InvariantRegistry, { enabled: true })
+
+    await expect(ctx.plugin(TodoInvariant).then(() => undefined)).rejects.toThrow(/id must be a non-empty string/)
+  })
+
   it('validates seeded sessions announced after companion installation', async () => {
     const ctx = await setup()
     const valid = ctx.sessions.create(SessionId('todo-seeded-valid'), { seed: [

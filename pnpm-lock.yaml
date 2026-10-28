@@ -2713,6 +2713,9 @@ importers:
       '@eddym06/traceagent-token-meter':
         specifier: workspace:^
         version: link:../../llm/token-meter
+      '@eddym06/traceagent-tool-todo':
+        specifier: workspace:^
+        version: link:../../todo/tool-todo
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools

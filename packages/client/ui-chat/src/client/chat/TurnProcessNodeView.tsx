@@ -9,6 +9,7 @@ import {
 import { liveText, summaryText } from './activity-labels.ts'
 import { formatRunDuration } from './message-chrome.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
+import { TaskIsland, useTurnTasks } from './TaskIsland.tsx'
 import { TraceWaterfall } from './TraceWaterfall.tsx'
 import { TurnChanges } from './TurnChanges.tsx'
 import { useActivityNodes } from './use-activity-nodes.ts'
@@ -71,6 +72,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   const groups = useMemo(() => groupActivity(items), [items])
   const attention = activityAttention(items)
   const open = turnProcess.open
+  const tasks = useTurnTasks(node.key)
 
   // Failures that appear while the reader is watching open themselves; ones
   // already present on mount (settled history) stay as they are.
@@ -145,6 +147,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
         )}
         <IconChevronDownOutline14 className={css.chevron} />
       </button>
+      <TaskIsland todos={tasks} recessed={open} t={t} />
       {open && !live && <TraceWaterfall groups={groups} t={t} />}
       {open && !live && <TurnChanges groups={groups} t={t} />}
     </>

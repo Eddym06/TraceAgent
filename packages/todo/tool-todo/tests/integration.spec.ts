@@ -69,19 +69,17 @@ describe('todo_write tool through the agent loop', () => {
 
     const todoEvent = findEvent(log, 'todo/write')
     expect(todoEvent.data.todos).toEqual([
-      { content: 'read the code', status: 'in_progress' },
-      { content: 'write the fix', status: 'pending' },
+      { id: 't1', content: 'read the code', status: 'in_progress' },
+      { id: 't2', content: 'write the fix', status: 'pending' },
     ])
   })
 
-  it('a second todo_write replaces the list (last-write-wins on the log)', async () => {
+  it('a second todo_write changes only what it names and the log keeps the resulting list', async () => {
     const adapter = new MockAdapter([
       toolCallResponse('call-1', 'todo_write', { todos: [{ content: 'step one', status: 'in_progress' }] }),
       toolCallResponse('call-2', 'todo_write', {
-        todos: [
-          { content: 'step one', status: 'completed' },
-          { content: 'step two', status: 'in_progress' },
-        ],
+        update: [{ id: 't1', status: 'completed' }],
+        add: [{ content: 'step two', status: 'in_progress' }],
       }),
       textResponse('Done planning.'),
     ])
@@ -94,8 +92,8 @@ describe('todo_write tool through the agent loop', () => {
     const todoEvents = agent.session.snapshotEvents().filter(e => e.type === 'todo/write')
     expect(todoEvents).toHaveLength(2)
     expect(findEvent(agent.session.snapshotEvents(), 'todo/write', 'last').data.todos).toEqual([
-      { content: 'step one', status: 'completed' },
-      { content: 'step two', status: 'in_progress' },
+      { id: 't1', content: 'step one', status: 'completed' },
+      { id: 't2', content: 'step two', status: 'in_progress' },
     ])
   })
 })

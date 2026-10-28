@@ -2,6 +2,8 @@
  * Cordis-free React primitives styled only through `--dsw-*` tokens.
  */
 
+export { TaskChecklist, TaskProgress } from './TaskChecklist.tsx'
+export type { TaskChecklistItem, TaskChecklistLabels, TaskChecklistProps, TaskProgressProps, TaskStatus } from './TaskChecklist.tsx'
 export { StateDot } from './StateDot.tsx'
 export type { StateDotState } from './StateDot.tsx'
 export { ChangeCounts } from './ChangeCounts.tsx'

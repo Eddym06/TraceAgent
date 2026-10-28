@@ -63,6 +63,9 @@
       "path": "../../settings/settings"
     },
     {
+      "path": "../../todo/tool-todo"
+    },
+    {
       "path": "../locale"
     },
     {

@@ -121,6 +121,26 @@ describe('TodoRow', () => {
     expect(screen.getByText('todo_write · not json')).toBeTruthy()
   })
 
+  it('summarizes a call that changes the list instead of sending it', () => {
+    const args = JSON.stringify({
+      update: [{ id: 't1', status: 'completed' }, { id: 't2', status: 'in_progress' }, { id: 't3', status: 'pending' }, { id: 't4', content: 'renamed' }],
+      add: [{ content: 'new' }],
+      remove: ['t9'],
+    })
+    render(<TodoRow {...rowProps(resultNode(args))} />)
+    expect(screen.getByText('1 completed · 1 started · 2 edited · 1 added · 1 removed')).toBeTruthy()
+  })
+
+  it('shows only the kinds of change a call made, and ignores unusable change lists', () => {
+    render(<TodoRow {...rowProps(resultNode(JSON.stringify({ update: [{ id: 't1', status: 'completed' }], add: 'nope', remove: [] })))} />)
+    expect(screen.getByText('1 completed')).toBeTruthy()
+  })
+
+  it('falls back when a change call names no change', () => {
+    render(<TodoRow {...rowProps(resultNode('{"update":[],"remove":[]}'))} />)
+    expect(screen.getByText('todo_write · {"update":[],"remove":[]}')).toBeTruthy()
+  })
+
   it('falls back when parsed args carry no todos array', () => {
     render(<TodoRow {...rowProps(resultNode('{"other":1}'))} />)
     expect(screen.getByText('todo_write · {"other":1}')).toBeTruthy()

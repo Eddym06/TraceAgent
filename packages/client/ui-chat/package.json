@@ -85,6 +85,7 @@
     "@eddym06/traceagent-session-turn-outline": "workspace:^",
     "@eddym06/traceagent-settings": "workspace:^",
     "@eddym06/traceagent-token-meter": "workspace:^",
+    "@eddym06/traceagent-tool-todo": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/traceagent-util-workspace-path": "workspace:^"
   },
