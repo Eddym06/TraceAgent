@@ -61,6 +61,11 @@ export interface JobStart {
    */
   owner?: Agent
   /**
+   * Epoch ms the work really began, for a producer that adopts work already running (a command that
+   * outlived its foreground wait). Defaults to the registration time.
+   */
+  startedAt?: number
+  /**
    * Start the work after preflight and synchronously return its hooks. Called
    * once; a throw leaves nothing registered, and the producer must clean up any
    * partially started resources.

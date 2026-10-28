@@ -83,6 +83,7 @@ The package is one role of a standard capability seam: the Service Definition th
 | [`src/index.ts`](src/index.ts) | Plugin entry: abstract `ShellExecutor` service and the shared settings namespace |
 | [`src/types.ts`](src/types.ts) | Request/spec vocabulary, `ShellRunResult`, `ShellProcess`, and sandbox facts |
 | [`src/render.ts`](src/render.ts) | `parseExitStatus`: the exit-status marker contract the shell tools share |
+| [`src/detach.ts`](src/detach.ts) | `runDetachable`: waits for a foreground run up to a limit, then hands back the still-running command so a tool can adopt it as a background job; the caller's cancellation reaches it only while the caller waits |
 | — | No runtime invariant companion is published; this stateless Service Definition owns request/result types, while executors and policy own observations. |
 
 ### Settings namespace

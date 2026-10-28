@@ -3064,6 +3064,11 @@ Requires: `tools` · `shell` · `systemPrompt` · `shellEnv`
 export interface Config {
   /** Expose `run_in_background` (default true); disabled calls are also rejected. */
   enableRunInBackground?: boolean
+  /**
+   * How long a foreground command is waited for before it moves to the background as a job, in milliseconds
+   * (default 120000; 0 turns the move off). Needs background jobs; a command whose own `timeoutMs` is not longer never moves.
+   */
+  moveToBackgroundMs?: number
 }
 ```
 
@@ -3272,6 +3277,11 @@ Requires: `tools` · `shell` · `systemPrompt` · `shellEnv`
 export interface Config {
   /** Expose `run_in_background` (default true); disabled calls are also rejected. */
   enableRunInBackground?: boolean
+  /**
+   * How long a foreground command is waited for before it moves to the background as a job, in milliseconds
+   * (default 120000; 0 turns the move off). Needs background jobs; a command whose own `timeoutMs` is not longer never moves.
+   */
+  moveToBackgroundMs?: number
 }
 ```
 
@@ -3481,7 +3491,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/todo/tool-todo/src/index.ts:29`](../packages/todo/tool-todo/src/index.ts)
+Source: [`packages/todo/tool-todo/src/index.ts:31`](../packages/todo/tool-todo/src/index.ts)
 
 <a id="eddym06traceagent-tool-web"></a>
 

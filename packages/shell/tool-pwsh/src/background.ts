@@ -5,7 +5,7 @@
  * @module @eddym06/traceagent-tool-pwsh/background
  */
 
-import type { ShellProcess } from '@eddym06/traceagent-shell'
+import type { ShellProcess, ShellRunResult } from '@eddym06/traceagent-shell'
 
 /* jscpd:ignore-start -- deliberate twin of dsh-tool-bash/background.ts (Agent Note). */
 
@@ -27,5 +27,38 @@ export function processOutcome(proc: ShellProcess): { status: 'completed' | 'kil
     return { status: 'killed', detail: proc.signal !== null ? `signal: ${proc.signal}` : 'killed before exit' }
   }
   return { status: 'completed', detail: `exit code: ${proc.exitCode ?? 0}` }
+}
+/**
+ * Map the result of a foreground command that was moved to the background onto the job outcome vocabulary.
+ * A command stopped by a cancel, an abort or its timeout is `killed`; everything else is `completed` with
+ * its exit code, exactly like a process started in the background. The rendered output rides on the outcome
+ * because a moved command's output is only available once it has ended.
+ * @param result - the settled foreground result.
+ * @param output - the model-facing rendering of that result.
+ * @returns the outcome for the `ctx.jobs` registration.
+ */
+export function settledOutcome(
+  result: Pick<ShellRunResult, 'timedOut' | 'aborted' | 'signal' | 'exitCode' | 'timeoutMs'>,
+  output: string,
+): { status: 'completed' | 'killed'; detail: string; output: string } {
+  if (result.timedOut) return { status: 'killed', detail: `timed out after ${String(result.timeoutMs)}ms`, output }
+  if (result.aborted) return { status: 'killed', detail: result.signal !== null ? `signal: ${result.signal}` : 'killed before exit', output }
+  return { status: 'completed', detail: `exit code: ${String(result.exitCode ?? 0)}`, output }
+}
+
+/** Start of the notice a model reads for a moved command; the result presenter recognizes a moved call by it. */
+export const MOVED_PREFIX = 'The command was still running after '
+
+/**
+ * The notice a model reads when its command outlived the wait and became a job.
+ * @param jobId - registry id of the new job.
+ * @param startedAt - epoch ms the command began.
+ * @param waitedMs - how long the call waited before moving it.
+ * @returns the model-visible text.
+ */
+export function movedNotice(jobId: string, startedAt: number, waitedMs: number): string {
+  return `${MOVED_PREFIX}${String(Math.round(waitedMs / 1000))}s, so it was moved to the background as job ${jobId} `
+    + `(started ${new Date(startedAt).toISOString()}). It keeps running: continue with other work, check it later with job_output, or stop it with job_kill. `
+    + 'Its timeout still counts from the start, and its output arrives when it ends.'
 }
 /* jscpd:ignore-end */

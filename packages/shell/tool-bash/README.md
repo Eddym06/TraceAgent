@@ -46,6 +46,7 @@ The single config field toggles background support.
 | Field | Default | Meaning |
 |---|---|---|
 | `enableRunInBackground` | `true` | Expose `run_in_background`; when `false`, forced background calls are rejected |
+| `moveToBackgroundMs` | `120000` | How long a foreground bash command is waited for before it moves to the background as a job; `0` turns the move off. It needs the job runtime, and a command whose own `timeoutMs` is not longer than this never moves. A command with no `timeoutMs` may then run up to the executor's cap while it waits |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-tool-bash) is the exhaustive source for every accepted field and its JSDoc; the generated [tool catalog](../../../docs/tool-catalog.md#deepseek-aidsh-tool-bash) carries the full argument schema.
 
@@ -62,6 +63,10 @@ Passing `run_in_background: true` returns a job id immediately and no timeout ap
 When the mounted executor confines commands (for example `dsh-bash-sandbox`), a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a command failure. The model may then retry the exact same command once in the same turn with `sandbox_permissions` (the narrowest wider mode that suffices) and a one-sentence `justification`; the approval prompt raised by that retry is how the user consents. Escalation is never speculative: a request with no real prior denial, or one that is not strictly wider than the current mode, fails closed without running anything, and a rejected escalation is final for that command.
 
 ### What can go wrong
+
+### Moving a long command to the background
+
+A foreground `bash` call that is still running after `moveToBackgroundMs` (two minutes by default) stops blocking the model: the command keeps running as a `bash` job and the call returns the job id, the start time, and how long it waited. The model keeps working and checks the job with `job_output` (which then reports when the job started and how long it has run) or stops it with `job_kill`. The timeout the model set still counts from the start of the command, and the output arrives when the command ends, because a command moved after it started has no incremental output to read. A command that ends within the wait behaves exactly as before. This is separate from `run_in_background`, which the model chooses up front; the move is a safety net for commands whose length it could not predict.
 
 A composition with no executor provider never activates the tool. Background calls without the job runtime fail with `background jobs unavailable: load @eddym06/traceagent-jobs and @eddym06/traceagent-tool-jobs`, and `sandbox_permissions` without a sandboxing executor fails with `sandbox_permissions is not available in this composition (no sandboxing executor to escalate)`. `enableRunInBackground: false` removes the parameter and rejects a forced background call at execution time.
 

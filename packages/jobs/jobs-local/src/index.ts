@@ -193,7 +193,7 @@ export class LocalJobRegistry extends JobRegistry {
       tee: '',
       teeRead: 0,
       teeDropped: 0,
-      startedAt: Date.now(),
+      startedAt: spec.startedAt ?? Date.now(),
       finishedAt: undefined,
       reported: false,
       settled,

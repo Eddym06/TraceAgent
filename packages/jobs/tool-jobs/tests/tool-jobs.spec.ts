@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import { ToolCallId } from '@eddym06/traceagent-llm'
 import SystemPrompt from '@eddym06/traceagent-system-prompt'
@@ -12,7 +12,7 @@ import { JobId } from '@eddym06/traceagent-jobs'
 import LocalJobRegistry from '@eddym06/traceagent-jobs-local'
 import type { JobHooks, JobOutcome, JobSnapshot, JobStart } from '@eddym06/traceagent-jobs'
 import * as ToolTasks from '@eddym06/traceagent-tool-jobs'
-import { statusLine } from '@eddym06/traceagent-tool-jobs'
+import { formatJobDuration, statusLine } from '@eddym06/traceagent-tool-jobs'
 
 const testToolSignal = new AbortController().signal
 
@@ -95,8 +95,13 @@ function call(ctx: Context, name: string, args: unknown, agent?: Agent) {
   return ctx.tools.execute({ signal: testToolSignal, callId: ToolCallId(`call-${++callCounter}`), name, arguments: args, ...agent ? { agent } : {} })
 }
 
-function text(result: { content: { type: string; text?: string }[] }): string {
+function rawText(result: { content: { type: string; text?: string }[] }): string {
   return result.content.filter(block => block.type === 'text').map(block => block.text).join('')
+}
+
+/** The model-visible text without the timing clause of a running job, which depends on the clock. */
+function text(result: { content: { type: string; text?: string }[] }): string {
+  return rawText(result).replace(/\[started [^\]]*\]\n/g, '').replace(/ \(started [^)]*\)/g, '')
 }
 
 const tick = () => new Promise<void>(r => setTimeout(r, 0))
@@ -223,7 +228,7 @@ describe('job_output', () => {
     const { ctx } = await setup()
     const chunks = ['', 'line\n']
     ctx.jobs.start(producer({
-      outputLimitBytes: 64,
+      outputLimitBytes: 160,
       readOutput: () => chunks.shift() ?? '',
     }).spec)
 
@@ -283,7 +288,7 @@ describe('job_output', () => {
           value: {
             text: 'a'.repeat(1_000),
             job: {
-              id: 'bash-2', kind: 'bash', label: 'sleep 60', status: 'running', startedAt: 0,
+              id: 'bash-2', kind: 'bash', label: 'sleep 60', status: 'completed', startedAt: 0, runningMs: 0,
             },
           },
         }
@@ -345,6 +350,53 @@ describe('job_output', () => {
     const unknown = await call(ctx, 'job_output', { job_id: 'bash-99' })
     expect(unknown.isError).toBe(true)
     expect(text(unknown)).toContain('unknown job bash-99')
+  })
+})
+
+describe('running-job timing', () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  it('says when a running job began and how long it has run, in job_output and job_list', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.parse('2026-10-28T10:00:00.000Z') + 192_000)
+    const { ctx } = await setup()
+    const agent = fakeAgent(ctx, 'sess-timing')
+    ctx.jobs.start({
+      kind: 'bash', label: 'pnpm build', owner: agent, startedAt: Date.parse('2026-10-28T10:00:00.000Z'),
+      run: () => ({ cancel: () => undefined, done: new Promise<never>(() => undefined), readOutput: () => '' }),
+    })
+    const output = rawText(await call(ctx, 'job_output', { job_id: 'bash-1' }, agent))
+    expect(output).toBe('(no new output)\n[started 2026-10-28T10:00:00.000Z, running for 3m 12s]\n[status: running]')
+    expect(rawText(await call(ctx, 'job_list', {}, agent)))
+      .toBe('bash-1 [bash] running (started 2026-10-28T10:00:00.000Z, running for 3m 12s) — pnpm build')
+    const listed = await call(ctx, 'job_list', {}, agent)
+    if (listed.isError) throw new Error('expected job_list success')
+    expect((listed.value as Array<{ runningMs: number }>)[0]?.runningMs).toBe(192_000)
+    vi.useRealTimers()
+  })
+
+  it('stops the clock when the job settles', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1_000_000)
+    const { ctx } = await setup()
+    const agent = fakeAgent(ctx, 'sess-settled')
+    ctx.jobs.start({
+      kind: 'bash', label: 'quick', owner: agent, startedAt: 1_000_000 - 90_000,
+      run: () => ({ cancel: () => undefined, done: Promise.resolve({ status: 'completed', detail: 'exit code: 0', output: 'done' }) }),
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    vi.setSystemTime(1_000_000 + 600_000)
+    const result = rawText(await call(ctx, 'job_output', { job_id: 'bash-1' }, agent))
+    expect(result).toBe('done\n[status: completed, exit code: 0]')
+    expect(rawText(await call(ctx, 'job_list', {}, agent))).toBe('bash-1 [bash] completed — quick')
+    vi.useRealTimers()
+  })
+
+  it.each([
+    [0, '0s'], [999, '0s'], [45_000, '45s'], [60_000, '1m 00s'], [192_000, '3m 12s'],
+    [3_599_000, '59m 59s'], [3_900_000, '1h 05m'], [-5, '0s'],
+  ])('formats %d ms as %s', (ms, expected) => {
+    expect(formatJobDuration(ms)).toBe(expected)
   })
 })
 

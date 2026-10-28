@@ -46,6 +46,7 @@ The single config field toggles background support.
 | Field | Default | Meaning |
 |---|---|---|
 | `enableRunInBackground` | `true` | Expose `run_in_background`; when `false`, forced background calls are rejected |
+| `moveToBackgroundMs` | `120000` | How long a foreground pwsh command is waited for before it moves to the background as a job; `0` turns the move off. It needs the job runtime, and a command whose own `timeoutMs` is not longer than this never moves. A command with no `timeoutMs` may then run up to the executor's cap while it waits |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-tool-pwsh) is the exhaustive source for every accepted field and its JSDoc; the generated [tool catalog](../../../docs/tool-catalog.md#deepseek-aidsh-tool-pwsh) carries the full argument schema.
 
@@ -179,6 +180,10 @@ Append-only; newly visible content follows the reusable request prefix and does 
 ### Tool errors
 
 #### What the model sees
+
+### Moving a long command to the background
+
+A foreground `pwsh` call that is still running after `moveToBackgroundMs` (two minutes by default) stops blocking the model: the command keeps running as a `pwsh` job and the call returns the job id, the start time, and how long it waited. The model keeps working and checks the job with `job_output` (which then reports when the job started and how long it has run) or stops it with `job_kill`. The timeout the model set still counts from the start of the command, and the output arrives when the command ends, because a command moved after it started has no incremental output to read. A command that ends within the wait behaves exactly as before. This is separate from `run_in_background`, which the model chooses up front; the move is a safety net for commands whose length it could not predict.
 
 Validation and infrastructure failures are normalized as `Error: <message>`. This package's stable messages are `invalid command: expected a non-empty string`, `invalid description: expected a non-empty string`, `invalid timeoutMs: expected a positive number, got <value>`, the escalation pairing failures, `sandbox_permissions is not available in this composition (no sandboxing executor to escalate)`, the shared escalation failures (not strictly wider / no approval service / no agent to route / no approval channel / user rejected / was cancelled), `run_in_background is disabled for this deployment (enableRunInBackground: false)`, `background jobs unavailable: load @eddym06/traceagent-jobs and @eddym06/traceagent-tool-jobs`, and `tool call aborted`.
 

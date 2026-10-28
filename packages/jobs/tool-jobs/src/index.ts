@@ -84,6 +84,8 @@ export interface PublicJobSnapshot {
   detail?: string
   startedAt: number
   finishedAt?: number
+  /** Milliseconds from the start to now (running) or to the end (settled). */
+  runningMs: number
 }
 
 /** Shared schema for job-control outputs. */
@@ -102,6 +104,7 @@ const PUBLIC_TASK_SCHEMA = {
     detail: { type: 'string' },
     startedAt: { type: 'integer', required: true },
     finishedAt: { type: 'integer' },
+    runningMs: { type: 'integer', required: true },
     owner: { type: 'string' },
   },
 } as const
@@ -116,7 +119,34 @@ function publicJob(snapshot: JobSnapshot): PublicJobSnapshot {
     ...snapshot.detail !== undefined ? { detail: snapshot.detail } : {},
     startedAt: snapshot.startedAt,
     ...snapshot.finishedAt !== undefined ? { finishedAt: snapshot.finishedAt } : {},
+    runningMs: Math.max(0, (snapshot.finishedAt ?? Date.now()) - snapshot.startedAt),
   }
+}
+
+/**
+ * Render a duration as the two largest units: `45s`, `3m 12s`, `1h 05m`.
+ * @param ms - milliseconds; negative counts as zero.
+ * @returns the duration text.
+ */
+export function formatJobDuration(ms: number): string {
+  const total = Math.floor(Math.max(0, ms) / 1000)
+  const seconds = total % 60
+  const minutes = Math.floor(total / 60) % 60
+  const hours = Math.floor(total / 3600)
+  if (hours > 0) return `${String(hours)}h ${String(minutes).padStart(2, '0')}m`
+  if (minutes > 0) return `${String(minutes)}m ${String(seconds).padStart(2, '0')}s`
+  return `${String(seconds)}s`
+}
+
+/**
+ * Timing clause for a job that is still running: when it began and how long it has run, so a model
+ * that comes back to a job can tell a quick command from one that has taken minutes.
+ * @param job - job state with its start and elapsed time.
+ * @returns the clause, or `undefined` once the job has settled.
+ */
+function runningClause(job: Pick<PublicJobSnapshot, 'status' | 'startedAt' | 'runningMs'>): string | undefined {
+  if (job.status !== 'running' && job.status !== 'stopping') return undefined
+  return `started ${new Date(job.startedAt).toISOString()}, running for ${formatJobDuration(job.runningMs)}`
 }
 
 /**
@@ -363,7 +393,9 @@ export function apply(ctx: Context, config: Config): void {
       render: (_args, value) => {
         const body = value.text.length > 0 ? value.text : '(no new output)'
         const separator = body.endsWith('\n') ? '' : '\n'
-        return [{ type: 'text', text: `${body}${separator}${statusLine(value.job)}` }]
+        const clause = runningClause(value.job)
+        const timing = clause === undefined ? '' : `[${clause}]\n`
+        return [{ type: 'text', text: `${body}${separator}${timing}${statusLine(value.job)}` }]
       },
     },
     async execute(args, exec) {
@@ -388,7 +420,10 @@ export function apply(ctx: Context, config: Config): void {
         type: 'text',
         text: jobs.length === 0
           ? '(no background jobs)'
-          : jobs.map(t => `${t.id} [${t.kind}] ${t.status} — ${t.label}${t.owner === undefined ? '' : ` (owner: ${t.owner})`}`).join('\n'),
+          : jobs.map((t) => {
+            const clause = runningClause(t)
+            return `${t.id} [${t.kind}] ${t.status}${clause === undefined ? '' : ` (${clause})`} — ${t.label}${t.owner === undefined ? '' : ` (owner: ${t.owner})`}`
+          }).join('\n'),
       }],
     },
     execute(_args, exec) {

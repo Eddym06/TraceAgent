@@ -21,10 +21,10 @@ import type {} from '@eddym06/traceagent-shell-env'
 import type { SandboxExecutionPolicy, SandboxMode } from '@eddym06/traceagent-sandbox'
 import { ESCALATION_TARGETS, approveEscalation, canonicalPath, validateEscalationArgs } from '@eddym06/traceagent-sandbox'
 import type { SandboxPolicyService } from '@eddym06/traceagent-sandbox-policy'
-import { DSH_ENV_PREFIX } from '@eddym06/traceagent-shell'
+import { DSH_ENV_PREFIX, runDetachable } from '@eddym06/traceagent-shell'
 import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
-import type { ShellRunResult } from '@eddym06/traceagent-shell'
-import { processOutcome } from './background.ts'
+import type { DetachableRun, ShellRunResult } from '@eddym06/traceagent-shell'
+import { MOVED_PREFIX, movedNotice, processOutcome, settledOutcome } from './background.ts'
 import { parseExitStatus, renderProcessRead, renderResult } from './render.ts'
 
 export const name = 'tool-bash'
@@ -34,11 +34,17 @@ export const inject = ['tools', 'shell', 'systemPrompt', 'shellEnv']
 export interface Config {
   /** Expose `run_in_background` (default true); disabled calls are also rejected. */
   enableRunInBackground?: boolean
+  /**
+   * How long a foreground command is waited for before it moves to the background as a job, in milliseconds
+   * (default 120000; 0 turns the move off). Needs background jobs; a command whose own `timeoutMs` is not longer never moves.
+   */
+  moveToBackgroundMs?: number
 }
 
 /** Runtime configuration schema for the bash tool plugin. */
 export const Config: z<Config> = z.object({
   enableRunInBackground: z.boolean().default(true),
+  moveToBackgroundMs: z.number().min(0).default(120_000),
 })
 
 /** Parsed tool args; execute validates value constraints absent from ParameterSchemaSpec. */
@@ -67,9 +73,12 @@ function validateBashArgs(args: BashToolArgs): void {
   validateEscalationArgs(args.sandbox_permissions, args.justification)
 }
 
-function bashDescription(backgroundEnabled: boolean, escalationModes: readonly SandboxMode[]): string {
+function bashDescription(backgroundEnabled: boolean, escalationModes: readonly SandboxMode[], moveToBackgroundMs: number): string {
+  const moved = backgroundEnabled && moveToBackgroundMs > 0
+    ? ` A command still running after ${String(Math.round(moveToBackgroundMs / 1000))}s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its \`timeoutMs\` still counts from the start), and its output arrives when it ends. Keep working meanwhile and check it with \`job_output\`.`
+    : ''
   const background = backgroundEnabled
-    ? 'Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`.'
+    ? `Set \`run_in_background: true\` for long-running commands: the call returns a job id immediately; read its output with \`job_output\` and stop it with \`job_kill\`.${moved}`
     : 'Background execution is not available; long-running commands must finish within the timeout.'
   const base = 'Execute a bash command (`bash -c`) and return its stdout/stderr. '
     + 'Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — '
@@ -125,7 +134,8 @@ function presentBashResult(args: unknown, result: ToolResult): ToolResultView | 
   const block = result.content.length === 1 ? result.content[0] : undefined
   if (block === undefined || block.type !== 'text') return undefined
   const raw = block.text
-  const isBackground = typeof args === 'object' && args !== null && (args as { run_in_background?: unknown }).run_in_background === true
+  const isBackground = (typeof args === 'object' && args !== null && (args as { run_in_background?: unknown }).run_in_background === true)
+    || raw.startsWith(MOVED_PREFIX)
   // Background acknowledgements and errors have no terminal exit status.
   if (isBackground || result.isError) {
     return { card: 'generic', content: [{ type: 'text', text: `\`\`\`console\n${raw.replace(/\n+$/, '')}\n\`\`\`` }] }
@@ -185,10 +195,15 @@ function canonicalBashResult(result: ShellRunResult) {
 const BACKGROUND_OUTPUT_PROPERTIES = {
   kind: { type: 'string', required: true, const: 'background' },
   jobId: { type: 'string', required: true },
+  /** Present when a foreground command outlived its wait and was moved to the background. */
+  movedToBackground: { type: 'boolean' },
+  startedAt: { type: 'integer' },
+  waitedMs: { type: 'integer' },
 } as const
 
 export function apply(ctx: Context, config: Config = {}): void {
   const backgroundEnabled = config.enableRunInBackground ?? true
+  const moveToBackgroundMs = config.moveToBackgroundMs ?? 120_000
   const defaultMode = ctx.shell.sandboxMode
   const escalationModes: readonly SandboxMode[] = defaultMode === undefined ? [] : ESCALATION_TARGETS
   const sandboxPolicy: SandboxPolicyService | undefined = defaultMode === undefined ? undefined : ctx.get('sandboxPolicy')
@@ -241,7 +256,7 @@ export function apply(ctx: Context, config: Config = {}): void {
 
   ctx.tools.register(defineTool({
     name: 'bash',
-    description: bashDescription(backgroundEnabled, escalationModes),
+    description: bashDescription(backgroundEnabled, escalationModes, moveToBackgroundMs),
     parameters: {
       command: { type: 'string', required: true, description: 'The bash command to execute.' },
       description: {
@@ -323,7 +338,9 @@ export function apply(ctx: Context, config: Config = {}): void {
       render: (_args, value) => [{
         type: 'text',
         text: value.kind === 'background'
-          ? `started background job ${value.jobId}`
+          ? value.movedToBackground === true
+            ? movedNotice(value.jobId, value.startedAt ?? 0, value.waitedMs ?? 0)
+            : `started background job ${value.jobId}`
           : renderResult(value as { kind: 'foreground' } & ShellRunResult, escalationModes),
       }],
     },
@@ -383,10 +400,55 @@ export function apply(ctx: Context, config: Config = {}): void {
         })
         return { kind: 'background' as const, jobId: id }
       }
-      const result = await ctx.shell.run(ctx.shell.resolve({
-        ...request,
-        signal: exec.signal,
-      }))
+      const registry = ctx.get('jobs')
+      // A command may outlive the wait only when it can become a job and its own timeout allows it.
+      const detachAfterMs = backgroundEnabled && registry !== undefined && moveToBackgroundMs > 0
+        && (args.timeoutMs === undefined || args.timeoutMs > moveToBackgroundMs) ? moveToBackgroundMs : 0
+      const startMovedJob = (run: Extract<DetachableRun, { kind: 'running' }>): string | undefined => {
+        try {
+          return (registry as NonNullable<typeof registry>).start({
+            kind: 'bash',
+            label: args.command,
+            ...exec.agent ? { owner: exec.agent } : {},
+            startedAt: run.startedAt,
+            run: () => ({
+              cancel: () => { run.cancel() },
+              done: run.settled.then(
+                result => settledOutcome(result, renderResult(result, escalationModes)),
+                (error: unknown) => ({ status: 'failed' as const, detail: String(error) }),
+              ),
+            }),
+          })
+        } catch {
+          // The registry refused the job (no controller serves this owner): the call keeps waiting like a foreground call.
+          return undefined
+        }
+      }
+      const foreground = detachAfterMs > 0
+        ? await runDetachable({
+          signal: exec.signal,
+          afterMs: detachAfterMs,
+          // Without its own timeout a command may run to the executor's cap, so it can outlive the wait.
+          run: signal => ctx.shell.run(ctx.shell.resolve({
+            ...request,
+            ...args.timeoutMs === undefined ? { timeoutMs: Number.MAX_SAFE_INTEGER } : {},
+            signal,
+          })),
+        })
+        : { kind: 'finished' as const, result: await ctx.shell.run(ctx.shell.resolve({ ...request, signal: exec.signal })) }
+      if (foreground.kind === 'running') {
+        const jobId = startMovedJob(foreground)
+        if (jobId !== undefined) {
+          return {
+            kind: 'background' as const,
+            jobId,
+            movedToBackground: true,
+            startedAt: foreground.startedAt,
+            waitedMs: Math.max(0, Date.now() - foreground.startedAt),
+          }
+        }
+      }
+      const result = foreground.kind === 'running' ? await foreground.settled : foreground.result
       if (result.aborted) {
         const error = new HarnessError('tool call aborted', TOOL_ABORTED)
         error.name = 'AbortError'

@@ -22,7 +22,7 @@ import SandboxPolicyService from '@eddym06/traceagent-sandbox-policy'
 import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
 import * as ToolBash from '@eddym06/traceagent-tool-bash'
 import * as BashEnvPlugin from '@eddym06/traceagent-shell-env'
-import { processOutcome } from '../src/background.ts'
+import { movedNotice, processOutcome, settledOutcome } from '../src/background.ts'
 import { renderProcessRead, renderResult } from '../src/render.ts'
 
 const testToolSignal = new AbortController().signal
@@ -48,7 +48,7 @@ async function setup() {
 }
 
 /** Full harness: the generic job runtime + its controller, then the bash tool. */
-async function setupWithTasks() {
+async function setupWithTasks(config: ToolBash.Config = {}) {
   const ctx = new Context()
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
@@ -59,7 +59,7 @@ async function setupWithTasks() {
   ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
   await ctx.plugin(BashEnvPlugin)
   await ctx.plugin(LocalBashExecutor, { timeoutMs: 10_000, graceMs: 200 })
-  await ctx.plugin(ToolBash)
+  await ctx.plugin(ToolBash, config)
   return ctx
 }
 
@@ -451,6 +451,184 @@ describe('bash tool', () => {
     const schema = ctx.tools.schemas()[0]!
     expect(Object.keys(schema.parameters.properties as Record<string, unknown>))
       .toContain('run_in_background')
+  })
+})
+
+/**
+ * Executor with scripted timing, so the wait-then-move behaviour needs no real shell: `slow <ms> <text>`
+ * ends after `<ms>` with `<text>` as stdout, honours the abort signal, and times out at `spec.timeoutMs`.
+ */
+class ScriptedExecutor extends ShellExecutor {
+  readonly specs: ShellExecSpec[] = []
+
+  resolve(request: ShellExecRequest): ShellExecSpec {
+    return {
+      command: request.command,
+      workdir: process.cwd(),
+      stdoutMaxBytes: 64_000,
+      timeoutMs: Math.min(request.timeoutMs ?? 120_000, 600_000),
+      ...request.signal ? { signal: request.signal } : {},
+      sandboxPolicy: request.sandboxPolicy,
+    }
+  }
+
+  run(spec: ShellExecSpec): Promise<ShellRunResult> {
+    this.specs.push(spec)
+    const [, ms, word] = /^slow (\d+) (\S+)$/.exec(spec.command) ?? []
+    return new Promise((resolve) => {
+      const ended = (over: Partial<ShellRunResult>): void => {
+        clearTimeout(finish)
+        clearTimeout(limit)
+        resolve({
+          exitCode: 0, signal: null, timedOut: false, aborted: false, timeoutMs: spec.timeoutMs,
+          stdout: { text: word ?? 'ok', truncated: false }, stderr: { text: '', truncated: false },
+          ...over,
+        })
+      }
+      const killed = { exitCode: null, signal: 'SIGTERM' as const, stdout: { text: '', truncated: false } }
+      const finish = setTimeout(() => { ended({}) }, Number(ms ?? 0))
+      const limit = setTimeout(() => { ended({ ...killed, timedOut: true }) }, spec.timeoutMs)
+      spec.signal?.addEventListener('abort', () => { ended({ ...killed, aborted: true }) }, { once: true })
+    })
+  }
+
+  start(): ShellProcess {
+    throw new Error('the scripted executor runs foreground commands only')
+  }
+}
+
+/** The bash tool over the scripted executor, with the job runtime so a command can move to the background. */
+async function setupScripted(config: ToolBash.Config = {}, withJobs = true) {
+  const ctx = new Context()
+  await ctx.plugin(SystemPrompt)
+  await ctx.plugin(ToolRuntime)
+  await ctx.plugin(AgentRegistry)
+  if (withJobs) {
+    await ctx.plugin(LocalJobRegistry)
+    await ctx.plugin(ToolTasks)
+  }
+  await ctx.plugin(ScriptedExecutor)
+  await ctx.plugin(BashEnvPlugin)
+  await ctx.plugin(ToolBash, config)
+  return { ctx, executor: ctx.shell as ScriptedExecutor }
+}
+
+describe('moving a long foreground command to the background', () => {
+  const MOVE = { moveToBackgroundMs: 300 }
+
+  it('keeps a command that ends within the wait as an ordinary foreground call', async () => {
+    const { ctx } = await setupScripted(MOVE)
+    const result = await call(ctx, 'bash', { command: 'slow 0 quick', description: 'test command' })
+    expect(result.isError).toBe(false)
+    expect(text(result)).toContain('quick')
+    expect(text(result)).not.toContain('moved to the background')
+    expect(text(await call(ctx, 'job_list', {}))).toBe('(no background jobs)')
+  })
+
+  it('moves a command still running after the wait to a job that finishes on its own', async () => {
+    const { ctx } = await setupScripted(MOVE)
+    const before = Date.now()
+    const moved = await call(ctx, 'bash', { command: 'slow 900 slow-ok', description: 'test command', timeoutMs: 20_000 })
+    expect(moved.isError).toBe(false)
+    if (moved.isError) throw new Error('expected a moved result')
+    expect(Date.now() - before).toBeLessThan(700)
+    const value = moved.value as { kind: string; jobId: string; movedToBackground: boolean; startedAt: number; waitedMs: number }
+    expect(value).toMatchObject({ kind: 'background', jobId: 'bash-1', movedToBackground: true })
+    expect(value.startedAt).toBeGreaterThanOrEqual(before)
+    expect(value.waitedMs).toBeGreaterThanOrEqual(250)
+    expect(text(moved)).toContain('was still running after')
+    expect(text(moved)).toContain('moved to the background as job bash-1')
+    expect(text(moved)).toContain(new Date(value.startedAt).toISOString())
+
+    const final = await call(ctx, 'job_output', { job_id: 'bash-1', wait: true, timeout_ms: 10_000 })
+    expect(text(final)).toContain('slow-ok')
+    expect(text(final)).toContain('[status: completed, exit code: 0]')
+  })
+
+  it('lets a command without its own timeout run past the usual foreground limit while it waits', async () => {
+    const { ctx, executor } = await setupScripted(MOVE)
+    await call(ctx, 'bash', { command: 'slow 700 patient', description: 'test command' })
+    expect(executor.specs[0]?.timeoutMs).toBe(600_000)
+    await call(ctx, 'job_output', { job_id: 'bash-1', wait: true, timeout_ms: 10_000 })
+  })
+
+  it('reports when a moved job began and how long it has run when the model checks on it', async () => {
+    const { ctx } = await setupScripted(MOVE)
+    const moved = await call(ctx, 'bash', { command: 'slow 5000 later', description: 'test command', timeoutMs: 20_000 })
+    if (moved.isError) throw new Error('expected a moved result')
+    const { startedAt } = moved.value as { startedAt: number }
+    const running = text(await call(ctx, 'job_output', { job_id: 'bash-1' }))
+    expect(running).toContain(`started ${new Date(startedAt).toISOString()}, running for `)
+    expect(running).toContain('[status: running]')
+    await call(ctx, 'job_kill', { job_id: 'bash-1' })
+  })
+
+  it('stops a moved command through job_kill and reports it as killed', async () => {
+    const { ctx } = await setupScripted(MOVE)
+    await call(ctx, 'bash', { command: 'slow 30000 never', description: 'test command', timeoutMs: 60_000 })
+    expect(text(await call(ctx, 'job_kill', { job_id: 'bash-1' }))).toBe('requested cancellation of job bash-1')
+    const final = await call(ctx, 'job_output', { job_id: 'bash-1', wait: true, timeout_ms: 10_000 })
+    expect(text(final)).toContain('[status: killed, signal: SIGTERM]')
+  })
+
+  it('still enforces the timeout the model set, counted from the start of the command', async () => {
+    const { ctx } = await setupScripted(MOVE)
+    await call(ctx, 'bash', { command: 'slow 30000 never', description: 'test command', timeoutMs: 1_000 })
+    const settled = await call(ctx, 'job_output', { job_id: 'bash-1', wait: true, timeout_ms: 10_000 })
+    expect(text(settled)).toContain('[status: killed, timed out after 1000ms]')
+  })
+
+  it('never moves a command whose own timeout is not longer than the wait', async () => {
+    const { ctx } = await setupScripted(MOVE)
+    const result = await call(ctx, 'bash', { command: 'slow 5000 never', description: 'test command', timeoutMs: 200 })
+    expect(text(result)).toContain('[timed out after 200ms]')
+    expect(text(await call(ctx, 'job_list', {}))).toBe('(no background jobs)')
+  })
+
+  it('keeps waiting like a foreground call when the registry refuses the job', async () => {
+    const { ctx } = await setupScripted(MOVE)
+    vi.spyOn(ctx.jobs, 'start').mockImplementation(() => { throw new Error('no controller serves this owner') })
+    const result = await call(ctx, 'bash', { command: 'slow 600 patient', description: 'test command', timeoutMs: 20_000 })
+    expect(text(result)).toContain('patient')
+    expect(text(result)).not.toContain('moved to the background')
+  })
+
+  it('turns an executor failure of a moved command into a failed job', async () => {
+    const { ctx, executor } = await setupScripted(MOVE)
+    vi.spyOn(executor, 'run').mockImplementation(() => new Promise((_resolve, reject) => { setTimeout(() => { reject(new Error('spawn failed')) }, 500) }))
+    await call(ctx, 'bash', { command: 'anything', description: 'test command', timeoutMs: 20_000 })
+    const settled = await call(ctx, 'job_output', { job_id: 'bash-1', wait: true, timeout_ms: 10_000 })
+    expect(text(settled)).toContain('[status: failed')
+    expect(text(settled)).toContain('spawn failed')
+  })
+
+  it('does nothing when the move is turned off or background jobs are unavailable', async () => {
+    const off = await setupScripted({ moveToBackgroundMs: 0 })
+    const slow = await call(off.ctx, 'bash', { command: 'slow 600 waited', description: 'test command', timeoutMs: 20_000 })
+    expect(text(slow)).toContain('waited')
+    expect(text(slow)).not.toContain('moved to the background')
+    const withoutJobs = await setupScripted(MOVE, false)
+    const alone = await call(withoutJobs.ctx, 'bash', { command: 'slow 600 no-jobs', description: 'test command', timeoutMs: 20_000 })
+    expect(text(alone)).toContain('no-jobs')
+  })
+
+  it('names the move in the tool description only while it is on', async () => {
+    const on = await setupScripted(MOVE)
+    expect(on.ctx.tools.get('bash')?.description).toContain('A command still running after 0s is moved to the background')
+    const defaults = await setupScripted()
+    expect(defaults.ctx.tools.get('bash')?.description).toContain('A command still running after 120s is moved to the background')
+    const off = await setupScripted({ moveToBackgroundMs: 0 })
+    expect(off.ctx.tools.get('bash')?.description).not.toContain('moved to the background')
+    const noBackground = await setupScripted({ enableRunInBackground: false })
+    expect(noBackground.ctx.tools.get('bash')?.description).not.toContain('moved to the background')
+  })
+
+  it('presents a moved call as a generic acknowledgement, not a terminal with an exit status', async () => {
+    const { ctx } = await setupScripted(MOVE)
+    const def = ctx.tools.get('bash')!
+    const moved = await call(ctx, 'bash', { command: 'slow 5000 later', description: 'test command', timeoutMs: 20_000 })
+    expect(def.presentResult?.({ command: 'slow 5000 later', description: 'test command' }, moved)).toMatchObject({ card: 'generic' })
+    await call(ctx, 'job_kill', { job_id: 'bash-1' })
   })
 })
 
@@ -1278,5 +1456,25 @@ describe('the model-facing bash tool builds its request from named args only (no
     expect('env' in request).toBe(false)
     expect('stdin' in request).toBe(false)
     expect('stdoutMaxBytes' in request).toBe(false)
+  })
+})
+
+describe('settledOutcome', () => {
+  const base = { timedOut: false, aborted: false, signal: null, exitCode: 0, timeoutMs: 1000 } as const
+
+  it('maps a finished command to completed with its exit code, and a missing code to 0', () => {
+    expect(settledOutcome({ ...base, exitCode: 3 }, 'out')).toEqual({ status: 'completed', detail: 'exit code: 3', output: 'out' })
+    expect(settledOutcome({ ...base, exitCode: null }, 'out')).toEqual({ status: 'completed', detail: 'exit code: 0', output: 'out' })
+  })
+
+  it('maps a timeout, an abort with a signal, and an abort without one to killed', () => {
+    expect(settledOutcome({ ...base, timedOut: true, exitCode: null }, 'o')).toMatchObject({ status: 'killed', detail: 'timed out after 1000ms' })
+    expect(settledOutcome({ ...base, aborted: true, signal: 'SIGTERM' }, 'o')).toMatchObject({ status: 'killed', detail: 'signal: SIGTERM' })
+    expect(settledOutcome({ ...base, aborted: true }, 'o')).toMatchObject({ status: 'killed', detail: 'killed before exit' })
+  })
+
+  it('words the notice with the wait, the job id and the start time', () => {
+    expect(movedNotice('bash-1', Date.parse('2026-10-28T10:00:00.000Z'), 120_400))
+      .toContain('still running after 120s, so it was moved to the background as job bash-1 (started 2026-10-28T10:00:00.000Z)')
   })
 })
