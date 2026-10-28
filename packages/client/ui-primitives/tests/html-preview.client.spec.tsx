@@ -1,29 +1,25 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import { CodeBlock } from '../src/markdown/CodeBlock.tsx'
 import { HtmlPreview, type HtmlPreviewLabels } from '../src/markdown/HtmlPreview.tsx'
 import { isHtmlSource, PREVIEW_CSP, previewDocument } from '../src/markdown/html-source.ts'
 
 const labels: HtmlPreviewLabels = {
   run: 'Preview this HTML',
+  stop: 'Show the code',
   title: 'HTML preview',
   reload: 'Reload preview',
   expand: 'Expand preview',
   collapse: 'Collapse preview',
-  close: 'Close preview',
 }
 
-/** The preview's frame; there is only ever one in these tests. */
+/** The viewer's frame; there is only ever one in these tests. */
 function frameOf(): HTMLIFrameElement {
   return document.querySelector('iframe') as HTMLIFrameElement
 }
 
-afterEach(() => {
-  cleanup()
-  vi.useRealTimers()
-  vi.unstubAllGlobals()
-})
+afterEach(cleanup)
 
 describe('isHtmlSource', () => {
   it.each(['html', 'HTML', ' htm ', 'xhtml'])('accepts the %s fence', (lang) => {
@@ -80,80 +76,30 @@ describe('HtmlPreview', () => {
   const html = '<!doctype html><html><head></head><body><h1>Hello</h1></body></html>'
 
   it('runs the page in a sandbox that never shares the app origin', () => {
-    render(<HtmlPreview html={html} labels={labels} onClose={() => {}} />)
+    render(<HtmlPreview html={html} title="HTML preview" reloadKey={0} expanded={false} />)
     const frame = frameOf()
     const sandbox = frame.getAttribute('sandbox')!.split(' ')
     expect(sandbox).toEqual(['allow-scripts', 'allow-forms', 'allow-modals'])
     expect(sandbox).not.toContain('allow-same-origin')
+    expect(frame.getAttribute('title')).toBe('HTML preview')
     expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer')
     expect(frame.getAttribute('srcdoc')).toContain('<h1>Hello</h1>')
     expect(frame.getAttribute('srcdoc')).toContain('Content-Security-Policy')
   })
 
-  it('unrolls open on the frame after it mounts', async () => {
-    const { container } = render(<HtmlPreview html={html} labels={labels} onClose={() => {}} />)
-    const root = container.querySelector('[data-html-preview]')!
-    await vi.waitFor(() => { expect(root.hasAttribute('data-open')).toBe(true) })
-  })
-
-  it('reloads by replacing the frame, which restarts the page', () => {
-    render(<HtmlPreview html={html} labels={labels} onClose={() => {}} />)
+  it('replaces the frame when the reload key changes, which restarts the page', () => {
+    const { rerender } = render(<HtmlPreview html={html} title="t" reloadKey={0} expanded={false} />)
     const before = frameOf()
-    fireEvent.click(screen.getByRole('button', { name: 'Reload preview' }))
+    rerender(<HtmlPreview html={html} title="t" reloadKey={1} expanded={false} />)
     expect(frameOf()).not.toBe(before)
   })
 
-  it('enlarges and shrinks, and says which it will do next', () => {
-    render(<HtmlPreview html={html} labels={labels} onClose={() => {}} />)
-    const expand = screen.getByRole('button', { name: 'Expand preview' })
-    expect(expand.getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(expand)
-    const collapse = screen.getByRole('button', { name: 'Collapse preview' })
-    expect(collapse.getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(collapse)
-    expect(screen.getByRole('button', { name: 'Expand preview' })).toBeTruthy()
-  })
-
-  it('folds shut before it reports closed', async () => {
-    const onClose = vi.fn()
-    const { container } = render(<HtmlPreview html={html} labels={labels} onClose={onClose} />)
-    const root = container.querySelector('[data-html-preview]')!
-    await vi.waitFor(() => { expect(root.hasAttribute('data-open')).toBe(true) })
-    vi.useFakeTimers()
-    fireEvent.click(screen.getByRole('button', { name: 'Close preview' }))
-    expect(root.hasAttribute('data-open')).toBe(false)
-    expect(onClose).not.toHaveBeenCalled()
-    act(() => { vi.advanceTimersByTime(400) })
-    expect(onClose).toHaveBeenCalledTimes(1)
-  })
-
-  it('closes at once when the user asked for reduced motion', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }))
-    const onClose = vi.fn()
-    render(<HtmlPreview html={html} labels={labels} onClose={onClose} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Close preview' }))
-    expect(onClose).toHaveBeenCalledTimes(1)
-  })
-
-  it('animates when the page reports no preference', () => {
-    vi.useFakeTimers()
-    vi.stubGlobal('matchMedia', () => ({ matches: false }))
-    const onClose = vi.fn()
-    render(<HtmlPreview html={html} labels={labels} onClose={onClose} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Close preview' }))
-    expect(onClose).not.toHaveBeenCalled()
-    act(() => { vi.advanceTimersByTime(400) })
-    expect(onClose).toHaveBeenCalledTimes(1)
-  })
-
-  it('does not report closed after it was unmounted mid-fold', () => {
-    vi.useFakeTimers()
-    const onClose = vi.fn()
-    const { unmount } = render(<HtmlPreview html={html} labels={labels} onClose={onClose} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Close preview' }))
-    unmount()
-    act(() => { vi.advanceTimersByTime(400) })
-    expect(onClose).not.toHaveBeenCalled()
+  it('is taller when expanded', () => {
+    const { container, rerender } = render(<HtmlPreview html={html} title="t" reloadKey={0} expanded={false} />)
+    const viewer = container.querySelector('[data-html-preview]')!
+    const normal = viewer.className
+    rerender(<HtmlPreview html={html} title="t" reloadKey={0} expanded />)
+    expect(container.querySelector('[data-html-preview]')!.className).not.toBe(normal)
   })
 })
 
@@ -161,11 +107,12 @@ describe('CodeBlock with an HTML preview', () => {
   const html = '<!doctype html>\n<html><body><p>hi</p></body></html>\n'
   const base = { copyLabel: 'Copy', copiedLabel: 'Copied' }
 
-  it('offers a play button beside Copy for a settled html fence', () => {
+  it('offers a play button beside Copy for a settled html fence and keeps the code until it is pressed', () => {
     render(<CodeBlock code={html} lang="html" htmlPreview={labels} {...base} />)
     expect(screen.getByRole('button', { name: 'Preview this HTML' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy()
     expect(document.querySelector('[data-html-preview]')).toBeNull()
+    expect(document.querySelector('pre')).not.toBeNull()
   })
 
   it('offers nothing without labels, for other languages, or while streaming', () => {
@@ -182,25 +129,60 @@ describe('CodeBlock with an HTML preview', () => {
     expect(screen.getByRole('button', { name: 'Preview this HTML' })).toBeTruthy()
   })
 
-  it('toggles the preview window with the play button', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }))
-    render(<CodeBlock code={html} lang="html" htmlPreview={labels} {...base} />)
-    const play = screen.getByRole('button', { name: 'Preview this HTML' })
-    expect(play.getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(play)
-    expect(play.getAttribute('aria-pressed')).toBe('true')
-    expect(document.querySelector('[data-html-preview]')).not.toBeNull()
+  it('turns the code area into the viewer, in the same block, and back again', () => {
+    const { container } = render(<CodeBlock code={html} lang="html" htmlPreview={labels} {...base} />)
+    const block = container.querySelector('.md-code-block')!
+    fireEvent.click(screen.getByRole('button', { name: 'Preview this HTML' }))
+    // The page runs where the code was: same block, same content area, no second window.
+    expect(container.querySelectorAll('.md-code-block')).toHaveLength(1)
+    const content = block.querySelector('[data-code-block-content]')!
+    expect(content.querySelector('iframe')).not.toBeNull()
+    expect(content.querySelector('pre')).toBeNull()
     expect(frameOf().getAttribute('srcdoc')).toContain('<p>hi</p>')
-    fireEvent.click(play)
-    expect(document.querySelector('[data-html-preview]')).toBeNull()
+    // The button that started it now says it brings the code back, and shows pressed.
+    const stop = screen.getByRole('button', { name: 'Show the code' })
+    expect(stop.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('button', { name: 'Preview this HTML' })).toBeNull()
+    fireEvent.click(stop)
+    expect(content.querySelector('iframe')).toBeNull()
+    expect(content.querySelector('pre')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Preview this HTML' }).getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('closes the preview from its own close button', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  it('shows reload and expand only while the page runs', () => {
+    render(<CodeBlock code={html} lang="html" htmlPreview={labels} {...base} />)
+    expect(screen.queryByRole('button', { name: 'Reload preview' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Expand preview' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Preview this HTML' }))
+    expect(screen.getByRole('button', { name: 'Reload preview' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Expand preview' })).toBeTruthy()
+  })
+
+  it('reloads by replacing the frame', () => {
     render(<CodeBlock code={html} lang="html" htmlPreview={labels} {...base} />)
     fireEvent.click(screen.getByRole('button', { name: 'Preview this HTML' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Close preview' }))
-    expect(document.querySelector('[data-html-preview]')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Preview this HTML' }).getAttribute('aria-pressed')).toBe('false')
+    const before = frameOf()
+    fireEvent.click(screen.getByRole('button', { name: 'Reload preview' }))
+    expect(frameOf()).not.toBe(before)
+  })
+
+  it('enlarges and shrinks the viewer, and says which it will do next', () => {
+    render(<CodeBlock code={html} lang="html" htmlPreview={labels} {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Preview this HTML' }))
+    const normal = document.querySelector('[data-html-preview]')!.className
+    const expand = screen.getByRole('button', { name: 'Expand preview' })
+    expect(expand.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(expand)
+    expect(document.querySelector('[data-html-preview]')!.className).not.toBe(normal)
+    const collapse = screen.getByRole('button', { name: 'Collapse preview' })
+    expect(collapse.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(collapse)
+    expect(document.querySelector('[data-html-preview]')!.className).toBe(normal)
+  })
+
+  it('still copies the source while the page runs', () => {
+    render(<CodeBlock code={html} lang="html" htmlPreview={labels} {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Preview this HTML' }))
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy()
   })
 })

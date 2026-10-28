@@ -56,16 +56,18 @@
 .action {
   display: flex;
   align-items: center;
+  gap: 8px;
   flex-shrink: 0;
 }
 
-/* Play: runs an HTML fence in the preview window. Pressed while the preview is open. */
-.playButton {
+/* Banner icon buttons: play and stop for an HTML fence, plus reload and expand while its page runs.
+   The one that is on shows pressed. */
+.iconButton {
   display: grid;
   place-items: center;
   width: 22px;
   height: 22px;
-  margin: 0 10px 0 0;
+  margin: 0;
   padding: 0;
   border: none;
   border-radius: 7px;
@@ -78,30 +80,29 @@
     transform var(--ta-dur-base, 200ms) var(--ta-ease-spring, ease-out);
 }
 
-.playButton:hover {
+.iconButton:hover {
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
 
-.playButton:active {
+.iconButton:active {
   transform: scale(0.88);
 }
 
-.playButton[aria-pressed='true'] {
+.iconButton[aria-pressed='true'] {
   background: var(--dsw-alias-interactive-bg-hover-solid, var(--dsw-alias-interactive-bg-hover));
   color: var(--dsw-alias-state-business-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .playButton {
+  .iconButton {
     transition: none;
   }
 
-  .playButton:active {
+  .iconButton:active {
     transform: none;
   }
 }
-
 .copyButton {
   background-color: rgb(255 255 255 / 0);
   border: none;

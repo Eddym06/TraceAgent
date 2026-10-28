@@ -246,10 +246,12 @@ export function ChatView({
   const loadingOlder = useSession(s => s.loadingOlder)
   const compactTranscript = useTranscriptView(mode => mode === 'compact')
   // The live activity pill already says what the agent is doing, so the generic status line steps aside.
-  const livePill = compactTranscript && !hasMore && (() => {
+  // Unloaded older history does not hide the pill of a Turn whose own start is loaded.
+  const livePill = compactTranscript && (() => {
     const key = order.findLast(candidate => nodeStore.get(candidate)?.kind === 'turn-process')
     const location = key === undefined ? undefined : nodeStore.get(key)?.location
     return (location?.kind === 'turn' || location?.kind === 'step') && location.turn.status !== 'closed'
+      && (!hasMore || location.turn.start !== undefined)
   })()
   const inspectCall = useCallback((callId: string) => {
     openView('trajectory', callId)

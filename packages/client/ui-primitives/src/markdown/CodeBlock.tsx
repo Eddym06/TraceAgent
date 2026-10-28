@@ -55,6 +55,9 @@ const SHIKI_PRE_PROPS = {
   tabIndex: 0,
 } as const
 
+/** Stroke style shared by the banner's line icons. */
+const STROKE = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+
 /** Completed-line group size; React reconciles groups while the DOM remains line-for-line identical. */
 const STREAMING_LINE_GROUP_SIZE = 32
 
@@ -156,8 +159,11 @@ export function CodeBlock({
   )
   const [copied, setCopied] = useState(false)
   const [previewing, setPreviewing] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [expanded, setExpanded] = useState(false)
   // A fence that is still streaming is not a page yet; only settled HTML can run.
   const previewable = htmlPreview !== undefined && streaming !== true && isHtmlSource(lang, trimmed)
+  const running = previewable && previewing
 
   const onCopy = useCallback(() => {
     if (copied) return
@@ -197,17 +203,46 @@ export function CodeBlock({
         <div className={css.banner} data-code-block-banner>
           <div className={css.infostring}>{lang ?? ''}</div>
           <div className={css.action}>
+            {running && (
+              <>
+                <button
+                  type="button"
+                  className={css.iconButton}
+                  aria-label={htmlPreview.reload}
+                  title={htmlPreview.reload}
+                  onClick={() => { setReloadKey(count => count + 1) }}
+                >
+                  <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                    <path d="M13 8a5 5 0 1 1-1.6-3.7M13.2 2.6v2.7h-2.7" {...STROKE} />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={css.iconButton}
+                  aria-label={expanded ? htmlPreview.collapse : htmlPreview.expand}
+                  aria-pressed={expanded}
+                  title={expanded ? htmlPreview.collapse : htmlPreview.expand}
+                  onClick={() => { setExpanded(value => !value) }}
+                >
+                  <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                    <path d={expanded ? 'M6.5 2.5v4h-4M9.5 13.5v-4h4' : 'M2.5 6.5v-4h4M13.5 9.5v4h-4'} {...STROKE} />
+                  </svg>
+                </button>
+              </>
+            )}
             {previewable && (
               <button
                 type="button"
-                className={css.playButton}
-                aria-label={htmlPreview.run}
-                aria-pressed={previewing}
-                title={htmlPreview.run}
+                className={css.iconButton}
+                aria-label={running ? htmlPreview.stop : htmlPreview.run}
+                aria-pressed={running}
+                title={running ? htmlPreview.stop : htmlPreview.run}
                 onClick={() => { setPreviewing(value => !value) }}
               >
                 <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                  <path d="M4.5 2.6v10.8a.6.6 0 0 0 .92.5l8.4-5.4a.6.6 0 0 0 0-1L5.42 2.1a.6.6 0 0 0-.92.5z" fill="currentColor" />
+                  {running
+                    ? <rect x="3.5" y="3.5" width="9" height="9" rx="1.6" fill="currentColor" />
+                    : <path d="M4.5 2.6v10.8a.6.6 0 0 0 .92.5l8.4-5.4a.6.6 0 0 0 0-1L5.42 2.1a.6.6 0 0 0-.92.5z" fill="currentColor" />}
                 </svg>
               </button>
             )}
@@ -217,10 +252,11 @@ export function CodeBlock({
           </div>
         </div>
       </div>
-      <div ref={contentRef} className={css.content} data-code-block-content>{body}</div>
-      {previewable && previewing && (
-        <HtmlPreview html={trimmed} labels={htmlPreview} onClose={() => { setPreviewing(false) }} />
-      )}
+      <div ref={contentRef} className={css.content} data-code-block-content>
+        {running
+          ? <HtmlPreview html={trimmed} title={htmlPreview.title} reloadKey={reloadKey} expanded={expanded} />
+          : body}
+      </div>
     </div>
   )
 }

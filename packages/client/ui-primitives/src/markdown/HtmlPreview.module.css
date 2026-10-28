@@ -1,105 +1,19 @@
-/* The preview unrolls open and folds shut by animating the grid row from 0fr to 1fr,
-   so the text below it moves smoothly instead of jumping. */
-.reveal {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 420ms var(--ta-ease-out, ease-out),
-    opacity 300ms var(--ta-ease-out, ease-out);
-}
-
-.reveal[data-open] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.revealInner {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.frame {
-  margin: 0 8px 8px;
-  border: 1px solid var(--dsw-alias-border-l2, rgb(128 128 128 / 25%));
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base));
-}
-
-.bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 34px;
-  padding: 0 8px 0 12px;
-  background: var(--dsw-specific-selector);
-  border-bottom: 1px solid var(--dsw-alias-border-l2, rgb(128 128 128 / 25%));
-}
-
-.dots {
-  display: inline-flex;
-  gap: 6px;
-}
-
-.dots > i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--dsw-alias-label-quaternary, rgb(128 128 128 / 45%));
-}
-
-.title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.actions {
-  display: inline-flex;
-  gap: 2px;
-}
-
-.iconButton {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
-  cursor: pointer;
-  transition:
-    background var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out),
-    transform var(--ta-dur-base, 200ms) var(--ta-ease-spring, ease-out);
-}
-
-.iconButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
-}
-
-.iconButton:active {
-  transform: scale(0.9);
-}
-
-.viewport {
+/* The running page takes the place of the code inside the same block, so it
+   inherits the block's rounded bottom corners and fades up when it appears. */
+.viewer {
   height: 360px;
+  overflow: hidden;
   background: #fff;
+  border-radius: 0 0 var(--dsl-code-block-border-radius, 12px) var(--dsl-code-block-border-radius, 12px);
+  animation: dsh-viewer-in 320ms var(--ta-ease-out, ease-out) both;
   transition: height 420ms var(--ta-ease-out, ease-out);
 }
 
-.expanded .viewport {
+.expanded {
   height: min(78vh, 760px);
 }
 
-/* Pages are written for a white canvas; the frame supplies one in dark mode too. */
+/* Pages are written for a white canvas; the viewer supplies one in dark mode too. */
 .page {
   display: block;
   width: 100%;
@@ -108,10 +22,21 @@
   background: #fff;
 }
 
+@keyframes dsh-viewer-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .reveal,
-  .viewport,
-  .iconButton {
+  .viewer {
+    animation: none;
     transition: none;
   }
 }

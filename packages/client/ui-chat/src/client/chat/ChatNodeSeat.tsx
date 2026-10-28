@@ -98,17 +98,20 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
   const setGroupOpen = useCallback((groupId: string, open: boolean) => {
     actions.setActivityGroupOpen(groupId, open)
   }, [actions])
+  // Older history that is not loaded does not make this Turn incomplete: once its own
+  // start is in the window, everything after it is too, because the window is the log's tail.
+  const turnComplete = !historyIncomplete || turnStartSeq(routedNode) !== undefined
   const processWindowReady = processSpec !== undefined
     && processPresentation !== undefined
     && compactTranscript
     && processSpec.answerAnchorSeq !== null
     && processPresentation.turnClosed
-    && !historyIncomplete
+    && turnComplete
   // While the Turn runs, only its Tool calls fold, so the pill can narrate the current action.
   const live = processSpec !== undefined
     && processPresentation !== undefined
     && compactTranscript
-    && !historyIncomplete
+    && turnComplete
     && !processPresentation.turnClosed
   const nodeStore = useChat(snapshot => snapshot.nodes)
   const turnKeys = useChat(snapshot => processSpec !== undefined && (live || processWindowReady)

@@ -16,11 +16,11 @@ export function markdownLabels(t: ChatViewSlotProps['t']): MarkdownLabels {
       mermaidLabel: t('markdown.mermaid'),
       htmlPreview: {
         run: t('markdown.htmlPreview.run'),
+        stop: t('markdown.htmlPreview.stop'),
         title: t('markdown.htmlPreview.title'),
         reload: t('markdown.htmlPreview.reload'),
         expand: t('markdown.htmlPreview.expand'),
         collapse: t('markdown.htmlPreview.collapse'),
-        close: t('markdown.htmlPreview.close'),
       },
     },
     footnotes: t('markdown.footnotes'),

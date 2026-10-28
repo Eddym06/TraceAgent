@@ -1886,6 +1886,25 @@ describe('ChatView', () => {
     expect(calls.map(call => call.getAttribute('hidden'))).toEqual([null, null])
   })
 
+  it('keeps the live pill when older history is not loaded, because the running Turn itself is', () => {
+    const h = makeHarness({
+      nodes: [
+        user(1, 'question'),
+        reasoningAssistant(2, 'inspect the repository', 1, 1),
+        toolResult(3, 'a'),
+        toolResult(4, 'b', 'edit'),
+      ],
+      turnTimings: new Map([[1, { startTime: 1_000 }]]),
+    }, { running: true, hasMore: true })
+    const view = render(<h.ChatView {...h.props} />)
+    const pill = turnProcessControl(view.container)!
+    expect(pill.getAttribute('data-state')).toBe('running')
+    expect(pill.textContent).toContain('Thinking')
+    const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
+    expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
+    // The generic status line steps aside for the pill, as it does with the whole history loaded.
+    expect(view.getByRole('status').hasAttribute('data-quiet')).toBe(true)
+  })
   it('withholds assistant IconActions while the turn is still running', () => {
     const h = makeHarness({
       runningCalls: [runningCall('a')],
