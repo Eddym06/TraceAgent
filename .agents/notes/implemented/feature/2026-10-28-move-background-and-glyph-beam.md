@@ -1,0 +1,30 @@
+# Agent Note: Moving long commands to the background, and the glyph's beam hand-over
+
+Status: implemented
+
+## Problem
+
+1. A foreground `bash` or `pwsh` call blocks the model until the command ends. A build or test run of several minutes leaves the model idle, although it could work on something else.
+2. The glyph's one-shot draw (`logo`) and its `loader` ended abruptly: the hero mark stopped after drawing and the thinking glyph switched to a static mark in one frame, sometimes with the rocket or stroke attributes left part-way from the last frame.
+
+## Decision
+
+**Move to the background.** `runDetachable` in `@eddym06/traceagent-shell` waits for a foreground run up to `moveToBackgroundMs` (default 120000, `0` disables) and returns either the result or the command still running. `tool-bash` and `tool-pwsh` hand a running command to `ctx.jobs` with its real start time (`JobStart.startedAt`), cancel through the job, and answer with the job id, start time and wait. The model's own `timeoutMs` keeps counting from the start; a command with no `timeoutMs` may run to the executor's cap while it waits, so it can outlive the wait; a command whose `timeoutMs` is not longer than the wait never moves. The move needs the job runtime and `enableRunInBackground`; when the registry refuses the job the call keeps waiting as before. A moved command has no incremental output, so the job is final-output-only: its output arrives when it ends.
+
+**Timing the model can read.** Every job snapshot carries `runningMs`. While a job runs, `job_output` puts `[started <ISO time>, running for <duration>]` before the status line, and `job_list` shows the same clause, so a model coming back to a job can tell how long it has run. The Overview lists the moved command because it is an ordinary job.
+
+**Glyph.** `TraceGlyph` takes `then="beam"`, `beamCycles` and `finishing`. A `logo` draws and then runs the beam; a `loader` told to finish never stops part-way: it finishes the mark and then runs the beam, for as many sweeps as `beamCycles` says (forever when absent). Whenever an animation stops, the driver writes the finished frame, so no rocket or stroke attribute is left behind. The hero mark uses `then="beam"` with no limit; the thinking glyph finishes and runs two sweeps, and only when it was animating while the Turn ran, so history does not animate.
+
+**UI colour.** On a dark surface the hero headline is plain white. The user's message bubble has no coloured edge; while the agent works its edge breathes in grey.
+
+## Known gaps
+
+- The move is not applied to `tool-bash-persistent` or `tool-pwsh-persistent`.
+- The tool-bash tests do not run on Windows (no POSIX shell); the move tests there use a scripted executor and were run through a temporary copy of the package.
+- The beam sweep count for the thinking glyph (two) is a default, not a setting.
+
+## Alternatives considered
+
+**Start every foreground command as a background process and read its output.** Rejected: `ShellProcess` carries one merged output stream, so every foreground result would change shape for all commands to benefit the rare long one.
+
+**Letting the tool call's cancellation stop a moved command.** Rejected: the call has ended by then; the job owns the command and `job_kill` or the owner's disposal stops it.

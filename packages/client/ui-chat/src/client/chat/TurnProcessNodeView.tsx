@@ -72,6 +72,10 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   const groups = useMemo(() => groupActivity(items), [items])
   const attention = activityAttention(items)
   const open = turnProcess.open
+  // A glyph that was animating while the Turn ran finishes its mark and plays the beam; one that mounts on a
+  // finished Turn rests, so history does not animate.
+  const [sawLive, setSawLive] = useState(live)
+  useEffect(() => { if (live) setSawLive(true) }, [live])
   const tasks = useTurnTasks(node.key)
   const ownTurn = node.location.kind === 'turn' || node.location.kind === 'step' ? node.location.turn : undefined
   const turnStart = ownTurn?.start?.time
@@ -133,7 +137,16 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
         }}
       >
         {state === 'running' || state === 'ok'
-          ? <TraceGlyph className={css.spark} mode={state === 'running' ? 'loader' : 'static'} size={30} />
+          ? (
+            <TraceGlyph
+              className={css.spark}
+              mode={state === 'running' || sawLive ? 'loader' : 'static'}
+              then="beam"
+              beamCycles={2}
+              finishing={state !== 'running'}
+              size={30}
+            />
+          )
           : (
             <svg className={css.spark} viewBox="0 0 16 16" width="14" height="14" aria-hidden>
               <path d="M8 1.5l1.6 4.4 4.4 1.6-4.4 1.6L8 13.5 6.4 9.1 2 7.5l4.4-1.6z" fill="currentColor" />

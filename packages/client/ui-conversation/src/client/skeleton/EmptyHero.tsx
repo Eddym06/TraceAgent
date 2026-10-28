@@ -85,7 +85,7 @@ export function HeroShell({ t, renderSlot, typing = false, children }: HeroShell
           {/* TraceAgent glyph leading the headline, with a 10px gap; it draws itself once when the hero appears. */}
           <span className={css.brandMark}>
             {renderSlot('conversation.hero.brand.mark', { size: 34, className: css.brandMark }, {
-              fallback: <TraceGlyph mode="logo" size={88} className={css.brandMark} />,
+              fallback: <TraceGlyph mode="logo" then="beam" size={88} className={css.brandMark} />,
             })}
           </span>
           <span className={css.titleGroup}>

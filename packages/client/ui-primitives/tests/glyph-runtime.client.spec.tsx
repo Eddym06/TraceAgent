@@ -6,11 +6,12 @@ import { glyphClock, createFrameClock, type ClockScheduler } from '../src/brand/
 import { createGlyphDriver } from '../src/brand/glyph-driver.ts'
 import { useGlyphSurface, usePrefersReducedMotion } from '../src/brand/glyph-environment.ts'
 import { getGlyphLayout } from '../src/brand/glyph-layout.ts'
-import { glyphFrame, LOGO_SECONDS, staticFrame } from '../src/brand/glyph-model.ts'
+import { BEAM_CYCLE_SECONDS, glyphFrame, LOGO_SECONDS, staticFrame } from '../src/brand/glyph-model.ts'
 import { getGlyphPalette } from '../src/brand/glyph-palettes.ts'
 import { TraceGlyph, GLYPH_ASPECT, resolveGlyphVariant } from '../src/brand/TraceGlyph.tsx'
 
 const layout = getGlyphLayout()
+const BEAM_CYCLE = BEAM_CYCLE_SECONDS
 
 afterEach(() => {
   cleanup()
@@ -437,6 +438,47 @@ describe('TraceGlyph animation', () => {
     expect(clock.stop).toHaveBeenCalledTimes(1)
     expect(dashOf(container, 'trail')).toBe(`${layout.lengths.trail} ${layout.lengths.trail * 2 + 400}`)
     expect(Number(container.querySelector('[data-glyph-head]')!.getAttribute('opacity'))).toBe(0)
+  })
+
+  it('lights a drawn logo with the beam and renders the beam layer for it', () => {
+    const clock = capture()
+    const { container } = render(<TraceGlyph mode="logo" then="beam" />)
+    expect(container.querySelector('[data-glyph-beam]')).not.toBeNull()
+    clock.tick(0)
+    clock.tick((LOGO_SECONDS + 1) * 1000)
+    expect(clock.stop).not.toHaveBeenCalled()
+    expect(dashOf(container, 'trail')).toBe(`${layout.lengths.trail} ${layout.lengths.trail * 2 + 400}`)
+  })
+
+  it('finishes a loader that is told to, without restarting it, then rests after the sweeps', () => {
+    const clock = capture()
+    const { container, rerender } = render(<TraceGlyph mode="loader" then="beam" beamCycles={1} />)
+    expect(clock.subscribe).toHaveBeenCalledTimes(1)
+    clock.tick(0)
+    clock.tick(1000)
+    expect(clock.stop).not.toHaveBeenCalled()
+    rerender(<TraceGlyph mode="loader" then="beam" beamCycles={1} finishing />)
+    expect(clock.subscribe).toHaveBeenCalledTimes(1)
+    clock.tick(1500)
+    clock.tick(2500)
+    expect(container.querySelector('[data-glyph-beam]')).not.toBeNull()
+    clock.tick((2.2 + BEAM_CYCLE + 0.5) * 1000 + 1500)
+    expect(clock.stop).toHaveBeenCalledTimes(1)
+    expect(dashOf(container, 'trail')).toBe(`${layout.lengths.trail} ${layout.lengths.trail * 2 + 400}`)
+  })
+
+  it('leaves the finished mark behind, rocket in place, whenever the animation stops', () => {
+    const clock = capture()
+    const { container, unmount, rerender } = render(<TraceGlyph mode="loader" />)
+    clock.tick(0)
+    // 3.9 s into the loader the rocket has almost flown off.
+    clock.tick(3900)
+    const rocket = container.querySelector('[data-glyph-rocket]')!
+    expect(Number(rocket.getAttribute('opacity'))).toBeLessThan(1)
+    rerender(<TraceGlyph mode="loader" paused />)
+    expect(Number(rocket.getAttribute('opacity'))).toBe(1)
+    expect(dashOf(container, 'trail')).toBe(`${layout.lengths.trail} ${layout.lengths.trail * 2 + 400}`)
+    unmount()
   })
 
   it('replays when the play key changes', () => {

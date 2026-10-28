@@ -25,9 +25,8 @@
      the bubble widens with a user-dragged or adaptive column; percentage
      keeps narrow windows sane. */
   max-width: 100%;
-  background:
-    linear-gradient(var(--dsw-specific-bubble), var(--dsw-specific-bubble)) padding-box,
-    var(--ta-gradient-soft) border-box;
+  /* The bubble has no coloured edge: its fill is the only colour. */
+  background: var(--dsw-specific-bubble);
   border: 0.5px solid transparent;
   border-radius: 22px;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-out) both;
@@ -409,24 +408,25 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
-/* While the agent works on this message, the bubble's border becomes a slow brand
-   gradient that travels around it. The border grows by one pixel and the padding
-   shrinks by the same, so the bubble keeps its size and its text does not move. */
+/* While the agent works on this message, a neutral grey edge breathes around the bubble. There is
+   no colour in it. The border grows by one pixel and the padding shrinks by the same, so the
+   bubble keeps its size and its text does not move. */
 .bubble[data-processing] {
   border-width: 1.5px;
   padding: 9px 15px;
-  background:
-    linear-gradient(var(--dsw-specific-bubble), var(--dsw-specific-bubble)) padding-box,
-    var(--ta-gradient-loop) border-box;
-  background-size: 100% 100%, 300% 100%;
   animation:
     ta-rise-in var(--ta-dur-base) var(--ta-ease-out) both,
-    dsh-bubble-flow 2.8s linear infinite;
+    dsh-bubble-breathe 2.4s ease-in-out infinite;
 }
 
-@keyframes dsh-bubble-flow {
-  to {
-    background-position: 0 0, -300% 0;
+@keyframes dsh-bubble-breathe {
+  0%,
+  100% {
+    border-color: var(--ta-line-1, rgb(128 128 128 / 12%));
+  }
+
+  50% {
+    border-color: var(--ta-line-4, rgb(128 128 128 / 40%));
   }
 }
 

@@ -7,7 +7,7 @@ import {
 } from './glyph-geometry.ts'
 import { getGlyphLayout } from './glyph-layout.ts'
 import {
-  BEAM_STEPS, glyphFrame, isSettled, NO_WIPE, staticFrame, type GlyphMode,
+  BEAM_STEPS, glyphFrame, isSettled, NO_WIPE, staticFrame, type GlyphMode, type GlyphThen,
 } from './glyph-model.ts'
 import { getGlyphPalette, type GlyphPaletteName, type GlyphTone } from './glyph-palettes.ts'
 import { GLYPH_TEXTURES } from './glyph-textures.ts'
@@ -45,6 +45,15 @@ export interface TraceGlyphProps {
   tone?: 'auto' | GlyphTone | undefined
   /** `auto` is `rich`: the shaded artwork at every size. `flat` is for places that cannot carry shading, such as a favicon. */
   variant?: GlyphVariant | undefined
+  /** What follows the draw of `logo` and `loader`: the beam lights the finished mark. */
+  then?: GlyphThen | undefined
+  /** How many beam sweeps run before the mark rests; omitted, they repeat for as long as the glyph is shown. */
+  beamCycles?: number | undefined
+  /**
+   * Tells a `loader` that its work is done. It never stops part-way: it finishes the mark and then hands over
+   * to the beam given by `then`. Without `then` it settles on the finished mark.
+   */
+  finishing?: boolean | undefined
   /** Change it to replay a one-shot mode (`logo`). */
   playKey?: string | number | undefined
   /** Freeze on the finished mark; for hosts that want to stop motion themselves. */
@@ -136,6 +145,9 @@ export function TraceGlyph({
   palette: paletteProp,
   tone: toneProp = 'auto',
   variant = 'auto',
+  then,
+  beamCycles,
+  finishing = false,
   playKey,
   paused = false,
   title,
@@ -152,7 +164,10 @@ export function TraceGlyph({
   const rich = resolved === 'rich'
   const glow = rich && size >= GLYPH_GLOW_MIN_SIZE
   const bold = rich || size >= GLYPH_BOLD_BELOW_SIZE ? 0 : Math.min(GLYPH_BOLD_MAX, GLYPH_BOLD_PX * GLYPH_VIEWBOX.width / size)
-  const showBeam = mode === 'beam' && !reducedMotion && !paused
+  const showBeam = (mode === 'beam' || (then === 'beam' && (mode === 'logo' || mode === 'loader'))) && !reducedMotion && !paused
+  /** The loader is told to finish through a ref, so doing so does not restart its animation. */
+  const finishingRef = useRef(finishing)
+  finishingRef.current = finishing
   /** The finished mark needs none of the masks that reveal, erase or light the stroke. */
   const dynamic = mode !== 'static'
   const artMasks = dynamic ? 'art' : 'none'
@@ -163,9 +178,12 @@ export function TraceGlyph({
     if (!dynamic) return undefined
     const svg = svgRef.current as SVGSVGElement
     const driver = createGlyphDriver(svg, layout)
+    // `settleAt` is when a loader was told to finish; until then it is absent and the loader keeps looping.
+    let settleAt: number | undefined
     // `progress` is data, not decoration, so it ignores reduced motion; every other mode rests when not live.
-    const frameAt = (t: number) => glyphFrame({ mode, t, progress, layout, reducedMotion: !live })
+    const frameAt = (t: number) => glyphFrame({ mode, t, progress, layout, reducedMotion: !live, then, beamCycles, settleAt })
     driver.apply(frameAt(0))
+    // Whatever stops the animation, the mark is left finished: never with the rocket or the stroke part-way.
     if (!live) return undefined
 
     let visible = typeof IntersectionObserver === 'undefined'
@@ -178,7 +196,8 @@ export function TraceGlyph({
       if (!visible) return
       startedAt ??= now
       const t = (now - startedAt) / 1000
-      if (isSettled(mode, t)) {
+      if (finishingRef.current) settleAt ??= t
+      if (isSettled(mode, t, { then, beamCycles, settleAt })) {
         driver.apply(staticFrame(layout))
         stop()
         return
@@ -188,8 +207,9 @@ export function TraceGlyph({
     return () => {
       stop()
       watcher?.disconnect()
+      driver.apply(staticFrame(layout))
     }
-  }, [layout, mode, progress, live, playKey, rich, showBeam])
+  }, [layout, mode, progress, live, playKey, rich, showBeam, then, beamCycles])
 
   const bodyLength = layout.lengths.body
   const fadeFrom = layout.neck - 180

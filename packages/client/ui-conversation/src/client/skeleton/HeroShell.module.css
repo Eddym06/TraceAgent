@@ -71,6 +71,15 @@
   animation: ta-gradient-drift 12s linear infinite;
 }
 
+/* On a dark surface the headline is plain white: the gradient reads better against light. */
+:global(body[data-ds-dark-theme]) .titleGroup > span:first-child {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #fff;
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .titleGroup > span:first-child {
     animation: none;

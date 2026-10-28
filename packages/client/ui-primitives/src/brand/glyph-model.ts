@@ -16,6 +16,9 @@ import type { GlyphLayout } from './glyph-layout.ts'
  */
 export type GlyphMode = 'static' | 'logo' | 'loader' | 'beam' | 'progress'
 
+/** What a drawing mode hands over to once it has finished drawing: the beam, which lights the finished mark. */
+export type GlyphThen = 'beam'
+
 /** Stroke window `[from, to]` along the band that is currently inked. */
 export type GlyphWindow = readonly [from: number, to: number]
 
@@ -62,6 +65,12 @@ const LOADER_ERASE = 1.35
 const LOADER_REST = 0.3
 const BEAM_SWEEP = 2.8
 const BEAM_REST = 0.5
+
+/** Seconds one beam sweep takes, rest included. */
+export const BEAM_CYCLE_SECONDS = BEAM_SWEEP + BEAM_REST
+
+/** Seconds of one loader cycle: draw, hold, erase and rest. */
+const LOADER_CYCLE = LOADER_DRAW + LOADER_HOLD + LOADER_ERASE + LOADER_REST
 const BEAM_WIDTH = 560
 
 const ease = (x: number): number => x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2
@@ -93,8 +102,18 @@ export function staticFrame(layout: GlyphLayout): GlyphFrame {
   }
 }
 
+/** How a drawing mode ends: which mode follows it, how many times that runs, and when a loader was told to finish. */
+export interface GlyphSequence {
+  /** Mode that follows the draw; without it a `logo` rests on the finished mark and a `loader` loops. */
+  readonly then?: GlyphThen | undefined
+  /** How many beam sweeps run before the mark rests; absent means they repeat for as long as the glyph is shown. */
+  readonly beamCycles?: number | undefined
+  /** Seconds since the start at which a `loader` was told to finish; absent while it should keep looping. */
+  readonly settleAt?: number | undefined
+}
+
 /** Inputs of {@link glyphFrame}. */
-export interface GlyphFrameInput {
+export interface GlyphFrameInput extends GlyphSequence {
   readonly mode: GlyphMode
   /** Seconds since the animation started. */
   readonly t: number
@@ -110,7 +129,9 @@ export interface GlyphFrameInput {
  * @param input - mode, time, progress, layout and the reduced-motion preference.
  * @returns the frame.
  */
-export function glyphFrame({ mode, t, progress = 0, layout, reducedMotion = false }: GlyphFrameInput): GlyphFrame {
+export function glyphFrame({
+  mode, t, progress = 0, layout, reducedMotion = false, then, beamCycles, settleAt,
+}: GlyphFrameInput): GlyphFrame {
   const end = layout.end
   if (mode === 'progress') {
     const s = clamp01(progress) * end
@@ -124,6 +145,8 @@ export function glyphFrame({ mode, t, progress = 0, layout, reducedMotion = fals
   if (mode === 'static' || reducedMotion) return staticFrame(layout)
 
   if (mode === 'logo') {
+    const drawn = LOGO_SECONDS + LOGO_HEAD_FADE_SECONDS
+    if (then === 'beam' && t >= drawn) return afterBeam(layout, t - drawn, beamCycles)
     const k = Math.min(1, t / LOGO_SECONDS)
     const s = ease(k) * end
     return {
@@ -135,7 +158,11 @@ export function glyphFrame({ mode, t, progress = 0, layout, reducedMotion = fals
   }
 
   if (mode === 'loader') {
-    const cycle = LOADER_DRAW + LOADER_HOLD + LOADER_ERASE + LOADER_REST
+    if (then === 'beam' && settleAt !== undefined) {
+      const handOver = loaderHandOver(settleAt)
+      if (t >= handOver) return afterBeam(layout, t - handOver, beamCycles)
+    }
+    const cycle = LOADER_CYCLE
     const c = t % cycle
     const reach = end + ROCKET_LAUNCH
     if (c < LOADER_DRAW) {
@@ -172,8 +199,18 @@ export function glyphFrame({ mode, t, progress = 0, layout, reducedMotion = fals
     }
   }
 
-  // beam
-  const c = (t % (BEAM_SWEEP + BEAM_REST)) / BEAM_SWEEP
+  return beamFrame(layout, t)
+}
+
+/**
+ * The beam: a pulse of light that travels along the finished mark and out through the rocket; it repeats.
+ * @param layout - glyph layout.
+ * @param t - seconds since the beam started.
+ * @returns the frame.
+ */
+function beamFrame(layout: GlyphLayout, t: number): GlyphFrame {
+  const end = layout.end
+  const c = (t % BEAM_CYCLE_SECONDS) / BEAM_SWEEP
   const s = c * (end + BEAM_WIDTH)
   const tail = clamp01((s - end) / BEAM_WIDTH)
   return {
@@ -185,14 +222,51 @@ export function glyphFrame({ mode, t, progress = 0, layout, reducedMotion = fals
 }
 
 /**
- * Whether a one-shot mode has finished, so its ticker can stop.
+ * The beam after a drawing mode, for the number of sweeps asked; once they are done the mark rests, finished.
+ * @param layout - glyph layout.
+ * @param t - seconds since the beam started.
+ * @param cycles - sweeps to run, or `undefined` to repeat for good.
+ * @returns the frame.
+ */
+function afterBeam(layout: GlyphLayout, t: number, cycles: number | undefined): GlyphFrame {
+  if (cycles !== undefined && t >= cycles * BEAM_CYCLE_SECONDS) return staticFrame(layout)
+  return beamFrame(layout, t)
+}
+
+/**
+ * When a loader that was told to finish hands over to the beam. A loader is always left on the finished
+ * mark, never part-way: told during a draw it finishes the draw; told while the finished mark is held it
+ * hands over at once; told during the erase or the rest it completes that cycle and draws once more.
+ * @param settleAt - seconds since the start at which it was told to finish.
+ * @returns seconds since the start at which the beam begins.
+ */
+function loaderHandOver(settleAt: number): number {
+  const cycleStart = Math.floor(settleAt / LOADER_CYCLE) * LOADER_CYCLE
+  const at = settleAt - cycleStart
+  if (at < LOADER_DRAW) return cycleStart + LOADER_DRAW
+  if (at < LOADER_DRAW + LOADER_HOLD) return settleAt
+  return cycleStart + LOADER_CYCLE + LOADER_DRAW
+}
+
+/**
+ * Whether a mode has finished for good, so its ticker can stop.
  * @param mode - glyph mode.
  * @param t - seconds since it started.
- * @returns true for `logo` once the draw and the head fade are over; false for looping modes.
+ * @param sequence - what follows the draw; a beam with no `beamCycles` never finishes.
+ * @returns true once a one-shot has finished, or a draw and its beam sweeps are over; false for looping modes.
  */
-export function isSettled(mode: GlyphMode, t: number): boolean {
+export function isSettled(mode: GlyphMode, t: number, sequence: GlyphSequence = {}): boolean {
   if (mode === 'static' || mode === 'progress') return true
-  return mode === 'logo' && t > LOGO_SECONDS + LOGO_HEAD_FADE_SECONDS
+  const { then, beamCycles, settleAt } = sequence
+  const drawn = LOGO_SECONDS + LOGO_HEAD_FADE_SECONDS
+  if (mode === 'logo') {
+    if (then !== 'beam') return t > drawn
+    return beamCycles !== undefined && t > drawn + beamCycles * BEAM_CYCLE_SECONDS
+  }
+  if (mode === 'loader' && then === 'beam' && settleAt !== undefined && beamCycles !== undefined) {
+    return t > loaderHandOver(settleAt) + beamCycles * BEAM_CYCLE_SECONDS
+  }
+  return false
 }
 
 /** Visible slice `[from, to]` of one piece's spine, in arc-length units. */

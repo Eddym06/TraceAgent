@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GLYPH_NECK, GLYPH_PIECES, GLYPH_SPINES } from '../src/brand/glyph-geometry.ts'
 import { buildGlyphLayout, getGlyphLayout } from '../src/brand/glyph-layout.ts'
 import {
-  beamSlices, BEAM_STEPS, glyphFrame, headPlacement, isSettled, LOGO_SECONDS, NO_WIPE, pieceSpans,
+  beamSlices, BEAM_CYCLE_SECONDS, BEAM_STEPS, glyphFrame, headPlacement, isSettled, LOGO_SECONDS, NO_WIPE, pieceSpans,
   rocketOpacity, rocketPose, staticFrame,
 } from '../src/brand/glyph-model.ts'
 import { samplePath } from '../src/brand/glyph-path.ts'
@@ -283,5 +283,60 @@ describe('glyph palettes', () => {
     registerGlyphPalette('custom-test', custom)
     expect(getGlyphPalette('custom-test')).toBe(custom)
     expect(glyphPaletteNames()).toContain('custom-test')
+  })
+})
+
+describe('a draw that hands over to the beam', () => {
+  const base = { layout, reducedMotion: false } as const
+  const drawn = LOGO_SECONDS + 1 / 3
+
+  it('draws the logo first and lights it with the beam once the draw and the head fade are over', () => {
+    const drawing = glyphFrame({ ...base, mode: 'logo', t: 1, then: 'beam' })
+    expect(drawing.beam).toBeNull()
+    expect(drawing.head.opacity).toBe(1)
+    const lit = glyphFrame({ ...base, mode: 'logo', t: drawn + 1, then: 'beam' })
+    expect(lit.beam).not.toBeNull()
+    expect(lit.window).toEqual([0, layout.end])
+  })
+
+  it('repeats the beam for good, or rests on the finished mark after the sweeps it was given', () => {
+    const forever = glyphFrame({ ...base, mode: 'logo', t: drawn + 100 * BEAM_CYCLE_SECONDS + 1, then: 'beam' })
+    expect(forever.beam).not.toBeNull()
+    const twice = { ...base, mode: 'logo', then: 'beam', beamCycles: 2 } as const
+    expect(glyphFrame({ ...twice, t: drawn + 2 * BEAM_CYCLE_SECONDS - 0.1 }).beam).not.toBeNull()
+    expect(glyphFrame({ ...twice, t: drawn + 2 * BEAM_CYCLE_SECONDS })).toEqual(staticFrame(layout))
+  })
+
+  it('keeps a loader looping until it is told to finish, then ends on the finished mark with the beam', () => {
+    const cycle = 2.2 + 0.4 + 1.35 + 0.3
+    expect(glyphFrame({ ...base, mode: 'loader', t: cycle + 0.5, then: 'beam' }).beam).toBeNull()
+    // Told to finish during the draw: it finishes that draw (2.2 s), then the beam runs.
+    const duringDraw = { ...base, mode: 'loader', then: 'beam', settleAt: 1 } as const
+    expect(glyphFrame({ ...duringDraw, t: 2.1 }).beam).toBeNull()
+    expect(glyphFrame({ ...duringDraw, t: 2.3 }).beam).not.toBeNull()
+    // Told to finish while the finished mark is held: the beam starts at once.
+    const duringHold = { ...base, mode: 'loader', then: 'beam', settleAt: 2.4 } as const
+    expect(glyphFrame({ ...duringHold, t: 2.39 }).beam).toBeNull()
+    expect(glyphFrame({ ...duringHold, t: 2.5 }).beam).not.toBeNull()
+    // Told to finish while it erases: it completes the cycle and draws once more before the beam.
+    const duringErase = { ...base, mode: 'loader', then: 'beam', settleAt: 3.5 } as const
+    expect(glyphFrame({ ...duringErase, t: cycle + 2.1 }).beam).toBeNull()
+    expect(glyphFrame({ ...duringErase, t: cycle + 2.3 }).beam).not.toBeNull()
+    // Without a hand-over a loader told to finish just keeps looping.
+    expect(glyphFrame({ ...base, mode: 'loader', t: 2.3, settleAt: 1 }).beam).toBeNull()
+  })
+
+  it('reports when the draw and its sweeps are over', () => {
+    expect(isSettled('logo', drawn + 1, {})).toBe(true)
+    expect(isSettled('logo', drawn - 0.1, {})).toBe(false)
+    expect(isSettled('logo', drawn + 999, { then: 'beam' })).toBe(false)
+    expect(isSettled('logo', drawn + 2 * BEAM_CYCLE_SECONDS + 0.1, { then: 'beam', beamCycles: 2 })).toBe(true)
+    expect(isSettled('logo', drawn + BEAM_CYCLE_SECONDS, { then: 'beam', beamCycles: 2 })).toBe(false)
+    const loader = { then: 'beam', beamCycles: 2, settleAt: 1 } as const
+    expect(isSettled('loader', 2.2 + 2 * BEAM_CYCLE_SECONDS + 0.1, loader)).toBe(true)
+    expect(isSettled('loader', 2.2 + BEAM_CYCLE_SECONDS, loader)).toBe(false)
+    expect(isSettled('loader', 100, { then: 'beam', beamCycles: 2 })).toBe(false)
+    expect(isSettled('loader', 100, { then: 'beam', settleAt: 1 })).toBe(false)
+    expect(isSettled('beam', 100, { then: 'beam', beamCycles: 2, settleAt: 1 })).toBe(false)
   })
 })
