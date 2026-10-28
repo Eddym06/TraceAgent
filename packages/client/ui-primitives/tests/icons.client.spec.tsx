@@ -86,14 +86,19 @@ describe('FishLogo', () => {
 })
 
 describe('TraceAgentMark', () => {
-  it('renders the official mark geometry that FishLogo owns', () => {
+  it('renders the TraceGlyph in a square box, so it can stand where a square icon did', () => {
     const { container } = render(<primitives.TraceAgentMark size={34} />)
     const svg = container.querySelector('svg')!
     expect(svg.getAttribute('width')).toBe('34')
-    expect(svg.getAttribute('viewBox')).toBe('0 0 96 96')
-    const [tile, glyph] = svg.querySelectorAll('path')
-    expect(tile?.getAttribute('d')).toBe(primitives.FISH_LOGO_TILE_PATH)
-    expect(glyph?.getAttribute('d')).toBe(primitives.FISH_LOGO_PATH)
+    expect(svg.getAttribute('height')).toBe('34')
+    expect(svg.dataset.glyphMode).toBe('static')
+  })
+
+  it('forwards the glyph behaviour, so a slot owner can animate it', () => {
+    const { container } = render(<primitives.TraceAgentMark size={40} mode="progress" progress={0.5} title="Loading" />)
+    const svg = container.querySelector('svg')!
+    expect(svg.dataset.glyphMode).toBe('progress')
+    expect(svg.getAttribute('aria-label')).toBe('Loading')
   })
 })
 
@@ -101,11 +106,14 @@ describe('BrandWordmark', () => {
   it('can render the name artwork with or without its leading mark', () => {
     const view = render(<primitives.BrandWordmark />)
     const svg = view.container.querySelector('svg')!
-    expect(svg.getAttribute('width')).toBe('182')
-    expect(svg.getAttribute('viewBox')).toBe('0 0 182 24')
+    expect(svg.getAttribute('width')).toBe('150')
+    expect(svg.getAttribute('viewBox')).toBe('0 0 150 24')
+    expect(svg.querySelectorAll('svg[data-glyph-mode]')).toHaveLength(1)
+    expect(svg.querySelector('text')?.textContent).toBe('TraceAgent')
 
     view.rerender(<primitives.BrandWordmark includeMark={false} />)
-    expect(svg.getAttribute('width')).toBe('156')
-    expect(svg.getAttribute('viewBox')).toBe('26 0 156 24')
+    expect(svg.getAttribute('width')).toBe('106')
+    expect(svg.getAttribute('viewBox')).toBe('44 0 106 24')
+    expect(svg.querySelectorAll('svg[data-glyph-mode]')).toHaveLength(0)
   })
 })

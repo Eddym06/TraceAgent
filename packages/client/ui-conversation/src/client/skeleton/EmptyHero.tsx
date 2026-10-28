@@ -3,7 +3,7 @@
 
 import type { ReactNode, RefObject } from 'react'
 import {
-  IconChevronDownOutline14, IconFolderClose16, IconFolderOpen16, TraceAgentMark,
+  IconChevronDownOutline14, IconFolderClose16, IconFolderOpen16, TraceGlyph,
 } from '@eddym06/traceagent-client-ui-primitives'
 import { workspaceTitleOf } from '@eddym06/traceagent-util-workspace-path'
 import type { ConversationSlotProps } from '../contract/slots.ts'
@@ -80,10 +80,10 @@ export function HeroShell({ t, renderSlot, children }: HeroShellProps) {
     <div className={css.root}>
       <div className={css.stack}>
         <div className={css.headline}>
-          {/* TraceAgent mark leading the headline, with a 10px gap. */}
+          {/* TraceAgent glyph leading the headline, with a 10px gap; it draws itself once when the hero appears. */}
           <span className={css.brandMark}>
             {renderSlot('conversation.hero.brand.mark', { size: 34, className: css.brandMark }, {
-              fallback: <TraceAgentMark size={34} className={css.brandMark} />,
+              fallback: <TraceGlyph mode="logo" size={64} className={css.brandMark} />,
             })}
           </span>
           <span className={css.titleGroup}>

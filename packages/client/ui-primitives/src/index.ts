@@ -32,6 +32,15 @@ export {
   FishLogo, FISH_LOGO_NODES, FISH_LOGO_PATH, FISH_LOGO_TILE_PATH, FISH_LOGO_VIEWBOX,
 } from './FishLogo.tsx'
 export { TraceAgentMark } from './TraceAgentMark.tsx'
+export type { TraceAgentMarkProps } from './TraceAgentMark.tsx'
+export {
+  TraceGlyph, resolveGlyphVariant, GLYPH_ASPECT, GLYPH_RICH_MIN_SIZE,
+  DEFAULT_GLYPH_PALETTE, getGlyphPalette, glyphPaletteNames, registerGlyphPalette,
+} from './brand/index.ts'
+export type {
+  TraceGlyphProps, GlyphVariant, GlyphMode, GlyphFrame, GlyphWindow,
+  GlyphGradient, GlyphPalette, GlyphPaletteName, GlyphTone, GlyphToneMap,
+} from './brand/index.ts'
 export { BrandWordmark } from './BrandWordmark.tsx'
 export type { BrandWordmarkProps } from './BrandWordmark.tsx'
 export { ReferenceIcon } from './ReferenceIcon.tsx'

@@ -25,10 +25,6 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-.root[data-state='running'] .spark {
-  animation: dsh-activity-spark 1.6s ease-in-out infinite;
-}
-
 .root[data-state='error'] {
   color: var(--dsw-alias-state-error-primary);
 }
@@ -122,17 +118,10 @@
   }
 }
 
-@keyframes dsh-activity-spark {
-  50% {
-    opacity: 0.4;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .label[data-live],
   .root[data-state='running'] .label[data-live],
-  .leaving,
-  .root[data-state='running'] .spark {
+  .leaving {
     animation: none;
   }
 

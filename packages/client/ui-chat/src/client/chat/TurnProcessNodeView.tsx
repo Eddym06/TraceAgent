@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { IconChevronDownOutline14 } from '@eddym06/traceagent-client-ui-primitives'
+import { IconChevronDownOutline14, TraceGlyph } from '@eddym06/traceagent-client-ui-primitives'
 import type { ChatNode } from '../contract/chat-nodes.ts'
 import type { ChatNodeViewProps } from '../contract/slots.ts'
 import {
@@ -127,9 +127,13 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
           turnProcess.setOpen(!open)
         }}
       >
-        <svg className={css.spark} viewBox="0 0 16 16" width="14" height="14" aria-hidden>
-          <path d="M8 1.5l1.6 4.4 4.4 1.6-4.4 1.6L8 13.5 6.4 9.1 2 7.5l4.4-1.6z" fill="currentColor" />
-        </svg>
+        {state === 'running' || state === 'ok'
+          ? <TraceGlyph className={css.spark} mode={state === 'running' ? 'loader' : 'static'} size={22} />
+          : (
+            <svg className={css.spark} viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+              <path d="M8 1.5l1.6 4.4 4.4 1.6-4.4 1.6L8 13.5 6.4 9.1 2 7.5l4.4-1.6z" fill="currentColor" />
+            </svg>
+          )}
         <span className={css.labels}>
           <span key={label} className={css.label} data-live={live || undefined}>{label}</span>
           {leaving !== undefined && <span className={css.leaving} aria-hidden>{leaving}</span>}
