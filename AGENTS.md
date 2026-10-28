@@ -111,7 +111,7 @@ Uncommitted edits to tracked files were wiped once (2026-09-28) and took a week 
 - One checkout per task: check `git worktree list` and `git branch --show-current` before editing.
 - Never hand-edit `*.zh.md`, `*.i18n.yaml`, `THIRD_PARTY_NOTICES.md` (the pre-commit hook regenerates it), `lib/`, or `dist/`.
 - A check you did not see run is not green: say which checks ran and which did not.
-- TraceAgent workspaces keep a snapshot under `refs/traceagent/backup/*` every 10 minutes; list or restore it from the Files panel (Safety copies) before reaching for the reflog.
+- Undo and Keep/Undo run on the app checkpoint store (`workspace-checkpoint-store`). Git safety copies under `refs/traceagent/backup/*` are off unless `backupMinutes` is set above 0 in `workspace-git`; when present, list or restore them from the Files panel (Safety copies) before reaching for the reflog.
 
 ## Secrets / .env
 
