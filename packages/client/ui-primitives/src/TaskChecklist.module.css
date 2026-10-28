@@ -37,6 +37,9 @@
 }
 
 .content {
+  /* Sized to its text, so the strike-through stops where the text does. */
+  justify-self: start;
+  max-width: 100%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

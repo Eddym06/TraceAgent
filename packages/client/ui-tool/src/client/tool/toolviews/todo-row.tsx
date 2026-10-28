@@ -36,13 +36,14 @@ function changeSummary(args: { update?: unknown; add?: unknown; remove?: unknown
   const updates = itemsOf(args.update)
   const completed = updates.filter(item => item.status === 'completed').length
   const started = updates.filter(item => item.status === 'in_progress').length
-  const parts = [
+  const counted: { key: Parameters<TodoRowProps['t']>[0]; count: number }[] = [
     { key: 'todo.change.completed', count: completed },
     { key: 'todo.change.started', count: started },
     { key: 'todo.change.edited', count: updates.length - completed - started },
     { key: 'todo.change.added', count: itemsOf(args.add).length },
     { key: 'todo.change.removed', count: Array.isArray(args.remove) ? args.remove.length : 0 },
-  ].filter(part => part.count > 0)
+  ]
+  const parts = counted.filter(part => part.count > 0)
   if (parts.length === 0) return null
   return { text: parts.map(part => t(part.key, { count: part.count })).join(' · '), extra: 0 }
 }

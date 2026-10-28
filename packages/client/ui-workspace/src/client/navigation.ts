@@ -196,6 +196,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   private watchNavigation(): () => void {
     let initial: 'waiting' | 'connecting' | 'done' = 'waiting'
+    let failures = 0
     const reconcile = (): void => {
       if (this.lifetime.signal.aborted) return
       if (this.clearArchivedCurrent()) return
@@ -223,7 +224,10 @@ class UiWorkspaceService extends Service implements UiWorkspace {
         },
         (reason: unknown) => {
           if (this.lifetime.signal.aborted) return
-          initial = 'waiting'
+          // A failed attempt can leave a session behind (its attach step failed), and that session's
+          // arrival re-runs this policy; without a cap every retry would create one more session.
+          failures += 1
+          initial = failures >= MAX_INITIAL_ATTEMPTS ? 'done' : 'waiting'
           console.warn('initial workspace selection failed:', reason)
         },
       )
@@ -248,6 +252,9 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   }
 
 }
+
+/** Automatic attempts to open the initial workspace before the user has to choose one. */
+const MAX_INITIAL_ATTEMPTS = 3
 
 /** Stable tie-breaking follows Host Workspace order. */
 function recentWorkspace(

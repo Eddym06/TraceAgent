@@ -487,6 +487,22 @@ describe('UiWorkspaceService', () => {
     expect(changed.sessions.open).toHaveBeenCalledWith(sid('manual'))
   })
 
+  it('stops retrying the initial selection after three failures, so a failing attach cannot loop', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const b = bench()
+    b.sessions.create.mockRejectedValue(new Error('attach exploded'))
+    b.workspaces.list.set(workspaceState([workspace('recent')]))
+    b.sessions.list.set(sessionState())
+    for (let round = 0; round < 8; round += 1) {
+      await flush()
+      b.workspaces.list.update(state => ({ ...state, items: [...state.items] }))
+    }
+    await flush()
+    expect(b.sessions.create).toHaveBeenCalledTimes(3)
+    expect(warning).toHaveBeenCalledTimes(3)
+    expect(b.sessions.open).not.toHaveBeenCalled()
+  })
+
   it('stops initial navigation when its Cordis lifetime is disposed', async () => {
     const success = bench()
     const resolved = Promise.withResolvers<SessionId>()
