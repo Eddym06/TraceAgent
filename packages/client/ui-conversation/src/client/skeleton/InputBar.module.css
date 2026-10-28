@@ -307,8 +307,12 @@
   gap: 12px;
 }
 
-/* Attach circle (figma + control): 28px, selector fill, primary glyph. */
+/* Attach circle (figma + control): 28px, selector fill, primary glyph.
+   It answers the pointer in layers: a brand-gradient halo blooms behind it, the
+   plus turns a quarter on hover and a full cross while the menu is open, a press
+   squeezes it and sends one ring outward. All of it is transform and opacity. */
 .add {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
@@ -320,10 +324,79 @@
   background: var(--dsw-specific-selector);
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
+  isolation: isolate;
+  transition:
+    background var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out),
+    transform var(--ta-dur-slow, 360ms) var(--ta-ease-spring, ease-out),
+    box-shadow var(--ta-dur-slow, 360ms) var(--ta-ease-out, ease-out);
+}
+
+/* Halo: sits behind the button, soft and brand-coloured, invisible until it is wanted. */
+.add::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--ta-gradient, var(--dsw-alias-interactive-bg-hover-solid));
+  opacity: 0;
+  transform: scale(0.7);
+  filter: blur(7px);
+  transition:
+    opacity var(--ta-dur-slow, 360ms) var(--ta-ease-out, ease-out),
+    transform var(--ta-dur-slow, 360ms) var(--ta-ease-spring, ease-out);
+}
+
+/* Press ring: one outline that leaves the button when it is pressed. */
+.add::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid var(--ta-signal, currentcolor);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.add > svg {
+  transition: transform 460ms var(--ta-ease-spring, ease-out);
 }
 
 .add:hover:not(:disabled) {
   background: var(--dsw-alias-interactive-bg-hover-solid);
+  transform: translateY(-1px) scale(1.08);
+}
+
+.add:hover:not(:disabled)::before {
+  opacity: 0.5;
+  transform: scale(1);
+}
+
+.add:hover:not(:disabled) > svg {
+  transform: rotate(90deg);
+}
+
+.add:active:not(:disabled) {
+  transform: scale(0.88);
+  transition-duration: 90ms;
+}
+
+.add:active:not(:disabled)::after {
+  animation: dsh-add-ring 520ms var(--ta-ease-out, ease-out);
+}
+
+/* Menu open: the plus has become a cross, the halo stays lit. */
+.add[aria-expanded='true'] {
+  background: var(--dsw-alias-interactive-bg-hover-solid);
+}
+
+.add[aria-expanded='true']::before {
+  opacity: 0.65;
+  transform: scale(1);
+}
+
+.add[aria-expanded='true'] > svg {
+  transform: rotate(135deg);
 }
 
 .add:disabled {
@@ -331,6 +404,39 @@
   cursor: default;
 }
 
+@keyframes dsh-add-ring {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add,
+  .add::before,
+  .add > svg {
+    transition: background var(--ta-dur-fast, 120ms) linear;
+  }
+
+  .add:hover:not(:disabled),
+  .add:active:not(:disabled) {
+    transform: none;
+  }
+
+  .add:hover:not(:disabled) > svg,
+  .add[aria-expanded='true'] > svg {
+    transform: none;
+  }
+
+  .add:active:not(:disabled)::after {
+    animation: none;
+  }
+}
 /* Plan / Read-only / model — native <select>, chip-like closed chrome
    (figma ToggleButton: 13/20 medium secondary, 12px chevron). */
 .select {

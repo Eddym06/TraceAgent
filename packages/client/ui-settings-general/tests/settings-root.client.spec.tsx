@@ -376,3 +376,87 @@ describe('SettingsPanel navigation', () => {
     expect(listeners.size).toBe(0)
   })
 })
+
+describe('SettingsPanel motion', () => {
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate')
+  afterEach(() => {
+    if (original) Object.defineProperty(HTMLElement.prototype, 'animate', original)
+    else delete (HTMLElement.prototype as { animate?: unknown }).animate
+  })
+
+  /** Make `animate` exist, as a browser has it, and hand back the mock and the promise that ends every animation. */
+  function stubAnimate() {
+    let finish: () => void = () => {}
+    const finished = new Promise<void>((resolve) => { finish = resolve })
+    const animate = vi.fn(() => ({ finished }) as unknown as Animation)
+    Object.defineProperty(HTMLElement.prototype, 'animate', { value: animate, configurable: true, writable: true })
+    return { animate, finish }
+  }
+
+  it('opens the panel out of the trigger that was pressed', () => {
+    const { animate } = stubAnimate()
+    mount()
+    const trigger = screen.getByRole('button', { name: 'Settings' })
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({ left: 10, top: 700, width: 40, height: 40 } as DOMRect)
+    fireEvent.click(trigger)
+    const panelCall = animate.mock.calls[0] as unknown as [{ transform?: string }[]]
+    expect(panelCall[0][0]!.transform).toContain('translate(')
+    expect(panelCall[0][0]!.transform).toContain('scale(0.06)')
+  })
+
+  it('opens without a button origin when a feature asked for a section', () => {
+    const { animate } = stubAnimate()
+    let requested: string | undefined = 'models'
+    const claim = () => { const section = requested; requested = undefined; return section }
+    const mounted = mount({ claim })
+    mounted.request()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    const panelCall = animate.mock.calls[0] as unknown as [{ transform?: string }[]]
+    expect(panelCall[0][0]!.transform).toBe('scale(0.94)')
+  })
+
+  it('keeps the panel mounted while it shrinks back, then unmounts it and restores focus', async () => {
+    const { finish } = stubAnimate()
+    mount()
+    const trigger = openPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    finish()
+    await vi.waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+    await vi.waitFor(() => { expect(document.activeElement).toBe(trigger) })
+  })
+
+  it('unmounts anyway when the animation never reports that it finished', () => {
+    vi.useFakeTimers()
+    const animate = vi.fn(() => ({ finished: new Promise<void>(() => {}) }) as unknown as Animation)
+    Object.defineProperty(HTMLElement.prototype, 'animate', { value: animate, configurable: true, writable: true })
+    mount()
+    openPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    act(() => { vi.advanceTimersByTime(700) })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('cancels the safety timer once the animation finishes', async () => {
+    const { finish } = stubAnimate()
+    const clear = vi.spyOn(window, 'clearTimeout')
+    mount()
+    openPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    finish()
+    await vi.waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+    expect(clear).toHaveBeenCalled()
+  })
+  it('ignores a second close request while the first is still animating', () => {
+    const { animate } = stubAnimate()
+    mount()
+    openPanel()
+    const before = animate.mock.calls.length
+    fireEvent.keyDown(document, { key: 'Escape' })
+    const afterFirst = animate.mock.calls.length
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(afterFirst).toBeGreaterThan(before)
+    expect(animate.mock.calls.length).toBe(afterFirst)
+  })
+})

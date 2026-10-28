@@ -19,6 +19,7 @@ import {
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { ConnectionIndicatorState } from '@eddym06/traceagent-client-ui-primitives'
 import type { SettingsRootComponentProps, SettingsSectionRow } from './shell-contract.ts'
+import { CLOSE_FALLBACK_MS, playClose, playOpen, type BubbleOrigin } from './settings-motion.ts'
 import css from './SettingsRoot.module.css'
 
 const RECOVERY_CONFIRMATION_MS = 2_000
@@ -38,18 +39,47 @@ type PanelProps = {
   activeId: string | undefined
   onSelect: (id: string) => void
   onClose: () => void
+  /** Centre of the button the panel grows out of, or undefined when something else opened it. */
+  origin: BubbleOrigin | undefined
 }
 
 /**
  * The modal layer: full-viewport mask + centered panel. Close paths: the
  * header button, a mask click, and document-level Escape (mounted only while
- * open, so the listener lifetime is the panel's).
+ * open, so the listener lifetime is the panel's). The panel opens out of its
+ * trigger and, on any close path, shrinks back into it before it unmounts.
  */
-function SettingsPanel({ rows, renderSlot, activeId, onSelect, onClose }: PanelProps) {
+function SettingsPanel({ rows, renderSlot, activeId, onSelect, onClose: unmount, origin }: PanelProps) {
   // Entries can unmount underneath the requested id, so the render-time
   // projection falls back to the first row when the id is gone.
   const active = rows.find(r => r.id === activeId)?.id ?? rows[0]?.id
   const titleId = useId()
+  const panelRef = useRef<HTMLDivElement | null>(null)
+  const maskRef = useRef<HTMLDivElement | null>(null)
+  const closing = useRef(false)
+
+  // The origin is the button as it was pressed, so it is read once, at mount.
+  useLayoutEffect(() => {
+    playOpen(panelRef.current as HTMLDivElement, maskRef.current as HTMLDivElement, origin)
+  }, [])
+
+  // Every close path shrinks the panel into its button, then unmounts; where nothing animates it unmounts at once.
+  const onClose = useCallback(() => {
+    if (closing.current) return
+    closing.current = true
+    const animation = playClose(panelRef.current as HTMLDivElement, maskRef.current as HTMLDivElement, origin)
+    if (animation === undefined) {
+      unmount()
+      return
+    }
+    // Whichever comes first: the animation reports finished, or the safety timer fires.
+    const done = () => {
+      window.clearTimeout(fallback)
+      unmount()
+    }
+    const fallback = window.setTimeout(done, CLOSE_FALLBACK_MS)
+    animation.finished.then(done, done)
+  }, [unmount, origin])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -65,8 +95,8 @@ function SettingsPanel({ rows, renderSlot, activeId, onSelect, onClose }: PanelP
 
   return (
     <div className={css.overlay} role="presentation">
-      <div className={css.mask} aria-hidden="true" onClick={onClose} />
-      <div className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={maskRef} className={css.mask} aria-hidden="true" onClick={onClose} />
+      <div ref={panelRef} className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <nav className={css.nav}>
           <div className={css.navTitle} id={titleId}>{renderSlot('settings.header', {})}</div>
           <div className={css.navList}>
@@ -111,6 +141,7 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
     wide, reconnect, claimSection, useConnectionState, useNavigation, useSections, useOnboardingSteps, useSessions, renderSlot, t,
   } = props
   const [open, setOpen] = useState(false)
+  const [origin, setOrigin] = useState<BubbleOrigin | undefined>(undefined)
   const [activeId, setActiveId] = useState<string | undefined>(undefined)
   const [completedOnboarding, setCompletedOnboarding] = useState<ReadonlySet<string>>(() => new Set())
   const [showRecovery, setShowRecovery] = useState(false)
@@ -126,6 +157,7 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
     wasOpen.current = open
   }, [open])
   const openSection = useCallback((id: string) => {
+    setOrigin(undefined)
     setActiveId(id)
     setOpen(true)
   }, [])
@@ -196,7 +228,11 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
           aria-label={t('trigger')}
           aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={() => { setOpen(true) }}
+          onClick={() => {
+            const box = (triggerButton.current as HTMLButtonElement).getBoundingClientRect()
+            setOrigin({ x: box.left + box.width / 2, y: box.top + box.height / 2 })
+            setOpen(true)
+          }}
         >
           {renderSlot('settings.trigger', { wide })}
         </button>
@@ -218,6 +254,7 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
           activeId={activeId}
           onSelect={setActiveId}
           onClose={close}
+          origin={origin}
         />
       )}
       {/* Dialog chrome and `#root` inert ownership live inside each step's

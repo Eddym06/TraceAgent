@@ -7,7 +7,7 @@ import {
 } from '../src/brand/glyph-model.ts'
 import { samplePath } from '../src/brand/glyph-path.ts'
 import {
-  DEFAULT_GLYPH_PALETTE, getGlyphPalette, glyphPaletteNames, registerGlyphPalette,
+  DEFAULT_GLYPH_PALETTE, DEFAULT_GLYPH_PALETTES, getGlyphPalette, glyphPaletteNames, registerGlyphPalette,
 } from '../src/brand/glyph-palettes.ts'
 
 const layout = getGlyphLayout()
@@ -262,6 +262,13 @@ describe('glyph palettes', () => {
     expect(DEFAULT_GLYPH_PALETTE).toBe('neutral')
     expect(getGlyphPalette('original').toneMap).toBeNull()
     expect(getGlyphPalette('neutral').toneMap?.r).toHaveLength(6)
+  })
+
+  it('falls back to the colourful original on light surfaces', () => {
+    expect(getGlyphPalette(undefined, 'light')).toBe(getGlyphPalette('original'))
+    expect(getGlyphPalette('nope', 'light')).toBe(getGlyphPalette('original'))
+    expect(getGlyphPalette(undefined, 'dark')).toBe(getGlyphPalette('neutral'))
+    expect(DEFAULT_GLYPH_PALETTES).toEqual({ dark: 'neutral', light: 'original' })
   })
 
   it('falls back to the default for a missing or unknown name', () => {

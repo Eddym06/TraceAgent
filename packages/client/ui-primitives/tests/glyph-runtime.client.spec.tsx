@@ -254,12 +254,10 @@ describe('glyph texture addresses', () => {
 })
 
 describe('resolveGlyphVariant', () => {
-  it('picks rich only for large glyphs on dark surfaces', () => {
-    expect(resolveGlyphVariant('auto', 96, 'dark')).toBe('rich')
-    expect(resolveGlyphVariant('auto', 63, 'dark')).toBe('flat')
-    expect(resolveGlyphVariant('auto', 200, 'light')).toBe('flat')
-    expect(resolveGlyphVariant('rich', 16, 'light')).toBe('rich')
-    expect(resolveGlyphVariant('flat', 400, 'dark')).toBe('flat')
+  it('is the shaded artwork at every size unless the flat glyph is asked for', () => {
+    expect(resolveGlyphVariant('auto')).toBe('rich')
+    expect(resolveGlyphVariant('rich')).toBe('rich')
+    expect(resolveGlyphVariant('flat')).toBe('flat')
   })
 })
 
@@ -268,16 +266,16 @@ function svgOf(container: HTMLElement): SVGSVGElement {
 }
 
 describe('TraceGlyph markup', () => {
-  it('renders the finished flat mark by default, decorative, at the glyph ratio', () => {
+  it('renders the finished shaded mark by default, decorative, at the glyph ratio', () => {
     const { container } = render(<TraceGlyph size={100} />)
     const svg = svgOf(container)
     expect(svg.getAttribute('width')).toBe('100')
     expect(Number(svg.getAttribute('height'))).toBeCloseTo(100 * GLYPH_ASPECT, 6)
     expect(svg.getAttribute('aria-hidden')).toBe('true')
     expect(svg.getAttribute('role')).toBeNull()
-    expect(svg.dataset.glyphVariant).toBe('flat')
+    expect(svg.dataset.glyphVariant).toBe('rich')
     expect(svg.dataset.glyphMode).toBe('static')
-    expect(svg.querySelectorAll('image')).toHaveLength(0)
+    expect(svg.querySelectorAll('image')).toHaveLength(3)
     expect(svg.querySelectorAll('[data-glyph-reveal]')).toHaveLength(0)
     expect(svg.querySelectorAll('[data-glyph-beam]')).toHaveLength(0)
     expect(svg.querySelectorAll('[data-glyph-head]')).toHaveLength(0)
@@ -316,16 +314,16 @@ describe('TraceGlyph markup', () => {
   })
 
   it('thickens the flat glyph at small sizes so its thin strokes survive, and only there', () => {
-    const small = render(<TraceGlyph size={16} />)
+    const small = render(<TraceGlyph size={16} variant="flat" />)
     const radius = Number(svgOf(small.container).querySelector('feMorphology')!.getAttribute('radius'))
     expect(radius).toBeGreaterThan(0)
     expect(radius).toBeLessThanOrEqual(40)
     expect(svgOf(small.container).querySelector('[filter$="-bold)"]')).not.toBeNull()
     small.unmount()
-    const mid = render(<TraceGlyph size={32} />)
+    const mid = render(<TraceGlyph size={32} variant="flat" />)
     expect(Number(svgOf(mid.container).querySelector('feMorphology')!.getAttribute('radius'))).toBeLessThan(radius)
     mid.unmount()
-    const large = render(<TraceGlyph size={56} />)
+    const large = render(<TraceGlyph size={56} variant="flat" />)
     expect(svgOf(large.container).querySelector('feMorphology')).toBeNull()
     large.unmount()
     const rich = render(<TraceGlyph size={40} variant="rich" tone="dark" />)
@@ -341,22 +339,30 @@ describe('TraceGlyph markup', () => {
   })
 
   it('takes its flat colours from the palette and the surface tone', () => {
-    const dark = render(<TraceGlyph tone="dark" palette="original" />)
+    const dark = render(<TraceGlyph variant="flat" tone="dark" palette="original" />)
     expect(svgOf(dark.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('original').flat.dark[1].toLowerCase())
     dark.unmount()
-    const light = render(<TraceGlyph tone="light" palette="original" />)
+    const light = render(<TraceGlyph variant="flat" tone="light" palette="original" />)
     expect(svgOf(light.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('original').flat.light[1].toLowerCase())
   })
 
+  it('falls back to the colourful original on light surfaces and to graphite on dark ones', () => {
+    const light = render(<TraceGlyph variant="flat" tone="light" />)
+    expect(svgOf(light.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('original').flat.light[1].toLowerCase())
+    light.unmount()
+    const dark = render(<TraceGlyph variant="flat" tone="dark" />)
+    expect(svgOf(dark.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('neutral').flat.dark[1].toLowerCase())
+  })
+
   it('follows the palette and tone named on the body', async () => {
-    const { container } = render(<TraceGlyph />)
-    expect(svgOf(container).innerHTML.toLowerCase()).toContain(getGlyphPalette('neutral').flat.light[1].toLowerCase())
+    const { container } = render(<TraceGlyph variant="flat" />)
+    expect(svgOf(container).innerHTML.toLowerCase()).toContain(getGlyphPalette('original').flat.light[1].toLowerCase())
     act(() => {
       document.body.setAttribute('data-ds-dark-theme', '')
-      document.body.setAttribute('data-ta-glyph-palette', 'original')
+      document.body.setAttribute('data-ta-glyph-palette', 'neutral')
     })
     await waitFor(() => {
-      expect(svgOf(container).innerHTML.toLowerCase()).toContain(getGlyphPalette('original').flat.dark[1].toLowerCase())
+      expect(svgOf(container).innerHTML.toLowerCase()).toContain(getGlyphPalette('neutral').flat.dark[1].toLowerCase())
     })
   })
 

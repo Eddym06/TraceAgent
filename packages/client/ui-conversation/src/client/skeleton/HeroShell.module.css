@@ -38,12 +38,26 @@
   row-gap: 12px;
   align-items: center;
   justify-content: center;
-  /* Fluid between 24px and 36px with the viewport (the token falls back to the 26px figma size). */
-  font-size: var(--ta-text-display, 26px);
+  /* Fluid with the viewport (the token falls back to the 26px figma size), enlarged by a third so the hero leads the page. */
+  font-size: calc(var(--ta-text-display, 26px) * 1.35);
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--dsw-alias-label-primary);
+  transition:
+    transform var(--ta-dur-slow, 360ms) var(--ta-ease-out, ease-out),
+    opacity var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out),
+    filter var(--ta-dur-slow, 360ms) var(--ta-ease-out, ease-out);
+}
+
+/* Once the user starts writing, the headline rises, softens and fades so the
+   composer takes the stage; clearing the draft brings it back. It keeps its
+   box, so the composer below never moves. */
+.headline[data-typing] {
+  transform: translateY(-40px) scale(0.92);
+  opacity: 0;
+  filter: blur(12px);
+  pointer-events: none;
 }
 
 /* Headline text wears the brand gradient; the badge keeps its own pill. */
@@ -60,6 +74,15 @@
 @media (prefers-reduced-motion: reduce) {
   .titleGroup > span:first-child {
     animation: none;
+  }
+
+  .headline {
+    transition: opacity var(--ta-dur-fast, 120ms) linear;
+  }
+
+  .headline[data-typing] {
+    transform: none;
+    filter: none;
   }
 }
 

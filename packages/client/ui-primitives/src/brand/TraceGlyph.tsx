@@ -19,9 +19,6 @@ export type GlyphVariant = 'auto' | 'rich' | 'flat'
 /** Height-to-width ratio of the glyph's own frame. */
 export const GLYPH_ASPECT = GLYPH_VIEWBOX.height / GLYPH_VIEWBOX.width
 
-/** Below this width the shaded artwork turns to mud, so `auto` picks the flat variant. */
-export const GLYPH_RICH_MIN_SIZE = 64
-
 /** From this width the soft glow around the rich variant is worth its cost. */
 const GLYPH_GLOW_MIN_SIZE = 96
 
@@ -46,7 +43,7 @@ export interface TraceGlyphProps {
   palette?: GlyphPaletteName | undefined
   /** Surface the glyph sits on; `auto` follows the theme. */
   tone?: 'auto' | GlyphTone | undefined
-  /** `auto` picks `rich` on dark surfaces from {@link GLYPH_RICH_MIN_SIZE} px up, otherwise `flat`. */
+  /** `auto` is `rich`: the shaded artwork at every size. `flat` is for places that cannot carry shading, such as a favicon. */
   variant?: GlyphVariant | undefined
   /** Change it to replay a one-shot mode (`logo`). */
   playKey?: string | number | undefined
@@ -61,13 +58,10 @@ export interface TraceGlyphProps {
 /**
  * Pick the variant to render.
  * @param variant - the requested variant.
- * @param size - width in px.
- * @param tone - resolved surface tone.
- * @returns `rich` or `flat`.
+ * @returns `rich` unless `flat` was asked for.
  */
-export function resolveGlyphVariant(variant: GlyphVariant, size: number, tone: GlyphTone): 'rich' | 'flat' {
-  if (variant !== 'auto') return variant
-  return tone === 'dark' && size >= GLYPH_RICH_MIN_SIZE ? 'rich' : 'flat'
+export function resolveGlyphVariant(variant: GlyphVariant): 'rich' | 'flat' {
+  return variant === 'flat' ? 'flat' : 'rich'
 }
 
 const FRAME_X = GLYPH_VIEWBOX.x
@@ -152,9 +146,9 @@ export function TraceGlyph({
   const layout = useMemo(getGlyphLayout, [])
   const surface = useGlyphSurface(toneProp, paletteProp)
   const reducedMotion = usePrefersReducedMotion()
-  const palette = getGlyphPalette(surface.palette)
   const tone = surface.tone
-  const resolved = resolveGlyphVariant(variant, size, tone)
+  const palette = getGlyphPalette(surface.palette, tone)
+  const resolved = resolveGlyphVariant(variant)
   const rich = resolved === 'rich'
   const glow = rich && size >= GLYPH_GLOW_MIN_SIZE
   const bold = rich || size >= GLYPH_BOLD_BELOW_SIZE ? 0 : Math.min(GLYPH_BOLD_MAX, GLYPH_BOLD_PX * GLYPH_VIEWBOX.width / size)

@@ -27,9 +27,9 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
           >
             <svg
               aria-hidden="true"
-              data-content="e47617c0"
+              data-content="ea1c9364"
               data-glyph-mode="static"
-              data-glyph-variant="flat"
+              data-glyph-variant="rich"
               height="24"
               overflow="visible"
               style="pointer-events: none;"
@@ -126,9 +126,9 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
             >
               <svg
                 aria-hidden="true"
-                data-content="522fa862"
+                data-content="c3abef8a"
                 data-glyph-mode="static"
-                data-glyph-variant="flat"
+                data-glyph-variant="rich"
                 height="24"
                 overflow="visible"
                 style="pointer-events: none;"
@@ -251,9 +251,9 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
             >
               <svg
                 aria-hidden="true"
-                data-content="b9770eab"
+                data-content="015120e3"
                 data-glyph-mode="static"
-                data-glyph-variant="flat"
+                data-glyph-variant="rich"
                 height="24"
                 overflow="visible"
                 style="pointer-events: none;"

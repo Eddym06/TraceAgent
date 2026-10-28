@@ -66,6 +66,8 @@ export interface HeroShellProps {
   t: HeroTranslate
   /** Authorized renderer for the hero brand-mark slot. */
   renderSlot: ConversationSlotProps['renderSlot']
+  /** True while the draft has text: the headline rises and fades away so the composer leads. */
+  typing?: boolean | undefined
   /** Overlay content after the stack (modals). */
   children?: ReactNode
 }
@@ -75,15 +77,15 @@ export interface HeroShellProps {
  * @param props - see {@link HeroShellProps}.
  * @returns the centered hero element tree.
  */
-export function HeroShell({ t, renderSlot, children }: HeroShellProps) {
+export function HeroShell({ t, renderSlot, typing = false, children }: HeroShellProps) {
   return (
     <div className={css.root}>
       <div className={css.stack}>
-        <div className={css.headline}>
+        <div className={css.headline} data-typing={typing || undefined} aria-hidden={typing || undefined}>
           {/* TraceAgent glyph leading the headline, with a 10px gap; it draws itself once when the hero appears. */}
           <span className={css.brandMark}>
             {renderSlot('conversation.hero.brand.mark', { size: 34, className: css.brandMark }, {
-              fallback: <TraceGlyph mode="logo" size={64} className={css.brandMark} />,
+              fallback: <TraceGlyph mode="logo" size={88} className={css.brandMark} />,
             })}
           </span>
           <span className={css.titleGroup}>

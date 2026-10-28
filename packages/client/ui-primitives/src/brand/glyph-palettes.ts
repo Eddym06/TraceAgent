@@ -38,8 +38,17 @@ export interface GlyphPalette {
 /** Name of a registered palette. */
 export type GlyphPaletteName = string
 
-/** Palette used when neither a prop nor `<body data-ta-glyph-palette>` names one. */
+/** Palette used on a dark surface when neither a prop nor `<body data-ta-glyph-palette>` names one. */
 export const DEFAULT_GLYPH_PALETTE: GlyphPaletteName = 'neutral'
+
+/**
+ * Palette each surface tone falls back to: graphite and platinum read well on dark,
+ * while the colourful original contrasts better on light.
+ */
+export const DEFAULT_GLYPH_PALETTES: Readonly<Record<GlyphTone, GlyphPaletteName>> = {
+  dark: DEFAULT_GLYPH_PALETTE,
+  light: 'original',
+}
 
 const registry = new Map<GlyphPaletteName, GlyphPalette>()
 
@@ -54,11 +63,12 @@ export function registerGlyphPalette(name: GlyphPaletteName, palette: GlyphPalet
 
 /**
  * Look a palette up.
- * @param name - a registered name; an unknown or missing one falls back to the default.
+ * @param name - a registered name; an unknown or missing one falls back to the surface's default.
+ * @param tone - the surface the palette is for; picks the fallback.
  * @returns the palette (never undefined: the built-ins cannot be removed).
  */
-export function getGlyphPalette(name?: GlyphPaletteName | null): GlyphPalette {
-  return (name ? registry.get(name) : undefined) ?? registry.get(DEFAULT_GLYPH_PALETTE) as GlyphPalette
+export function getGlyphPalette(name?: GlyphPaletteName | null, tone: GlyphTone = 'dark'): GlyphPalette {
+  return (name ? registry.get(name) : undefined) ?? registry.get(DEFAULT_GLYPH_PALETTES[tone]) as GlyphPalette
 }
 
 /**

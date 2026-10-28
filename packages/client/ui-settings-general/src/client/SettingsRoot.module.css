@@ -34,8 +34,44 @@
   line-height: 22px;
 }
 
+.trigger {
+  transition:
+    background var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out),
+    transform var(--ta-dur-base, 200ms) var(--ta-ease-spring, ease-out);
+}
+
 .trigger:hover {
   background: var(--dsw-alias-interactive-bg-hover);
+}
+
+/* The gear turns when the button is approached and stays turned while the panel is open. */
+.trigger > :first-child {
+  transition: transform 560ms var(--ta-ease-spring, ease-out);
+}
+
+.trigger:hover > :first-child {
+  transform: rotate(60deg);
+}
+
+.trigger[aria-expanded='true'] > :first-child {
+  transform: rotate(90deg);
+}
+
+.trigger:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger,
+  .trigger > :first-child {
+    transition: background var(--ta-dur-fast, 120ms) linear;
+  }
+
+  .trigger:hover > :first-child,
+  .trigger[aria-expanded='true'] > :first-child,
+  .trigger:active {
+    transform: none;
+  }
 }
 
 /* Rail trigger: the same 36x36 circle box as the other rail controls. */

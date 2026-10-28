@@ -34,8 +34,8 @@ export {
 export { TraceAgentMark } from './TraceAgentMark.tsx'
 export type { TraceAgentMarkProps } from './TraceAgentMark.tsx'
 export {
-  TraceGlyph, resolveGlyphVariant, GLYPH_ASPECT, GLYPH_RICH_MIN_SIZE,
-  DEFAULT_GLYPH_PALETTE, getGlyphPalette, glyphPaletteNames, registerGlyphPalette,
+  TraceGlyph, resolveGlyphVariant, GLYPH_ASPECT,
+  DEFAULT_GLYPH_PALETTE, DEFAULT_GLYPH_PALETTES, getGlyphPalette, glyphPaletteNames, registerGlyphPalette,
 } from './brand/index.ts'
 export type {
   TraceGlyphProps, GlyphVariant, GlyphMode, GlyphFrame, GlyphWindow,
