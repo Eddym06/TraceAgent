@@ -38,7 +38,7 @@ Deployment caps (`maxEntries`, `maxStatusBytes`, `maxDiffBytes`, `historyPageSiz
 
 ### Safety copies of uncommitted work
 
-Every `backupMinutes` (default 10; 0 turns it off) the service snapshots each repository it has resolved for a workspace, when the working tree holds changes found nowhere else. A snapshot is a commit under `refs/traceagent/backup/<UTC time>`, built from a scratch index: your index, branch and files are never touched, and ignored files are left out. The newest `backupsKept` (default 20) are retained. To get work back, use ordinary Git: `git diff <ref>` to compare, or `git restore --source=<ref> -- <path>`.
+Off by default. Set `backupMinutes` above 0 and every that many minutes the service snapshots each repository it has resolved for a workspace, when the working tree holds changes found nowhere else. Undo of the agent's edits does not depend on this: it runs on the checkpoint store. A snapshot is a commit under `refs/traceagent/backup/<UTC time>`, built from a scratch index: your index, branch and files are never touched, and ignored files are left out. The newest `backupsKept` (default 20) are retained, and the history the app shows leaves them out. To get work back, use ordinary Git: `git diff <ref>` to compare, or `git restore --source=<ref> -- <path>`.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation

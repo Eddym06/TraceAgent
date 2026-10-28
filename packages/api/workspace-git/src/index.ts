@@ -138,7 +138,11 @@ export interface Config {
   readonly maxDiscoveryDirectories?: number
   /** TERM-to-KILL grace for each `git` invocation. */
   readonly graceMs?: number
-  /** Minutes between safety copies of uncommitted work in the repositories this Host has looked at; 0 turns them off. */
+  /**
+   * Minutes between safety copies of uncommitted work in the repositories this Host has looked at. 0, the default,
+   * leaves them off: undo of an agent's edits runs on the checkpoint store, and a copy is a commit in the
+   * user's own repository, so it is an opt-in extra.
+   */
   readonly backupMinutes?: number
   /** How many safety copies each repository keeps. */
   readonly backupsKept?: number
@@ -291,7 +295,7 @@ export class WorkspaceGit extends TypertRemoteService {
     historyPageSize: z.number().step(1).min(1).max(500).default(50),
     maxDiscoveryDirectories: z.number().step(1).min(1).max(10_000).default(512),
     graceMs: z.number().step(1).min(1).default(5000),
-    backupMinutes: z.number().step(1).min(0).default(10),
+    backupMinutes: z.number().step(1).min(0).default(0),
     backupsKept: z.number().step(1).min(1).max(200).default(20),
   })
 
@@ -376,7 +380,8 @@ export class WorkspaceGit extends TypertRemoteService {
     if (repo === undefined) return { available: false, entries: [] }
     try {
       const output = await this.runGit(repo.root, [
-        'log', '--all', '--topo-order', '--no-color', '--no-show-signature', '-z',
+        // The safety copies are the app's own bookkeeping, not part of the user's history.
+        'log', '--exclude=refs/traceagent/*', '--all', '--topo-order', '--no-color', '--no-show-signature', '-z',
         '--format=%H%x00%P%x00%an%x00%ae%x00%aI%x00%D%x00%s',
         `--skip=${offset}`, `--max-count=${this.config.historyPageSize + 1}`,
       ], this.config.maxStatusBytes, signal)

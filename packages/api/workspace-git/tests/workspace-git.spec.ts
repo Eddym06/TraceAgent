@@ -10,6 +10,7 @@ import LocalSubprocessRuntime from '@eddym06/traceagent-subprocess-local'
 import { remoteMethods } from '@eddym06/traceagent-typert-protocol'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { WorkspaceFileScope } from '@eddym06/traceagent-api-workspace-files'
+import { backupWorkspace } from '../src/backup.ts'
 import WorkspaceGit, { classifyStatus, countPatchLines, parsePorcelain, type Config } from '../src/index.ts'
 
 const run = promisify(execFile)
@@ -142,6 +143,24 @@ describe('WorkspaceGit history', () => {
     expect((await git.history(scopeFor(root), 2, signal)).entries.find(entry => entry.hash === base)?.refs).toContain('HEAD')
   })
 
+  it('keeps the safety copies out of the history it shows', async () => {
+    const { root, git } = await harness()
+    const signal = AbortSignal.timeout(30_000)
+    await gitInit(root)
+    await writeFile(join(root, 'a.txt'), 'one\n')
+    await gitCommitAll(root, 'first')
+    await writeFile(join(root, 'a.txt'), 'one\ntwo\n')
+    expect(await backupWorkspace(root, 5)).toBeDefined()
+    const everything = (await run('git', ['log', '--all', '--format=%an'], { cwd: root })).stdout.trim().split('\n')
+    expect(everything).toContain('TraceAgent backup')
+    const history = await git.history(scopeFor(root), 0, signal)
+    expect(history.entries.map(entry => entry.author)).toEqual(['Test'])
+  })
+
+  it('leaves the safety copies off unless asked', () => {
+    expect(WorkspaceGit.Config({}).backupMinutes).toBe(0)
+    expect(WorkspaceGit.Config({ backupMinutes: 15 }).backupMinutes).toBe(15)
+  })
   it('rejects revision expressions and invalid pagination', async () => {
     const { root, git } = await harness()
     const signal = AbortSignal.timeout(30_000)

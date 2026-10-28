@@ -289,7 +289,11 @@ export interface Config {
   readonly maxDiscoveryDirectories?: number
   /** TERM-to-KILL grace for each `git` invocation. */
   readonly graceMs?: number
-  /** Minutes between safety copies of uncommitted work in the repositories this Host has looked at; 0 turns them off. */
+  /**
+   * Minutes between safety copies of uncommitted work in the repositories this Host has looked at. 0, the default,
+   * leaves them off: undo of an agent's edits runs on the checkpoint store, and a copy is a commit in the
+   * user's own repository, so it is an opt-in extra.
+   */
   readonly backupMinutes?: number
   /** How many safety copies each repository keeps. */
   readonly backupsKept?: number
