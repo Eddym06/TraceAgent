@@ -33,7 +33,7 @@ const RETRY_ID = 'retry-fixture' as Extract<ConversationNode, { kind: 'model-ret
 // Recency scans the whole transcript; a detached fixture is its own latest row.
 const useDetachedChat: ChatNodeViewProps['useChat'] = bindSnapshotSelector({
   subscribe: () => () => {},
-  getSnapshot: () => ({ order: [], nodes: new Map() }),
+  getSnapshot: () => ({ order: [], nodes: new Map(), timeline: { turnOrder: [], turns: new Map() } }),
 } as never)
 
 interface MessageItemProps {

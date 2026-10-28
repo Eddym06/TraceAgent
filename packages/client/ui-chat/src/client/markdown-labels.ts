@@ -10,7 +10,19 @@ import type { ChatViewSlotProps } from './contract/slots.ts'
  */
 export function markdownLabels(t: ChatViewSlotProps['t']): MarkdownLabels {
   return {
-    code: { copyLabel: t('copy'), copiedLabel: t('copied'), mermaidLabel: t('markdown.mermaid') },
+    code: {
+      copyLabel: t('copy'),
+      copiedLabel: t('copied'),
+      mermaidLabel: t('markdown.mermaid'),
+      htmlPreview: {
+        run: t('markdown.htmlPreview.run'),
+        title: t('markdown.htmlPreview.title'),
+        reload: t('markdown.htmlPreview.reload'),
+        expand: t('markdown.htmlPreview.expand'),
+        collapse: t('markdown.htmlPreview.collapse'),
+        close: t('markdown.htmlPreview.close'),
+      },
+    },
     footnotes: t('markdown.footnotes'),
   }
 }

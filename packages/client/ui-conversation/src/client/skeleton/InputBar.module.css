@@ -308,9 +308,9 @@
 }
 
 /* Attach circle (figma + control): 28px, selector fill, primary glyph.
-   It answers the pointer in layers: a brand-gradient halo blooms behind it, the
-   plus turns a quarter on hover and a full cross while the menu is open, a press
-   squeezes it and sends one ring outward. All of it is transform and opacity. */
+   It answers the pointer without any glow: the plus turns a quarter on hover and
+   becomes a cross while the menu is open, a press squeezes it and sends one grey
+   ring outward. All of it is transform and opacity. */
 .add {
   position: relative;
   display: grid;
@@ -324,36 +324,18 @@
   background: var(--dsw-specific-selector);
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
-  isolation: isolate;
   transition:
     background var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out),
-    transform var(--ta-dur-slow, 360ms) var(--ta-ease-spring, ease-out),
-    box-shadow var(--ta-dur-slow, 360ms) var(--ta-ease-out, ease-out);
-}
-
-/* Halo: sits behind the button, soft and brand-coloured, invisible until it is wanted. */
-.add::before {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--ta-gradient, var(--dsw-alias-interactive-bg-hover-solid));
-  opacity: 0;
-  transform: scale(0.7);
-  filter: blur(7px);
-  transition:
-    opacity var(--ta-dur-slow, 360ms) var(--ta-ease-out, ease-out),
     transform var(--ta-dur-slow, 360ms) var(--ta-ease-spring, ease-out);
 }
 
-/* Press ring: one outline that leaves the button when it is pressed. */
+/* Press ring: one grey outline that leaves the button when it is pressed. */
 .add::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: 1.5px solid var(--ta-signal, currentcolor);
+  border: 1.5px solid var(--dsw-alias-label-tertiary, currentcolor);
   opacity: 0;
   pointer-events: none;
 }
@@ -364,12 +346,7 @@
 
 .add:hover:not(:disabled) {
   background: var(--dsw-alias-interactive-bg-hover-solid);
-  transform: translateY(-1px) scale(1.08);
-}
-
-.add:hover:not(:disabled)::before {
-  opacity: 0.5;
-  transform: scale(1);
+  transform: scale(1.06);
 }
 
 .add:hover:not(:disabled) > svg {
@@ -382,17 +359,12 @@
 }
 
 .add:active:not(:disabled)::after {
-  animation: dsh-add-ring 520ms var(--ta-ease-out, ease-out);
+  animation: dsh-add-ring 560ms var(--ta-ease-out, ease-out);
 }
 
-/* Menu open: the plus has become a cross, the halo stays lit. */
+/* Menu open: the plus has become a cross. */
 .add[aria-expanded='true'] {
   background: var(--dsw-alias-interactive-bg-hover-solid);
-}
-
-.add[aria-expanded='true']::before {
-  opacity: 0.65;
-  transform: scale(1);
 }
 
 .add[aria-expanded='true'] > svg {
@@ -406,7 +378,7 @@
 
 @keyframes dsh-add-ring {
   from {
-    opacity: 0.8;
+    opacity: 0.7;
     transform: scale(1);
   }
 
@@ -418,7 +390,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .add,
-  .add::before,
   .add > svg {
     transition: background var(--ta-dur-fast, 120ms) linear;
   }

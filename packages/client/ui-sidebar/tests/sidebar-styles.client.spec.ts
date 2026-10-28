@@ -65,11 +65,11 @@ describe('SidebarRoot.module.css', () => {
   })
 
   it('keeps the slotted brand row at the full artwork height', () => {
-    expect(declarations('.brandIdentity')?.get('height')).toBe('30px')
-    expect(declarations('.brandName')?.get('height')).toBe('30px')
-    expect(declarations('.brandName')?.get('line-height')).toBe('30px')
-    expect(declarations('.brandName')?.get('font-size')).toBe('23px')
-    expect(declarations('.fallbackBrandName')?.get('font-size')).toBe('23px')
+    expect(declarations('.brandIdentity')?.get('height')).toBe('44px')
+    expect(declarations('.brandName')?.get('height')).toBe('34px')
+    expect(declarations('.brandName')?.get('line-height')).toBe('34px')
+    expect(declarations('.brandName')?.get('font-size')).toBe('26px')
+    expect(declarations('.fallbackBrandName')?.get('font-size')).toBe('26px')
     expect(declarations('.fallbackBrandName')?.get('white-space')).toBe('nowrap')
   })
 })

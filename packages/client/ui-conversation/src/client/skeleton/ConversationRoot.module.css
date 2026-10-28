@@ -158,52 +158,65 @@
 
 /* figma Tab_Group 34:11441: 35px strip, gap 36, pad-left 8, tabs bottom-aligned.
    Positioned above the header's own paint, so the active bar covers the rule. */
+/* View switch: a quiet segmented control. One pill slides under the selected
+   label with a soft spring; the labels share equal columns and only change
+   colour. The pill's lift is a shadow, not a glow. */
 .tabs {
   position: relative;
   z-index: 1;
-  display: flex;
-  gap: 36px;
-  margin-top: 10px;
-  padding-left: 8px;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-self: flex-start;
+  margin: 10px 0 12px 8px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--dsw-specific-selector);
+  isolation: isolate;
 }
 
-/* figma .Tab 34:11442: 13/16 text (figma wt510, rendered 500). The 2px bar
-   reaches 1px past the tab's box to end flush with the header's bottom edge,
-   sitting over the rule. */
+.tabThumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  z-index: -1;
+  width: calc((100% - 6px) / var(--tab-count, 2));
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%), 0 0 0 0.5px rgb(0 0 0 / 6%);
+  transform: translateX(calc(var(--tab-index, 0) * 100%));
+  transition: transform 480ms var(--ta-ease-spring, ease-out);
+}
+
 .tab {
   position: relative;
-  padding: 0 0 9px;
+  padding: 5px 18px;
   border: none;
+  border-radius: 999px;
   background: transparent;
   font-size: 13px;
   line-height: 16px;
   font-weight: 500;
   color: var(--dsw-alias-label-tertiary);
   cursor: pointer;
+  transition: color var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out);
 }
 
-.tab::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: transparent;
+.tab:hover {
+  color: var(--dsw-alias-label-secondary);
 }
 
-/* Selected tab is blue, not ink: brand-primary resolves to neutral black in
-   this token sheet, so the selected state rides the business blue — the
-   nearest semantic token that stays blue in both themes. */
-.tabActive {
-  color: var(--dsw-alias-state-business-primary);
+.tabActive,
+.tabActive:hover {
+  color: var(--dsw-alias-label-primary);
 }
 
-.tabActive::after {
-  background: var(--dsw-alias-state-business-primary);
+@media (prefers-reduced-motion: reduce) {
+  .tabThumb {
+    transition: none;
+  }
 }
-
 .viewArea {
   display: flex;
   flex: 1;

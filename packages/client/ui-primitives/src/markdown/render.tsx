@@ -23,6 +23,7 @@ import type * as Md from 'mdast'
 import type {} from 'mdast-util-math'
 import { normalizeUri } from 'micromark-util-sanitize-uri'
 import { CodeBlock } from './CodeBlock.tsx'
+import type { HtmlPreviewLabels } from './HtmlPreview.tsx'
 import { findBareFileNames, findPaths, folderOf, isBareFileName, isWholePath, joinPath } from '../path-refs.ts'
 import { PathRef } from './PathRef.tsx'
 import type { MarkdownPathRefs } from './PathRef.tsx'
@@ -40,6 +41,8 @@ export interface MarkdownCodeLabels {
   copiedLabel: string
   /** Language badge a rendered diagram carries. */
   mermaidLabel: string
+  /** Preview chrome; when present, settled HTML fences offer a play button that runs them. */
+  htmlPreview?: HtmlPreviewLabels | undefined
 }
 
 /** Localized chrome for a Markdown document. */
@@ -468,6 +471,7 @@ function renderCode(node: Md.Code, key: Key, context: MarkdownRenderContext): Re
       streaming={context.streaming}
       copyLabel={context.labels.code.copyLabel}
       copiedLabel={context.labels.code.copiedLabel}
+      htmlPreview={context.labels.code.htmlPreview}
     />
   )
 }

@@ -157,7 +157,7 @@ function TurnMaxTokensItem({ t }: {
 
 /** Right-aligned bubble shared by user and steering rows. */
 function UserStyleBubble({
-  content, renderMessageImages, actions, pending = false, echo = false, referenceLabels = [], skillNames = [],
+  content, renderMessageImages, actions, pending = false, echo = false, processing = false, referenceLabels = [], skillNames = [],
   previewAttachments, references, t,
 }: {
   content: readonly unknown[]
@@ -168,6 +168,8 @@ function UserStyleBubble({
   pending?: boolean
   /** Whether this is a local submission echo (invisible marker; the echo renders exactly like its durable replacement). */
   echo?: boolean
+  /** Whether the agent is working on this message's Turn; the bubble's border then flows. */
+  processing?: boolean
   /** Exact session mention labels associated by the adjacent recall node. */
   referenceLabels?: readonly string[]
   /** Skill names the step's `skill-invocation` injections loaded for this message. */
@@ -215,7 +217,7 @@ function UserStyleBubble({
               ))}
           </div>
         )}
-        {showBubble && <div className={css.bubble}>
+        {showBubble && <div className={css.bubble} data-processing={processing || undefined}>
           {projectUserText(text, referenceLabels, skillNames, 'skill', references)}
           {rest.map((block, i) => <JsonBlock key={i} label={t('message.extraBlock')} payload={block} truncatedLabel={truncated} />)}
         </div>}
@@ -299,6 +301,7 @@ export function PendingSubmissionBubble({ submission, renderMessageImages, t }: 
       renderMessageImages={renderMessageImages}
       pending={submission.placement === 'steering'}
       echo
+      processing
       t={t}
       actions={text => (
         <MessageIconActions
@@ -315,7 +318,7 @@ export function PendingSubmissionBubble({ submission, renderMessageImages, t }: 
 
 /** User and admitted-steering keyed Chat renderer. */
 export const UserMessageNodeView = memo(function UserMessageNodeView({
-  node, resubmit, renderMessageImages, openFile, openSkill, t,
+  node, resubmit, renderMessageImages, openFile, openSkill, useChat, t,
 }: ChatNodeViewProps<'user' | 'steering'>) {
   const data = node.data
   const [editing, setEditing] = useState(false)
@@ -344,6 +347,9 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
                 : firstReason === 'workspace-too-large' ? t('rewind.reason.workspaceTooLarge')
                   : firstReason === 'isolation-disabled' ? t('rewind.reason.isolationDisabled')
                     : t('rewind.notAvailable')
+  // The agent is still working on this message's Turn: the bubble shows it.
+  const processing = useChat(snapshot => node.kind === 'user' && turn !== undefined
+    && snapshot.timeline.turns.get(turn)?.status === 'open')
 
   if (editing && resubmit !== undefined && turn !== undefined) {
     const send = (): void => {
@@ -380,6 +386,7 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
       content={data.content}
       references={{ openFile, openSkill }}
       renderMessageImages={renderMessageImages}
+      processing={processing}
       {...data.referenceLabels === undefined ? {} : { referenceLabels: data.referenceLabels }}
       {...data.skillNames === undefined ? {} : { skillNames: data.skillNames }}
       t={t}

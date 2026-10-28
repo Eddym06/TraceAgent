@@ -2,6 +2,8 @@ import { Fragment, useCallback, useMemo, useRef, useState, useSyncExternalStore 
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import clsx from 'clsx'
 import { writeClipboard } from '../clipboard.ts'
+import { HtmlPreview, type HtmlPreviewLabels } from './HtmlPreview.tsx'
+import { isHtmlSource } from './html-source.ts'
 import {
   StreamingHighlightSession, grammarLoadCount, highlightToHtml, subscribeGrammarLoaded,
 } from './highlight.ts'
@@ -33,6 +35,12 @@ export interface CodeBlockProps {
   copyLabel: string
   /** Copy-button label during the post-copy confirmation window. */
   copiedLabel: string
+  /**
+   * Localized preview chrome. When given, a settled HTML fence gets a play button
+   * beside Copy that opens the fence in a sandboxed preview window under the code;
+   * without it no preview is offered.
+   */
+  htmlPreview?: HtmlPreviewLabels | undefined
 }
 
 /**
@@ -61,7 +69,9 @@ function renderLine(line: readonly HighlightSpan[], index: number): ReactNode {
   )
 }
 
-export function CodeBlock({ code, lang, streaming, className, contentRef, lineNumbers = false, copyLabel, copiedLabel }: CodeBlockProps) {
+export function CodeBlock({
+  code, lang, streaming, className, contentRef, lineNumbers = false, copyLabel, copiedLabel, htmlPreview,
+}: CodeBlockProps) {
   const trimmed = code.endsWith('\n') ? code.slice(0, -1) : code
   const sourceLines = lineNumbers ? trimmed.split('\n') : undefined
   const rootRef = useRef<HTMLDivElement>(null)
@@ -145,6 +155,9 @@ export function CodeBlock({ code, lang, streaming, className, contentRef, lineNu
     [streaming, highlighting, streamedBody, trimmed, lang, loaded],
   )
   const [copied, setCopied] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
+  // A fence that is still streaming is not a page yet; only settled HTML can run.
+  const previewable = htmlPreview !== undefined && streaming !== true && isHtmlSource(lang, trimmed)
 
   const onCopy = useCallback(() => {
     if (copied) return
@@ -184,6 +197,20 @@ export function CodeBlock({ code, lang, streaming, className, contentRef, lineNu
         <div className={css.banner} data-code-block-banner>
           <div className={css.infostring}>{lang ?? ''}</div>
           <div className={css.action}>
+            {previewable && (
+              <button
+                type="button"
+                className={css.playButton}
+                aria-label={htmlPreview.run}
+                aria-pressed={previewing}
+                title={htmlPreview.run}
+                onClick={() => { setPreviewing(value => !value) }}
+              >
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <path d="M4.5 2.6v10.8a.6.6 0 0 0 .92.5l8.4-5.4a.6.6 0 0 0 0-1L5.42 2.1a.6.6 0 0 0-.92.5z" fill="currentColor" />
+                </svg>
+              </button>
+            )}
             <button type="button" className={css.copyButton} onClick={onCopy}>
               {copied ? copiedLabel : copyLabel}
             </button>
@@ -191,6 +218,9 @@ export function CodeBlock({ code, lang, streaming, className, contentRef, lineNu
         </div>
       </div>
       <div ref={contentRef} className={css.content} data-code-block-content>{body}</div>
+      {previewable && previewing && (
+        <HtmlPreview html={trimmed} labels={htmlPreview} onClose={() => { setPreviewing(false) }} />
+      )}
     </div>
   )
 }

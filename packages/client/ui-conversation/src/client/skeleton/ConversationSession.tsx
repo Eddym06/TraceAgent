@@ -1,6 +1,6 @@
 /** Strict per-session header/body content inserted into the resident conversation layout. */
 
-import { useEffect } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import clsx from 'clsx'
 import type { SessionListState, SessionSummary } from '@eddym06/traceagent-api-session-controller/client'
 import type { SessionId } from '@eddym06/traceagent-session/types'
@@ -139,6 +139,12 @@ export function ConversationSessionHeader({
           </div>
           {tabs.length > 1 && (
             <div className={css.tabs} role="tablist">
+              {/* One pill slides under the selected view; the labels only change colour. */}
+              <span
+                className={css.tabThumb}
+                aria-hidden="true"
+                style={{ '--tab-count': tabs.length, '--tab-index': Math.max(0, tabs.findIndex(viewTab => viewTab.id === active?.id)) } as CSSProperties}
+              />
               {tabs.map(viewTab => (
                 <button
                   key={viewTab.id}
@@ -177,6 +183,23 @@ export function ConversationSession({
   const inputState = useInput(s => s)
   const storedDraft = useStore(s => s.draft)
   const viewRequest = useStore(s => s.viewRequest ?? null)
+  const areaRef = useRef<HTMLDivElement | null>(null)
+  const shownView = useRef(active?.id)
+
+  // Switching views fades the new one in and lets it rise into place. The view
+  // area stays mounted (its scrollport and state are resident), so this is a
+  // transition on the container, not a remount; it is skipped for reduced motion.
+  useEffect(() => {
+    if (shownView.current === active?.id) return
+    shownView.current = active?.id
+    const area = areaRef.current
+    if (area === null || typeof area.animate !== 'function') return
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    area.animate(
+      [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    )
+  }, [active?.id])
 
   useEffect(() => {
     if (inputState.draft === '' && storedDraft !== '') inputActions.setDraft(storedDraft)
@@ -188,7 +211,7 @@ export function ConversationSession({
 
   if (session.blank && conversationPhase(session, conversation) === 'blank') return null
   return (
-    <div className={css.viewArea}>
+    <div ref={areaRef} className={css.viewArea}>
       {active !== undefined && renderSlot('conversation.view', {
         viewRequest,
         openView,

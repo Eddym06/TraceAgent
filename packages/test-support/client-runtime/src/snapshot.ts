@@ -8,7 +8,9 @@
  *   CSS edits do not churn snapshots.
  * - `<svg>` internals collapse to a `data-content` fingerprint on the svg
  *   element: path geometry is print noise, but the fingerprint still flips
- *   when an icon's artwork actually changes.
+ *   when an icon's artwork actually changes. Ids that `useId` generated are
+ *   renumbered first, because their value counts the components rendered before
+ *   them in the process and would otherwise make a fingerprint depend on test order.
  */
 import { expect } from 'vitest'
 import type { SnapshotSerializer } from 'vitest'
@@ -25,8 +27,35 @@ function normalizeClassValue(value: string): string {
     .join(' ')
 }
 
-/** FNV-1a 32-bit over the svg markup: deterministic, dependency-free fingerprint. */
-function fingerprint(markup: string): string {
+/** Ids generated for an svg's internals: the glyph's `tg…` prefix and React's raw `:r…:` form. */
+const GENERATED_ID = /\btg[0-9a-z]+(?=-)|:r[0-9a-z]+:/g
+
+/** Renumber generated ids by order of first appearance, so equal markup fingerprints equally. */
+function stableIds(markup: string): string {
+  const seen = new Map<string, string>()
+  return markup.replace(GENERATED_ID, (id) => {
+    let stable = seen.get(id)
+    if (stable === undefined) {
+      stable = id.startsWith(':') ? `:r${seen.size}:` : `tg${seen.size}`
+      seen.set(id, stable)
+    }
+    return stable
+  })
+}
+
+/**
+ * Where an embedded image lives. The same picture is a `blob:` URL (with a random id)
+ * in one environment and an inline `data:` URI in another, so neither belongs in a fingerprint.
+ */
+const IMAGE_ADDRESS = /blob:[^"'\s)]+|data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g
+
+/**
+ * FNV-1a 32-bit over the svg markup: deterministic, dependency-free fingerprint.
+ * @param rawMarkup - the svg's inner markup.
+ * @returns eight hex digits that depend on the artwork, not on generated ids or image addresses.
+ */
+export function svgFingerprint(rawMarkup: string): string {
+  const markup = stableIds(rawMarkup).replace(IMAGE_ADDRESS, 'image:')
   let hash = 0x811c9dc5
   for (let i = 0; i < markup.length; i++) {
     hash ^= markup.charCodeAt(i)
@@ -68,7 +97,7 @@ export const domSnapshotSerializer: SnapshotSerializer = {
     }
     for (const svg of svgsOf(clone)) {
       if (svg.childNodes.length === 0) continue
-      svg.setAttribute('data-content', fingerprint(svg.innerHTML))
+      svg.setAttribute('data-content', svgFingerprint(svg.innerHTML))
       svg.replaceChildren()
     }
     return printer(clone, config, indentation, depth, refs)

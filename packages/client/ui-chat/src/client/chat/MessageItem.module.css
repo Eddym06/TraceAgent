@@ -408,3 +408,30 @@
   color: var(--dsw-alias-label-secondary);
   background: var(--dsw-alias-interactive-bg-hover);
 }
+
+/* While the agent works on this message, the bubble's border becomes a slow brand
+   gradient that travels around it. The border grows by one pixel and the padding
+   shrinks by the same, so the bubble keeps its size and its text does not move. */
+.bubble[data-processing] {
+  border-width: 1.5px;
+  padding: 9px 15px;
+  background:
+    linear-gradient(var(--dsw-specific-bubble), var(--dsw-specific-bubble)) padding-box,
+    var(--ta-gradient-loop) border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation:
+    ta-rise-in var(--ta-dur-base) var(--ta-ease-out) both,
+    dsh-bubble-flow 2.8s linear infinite;
+}
+
+@keyframes dsh-bubble-flow {
+  to {
+    background-position: 0 0, -300% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble[data-processing] {
+    animation: none;
+  }
+}

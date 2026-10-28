@@ -59,6 +59,49 @@
   flex-shrink: 0;
 }
 
+/* Play: runs an HTML fence in the preview window. Pressed while the preview is open. */
+.playButton {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0 10px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition:
+    background var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out),
+    color var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out),
+    transform var(--ta-dur-base, 200ms) var(--ta-ease-spring, ease-out);
+}
+
+.playButton:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.playButton:active {
+  transform: scale(0.88);
+}
+
+.playButton[aria-pressed='true'] {
+  background: var(--dsw-alias-interactive-bg-hover-solid, var(--dsw-alias-interactive-bg-hover));
+  color: var(--dsw-alias-state-business-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playButton {
+    transition: none;
+  }
+
+  .playButton:active {
+    transform: none;
+  }
+}
+
 .copyButton {
   background-color: rgb(255 255 255 / 0);
   border: none;
