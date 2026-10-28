@@ -2154,7 +2154,10 @@ export interface SpareConfig {
  * checkpoint, and the turn is marked not rewindable.
  */
 export interface IsolationConfig {
-  /** `auto` isolates workspaces within the limits, `always` isolates every one, `never` isolates none (default `auto`). */
+  /**
+   * `auto` isolates workspaces within the limits, `always` isolates every one, and `never` isolates none, so the
+   * session works on the real folder (default `never`).
+   */
   mode?: 'auto' | 'always' | 'never'
   /** Largest workspace, in file bytes, that `auto` isolates (default 256 MiB). */
   maxBytes?: number

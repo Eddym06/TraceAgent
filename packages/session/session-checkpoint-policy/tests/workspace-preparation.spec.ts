@@ -264,7 +264,7 @@ describe('plugin wiring', () => {
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
     await ctx.plugin(TestPersistence)
-    await ctx.plugin(checkpointPolicy, config)
+    await ctx.plugin(checkpointPolicy, { ...config, isolation: { mode: 'auto', ...config.isolation } })
     return ctx
   }
 
@@ -389,6 +389,7 @@ describe('plugin wiring', () => {
       storePath,
       viewsRoot,
       spares: { max: 1, maxBytes: 1_000_000 },
+      isolation: { mode: 'auto' },
       prewarmDelayMs: 0,
       resources: { maxConcurrency: 2, minConcurrency: 1 },
     })

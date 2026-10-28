@@ -280,7 +280,7 @@ it('persists the manifest reference before model dispatch and reads it after reo
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(JsonlSessionPersistence, { root: sessionsRoot, compression: 'none' })
-  await ctx.plugin(checkpointPolicy, { storePath, viewsRoot })
+  await ctx.plugin(checkpointPolicy, { storePath, viewsRoot, isolation: { mode: 'auto' } })
   await ctx.plugin(AgentLoop, { agents: [] })
   ctx.llm.registerAdapter(['mock'], new InspectingAdapter(async (id) => {
     const handle = await ctx.sessionPersistence.open(SessionId(id), 'read')
@@ -332,7 +332,7 @@ it('runs a large workspace in place: no view, no checkpoint, and the model is st
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(JsonlSessionPersistence, { root: join(home, 'sessions'), compression: 'none' })
   await ctx.plugin(checkpointPolicy, {
-    storePath: join(home, 'checkpoints'), viewsRoot, spares: { enabled: false }, isolation: { maxFiles: 3 },
+    storePath: join(home, 'checkpoints'), viewsRoot, spares: { enabled: false }, isolation: { mode: 'auto', maxFiles: 3 },
   })
   await ctx.plugin(AgentLoop, { agents: [] })
   ctx.on('session/flush', () => { captures.push('flush') })
@@ -386,8 +386,8 @@ describe('isolation decision in the turn service', () => {
 })
 
 describe('isolation settings', () => {
-  it('defaults to automatic with 256 MiB and 20,000 files and rejects bad values', () => {
-    expect(checkpointPolicy.resolveIsolationConfig(undefined, 'isolation')).toEqual({ mode: 'auto', maxBytes: 256 * 1024 ** 2, maxFiles: 20_000 })
+  it('defaults to working in place with 256 MiB and 20,000 files as the automatic limits, and rejects bad values', () => {
+    expect(checkpointPolicy.resolveIsolationConfig(undefined, 'isolation')).toEqual({ mode: 'never', maxBytes: 256 * 1024 ** 2, maxFiles: 20_000 })
     expect(checkpointPolicy.resolveIsolationConfig({ mode: 'always', maxFiles: 5 }, 'isolation')).toMatchObject({ mode: 'always', maxFiles: 5 })
     expect(() => checkpointPolicy.resolveIsolationConfig({ mode: 'sometimes' as never }, 'isolation')).toThrow('isolation.mode must be')
     expect(() => checkpointPolicy.resolveIsolationConfig({ maxBytes: 0 }, 'isolation')).toThrow('isolation.maxBytes must be a positive number')

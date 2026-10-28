@@ -72,7 +72,10 @@ export interface Config {
  * checkpoint, and the turn is marked not rewindable.
  */
 export interface IsolationConfig {
-  /** `auto` isolates workspaces within the limits, `always` isolates every one, `never` isolates none (default `auto`). */
+  /**
+   * `auto` isolates workspaces within the limits, `always` isolates every one, and `never` isolates none, so the
+   * session works on the real folder (default `never`).
+   */
   mode?: 'auto' | 'always' | 'never'
   /** Largest workspace, in file bytes, that `auto` isolates (default 256 MiB). */
   maxBytes?: number
@@ -113,7 +116,7 @@ export function isInPlaceCheckpoint(checkpoint: WorkspaceTurnCheckpoint): boolea
       reason === 'workspace-too-large' || reason === 'isolation-disabled')
 }
 
-const ISOLATION_DEFAULTS = Object.freeze({ mode: 'auto' as const, maxBytes: 256 * 1024 ** 2, maxFiles: 20_000 })
+const ISOLATION_DEFAULTS = Object.freeze({ mode: 'never' as const, maxBytes: 256 * 1024 ** 2, maxFiles: 20_000 })
 
 /** Resolved {@link IsolationConfig}. */
 export type ResolvedIsolation = Readonly<Required<IsolationConfig>>
@@ -436,8 +439,9 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     throw new Error('session-checkpoint-policy.prewarmDelayMs must be zero or a positive number')
   }
   const resources = resolveResourceConfig(config.resources, 'session-checkpoint-policy.resources')
-  const spares = resolveSpareConfig(config.spares, 'session-checkpoint-policy.spares')
   const isolation = resolveIsolationConfig(config.isolation, 'session-checkpoint-policy.isolation')
+  // Standby copies only serve isolated workspaces; with isolation off they would copy folders no session uses.
+  const spares = isolation.mode === 'never' ? undefined : resolveSpareConfig(config.spares, 'session-checkpoint-policy.spares')
   const governor = createResourceGovernor({
     config: resources,
     onModeChange: (mode, snapshot) => {

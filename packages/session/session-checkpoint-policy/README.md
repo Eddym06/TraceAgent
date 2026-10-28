@@ -46,7 +46,7 @@ Every field is optional; the plugin is a single load beside one persistence back
 | Field | Default | Meaning |
 |---|---|---|
 | `storePath` / `viewsRoot` / `performanceLogPath` | under the data home | Checkpoint store, branch views, and checkpoint timing log locations |
-| `isolation.mode` / `isolation.maxBytes` / `isolation.maxFiles` | `auto` / 256 MiB / 20,000 | `auto` isolates a workspace in a copy only while it is within both limits; `always` isolates every one, `never` none. A workspace that is not isolated runs in place: no copy, no checkpoint, and each turn is marked not rewindable (`workspace-too-large` or `isolation-disabled`) |
+| `isolation.mode` / `isolation.maxBytes` / `isolation.maxFiles` | `never` / 256 MiB / 20,000 | `never` (default) works on the real folder; `auto` isolates a workspace in a copy only while it is within both limits; `always` isolates every one. A workspace that is not isolated runs in place: no copy and no checkpoint, and its turns are journaled for undo instead (`workspace-too-large` or `isolation-disabled`). `spares` and `warmNewSessions` only matter when isolation is on; with `never` no standby copies are made |
 | `warmNewSessions` | `true` | Build a session's workspace view when the session is created with a workspace and an empty log, so the first turn finds it ready |
 | `spares.enabled` / `spares.max` / `spares.maxBytes` / `spares.root` | `true` / `2` / 2 GiB / `viewsRoot/.spares` | Standby workspace copies: how many, the largest workspace copied into one, and where |
 | `prewarmDelayMs` | `2000` | Wait after startup before standby copies of recently used workspaces are prepared |
