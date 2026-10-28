@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { captureRoot, createBoundedLimiter } from '../src/capture.ts'
 import { createCheckpointStore } from '../src/index.ts'
 import type { IoLimiter } from '../src/index.ts'
@@ -52,6 +52,36 @@ it('keeps serving after a task fails and uses the default width when none is giv
   expect(results).toHaveLength(100)
 })
 
+it('takes the next waiter in constant time, so a long line does not make a scan quadratic', async () => {
+  // Array#shift copies the rest of the array; with the tens of thousands of waiters
+  // a scan queues, that made capture time grow with the square of the file count.
+  const shift = vi.spyOn(Array.prototype, 'shift')
+  try {
+    const limiter = createBoundedLimiter(1)
+    const order: number[] = []
+    const tasks = Array.from({ length: 20_000 }, (_, index) => limiter.run(async () => { order.push(index) }))
+    await Promise.all(tasks)
+    expect(order).toHaveLength(20_000)
+    expect(order.every((value, index) => value === index)).toBe(true)
+    expect(shift).not.toHaveBeenCalled()
+  } finally {
+    shift.mockRestore()
+  }
+})
+
+it('lets new work run again after the line drained', async () => {
+  const limiter = createBoundedLimiter(2)
+  await Promise.all(Array.from({ length: 10 }, (_, index) => limiter.run(async () => index)))
+  const running: number[] = []
+  let peak = 0
+  await Promise.all(Array.from({ length: 6 }, () => limiter.run(async () => {
+    running.push(1)
+    peak = Math.max(peak, running.length)
+    await new Promise(resolve => setTimeout(resolve, 2))
+    running.pop()
+  })))
+  expect(peak).toBe(2)
+})
 it('scans a large root without exhausting descriptors', async () => {
   const { root } = await workspace(1500)
   const captured = await captureRoot(root)

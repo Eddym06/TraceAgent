@@ -54,22 +54,42 @@ const DEFAULT_IO_WIDTH = 32
  * finishing task hands its slot straight to the next waiter so the width is
  * never exceeded between release and wake-up.
  *
+ * A scan queues one task per directory entry at once, so the line of waiters can
+ * hold tens of thousands of tasks. It is a linked list: taking the next waiter
+ * from an array with `shift()` copies the rest of the array each time, which
+ * made a scan quadratic in the number of files.
+ *
  * @param width - most tasks running at once.
  * @returns the limiter.
  */
 export function createBoundedLimiter(width: number = DEFAULT_IO_WIDTH): IoLimiter {
+  interface Waiter { readonly wake: () => void; next: Waiter | undefined }
   let running = 0
-  const waiting: Array<() => void> = []
+  let first: Waiter | undefined
+  let last: Waiter | undefined
   return {
     async run<T>(task: () => Promise<T>): Promise<T> {
-      if (running >= width) await new Promise<void>(resolve => waiting.push(resolve))
-      else running += 1
+      if (running >= width) {
+        await new Promise<void>((wake) => {
+          const waiter: Waiter = { wake, next: undefined }
+          if (last === undefined) first = waiter
+          else last.next = waiter
+          last = waiter
+        })
+      } else {
+        running += 1
+      }
       try {
         return await task()
       } finally {
-        const next = waiting.shift()
-        if (next === undefined) running -= 1
-        else next()
+        const next = first
+        if (next === undefined) {
+          running -= 1
+        } else {
+          first = next.next
+          if (first === undefined) last = undefined
+          next.wake()
+        }
       }
     },
   }
