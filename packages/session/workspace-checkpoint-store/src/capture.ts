@@ -8,6 +8,13 @@ export interface CapturedRoot {
   blobs: Map<string, Buffer>
   /** Paths whose bytes this scan read; every other file reused a known hash. Absent from scans that do not report it. */
   readPaths?: ReadonlySet<string>
+  /**
+   * Modification time of every directory the scan listed, keyed by path relative to the root (`''` is the root).
+   * Lets verification notice added or removed entries without listing again.
+   */
+  dirStamps?: ReadonlyMap<string, number>
+  /** Wall-clock time in milliseconds when the scan began. */
+  startedAt?: number
 }
 
 /** Hash hints for files whose bytes the store already holds, so unchanged files are not read again. */
@@ -122,7 +129,10 @@ async function walk(
   const blobs = new Map<string, Buffer>()
   const readPaths = new Set<string>()
   const oldEntries = new Map((reuseFrom?.entries ?? []).map(entry => [entry.path, entry]))
-  async function visit(directory: string): Promise<void> {
+  const dirStamps = new Map<string, number>()
+  const startedAt = Date.now()
+  async function visit(directory: string, directoryPath: string, stampedMtime: number): Promise<void> {
+    dirStamps.set(directoryPath, stampedMtime)
     const children = await limiter.run(() => fs.readdir(directory, { withFileTypes: true }))
     children.sort((a, b) => a.name.localeCompare(b.name, 'en'))
     await Promise.all(children.map(async (child) => {
@@ -136,7 +146,7 @@ async function walk(
         entries.push({ path, kind: 'symlink', target: await limiter.run(() => fs.readlink(fullPath)), ...attrs })
       } else if (stat.isDirectory()) {
         entries.push({ path, kind: 'dir', ...attrs })
-        await visit(fullPath)
+        await visit(fullPath, path, stat.mtimeMs)
       } else if (stat.isFile()) {
         const previous = oldEntries.get(path)
         const reusable = previous?.kind === 'file'
@@ -164,9 +174,85 @@ async function walk(
       }
     }))
   }
-  await visit(root)
+  const rootStat = await limiter.run(() => fs.lstat(root))
+  await visit(root, '', rootStat.mtimeMs)
   entries.sort((a, b) => a.path.localeCompare(b.path, 'en'))
-  return { manifest: { root, entries, generation: sha256(JSON.stringify(entries)) }, blobs, readPaths }
+  return { manifest: { root, entries, generation: sha256(JSON.stringify(entries)) }, blobs, readPaths, dirStamps, startedAt }
+}
+
+/** Resolves false when the examined path disappeared or changed type, which is the change verification looks for. */
+async function unlessVanished(check: Promise<boolean>): Promise<boolean> {
+  try {
+    return await check
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code ?? ''
+    if (['ENOENT', 'ESTALE', 'ENOTDIR'].includes(code)) return false
+    throw error
+  }
+}
+
+/**
+ * A directory whose modification time is this close to the scan start may have changed within the
+ * clock's resolution, so its listing is compared by name instead of trusting the time.
+ */
+const RACY_WINDOW_MS = 2000
+
+/**
+ * Check that nothing a scan recorded changed while it ran, without listing the
+ * whole tree again: each recorded entry is re-examined by path (no directory
+ * listing), a directory's recorded modification time stands for its list of
+ * names, and a directory modified within the racy window is listed and
+ * compared by name. Files the scan read are read again and must hash the same.
+ *
+ * @param scanned - the scan to verify; it must carry `dirStamps`.
+ * @param captureNodeModules - whether the scan descended into `node_modules`.
+ * @returns whether the recorded tree still matches the disk.
+ */
+export async function verifyScan(
+  scanned: CapturedRoot,
+  captureNodeModules: boolean,
+  fs: CaptureFileSystem = HOST_FILE_SYSTEM,
+  limiter: IoLimiter = createBoundedLimiter(),
+): Promise<boolean> {
+  const { root, entries } = scanned.manifest
+  const stamps = scanned.dirStamps as ReadonlyMap<string, number>
+  const startedAt = scanned.startedAt as number
+  const readPaths = scanned.readPaths ?? new Set<string>()
+  const names = new Map<string, Set<string>>()
+  for (const entry of entries) {
+    const cut = entry.path.lastIndexOf('/')
+    const parent = cut === -1 ? '' : entry.path.slice(0, cut)
+    const siblings = names.get(parent) ?? new Set<string>()
+    siblings.add(entry.path.slice(cut + 1))
+    names.set(parent, siblings)
+  }
+  const ignored = (name: string): boolean => name === '.git' || name === '.hg' || name === '.svn'
+    || (name === 'node_modules' && !captureNodeModules)
+  async function sameDirectory(path: string, mtimeMs: number): Promise<boolean> {
+    const full = path === '' ? root : resolve(root, path)
+    const stat = await limiter.run(() => fs.lstat(full))
+    if (!stat.isDirectory() || stat.isSymbolicLink() || stat.mtimeMs !== mtimeMs) return false
+    if (mtimeMs < startedAt - RACY_WINDOW_MS) return true
+    const listed = (await limiter.run(() => fs.readdir(full, { withFileTypes: true }))).filter(child => !ignored(child.name))
+    const recorded = names.get(path) ?? new Set<string>()
+    return listed.length === recorded.size && listed.every(child => recorded.has(child.name))
+  }
+  async function sameEntry(entry: ManifestEntry): Promise<boolean> {
+    const full = resolve(root, entry.path)
+    const stat = await limiter.run(() => fs.lstat(full))
+    const attrs = modeBits(stat.mode)
+    if (attrs.executable !== entry.executable || attrs.readonly !== entry.readonly) return false
+    if (entry.kind === 'symlink') return stat.isSymbolicLink() && await limiter.run(() => fs.readlink(full)) === entry.target
+    if (entry.kind === 'dir') return !stat.isSymbolicLink() && stat.isDirectory()
+    if (!stat.isFile() || stat.size !== entry.size || stat.mtimeMs !== entry.mtimeMs) return false
+    if (!readPaths.has(entry.path)) return true
+    return sha256(await limiter.run(() => fs.readFile(full))) === entry.hash
+  }
+  const results = await Promise.all([
+    ...[...stamps].map(([path, mtimeMs]) => unlessVanished(sameDirectory(path, mtimeMs))),
+    ...entries.map(item => unlessVanished(sameEntry(item))),
+  ])
+  return results.every(Boolean)
 }
 
 /** Canonicalize a capture root and reject a checkpoint store nested inside it. */
@@ -224,6 +310,10 @@ export async function captureVerifiedRoot(
     try {
       const previousRoot = previousManifest?.roots.find(candidate => candidate.root === root)
       const first = await scan(root, captureNodeModules, fs, previousManifest, undefined, tuning)
+      if (inspect === inspectRoot && first.dirStamps !== undefined && first.startedAt !== undefined) {
+        if (await verifyScan(first, captureNodeModules, fs, tuning?.limiter)) return first
+        continue
+      }
       const previousEntries = new Map((previousRoot?.entries ?? []).map(entry => [entry.path, entry]))
       // Verify by reading again exactly what the scan read; files that reused a known hash are re-checked by identity.
       const readPaths = first.readPaths ?? new Set(first.manifest.entries.filter((entry) => {

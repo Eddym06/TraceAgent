@@ -87,7 +87,7 @@ it('reuses unchanged file hashes and verifies only files read in this capture', 
       return path === root ? [...files.keys(), 'nested'].map(name => ({ name })) : []
     },
     async lstat(path) {
-      if (path === join(root, 'nested')) {
+      if (path === join(root, 'nested') || path === root) {
         return {
           mode: 0o40755, size: 0, mtimeMs: 10,
           isSymbolicLink: () => false, isDirectory: () => true, isFile: () => false,
