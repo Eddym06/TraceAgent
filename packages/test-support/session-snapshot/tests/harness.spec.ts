@@ -498,8 +498,24 @@ describe('runScenario', () => {
     )).rejects.toThrow(/agent stderr:\nfake agent requested startup failure/)
   })
 
-  it('preserves launch-resolution errors when no child process exists', async () => {
-    const { dir, fixtureFile } = await scenario({})
+  it('stops a run that outlives its own ceiling instead of leaving the child alive', { timeout: 20_000 }, async () => {
+    const { fixtureFile } = await scenario({})
+    const started = Date.now()
+    const failure = await runScenario(
+      { steps: [{ op: 'initialize' }, { op: 'newSession' }] },
+      { agent: AGENT, mode: 'replay', fixtureFile, runTimeoutMs: 1 },
+    ).catch((error: unknown) => error)
+    // Aborting mid-spawn can also fail a cleanup step; the ceiling error is
+    // then reported inside the aggregate next to those failures.
+    const reported = failure instanceof AggregateError
+      ? failure.errors.map(cause => String(cause)).join('\n')
+      : String(failure)
+    expect(reported).toContain('scenario exceeded 1 ms and was stopped')
+    // The ceiling must fire long before the vitest-level timeout would.
+    expect(Date.now() - started).toBeLessThan(10_000)
+  })
+
+  it('preserves launch-resolution errors when no child process exists', async () => {    const { dir, fixtureFile } = await scenario({})
     vi.stubEnv('DSH_EXAMPLE_MODE', 'lib')
     try {
       await expect(runScenario(
