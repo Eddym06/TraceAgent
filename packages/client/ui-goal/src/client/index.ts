@@ -21,6 +21,8 @@ import type {} from '@eddym06/traceagent-client-ui-conversation/client'
 import type {} from '@eddym06/traceagent-client-locale/client'
 // Type-only: pulls the renderer-owned slots service.
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
+// Type-only: pulls the `todos` projection key shown under the goal.
+import type {} from '@eddym06/traceagent-tool-todo/client'
 // Type-only: pulls the Session standard useProjection seat.
 import type {} from '@eddym06/traceagent-client-ui-session/client'
 // Type-only: the `goal` SessionProjectionMap key merge (single source, the domain's pure outlet).
@@ -83,7 +85,7 @@ export function apply(ctx: ClientContext): void {
   ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock',
     id: 'goal',
-    order: 10,
+    order: 3,
     locale: NS,
     inject: (sessionId): GoalBarInjected => {
       const binding = sessions.binding(sessionId)

@@ -31,6 +31,104 @@
   background: var(--dsw-specific-tip);
 }
 
+/* One card for the goal and, behind its chevron, the agent's tasks. */
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--dsh-composer-card-max-width) - 4 * var(--dsh-composer-dock-inset));
+  margin: 0 auto;
+  overflow: hidden;
+  border: 0.5px solid var(--ta-line-1, var(--dsw-alias-border-l1));
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ta-accent, currentcolor) 5%, transparent), transparent 80%),
+    var(--dsw-specific-tip);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 4%) inset;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+.cardBar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 4px 5px 4px 12px;
+}
+
+/* The chevron that opens the tasks; its count and bar tell the progress while closed. */
+.tasksToggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 999px;
+  corner-shape: round;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+  font-size: 12.5px;
+}
+
+.tasksToggle:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+.tasksCount {
+  font-variant-numeric: tabular-nums;
+}
+
+.card[data-complete] .tasksCount {
+  color: var(--ta-ok, var(--dsw-alias-state-success-primary));
+}
+
+.tasksBar {
+  width: 44px;
+}
+
+.tasksChevron {
+  transition: transform var(--ta-dur-base, 220ms) var(--ta-ease-out, ease-out);
+}
+
+.tasksToggle[aria-expanded='true'] .tasksChevron {
+  transform: rotate(180deg);
+}
+
+/* The list opens by animating its row track, so its height needs no measuring. */
+.tasks {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--ta-dur-slow, 320ms) var(--ta-ease-standard, ease);
+}
+
+.tasks[data-open] {
+  grid-template-rows: 1fr;
+}
+
+.tasksInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tasksScroll {
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 4px 16px 12px;
+  border-top: 0.5px solid var(--ta-line-1, var(--dsw-alias-border-l1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasks,
+  .tasksChevron {
+    transition: none;
+  }
+}
+
 .goalGlyph {
   display: inline-flex;
   flex: none;

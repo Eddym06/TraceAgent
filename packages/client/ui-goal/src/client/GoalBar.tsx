@@ -11,9 +11,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GoalActivation, GoalSnapshot } from '@eddym06/traceagent-goal/client'
 import {
-  IconCheckOutline16, IconCloseOutline16, IconEditOutline16, IconGoalOutline16,
-  IconPauseOutline16, IconPlayOutline16, IconTrashOutline16, Tooltip,
+  IconCheckOutline16, IconChevronDownOutline14, IconCloseOutline16, IconEditOutline16, IconGoalOutline16,
+  IconPauseOutline16, IconPlayOutline16, IconTrashOutline16, TaskChecklist, TaskProgress, Tooltip,
 } from '@eddym06/traceagent-client-ui-primitives'
+import type { TaskChecklistItem, TaskChecklistLabels } from '@eddym06/traceagent-client-ui-primitives'
 import type { InjectFace, PropsLocale, TranslateNS } from '@eddym06/traceagent-client-ui-slots'
 import type { GoalActionResult, GoalBarActions, GoalBarInjected } from './slots.ts'
 import type { GoalKey } from './locales.ts'
@@ -24,6 +25,8 @@ export interface GoalBarProps extends GoalBarActions {
   goal: GoalSnapshot | null | undefined
   /** Process-local continuation activation; absent while the live read is pending. */
   activation?: GoalActivation
+  /** The agent's task list, shown under the goal behind a chevron; absent or empty hides the chevron. */
+  todos?: readonly TaskChecklistItem[] | null | undefined
 }
 
 /** Strip label keys per visible phase; complete goals render nothing. */
@@ -39,8 +42,9 @@ function activeLabel(activation: GoalActivation | undefined, t: TranslateNS<'goa
   return t(PHASE_LABELS.active)
 }
 
-export function GoalBar({ goal, activation, onEdit, onPause, onResume, onClear, t }: GoalBarProps & PropsLocale<'goal'>) {
+export function GoalBar({ goal, activation, todos, onEdit, onPause, onResume, onClear, t }: GoalBarProps & PropsLocale<'goal'>) {
   const [editing, setEditing] = useState(false)
+  const [tasksOpen, setTasksOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -135,45 +139,79 @@ export function GoalBar({ goal, activation, onEdit, onPause, onResume, onClear, 
   const label = goal.phase === 'active' ? activeLabel(activation, t) : t(PHASE_LABELS[goal.phase])
   const showResume = goal.phase === 'paused'
     || (goal.phase === 'active' && activation === 'disarmed')
+  const tasks = todos ?? []
+  const done = tasks.filter(item => item.status === 'completed').length
+  const checklistLabels: TaskChecklistLabels = {
+    list: t('tasks.list'),
+    statuses: {
+      pending: t('tasks.status.pending'),
+      in_progress: t('tasks.status.in_progress'),
+      completed: t('tasks.status.completed'),
+    },
+  }
   return (
     <div className={css.dock} data-goal-bar>
-      <div className={css.bar} title={title}>
-        <span className={css.goalGlyph}><IconGoalOutline16 size={14} /></span>
-        <span className={css.label}>{label}</span>
-        <span className={css.objective}>{goal.objective}</span>
-        {actionError !== null && <span className={css.error} role="alert">{actionError}</span>}
-        <div className={css.actions}>
-          {goal.phase === 'active' && activation === 'armed' && (
-            <Tooltip label={t('action.pause')} side="bottom" delayMs={500}>
-              <button type="button" className={css.iconBtn} disabled={pending} onClick={() => { void runAction(onPause) }} aria-label={t('action.pause')}>
-                <IconPauseOutline16 size={14} />
-              </button>
-            </Tooltip>
-          )}
-          {showResume && (
-            <Tooltip label={t('action.resume')} side="bottom" delayMs={500}>
-              <button type="button" className={css.iconBtn} disabled={pending} onClick={() => { void runAction(onResume) }} aria-label={t('action.resume')}>
-                <IconPlayOutline16 size={14} />
-              </button>
-            </Tooltip>
-          )}
-          <Tooltip label={t('action.edit')} side="bottom" delayMs={500}>
+      <div className={css.card} data-complete={tasks.length > 0 && done === tasks.length ? '' : undefined}>
+        <div className={css.cardBar} title={title}>
+          <span className={css.goalGlyph}><IconGoalOutline16 size={14} /></span>
+          <span className={css.label}>{label}</span>
+          <span className={css.objective}>{goal.objective}</span>
+          {actionError !== null && <span className={css.error} role="alert">{actionError}</span>}
+          {tasks.length > 0 && (
             <button
               type="button"
-              className={css.iconBtn}
-              disabled={pending}
-              onClick={() => { setDraft(goal.objective); setEditing(true) }}
-              aria-label={t('action.edit')}
+              className={css.tasksToggle}
+              aria-expanded={tasksOpen}
+              aria-label={t('tasks.toggle')}
+              onClick={() => { setTasksOpen(open => !open) }}
             >
-              <IconEditOutline16 size={14} />
+              <span className={css.tasksCount}>{t('tasks.progress', { done, total: tasks.length })}</span>
+              <TaskProgress className={css.tasksBar} done={done} total={tasks.length} label={t('tasks.progress', { done, total: tasks.length })} />
+              <IconChevronDownOutline14 className={css.tasksChevron} />
             </button>
-          </Tooltip>
-          <Tooltip label={t('action.clear')} side="bottom" delayMs={500}>
-            <button type="button" className={css.iconBtn} disabled={pending} onClick={() => { void handleClear(goal.id) }} aria-label={t('action.clear')}>
-              <IconTrashOutline16 size={14} />
-            </button>
-          </Tooltip>
+          )}
+          <div className={css.actions}>
+            {goal.phase === 'active' && activation === 'armed' && (
+              <Tooltip label={t('action.pause')} side="bottom" delayMs={500}>
+                <button type="button" className={css.iconBtn} disabled={pending} onClick={() => { void runAction(onPause) }} aria-label={t('action.pause')}>
+                  <IconPauseOutline16 size={14} />
+                </button>
+              </Tooltip>
+            )}
+            {showResume && (
+              <Tooltip label={t('action.resume')} side="bottom" delayMs={500}>
+                <button type="button" className={css.iconBtn} disabled={pending} onClick={() => { void runAction(onResume) }} aria-label={t('action.resume')}>
+                  <IconPlayOutline16 size={14} />
+                </button>
+              </Tooltip>
+            )}
+            <Tooltip label={t('action.edit')} side="bottom" delayMs={500}>
+              <button
+                type="button"
+                className={css.iconBtn}
+                disabled={pending}
+                onClick={() => { setDraft(goal.objective); setEditing(true) }}
+                aria-label={t('action.edit')}
+              >
+                <IconEditOutline16 size={14} />
+              </button>
+            </Tooltip>
+            <Tooltip label={t('action.clear')} side="bottom" delayMs={500}>
+              <button type="button" className={css.iconBtn} disabled={pending} onClick={() => { void handleClear(goal.id) }} aria-label={t('action.clear')}>
+                <IconTrashOutline16 size={14} />
+              </button>
+            </Tooltip>
+          </div>
         </div>
+        {tasks.length > 0 && (
+          <div className={css.tasks} data-open={tasksOpen || undefined}>
+            <div className={css.tasksInner}>
+              <div className={css.tasksScroll}>
+                <TaskChecklist items={tasks} labels={checklistLabels} />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -190,6 +228,7 @@ export function GoalDock({
   useProjection, useGoalActivation, onEdit, onPause, onResume, onClear, t,
 }: GoalDockProps) {
   const projection = useProjection('goal')
+  const todos = useProjection('todos')
   const goal = projection === undefined || projection === null ? projection : projection.goal
   const goalId = goal?.id
   const revision = goal?.revision
@@ -201,6 +240,7 @@ export function GoalDock({
     <GoalBar
       goal={goal}
       {...activation === undefined ? {} : { activation }}
+      todos={todos}
       onEdit={onEdit}
       onPause={onPause}
       onResume={onResume}

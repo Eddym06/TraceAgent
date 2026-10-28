@@ -80,9 +80,14 @@ export function TodoPanel({ todos, t }: TodoPanelProps) {
 /** Props for the projected todo dock. */
 export type TodoDockProps = PropsRuntime<'conversation.input.dock'> & PropsLocale<'conversation'>
 
-/** Renders the current todo projection, or nothing when it is absent. */
+/**
+ * Renders the current todo projection, or nothing when it is absent. While a goal is showing, the goal strip
+ * carries the tasks behind its own chevron, so this strip steps aside instead of repeating them.
+ */
 export function TodoDock({ useProjection, t }: TodoDockProps) {
   const todos = useProjection('todos')
+  const goal = useProjection('goal')
+  if (goal !== undefined && goal !== null && goal.goal.phase !== 'complete') return null
   return <TodoPanel todos={todos ?? []} t={t} />
 }
 

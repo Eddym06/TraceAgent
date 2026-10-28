@@ -3153,6 +3153,9 @@ importers:
       '@eddym06/traceagent-session':
         specifier: workspace:^
         version: link:../../core/session
+      '@eddym06/traceagent-tool-todo':
+        specifier: workspace:^
+        version: link:../../todo/tool-todo
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol

@@ -45,6 +45,9 @@
       "path": "../../goal/goal"
     },
     {
+      "path": "../../todo/tool-todo"
+    },
+    {
       "path": "../../typert/protocol"
     }
   ]

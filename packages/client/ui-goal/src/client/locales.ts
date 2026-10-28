@@ -17,6 +17,12 @@ export const en = {
   'action.resume': 'Resume goal',
   'action.edit': 'Edit goal',
   'action.clear': 'Clear goal',
+  'tasks.toggle': 'Show or hide the task list',
+  'tasks.list': 'Task list',
+  'tasks.progress': '{done}/{total}',
+  'tasks.status.pending': 'Pending',
+  'tasks.status.in_progress': 'In progress',
+  'tasks.status.completed': 'Completed',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -33,4 +39,10 @@ export const es: Record<keyof typeof en, string> = {
   'action.resume': 'Reanudar objetivo',
   'action.edit': 'Editar objetivo',
   'action.clear': 'Borrar objetivo',
+  'tasks.toggle': 'Mostrar u ocultar la lista de tareas',
+  'tasks.list': 'Lista de tareas',
+  'tasks.progress': '{done}/{total}',
+  'tasks.status.pending': 'Pendiente',
+  'tasks.status.in_progress': 'En curso',
+  'tasks.status.completed': 'Completada',
 }

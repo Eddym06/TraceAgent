@@ -166,7 +166,7 @@ describe('ui-goal browser plugin', () => {
   it('registers the GoalBar dock, command input Definition, and keyed Chat renderer', async () => {
     const b = await bench()
     await b.fiber.await()
-    expect(b.entry()).toMatchObject({ id: 'goal', order: 10, locale: 'goal' })
+    expect(b.entry()).toMatchObject({ id: 'goal', order: 3, locale: 'goal' })
     expect(b.entry()?.inject).toBeTypeOf('function')
     expect(() => b.entry()!.inject!(sid('missing'))).toThrow(/unavailable/)
     expect(b.definitions().map(definition => definition.kind)).toEqual(['goal-command-input'])
@@ -277,7 +277,7 @@ describe('ui-goal browser plugin', () => {
 describe('GoalDock adapter', () => {
   it('renders the projected goal snapshot and nothing for absent/null', () => {
     const projection = makeProjection()
-    const useProjection = vi.fn(() => projection)
+    const useProjection = vi.fn((key: string) => key === 'goal' ? projection : undefined)
     const useGoalActivation = (
       selector: (snapshot: GoalActivationSnapshot) => unknown,
     ) => selector({ id: GOAL_ID, revision: 3, activation: 'armed' })
@@ -288,7 +288,7 @@ describe('GoalDock adapter', () => {
       onClear: () => Promise.resolve({ ok: true, value: undefined }),
     }
     const t = makeTranslate(en, commonEn)
-    const dockProps = (up: () => GoalProjection | null | undefined) =>
+    const dockProps = (up: (key: string) => unknown) =>
       ({ useProjection: up, useGoalActivation, ...actions, t }) as unknown as Parameters<typeof GoalDock>[0]
     const shown = render(<GoalDock {...dockProps(useProjection)} />)
     expect(shown.getByText('Ship it')).toBeTruthy()
@@ -304,7 +304,7 @@ describe('GoalDock adapter', () => {
 
   it('matches activation by goal id and revision from the injected hook', () => {
     const projection = makeProjection()
-    const useProjection = vi.fn(() => projection)
+    const useProjection = vi.fn((key: string) => key === 'goal' ? projection : undefined)
     const useGoalActivation = (
       selector: (snapshot: GoalActivationSnapshot) => unknown,
     ) => selector({ id: GOAL_ID, revision: 3, activation: 'disarmed' })

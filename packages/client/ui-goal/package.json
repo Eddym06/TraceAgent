@@ -66,6 +66,7 @@
     "@eddym06/traceagent-goal": "workspace:^",
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-tool-todo": "workspace:^",
     "@eddym06/traceagent-typert-protocol": "workspace:^"
   },
   "files": [

@@ -171,8 +171,12 @@
   margin: 10px 0 12px 8px;
   padding: 3px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-specific-selector);
   isolation: isolate;
+  /* The selector rung is elevated, and this sheet also scrolls; its bars take the l2 elevation tokens. */
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
 .tabThumb {
@@ -183,6 +187,7 @@
   z-index: -1;
   width: calc((100% - 6px) / var(--tab-count, 2));
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base));
   box-shadow: 0 1px 2px rgb(0 0 0 / 14%), 0 0 0 0.5px rgb(0 0 0 / 6%);
   transform: translateX(calc(var(--tab-index, 0) * 100%));
@@ -194,6 +199,7 @@
   padding: 5px 18px;
   border: none;
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   font-size: 13px;
   line-height: 16px;

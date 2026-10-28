@@ -102,10 +102,13 @@ describe('TodoPanel', () => {
   })
 })
 
-/** Dock props stub: the adapter reads the 'todos' projection only; the rest of the owner share is unused. */
-function dockProps(store: ReturnType<typeof createSnapshotStore<{ value: readonly TodoItem[] | null | undefined }>>): TodoDockProps {
-  const useProjection = (_key: string, selector?: (v: unknown) => unknown) =>
-    bindSnapshotSelector(store)(s => (selector ?? (v => v))(s.value))
+/** Dock props stub: the adapter reads the 'todos' and 'goal' projections; the rest of the owner share is unused. */
+function dockProps(
+  store: ReturnType<typeof createSnapshotStore<{ value: readonly TodoItem[] | null | undefined }>>,
+  goal: unknown = null,
+): TodoDockProps {
+  const useProjection = (key: string, selector?: (v: unknown) => unknown) =>
+    bindSnapshotSelector(store)(s => (selector ?? (v => v))(key === 'goal' ? goal : s.value))
   return { useProjection, t } as unknown as TodoDockProps
 }
 
@@ -120,6 +123,28 @@ describe('TodoDock', () => {
     // The pre-first-write whole value (null) retires the strip (the panel owns no data).
     act(() => { store.set({ value: null }) })
     expect(screen.queryByTestId('todo-panel')).toBeNull()
+  })
+
+  it('steps aside while a goal is showing, because the goal strip carries the tasks', () => {
+    const store = createSnapshotStore<{ value: readonly TodoItem[] | null | undefined }>({ value: LIST })
+    const showing = render(<TodoDock {...dockProps(store, { goal: { phase: 'active' } })} />)
+    expect(showing.container.firstChild).toBeNull()
+    showing.unmount()
+    const paused = render(<TodoDock {...dockProps(store, { goal: { phase: 'paused' } })} />)
+    expect(paused.container.firstChild).toBeNull()
+    paused.unmount()
+    // A finished goal has no strip, so the tasks come back on their own.
+    render(<TodoDock {...dockProps(store, { goal: { phase: 'complete' } })} />)
+    expect(screen.getByTestId('todo-panel')).toBeTruthy()
+  })
+
+  it('shows the strip when the goal capability is absent or no goal is set', () => {
+    const store = createSnapshotStore<{ value: readonly TodoItem[] | null | undefined }>({ value: LIST })
+    const absent = render(<TodoDock {...dockProps(store, undefined)} />)
+    expect(screen.getByTestId('todo-panel')).toBeTruthy()
+    absent.unmount()
+    render(<TodoDock {...dockProps(store, null)} />)
+    expect(screen.getByTestId('todo-panel')).toBeTruthy()
   })
 
   it('registers right after the goal and before the queue entries', () => {

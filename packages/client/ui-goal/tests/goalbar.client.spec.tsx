@@ -33,6 +33,50 @@ function makeActions() {
   } satisfies GoalBarActions
 }
 
+const TODOS = [
+  { id: 't1', content: 'Read the config', status: 'completed' },
+  { id: 't2', content: 'Write the test', status: 'in_progress' },
+  { id: 't3', content: 'Run the suite', status: 'pending' },
+] as const
+
+describe('GoalBar tasks', () => {
+  it('shows no task toggle without tasks', () => {
+    render(<GoalBar goal={makeGoal()} {...makeActions()} t={t} />)
+    expect(screen.queryByRole('button', { name: en['tasks.toggle'] })).toBeNull()
+    cleanup()
+    render(<GoalBar goal={makeGoal()} todos={[]} {...makeActions()} t={t} />)
+    expect(screen.queryByRole('button', { name: en['tasks.toggle'] })).toBeNull()
+  })
+
+  it('keeps the goal on the first row and opens the task list behind a chevron', () => {
+    const { container } = render(<GoalBar goal={makeGoal()} todos={TODOS} {...makeActions()} t={t} />)
+    expect(screen.getByText('Ship the redesign')).toBeTruthy()
+    const toggle = screen.getByRole('button', { name: en['tasks.toggle'] })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByText('1/3')).toBeTruthy()
+    expect(container.querySelector('[data-open]')).toBeNull()
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelector('[data-open]')).not.toBeNull()
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getByRole('list', { name: en['tasks.list'] })).toBeTruthy()
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('marks a finished plan', () => {
+    const done = TODOS.map(item => ({ ...item, status: 'completed' as const }))
+    const { container } = render(<GoalBar goal={makeGoal()} todos={done} {...makeActions()} t={t} />)
+    expect(screen.getByText('3/3')).toBeTruthy()
+    expect(container.querySelector('[data-complete]')).not.toBeNull()
+  })
+
+  it('shows nothing, tasks included, once the goal is complete', () => {
+    const { container } = render(<GoalBar goal={makeGoal({ phase: 'complete' })} todos={TODOS} {...makeActions()} t={t} />)
+    expect(container.firstChild).toBeNull()
+  })
+})
+
 describe('GoalBar', () => {
   it('renders nothing while loading, absent, or when the goal is complete', () => {
     const actions = makeActions()

@@ -37,20 +37,10 @@
 }
 
 .content {
-  /* Sized to its text, so the strike-through stops where the text does. */
-  justify-self: start;
-  max-width: 100%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  /* The strike-through is a background line, so it can grow across the text when a task completes. */
-  background: linear-gradient(currentcolor, currentcolor) no-repeat left 55% / 0 1px;
-}
-
-.item[data-status='completed'] .content {
-  background-size: 100% 1px;
-  animation: task-strike 360ms var(--ta-ease-out, ease-out) both;
 }
 
 /* Completed: a filled brand disc that settles, then a check that draws itself. */
@@ -106,6 +96,7 @@
   overflow: hidden;
   height: 3px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--ta-line-1, rgb(128 128 128 / 20%));
 }
 
@@ -117,16 +108,6 @@
   transform: scaleX(var(--task-progress, 0));
   transform-origin: left center;
   transition: transform 460ms var(--ta-ease-out, ease-out);
-}
-
-@keyframes task-strike {
-  from {
-    background-size: 0 1px;
-  }
-
-  to {
-    background-size: 100% 1px;
-  }
 }
 
 @keyframes task-disc {
@@ -172,7 +153,6 @@
     transition: none;
   }
 
-  .item[data-status='completed'] .content,
   .disc,
   .arc,
   .core {

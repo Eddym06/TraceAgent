@@ -12,6 +12,9 @@
     var(--dsw-specific-tip, transparent);
   box-shadow: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 6px 18px -12px rgb(0 0 0 / 28%);
   overflow: hidden;
+  /* The list scrolls on this elevated surface, so the thumb takes the l2 elevation tokens. */
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   /* Fades and lifts away while the process rows are open, then stops taking space. */
   max-height: 480px;
   opacity: 1;
@@ -37,7 +40,7 @@
 
 .header {
   display: grid;
-  grid-template-columns: auto auto minmax(24px, 1fr) auto;
+  grid-template-columns: auto auto minmax(24px, 1fr) auto auto;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -69,6 +72,17 @@
 
 .bar {
   min-width: 24px;
+}
+
+/* How long the work has run: sits just left of the chevron. */
+.timer {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.island[data-complete] .timer {
+  color: var(--ta-ok, var(--dsw-alias-state-success-primary));
 }
 
 .island[data-complete] .count {

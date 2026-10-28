@@ -73,6 +73,9 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   const attention = activityAttention(items)
   const open = turnProcess.open
   const tasks = useTurnTasks(node.key)
+  const ownTurn = node.location.kind === 'turn' || node.location.kind === 'step' ? node.location.turn : undefined
+  const turnStart = ownTurn?.start?.time
+  const turnEnd = ownTurn?.end?.time
 
   // Failures that appear while the reader is watching open themselves; ones
   // already present on mount (settled history) stay as they are.
@@ -147,7 +150,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
         )}
         <IconChevronDownOutline14 className={css.chevron} />
       </button>
-      <TaskIsland todos={tasks} recessed={open} t={t} />
+      <TaskIsland todos={tasks} recessed={open} startedAt={turnStart} endedAt={turnEnd} t={t} />
       {open && !live && <TraceWaterfall groups={groups} t={t} />}
       {open && !live && <TurnChanges groups={groups} t={t} />}
     </>
