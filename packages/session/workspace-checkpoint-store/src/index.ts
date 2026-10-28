@@ -1,5 +1,5 @@
 export { createCheckpointStore } from './store.ts'
-export { diffManifests, type CheckpointDiffEntry, type CheckpointDiffValue } from './diff.ts'
+export { diffManifests, countChangedLines, type CheckpointDiffEntry, type CheckpointDiffValue } from './diff.ts'
 export { CheckpointInstabilityError, LeaseUnsupportedError } from './types.ts'
 export type { CheckpointUsage } from './usage.ts'
 export type { CheckpointOperation, PerformanceEntry } from './performance.ts'
@@ -9,6 +9,7 @@ export type {
   CheckpointStore,
   CheckpointStoreConfig,
   ConflictEntry,
+  IoLimiter,
   ManifestEntry,
   MappedCaptureOptions,
   RestoreOptions,

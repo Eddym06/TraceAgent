@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent } from '@testing-library/react'
 import type { WorkspaceGitHistoryEntry } from '@eddym06/traceagent-api-workspace-git/types'
 import { layoutHistory } from '../src/client/git-graph.ts'
-import { zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 import { entryOf, mountGit, ROOT, statusOf } from './git-mount.client.tsx'
 
 afterEach(cleanup)
@@ -96,7 +96,7 @@ describe('Git graph and bounded changes', () => {
         .mockResolvedValue({ ok: true, value: { available: true, entries: [entry('b')] } })
     })
     await flush()
-    fireEvent.click(view.getByRole('button', { name: zh.reload }))
+    fireEvent.click(view.getByRole('button', { name: en.reload }))
     await flush()
     expect(view.container.querySelector(`[data-git-node="${hash('a')}"]`)).not.toBeNull()
     fireEvent.click(view.container.querySelector('[data-git-history] [role="alert"] button')!)

@@ -84,6 +84,26 @@ declare module '@eddym06/traceagent-client-ui-slots' {
      * registrant the menu shows only the kit's own layout actions.
      */
     'sidebar.right.tab.menu.item': { kind: 'list'; scope: 'session'; owner: SidebarRightTabMenuOwnerProps }
+    /**
+     * Rows opening a view in the Sidebar, at the top of the header's Overview
+     * menu (Review, Files, Terminal). A row is a `button` carrying
+     * `data-overview-row`, which the menu styles; it MUST call the owner's
+     * `dismiss()` after acting.
+     */
+    'sidebar.right.overview.nav': { kind: 'list'; scope: 'session'; owner: SidebarRightOverviewOwnerProps }
+    /** Rows below the MCP & Skills entry of the Overview menu (Browser). Same row contract as `.nav`. */
+    'sidebar.right.overview.more': { kind: 'list'; scope: 'session'; owner: SidebarRightOverviewOwnerProps }
+    /**
+     * Sections of the MCP & Skills submenu: one `section` per contributor (MCP
+     * servers, Skills), each a heading plus the entries currently in force.
+     */
+    'sidebar.right.overview.extensions': { kind: 'list'; scope: 'session'; owner: SidebarRightOverviewOwnerProps }
+    /**
+     * The menu's Background Tasks block. An occurrence draws its own heading and
+     * rows and renders nothing while it has nothing to show, so an ordinary
+     * conversation never grows an empty block.
+     */
+    'sidebar.right.overview.tasks': { kind: 'list'; scope: 'session'; owner: SidebarRightOverviewOwnerProps }
   }
 }
 
@@ -169,5 +189,11 @@ export interface SidebarRightTabMenuOwnerProps {
    * its own actions only. An item that leaves it open leaves a menu floating
    * over content the action may have just replaced.
    */
+  dismiss: () => void
+}
+
+/** Owner share of one Overview-menu occurrence. */
+export interface SidebarRightOverviewOwnerProps {
+  /** Close the menu; a row that acts must call it. */
   dismiss: () => void
 }

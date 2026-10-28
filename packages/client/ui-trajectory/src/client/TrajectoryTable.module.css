@@ -1240,11 +1240,6 @@
   white-space: nowrap;
 }
 
-.checkpointLineDelta {
-  color: var(--dsw-alias-label-tertiary);
-  font-variant-numeric: tabular-nums;
-}
-
 .overviewSection {
   display: flex;
   flex: 1 1 0;

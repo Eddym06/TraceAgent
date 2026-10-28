@@ -21,6 +21,8 @@ export interface ActivityNodeLike {
   readonly key: string
   readonly kind: string
   readonly anchorSeq?: number
+  /** Set when the producer keeps this node out of the Turn's process fold. */
+  readonly processIndependent?: boolean
   readonly data: unknown
 }
 
@@ -71,7 +73,7 @@ export interface ActivitySummaryPart {
 
 const VERIFY_COMMAND = /\b(test|tests|vitest|jest|mocha|pytest|tsc|typecheck|lint|eslint|check|build|clippy|vet)\b/i
 const FILE_KINDS: ReadonlySet<ActivityKind> = new Set(['read', 'edit', 'create'])
-const SUMMARY_ORDER: readonly ActivityKind[] = [
+const PART_ORDER: readonly ActivityKind[] = [
   'read', 'search', 'web', 'browser', 'edit', 'create', 'command', 'subagent',
   'memory', 'plan', 'ask', 'schedule', 'tool',
 ]
@@ -257,7 +259,7 @@ export interface ProcessRange {
  * @returns whether the node is process evidence rather than prompt, answer or tail.
  */
 export function isProcessMember(node: ActivityNodeLike, range: ProcessRange): boolean {
-  if (TURN_PROCESS_INDEPENDENT_KINDS.has(node.kind) || node.anchorSeq === undefined) return false
+  if (TURN_PROCESS_INDEPENDENT_KINDS.has(node.kind) || node.processIndependent === true || node.anchorSeq === undefined) return false
   if (node.anchorSeq < range.startSeq) return false
   // A retry notice is live status, so it stays in the flow while the Turn runs.
   if (range.endSeq === null) return node.key !== range.keepKey && node.kind !== 'model-retry'
@@ -370,7 +372,7 @@ export function groupActivity(items: readonly ActivityItem[]): ActivityGroup[] {
  */
 export function summarizeActivity(items: readonly ActivityItem[]): ActivitySummaryPart[] {
   const parts: ActivitySummaryPart[] = []
-  for (const kind of SUMMARY_ORDER) {
+  for (const kind of PART_ORDER) {
     const matching = items.filter(item => item.kind === kind)
     if (matching.length > 0) parts.push({ kind, count: countItems(kind, matching) })
   }
@@ -440,18 +442,28 @@ const MIN_BAR_PERCENT = 1.5
 /**
  * Lay timed groups on one shared time axis.
  * @param groups - Turn groups in chronological order.
- * @returns the span in ms and one row per group with a known start and duration; fewer than two timed groups yield no rows because a lone bar shows nothing a row does not.
+ * @returns the span in ms and one row per timed group; fewer than two yield no
+ * rows because a lone bar shows nothing a row does not.
  */
 export function buildWaterfall(groups: readonly ActivityGroup[]): { spanMs: number; rows: WaterfallRow[] } {
-  const timed = groups.filter(group => group.startMs !== undefined && group.durationMs !== undefined)
+  const timed: { group: ActivityGroup; startMs: number; durationMs: number }[] = []
+  for (const group of groups) {
+    const { startMs, durationMs } = group
+    if (startMs !== undefined && durationMs !== undefined) timed.push({ group, startMs, durationMs })
+  }
   if (timed.length < 2) return { spanMs: 0, rows: [] }
-  const begin = Math.min(...timed.map(group => group.startMs!))
-  const end = Math.max(...timed.map(group => group.startMs! + group.durationMs!))
+  const begin = Math.min(...timed.map(entry => entry.startMs))
+  const end = Math.max(...timed.map(entry => entry.startMs + entry.durationMs))
   const spanMs = Math.max(1, end - begin)
-  const rows = timed.map((group): WaterfallRow => {
-    const offset = ((group.startMs! - begin) / spanMs) * 100
-    const width = Math.max(MIN_BAR_PERCENT, (group.durationMs! / spanMs) * 100)
-    return { id: group.id, group, offset: Math.min(offset, 100 - MIN_BAR_PERCENT), width: Math.min(width, 100 - offset) }
+  const rows = timed.map((entry): WaterfallRow => {
+    const offset = ((entry.startMs - begin) / spanMs) * 100
+    const width = Math.max(MIN_BAR_PERCENT, (entry.durationMs / spanMs) * 100)
+    return {
+      id: entry.group.id,
+      group: entry.group,
+      offset: Math.min(offset, 100 - MIN_BAR_PERCENT),
+      width: Math.min(width, 100 - offset),
+    }
   })
   return { spanMs, rows }
 }

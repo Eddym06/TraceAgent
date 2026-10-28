@@ -277,6 +277,14 @@
   color: var(--dsw-alias-state-error-primary);
 }
 
+.statAdded {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.statRemoved {
+  color: var(--dsw-alias-state-error-primary);
+}
+
 .fileDeltaList {
   display: flex;
   flex-wrap: wrap;

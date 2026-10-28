@@ -18,6 +18,10 @@ import { SessionLogOffset, SessionSeq } from '@eddym06/traceagent-session'
 import type { SessionEvent, SessionHeader, SessionId, UserMessage } from '@eddym06/traceagent-session'
 import { SessionQueryError, type SessionObservation } from '@eddym06/traceagent-session-query'
 import { SessionTitleInvalidError } from '@eddym06/traceagent-session-title'
+import {
+  UNDO_REASON_NOT_IN_PLACE, UndoApplyError, UndoUnavailableError,
+} from '@eddym06/traceagent-workspace-change-journal'
+import type { WorkspaceUndoTarget } from '@eddym06/traceagent-workspace-change-journal'
 import { canonicalClientTimeZone } from '@eddym06/traceagent-util-time'
 import { assertNever } from '@eddym06/traceagent-util-values'
 import { RemoteError, remoteErrorOf } from '@eddym06/traceagent-typert-protocol'
@@ -52,6 +56,9 @@ import type {
   SessionRevertFilesValue,
   SessionSelectModelRequest,
   SessionSelectModelValue,
+  SessionUndoTurnsRequest,
+  SessionUndoTimelineValue,
+  SessionUndoTurnsValue,
   SessionUpdateQueueRequest,
   SessionUpdateQueueValue,
   SessionRequestId,
@@ -72,6 +79,33 @@ type PromptContentCandidate =
 
 function hasPromptContent(content: readonly PromptContentCandidate[]): boolean {
   return content.some(part => part.type !== 'text' || part.text.trim().length > 0)
+}
+
+/**
+ * Translate a journal failure into the Remote error the client reads.
+ * @param error - rejection from an undo, redo, or timeline read.
+ * @param sessionId - Session the call named, for the error data.
+ * @param action - operation name used in the fallback diagnostic.
+ * @returns the Remote error to throw.
+ */
+function undoRemoteError(error: unknown, sessionId: SessionId, action: string): RemoteError {
+  if (error instanceof UndoUnavailableError) {
+    return new RemoteError('session/undo-unavailable', error.message, {
+      sessionId,
+      reason: error.reason,
+    })
+  }
+  if (error instanceof UndoApplyError) {
+    return new RemoteError('session/undo-failed', error.message, {
+      sessionId,
+      failed: [...error.failed],
+    })
+  }
+  return new RemoteError(
+    'gateway/internal',
+    `${action} failed for session "${sessionId}": ${String(error)}`,
+    {},
+  )
 }
 
 /** Implements Session business commands delegated by the Session Controller Remote service. */
@@ -396,6 +430,101 @@ export class SessionCommandController {
       }
     }
     return { sessionId: childId }
+  }
+
+  /**
+   * Restore one in-place Session's workspace to its state before a turn suffix.
+   * @param request - Session, lowest turn to undo, the paths to restore, and the dry-run, force, partial, and allow-limited switches.
+   * @returns the files restored or removed, the conflicts left untouched, and the skipped count.
+   * @throws RemoteError when the deployment journals nothing, the Session never ran in place,
+   *   the turn range is not restorable, another undo is running, or a restore failed after rolling back.
+   */
+  async undoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue> {
+    if (!Number.isSafeInteger(request.fromTurn) || request.fromTurn < 1) {
+      throw new RemoteError('gateway/bad-request', 'fromTurn must be a positive integer', {})
+    }
+    const undo = await this.inPlaceUndo(request.sessionId)
+    try {
+      return await undo.undo({
+        sessionId: request.sessionId,
+        fromTurn: request.fromTurn,
+        ...request.paths === undefined ? {} : { paths: request.paths },
+        ...request.dryRun === undefined ? {} : { dryRun: request.dryRun },
+        ...request.force === undefined ? {} : { force: request.force },
+        ...request.partial === undefined ? {} : { partial: request.partial },
+        ...request.allowLimited === undefined ? {} : { allowLimited: request.allowLimited },
+        ...request.retryConflicts === undefined ? {} : { retryConflicts: request.retryConflicts },
+      })
+    } catch (error) {
+      throw undoRemoteError(error, request.sessionId, 'undo')
+    }
+  }
+
+  /**
+   * Reapply what the newest undone turn left and clear its marker.
+   * @param request - Session whose last undo to reverse.
+   * @returns the reapplied files and the restoration the redo registered.
+   */
+  async redoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue> {
+    const undo = await this.inPlaceUndo(request.sessionId)
+    try {
+      return await undo.redo(request.sessionId)
+    } catch (error) {
+      throw undoRemoteError(error, request.sessionId, 'redo')
+    }
+  }
+
+  /**
+   * Read one Session's restoration timeline.
+   * @param request - Session whose timeline to read.
+   * @returns the turns with their undo markers and the restorations, oldest first.
+   */
+  async undoTimeline(request: SessionUndoTurnsRequest): Promise<SessionUndoTimelineValue> {
+    const undo = await this.inPlaceUndo(request.sessionId)
+    try {
+      return await undo.timeline(request.sessionId)
+    } catch (error) {
+      throw undoRemoteError(error, request.sessionId, 'timeline')
+    }
+  }
+
+  /**
+   * Resolve the journal-backed undo target for a Session that ran a turn in place.
+   * @param sessionId - Session to resolve.
+   * @returns the workspace undo target.
+   */
+  private async inPlaceUndo(sessionId: SessionId): Promise<WorkspaceUndoTarget> {
+    const undo = this.ctx.get('workspaceUndo')
+    if (undo === undefined) {
+      throw new RemoteError('session/undo-unavailable', 'this deployment journals no in-place turn', {
+        sessionId,
+        reason: UNDO_REASON_NOT_IN_PLACE,
+      })
+    }
+    let observed: SessionObservation
+    try {
+      observed = await this.ctx.sessionQuery.observeSession(sessionId)
+    } catch (error) {
+      if (error instanceof SessionQueryError
+        && error.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
+        throw new RemoteError('session/not-found', `session "${sessionId}" not found`, { sessionId })
+      }
+      throw new RemoteError(
+        'gateway/internal',
+        `undo source unavailable for session "${sessionId}": ${String(error)}`,
+        {},
+      )
+    }
+    using source = observed
+    const ranInPlace = source.events.some(event =>
+      event.type === 'turn/start' && event.data.undo !== undefined)
+    if (!ranInPlace) {
+      throw new RemoteError('session/undo-unavailable', 'session never ran a turn in place', {
+        sessionId,
+        reason: UNDO_REASON_NOT_IN_PLACE,
+      })
+    }
+    return undo
   }
 
   /**

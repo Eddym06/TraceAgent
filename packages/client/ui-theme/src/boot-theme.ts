@@ -6,6 +6,7 @@
  */
 
 import type { IndexInjection } from '@eddym06/traceagent-host-webserver'
+import { displayBootStatements } from './display-preferences.ts'
 import { DEFAULT_FONT_SIZE, DEFAULT_PREFERENCE, type ThemePreference } from './theme-settings.ts'
 
 /** Build the inline script body for one schema-validated durable theme section. */
@@ -19,6 +20,7 @@ function bootThemeScript(preference: ThemePreference, fontSize: number): string 
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
   document.body.toggleAttribute('data-ds-dark-theme', dark)
   document.body.style.setProperty('--dsh-content-font-size', ${JSON.stringify(`${fontSize}px`)})
+  ${displayBootStatements()}
 })()`
 }
 

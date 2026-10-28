@@ -24,7 +24,13 @@
       "path": "../../typert/protocol"
     },
     {
+      "path": "../../interaction/user-approval"
+    },
+    {
       "path": "../locale"
+    },
+    {
+      "path": "../ui-chat"
     },
     {
       "path": "../ui-conversation"

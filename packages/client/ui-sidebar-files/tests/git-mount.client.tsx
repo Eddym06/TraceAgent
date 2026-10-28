@@ -18,7 +18,7 @@ import { gitFace } from '../src/client/git-face.ts'
 import type { GitPanelRemote } from '../src/client/git-face.ts'
 import { GitPanel } from '../src/client/GitPanel.tsx'
 import type { GitPanelProps } from '../src/client/GitPanel.tsx'
-import { zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 import { createGitStore } from '../src/client/git-store.ts'
 import { primeMaterialIconMap } from '../src/client/material-file-icon.tsx'
 import type { TabId } from '@eddym06/traceagent-client-ui-dockkit'
@@ -67,6 +67,8 @@ export interface ScriptRemote {
   diff: Mock
   history: Mock
   commitDetails: Mock
+  sessionStatus: Mock
+  sessionDiff: Mock
   changes: Mock
   feed: { push: (path: string) => void; end: () => void }
 }
@@ -110,6 +112,9 @@ function harness(cwd: string | null, setup?: (remote: ScriptRemote) => void) {
     commit: vi.fn().mockResolvedValue({ ok: true, value: { hash: 'abc1234', summary: '[main abc1234] msg' } }),
     sync: vi.fn().mockResolvedValue({ ok: true, value: { summary: 'Everything up-to-date' } }),
     diff: vi.fn().mockResolvedValue({ ok: true, value: { available: true, path: 'x', kind: 'text', patch: '@@ -1 +1 @@\n-old\n+new\n', added: 1, removed: 1, truncated: false } }),
+    // The journal is off by default, so a workspace that is not a repository reads as unavailable.
+    sessionStatus: vi.fn().mockResolvedValue({ ok: true, value: { available: false, entries: [], truncated: false } }),
+    sessionDiff: vi.fn().mockResolvedValue({ ok: true, value: { available: true, path: 'x', kind: 'text', patch: '@@ -1 +1 @@' + String.fromCharCode(10) + '-old' + String.fromCharCode(10) + '+new' + String.fromCharCode(10), added: 1, removed: 1, truncated: false } }),
     changes: vi.fn(() => feed.iterable),
     history: vi.fn().mockResolvedValue({ ok: true, value: { available: true, entries: [] } }),
     commitDetails: vi.fn().mockResolvedValue({ ok: true, value: { hash: 'a'.repeat(40), message: 'Commit details', files: [], truncated: false } }),
@@ -123,6 +128,7 @@ function harness(cwd: string | null, setup?: (remote: ScriptRemote) => void) {
       commit: remote.commit as never, sync: remote.sync as never, diff: remote.diff as never,
       history: remote.history as never, commitDetails: remote.commitDetails as never,
       backups: vi.fn() as never, restoreBackup: vi.fn() as never,
+      sessionStatus: remote.sessionStatus as never, sessionDiff: remote.sessionDiff as never,
     },
     workspaceFiles: { changes: remote.changes as never },
   }
@@ -135,7 +141,7 @@ function harness(cwd: string | null, setup?: (remote: ScriptRemote) => void) {
       sidebar: { expanded: true, fullscreen: false },
       panel: { id: 'pane-1' },
       tab: {
-        id: TAB, kind: 'git-tree', contentId: 'git-tree', title: zh['git.title'], visible: true,
+        id: TAB, kind: 'git-tree', contentId: 'git-tree', title: en['git.title'], visible: true,
         navigation: { address: 'git', params: undefined, revision: 1 },
         signal: controller.signal,
         actions: tabActions as unknown as SidebarRightTabActions,
@@ -146,7 +152,7 @@ function harness(cwd: string | null, setup?: (remote: ScriptRemote) => void) {
     useStore: hookOf(instance),
     actions: instance.actions,
     ...face,
-    t: makeTranslate(zh),
+    t: makeTranslate(en),
   }
   return { instance, remote, controller, tabActions, shared }
 }

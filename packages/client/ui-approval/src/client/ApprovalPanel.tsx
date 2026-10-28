@@ -40,6 +40,7 @@ function ApprovalFlow({ pending, detail, t }: {
         >
           <div className={css.headline}>{pending.reason ?? t('escalation', { toolName: pending.toolName })}</div>
           {detail !== null && <div className={css.command}>{detail}</div>}
+          <p className={css.consequence}>{t('consequence')}</p>
         </div>
         <div className={css.actionRow}>
           <Button variant="outline" className={css.reject} disabled={answered} onClick={() => { answer('rejected') }}>

@@ -213,7 +213,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/api/session-controller/src/index.ts:94`](../packages/api/session-controller/src/index.ts)
+Source: [`packages/api/session-controller/src/index.ts:113`](../packages/api/session-controller/src/index.ts)
 
 <a id="eddym06traceagent-api-settings-controller"></a>
 
@@ -272,6 +272,17 @@ export interface Config {
   readonly maxStatusBytes?: number
   /** Inclusive byte cap on one diff invocation's stdout; a larger diff is cut and reported truncated. */
   readonly maxDiffBytes?: number
+  /**
+   * Largest current file the Session change source reads to compare with the
+   * journal's prior bytes; a larger file is reported by neither source rather
+   * than by a guess.
+   */
+  readonly maxSessionReadBytes?: number
+  /**
+   * Unchanged lines shown around each change in a diff; omission shows whole files, so a
+   * reviewer reads every edit in the file it was made in.
+   */
+  readonly diffContextLines?: number
   /** Number of commits per history page. */
   readonly historyPageSize?: number
   /** Maximum number of directories inspected when the workspace wraps a Git repository. */
@@ -285,7 +296,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/api/workspace-git/src/index.ts:59`](../packages/api/workspace-git/src/index.ts)
+Source: [`packages/api/workspace-git/src/index.ts:117`](../packages/api/workspace-git/src/index.ts)
 
 <a id="eddym06traceagent-attachment-local"></a>
 
@@ -640,7 +651,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/guard/execution-safety/src/index.ts:20`](../packages/guard/execution-safety/src/index.ts)
+Source: [`packages/guard/execution-safety/src/index.ts:24`](../packages/guard/execution-safety/src/index.ts)
 
 <a id="eddym06traceagent-experimental-agent-team"></a>
 
@@ -1146,10 +1157,15 @@ export interface Config {
    * omission defaults to 10.
    */
   maxConcurrentJobsPerOwner?: number
+  /**
+   * Characters of output retained per job for the human output viewer; omission
+   * defaults to 524288. Output the model has not read yet is never trimmed.
+   */
+  outputRetentionChars?: number
 }
 ```
 
-Source: [`packages/jobs/jobs-local/src/index.ts:31`](../packages/jobs/jobs-local/src/index.ts)
+Source: [`packages/jobs/jobs-local/src/index.ts:34`](../packages/jobs/jobs-local/src/index.ts)
 
 <a id="eddym06traceagent-llm-deepseek"></a>
 
@@ -1653,10 +1669,20 @@ export interface LspLocalServerConfig {
   shutdownTimeoutMs?: number
   /** Request-cancel and SIGTERM→SIGKILL grace (ms). Default 2000. */
   killGraceMs?: number
+  /**
+   * `getDiagnostics` on a server without pull diagnostics: silence after the latest
+   * `textDocument/publishDiagnostics` for the file that ends the wait (ms). Default 500.
+   */
+  pushDiagnosticsQuietMs?: number
+  /**
+   * `getDiagnostics` on a server without pull diagnostics: longest total wait for a publication (ms).
+   * No publication in time yields an empty list, not an error. Default 5000.
+   */
+  pushDiagnosticsTimeoutMs?: number
 }
 ```
 
-Source: [`packages/lsp/lsp-stdio/src/index.ts:82`](../packages/lsp/lsp-stdio/src/index.ts)
+Source: [`packages/lsp/lsp-stdio/src/index.ts:94`](../packages/lsp/lsp-stdio/src/index.ts)
 
 <a id="eddym06traceagent-mcp-client"></a>
 
@@ -1690,6 +1716,11 @@ export interface StdioConfig {
   toolCallTimeoutMs: number
   /** Fail plugin activation when the initial connection or tool synchronization fails. */
   failOnStartupError: boolean
+  /**
+   * Whether activation waits for the first connection. Omission means `blocking`
+   * when `failOnStartupError` is set (it needs the outcome) and `background` otherwise.
+   */
+  startup?: StartupMode
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
 }
@@ -1712,9 +1743,22 @@ export interface StreamableHttpConfig {
   toolCallTimeoutMs: number
   /** Fail plugin activation when the initial connection or tool synchronization fails. */
   failOnStartupError: boolean
+  /**
+   * Whether activation waits for the first connection. Omission means `blocking`
+   * when `failOnStartupError` is set (it needs the outcome) and `background` otherwise.
+   */
+  startup?: StartupMode
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
 }
+
+/**
+ * When plugin activation completes relative to the first connection:
+ * `background` returns at once and the server's tools appear as soon as it has
+ * connected, so a slow server never delays startup; `blocking` waits for the
+ * connection and the initial tool discovery.
+ */
+export type StartupMode = 'background' | 'blocking'
 
 /** Automatic reconnect policy for one MCP server connection. */
 export interface ReconnectConfig {
@@ -1729,7 +1773,7 @@ export interface ReconnectConfig {
 }
 ```
 
-Source: [`packages/mcp/mcp-client/src/index.ts:98`](../packages/mcp/mcp-client/src/index.ts)
+Source: [`packages/mcp/mcp-client/src/index.ts:116`](../packages/mcp/mcp-client/src/index.ts)
 
 <a id="eddym06traceagent-message-feedback"></a>
 
@@ -1995,7 +2039,7 @@ export interface Config {
 
 Depends on: [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/sandbox/sandbox-policy/src/index.ts:70`](../packages/sandbox/sandbox-policy/src/index.ts)
+Source: [`packages/sandbox/sandbox-policy/src/index.ts:81`](../packages/sandbox/sandbox-policy/src/index.ts)
 
 <a id="eddym06traceagent-sdk-app"></a>
 
@@ -2055,10 +2099,98 @@ export interface Config {
    * `logs/checkpoint-perf.jsonl` under the data home, or beside a custom store.
    */
   performanceLogPath?: string
+  /** Pacing of checkpoint and workspace-copy filesystem work; see {@link ResourceConfig}. */
+  resources?: ResourceConfig
+  /** Standby workspace copies that let a new session's first turn skip the full workspace copy. */
+  spares?: SpareConfig
+  /** When a session's workspace is isolated in a copy; see {@link IsolationConfig}. */
+  isolation?: IsolationConfig
+  /** Prior-state journal for sessions that run in place; see {@link ChangeJournalConfig}. */
+  changeJournal?: ChangeJournalConfig
+  /** Whether a new session's workspace view is prepared when the session is created, before its first turn (default true). */
+  warmNewSessions?: boolean
+  /** Wait after startup before standby copies of recently used workspaces are prepared, in milliseconds (default 2000). */
+  prewarmDelayMs?: number
 }
+
+/** Tuning for the governor; every field is optional and validated by {@link resolveResourceConfig}. */
+export interface ResourceConfig {
+  /** Most filesystem tasks running at once when the machine is idle. */
+  maxConcurrency?: number
+  /** Fewest kept running under pressure; enough that a user's wait on the disk is not stretched. */
+  minConcurrency?: number
+  /** Share of CPU time (0–1, all cores) above which the machine counts as busy. */
+  busyCpu?: number
+  /** 99th percentile event-loop delay, in milliseconds, above which this process counts as starved. */
+  busyLoopLagMs?: number
+  /** Free-memory share (0–1) below which the machine counts as short of memory. */
+  lowMemoryFraction?: number
+  /** Sampling period in milliseconds. */
+  sampleMs?: number
+  /** Pause between background tasks, in milliseconds, while in gentle mode. */
+  backgroundYieldMs?: number
+}
+
+/** Standby workspace copy settings. */
+export interface SpareConfig {
+  /** Keep standby copies of recently used workspaces (default true). */
+  enabled?: boolean
+  /** Directory holding the copies; defaults to `.spares` under the views directory. */
+  root?: string
+  /** Most standby copies kept at once (default 2). */
+  max?: number
+  /** Largest workspace, in bytes, that may be copied into a standby slot (default 2 GiB). */
+  maxBytes?: number
+}
+
+/**
+ * When a session works in an isolated copy of its workspace. Copying and
+ * hashing a workspace is paid before the first model request, and its cost
+ * grows with the workspace, so a large one runs in place instead: no copy, no
+ * checkpoint, and the turn is marked not rewindable.
+ */
+export interface IsolationConfig {
+  /** `auto` isolates workspaces within the limits, `always` isolates every one, `never` isolates none (default `auto`). */
+  mode?: 'auto' | 'always' | 'never'
+  /** Largest workspace, in file bytes, that `auto` isolates (default 256 MiB). */
+  maxBytes?: number
+  /** Most files that `auto` isolates (default 20,000). */
+  maxFiles?: number
+}
+
+/**
+ * In-place change journal settings. The journal records just the files a turn
+ * mutates, so its root may be pruned independently of checkpoint blobs.
+ */
+export interface ChangeJournalConfig {
+  /** Whether in-place turns are journaled (default true); disabling removes undo for this deployment. */
+  enabled?: boolean
+  /** Directory holding journal turns and blobs; defaults to `change-journal` under the data home. */
+  root?: string
+  /** Storage caps; defaults are documented by the journal package. */
+  limits?: ChangeJournalLimits
+  /**
+   * Tool coverage overrides keyed by model-facing tool name. Shipped defaults
+   * classify every tool this repository registers; an unlisted tool counts as
+   * `tool-not-tracked`.
+   */
+  untracked?: Record<string, ToolTracking>
+}
+
+/** Coverage classification of one tool. */
+export type ToolTracking =
+  | 'fs-tracked'
+  | 'read-only'
+  | typeof SHELL_NOT_TRACKED
+  | typeof CODE_EXEC_NOT_TRACKED
+  | typeof MCP_NOT_TRACKED
+  | typeof SUBAGENT_NOT_TRACKED
+  | typeof TOOL_NOT_TRACKED
 ```
 
-Source: [`packages/session/session-checkpoint-policy/src/index.ts:27`](../packages/session/session-checkpoint-policy/src/index.ts)
+Depends on: [`ChangeJournalLimits`](../packages/session/workspace-change-journal/src/index.ts)
+
+Source: [`packages/session/session-checkpoint-policy/src/index.ts:44`](../packages/session/session-checkpoint-policy/src/index.ts)
 
 <a id="eddym06traceagent-session-log-deepseek"></a>
 
@@ -2791,7 +2923,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:242`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:244`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -2912,7 +3044,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-ast-grep/src/index.ts:65`](../packages/fs/tool-ast-grep/src/index.ts)
+Source: [`packages/fs/tool-ast-grep/src/index.ts:66`](../packages/fs/tool-ast-grep/src/index.ts)
 
 <a id="eddym06traceagent-tool-bash"></a>
 
@@ -2990,7 +3122,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-fs/src/index.ts:25`](../packages/fs/tool-fs/src/index.ts)
+Source: [`packages/fs/tool-fs/src/index.ts:27`](../packages/fs/tool-fs/src/index.ts)
 
 <a id="eddym06traceagent-tool-fs-search"></a>
 
@@ -3753,6 +3885,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-client-ui-sidebar-documentpreview` ([`packages/client/ui-sidebar-documentpreview/src/index.ts`](../packages/client/ui-sidebar-documentpreview/src/index.ts))
 - `@eddym06/traceagent-client-ui-sidebar-files` ([`packages/client/ui-sidebar-files/src/index.ts`](../packages/client/ui-sidebar-files/src/index.ts))
 - `@eddym06/traceagent-client-ui-sidebar-right` ([`packages/client/ui-sidebar-right/src/index.ts`](../packages/client/ui-sidebar-right/src/index.ts))
+- `@eddym06/traceagent-client-ui-sidebar-terminal` ([`packages/client/ui-sidebar-terminal/src/index.ts`](../packages/client/ui-sidebar-terminal/src/index.ts))
 - `@eddym06/traceagent-client-ui-skill` ([`packages/client/ui-skill/src/index.ts`](../packages/client/ui-skill/src/index.ts))
 - `@eddym06/traceagent-client-ui-subagent` ([`packages/client/ui-subagent/src/index.ts`](../packages/client/ui-subagent/src/index.ts))
 - `@eddym06/traceagent-client-ui-theme` ([`packages/client/ui-theme/src/index.ts`](../packages/client/ui-theme/src/index.ts))
@@ -3876,5 +4009,6 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@eddym06/traceagent-util-workspace-path` ([`packages/util/workspace-path/src/index.ts`](../packages/util/workspace-path/src/index.ts))
 - `@eddym06/traceagent-win32-process` ([`packages/subprocess/win32-process/src/index.ts`](../packages/subprocess/win32-process/src/index.ts))
 - `@eddym06/traceagent-workspace-branch-view` ([`packages/session/workspace-branch-view/src/index.ts`](../packages/session/workspace-branch-view/src/index.ts))
+- `@eddym06/traceagent-workspace-change-journal` ([`packages/session/workspace-change-journal/src/index.ts`](../packages/session/workspace-change-journal/src/index.ts))
 - `@eddym06/traceagent-workspace-checkpoint-store` ([`packages/session/workspace-checkpoint-store/src/index.ts`](../packages/session/workspace-checkpoint-store/src/index.ts))
 - `@eddym06/traceagent-workspace-merge` ([`packages/session/workspace-merge/src/index.ts`](../packages/session/workspace-merge/src/index.ts))

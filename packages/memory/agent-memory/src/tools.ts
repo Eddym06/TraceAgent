@@ -134,8 +134,8 @@ export function registerAgentMemoryTools(ctx: Context, toolCtx: Context, agent: 
       parameters: {},
       output: { schema: LIST_OUTPUT_SCHEMA, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
       presentCall: () => present('List workspace memory', 'read'),
-      async execute() {
-        return store().list(scope()).map(entryView)
+      execute() {
+        return Promise.resolve(store().list(scope()).map(entryView))
       },
     })))
 

@@ -138,6 +138,12 @@ export interface EscalationRequest {
   effectiveMode: SandboxMode
   /** The family's noun for the escalated action in user-facing texts (`command` for bash, `operation` for fs). */
   subject: string
+  /**
+   * The audit reason shown to the user, replacing the default
+   * `escalate sandbox to <mode>: <justification>` wording. Used by requests that
+   * widen read access rather than a write boundary.
+   */
+  reason?: string
 }
 
 /**
@@ -174,7 +180,7 @@ export async function approveEscalation<A, C>(request: EscalationRequest, approv
     agent: approval.agent,
     toolName: approval.toolName,
     callId: approval.callId,
-    reason: `escalate sandbox to ${mode}: ${justification}`,
+    reason: request.reason ?? `escalate sandbox to ${mode}: ${justification}`,
     ...approval.signal ? { signal: approval.signal } : {},
   })
   switch (outcome) {

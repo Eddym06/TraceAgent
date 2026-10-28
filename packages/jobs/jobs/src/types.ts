@@ -139,6 +139,16 @@ export interface JobRead {
   snapshot: JobSnapshot
 }
 
+/** A non-consuming view of everything a job has printed, for the human's output viewer. */
+export interface JobPeek {
+  /** Retained output from the start of the job (stream kinds), or the final output once settled. */
+  text: string
+  /** Characters of earlier output the registry dropped to stay within its retention bound. */
+  omitted: number
+  /** The job's state at read time. */
+  snapshot: JobSnapshot
+}
+
 /**
  * Completion callback with the exact owner supplied at start, or `undefined`
  * for an unowned job. Returned promises are observed but not awaited.

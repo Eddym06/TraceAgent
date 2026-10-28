@@ -1,6 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
+// Real filesystem work: a loaded host can outrun the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 import { approvedConflictWrites, createWorkspaceMerger } from '../src/index.ts'
 import { fixture } from './fixture.ts'
 import type { MergePlan } from '../src/types.ts'

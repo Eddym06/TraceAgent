@@ -11,6 +11,10 @@
 - text: Show the Markdown image policy. {{clock}}
 - button "Copy":
   - img
+- button "Edit message" [disabled]:
+  - img
+- button "Re-run this turn" [disabled]:
+  - img
 - heading "Markdown images" [level=2]
 - paragraph:
   - img "Remote test image"
@@ -38,7 +42,10 @@
 - textbox "Message or run a task, / commands, @ files or sessions"
 - button "Add files or run commands":
   - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Access mode, current: Full access"': Full access
+- switch "Sandbox"
+- button "InterAgent":
+  - img
 - button "Select model, current DeepSeek-V4-Flash":
   - text: DeepSeek-V4-Flash
   - img

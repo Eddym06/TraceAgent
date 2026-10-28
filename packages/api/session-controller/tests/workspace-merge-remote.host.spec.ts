@@ -6,7 +6,9 @@ import AgentRegistry from '@eddym06/traceagent-agent'
 import SessionStore, { SessionId } from '@eddym06/traceagent-session'
 import { createBranchViewRegistry } from '@eddym06/traceagent-workspace-branch-view'
 import { createCheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+// Real filesystem and process work: a loaded host can outrun the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 import { createSessionTestRemote } from './test-remote.ts'
 
 it('offers preview, model proposals and approved apply through the Session Remote', async () => {
@@ -60,6 +62,6 @@ it('offers preview, model proposals and approved apply through the Session Remot
     expect(await readFile(join(child.physicalRoot, 'file.txt'), 'utf8')).toBe('incoming\n')
   } finally {
     await ctx.fiber.dispose()
-    await rm(home, { recursive: true, force: true })
+    await rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
   }
 })

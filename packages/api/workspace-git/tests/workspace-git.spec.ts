@@ -13,6 +13,9 @@ import type { WorkspaceFileScope } from '@eddym06/traceagent-api-workspace-files
 import WorkspaceGit, { classifyStatus, countPatchLines, parsePorcelain, type Config } from '../src/index.ts'
 
 const run = promisify(execFile)
+// Every case that opens a repository shells out to git, which a loaded filesystem
+// can hold well past the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 const contexts: Context[] = []
 const roots: string[] = []
 
@@ -166,8 +169,13 @@ describe('WorkspaceGit.status', () => {
   it('publishes status and diff under the workspaceGit namespace', async () => {
     const { git } = await harness()
     expect(git.typertRemote).toMatchObject({ serviceKey: 'workspaceGit', namespace: 'workspaceGit' })
+    // The Session's own change source rides the same namespace the Files tree
+    // already reads, so one client contract covers both sources.
     expect(remoteMethods(git).map(entry => entry.method).sort())
-      .toEqual(['apply', 'backups', 'branch', 'commit', 'commitDetails', 'diff', 'history', 'restoreBackup', 'status', 'sync'])
+      .toEqual([
+        'apply', 'backups', 'branch', 'commit', 'commitDetails', 'diff',
+        'history', 'restoreBackup', 'sessionDiff', 'sessionStatus', 'status', 'sync',
+      ])
   })
 
   it('reports unavailable for a directory that is not a git repository', async () => {

@@ -962,11 +962,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [],
       },
       {
-        signature: 'async begin(targets: readonly FsTarget[], opts?: { signal?: AbortSignal }): Promise<ExecutionTransaction>',
+        signature: 'async begin(targets: readonly FsTarget[], opts?: BeginOptions): Promise<ExecutionTransaction>',
         description: 'Capture the current state of `targets` so a later rollback can restore it. Every target is read through `ctx.fs`, so the snapshot belongs to the same execution world as the mutations it protects.',
-        parameters: [{ name: 'targets', description: 'resolved targets to capture; duplicates are captured once.' }, { name: 'opts', description: 'optional cancellation for the capture reads.' }],
+        parameters: [{ name: 'targets', description: 'resolved targets to capture; duplicates are captured once.' }, { name: 'opts', description: 'cancellation for the capture reads and the sandbox policy the rollback runs under.' }],
         returns: 'the live transaction.',
         throws: ['Error when a target is not a regular file, or when a configured file-count or byte limit is exceeded.'],
+      },
+      {
+        signature: 'async standingPolicy(session?: Session): Promise<SandboxExecutionPolicy | undefined>',
+        description: 'The sandbox policy a session\'s standing mode puts on its file mutations: the session\'s mode (else the deployment default) rooted at its workspace, or at its isolated branch view when it has one. This is the policy the `write`, `edit`, and `delete` tools stamp before any escalation, so a tool that mutates through `ctx.fs` stamps it on every write and passes it to begin to fence the rollback the same way.',
+        parameters: [{ name: 'session', description: 'the calling session; omit for a call that belongs to none.' }],
+        returns: 'the policy, or `undefined` when the mounted filesystem does not confine (nothing to stamp).',
+        throws: ['Error when the filesystem confines but `ctx.sandboxPolicy` is not mounted.'],
       },
       {
         signature: 'pending(): string[]',
@@ -1274,6 +1281,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'output text and the post-read snapshot.',
       },
       {
+        signature: 'abstract peek(id: JobId, caller?: Agent): JobPeek',
+        description: 'Read everything the job has printed without moving the model\'s read cursor or marking the job reported, so the human can watch a job the model is also collecting. Throws for an unknown or foreign job.',
+        parameters: [{ name: 'id', description: 'job to look at.' }, { name: 'caller', description: 'reading agent checked against the owner.' }],
+        returns: 'the retained output, how much older output was dropped, and the snapshot.',
+      },
+      {
         signature: 'abstract kill(id: JobId, caller?: Agent, reason?: string): \'requested\' | \'already-finished\'',
         description: 'Request cancellation, then mark the job stopping and reported. A producer throw propagates without changing job state. Throws for an unknown or foreign job.',
         parameters: [{ name: 'id', description: 'job to cancel.' }, { name: 'caller', description: 'killing agent checked against the owner.' }, { name: 'reason', description: 'logged reason forwarded to the producer.' }],
@@ -1539,6 +1552,24 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the fully resolved per-call mode and absolute workspace root.',
       },
       {
+        signature: 'async approveRead<A, C>(request: ReadAccessRequest<A, C>): Promise<void>',
+        description: 'Gate a read, listing or search of a path outside the session\'s workspace. Under `danger-full-access` nothing is asked. Under a confined mode the workspace, the platform temp areas and every directory the user already approved in this session are read freely; anything else asks the user through the approval channel before the tool touches the disk, and an approval covers that directory (or the searched root) for the rest of the session. This governs the model-facing read tools only: a shell command is confined by its own sandbox backend.',
+        parameters: [{ name: 'request', description: 'the path, its kind, the session and the approval ingredients.' }],
+        throws: ['when the user rejects or cancels, or no approval channel can answer.'],
+      },
+      {
+        signature: 'readGrants(session: Session): readonly string[]',
+        description: 'List the directories whose reads this session may enter freely without asking again. The value is folded from the session log, so it survives restart and matches the `sandboxReadGrants` client projection.',
+        parameters: [{ name: 'session', description: 'session whose approvals are read.' }],
+        returns: 'the approved directories in approval order.',
+      },
+      {
+        signature: 'revokeRead(session: Session, directory: string): boolean',
+        description: 'Revoke one directory approved for reads outside the workspace. The next read inside it asks again. The event records the complete remaining list, so replay and the client projection see the same revocation.',
+        parameters: [{ name: 'session', description: 'session whose approval is revoked.' }, { name: 'directory', description: 'directory to revoke, as listed in the `sandboxReadGrants` projection.' }],
+        returns: 'whether the directory held a grant and was removed.',
+      },
+      {
         signature: 'overrideOf(session: Session): SandboxMode | undefined',
         description: 'Read the session override without applying the deployment default.',
         parameters: [{ name: 'session', description: 'session whose log supplies the override.' }],
@@ -1665,6 +1696,72 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Restore chosen files to the state they had when one completed Turn started.',
         parameters: [{ name: 'request', description: 'Session, Turn, and files to restore.' }],
         returns: 'per-file outcome; files in `failed` were left unchanged.',
+      },
+      {
+        signature: '@Remote(\'jobOutput\') jobOutput(request: SessionJobRequest): Promise<SessionJobOutputValue>',
+        description: 'Read everything one of the Session\'s background jobs has printed, without moving the model\'s read cursor on it.',
+        parameters: [{ name: 'request', description: 'the Session and job to look at.' }],
+        returns: 'the job, its retained output, and how much older output was dropped.',
+        throws: ['RemoteError when the Session is not live or the job is not its own.'],
+      },
+      {
+        signature: '@Remote(\'jobKill\') jobKill(request: SessionJobRequest): Promise<SessionJobKillValue>',
+        description: 'Ask one of the Session\'s background jobs to stop.',
+        parameters: [{ name: 'request', description: 'the Session and job to stop.' }],
+        returns: 'whether the stop was requested or the job had already settled.',
+        throws: ['RemoteError when the Session is not live or the job is not its own.'],
+      },
+      {
+        signature: '@Remote(\'terminalOpen\') async terminalOpen(request: SessionTerminalOpenRequest): Promise<SessionTerminalOpenValue>',
+        description: 'Open an interactive terminal for the person at the UI, in the workspace of the Session, or reattach to a live one. It is the own shell of the user: full access, outside the sandbox policy of the Agent.',
+        parameters: [{ name: 'request', description: 'Session, optional terminal to reattach to, and the viewer size.' }],
+        returns: 'the terminal id and its working directory.',
+        throws: ['RemoteError when the Session has no workspace directory or no terminal provider exists.'],
+      },
+      {
+        signature: '@Remote({ mode: \'stream\' }) terminalStream(request: SessionTerminalRef, signal: AbortSignal): AsyncIterable<SessionTerminalFrame>',
+        description: 'Follow one terminal: its retained output first, then live output, then its exit.',
+        parameters: [{ name: 'request', description: 'the terminal to follow.' }, { name: 'signal', description: 'cancellation owned by the Remote stream carrier.' }],
+        returns: 'data frames and a final exit frame.',
+      },
+      {
+        signature: '@Remote(\'terminalWrite\') async terminalWrite(request: SessionTerminalWriteRequest): Promise<void>',
+        description: 'Type into a terminal.',
+        parameters: [{ name: 'request', description: 'the terminal and the raw input.' }],
+      },
+      {
+        signature: '@Remote(\'terminalResize\') terminalResize(request: SessionTerminalResizeRequest): Promise<void>',
+        description: 'Resize a terminal to its viewer.',
+        parameters: [{ name: 'request', description: 'the terminal and its new size.' }],
+      },
+      {
+        signature: '@Remote(\'terminalClose\') async terminalClose(request: SessionTerminalRef): Promise<void>',
+        description: 'Close a terminal and everything running in it.',
+        parameters: [{ name: 'request', description: 'the terminal to close; an unknown one is already closed.' }],
+      },
+      {
+        signature: '@Remote(\'terminalList\') terminalList(request: { readonly sessionId: SessionId }): Promise<SessionTerminalListValue>',
+        description: 'List the terminals a Session currently keeps, so a returning page can reattach.',
+        parameters: [{ name: 'request', description: 'the Session.' }],
+        returns: 'the live terminal ids, oldest first.',
+      },
+      {
+        signature: '@Remote(\'undoTurns\') undoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>',
+        description: 'Restore one in-place Session\'s workspace from its change journal.',
+        parameters: [{ name: 'request', description: 'Session, lowest turn to undo, and the dry-run, force, partial, and allow-limited switches.' }],
+        returns: 'the restored and removed files, the conflicts left untouched, and the skipped count.',
+      },
+      {
+        signature: '@Remote(\'redoTurns\') redoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>',
+        description: 'Reapply what the newest undone turn left, clearing its marker.',
+        parameters: [{ name: 'request', description: 'Session whose last undo to reverse.' }],
+        returns: 'the reapplied files and the restoration the redo registered.',
+      },
+      {
+        signature: '@Remote(\'undoTimeline\') undoTimeline(request: SessionUndoTurnsRequest): Promise<SessionUndoTimelineValue>',
+        description: 'Read one Session\'s restoration timeline: its turns with their undo markers, and every restoration an undo or redo registered.',
+        parameters: [{ name: 'request', description: 'Session whose timeline to read.' }],
+        returns: 'the turns and restorations, oldest first.',
       },
       {
         signature: '@Remote(\'prompt\') prompt(request: SessionPromptRequest, signal: AbortSignal): Promise<SessionPromptValue>',
@@ -3149,6 +3246,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the unified patch and its line counts, or the reason it has none.',
       },
       {
+        signature: '@Remote async sessionStatus(workspaceFileScope: WorkspaceFileScope, signal: AbortSignal): Promise<WorkspaceSessionStatus>',
+        description: 'Report the paths this Session\'s own turns changed in its workspace.\n\nAn isolated Session copy answers from its own files: the earliest baseline its turns captured holds the bytes from before the Session started, and the copy holds them now, so the report keeps the same added/modified/deleted vocabulary the tree paints for Git — including a rename only when one removed and one added path carry byte-identical content. An in-place Session answers from the journal, which recorded the bytes a path held before the turn that first touched it. Nothing here writes: no checkpoint, no manifest, no temporary file.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the Session\'s changes, or `available: false` when this deployment describes none.',
+      },
+      {
+        signature: '@Remote async sessionDiff(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceGitDiff>',
+        description: 'Show one path\'s change as the Session\'s turns left it.',
+        parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'path', description: 'workspace-relative path (as `sessionStatus` reports it).' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the unified patch and its line counts, or the reason it has none.',
+      },
+      {
         signature: '@Remote async apply( workspaceFileScope: WorkspaceFileScope, op: WorkspaceGitApplyOp, paths: readonly string[], signal: AbortSignal, ): Promise<WorkspaceGitStatus>',
         description: 'Apply one staging mutation to a set of workspace-relative paths, and report the status the mutation left behind so the caller repaints in one round trip.',
         parameters: [{ name: 'workspaceFileScope', description: 'header-derived workspace root for the Session identity on the wire.' }, { name: 'op', description: 'stage, unstage, or discard.' }, { name: 'paths', description: 'the workspace-relative paths to act on; at least one.' }, { name: 'signal', description: 'caller cancellation.' }],
@@ -3352,6 +3461,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'payload', description: '.status - the status just entered (the transition\'s destination). Scope-filtered dispatch (`@eddym06/traceagent-scope`): agent-scoped listeners receive only that agent.' }],
   },
   {
+    name: 'agent/turn-ending',
+    mode: 'serial',
+    signature: '\'agent/turn-ending\'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; checkpoint: WorkspaceTurnCheckpoint | undefined }): Promise<void> | void',
+    summary: 'Seal per-turn capture state immediately before `turn/end` is recorded.',
+    description: 'Seal per-turn capture state immediately before `turn/end` is recorded. Listeners may update the checkpoint\'s `undo` field; a rejection fails the turn, so capture listeners must contain their own failures. Scope-filtered dispatch (`@eddym06/traceagent-scope`): agent-scoped listeners receive only that agent.',
+    parameters: [{ name: 'payload', description: '.checkpoint - checkpoint acquired for this turn, when the workspace supports it.' }],
+  },
+  {
     name: 'agent/turn-stopping',
     mode: 'serial',
     signature: '\'agent/turn-stopping\'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; signal: AbortSignal }): Promise<void> | void',
@@ -3510,6 +3627,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     summary: 'Observe a durable cold feedback mutation without publishing a live Session.',
     description: 'Observe a durable cold feedback mutation without publishing a live Session. Observers run before write ownership is released and must not await another message-feedback operation for this Session. The payload is borrowed read-only; deep-clone it before transferring ownership (for example, to Session.fromRestore).',
     parameters: [{ name: 'inspection', description: 'committed canonical prefix, including the feedback as its last event.' }],
+  },
+  {
+    name: 'fs/before-mutate',
+    mode: 'parallel',
+    signature: '\'fs/before-mutate\'(target: FsTarget, kind: FsMutationKind, actor: object | undefined): Promise<void> | void',
+    summary: 'Awaited capture boundary immediately before a filesystem mutation.',
+    description: 'Awaited capture boundary immediately before a filesystem mutation. Every listener runs and the caller awaits all of them; a rejected listener fails the tool call before the mutation, so a journal that cannot record the prior state must reject rather than allow an unrestorable write. Unlike the synchronous `fs/observed` recorder, this boundary may perform I/O and therefore cannot use `emit`.',
+    parameters: [{ name: 'target', description: 'the resolved target about to be mutated.' }, { name: 'kind', description: '`write` for full-file writes, `edit` for literal edits, `remove` for unlinks.' }, { name: 'actor', description: 'the opaque tool-execution context from the ambient mutation scope.' }],
   },
   {
     name: 'fs/edit-intent',
@@ -4032,6 +4157,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface BashEnvVariableInfo extends BashEnvVariable {\n    contributor: string;\n    key: DshEnvironmentKey;\n}',
   },
   {
+    name: 'BeginOptions',
+    declaration: 'export interface BeginOptions {\n    signal?: AbortSignal;\n    sandboxPolicy?: SandboxExecutionPolicy;\n}',
+  },
+  {
     name: 'Branded',
     declaration: 'export type Branded<B extends string> = string & {\n    readonly [BRAND]: B;\n};',
   },
@@ -4480,6 +4609,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EpochHeader {\n    config: LlmCallConfig;\n    adapterDefaults?: LlmCallConfigAdapterDefaults;\n    tools?: ToolSchema[];\n}',
   },
   {
+    name: 'EscalationApproval',
+    declaration: 'export interface EscalationApproval<A = object, C = string> {\n    approver: EscalationApprover<A, C> | undefined;\n    agent: A | undefined;\n    callId: C;\n    toolName: string;\n    signal?: AbortSignal;\n}',
+  },
+  {
+    name: 'EscalationApprover',
+    declaration: 'export interface EscalationApprover<A = object, C = string> {\n    request(req: {\n        agent: A;\n        toolName: string;\n        callId: C;\n        reason: string;\n        signal?: AbortSignal;\n    }): Promise<EscalationOutcome>;\n}',
+  },
+  {
+    name: 'EscalationOutcome',
+    declaration: 'export type EscalationOutcome = \'allowed-once\' | \'rejected\' | \'cancelled\' | \'unavailable\';',
+  },
+  {
     name: 'ExecutionTransaction',
     declaration: 'export interface ExecutionTransaction {\n    readonly id: string;\n    readonly state: TransactionState;\n    readonly files: readonly FileSnapshot[];\n    commit(): boolean;\n    rollback(): Promise<RollbackOutcome>;\n}',
   },
@@ -4554,6 +4695,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'FsInfo',
     declaration: 'export interface FsInfo {\n    version: FsVersion;\n    type: \'file\' | \'directory\' | \'other\';\n    size?: number;\n}',
+  },
+  {
+    name: 'FsMutationKind',
+    declaration: 'export type FsMutationKind = \'write\' | \'edit\' | \'remove\';',
   },
   {
     name: 'FsObservation',
@@ -4752,6 +4897,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface JobOutcome {\n    status: \'completed\' | \'killed\' | \'failed\';\n    detail?: string;\n    output?: string;\n}',
   },
   {
+    name: 'JobPeek',
+    declaration: 'export interface JobPeek {\n    text: string;\n    omitted: number;\n    snapshot: JobSnapshot;\n}',
+  },
+  {
     name: 'JobRead',
     declaration: 'export interface JobRead {\n    text: string;\n    snapshot: JobSnapshot;\n}',
   },
@@ -4770,6 +4919,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'JobStatus',
     declaration: 'export type JobStatus = \'running\' | \'stopping\' | \'completed\' | \'killed\' | \'failed\';',
+  },
+  {
+    name: 'JournalRestorationEntry',
+    declaration: 'export interface JournalRestorationEntry {\n    readonly path: string;\n    readonly afterHash: string | null;\n}',
+  },
+  {
+    name: 'JournalRestorationRecord',
+    declaration: 'export interface JournalRestorationRecord {\n    readonly version: 1;\n    readonly id: string;\n    readonly sessionId: string;\n    readonly root: string;\n    readonly at: number;\n    readonly ofTurn: number;\n    readonly kind: \'undo\' | \'redo\';\n    readonly mode: \'all\' | \'partial\';\n    readonly entries: readonly JournalRestorationEntry[];\n}',
+  },
+  {
+    name: 'JournalUndoneMarker',
+    declaration: 'export interface JournalUndoneMarker {\n    readonly at: number;\n    readonly mode: \'all\' | \'partial\';\n    readonly conflicts?: readonly string[];\n    readonly restorationId?: string;\n}',
   },
   {
     name: 'JsonSchemaNode',
@@ -5200,6 +5361,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface PtcDispatchLog {\n    readonly exec: ToolExecution;\n    readonly agent?: Agent;\n    readonly subCallId: ToolCallId;\n    readonly name: string;\n    readonly isError: boolean;\n    readonly content: ContentBlock[];\n}',
   },
   {
+    name: 'ReadAccessRequest',
+    declaration: 'export interface ReadAccessRequest<A = object, C = string> {\n    session?: Session;\n    path: string;\n    directory: boolean;\n    workspaceRoot?: string;\n    approval: EscalationApproval<A, C>;\n}',
+  },
+  {
     name: 'ReadFileLine',
     declaration: 'export interface ReadFileLine {\n    number: number;\n    text: string;\n}',
   },
@@ -5254,10 +5419,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'RequestErrorAction',
     declaration: 'export type RequestErrorAction = {\n    kind: \'retry\';\n} | undefined;',
-  },
-  {
-    name: 'RequestHeaderReason',
-    declaration: 'export type RequestHeaderReason = \'initial\' | \'resume\' | \'change\' | \'series\';',
   },
   {
     name: 'RequestImageAttachment',
@@ -5473,7 +5634,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionEventMap',
-    declaration: 'export interface SessionEventMap {\n    \'turn/start\': {\n        turn: number;\n        checkpointManifestId?: string;\n        checkpointFileCount?: number;\n        rewindable?: boolean;\n        nonRewindableReasons?: readonly string[];\n    };\n    \'turn/end\': {\n        turn: number;\n        reason: TurnEndReason;\n        rewindable?: boolean;\n        nonRewindableReasons?: readonly string[];\n    };\n    \'step/start\': {\n        turn: number;\n        step: number;\n    };\n    \'step/end\': {\n        turn: number;\n        step: number;\n    };\n    \'user/message\': UserMessage;\n    \'system/message\': {\n        turn: number;\n        step: number;\n        message: SystemMessage;\n    };\n    \'assistant/message\': {\n        turn: number;\n        step: number;\n        message: AssistantMessage;\n        stream: AssistantStreamRecord[];\n        usage?: TokenUsage;\n        interrupted?: true;\n    };\n    \'assistant/attempt\': {\n        turn: number;\n        step: number;\n        stream: AssistantStreamRecord[];\n    };\n    \'tool/call\': {\n        turn: number;\n        step: number;\n        callId: ToolCallId;\n        name: string;\n        arguments: string;\n    };\n    \'tool/result\': {\n        turn: number;\n        step: number;\n        message: ToolResultMessage;\n        error?: {\n            name: string;\n            code: string;\n        };\n        meta?: JsonValue;\n    };\n    \'request/header\': {\n        header: EpochHeader;\n        reason: RequestHeaderReason;\n        startsSeries?: true;\n    };\n     /* …truncated — full shape in source */',
+    declaration: 'export interface SessionEventMap {\n    \'turn/start\': {\n        turn: number;\n        checkpointManifestId?: string;\n        checkpointFileCount?: number;\n        rewindable?: boolean;\n        nonRewindableReasons?: readonly string[];\n        undo?: TurnUndoState;\n    };\n    \'turn/end\': {\n        turn: number;\n        reason: TurnEndReason;\n        rewindable?: boolean;\n        nonRewindableReasons?: readonly string[];\n        undo?: TurnUndoState;\n    };\n    \'step/start\': {\n        turn: number;\n        step: number;\n    };\n    \'step/end\': {\n        turn: number;\n        step: number;\n    };\n    \'user/message\': UserMessage;\n    \'system/message\': {\n        turn: number;\n        step: number;\n        message: SystemMessage;\n    };\n    \'assistant/message\': {\n        turn: number;\n        step: number;\n        message: AssistantMessage;\n        stream: AssistantStreamRecord[];\n        usage?: TokenUsage;\n        interrupted?: true;\n    };\n    \'assistant/attempt\': {\n        turn: number;\n        step: number;\n        stream: AssistantStreamRecord[];\n    };\n    \'tool/call\': {\n        turn: number;\n        step: number;\n        callId: ToolCallId;\n        name: string;\n        arguments: string;\n    };\n    \'tool/result\': {\n        turn: number;\n        step: number;\n        message: ToolResultMessage;\n        error?: {\n            name: string;\n            code: string;\n        };\n        meta?: JsonValue;\n    };\n    \'request/header\': {\n        header: EpochHeader;\n        reason: R /* …truncated — full shape in source */',
   },
   {
     name: 'SessionEventMetadataFilter',
@@ -5606,6 +5767,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionJob',
     declaration: 'export interface SessionJob {\n    readonly id: JobId;\n    readonly kind: string;\n    readonly label: string;\n    readonly status: \'running\' | \'stopping\' | \'completed\' | \'killed\' | \'failed\';\n    readonly detail?: string;\n    readonly startedAt: number;\n    readonly finishedAt?: number;\n}',
+  },
+  {
+    name: 'SessionJobKillValue',
+    declaration: 'export interface SessionJobKillValue {\n    readonly outcome: \'requested\' | \'already-finished\';\n}',
+  },
+  {
+    name: 'SessionJobOutputValue',
+    declaration: 'export interface SessionJobOutputValue {\n    readonly job: SessionJob;\n    readonly text: string;\n    readonly omitted: number;\n}',
+  },
+  {
+    name: 'SessionJobRequest',
+    declaration: 'export interface SessionJobRequest {\n    readonly sessionId: SessionId;\n    readonly jobId: JobId;\n}',
   },
   {
     name: 'SessionLineageNode',
@@ -5844,6 +6017,34 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type SessionTelemetrySharingStatus = \'full\' | \'feedback-only\' | \'disabled\';',
   },
   {
+    name: 'SessionTerminalFrame',
+    declaration: 'export type SessionTerminalFrame = {\n    readonly type: \'data\';\n    readonly text: string;\n} | {\n    readonly type: \'exit\';\n    readonly exitCode: number | null;\n};',
+  },
+  {
+    name: 'SessionTerminalListValue',
+    declaration: 'export interface SessionTerminalListValue {\n    readonly terminalIds: readonly string[];\n}',
+  },
+  {
+    name: 'SessionTerminalOpenRequest',
+    declaration: 'export interface SessionTerminalOpenRequest {\n    readonly sessionId: SessionId;\n    readonly terminalId?: string;\n    readonly cols: number;\n    readonly rows: number;\n}',
+  },
+  {
+    name: 'SessionTerminalOpenValue',
+    declaration: 'export interface SessionTerminalOpenValue {\n    readonly terminalId: string;\n    readonly cwd: string;\n}',
+  },
+  {
+    name: 'SessionTerminalRef',
+    declaration: 'export interface SessionTerminalRef {\n    readonly sessionId: SessionId;\n    readonly terminalId: string;\n}',
+  },
+  {
+    name: 'SessionTerminalResizeRequest',
+    declaration: 'export interface SessionTerminalResizeRequest extends SessionTerminalRef {\n    readonly cols: number;\n    readonly rows: number;\n}',
+  },
+  {
+    name: 'SessionTerminalWriteRequest',
+    declaration: 'export interface SessionTerminalWriteRequest extends SessionTerminalRef {\n    readonly data: string;\n}',
+  },
+  {
     name: 'SessionTitleAutomaticMode',
     declaration: 'export type SessionTitleAutomaticMode = \'first-prompt\' | \'all-prompts\';',
   },
@@ -5886,6 +6087,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionTitleUserMessage',
     declaration: 'export interface SessionTitleUserMessage {\n    readonly seq: SessionSeq;\n    readonly text: string;\n}',
+  },
+  {
+    name: 'SessionUndoTimelineValue',
+    declaration: 'export type SessionUndoTimelineValue = WorkspaceUndoTimeline;',
+  },
+  {
+    name: 'SessionUndoTurnsRequest',
+    declaration: 'export interface SessionUndoTurnsRequest {\n    readonly sessionId: SessionId;\n    readonly fromTurn: number;\n    readonly paths?: readonly string[];\n    readonly dryRun?: boolean;\n    readonly force?: boolean;\n    readonly partial?: boolean;\n    readonly allowLimited?: boolean;\n    readonly retryConflicts?: boolean;\n}',
+  },
+  {
+    name: 'SessionUndoTurnsValue',
+    declaration: 'export type SessionUndoTurnsValue = UndoTurnsReport;',
   },
   {
     name: 'SessionUpdateQueueRequest',
@@ -6225,7 +6438,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SubprocessTerminalHandle',
-    declaration: 'export interface SubprocessTerminalHandle {\n    readonly pid: number;\n    readonly output: Readable;\n    readonly done: Promise<SubprocessOutcome>;\n    write(data: string): Promise<void>;\n    inspectForeground(): Promise<SubprocessTerminalForeground | undefined>;\n    signalForeground(signal: SubprocessTerminalSignal): Promise<number>;\n    terminate(): Promise<void>;\n}',
+    declaration: 'export interface SubprocessTerminalHandle {\n    readonly pid: number;\n    readonly output: Readable;\n    readonly done: Promise<SubprocessOutcome>;\n    write(data: string): Promise<void>;\n    resize?(cols: number, rows: number): void;\n    inspectForeground(): Promise<SubprocessTerminalForeground | undefined>;\n    signalForeground(signal: SubprocessTerminalSignal): Promise<number>;\n    terminate(): Promise<void>;\n}',
   },
   {
     name: 'SubprocessTerminalSignal',
@@ -6233,7 +6446,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SubprocessTerminalSpawnSpec',
-    declaration: 'export interface SubprocessTerminalSpawnSpec {\n    argv: readonly string[];\n    cwd: string;\n    env?: Record<string, string> | undefined;\n    rows: number;\n    cols: number;\n    graceMs: number;\n    signal?: AbortSignal | undefined;\n}',
+    declaration: 'export interface SubprocessTerminalSpawnSpec {\n    argv: readonly string[];\n    cwd: string;\n    env?: Record<string, string> | undefined;\n    term?: string | undefined;\n    rows: number;\n    cols: number;\n    graceMs: number;\n    signal?: AbortSignal | undefined;\n}',
   },
   {
     name: 'SurfaceEvent',
@@ -6544,6 +6757,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface TurnEndReasonMap {\n    completed: {\n        kind: \'completed\';\n    };\n    aborted: {\n        kind: \'aborted\';\n        reason: TurnEndCancelCause;\n    };\n    blocked: {\n        kind: \'blocked\';\n    };\n    error: {\n        kind: \'error\';\n        error: LlmFailure;\n    };\n    \'max-tokens\': {\n        kind: \'max-tokens\';\n    };\n    interrupted: {\n        kind: \'interrupted\';\n    };\n}',
   },
   {
+    name: 'TurnUndoState',
+    declaration: 'export interface TurnUndoState {\n    journalTurn: number;\n    state: \'tracking\' | \'partial\' | \'unavailable\';\n    reasons?: readonly string[];\n    untrackedTools?: readonly string[];\n}',
+  },
+  {
     name: 'TypertCodec',
     declaration: 'export type TypertCodec = {\n    readonly mode: \'strict\';\n    readonly typeSymbol: string;\n    readonly schema: TypertSchema;\n} | {\n    readonly mode: \'src-json\';\n};',
   },
@@ -6638,6 +6855,26 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'TypertTypeModel',
     declaration: 'export interface TypertTypeModel {\n    readonly name: string;\n    readonly declaration: string;\n}',
+  },
+  {
+    name: 'UndoConflict',
+    declaration: 'export interface UndoConflict {\n    readonly path: string;\n    readonly reason: string;\n    readonly detail?: string;\n}',
+  },
+  {
+    name: 'UndoRecoveryOutcome',
+    declaration: 'export interface UndoRecoveryOutcome {\n    readonly resumed: boolean;\n    readonly conflicts: readonly UndoConflict[];\n}',
+  },
+  {
+    name: 'UndoRestoredFile',
+    declaration: 'export interface UndoRestoredFile {\n    readonly path: string;\n    readonly action: \'restored\' | \'removed\';\n    readonly linesAdded?: number;\n    readonly linesRemoved?: number;\n}',
+  },
+  {
+    name: 'UndoTimelineTurn',
+    declaration: 'export interface UndoTimelineTurn {\n    readonly turn: number;\n    readonly undone?: JournalUndoneMarker;\n}',
+  },
+  {
+    name: 'UndoTurnsReport',
+    declaration: 'export interface UndoTurnsReport {\n    readonly applied: readonly UndoRestoredFile[];\n    readonly conflicts: readonly UndoConflict[];\n    readonly skipped: number;\n    readonly totalLinesAdded?: number;\n    readonly totalLinesRemoved?: number;\n    readonly modeRestored: boolean;\n    readonly dryRun: boolean;\n    readonly untracked?: readonly string[];\n    readonly restorationId?: string;\n    readonly recovered?: UndoRecoveryOutcome;\n}',
   },
   {
     name: 'UpdateTeamTaskRequest',
@@ -6984,8 +7221,20 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface WorkspaceRenameRequest {\n    readonly workspaceId: WorkspaceId;\n    readonly title: string;\n}',
   },
   {
+    name: 'WorkspaceSessionChange',
+    declaration: 'export interface WorkspaceSessionChange {\n    readonly path: string;\n    readonly kind: WorkspaceGitStatusKind;\n    readonly from?: string;\n    readonly linesAdded?: number;\n    readonly linesRemoved?: number;\n}',
+  },
+  {
+    name: 'WorkspaceSessionStatus',
+    declaration: 'export interface WorkspaceSessionStatus {\n    readonly available: boolean;\n    readonly root?: string;\n    readonly entries: readonly WorkspaceSessionChange[];\n    readonly truncated: boolean;\n}',
+  },
+  {
     name: 'WorkspaceTurnCheckpoint',
-    declaration: 'export interface WorkspaceTurnCheckpoint {\n    readonly manifestId?: string;\n    readonly fileCount?: number;\n    readonly rewindable: boolean;\n    readonly nonRewindableReasons?: readonly string[];\n    readonly failure?: Error;\n    assertHealthy(): void;\n    auditExcludedPaths?(): Promise<readonly string[]>;\n    release(): Promise<void>;\n    abandon?(): Promise<void>;\n}',
+    declaration: 'export interface WorkspaceTurnCheckpoint {\n    readonly manifestId?: string;\n    readonly fileCount?: number;\n    readonly rewindable: boolean;\n    readonly nonRewindableReasons?: readonly string[];\n    readonly failure?: Error;\n    undo?: TurnUndoState;\n    assertHealthy(): void;\n    auditExcludedPaths?(): Promise<readonly string[]>;\n    release(): Promise<void>;\n    abandon?(): Promise<void>;\n}',
+  },
+  {
+    name: 'WorkspaceUndoTimeline',
+    declaration: 'export interface WorkspaceUndoTimeline {\n    readonly turns: readonly UndoTimelineTurn[];\n    readonly restorations: readonly JournalRestorationRecord[];\n}',
   },
   {
     name: 'WorkspaceValue',

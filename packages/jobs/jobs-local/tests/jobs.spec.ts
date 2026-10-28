@@ -391,6 +391,66 @@ describe('LocalJobRegistry reads and settlement', () => {
   })
 })
 
+describe('LocalJobRegistry.peek', () => {
+  it('shows all output so far without taking it from the read cursor of the model', async () => {
+    const ctx = await harness()
+    const chunks = ['one ', 'two ', 'three']
+    const p = producer({ readOutput: () => chunks.shift() ?? '' })
+    const id = ctx.jobs.start(p.spec)
+    expect(ctx.jobs.read(id).text).toBe('one ')
+    expect(ctx.jobs.peek(id).text).toBe('one two ')
+    // The viewer pulled "two " out of the producer; the model still gets it.
+    expect(ctx.jobs.read(id).text).toBe('two three')
+    expect(ctx.jobs.read(id).text).toBe('')
+    expect(ctx.jobs.peek(id).text).toBe('one two three')
+  })
+
+  it('does not mark a settled job reported', async () => {
+    const ctx = await harness()
+    const p = producer({ readOutput: () => '' })
+    const id = ctx.jobs.start(p.spec)
+    p.settle({ status: 'completed' })
+    await tick()
+    expect(ctx.jobs.peek(id).snapshot.reported).toBe(false)
+    expect(ctx.jobs.read(id).snapshot.reported).toBe(true)
+  })
+
+  it('returns the final output of a job that only reports one', async () => {
+    const ctx = await harness()
+    const p = producer()
+    const id = ctx.jobs.start(p.spec)
+    expect(ctx.jobs.peek(id).text).toBe('')
+    p.settle({ status: 'completed', output: 'final' })
+    await tick()
+    expect(ctx.jobs.peek(id).text).toBe('final')
+  })
+
+  it('fences a foreign caller like every other read', async () => {
+    const ctx = await harness()
+    const owner = stubAgent(ctx, 'owner')
+    const other = stubAgent(ctx, 'other')
+    ctx.agents.register(owner)
+    ctx.agents.register(other)
+    const id = ctx.jobs.start(producer({ owner }).spec)
+    expect(() => ctx.jobs.peek(id, other)).toThrow('belongs to another session')
+    expect(ctx.jobs.peek(id, owner).text).toBe('')
+  })
+
+  it('trims only output the model has read, and says how much it dropped', async () => {
+    const ctx = await harness({ outputRetentionChars: 1024 })
+    const chunks = ['a'.repeat(1500), 'b'.repeat(600)]
+    const p = producer({ readOutput: () => chunks.shift() ?? '' })
+    const id = ctx.jobs.start(p.spec)
+    // The model reads 1500 chars: 476 beyond the bound are dropped from the front.
+    expect(ctx.jobs.read(id).text).toHaveLength(1500)
+    const first = ctx.jobs.peek(id)
+    expect(first.omitted).toBe(476)
+    expect(first.text).toHaveLength(1024 + 600)
+    // Unread output is never trimmed, however large the tee grows.
+    expect(ctx.jobs.read(id).text).toBe('b'.repeat(600))
+  })
+})
+
 describe('LocalJobRegistry.kill', () => {
   it('cancels a live job with the forwarded reason and suppresses the notice', async () => {
     const ctx = await harness()

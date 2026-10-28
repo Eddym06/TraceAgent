@@ -118,7 +118,7 @@ export class SessionControlController {
 
   private jobsFor(agent: Agent | undefined): SessionJob[] {
     const jobs = this.ctx.get('jobs')
-    return jobs === undefined ? [] : jobs.list(agent).map(jobView)
+    return jobs === undefined ? [] : jobs.list(agent).map(jobViewOf)
   }
 
   private broadcast(frame: SessionControlFrame): void {
@@ -197,7 +197,8 @@ function promptRpcId(message: UserMessage): Pick<SessionQueuedItem, 'rpcId'> {
   return source.kind === 'user' && 'rpcId' in source ? { rpcId: source.rpcId } : {}
 }
 
-function jobView(job: JobSnapshot): SessionJob {
+/** Project a registry snapshot into the job row the Session list and the output reader share. */
+export function jobViewOf(job: JobSnapshot): SessionJob {
   return {
     id: job.id,
     kind: job.kind,

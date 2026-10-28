@@ -287,6 +287,7 @@ export function gatesForMode(selected: Mode): Gate[] {
         pnpmScript('cordis-config', 'verify-cordis-config', { label: 'Cordis config' }),
         pnpmScript('runtime-closure', 'verify-runtime-closure', { label: 'runtime closure' }),
         pnpmScript('vendored-links', 'verify-vendored-links', { label: 'vendored links' }),
+        pnpmScript('src-emit', 'verify-src-emit', { label: 'source-adjacent emit' }),
       ]
     case 'doc-sync':
       return docSyncLeafGates()
@@ -298,6 +299,7 @@ export function gatesForMode(selected: Mode): Gate[] {
 function ciSharedStaticGates(): Gate[] {
   return [
     pnpmScript('runtime-closure', 'verify-runtime-closure', { label: 'runtime closure' }),
+    pnpmScript('src-emit', 'verify-src-emit', { label: 'source-adjacent emit' }),
     pnpmScript('application-entrypoints', 'verify-application-entrypoints', { label: 'application entrypoints' }),
     pnpmScript('constraints', 'constraints'),
     pnpmScript('package-dependencies', 'verify-package-dependencies', { label: 'package dependencies' }),

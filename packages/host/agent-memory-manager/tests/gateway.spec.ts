@@ -15,6 +15,14 @@ import AgentMemoryManagerGateway from '../src/index.ts'
 const contexts: Context[] = []
 const directories: string[] = []
 
+/**
+ * A refused write: `ok: false` with a message the caller reads.
+ * @returns the expected object, its message matched by type rather than by text.
+ */
+function refusedWrite(): Record<string, unknown> {
+  return { ok: false, error: expect.any(String) }
+}
+
 afterEach(async () => {
   await Promise.allSettled(contexts.splice(0).map(ctx => ctx.fiber.dispose()))
   await Promise.all(directories.splice(0).map(dir => rm(dir, { recursive: true, force: true })))
@@ -97,7 +105,7 @@ describe('AgentMemoryManagerGateway', () => {
     const { ctx, gateway } = await harness()
     const workspace = await ctx.workspaceRegistry.create(await makeDir('invalid'))
     expect(await gateway.rememberEntry({ workspaceId: workspace.id, text: '   ' }))
-      .toEqual({ ok: false, error: expect.any(String) })
+      .toEqual(refusedWrite())
   })
 
   it('reports a stable failure once a workspace is at capacity', async () => {
@@ -108,7 +116,7 @@ describe('AgentMemoryManagerGateway', () => {
       expect(result.ok).toBe(true)
     }
     expect(await gateway.rememberEntry({ workspaceId: workspace.id, text: 'one more' }))
-      .toEqual({ ok: false, error: expect.any(String) })
+      .toEqual(refusedWrite())
   })
 
   it('reports a stable failure when overwriting an id from a different workspace', async () => {
@@ -118,7 +126,7 @@ describe('AgentMemoryManagerGateway', () => {
     const created = await gateway.rememberEntry({ workspaceId: a.id, text: 'note' })
     if (!created.ok) throw new Error('expected success')
     expect(await gateway.rememberEntry({ workspaceId: b.id, text: 'x', id: created.entry.id }))
-      .toEqual({ ok: false, error: expect.any(String) })
+      .toEqual(refusedWrite())
   })
 
   it('re-throws an unexpected store failure instead of swallowing it', async () => {

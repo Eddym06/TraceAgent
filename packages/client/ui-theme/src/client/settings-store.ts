@@ -4,6 +4,7 @@
  * row components read via props.useStore.
  */
 import { defineStore, type EngineStoreHandle } from '@eddym06/traceagent-client-store'
+import { DEFAULT_DISPLAY, type Contrast, type Density } from '../display-preferences.ts'
 import { DEFAULT_FONT_SIZE, type ThemePreference } from '../theme-settings.ts'
 
 /** Store state mirrored from the theme snapshot. */
@@ -61,6 +62,35 @@ export function createFontSizeRowStore(): EngineStoreHandle<FontSizeRowState, Fo
         if (revision <= d.revision) return
         d.fontSize = fontSize
         d.revision = revision
+      },
+    },
+  })
+}
+
+/** Store state mirrored from this browser's display preferences. */
+export interface DisplayRowState {
+  /** Interface density in effect. */
+  density: Density
+  /** Contrast mode in effect. */
+  contrast: Contrast
+}
+
+/** Declared action shape giving the exported factory a stable return type. */
+type DisplayRowActions = {
+  sync: (draft: DisplayRowState, density: Density, contrast: Contrast) => void
+}
+
+/**
+ * Declares the display row state and write surface.
+ * @returns the store handle.
+ */
+export function createDisplayRowStore(): EngineStoreHandle<DisplayRowState, DisplayRowActions> {
+  return defineStore({
+    init: (): DisplayRowState => ({ density: DEFAULT_DISPLAY.density, contrast: DEFAULT_DISPLAY.contrast }),
+    actions: {
+      sync: (d, density: Density, contrast: Contrast) => {
+        d.density = density
+        d.contrast = contrast
       },
     },
   })

@@ -184,7 +184,7 @@ export async function collect(main: Frame, bases: FrameBases, counter: { next: n
       } else if (raw.k === 'h') items.push({ k: 'h', level: raw.l ?? 2, text: raw.t ?? '', y: (raw.y ?? 0) + dy, v: v && dy + (raw.y ?? 0) < top.vh })
       else if (raw.k === 't') items.push({ k: 't', text: raw.t ?? '', y: (raw.y ?? 0) + dy, v: v && dy + (raw.y ?? 0) < top.vh })
       else if (raw.k === 'g') items.push({ k: 'g', name: raw.n ?? '', y: (raw.y ?? 0) + dy, v })
-      else if (raw.k === 'f' && depth < MAX_FRAME_DEPTH && frames < MAX_FRAMES) {
+      else if (depth < MAX_FRAME_DEPTH && frames < MAX_FRAMES) {
         const handle = await frame.evaluateHandle(`window.__ta.resolve(${String(raw.i)})`).catch(() => null)
         const element = (handle === null ? null : handle.asElement()) as ElementHandle | null
         const child = element === null ? null : await element.contentFrame().catch(() => null)

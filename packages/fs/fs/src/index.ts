@@ -10,12 +10,15 @@
 
 import { Context, Service } from '@eddym06/cordis'
 import type { SandboxExecutionPolicy, SandboxMode } from '@eddym06/traceagent-sandbox'
+import { currentFsMutationActor } from './mutation-scope.ts'
+import { FsError } from './types.ts'
 import type {
   FsBytesWriteOutcome,
   FsDirEntry,
   FsEditOutcome,
   FsEditRequest,
   FsInfo,
+  FsMutationKind,
   FsPathInfo,
   FsObservation,
   FsTarget,
@@ -29,6 +32,7 @@ export {
   FsTargetKey,
   FsVersion,
 } from './types.ts'
+export { currentFsMutationActor, fsMutationsSuppressed, runWithFsMutationActor, runWithSuppressedFsMutations } from './mutation-scope.ts'
 export type {
   FsBytesWriteOutcome,
   FsEditOutcome,
@@ -36,6 +40,7 @@ export type {
   FsDirEntry,
   FsErrorCode,
   FsInfo,
+  FsMutationKind,
   FsObservation,
   FsPathInfo,
   FsTarget,
@@ -76,6 +81,19 @@ declare module '@eddym06/cordis' {
      * @mode emit
      */
     'fs/observed'(target: FsTarget, observation: FsObservation, actor: object | undefined): void
+    /**
+     * Awaited capture boundary immediately before a filesystem mutation. Every
+     * listener runs and the caller awaits all of them; a rejected listener
+     * fails the tool call before the mutation, so a journal that cannot record
+     * the prior state must reject rather than allow an unrestorable write.
+     * Unlike the synchronous `fs/observed` recorder, this boundary may perform
+     * I/O and therefore cannot use `emit`.
+     * @param target - the resolved target about to be mutated.
+     * @param kind - `write` for full-file writes, `edit` for literal edits, `remove` for unlinks.
+     * @param actor - the opaque tool-execution context from the ambient mutation scope.
+     * @mode parallel
+     */
+    'fs/before-mutate'(target: FsTarget, kind: FsMutationKind, actor: object | undefined): Promise<void> | void
   }
 }
 
@@ -104,6 +122,27 @@ export abstract class FileSystem extends Service {
    */
   get sandboxMode(): SandboxMode | undefined {
     return undefined
+  }
+
+  /**
+   * Await every `fs/before-mutate` listener immediately before the backend
+   * changes the target. A rejection propagates and the caller must not mutate.
+   * @param target - the resolved target about to be mutated.
+   * @param kind - the mutation family reported to listeners.
+   * @throws an `FsError` with `FS_IO_ERROR` when any listener rejects; the
+   *   listener failure stays available as its `cause`.
+   */
+  protected async beforeMutate(target: FsTarget, kind: FsMutationKind): Promise<void> {
+    // A deployment without capture listeners pays only this lookup: dispatch allocates
+    // listener arrays and settles promises, which a plain write must not pay for.
+    // The vendored EventsService exposes no listener-count query; `_hooks` is its
+    // declared registry, so this is the only synchronous presence check.
+    if ((this.ctx.events._hooks['fs/before-mutate']?.length ?? 0) === 0) return
+    try {
+      await this.ctx.parallel('fs/before-mutate', target, kind, currentFsMutationActor())
+    } catch (error) {
+      throw new FsError(`cannot mutate "${target.displayPath}": the capture boundary rejected`, 'FS_IO_ERROR', { cause: error })
+    }
   }
 
   /**

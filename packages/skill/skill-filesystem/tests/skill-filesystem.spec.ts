@@ -750,6 +750,28 @@ describe('FileSystemSkillProvider', () => {
     expect((await ctx.skills.list()).map(skill => skill.name)).toEqual(['observed-skill'])
   })
 
+  it('invalidates after a line replacement or a deletion of a skill file', async () => {
+    const home = await tempDir('skill-observed-line-tools')
+    const root = join(home, '.agents/skills')
+    const ctx = await setupLocal(home)
+    expect(await ctx.skills.list()).toEqual([])
+    let invalidations = 0
+    ctx.on('skills/change', () => { invalidations += 1 })
+    await writeSkill(root, 'observed-skill', 'Observed skill')
+    const path = join(root, 'observed-skill/SKILL.md')
+
+    for (const name of ['replace_lines', 'delete']) {
+      ctx.emit(
+        'fs/observed',
+        { targetKey: path as never, displayPath: path },
+        { kind: 'present', version: FsVersion(name) },
+        { name },
+      )
+    }
+
+    expect(invalidations).toBe(2)
+  })
+
   it('bounds project watchers and re-observes an evicted project on its next lookup', async () => {
     const home = await tempDir('skill-watch-lru-home')
     const first = await tempDir('skill-watch-lru-first')

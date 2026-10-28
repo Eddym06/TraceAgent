@@ -19,13 +19,15 @@ import { BrowserEngineRow } from './BrowserEngineRow.tsx'
 import { BrowserProfileRow, type BrowserProfileRowInjected } from './BrowserProfileRow.tsx'
 import { BrowserTitle } from './BrowserTitle.tsx'
 import { agentBrowserLink, createLinkRequests } from './link-requests.ts'
-import { en, es, NS, zh } from './locales.ts'
+import { BrowserOverviewRow } from './OverviewRow.tsx'
+import { en, NS, es } from './locales.ts'
 
 export type { SidebarBrowserKey } from './locales.ts'
 export type { BrowserBodyProps, BrowserTheme, BrowserThemeFace } from './BrowserBody.tsx'
 export type { CallDescription } from './BrowserRow.tsx'
 export { viewerUrl } from './BrowserBody.tsx'
 export { describeCall } from './BrowserRow.tsx'
+export type { BrowserOverviewRowInjected, BrowserOverviewRowProps } from './OverviewRow.tsx'
 
 /** Required browser services: the tab registry, slots, locale, and the theme. */
 export const inject = ['slots', 'locale', 'settingsScope', 'sidebarRight', 'sidebarRightTabs', 'theme']
@@ -37,8 +39,7 @@ export const inject = ['slots', 'locale', 'settingsScope', 'sidebarRight', 'side
 export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   ctx.effect(() => ctx.sidebarRightTabs.register(browserDefinition(t)), 'ui-sidebar-browser: browser type')
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-sidebar-browser: dictionaries')
-  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-sidebar-browser: Spanish dictionary')
+  ctx.effect(() => ctx.locale.register(NS, { es, en }), 'ui-sidebar-browser: dictionaries')
 
   const scheme = (): BrowserTheme => ctx.theme.getTheme().active.colorScheme
   const links = createLinkRequests()
@@ -76,6 +77,15 @@ export function apply(ctx: ClientContext): void {
     order: 15,
     locale: NS,
   }, BrowserEngineRow)), 'ui-sidebar-browser: engine in use')
+
+  // The Browser row, below MCP & Skills in the header's Overview menu.
+  ctx.effect(() => ctx.slots.inject('sidebar.right.overview.more', () => ctx.slots.register({
+    name: 'sidebar.right.overview.more',
+    id: 'browser',
+    order: 10,
+    locale: NS,
+    inject: () => ({ open: (sessionId) => { ctx.sidebarRight.openTabIn(sessionId, BROWSER_KIND) } }),
+  }, BrowserOverviewRow)), 'ui-sidebar-browser: overview row')
 
   const opened = new Set<string>()
   const open = (): void => { ctx.sidebarRight.openTab(BROWSER_KIND) }

@@ -24,14 +24,16 @@ import type {
 } from './contract/slots.ts'
 import type { ChatSnapshot } from './contract/snapshot.ts'
 import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.ts'
-import { ApprovalCommand } from './chat/ApprovalCommand.tsx'
 import { ChatView } from './chat/ChatView.tsx'
 import { registerChatNodeRenderers } from './chat/register-node-renderers.ts'
 import { EditedFilesDock, type EditedFilesInjected } from './chat/EditedFilesDock.tsx'
 import { browserStorage, ReviewDecisionStore } from './chat/review-edits.ts'
 import { StatsPills } from './chat/StatsPills.tsx'
+import {
+  isUndone, markRedone, markUndone, resetUndone, useUndoneRevision,
+} from './chat/undo-state.ts'
 import { registerConversationNodes } from './conversation-nodes/register.ts'
-import { en, es, NS, zh } from './locale.ts'
+import { en, es, NS } from './locale.ts'
 import { TranscriptViewRow, type TranscriptViewRowInjected } from './settings/TranscriptViewRow.tsx'
 import { CheckpointStorageRow } from './settings/CheckpointStorageRow.tsx'
 import { MergeBranchAction } from './settings/MergeBranchAction.tsx'
@@ -89,9 +91,18 @@ export function apply(ctx: Context): void {
     resolve: binding => ({ hooks: { chat: chatSource(binding) } }),
   })
 
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-chat: dictionaries')
-  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-chat: Spanish dictionary')
+  ctx.effect(() => ctx.locale.register(NS, { en, es }), 'ui-chat: dictionaries')
   const t = ctx.locale.bind(NS)
+  // The in-tab undo marker is Chat's, but the Trajectory view's redo also has
+  // to clear it: publish the same store as a context service so that plugin
+  // reaches it without importing this one.
+  ctx.provide('turnUndoMarkers', {
+    markUndone,
+    markRedone,
+    isUndone,
+    useRevision: useUndoneRevision,
+    reset: resetUndone,
+  })
   const chatStore = createChatStore()
   const chatScrollPositions = new Map<SessionId, ChatScrollPosition>()
   const reviewStores = new Map<SessionId, ReviewDecisionStore>()
@@ -176,6 +187,7 @@ export function apply(ctx: Context): void {
         const chat = chatSource(binding)
         return {
           hooks: { transcriptView: transcriptView.mode },
+          undoTurns: async request => await ctx.sessions.undoTurns({ ...request, sessionId: request.sessionId as SessionId }),
           keyedHooks: {
             chatNode: key => chat.getSnapshot().nodes.source(key),
             chatNodeProcess: key => chat.getSnapshot().nodes.processSource(key),
@@ -264,8 +276,4 @@ export function apply(ctx: Context): void {
     ctx.slots.register({
       name: 'conversation.composer.dock', id: 'stats', order: 0, locale: NS,
     }, StatsPills))
-
-  ctx.slots.inject('conversation.approval.detail', () =>
-    ctx.slots.register({ name: 'conversation.approval.detail' }, ApprovalCommand))
-
 }

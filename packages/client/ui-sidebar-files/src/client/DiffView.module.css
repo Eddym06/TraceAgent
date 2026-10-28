@@ -1,0 +1,59 @@
+/* A capped, scrollable monospace patch with the usual +/- colouring. The caller
+   owns the outer margin and may tighten the cap for its own pane. */
+.diff {
+  max-height: 320px;
+  padding: 8px 10px;
+  overflow: auto;
+  color: var(--dsw-alias-label-secondary);
+  font-family: var(--dsh-font-mono, ui-monospace, 'SF Mono', 'Cascadia Code', monospace);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre;
+  background: var(--dsw-alias-bg-l2, var(--dsw-alias-interactive-bg-hover));
+  border-radius: 8px;
+}
+
+/* A row is the full width of the longest line, so an added or removed line is a solid band
+   of colour from the gutter to the end of the scroll, as a reviewer reads it in an editor. */
+.diffRow {
+  display: flex;
+  gap: 10px;
+  min-width: max-content;
+  padding-right: 10px;
+  border-left: 2px solid transparent;
+}
+
+.diffRow[data-diff-row='add'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent);
+  border-left-color: var(--dsw-alias-state-success-primary);
+}
+
+.diffRow[data-diff-row='del'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent);
+  border-left-color: var(--dsw-alias-state-error-primary);
+}
+
+/* Two right-aligned columns that never shrink: the pre-change and post-change
+   line numbers of one row. Hunk headers and the prologue leave them blank. */
+.lineNumbers {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  color: var(--dsw-alias-label-tertiary);
+  user-select: none;
+}
+
+.lineNumber {
+  min-width: 3ch;
+  text-align: right;
+}
+
+.diffLine {
+  display: block;
+  flex: 1 1 auto;
+}
+
+.diffLine[data-diff-line='add'] { color: var(--dsw-alias-state-success-primary); }
+.diffLine[data-diff-line='del'] { color: var(--dsw-alias-state-error-primary); }
+.diffLine[data-diff-line='hunk'] { color: var(--dsw-alias-state-business-primary); }
+.diffLine[data-diff-line='meta'] { color: var(--dsw-alias-label-tertiary); }

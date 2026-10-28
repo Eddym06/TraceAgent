@@ -20,9 +20,12 @@ import type { AppearanceRowInjected } from './AppearanceRow.tsx'
 import { AppearanceRow } from './AppearanceRow.tsx'
 import type { FontSizeRowInjected } from './FontSizeRow.tsx'
 import { FontSizeRow } from './FontSizeRow.tsx'
-import { createAppearanceRowStore, createFontSizeRowStore } from './settings-store.ts'
+import type { DisplayRowInjected } from './DisplayRow.tsx'
+import { DisplayRow } from './DisplayRow.tsx'
+import { createDisplayController, type Contrast, type Density } from '../display-preferences.ts'
+import { createAppearanceRowStore, createDisplayRowStore, createFontSizeRowStore } from './settings-store.ts'
 import { installThemeStyles } from './styles.ts'
-import { en, es, zh, type ThemeKey } from './locales.ts'
+import { en, es, type ThemeKey } from './locales.ts'
 import {
   DEFAULT_FONT_SIZE, DEFAULT_PREFERENCE, FONT_SIZE_FIELD, FONT_SIZE_MAX, FONT_SIZE_MIN,
   isThemePreference, THEME_PREFERENCE_FIELD, THEME_SETTINGS_NAMESPACE,
@@ -30,6 +33,8 @@ import {
 } from '../theme-settings.ts'
 
 export type { AppearanceRowComponentProps, AppearanceRowInjected } from './AppearanceRow.tsx'
+export type { DisplayRowComponentProps, DisplayRowInjected } from './DisplayRow.tsx'
+export type { DisplayRowState } from './settings-store.ts'
 export type { FontSizeRowComponentProps, FontSizeRowInjected } from './FontSizeRow.tsx'
 export type { AppearanceRowState, FontSizeRowState } from './settings-store.ts'
 export type { ThemeKey } from './locales.ts'
@@ -431,8 +436,7 @@ export function apply(ctx: ClientContext): void {
   const theme = new ThemeRuntime(ctx, host)
   ctx.provide('theme', theme)
 
-  ctx.effect(() => ctx.locale.register(SETTINGS_NS, { zh, en }), 'ui-theme: settings row dictionaries')
-  ctx.effect(() => ctx.locale.register(SETTINGS_NS, 'es', es as never), 'ui-theme: Spanish dictionary')
+  ctx.effect(() => ctx.locale.register(SETTINGS_NS, { es, en }), 'ui-theme: settings row dictionaries')
 
   const store = createAppearanceRowStore()
   let bound: BoundActions<typeof store> | undefined
@@ -468,6 +472,31 @@ export function apply(ctx: ClientContext): void {
       setFontSize: (px) => { theme.setFontSize(px) },
     }
   }
+  // Display preferences are per browser: held in localStorage, shown through body attributes.
+  const displayStore = createDisplayRowStore()
+  let displayBound: BoundActions<typeof displayStore> | undefined
+  const display = createDisplayController(
+    typeof document === 'undefined' ? undefined : document.body,
+    (next) => { displayBound?.sync(next.density, next.contrast) },
+  )
+  ctx.effect(() => () => { display.dispose() }, 'ui-theme: display attributes')
+  const displayInjected = (actions: BoundActions<typeof displayStore>): DisplayRowInjected => {
+    displayBound = actions
+    actions.sync(display.current().density, display.current().contrast)
+    return {
+      setDensity: (density: Density) => { display.choose({ ...display.current(), density }) },
+      setContrast: (contrast: Contrast) => { display.choose({ ...display.current(), contrast }) },
+    }
+  }
+  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+    name: 'settings.general.item',
+    id: 'display',
+    order: 12,
+    store: displayStore,
+    locale: SETTINGS_NS,
+    inject: displayInjected,
+  }, DisplayRow))
+
   ctx.slots.inject('settings.general.item', () => ctx.slots.register({
     name: 'settings.general.item',
     id: 'font-size',

@@ -9,10 +9,39 @@ export interface BranchCheckpointStore {
   gc(): Promise<{ blobsRemoved: number; bytesFreed: number }>
 }
 
+/**
+ * Bounded-concurrency seam for filesystem work. An implementation decides how
+ * many tasks run at once and may change that number while tasks are queued.
+ */
+export interface IoLimiter {
+  /**
+   * Run one task once the limiter grants a slot.
+   * @param task - the filesystem work to run.
+   * @returns the task's result; rejects with the task's error.
+   */
+  run<T>(task: () => Promise<T>): Promise<T>
+}
+
+/** Standby workspace copies that make a new session's first turn skip the full copy. */
+export interface BranchViewSpareConfig {
+  /** Directory holding standby copies; defaults to `.spares` under `viewsRoot`. */
+  root?: string
+  /** Most standby workspaces kept at once (one per recently used workspace root). */
+  max: number
+  /** Largest workspace, in bytes, that may be copied into a standby slot. */
+  maxBytes: number
+}
+
 export interface BranchViewConfig {
   /** Absolute parent directory for materialized views, usually ~/.ta/branch-views. */
   viewsRoot: string
   store: BranchCheckpointStore
+  /** Limiter for copies a session is waiting on; omitted runs them one file at a time. */
+  io?: IoLimiter
+  /** Limiter for standby preparation; falls back to `io`. */
+  backgroundIo?: IoLimiter
+  /** Standby workspace copies; omitted disables them. */
+  spares?: BranchViewSpareConfig
 }
 
 export interface BranchView {
@@ -30,6 +59,14 @@ export interface BranchViewRegistry {
   drop(branchId: string): Promise<void>
   /** Remove only views whose owning durable Session no longer exists. */
   scanAndDropOrphans(isSessionAlive: (sessionId: string) => boolean | Promise<boolean>): Promise<string[]>
+  /**
+   * Prepare or refresh standby copies so a later `create` for the same
+   * workspace claims one instead of copying. Without `logicalRoot`, every
+   * recently used workspace is prepared. A no-op when standby copies are off.
+   * @param options - `logicalRoot` limits preparation to one workspace.
+   * @returns the canonical workspace roots whose standby copy was prepared or refreshed.
+   */
+  prepareSpares(options?: { logicalRoot?: string }): Promise<string[]>
 }
 
 /** Resolve a session's isolated directory without changing its logical session cwd. */

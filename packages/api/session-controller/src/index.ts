@@ -14,6 +14,7 @@ import type { SessionObservation } from '@eddym06/traceagent-session-query'
 import {
   diffManifests, type CheckpointStore,
 } from '@eddym06/traceagent-workspace-checkpoint-store'
+import type { WorkspaceUndoTarget } from '@eddym06/traceagent-workspace-change-journal'
 import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
 import {
   ApiSessionAgentController,
@@ -21,7 +22,8 @@ import {
   type ApiSessionAgentResult,
 } from './agent.ts'
 import { SessionCommandController } from './commands.ts'
-import { SessionControlController } from './control.ts'
+import { jobViewOf, SessionControlController } from './control.ts'
+import { UserTerminalError, UserTerminals } from './terminals.ts'
 import { SessionHistoryController } from './history.ts'
 import { SessionFileReferences } from './file-references.ts'
 import { ApiSessionList } from './list.ts'
@@ -49,6 +51,16 @@ import type {
   SessionFollowRequest,
   SessionForkRequest,
   SessionForkValue,
+  SessionJobKillValue,
+  SessionJobOutputValue,
+  SessionJobRequest,
+  SessionTerminalFrame,
+  SessionTerminalListValue,
+  SessionTerminalOpenRequest,
+  SessionTerminalOpenValue,
+  SessionTerminalRef,
+  SessionTerminalResizeRequest,
+  SessionTerminalWriteRequest,
   SessionListRequest,
   SessionListValue,
   SessionMergeApplyRequest,
@@ -74,6 +86,9 @@ import type {
   SessionSearchValue,
   SessionSelectModelRequest,
   SessionSelectModelValue,
+  SessionUndoTurnsRequest,
+  SessionUndoTimelineValue,
+  SessionUndoTurnsValue,
   SessionUpdateQueueRequest,
   SessionUpdateQueueValue,
 } from './types.ts'
@@ -89,6 +104,8 @@ declare module '@eddym06/cordis' {
     sessionController: SessionController
     /** Optional local checkpoint store exposed by the session checkpoint policy. */
     workspaceCheckpointStore: CheckpointStore
+    /** Optional change-journal undo exposed by the session checkpoint policy. */
+    workspaceUndo: WorkspaceUndoTarget
   }
 }
 
@@ -137,6 +154,7 @@ export class SessionController extends TypertRemoteService {
   private readonly canOpenPath: () => boolean
   private readonly promotions = new Set<Promise<void>>()
   private readonly promptWaiters = new Set<SessionPromptTurnWaiter>()
+  private readonly terminals: UserTerminals
 
   /**
    * @param ctx - Host context containing the Session capability assembly.
@@ -147,6 +165,7 @@ export class SessionController extends TypertRemoteService {
     super(ctx, 'sessionController', { namespace: 'session' })
     installModelSelectionProjection(ctx)
     this.agents = new ApiSessionAgentController(ctx)
+    this.terminals = new UserTerminals(ctx)
     this.commands = new SessionCommandController(ctx, this.agents, process.cwd())
     ctx.effect(() => ctx.fileUploads.registerAgentResolver(async (sessionId) => {
       const result = await this.agents.resolveAgent(sessionId)
@@ -494,6 +513,155 @@ export class SessionController extends TypertRemoteService {
   }
 
   /**
+   * Read everything one of the Session's background jobs has printed, without
+   * moving the model's read cursor on it.
+   * @param request - the Session and job to look at.
+   * @returns the job, its retained output, and how much older output was dropped.
+   * @throws RemoteError when the Session is not live or the job is not its own.
+   */
+  @Remote('jobOutput')
+  jobOutput(request: SessionJobRequest): Promise<SessionJobOutputValue> {
+    const { jobs, agent } = this.jobsOf(request)
+    try {
+      const peek = jobs.peek(request.jobId, agent)
+      return Promise.resolve({ job: jobViewOf(peek.snapshot), text: peek.text, omitted: peek.omitted })
+    } catch (error) {
+      throw jobUnavailable(request, error)
+    }
+  }
+
+  /**
+   * Ask one of the Session's background jobs to stop.
+   * @param request - the Session and job to stop.
+   * @returns whether the stop was requested or the job had already settled.
+   * @throws RemoteError when the Session is not live or the job is not its own.
+   */
+  @Remote('jobKill')
+  jobKill(request: SessionJobRequest): Promise<SessionJobKillValue> {
+    const { jobs, agent } = this.jobsOf(request)
+    try {
+      return Promise.resolve({ outcome: jobs.kill(request.jobId, agent, 'stopped from the web UI') })
+    } catch (error) {
+      throw jobUnavailable(request, error)
+    }
+  }
+
+  /**
+   * Open an interactive terminal for the person at the UI, in the workspace of
+   * the Session, or reattach to a live one. It is the own shell of the user:
+   * full access, outside the sandbox policy of the Agent.
+   * @param request - Session, optional terminal to reattach to, and the viewer size.
+   * @returns the terminal id and its working directory.
+   * @throws RemoteError when the Session has no workspace directory or no terminal provider exists.
+   */
+  @Remote('terminalOpen')
+  async terminalOpen(request: SessionTerminalOpenRequest): Promise<SessionTerminalOpenValue> {
+    try {
+      const cwd = (await this.inspect(request.sessionId)).meta.cwd
+      if (cwd === undefined) throw new UserTerminalError('this session has no workspace directory')
+      return await this.terminals.open(request.sessionId, cwd, request.terminalId, request.cols, request.rows)
+    } catch (error) {
+      throw terminalUnavailable(request.sessionId, error)
+    }
+  }
+
+  /**
+   * Follow one terminal: its retained output first, then live output, then its exit.
+   * @param request - the terminal to follow.
+   * @param signal - cancellation owned by the Remote stream carrier.
+   * @returns data frames and a final exit frame.
+   */
+  @Remote({ mode: 'stream' })
+  terminalStream(request: SessionTerminalRef, signal: AbortSignal): AsyncIterable<SessionTerminalFrame> {
+    return this.terminals.stream(request.sessionId, request.terminalId, signal)
+  }
+
+  /**
+   * Type into a terminal.
+   * @param request - the terminal and the raw input.
+   */
+  @Remote('terminalWrite')
+  async terminalWrite(request: SessionTerminalWriteRequest): Promise<void> {
+    try {
+      await this.terminals.write(request.sessionId, request.terminalId, request.data)
+    } catch (error) {
+      throw terminalUnavailable(request.sessionId, error)
+    }
+  }
+
+  /**
+   * Resize a terminal to its viewer.
+   * @param request - the terminal and its new size.
+   */
+  @Remote('terminalResize')
+  terminalResize(request: SessionTerminalResizeRequest): Promise<void> {
+    try {
+      this.terminals.resize(request.sessionId, request.terminalId, request.cols, request.rows)
+      return Promise.resolve()
+    } catch (error) {
+      throw terminalUnavailable(request.sessionId, error)
+    }
+  }
+
+  /**
+   * Close a terminal and everything running in it.
+   * @param request - the terminal to close; an unknown one is already closed.
+   */
+  @Remote('terminalClose')
+  async terminalClose(request: SessionTerminalRef): Promise<void> {
+    await this.terminals.close(request.sessionId, request.terminalId)
+  }
+
+  /**
+   * List the terminals a Session currently keeps, so a returning page can reattach.
+   * @param request - the Session.
+   * @returns the live terminal ids, oldest first.
+   */
+  @Remote('terminalList')
+  terminalList(request: { readonly sessionId: SessionId }): Promise<SessionTerminalListValue> {
+    return Promise.resolve({ terminalIds: this.terminals.list(request.sessionId) })
+  }
+
+  /** The job registry and the live Agent a job request is checked against. */
+  private jobsOf(request: SessionJobRequest) {
+    const jobs = this.ctx.get('jobs')
+    const agent = this.ctx.agents.get(request.sessionId)
+    if (jobs === undefined || agent === undefined) throw jobUnavailable(request, new Error('no live background jobs for this session'))
+    return { jobs, agent }
+  }
+
+  /**
+   * Restore one in-place Session's workspace from its change journal.
+   * @param request - Session, lowest turn to undo, and the dry-run, force, partial, and allow-limited switches.
+   * @returns the restored and removed files, the conflicts left untouched, and the skipped count.
+   */
+  @Remote('undoTurns')
+  undoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue> {
+    return this.commands.undoTurns(request)
+  }
+
+  /**
+   * Reapply what the newest undone turn left, clearing its marker.
+   * @param request - Session whose last undo to reverse.
+   * @returns the reapplied files and the restoration the redo registered.
+   */
+  @Remote('redoTurns')
+  redoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue> {
+    return this.commands.redoTurns(request)
+  }
+
+  /**
+   * Read one Session's restoration timeline: its turns with their undo markers,
+   * and every restoration an undo or redo registered.
+   * @param request - Session whose timeline to read.
+   * @returns the turns and restorations, oldest first.
+   */
+  @Remote('undoTimeline')
+  undoTimeline(request: SessionUndoTurnsRequest): Promise<SessionUndoTimelineValue> {
+    return this.commands.undoTimeline(request)
+  }
+
+  /**
    * Admit one prompt after explicitly resuming its Session.
    * @param request - Session identity, prompt content, source metadata, and delivery mode.
    * @param signal - caller cancellation before prompt admission begins.
@@ -528,9 +696,11 @@ export class SessionController extends TypertRemoteService {
       () => { this.promptWaiters.delete(waiter) },
       () => { this.promptWaiters.delete(waiter) },
     )
-    const cancel = () => waiter.dispose(new RemoteError(
-      'gateway/cancelled', 'session test prompt was cancelled', {},
-    ))
+    const cancel = () => {
+      waiter.dispose(new RemoteError(
+        'gateway/cancelled', 'session test prompt was cancelled', {},
+      ))
+    }
     signal.addEventListener('abort', cancel, { once: true })
     try {
       const admission = this.commands.prompt({
@@ -618,3 +788,17 @@ export class SessionController extends TypertRemoteService {
 
 export { buildModelCatalog }
 export default SessionController
+
+/** The refusal for a job the Session cannot see: unknown, another Session's, or no live Agent. */
+function jobUnavailable(request: SessionJobRequest, error: unknown): RemoteError {
+  return new RemoteError('session/job-unavailable', error instanceof Error ? error.message : String(error), {
+    sessionId: request.sessionId,
+    jobId: request.jobId,
+  })
+}
+
+/** The refusal for a terminal the Session cannot open or reach. */
+function terminalUnavailable(sessionId: SessionId, error: unknown): RemoteError {
+  const reason = error instanceof Error ? error.message : String(error)
+  return new RemoteError('session/terminal-unavailable', reason, { sessionId, reason })
+}

@@ -48,8 +48,8 @@ export class AgentMemoryManagerGateway extends TypertRemoteService {
    * @returns the workspace rows the Settings UI offers as scopes.
    */
   @Remote('listWorkspaces')
-  async listWorkspaces(): Promise<AgentMemoryWorkspaceRow[]> {
-    return this.ctx.workspaceRegistry.list().map(workspace => ({ id: workspace.id, title: workspace.title }))
+  listWorkspaces(): Promise<AgentMemoryWorkspaceRow[]> {
+    return Promise.resolve(this.ctx.workspaceRegistry.list().map(workspace => ({ id: workspace.id, title: workspace.title })))
   }
 
   /**
@@ -58,9 +58,13 @@ export class AgentMemoryManagerGateway extends TypertRemoteService {
    * @returns the workspace's entries, or the `workspace/not-found` refusal.
    */
   @Remote('listEntries')
-  async listEntries(input: AgentMemoryWorkspaceInput): Promise<AgentMemoryEntryRow[]> {
-    const workspace = this.requireWorkspace(input.workspaceId)
-    return this.ctx.agentMemory.list(workspace.path)
+  listEntries(input: AgentMemoryWorkspaceInput): Promise<AgentMemoryEntryRow[]> {
+    // A Remote answers a refusal by rejecting; resolving the work inside the
+    // promise keeps a synchronous throw from escaping the call.
+    return Promise.resolve().then(() => {
+      const workspace = this.requireWorkspace(input.workspaceId)
+      return this.ctx.agentMemory.list(workspace.path)
+    })
   }
 
   /**

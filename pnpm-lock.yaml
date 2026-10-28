@@ -1114,6 +1114,9 @@ importers:
       '@eddym06/traceagent-subagent':
         specifier: workspace:^
         version: link:../../subagent/subagent
+      '@eddym06/traceagent-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
@@ -1138,6 +1141,9 @@ importers:
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../../session/workspace-branch-view
+      '@eddym06/traceagent-workspace-change-journal':
+        specifier: workspace:^
+        version: link:../../session/workspace-change-journal
       '@eddym06/traceagent-workspace-checkpoint-store':
         specifier: workspace:^
         version: link:../../session/workspace-checkpoint-store
@@ -1304,6 +1310,15 @@ importers:
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+      '@eddym06/traceagent-workspace-change-journal':
+        specifier: workspace:^
+        version: link:../../session/workspace-change-journal
+      '@eddym06/traceagent-workspace-checkpoint-store':
+        specifier: workspace:^
+        version: link:../../session/workspace-checkpoint-store
 
   packages/attachment/attachment:
     devDependencies:
@@ -1752,6 +1767,9 @@ importers:
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../../session/workspace-branch-view
+      '@eddym06/traceagent-workspace-change-journal':
+        specifier: workspace:^
+        version: link:../../session/workspace-change-journal
       '@eddym06/traceagent-workspace-checkpoint-store':
         specifier: workspace:^
         version: link:../../session/workspace-checkpoint-store
@@ -2083,6 +2101,9 @@ importers:
       '@eddym06/traceagent-client-ui-sidebar-right':
         specifier: workspace:^
         version: link:../../client/ui-sidebar-right
+      '@eddym06/traceagent-client-ui-sidebar-terminal':
+        specifier: workspace:^
+        version: link:../../client/ui-sidebar-terminal
       '@eddym06/traceagent-client-ui-skill':
         specifier: workspace:^
         version: link:../../client/ui-skill
@@ -2487,6 +2508,9 @@ importers:
       '@eddym06/traceagent-client-locale':
         specifier: workspace:^
         version: link:../locale
+      '@eddym06/traceagent-client-ui-chat':
+        specifier: workspace:^
+        version: link:../ui-chat
       '@eddym06/traceagent-client-ui-conversation':
         specifier: workspace:^
         version: link:../ui-conversation
@@ -2511,6 +2535,9 @@ importers:
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
+      '@eddym06/traceagent-user-approval':
+        specifier: workspace:^
+        version: link:../../interaction/user-approval
       '@types/react':
         specifier: ~18.3.1
         version: 18.3.31
@@ -2623,9 +2650,6 @@ importers:
       '@eddym06/traceagent-client-store':
         specifier: workspace:^
         version: link:../store
-      '@eddym06/traceagent-client-ui-approval':
-        specifier: workspace:^
-        version: link:../ui-approval
       '@eddym06/traceagent-client-ui-conversation':
         specifier: workspace:^
         version: link:../ui-conversation
@@ -2837,6 +2861,9 @@ importers:
       '@eddym06/traceagent-plan-mode':
         specifier: workspace:^
         version: link:../../plan/plan-mode
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
       '@eddym06/traceagent-session':
         specifier: workspace:^
         version: link:../../core/session
@@ -3249,6 +3276,12 @@ importers:
       '@eddym06/traceagent-client-ui-session':
         specifier: workspace:^
         version: link:../ui-session
+      '@eddym06/traceagent-client-ui-sidebar-right':
+        specifier: workspace:^
+        version: link:../ui-sidebar-right
+      '@eddym06/traceagent-client-ui-sidebar-terminal':
+        specifier: workspace:^
+        version: link:../ui-sidebar-terminal
       '@eddym06/traceagent-client-ui-slots':
         specifier: workspace:^
         version: link:../ui-slots
@@ -3913,6 +3946,9 @@ importers:
       '@eddym06/traceagent-client-ui-settings':
         specifier: workspace:^
         version: link:../ui-settings
+      '@eddym06/traceagent-client-ui-sidebar-right':
+        specifier: workspace:^
+        version: link:../ui-sidebar-right
       '@eddym06/traceagent-client-ui-slots':
         specifier: workspace:^
         version: link:../ui-slots
@@ -4120,6 +4156,9 @@ importers:
       '@eddym06/traceagent-client-ui-settings':
         specifier: workspace:^
         version: link:../ui-settings
+      '@eddym06/traceagent-client-ui-sidebar-right':
+        specifier: workspace:^
+        version: link:../ui-sidebar-right
       '@eddym06/traceagent-client-ui-slots':
         specifier: workspace:^
         version: link:../ui-slots
@@ -4438,6 +4477,70 @@ importers:
       picomatch:
         specifier: ^4.0.4
         version: 4.0.4
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+
+  packages/client/ui-sidebar-terminal:
+    dependencies:
+      '@xterm/addon-fit':
+        specifier: ^0.11.0
+        version: 0.11.0
+      '@xterm/xterm':
+        specifier: ^6.0.0
+        version: 6.0.0
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-api-remotes':
+        specifier: workspace:^
+        version: link:../../api/remotes
+      '@eddym06/traceagent-api-session-controller':
+        specifier: workspace:^
+        version: link:../../api/session-controller
+      '@eddym06/traceagent-client-locale':
+        specifier: workspace:^
+        version: link:../locale
+      '@eddym06/traceagent-client-test-runtime':
+        specifier: workspace:^
+        version: link:../../test-support/client-runtime
+      '@eddym06/traceagent-client-ui-primitives':
+        specifier: workspace:^
+        version: link:../ui-primitives
+      '@eddym06/traceagent-client-ui-renderer':
+        specifier: workspace:^
+        version: link:../ui-renderer
+      '@eddym06/traceagent-client-ui-session':
+        specifier: workspace:^
+        version: link:../ui-session
+      '@eddym06/traceagent-client-ui-sidebar-right':
+        specifier: workspace:^
+        version: link:../ui-sidebar-right
+      '@eddym06/traceagent-client-ui-slots':
+        specifier: workspace:^
+        version: link:../ui-slots
+      '@eddym06/traceagent-client-ui-theme':
+        specifier: workspace:^
+        version: link:../ui-theme
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ~18.3.0
+        version: 18.3.7(@types/react@18.3.31)
+      clsx:
+        specifier: ^2.0.0
+        version: 2.1.1
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -6525,6 +6628,21 @@ importers:
       '@eddym06/traceagent-fs-local':
         specifier: workspace:^
         version: link:../fs-local
+      '@eddym06/traceagent-fs-sandbox':
+        specifier: workspace:^
+        version: link:../fs-sandbox
+      '@eddym06/traceagent-sandbox':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../../session/session-projection
       '@eddym06/traceagent-subprocess':
         specifier: workspace:^
         version: link:../../subprocess/subprocess
@@ -6540,6 +6658,9 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/fs/tool-extras:
     devDependencies:
@@ -6613,6 +6734,9 @@ importers:
       '@eddym06/traceagent-fs-observation-policy':
         specifier: workspace:^
         version: link:../fs-observation-policy
+      '@eddym06/traceagent-fs-sandbox':
+        specifier: workspace:^
+        version: link:../fs-sandbox
       '@eddym06/traceagent-llm':
         specifier: workspace:^
         version: link:../../llm/llm
@@ -6634,6 +6758,9 @@ importers:
       '@eddym06/traceagent-session-projection':
         specifier: workspace:^
         version: link:../../session/session-projection
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
       '@eddym06/traceagent-system-prompt':
         specifier: workspace:^
         version: link:../../core/system-prompt
@@ -6671,6 +6798,9 @@ importers:
       '@eddym06/traceagent-output-retention':
         specifier: workspace:^
         version: link:../../util/output-retention
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
       '@eddym06/traceagent-scope':
         specifier: workspace:^
         version: link:../../core/scope
@@ -6695,6 +6825,9 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+      '@eddym06/traceagent-user-approval':
+        specifier: workspace:^
+        version: link:../../interaction/user-approval
 
   packages/fs/tool-multi-file-edit:
     dependencies:
@@ -6720,6 +6853,21 @@ importers:
       '@eddym06/traceagent-fs-local':
         specifier: workspace:^
         version: link:../fs-local
+      '@eddym06/traceagent-fs-sandbox':
+        specifier: workspace:^
+        version: link:../fs-sandbox
+      '@eddym06/traceagent-sandbox':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../../session/session-projection
       '@eddym06/traceagent-subprocess-local':
         specifier: workspace:^
         version: link:../../subprocess/subprocess-local
@@ -6729,6 +6877,9 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/fs/tool-present:
     dependencies:
@@ -7023,12 +7174,30 @@ importers:
       '@eddym06/traceagent-fs-local':
         specifier: workspace:^
         version: link:../../fs/fs-local
+      '@eddym06/traceagent-fs-sandbox':
+        specifier: workspace:^
+        version: link:../../fs/fs-sandbox
+      '@eddym06/traceagent-sandbox':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../../session/session-projection
       '@eddym06/traceagent-subprocess':
         specifier: workspace:^
         version: link:../../subprocess/subprocess
       '@eddym06/traceagent-subprocess-local':
         specifier: workspace:^
         version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/guard/repeat-tool-reminder:
     dependencies:
@@ -8803,6 +8972,9 @@ importers:
       '@eddym06/traceagent-agent-loop-testkit':
         specifier: workspace:^
         version: link:../../test-support/agent-loop-testkit
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
       '@eddym06/traceagent-home-paths':
         specifier: workspace:^
         version: link:../../util/home-paths
@@ -8824,12 +8996,18 @@ importers:
       '@eddym06/traceagent-system-prompt':
         specifier: workspace:^
         version: link:../../core/system-prompt
+      '@eddym06/traceagent-tool-fs':
+        specifier: workspace:^
+        version: link:../../fs/tool-fs
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../workspace-branch-view
+      '@eddym06/traceagent-workspace-change-journal':
+        specifier: workspace:^
+        version: link:../workspace-change-journal
       '@eddym06/traceagent-workspace-checkpoint-store':
         specifier: workspace:^
         version: link:../workspace-checkpoint-store
@@ -9338,6 +9516,12 @@ importers:
         version: link:../session-projection
 
   packages/session/workspace-branch-view:
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+
+  packages/session/workspace-change-journal:
     devDependencies:
       '@eddym06/cordis':
         specifier: workspace:^
@@ -15458,8 +15642,14 @@ packages:
   '@xstate/fsm@1.6.5':
     resolution: {integrity: sha512-b5o1I6aLNeYlU/3CPlj/Z91ybk1gUsKT+5NAJI+2W4UjvS5KLG28K9v5UvNoFVjHV8PajVZ00RH3vnjyQO7ZAw==}
 
+  '@xterm/addon-fit@0.11.0':
+    resolution: {integrity: sha512-jYcgT6xtVYhnhgxh3QgYDnnNMYTcf8ElbxxFzX0IZo+vabQqSPAjC3c1wJrKB5E19VwQei89QCiZZP86DCPF7g==}
+
   '@xterm/headless@6.0.0':
     resolution: {integrity: sha512-5Yj1QINYCyzrZtf8OFIHi47iQtI+0qYFPHmouEfG8dHNxbZ9Tb9YGSuLcsEwj9Z+OL75GJqPyJbyoFer80a2Hw==}
+
+  '@xterm/xterm@6.0.0':
+    resolution: {integrity: sha512-TQwDdQGtwwDt+2cgKDLn0IRaSxYu1tSUjgKarSDkUM0ZNiSRXFpjxEsvc/Zgc5kq5omJ+V0a8/kIM2WD3sMOYg==}
 
   '@yao-pkg/pkg-fetch@3.6.4':
     resolution: {integrity: sha512-2JXvS9HbMudLlzEjSaJ7bLNnF/WlTv7iaTAJp2Tk8pBsgwCyL9p4rIN8cztHlyZF7qVzr1EaBjd7DQooFk0azQ==}
@@ -22110,7 +22300,11 @@ snapshots:
 
   '@xstate/fsm@1.6.5': {}
 
+  '@xterm/addon-fit@0.11.0': {}
+
   '@xterm/headless@6.0.0': {}
+
+  '@xterm/xterm@6.0.0': {}
 
   '@yao-pkg/pkg-fetch@3.6.4':
     dependencies:

@@ -198,7 +198,7 @@ export class TestSessions implements ISessions {
   /** Calls observed on the service-level face, newest last. */
   readonly calls: {
     method: 'create' | 'open' | 'openSubagent' | 'setSubagentCatalogOpen' | 'refreshSubagents'
-      | 'clear' | 'refresh' | 'search' | 'fork'
+      | 'clear' | 'refresh' | 'search' | 'fork' | 'undoTurns' | 'redoTurns' | 'undoTimeline'
     args: unknown[]
   }[] = []
 
@@ -515,6 +515,47 @@ export class TestSessions implements ISessions {
   fork(opts: { sessionId: SessionId; atSeq?: number; increaseTitle?: boolean }): Promise<SessionId> {
     this.calls.push({ method: 'fork', args: [opts] })
     return Promise.resolve(opts.sessionId)
+  }
+
+  /**
+   * Recorded undo stub: no workspace changes (benches asserting the full undo
+   * flow drive the production service; this face only proves the call).
+   * @param opts - session, lowest turn to undo, and the undo switches.
+   * @returns an empty report.
+   */
+  undoTurns(
+    opts: Parameters<ISessions['undoTurns']>[0],
+  ): ReturnType<ISessions['undoTurns']> {
+    this.calls.push({ method: 'undoTurns', args: [opts] })
+    return Promise.resolve({
+      applied: [], conflicts: [], skipped: 0, modeRestored: false, dryRun: opts.dryRun ?? false,
+    })
+  }
+
+  /**
+   * Record a redo at the service-level face and report no reapplied file.
+   * @param opts - session whose last undo to reverse.
+   * @returns an empty report.
+   */
+  redoTurns(
+    opts: Parameters<ISessions['redoTurns']>[0],
+  ): ReturnType<ISessions['redoTurns']> {
+    this.calls.push({ method: 'redoTurns', args: [opts] })
+    return Promise.resolve({
+      applied: [], conflicts: [], skipped: 0, modeRestored: false, dryRun: false,
+    })
+  }
+
+  /**
+   * Record a timeline read at the service-level face and report no undo.
+   * @param opts - session whose timeline to read.
+   * @returns an empty timeline.
+   */
+  undoTimeline(
+    opts: Parameters<ISessions['undoTimeline']>[0],
+  ): ReturnType<ISessions['undoTimeline']> {
+    this.calls.push({ method: 'undoTimeline', args: [opts] })
+    return Promise.resolve({ turns: [], restorations: [] })
   }
 
   /**

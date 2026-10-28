@@ -103,6 +103,20 @@ export class LocalTerminalHandle implements SubprocessTerminalHandle {
     })
   }
 
+  /**
+   * Resize the pseudo-terminal; a terminal that already exited ignores it.
+   * @param cols - new column count.
+   * @param rows - new row count.
+   */
+  resize(cols: number, rows: number): void {
+    if (this.exited) return
+    try {
+      this.terminal.resize(cols, rows)
+    } catch {
+      // The process exited between the check and the resize; nothing to size.
+    }
+  }
+
   /** Whether node-pty has not yet published the top-level exit event. */
   get running(): boolean {
     return !this.exited

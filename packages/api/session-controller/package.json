@@ -89,6 +89,7 @@
     "@eddym06/traceagent-fs": "workspace:^",
     "@eddym06/traceagent-jobs": "workspace:^",
     "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-native-command": "workspace:^",
     "@eddym06/traceagent-scope": "workspace:^",
@@ -107,11 +108,15 @@
     "@eddym06/traceagent-util-workspace-path": "workspace:^",
     "@eddym06/traceagent-workspace": "workspace:^",
     "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/traceagent-workspace-change-journal": "workspace:^",
     "@eddym06/traceagent-workspace-checkpoint-store": "workspace:^",
     "@eddym06/traceagent-workspace-merge": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@eddym06/traceagent-jobs": {
+      "optional": true
+    },
+    "@eddym06/traceagent-subprocess": {
       "optional": true
     },
     "@eddym06/traceagent-session-persistence": {
@@ -140,6 +145,7 @@
     "@eddym06/traceagent-fs-local": "workspace:^",
     "@eddym06/traceagent-jobs": "workspace:^",
     "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-native-command": "workspace:^",
     "@eddym06/traceagent-permission-presets": "workspace:^",
@@ -164,6 +170,7 @@
     "@eddym06/traceagent-util-workspace-path": "workspace:^",
     "@eddym06/traceagent-workspace": "workspace:^",
     "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/traceagent-workspace-change-journal": "workspace:^",
     "@eddym06/traceagent-workspace-checkpoint-store": "workspace:^",
     "@eddym06/traceagent-workspace-merge": "workspace:^",
     "@types/mime-types": "^3.0.1"

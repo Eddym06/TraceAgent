@@ -27,7 +27,13 @@
       "path": "../../util/home-paths"
     },
     {
+      "path": "../../fs/fs"
+    },
+    {
       "path": "../workspace-branch-view"
+    },
+    {
+      "path": "../workspace-change-journal"
     },
     {
       "path": "../workspace-checkpoint-store"

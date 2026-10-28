@@ -214,14 +214,14 @@
 
     # Every shipped CLI mode starts with the same file-effect boundary.
     # The environment remains an explicit deployment override; otherwise fresh
-    # sessions pin workspace-write + ask through the permission service below.
+    # sessions pin danger-full-access (the Sandbox switch off) through the permission service below.
     - id: sandbox
       name: '@eddym06/traceagent-sandbox-local'
 
     - id: sandbox-policy
       name: '@eddym06/traceagent-sandbox-policy'
       config:
-        mode: !!js process.env.DSH_PERMISSION_MODE ?? 'workspace-write'
+        mode: !!js process.env.DSH_PERMISSION_MODE ?? 'danger-full-access'
         workspaceRoot: !!js process.cwd()
 
     - id: bash-sandbox
@@ -237,7 +237,7 @@
     - id: approval
       name: '@eddym06/traceagent-user-approval'
       config:
-        policy: !!js "(process.env.DSH_PERMISSION_MODE ?? 'workspace-write') === 'danger-full-access' ? 'never' : 'ask'"
+        policy: !!js "(process.env.DSH_PERMISSION_MODE ?? 'danger-full-access') === 'danger-full-access' ? 'never' : 'ask'"
 
     - id: permission
       name: '@eddym06/traceagent-permission-presets'

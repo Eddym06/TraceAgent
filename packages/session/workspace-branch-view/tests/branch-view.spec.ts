@@ -246,7 +246,15 @@ it('copies nested files and symlinks, and rejects symlink roots, file roots, and
     stat: async () => info,
     chmod: async (path) => { copied.push(`chmod:${path}`) },
   }
+  // The scan finishes before any write, so an unsupported entry leaves the destination untouched.
   await expect(copyWorkspaceTree('/source', '/destination', files)).rejects.toThrow('unsupported workspace entry')
+  expect(copied).toEqual([])
+  await copyWorkspaceTree('/source', '/destination', {
+    ...files,
+    readdir: async path => (path.endsWith('nested') ? [child('child.txt', 'file')] : [
+      child('nested', 'directory'), child('link', 'symlink'), child('top.txt', 'file'),
+    ]) as never,
+  })
   expect(copied.some(item => item.includes('child.txt'))).toBe(true)
   expect(copied.some(item => item.startsWith('symlink:'))).toBe(true)
   await expect(copyWorkspaceTree('/source', '/destination', {

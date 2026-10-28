@@ -1,6 +1,6 @@
 # Agent Note: Workspace checkpoints at turn boundaries
 
-Status: implemented (Fase 3)
+Status: implemented
 
 ## Runtime flow
 

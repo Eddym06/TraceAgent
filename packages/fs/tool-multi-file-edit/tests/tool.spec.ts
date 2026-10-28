@@ -42,7 +42,7 @@ function run(ctx: Context, arguments_: unknown): Promise<Awaited<ReturnType<Cont
   return ctx.tools.execute({
     callId: ToolCallId('multi-file-edit'),
     name: 'multi_file_edit',
-    arguments: arguments_ as Record<string, unknown>,
+    arguments: arguments_,
     signal: new AbortController().signal,
   })
 }
@@ -200,8 +200,8 @@ describe('multi_file_edit argument contract', () => {
     expect(MultiFileEdit.countMatches('a a a', 'a', true)).toBe(3)
     expect(MultiFileEdit.countMatches('a a a', 'a', false)).toBe(1)
     expect(MultiFileEdit.countMatches('bbb', 'a', true)).toBe(0)
-    expect(() => MultiFileEdit.validateArgs({ edits: [] })).toThrow(/at least one file edit/)
-    expect(() => MultiFileEdit.validateArgs({ edits: [{ file_path: 'a', old_string: 'x', new_string: 'x' }] }))
+    expect(() => { MultiFileEdit.validateArgs({ edits: [] }) }).toThrow(/at least one file edit/)
+    expect(() => { MultiFileEdit.validateArgs({ edits: [{ file_path: 'a', old_string: 'x', new_string: 'x' }] }) })
       .toThrow(/must differ/)
     expect(MultiFileEdit.formatResult({ mode: 'preview', atomic: true, changedFiles: 0, files: [] }))
       .toContain('no files changed')

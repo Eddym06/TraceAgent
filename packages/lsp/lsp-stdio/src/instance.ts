@@ -19,6 +19,7 @@ import { abortable, abortError } from './abort.ts'
 import { LspConnection } from './connection.ts'
 import type { ConnectionSpawner, ConnectionSpec, ConnectionWriter } from './connection.ts'
 import type { HostSource } from './host.ts'
+import { PushedDiagnostics } from './push-diagnostics.ts'
 import type { WireInitializeResult, WireServerCapabilities } from './protocol.ts'
 import {
   negotiatePositionEncoding,
@@ -29,6 +30,7 @@ import {
   requestMethod,
   supportsOperation,
   supportsTransientOpen,
+  usesPushDiagnostics,
 } from './translate.ts'
 
 /**
@@ -53,6 +55,10 @@ export interface InstanceSpec extends ConnectionSpec {
   readonly initializationOptions: unknown
   /** Graceful `shutdown`/`exit` budget before escalation (ms). */
   readonly shutdownTimeoutMs: number
+  /** Push-diagnostics fallback: silence after the latest publication that ends the wait (ms). */
+  readonly pushDiagnosticsQuietMs: number
+  /** Push-diagnostics fallback: longest total wait for a publication (ms). */
+  readonly pushDiagnosticsTimeoutMs: number
 }
 
 /**
@@ -160,7 +166,8 @@ export class LspInstance {
     const capabilities = this.capabilities
     /* v8 ignore next -- `ready` resolves only after capabilities are set, else it rejects above; defensive. */
     if (capabilities === undefined) throw new Error('LSP instance is not initialized')
-    if (!supportsOperation(capabilities, request.operation)) {
+    const pushDiagnostics = usesPushDiagnostics(capabilities, request.operation)
+    if (!pushDiagnostics && !supportsOperation(capabilities, request.operation)) {
       throw new LspError(`server does not support ${request.operation}`, 'LSP_UNSUPPORTED_OPERATION')
     }
     if (!supportsTransientOpen(capabilities.textDocumentSync)) {
@@ -169,6 +176,13 @@ export class LspInstance {
 
     const uri = source.fileUrl
     let opened = false
+    // Subscribe before didOpen: a server may publish before the open write's callback returns.
+    const published = pushDiagnostics
+      ? new PushedDiagnostics(this.connection, uri, {
+        quietMs: this.spec.pushDiagnosticsQuietMs,
+        timeoutMs: this.spec.pushDiagnosticsTimeoutMs,
+      })
+      : undefined
     try {
       /* v8 ignore next -- guards an abort landing between the ready wait and didOpen; not deterministically reproducible. */
       if (signal?.aborted) throw abortError(signal)
@@ -183,9 +197,14 @@ export class LspInstance {
         throw error
       }
       opened = true
+      if (published !== undefined) {
+        const diagnostics = await abortable(published.result, signal)
+        return { kind: 'diagnostics', diagnostics: normalizeDiagnostics(diagnostics) }
+      }
       const payload = await this.sendRequest(request.operation, uri, request.position, signal)
       return this.normalize(request.operation, payload)
     } finally {
+      published?.dispose()
       // A disposed or closed instance (e.g. an aborted request whose server ignored
       // `$/cancelRequest`) is already tearing down; sending didClose would race that teardown and let
       // the next queued query's document lifecycle overlap the still-active request.
@@ -370,6 +389,7 @@ const CLIENT_CAPABILITIES = {
   textDocument: {
     synchronization: { dynamicRegistration: false },
     hover: { contentFormat: ['markdown', 'plaintext'] },
+    publishDiagnostics: {},
     definition: { linkSupport: true },
     implementation: { linkSupport: true },
     references: {},

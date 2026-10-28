@@ -15,28 +15,30 @@ import type {} from '@eddym06/traceagent-api-remotes/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-session/client'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
-import { FILES_ID, filesDefinition } from './definition.tsx'
-import { createChangeStream, createGitStatus, createList, filesFace } from './face.ts'
+import { FILES_ID, FILES_KIND, filesDefinition } from './definition.tsx'
+import { combinedChangeSource, createList, filesFace } from './face.ts'
 import { FilesBody } from './FilesBody.tsx'
 import { FilesTitle } from './FilesTitle.tsx'
 import { GIT_ID, gitDefinition } from './git-definition.tsx'
 import { gitFace } from './git-face.ts'
 import { GitPanel } from './GitPanel.tsx'
 import { GitTitle } from './GitTitle.tsx'
-import { en, es, zh } from './locales.ts'
+import { en, es } from './locales.ts'
 import { createFilesStore } from './store.ts'
 import { createGitStore } from './git-store.ts'
+import { FilesRow, ReviewRow, totalsReader, type OverviewRowsInjected } from './OverviewRows.tsx'
 
 export type { SidebarFilesKey } from './locales.ts'
-export type { DirLevel, FilesState, FilesTabState, LevelState } from './store.ts'
+export type { DirLevel, FilesDiff, FilesState, FilesTabState, LevelState } from './store.ts'
 export type {
-  FilesInjected, FilesTreeRemote, FollowWorkspaceChanges, GitOverlayData,
-  ListWorkspaceDirectory, ReadWorkspaceGit,
+  ChangeLineCounts, ChangeSource, ChangeSourceRemote, FilesInjected, FollowWorkspaceChanges, GitOverlayData,
+  ListWorkspaceDirectory, ReadWorkspaceGit, ReadWorkspaceGitDiff,
 } from './face.ts'
 export type { FilesBodyProps } from './FilesBody.tsx'
 export type { GitState, GitPanelTab, GitNotice } from './git-store.ts'
 export type { GitInjected, GitPanelRemote } from './git-face.ts'
 export type { GitPanelProps } from './GitPanel.tsx'
+export type { OverviewRowProps, OverviewRowsInjected, Totals } from './OverviewRows.tsx'
 
 /** This package's copy namespace. */
 const NS = 'sidebarFiles'
@@ -45,7 +47,7 @@ const NS = 'sidebarFiles'
  * Required browser services: the tab registry, the keyed seat, the Remote
  * carrier and its namespace, and copy.
  */
-export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote.workspaceFiles', 'remote.workspaceGit']
+export const inject = ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'remote', 'remote.workspaceFiles', 'remote.workspaceGit']
 
 /**
  * Client plugin body: register the type, its dictionaries, its body, and its chip title.
@@ -54,11 +56,10 @@ export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote.
 export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   ctx.effect(() => ctx.sidebarRightTabs.register(filesDefinition(t)), 'ui-sidebar-files: files type')
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-sidebar-files: dictionaries')
-  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-sidebar-files: Spanish dictionary')
+  ctx.effect(() => ctx.locale.register(NS, { es, en }), 'ui-sidebar-files: dictionaries')
 
   const store = createFilesStore()
-  const inject = filesFace(createList(ctx.remote), createGitStatus(ctx.remote), createChangeStream(ctx.remote))
+  const inject = filesFace(createList(ctx.remote), combinedChangeSource(ctx.remote))
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab', key: FILES_ID, locale: NS, store, inject },
     FilesBody,
@@ -79,4 +80,19 @@ export function apply(ctx: ClientContext): void {
     { name: 'sidebar.right.pane.tab.title', key: GIT_ID },
     GitTitle,
   )), 'ui-sidebar-files: git-tree tab title')
+
+  // Review and Files rows in the header's Overview menu.
+  const overview: OverviewRowsInjected = {
+    openTab: (sessionId, kind, options) => {
+      if (options?.review === true && kind === FILES_KIND) ctx.sidebarRight.openTabIn(sessionId, kind, { params: { review: true } })
+      else ctx.sidebarRight.openTabIn(sessionId, kind)
+    },
+    readTotals: totalsReader(ctx.remote.workspaceGit),
+  }
+  ctx.effect(() => ctx.slots.inject('sidebar.right.overview.nav', () => ctx.slots.register({
+    name: 'sidebar.right.overview.nav', id: 'review', order: 10, locale: NS, inject: () => overview,
+  }, ReviewRow)), 'ui-sidebar-files: overview review row')
+  ctx.effect(() => ctx.slots.inject('sidebar.right.overview.nav', () => ctx.slots.register({
+    name: 'sidebar.right.overview.nav', id: 'files', order: 20, locale: NS, inject: () => overview,
+  }, FilesRow)), 'ui-sidebar-files: overview files row')
 }

@@ -59,6 +59,8 @@ function makeInstance(
     maxStderrBytes: 100_000,
     shutdownTimeoutMs: 200,
     killGraceMs: 200,
+    pushDiagnosticsQuietMs: 150,
+    pushDiagnosticsTimeoutMs: 1_500,
     ...overrides,
   }, spawner, writer)
   live.push(instance)
@@ -94,6 +96,8 @@ function scriptInstance(script: string, overrides: Partial<InstanceSpec> = {}): 
     maxStderrBytes: 100_000,
     shutdownTimeoutMs: 150,
     killGraceMs: 150,
+    pushDiagnosticsQuietMs: 150,
+    pushDiagnosticsTimeoutMs: 1_500,
     ...overrides,
   }, spawnSubprocess)
   live.push(instance)

@@ -620,6 +620,15 @@ export const IconCodeOutline16 = ({ size = 16, className }: IconProps) => (
   </svg>
 )
 
+/** A console window with a prompt: the `>_` that marks a terminal. */
+export const IconTerminalOutline16 = ({ size = 16, className }: IconProps) => (
+  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="1.75" y="2.5" width="12.5" height="11" rx="2.5" stroke="currentColor" strokeWidth="1.3" />
+    <path d="M4.9 6.1 7.1 8 4.9 9.9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M8.6 10h2.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+  </svg>
+)
+
 /** ic_ds_cordis_plugin_outline_14 */
 export const IconCordisPluginOutline14 = ({ size = 14, className }: IconProps) => (
   <svg width={size} height={size} className={className} viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">

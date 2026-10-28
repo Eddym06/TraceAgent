@@ -4,15 +4,8 @@ import type {} from '@eddym06/traceagent-client-ui-slots'
 declare module '@eddym06/traceagent-client-ui-slots' {
   interface LocaleNamespaceMap {
     /** Code document implementation name and copy controls. */
-    sidebarCodePreview: keyof typeof zh
+    sidebarCodePreview: keyof typeof en
   }
-}
-
-/** Simplified Chinese dictionary and key source. */
-export const zh = {
-  title: '代码',
-  copy: '复制',
-  copied: '已复制',
 }
 
 /** English dictionary with the same keys. */
@@ -20,11 +13,11 @@ export const en = {
   title: 'Code',
   copy: 'Copy',
   copied: 'Copied',
-} satisfies Record<keyof typeof zh, string>
+} satisfies Record<string, string>
 
-// Spanish dictionary; missing keys fall back to English.
-export const es: Partial<Record<keyof typeof zh, string>> = {
-  'title': 'Código',
-  'copy': 'Copiar',
-  'copied': 'Copiado',
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
+  title: 'Código',
+  copy: 'Copiar',
+  copied: 'Copiado',
 }

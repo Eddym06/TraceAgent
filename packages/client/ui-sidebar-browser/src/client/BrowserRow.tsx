@@ -112,14 +112,14 @@ function Screenshots({ refs, loadImage, label }: {
 /** How a row reaches the Browser tab. */
 export interface BrowserRowActions {
   /** Open the tab because a call started; a no-op after the first call for that session. */
-  openOnce(sessionId: string): void
+  readonly openOnce: (sessionId: string) => void
   /** Open the tab because the user asked: always acts, also after they closed it. */
-  open(): void
+  readonly open: () => void
   /**
    * Open the tab on an address.
    * @param url - an absolute http(s) address.
    */
-  openUrl(url: string): void
+  readonly openUrl: (url: string) => void
 }
 
 /**

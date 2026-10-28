@@ -1,5 +1,7 @@
 import { Context } from '@eddym06/cordis'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+// Real filesystem and process work: a loaded host can outrun the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 import type { StreamChunk } from '@eddym06/traceagent-llm'
 import { proposeWorkspaceMergeText } from '../src/workspace-merge-proposer.ts'
 

@@ -3,49 +3,8 @@
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'deliverables'
 
-/** Simplified Chinese dictionary (the key-set source of truth). */
-export const zh = {
-  'presented.nativeUnavailable': '此文件没有可用的主机路径，请在侧边栏预览',
-  'presented.revealError': '无法在文件管理器中显示，请重试',
-  'presented.directoryError': '无法打开所在文件夹，请重试',
-  'presented.directoryOpening': '正在打开所在文件夹…',
-  'presented.directoryOpened': '已请求打开所在文件夹',
-  'presented.revealed': '已请求在文件管理器中显示',
-  'presented.revealing': '正在文件管理器中显示…',
-  'presented.unavailable': '此主机没有可用的桌面，无法打开文件或文件夹',
-  'presented.retry': '重试',
-  'presented.hostError': '无法读取主机桌面信息',
-  'presented.directory': '打开所在文件夹',
-  'presented.explorer': '在文件资源管理器中显示',
-  'presented.finder': '在 Finder 中显示',
-  'presented.defaultApp': '用默认应用打开',
-  'presented.more': '{name} 的更多文件操作',
-  'presented.action': '打开',
-  'presented.preview': '在侧边栏预览',
-  'presented.previewButton': '在侧边栏打开 {name}',
-  'presented.previewCard': '在侧边栏预览 {name}',
-  'presented.all': '全部 {count} 个文件',
-  'presented.expandAria': '展开全部 {count} 个交付文件',
-  'presented.collapse': '收起',
-  'presented.collapseAria': '收起交付文件列表',
-  'presented.opening': '正在打开…',
-  'presented.opened': '已在默认程序中打开',
-  'presented.error': '打开失败，点击重试',
-  'presented.file': '文件',
-  'row.title': '交付文件',
-  'row.running': '正在交付',
-  'row.ok': '已交付',
-  'row.error': '交付失败',
-  'row.stopped': '已中断',
-  'row.inspect': '查看调用',
-  'produced.label': '本轮文件改动',
-  'produced.moreOne': '+ 1 个文件',
-  'produced.more': '+ {count} 个文件',
-  'produced.open': '打开 {name}',
-}
-
 /** English dictionary (same key set). */
-export const en: Record<DeliverablesKey, string> = {
+export const en = {
   'presented.nativeUnavailable': 'This file has no available Host path. Preview it in the sidebar.',
   'presented.revealError': 'Could not show in file manager. Try again.',
   'presented.directoryError': 'Could not open containing folder. Try again.',
@@ -83,44 +42,41 @@ export const en: Record<DeliverablesKey, string> = {
   'produced.moreOne': '+ 1 file',
   'produced.more': '+ {count} files',
   'produced.open': 'Open {name}',
-}
+} satisfies Record<string, string>
 
-/** Union of this namespace's dictionary keys. */
-export type DeliverablesKey = keyof typeof zh
-
-/** Spanish dictionary (partial: missing keys fall back to English). */
-export const es: Partial<Record<DeliverablesKey, string>> = {
-  'presented.nativeUnavailable': 'Este archivo no tiene una ruta disponible en el Host. Previsualízalo en la barra lateral.',
-  'presented.revealError': 'No se pudo mostrar en el explorador de archivos. Reintenta.',
-  'presented.directoryError': 'No se pudo abrir la carpeta contenedora. Reintenta.',
-  'presented.directoryOpening': 'Abriendo carpeta contenedora…',
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
+  'presented.nativeUnavailable': 'Este archivo no tiene una ruta disponible en el Host. Previsualízalo en el panel lateral.',
+  'presented.revealError': 'No se pudo mostrar en el explorador de archivos. Inténtalo de nuevo.',
+  'presented.directoryError': 'No se pudo abrir la carpeta contenedora. Inténtalo de nuevo.',
+  'presented.directoryOpening': 'Abriendo la carpeta contenedora…',
   'presented.directoryOpened': 'Se solicitó abrir la carpeta contenedora',
   'presented.revealed': 'Se solicitó mostrar en el explorador de archivos',
   'presented.revealing': 'Mostrando en el explorador de archivos…',
-  'presented.unavailable': 'Este Host no tiene escritorio disponible para abrir archivos o carpetas',
+  'presented.unavailable': 'Este Host no tiene un escritorio disponible para abrir archivos o carpetas',
   'presented.retry': 'Reintentar',
   'presented.hostError': 'No se pudo leer la información del escritorio del Host',
   'presented.directory': 'Abrir carpeta contenedora',
   'presented.explorer': 'Mostrar en el Explorador de archivos',
-  'presented.finder': 'Mostrar en Finder',
-  'presented.defaultApp': 'Abrir con la app predeterminada',
+  'presented.finder': 'Mostrar en el Finder',
+  'presented.defaultApp': 'Abrir con la aplicación predeterminada',
   'presented.more': 'Más acciones de archivo para {name}',
   'presented.action': 'Abrir',
-  'presented.preview': 'Previsualizar en la barra lateral',
-  'presented.previewButton': 'Abrir {name} en la barra lateral',
-  'presented.previewCard': 'Previsualizar {name} en la barra lateral',
-  'presented.all': 'Todos los {count} archivos',
+  'presented.preview': 'Previsualizar en el panel lateral',
+  'presented.previewButton': 'Abrir {name} en el panel lateral',
+  'presented.previewCard': 'Previsualizar {name} en el panel lateral',
+  'presented.all': 'Los {count} archivos',
   'presented.expandAria': 'Mostrar los {count} archivos entregados',
   'presented.collapse': 'Contraer',
-  'presented.collapseAria': 'Contraer archivos entregados',
+  'presented.collapseAria': 'Contraer los archivos entregados',
   'presented.opening': 'Abriendo…',
-  'presented.opened': 'Abierto en la app predeterminada',
+  'presented.opened': 'Abierto con la aplicación predeterminada',
   'presented.error': 'No se pudo abrir. Haz clic para reintentar.',
   'presented.file': 'Archivo',
-  'row.title': 'Entregar archivos',
+  'row.title': 'Presentar archivos',
   'row.running': 'Entregando',
   'row.ok': 'Entregado',
-  'row.error': 'Falló la entrega',
+  'row.error': 'Error al entregar',
   'row.stopped': 'Interrumpido',
   'row.inspect': 'Inspeccionar llamada',
   'produced.label': 'Archivos modificados',
@@ -128,3 +84,6 @@ export const es: Partial<Record<DeliverablesKey, string>> = {
   'produced.more': '+ {count} archivos',
   'produced.open': 'Abrir {name}',
 }
+
+/** Union of this namespace's dictionary keys. */
+export type DeliverablesKey = keyof typeof en

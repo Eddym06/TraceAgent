@@ -253,7 +253,7 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
     spec.signal?.throwIfAborted()
     const env = targetEnvironment(spec)
     const options: IPtyForkOptions = {
-      name: 'dumb',
+      name: spec.term ?? 'dumb',
       rows: spec.rows,
       cols: spec.cols,
       cwd: spec.cwd,
@@ -265,7 +265,7 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
       ? prepareLinuxTerminalScope(spec, {
         ...env,
         PWD: spec.cwd,
-        TERM: 'dumb',
+        TERM: spec.term ?? 'dumb',
       })
       : undefined
     if (scope !== undefined) {

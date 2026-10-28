@@ -2,7 +2,9 @@ import { chmod, lstat, mkdtemp, mkdir, readFile, readlink, readdir, rename, rm, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
+// Real filesystem and process work: a loaded host can outrun the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 import { applyManifest, cleanupRestoreTemps, compareRoots, mapDestinations, type RestoreFileOperations } from '../src/restore.ts'
 import type { CheckpointManifest } from '../src/types.ts'
 

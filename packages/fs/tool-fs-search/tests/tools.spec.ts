@@ -10,10 +10,10 @@
  * Real-`rg` behavior is pinned separately in integration.spec.ts.
  */
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import { createScope, type Scope } from '@eddym06/traceagent-scope'
-import { join, sep } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 import { createUserMessage, ToolCallId } from '@eddym06/traceagent-llm'
 import SystemPrompt, { renderPrompt } from '@eddym06/traceagent-system-prompt'
 import ToolRuntime, { TOOL_ABORTED_BEFORE_DISPATCH, type ToolExecution, type ToolExecutionToken } from '@eddym06/traceagent-tools'
@@ -1301,3 +1301,47 @@ describe('scope-aware search guidance', () => {
 function withPersona(...sections: string[]): string {
   return ['You are an AI agent powered by TraceAgent.', ...sections].join('\n\n')
 }
+
+describe('search roots outside the workspace', () => {
+  /** A sandbox-policy double that records each read-access request the tools make. */
+  async function withPolicy(reject?: Error) {
+    const harness = await setup()
+    const approveRead = vi.fn(async (_request: unknown) => { if (reject !== undefined) throw reject })
+    harness.ctx.provide('sandboxPolicy', { approveRead } as never)
+    harness.ctx.provide('approval', { request: async () => 'allowed-once' } as never)
+    return { ...harness, approveRead }
+  }
+
+  it.each(['glob', 'grep'] as const)('%s asks to read an explicit root, resolved against the session workspace', async (name) => {
+    const { ctx, approveRead } = await withPolicy()
+    const session = agent('/ws/project')
+    await call(ctx, name, { pattern: 'x', path: '../elsewhere' }, { agent: session })
+    expect(approveRead).toHaveBeenCalledOnce()
+    expect(approveRead.mock.calls[0]?.[0]).toMatchObject({
+      path: resolve('/ws/project', '../elsewhere'),
+      directory: true,
+      session: session.session,
+    })
+  })
+
+  it.each(['glob', 'grep'] as const)('%s asks nothing for the default root', async (name) => {
+    const { ctx, approveRead } = await withPolicy()
+    await call(ctx, name, { pattern: 'x' }, { agent: agent('/ws/project') })
+    expect(approveRead).not.toHaveBeenCalled()
+  })
+
+  it.each(['glob', 'grep'] as const)('%s fails closed and never spawns when the user rejects the root', async (name) => {
+    const { ctx, subprocess } = await withPolicy(new Error('the user rejected escalating this read to "danger-full-access"'))
+    const result = await call(ctx, name, { pattern: 'x', path: '/etc' }, { agent: agent('/ws/project') })
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain('the user rejected escalating this read')
+    expect(subprocess.spawns).toHaveLength(0)
+  })
+
+  it('an agentless call resolves the root against the process cwd and carries no session', async () => {
+    const { ctx, approveRead } = await withPolicy()
+    await call(ctx, 'glob', { pattern: 'x', path: 'sub' })
+    expect(approveRead.mock.calls[0]?.[0]).toMatchObject({ path: resolve(process.cwd(), 'sub') })
+    expect(approveRead.mock.calls[0]?.[0]).not.toHaveProperty('session')
+  })
+})

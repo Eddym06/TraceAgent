@@ -46,6 +46,14 @@ const activeServerNames = new WeakMap<object, Set<string>>()
 
 // ---- Config ----
 
+/**
+ * When plugin activation completes relative to the first connection:
+ * `background` returns at once and the server's tools appear as soon as it has
+ * connected, so a slow server never delays startup; `blocking` waits for the
+ * connection and the initial tool discovery.
+ */
+export type StartupMode = 'background' | 'blocking'
+
 /** Config for connecting to an MCP server via a spawned child process over stdio. */
 export interface StdioConfig {
   /** Selects child-process stdio transport. */
@@ -68,6 +76,11 @@ export interface StdioConfig {
   toolCallTimeoutMs: number
   /** Fail plugin activation when the initial connection or tool synchronization fails. */
   failOnStartupError: boolean
+  /**
+   * Whether activation waits for the first connection. Omission means `blocking`
+   * when `failOnStartupError` is set (it needs the outcome) and `background` otherwise.
+   */
+  startup?: StartupMode
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
 }
@@ -90,6 +103,11 @@ export interface StreamableHttpConfig {
   toolCallTimeoutMs: number
   /** Fail plugin activation when the initial connection or tool synchronization fails. */
   failOnStartupError: boolean
+  /**
+   * Whether activation waits for the first connection. Omission means `blocking`
+   * when `failOnStartupError` is set (it needs the outcome) and `background` otherwise.
+   */
+  startup?: StartupMode
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
 }
@@ -110,6 +128,8 @@ const Reconnect: z<ReconnectConfig> = z.object({
   maxAttempts: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(RECONNECT_DEFAULTS.maxAttempts),
 })
 
+const Startup: z<StartupMode | undefined> = z.union([z.const('background'), z.const('blocking')])
+
 export const Config = z.union([
   z.object({
     transport: z.const('stdio'),
@@ -120,6 +140,7 @@ export const Config = z.union([
     cwd: z.string().default(''),
     toolCallTimeoutMs: z.number().default(DEFAULT_TOOL_CALL_TIMEOUT_MS),
     failOnStartupError: z.boolean().default(false),
+    startup: Startup,
     reconnect: Reconnect,
   }),
   z.object({
@@ -129,25 +150,46 @@ export const Config = z.union([
     headers: z.dict(String).default({}),
     toolCallTimeoutMs: z.number().default(DEFAULT_TOOL_CALL_TIMEOUT_MS),
     failOnStartupError: z.boolean().default(false),
+    startup: Startup,
     reconnect: Reconnect,
   }),
 ]) as unknown as z<ConfigInput, Config>
 
+/**
+ * The one explicit resolve step from raw startup settings to the mode the
+ * plugin runs. A server whose startup failure must fail the plugin has to be
+ * awaited, so asking for both is a contradiction rejected at load.
+ *
+ * @param config - the fields that decide the mode.
+ * @returns the startup mode to run.
+ * @throws when `failOnStartupError` is combined with an explicit `background` startup.
+ */
+export function resolveStartup(config: Pick<Config, 'serverName' | 'startup' | 'failOnStartupError'>): StartupMode {
+  if (config.startup === 'background' && config.failOnStartupError) {
+    throw new Error(`mcp-client(${config.serverName}): failOnStartupError needs startup "blocking"; a background start has no outcome to fail on`)
+  }
+  return config.startup ?? (config.failOnStartupError ? 'blocking' : 'background')
+}
+
 // ---- Plugin apply ----
 
 /**
- * Connect one MCP server and publish its initial tool generation before activation.
+ * Connect one MCP server and publish its tool generations. In `blocking`
+ * startup the initial generation is published before activation; in
+ * `background` startup activation returns at once and tools register when the
+ * server has connected.
  * This entry remains explicitly `async`: Cordis treats a prototype-bearing
  * ordinary function as a constructor, whose returned Promise is not startup work.
  * @param ctx - plugin context carrying the tool registry.
  * @param config - resolved transport and server namespace configuration.
- * @returns startup readiness after connection and initial tool discovery settle.
+ * @returns startup readiness: after the first connection settles when blocking, immediately otherwise.
  */
 export async function apply(ctx: Context, config: Config): Promise<void> {
   // Fail loud at load: reconnect misconfiguration (including programmatic
   // construction that bypassed Schemastery) rejects THIS instance before any
   // effect registers.
   const reconnect = resolveReconnectPolicy(config.reconnect, `mcp-client(${config.serverName}): reconnect`)
+  const startup = resolveStartup(config)
 
   // Reserve the namespace next: a duplicate `serverName` fails THIS instance
   // at load with an actionable error and leaves the earlier instance intact.
@@ -175,6 +217,11 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   ctx.effect(() => {
     return () => connection.dispose()
   }, 'mcp-client.connection')
+
+  // A background start leaves the supervisor to connect on its own: a failed
+  // attempt is logged and retried per the reconnect policy, and the tools
+  // register through the same path a reconnect uses.
+  if (startup === 'background') return
 
   // Block plugin activation on the initial connection + tool discovery so
   // Cordis consumers observe the tools immediately after the fiber activates.

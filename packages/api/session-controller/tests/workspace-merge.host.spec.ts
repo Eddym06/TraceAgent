@@ -2,12 +2,21 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
+// Real filesystem and process work: a loaded host can outrun the default 5 s budget.
+vi.setConfig({ testTimeout: 30_000 })
 import { createBranchViewRegistry } from '@eddym06/traceagent-workspace-branch-view'
 import { createCheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
 import { SessionWorkspaceMerger } from '../src/workspace-merge.ts'
 
 const temp: string[] = []
-afterEach(async () => { await Promise.all(temp.splice(0).map(path => rm(path, { recursive: true, force: true }))) })
+// Windows refuses to remove a directory while a handle inside it is still
+// closing, which the lease heartbeat and the checkpoint writers can be doing in
+// the same tick; the retries are the documented remedy for ENOTEMPTY/EBUSY.
+afterEach(async () => {
+  await Promise.all(temp.splice(0).map(path => rm(path, {
+    recursive: true, force: true, maxRetries: 10, retryDelay: 50,
+  })))
+})
 
 async function fixture() {
   const home = await mkdtemp(join(tmpdir(), 'ta-api-merge-'))

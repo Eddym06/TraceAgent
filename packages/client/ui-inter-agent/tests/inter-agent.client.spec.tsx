@@ -10,7 +10,7 @@ import { InterAgentAction } from '../src/client/InterAgentAction.tsx'
 import type { InterAgentActionProps, InterAgentInjected } from '../src/client/InterAgentAction.tsx'
 import { en, type InterAgentLocaleKey } from '../src/client/locales.ts'
 
-usePinnedBrowserLanguages('zh-CN')
+usePinnedBrowserLanguages('en-US')
 afterEach(cleanup)
 
 const t = ((key: InterAgentLocaleKey, params?: Record<string, string | number>): string =>

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * The plugin's registrations, and their removal when the plugin goes.
  *
  * The tab registry is real; the slot, locale, sidebar, and theme faces are recorders, because what matters is
@@ -8,8 +8,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
-import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import type { ComponentType } from 'react'
+import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import { Context } from '@eddym06/cordis'
 import { SidebarRightTabRegistry } from '@eddym06/traceagent-client-ui-sidebar-right/src/client/tab-registry.ts'
 import { BROWSER_ID, BROWSER_KIND } from '../src/client/definition.tsx'
@@ -17,7 +17,7 @@ import { apply, inject } from '../src/client/index.ts'
 import { apply as hostApply } from '../src/index.ts'
 import { BrowserTitle } from '../src/client/BrowserTitle.tsx'
 import { BROWSER_TOOLS } from '../src/client/BrowserRow.tsx'
-import { en, zh } from '../src/client/locales.ts'
+import { en, es } from '../src/client/locales.ts'
 
 interface Recorded {
   name: string
@@ -57,7 +57,8 @@ async function boot(scheme: 'dark' | 'light' = 'dark') {
   const openTab = vi.fn()
   const theme = { current: scheme, getTheme: () => ({ active: { colorScheme: theme.current } }) }
   ctx.provide('sidebarRightTabs', tabs as never)
-  ctx.provide('sidebarRight', { openTab } as never)
+  const openTabIn = vi.fn()
+  ctx.provide('sidebarRight', { openTab, openTabIn } as never)
   ctx.provide('slots', slots as never)
   ctx.provide('locale', locale as never)
   ctx.provide('theme', theme as never)
@@ -79,7 +80,7 @@ async function boot(scheme: 'dark' | 'light' = 'dark') {
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
   booted.push(fiber)
-  return { ctx, tabs, registered, dictionaries, fiber, openTab, theme, stored, writes, listeners }
+  return { ctx, tabs, registered, dictionaries, fiber, openTab, openTabIn, theme, stored, writes, listeners }
 }
 
 afterEach(async () => {
@@ -100,12 +101,22 @@ describe('ui-sidebar-browser apply', () => {
     expect(definition?.title('sidebar://browser')).toBe('type.label')
     expect(definition?.guide?.map(entry => [entry.order, entry.title(), entry.description?.()]))
       .toEqual([[20, 'guide.title', 'guide.description']])
-    expect(dictionaries.get('sidebarBrowser')).toEqual({ zh, en })
-    const seats = registered.filter(entry => entry.name !== 'tool.call.toolview' && entry.name !== 'settings.general.item')
+    expect(dictionaries.get('sidebarBrowser')).toEqual({ en, es })
+    const seats = registered.filter(entry => entry.name !== 'tool.call.toolview'
+      && entry.name !== 'settings.general.item' && entry.name !== 'sidebar.right.overview.more')
     expect(seats.map(entry => [entry.name, entry.key, entry.locale, entry.component === BrowserTitle])).toEqual([
       ['sidebar.right.pane.tab', BROWSER_ID, 'sidebarBrowser', false],
       ['sidebar.right.pane.tab.title', BROWSER_ID, undefined, true],
     ])
+  })
+
+  it('puts the Browser row below MCP & Skills in the Overview menu and opens the tab for its session', async () => {
+    const { registered, openTabIn } = await boot()
+    const row = registered.find(entry => entry.name === 'sidebar.right.overview.more') as (Recorded & { id: string; inject: unknown }) | undefined
+    if (row === undefined) throw new Error('the Browser row is not registered')
+    expect(row.id).toBe('browser')
+    ;(row.inject as () => { open: (sessionId: string) => void })().open('s-1')
+    expect(openTabIn).toHaveBeenCalledWith('s-1', BROWSER_KIND)
   })
 
   it('registers one keyed tool row for every browser_* tool', async () => {
@@ -125,7 +136,9 @@ describe('ui-sidebar-browser apply', () => {
 
   it('starts the registered body in the resolved scheme and follows theme/change', async () => {
     const { ctx, registered, theme } = await boot('light')
-    const Body = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.component as unknown as ComponentType<Record<string, unknown>>
+    const body = registered.find(entry => entry.name === 'sidebar.right.pane.tab')
+    if (body === undefined) throw new Error('the Browser tab registers no body')
+    const Body = body.component as ComponentType<Record<string, unknown>>
     const { container } = render(<Body sessionId="s-1" t={makeTranslate(en)} />)
     const frame = container.querySelector('iframe') as HTMLIFrameElement
     expect(frame.getAttribute('src')).toBe('/_ta/browser/s/s-1/viewer?theme=light')
@@ -138,7 +151,9 @@ describe('ui-sidebar-browser apply', () => {
 
   it('opens the Browser tab once per session when a live browser_* row mounts', async () => {
     const { registered, openTab } = await boot()
-    const Row = registered.find(entry => entry.name === 'tool.call.toolview')?.component as unknown as ComponentType<Record<string, unknown>>
+    const row = registered.find(entry => entry.name === 'tool.call.toolview')
+    if (row === undefined) throw new Error('the Browser tool row registers no view')
+    const Row = row.component as ComponentType<Record<string, unknown>>
     const live = (sessionId: string) => ({ toolName: 'browser_observe', block: { argsRaw: '{}' }, sessionId, t: makeTranslate(en) })
     render(<Row {...live('s-1')} />)
     render(<Row {...live('s-1')} />)
@@ -148,7 +163,7 @@ describe('ui-sidebar-browser apply', () => {
 
   it('sends a link clicked in the chat to the agent browser, until the plugin is disposed', async () => {
     const { registered, openTab, fiber } = await boot()
-    const Body = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.component as unknown as ComponentType<Record<string, unknown>>
+    const Body = registered.find(entry => entry.name === 'sidebar.right.pane.tab')?.component as ComponentType<Record<string, unknown>>
     const { container } = render(<Body sessionId="s-1" t={makeTranslate(en)} />)
     const frame = container.querySelector('iframe') as HTMLIFrameElement
     const post = vi.fn()
@@ -196,7 +211,7 @@ describe('ui-sidebar-browser apply', () => {
   it('says which browser the agent drives, or that none has started', async () => {
     const { registered } = await boot()
     const entry = registered.find(item => item.name === 'settings.general.item' && (item as { id?: string }).id === 'browser-engine')
-    const Row = entry?.component as unknown as ComponentType<Record<string, unknown>>
+    const Row = entry?.component as ComponentType<Record<string, unknown>>
     const answer = (body: unknown, ok = true) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok, json: async () => body }))
 
     answer({ via: 'msedge', version: '154.0.1' })
@@ -217,7 +232,7 @@ describe('ui-sidebar-browser apply', () => {
 
   it('opens the tab from a row button and on a visited address, every time', async () => {
     const { registered, openTab } = await boot()
-    const Row = registered.find(entry => entry.name === 'tool.call.toolview')?.component as unknown as ComponentType<Record<string, unknown>>
+    const Row = registered.find(entry => entry.name === 'tool.call.toolview')?.component as ComponentType<Record<string, unknown>>
     const block = { kind: 'result', call: { argsRaw: '{"url":"https://example.com/a"}' }, isError: false, content: [] }
     const { getByRole } = render(<Row toolName="browser_navigate" block={block} sessionId="s-9" t={makeTranslate(en)} />)
     act(() => { getByRole('button', { name: en['row.open'] }).click() })

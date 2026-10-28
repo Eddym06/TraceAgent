@@ -83,7 +83,7 @@ export class OpenInAppController {
         body: JSON.stringify(body),
       })
       if (!response.ok) return {}
-      return (await response.json() as OpenInAppStatResult).kinds ?? {}
+      return (await response.json() as OpenInAppStatResult).kinds
     } catch {
       // An unreachable Host means no path can be shown; the page keeps the plain text.
       return {}

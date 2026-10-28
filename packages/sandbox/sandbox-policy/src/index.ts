@@ -20,13 +20,18 @@
  * @module @eddym06/traceagent-sandbox-policy
  */
 
-import { resolve as resolvePath } from 'node:path'
+import { tmpdir } from 'node:os'
+import { dirname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path'
 import { Context, Service } from '@eddym06/cordis'
 import { z as zod } from 'zod'
 import z from '@eddym06/schemastery'
 import type {} from '@eddym06/traceagent-agent'
-import { canonicalPath, type SandboxExecutionPolicy, type SandboxMode } from '@eddym06/traceagent-sandbox'
+import {
+  approveEscalation, canonicalPath,
+  type EscalationApproval, type SandboxExecutionPolicy, type SandboxMode,
+} from '@eddym06/traceagent-sandbox'
 import type { Session } from '@eddym06/traceagent-session'
+import type {} from '@eddym06/traceagent-session/types'
 import type {} from '@eddym06/traceagent-session-projection'
 import type {} from '@eddym06/traceagent-system-prompt'
 
@@ -35,6 +40,12 @@ export { SANDBOX_MODES, setSandboxMode } from './session-mode.ts'
 /** Resolve filesystem identity before lexical normalization can erase symlink-sensitive components. */
 function resolveWorkspaceRoot(path: string): string {
   return resolvePath(canonicalPath(path))
+}
+
+/** Whether `target` is `root` itself or lies beneath it (both already canonical). */
+function isInside(root: string, target: string): boolean {
+  const rel = relative(root, target)
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
 }
 
 /** Render the policy without claiming which capabilities are mounted. */
@@ -85,6 +96,20 @@ export interface SandboxPolicyRequest {
   mode?: SandboxMode
 }
 
+/** One read-only access to a path the confined policy may not cover, judged by {@link SandboxPolicyService.approveRead}. */
+export interface ReadAccessRequest<A = object, C = string> {
+  /** Calling session; its approvals are remembered for the rest of that session. */
+  session?: Session
+  /** Absolute path the tool is about to read, list or search. */
+  path: string
+  /** Whether `path` is a directory root (searched or listed) rather than one file. */
+  directory: boolean
+  /** Workspace root that replaces the session's, e.g. an isolated branch view. */
+  workspaceRoot?: string
+  /** The approval ingredients the calling tool holds. */
+  approval: EscalationApproval<A, C>
+}
+
 /** The sandbox-mode projection's state schema (state equals the public shape). */
 const sandboxModeStateSchema = zod.union([
   zod.literal('read-only'),
@@ -93,12 +118,37 @@ const sandboxModeStateSchema = zod.union([
 ]).nullable()
 
 type SandboxModeState = zod.infer<typeof sandboxModeStateSchema>
+
+declare module '@eddym06/traceagent-session/types' {
+  interface SessionEventMap {
+    /**
+     * The complete set of directories whose reads the user approved in this
+     * session — log-only (like `approval/*`): durable, replayable, and never in
+     * the model transcript. Every change records the whole post-change list.
+     */
+    'sandbox/read-grants': {
+      /** Canonical directories outside the workspace that reads may enter freely. */
+      directories: string[]
+    }
+  }
+}
+
 declare module '@eddym06/traceagent-session-projection/types' {
   interface SessionProjectionStateMap {
     /** Last logged sandbox-mode override, or null before one (deployment default applies at resolve time). */
     sandboxMode: SandboxModeState
+    /** Directories approved for reads outside the workspace, in approval order. */
+    sandboxReadGrants: string[]
+  }
+
+  interface SessionProjectionMap {
+    /** Directories approved for reads outside the workspace, in approval order. */
+    sandboxReadGrants: string[]
   }
 }
+
+/** The sandbox read-grant projection's state schema (state equals the public shape). */
+const sandboxReadGrantsSchema = zod.array(zod.string())
 
 /**
  * The sandbox-policy service (`ctx.sandboxPolicy`). Owns the deployment
@@ -136,6 +186,14 @@ export class SandboxPolicyService extends Service {
       init: () => null,
       apply: (state, event) => (event.type === 'sandbox/mode' ? event.data.mode : state),
     })
+    ctx.sessionProjections.register({
+      key: 'sandboxReadGrants',
+      stateVersion: 1,
+      stateSchema: sandboxReadGrantsSchema,
+      init: () => [],
+      apply: (state, event) => (event.type === 'sandbox/read-grants' ? event.data.directories : state),
+      wire: { viewSchema: sandboxReadGrantsSchema, view: state => state },
+    })
 
     ctx.inject(['systemPrompt'], (scope: Context) => {
       scope.systemPrompt.context({
@@ -170,12 +228,89 @@ export class SandboxPolicyService extends Service {
   }
 
   /**
+   * Gate a read, listing or search of a path outside the session's workspace.
+   * Under `danger-full-access` nothing is asked. Under a confined mode the
+   * workspace, the platform temp areas and every directory the user already
+   * approved in this session are read freely; anything else asks the user
+   * through the approval channel before the tool touches the disk, and an
+   * approval covers that directory (or the searched root) for the rest of the
+   * session. This governs the model-facing read tools only: a shell command is
+   * confined by its own sandbox backend.
+   * @param request - the path, its kind, the session and the approval ingredients.
+   * @throws when the user rejects or cancels, or no approval channel can answer.
+   */
+  async approveRead<A, C>(request: ReadAccessRequest<A, C>): Promise<void> {
+    const { session } = request
+    const policy = this.resolve(session === undefined ? {} : { session })
+    if (policy.mode === 'danger-full-access') return
+    const target = canonicalPath(resolvePath(request.path))
+    const granted = session === undefined ? [] : this.readGrantsOf(session)
+    const free = [request.workspaceRoot ?? policy.workspaceRoot, '/tmp', tmpdir()].map(canonicalPath)
+    if ([...free, ...granted].some(root => isInside(root, target))) return
+    const directory = request.directory ? target : dirname(target)
+    await approveEscalation(
+      {
+        requestedMode: 'danger-full-access',
+        justification: `read ${target}`,
+        effectiveMode: policy.mode,
+        subject: 'read',
+        reason: `read files outside the workspace in ${directory} (allowed for the rest of this session)`,
+      },
+      request.approval,
+    )
+    if (session === undefined) return
+    this.appendReadGrants(session, [...granted, directory])
+  }
+
+  /**
+   * List the directories whose reads this session may enter freely without
+   * asking again. The value is folded from the session log, so it survives
+   * restart and matches the `sandboxReadGrants` client projection.
+   * @param session - session whose approvals are read.
+   * @returns the approved directories in approval order.
+   */
+  readGrants(session: Session): readonly string[] {
+    return this.readGrantsOf(session)
+  }
+
+  /**
+   * Revoke one directory approved for reads outside the workspace. The next
+   * read inside it asks again. The event records the complete remaining list,
+   * so replay and the client projection see the same revocation.
+   * @param session - session whose approval is revoked.
+   * @param directory - directory to revoke, as listed in the `sandboxReadGrants` projection.
+   * @returns whether the directory held a grant and was removed.
+   */
+  revokeRead(session: Session, directory: string): boolean {
+    const target = canonicalPath(resolvePath(directory))
+    const granted = this.readGrantsOf(session)
+    if (!granted.includes(target)) return false
+    this.appendReadGrants(session, granted.filter(grant => grant !== target))
+    return true
+  }
+
+  /**
    * Read the session override without applying the deployment default.
    * @param session - session whose log supplies the override.
    * @returns the last logged mode, or `undefined` without one.
    */
   overrideOf(session: Session): SandboxMode | undefined {
     return this.ctx.sessionProjections.stateOf(session, 'sandboxMode') ?? undefined
+  }
+
+  /** The session's approved read directories, folded from its log. */
+  private readGrantsOf(session: Session): string[] {
+    const grants = this.ctx.sessionProjections.stateOf(session, 'sandboxReadGrants')
+    /* v8 ignore next 3 -- the constructor registers this key on the service fiber; it cannot disappear while this service is alive. */
+    if (grants === undefined) {
+      throw new Error('sandboxPolicy requires the sandboxReadGrants projection it registers')
+    }
+    return grants
+  }
+
+  /** Record the complete post-change grant list on the session log. */
+  private appendReadGrants(session: Session, directories: string[]): void {
+    session.append('sandbox/read-grants', { directories })
   }
 }
 

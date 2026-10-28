@@ -11,7 +11,7 @@ import { SkillsSettingsTab } from '../src/client/SkillsSettingsTab.tsx'
 import type { SkillsSettingsTabInjected } from '../src/client/SkillsSettingsTab.tsx'
 import { apply as hostApply } from '../src/index.ts'
 
-usePinnedBrowserLanguages('zh-CN')
+usePinnedBrowserLanguages('en-US')
 
 const SNAPSHOT = { root: 'r', skills: [] }
 
@@ -35,6 +35,8 @@ async function bench() {
   ctx.provide('remote.skillManager', remote)
   const open = vi.fn()
   ctx.provide('settingsNavigation', { open })
+  // The Overview submenu section only needs the sidebar to exist; its face is never called here.
+  ctx.provide('sidebarRight', {} as never)
   const registered: Record<string, unknown>[] = []
   const disposeCommand = vi.fn()
   ctx.provide('commandUi', {
@@ -56,7 +58,7 @@ describe('ui-settings-skills browser plugin', () => {
   })
 
   it('declares only the services used by the Settings Remote contribution', () => {
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.skillManager', 'settingsNavigation'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.skillManager', 'settingsNavigation', 'sidebarRight'])
   })
 
   it('registers a localized tab without reading the Remote eagerly', async () => {
@@ -67,7 +69,7 @@ describe('ui-settings-skills browser plugin', () => {
     expect(entry.component).toBe(SkillsSettingsTab)
     expect(entry.options).toMatchObject({ id: 'skills', order: 30 })
     expect(entry.locale).toBe(NS)
-    expect(resolveSlotLabel(entry.options.label)).toBe('技能管理')
+    expect(resolveSlotLabel(entry.options.label)).toBe('Skills')
     b.locale.setLocale('en')
     expect(resolveSlotLabel(entry.options.label)).toBe('Skills')
     expect(b.remote.listSkills).not.toHaveBeenCalled()
@@ -89,7 +91,7 @@ describe('ui-settings-skills browser plugin', () => {
     }
     expect(command.name).toBe('skill')
     expect(command.icon).toBe(IconSkillOutline16)
-    expect(command.description()).toBe('管理技能')
+    expect(command.description()).toBe('Manage skills')
     b.locale.setLocale('en')
     expect(command.label()).toBe('Skills')
     expect(command.description()).toBe('Manage skills')

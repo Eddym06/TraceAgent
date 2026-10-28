@@ -6,7 +6,7 @@
   --ring-b: light-dark(#0e7490, #22d3ee);
   --ring-c: light-dark(#1d4ed8, #60a5fa);
   --ring-rest-opacity: 0.5;
-  --ring-glow: light-dark(rgb(37 99 235 / 0.45), rgb(56 189 248 / 0.6));
+  --ring-glow: var(--ta-beam-glow, light-dark(rgb(37 99 235 / 0.45), rgb(56 189 248 / 0.6)));
   position: absolute;
   inset: 0;
   width: 100%;

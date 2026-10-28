@@ -29,8 +29,7 @@ export const inject = ['slots', 'locale', 'remote', 'remote.agentMemoryManager']
 /** Contribute the Memory section to Web Settings, right after Plugins. */
 export function apply(ctx: ClientContext): void {
   // Single-locale form: see the doc comment on `locales.ts`'s `en` export.
-  ctx.effect(() => ctx.locale.register(NS, 'en', en), 'ui-settings-memory: copy dictionary')
-  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-settings-memory: Spanish dictionary')
+  ctx.effect(() => ctx.locale.register(NS, { en, es }), 'ui-settings-memory: copy dictionary')
 
   const t = ctx.locale.bind(NS)
   const injected: MemorySectionInjected = {

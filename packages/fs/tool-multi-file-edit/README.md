@@ -31,7 +31,7 @@ Use `lsp` first when symbol identity matters. Use this tool for a deliberately r
 - `replace_all` is false by default and can replace every literal occurrence per file.
 - `preview` validates and applies the complete operation inside a transaction, then rolls it back and reports the affected paths without changing files.
 - Each successful or preview result reports per-file match counts and added/removed line counts; the transaction owns the full rollback state.
-- Filesystem sandbox and approval services continue to authorize the underlying writes.
+- Filesystem sandbox and approval services continue to authorize the underlying writes. Every edit, `checkpoint_restore` write and removal, and the transaction rollback carry the session's standing sandbox policy from `ctx.executionSafety.standingPolicy`, so a session mode of `danger-full-access`, or a `workspace-write` root different from the deployment root, applies to these tools as it does to `write` and `edit`.
 
 -----
 

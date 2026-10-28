@@ -31,7 +31,16 @@ interface SessionEventMap {
    * step; otherwise the following identified `user/message` event or batch
    * records the messages entering the step.
    */
-  'turn/start': { turn: number }
+  'turn/start': {
+    turn: number
+    checkpointManifestId?: string
+    /** Count of regular files in the captured manifest, when one was recorded. */
+    checkpointFileCount?: number
+    rewindable?: boolean
+    nonRewindableReasons?: readonly string[]
+    /** In-place capture state; absent for isolated or unconfigured turns. */
+    undo?: TurnUndoState
+  }
   /**
    * Closes turn `turn` with the {@link TurnEndReason} that ended it. A turn
    * with no entered step has no `step/start` or `step/end`. The loop does not await a
@@ -40,7 +49,14 @@ interface SessionEventMap {
    * `whenIdle()` flush themselves. Success commits the turn; rejection is
    * reported live and does not prevent later work.
    */
-  'turn/end': { turn: number; reason: TurnEndReason }
+  'turn/end': {
+    turn: number
+    reason: TurnEndReason
+    rewindable?: boolean
+    nonRewindableReasons?: readonly string[]
+    /** Final in-place capture state; absent for isolated or unconfigured turns. */
+    undo?: TurnUndoState
+  }
   /** Opens step `step` of turn `turn` — one model call plus the tool executions it requested. */
   'step/start': { turn: number; step: number }
   /** Closes step `step` of turn `turn`. */
@@ -835,6 +851,88 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
  * @returns per-file outcome; files in `failed` were left unchanged.
  */
 @Remote('revertFiles') revertFiles(request: SessionRevertFilesRequest): Promise<SessionRevertFilesValue>
+
+/**
+ * Read everything one of the Session's background jobs has printed, without
+ * moving the model's read cursor on it.
+ * @param request - the Session and job to look at.
+ * @returns the job, its retained output, and how much older output was dropped.
+ * @throws RemoteError when the Session is not live or the job is not its own.
+ */
+@Remote('jobOutput') jobOutput(request: SessionJobRequest): Promise<SessionJobOutputValue>
+
+/**
+ * Ask one of the Session's background jobs to stop.
+ * @param request - the Session and job to stop.
+ * @returns whether the stop was requested or the job had already settled.
+ * @throws RemoteError when the Session is not live or the job is not its own.
+ */
+@Remote('jobKill') jobKill(request: SessionJobRequest): Promise<SessionJobKillValue>
+
+/**
+ * Open an interactive terminal for the person at the UI, in the workspace of
+ * the Session, or reattach to a live one. It is the own shell of the user:
+ * full access, outside the sandbox policy of the Agent.
+ * @param request - Session, optional terminal to reattach to, and the viewer size.
+ * @returns the terminal id and its working directory.
+ * @throws RemoteError when the Session has no workspace directory or no terminal provider exists.
+ */
+@Remote('terminalOpen') async terminalOpen(request: SessionTerminalOpenRequest): Promise<SessionTerminalOpenValue>
+
+/**
+ * Follow one terminal: its retained output first, then live output, then its exit.
+ * @param request - the terminal to follow.
+ * @param signal - cancellation owned by the Remote stream carrier.
+ * @returns data frames and a final exit frame.
+ */
+@Remote({ mode: 'stream' }) terminalStream(request: SessionTerminalRef, signal: AbortSignal): AsyncIterable<SessionTerminalFrame>
+
+/**
+ * Type into a terminal.
+ * @param request - the terminal and the raw input.
+ */
+@Remote('terminalWrite') async terminalWrite(request: SessionTerminalWriteRequest): Promise<void>
+
+/**
+ * Resize a terminal to its viewer.
+ * @param request - the terminal and its new size.
+ */
+@Remote('terminalResize') terminalResize(request: SessionTerminalResizeRequest): Promise<void>
+
+/**
+ * Close a terminal and everything running in it.
+ * @param request - the terminal to close; an unknown one is already closed.
+ */
+@Remote('terminalClose') async terminalClose(request: SessionTerminalRef): Promise<void>
+
+/**
+ * List the terminals a Session currently keeps, so a returning page can reattach.
+ * @param request - the Session.
+ * @returns the live terminal ids, oldest first.
+ */
+@Remote('terminalList') terminalList(request: { readonly sessionId: SessionId }): Promise<SessionTerminalListValue>
+
+/**
+ * Restore one in-place Session's workspace from its change journal.
+ * @param request - Session, lowest turn to undo, and the dry-run, force, partial, and allow-limited switches.
+ * @returns the restored and removed files, the conflicts left untouched, and the skipped count.
+ */
+@Remote('undoTurns') undoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>
+
+/**
+ * Reapply what the newest undone turn left, clearing its marker.
+ * @param request - Session whose last undo to reverse.
+ * @returns the reapplied files and the restoration the redo registered.
+ */
+@Remote('redoTurns') redoTurns(request: SessionUndoTurnsRequest): Promise<SessionUndoTurnsValue>
+
+/**
+ * Read one Session's restoration timeline: its turns with their undo markers,
+ * and every restoration an undo or redo registered.
+ * @param request - Session whose timeline to read.
+ * @returns the turns and restorations, oldest first.
+ */
+@Remote('undoTimeline') undoTimeline(request: SessionUndoTurnsRequest): Promise<SessionUndoTimelineValue>
 
 /**
  * Admit one prompt after explicitly resuming its Session.

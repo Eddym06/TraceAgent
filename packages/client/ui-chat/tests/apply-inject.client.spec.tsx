@@ -20,7 +20,7 @@ import { SessionSeq, type SessionId } from '@eddym06/traceagent-session/types'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import { createChatStore } from '../src/client/stores.ts'
 
-usePinnedBrowserLanguages('zh-CN')
+usePinnedBrowserLanguages('en-US')
 
 const ROOT = 'root-1' as SessionId
 const ATTACHMENT = {

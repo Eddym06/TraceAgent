@@ -1,4 +1,5 @@
 import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { Context } from '@eddym06/cordis'
 import AgentLoop from '@eddym06/traceagent-agent-loop'
 import { mountAgentLoopTestDependencies } from '@eddym06/traceagent-agent-loop-testkit'
@@ -39,7 +40,12 @@ const ctx = new Context()
 await mountAgentLoopTestDependencies(ctx)
 await ctx.plugin(AgentLoop, { agents: [] })
 await ctx.plugin(JsonlSessionPersistence, { root: persistenceRoot, compression: 'none' })
-await ctx.plugin(checkpointPolicy)
+// Private stores beside the persistence root (the e2e removes them): the defaults would act on the real home directory.
+await ctx.plugin(checkpointPolicy, {
+  storePath: join(`${persistenceRoot}.policy`, 'checkpoints'),
+  viewsRoot: join(`${persistenceRoot}.policy`, 'branch-views'),
+  spares: { enabled: false },
+})
 ctx.llm.registerAdapter(['crash'], new CrashAdapter())
 ctx.tools.register({
   name: 'crash_tool',

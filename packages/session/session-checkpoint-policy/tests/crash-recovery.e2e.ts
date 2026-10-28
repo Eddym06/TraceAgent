@@ -85,7 +85,7 @@ async function load(root: string): Promise<SessionEvent[]> {
 }
 
 afterEach(async () => {
-  await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true })))
+  await Promise.all(roots.splice(0).flatMap(root => [root, `${root}.policy`]).map(path => rm(path, { recursive: true, force: true })))
 })
 
 describe.skipIf(process.platform === 'win32')('semantic checkpoint hard-crash recovery', () => {

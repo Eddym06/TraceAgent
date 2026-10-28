@@ -5,10 +5,12 @@
  * for goes through its injected face. The component itself only decides what to
  * draw for each absolute path and what a click means: a directory toggles, a
  * file opens through the owner's `tabActions` for a `file:` viewer to claim, and
- * anything else is shown but refuses to open. The header row is the text
- * preview's: the root's path, directories greyed and the last segment in full
- * ink, then the one control at its end, reload, which drops every listed level
- * and asks again for the expanded ones.
+ * anything else is shown but refuses to open. A changed file's status badge is
+ * its own button: it opens that file's diff at the bottom of the pane without
+ * opening the file, and closes the panel when clicked again. The header row is
+ * the text preview's: the root's path, directories greyed and the last segment
+ * in full ink, then the one control at its end, reload, which drops every listed
+ * level and asks again for the expanded ones.
  *
  * ## Why the tree is flattened and windowed
  *
@@ -29,13 +31,14 @@ import type { ReactNode, RefObject } from 'react'
 import clsx from 'clsx'
 import type { RemoteFailure } from '@eddym06/traceagent-api-remotes/client'
 import type { PropsLocale, PropsRuntime, PropsStore, TranslateNS } from '@eddym06/traceagent-client-ui-slots'
-import { IconRefreshOutline16 } from '@eddym06/traceagent-client-ui-primitives'
+import { ChangeCounts, IconCloseOutline16, IconRefreshOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import { fileAddressFor, pathPartsOf } from '@eddym06/traceagent-util-workspace-path'
 import type { WorkspaceDirectoryEntry } from '@eddym06/traceagent-api-workspace-files/types'
 import type { WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
+import { DiffView } from './DiffView.tsx'
 import { MaterialFileIcon } from './material-file-icon.tsx'
 import { childPath, workspaceRelative } from './face.ts'
-import type { FilesInjected } from './face.ts'
+import type { ChangeLineCounts, FilesInjected } from './face.ts'
 import type { SidebarFilesKey } from './locales.ts'
 import type { FilesTabState, GitOverlay, createFilesStore } from './store.ts'
 import css from './FilesBody.module.css'
@@ -263,9 +266,89 @@ function gitKindOf(git: GitOverlay, rel: string): WorkspaceGitStatusKind | undef
   return git.available ? git.byPath[rel] : undefined
 }
 
-/** The right-aligned change badge for a file row, or nothing when the file is clean. */
-function GitMark({ kind, t }: { kind: WorkspaceGitStatusKind | undefined; t: TranslateNS<'sidebarFiles'> }): ReactNode {
+/** One deleted path the body draws under the tree, with the counts its source measured. */
+export interface DeletedRow {
+  /** Workspace-relative, `/`-joined path that no longer exists on disk. */
+  readonly path: string
+  /** The name the row shows, taken from the path's last segment. */
+  readonly name: string
+  /** Measured line counts, when the source reports them. */
+  readonly counts?: ChangeLineCounts
+}
+
+/**
+ * The deleted paths a listing cannot report.
+ *
+ * A file a turn removed is absent from every directory listing, so the tree
+ * never draws it: its row comes from the overlay instead. The body appends them
+ * under the tree, in path order, so a turn that deletes a file and the undo that
+ * brings it back each read as one list.
+ * @param git - the tab's change overlay.
+ * @returns one row per deleted path, empty when the source reported none.
+ */
+export function deletedRows(git: GitOverlay): readonly DeletedRow[] {
+  if (!git.available) return []
+  return Object.entries(git.byPath)
+    .filter(([, kind]) => kind === 'deleted')
+    .map(([path]) => {
+      const counts = git.counts[path]
+      return {
+        path,
+        name: path.slice(path.lastIndexOf('/') + 1),
+        ...counts === undefined ? {} : { counts },
+      }
+    })
+    .sort((left, right) => left.path.localeCompare(right.path, 'en'))
+}
+
+/**
+ * The accessible sentence for one added count, in this namespace's copy.
+ * @param t - namespace-bound translate.
+ * @returns the sentence `ChangeCounts` speaks for an added count.
+ */
+const describeAdded = (t: TranslateNS<'sidebarFiles'>) => (count: number): string => t('git.count.added', { count })
+
+/**
+ * The accessible sentence for one removed count, in this namespace's copy.
+ * @param t - namespace-bound translate.
+ * @returns the sentence `ChangeCounts` speaks for a removed count.
+ */
+const describeRemoved = (t: TranslateNS<'sidebarFiles'>) => (count: number): string => t('git.count.removed', { count })
+
+/**
+ * The right-aligned change badge for a row, or nothing when the path is clean.
+ *
+ * A file badge is the diff control: it toggles the inline panel without opening
+ * the file. Directory badges stay inert because a directory has no diff.
+ * @param props - the change category, translate, workspace-relative path, and
+ * the file-only diff state and gesture.
+ * @returns the badge, or `null` for a clean path.
+ */
+function GitMark({ kind, t, path, active = false, onDiff }: {
+  kind: WorkspaceGitStatusKind | undefined
+  t: TranslateNS<'sidebarFiles'>
+  path: string
+  active?: boolean
+  onDiff?: () => void
+}): ReactNode {
   if (kind === undefined) return null
+  if (onDiff !== undefined) {
+    const label = t(active ? 'git.diff.hideFor' : 'git.diff.showFor', { path })
+    return (
+      <button
+        type="button"
+        className={clsx(css.gitMark, css.gitMarkButton)}
+        data-files-git={kind}
+        data-files-diff-toggle
+        aria-label={label}
+        title={label}
+        aria-pressed={active}
+        onClick={onDiff}
+      >
+        {GIT_LETTER[kind]}
+      </button>
+    )
+  }
   return (
     <span className={css.gitMark} data-files-git={kind} title={t(GIT_LABEL[kind])} aria-label={t(GIT_LABEL[kind])}>
       {GIT_LETTER[kind]}
@@ -278,19 +361,28 @@ interface RowProps {
   readonly row: FlatRow
   /** The row's absolute offset in the viewport, in pixels. */
   readonly top: number
+  /** This row's workspace-relative path, or `''` for a note row. */
+  readonly relativePath: string
   /** The change category of this row's own path, if any. */
   readonly gitKind: WorkspaceGitStatusKind | undefined
+  /** The measured line counts of this row's own change, when the source measured them. */
+  readonly counts: ChangeLineCounts | undefined
   /** For a collapsed directory: whether it hides a changed path. */
   readonly inside: boolean
   /** The latest pulse tick observed for this path, re-keying the ring. */
   readonly pulse: number | undefined
+  /** Whether this row's diff is the one open at the bottom of the pane. */
+  readonly diffActive: boolean
   readonly t: TranslateNS<'sidebarFiles'>
   readonly onToggle: (path: string) => void
   readonly onOpen: (path: string) => void
+  readonly onDiff: (path: string) => void
 }
 
 /** One flat row, memoized so an unrelated repaint leaves it untouched. */
-const Row = memo(function Row({ row, top, gitKind, inside, pulse, t, onToggle, onOpen }: RowProps): ReactNode {
+const Row = memo(function Row({
+  row, top, relativePath, gitKind, counts, inside, pulse, diffActive, t, onToggle, onOpen, onDiff,
+}: RowProps): ReactNode {
   const frame = { position: 'absolute' as const, top, left: EDGE, right: EDGE, height: ROW_HEIGHT }
   const indent = { paddingLeft: BASE_PADDING + row.depth * INDENT_STEP }
   // A new pulse tick re-keys the ring, so the animation replays on each fresh edit.
@@ -331,7 +423,7 @@ const Row = memo(function Row({ row, top, gitKind, inside, pulse, t, onToggle, o
           <MaterialFileIcon name={entry.name} directory open={expanded} size={16} className={css.icon} />
           <span className={css.name}>{entry.name}</span>
           {inside && gitKind === undefined && <span className={css.gitDot} data-files-git="inside" aria-hidden />}
-          <GitMark kind={gitKind} t={t} />
+          <GitMark kind={gitKind} t={t} path={relativePath} />
         </button>
       </div>
     )
@@ -339,18 +431,27 @@ const Row = memo(function Row({ row, top, gitKind, inside, pulse, t, onToggle, o
   if (entry.type === 'file') {
     return (
       <div className={css.item} data-files-entry="file" data-files-path={path} role="treeitem" aria-level={depth + 1} style={frame}>
-        <button
-          type="button"
-          className={clsx(css.row, gitKind !== undefined && css.gitDirty)}
-          style={indent}
-          data-files-git={gitKind}
-          onClick={() => { onOpen(path) }}
-        >
+        <div className={clsx(css.row, css.fileRow, gitKind !== undefined && css.gitDirty)} style={indent} data-files-git={gitKind}>
           {ring}
-          <MaterialFileIcon name={entry.name} size={16} className={css.fileIcon} />
-          <span className={css.name}>{entry.name}</span>
-          <GitMark kind={gitKind} t={t} />
-        </button>
+          <button type="button" className={css.fileOpen} data-files-open onClick={() => { onOpen(path) }}>
+            <MaterialFileIcon name={entry.name} size={16} className={css.fileIcon} />
+            <span className={css.name}>{entry.name}</span>
+          </button>
+          <ChangeCounts
+            added={counts?.added}
+            removed={counts?.removed}
+            className={css.counts}
+            describeAdded={describeAdded(t)}
+            describeRemoved={describeRemoved(t)}
+          />
+          <GitMark
+            kind={gitKind}
+            t={t}
+            path={relativePath}
+            active={diffActive}
+            onDiff={() => { onDiff(path) }}
+          />
+        </div>
       </div>
     )
   }
@@ -365,7 +466,7 @@ const Row = memo(function Row({ row, top, gitKind, inside, pulse, t, onToggle, o
 
 /** The file tree's body: the workspace root and whatever the reader has opened under it. */
 export function FilesBody({
-  useTabInfo, sessionId, useSessions, useStore, actions, start, load, toggle, refreshGit, t,
+  useTabInfo, sessionId, useSessions, useStore, actions, start, load, toggle, refreshGit, loadDiff, t,
 }: FilesBodyProps): ReactNode {
   const { tab } = useTabInfo()
   const { signal, actions: tabActions } = tab
@@ -426,6 +527,29 @@ export function FilesBody({
     if (tree === undefined) return
     tabActions.openResource(fileAddressFor(sessionId, tree.root, path))
   }, [tabActions, sessionId])
+  const onDiff = useCallback((path: string) => {
+    const tree = stateRef.current
+    /* v8 ignore next 2 -- a row exists only while the tree does, so this never fires */
+    if (tree === undefined) return
+    const rel = workspaceRelative(tree.root, path)
+    if (tree.diff?.path === rel) {
+      actions.diffClosed(tab.id)
+      return
+    }
+    loadDiff(tab.id, rel, signal)
+  }, [actions, loadDiff, tab.id, signal])
+
+  /** A deleted path is already workspace-relative; the tree computes its own. */
+  const onDiffRelative = useCallback((rel: string) => {
+    const tree = stateRef.current
+    /* v8 ignore next 2 -- a row exists only while the tree does, so this never fires */
+    if (tree === undefined) return
+    if (tree.diff?.path === rel) {
+      actions.diffClosed(tab.id)
+      return
+    }
+    loadDiff(tab.id, rel, signal)
+  }, [actions, loadDiff, tab.id, signal])
 
   const rows = useMemo(
     () => (state === undefined ? [] : flattenTree(state)),
@@ -435,6 +559,28 @@ export function FilesBody({
     () => changedAncestorSet(state?.git.available === true ? state.git.byPath : {}),
     [state?.git],
   )
+  const deleted = useMemo(
+    () => (state === undefined ? [] : deletedRows(state.git)),
+    [state?.git],
+  )
+  // Edited files that still exist, in path order; a deleted one has its own list below the tree.
+  const edited = useMemo(
+    () => (state?.git.available === true
+      ? Object.entries(state.git.byPath).filter(([, kind]) => kind !== 'deleted').map(([path]) => path).sort()
+      : []),
+    [state?.git],
+  )
+
+  // Opened from the Review row: land on the first edited file with its whole diff showing.
+  const review = tab.navigation.params?.review === true
+  const reviewed = useRef(-1)
+  const firstEdited = edited[0]
+  const revision = tab.navigation.revision
+  useEffect(() => {
+    if (!review || reviewed.current === revision || firstEdited === undefined || state === undefined) return
+    reviewed.current = revision
+    if (state.diff?.path !== firstEdited) loadDiff(tab.id, firstEdited, signal)
+  }, [review, revision, firstEdited, state === undefined, loadDiff, tab.id, signal])
 
   if (cwd === undefined) {
     return (
@@ -456,7 +602,7 @@ export function FilesBody({
   const { start: from, end: to } = windowRange(metrics.scrollTop, metrics.height, ROW_HEIGHT, rows.length, OVERSCAN)
   const { directory, name } = pathPartsOf(state.root)
   return (
-    <div className={css.root} data-files-state="tree" data-files-root={state.root}>
+    <div className={css.root} data-files-state="tree" data-files-root={state.root} data-files-diff-open={state.diff !== null || undefined}>
       {/* jscpd:ignore-start -- the text preview's header row; see `usePathClipped`. */}
       <div className={css.header}>
         <div ref={pathRef} className={css.path} title={state.root} data-files-path>
@@ -477,12 +623,53 @@ export function FilesBody({
         </button>
       </div>
       {/* jscpd:ignore-end */}
+      {edited.length > 0 && (
+        <section className={css.changes} data-files-changes aria-label={t('changes.heading')}>
+          <h3 className={css.changesTitle}>
+            <span>{t('changes.heading')}</span>
+            <span>{edited.length}</span>
+          </h3>
+          <ul className={css.changesList}>
+            {edited.map((rel) => {
+              const slash = rel.lastIndexOf('/')
+              const name = slash < 0 ? rel : rel.slice(slash + 1)
+              const dir = slash < 0 ? '' : rel.slice(0, slash)
+              const counts = state.git.counts[rel]
+              return (
+                <li key={rel} data-files-change={rel}>
+                  <button
+                    type="button"
+                    className={css.changeButton}
+                    aria-pressed={state.diff?.path === rel}
+                    title={rel}
+                    onClick={() => { onDiffRelative(rel) }}
+                  >
+                    <MaterialFileIcon name={name} size={16} className={css.fileIcon} />
+                    <span className={css.changeName}>
+                      {name}
+                      {dir !== '' && <span className={css.changeDir}>{` ${dir}`}</span>}
+                    </span>
+                    <ChangeCounts
+                      added={counts?.added}
+                      removed={counts?.removed}
+                      className={css.counts}
+                      describeAdded={describeAdded(t)}
+                      describeRemoved={describeRemoved(t)}
+                    />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
       <div className={css.body} ref={bindBody}>
         <div className={css.viewport} style={{ height: rows.length * ROW_HEIGHT + EDGE * 2 }} role="tree" aria-label={t('type.label')}>
           {rows.slice(from, to).map((row, index) => {
             const absolute = from + index
             const rel = row.kind === 'entry' ? workspaceRelative(state.root, row.path) : ''
             const gitKind = row.kind === 'entry' ? gitKindOf(state.git, rel) : undefined
+            const counts = row.kind === 'entry' && row.entry.type === 'file' ? state.git.counts[rel] : undefined
             const inside = row.kind === 'entry' && row.entry.type === 'directory' && !row.expanded && changed.has(rel)
             const pulse = row.kind === 'entry' ? state.pulses[row.path] : undefined
             return (
@@ -490,17 +677,76 @@ export function FilesBody({
                 key={row.key}
                 row={row}
                 top={EDGE + absolute * ROW_HEIGHT}
+                relativePath={rel}
                 gitKind={gitKind}
+                counts={counts}
                 inside={inside}
                 pulse={pulse}
+                diffActive={state.diff?.path === rel}
                 t={t}
                 onToggle={onToggle}
                 onOpen={onOpen}
+                onDiff={onDiff}
               />
             )
           })}
         </div>
       </div>
+      {deleted.length > 0 && (
+        <section className={css.deleted} data-files-deleted aria-label={t('deleted.list')}>
+          <h3 className={css.deletedTitle}>{t('deleted.heading')}</h3>
+          <ul className={css.deletedList} role="tree" aria-label={t('deleted.list')}>
+            {deleted.map(row => (
+              <li
+                key={row.path}
+                className={clsx(css.item, css.deletedRow)}
+                data-files-entry="deleted"
+                data-files-path={row.path}
+                data-files-deleted-row
+                role="treeitem"
+                aria-level={1}
+              >
+                <div className={clsx(css.row, css.fileRow, css.gitDirty)} data-files-git="deleted">
+                  <MaterialFileIcon name={row.name} size={16} className={css.fileIcon} />
+                  <span className={css.deletedPath} title={row.path}>{row.path}</span>
+                  <ChangeCounts
+                    added={row.counts?.added}
+                    removed={row.counts?.removed}
+                    className={css.counts}
+                    describeAdded={describeAdded(t)}
+                    describeRemoved={describeRemoved(t)}
+                  />
+                  <GitMark
+                    kind="deleted"
+                    t={t}
+                    path={row.path}
+                    active={state.diff?.path === row.path}
+                    onDiff={() => { onDiffRelative(row.path) }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {state.diff !== null && (
+        <section className={css.diffPanel} data-files-diff data-files-diff-path={state.diff.path}>
+          <div className={css.diffHeader}>
+            <span className={css.diffPath} title={state.diff.path}>{state.diff.path}</span>
+            <button
+              type="button"
+              className={css.diffClose}
+              aria-label={t('git.diff.hideFor', { path: state.diff.path })}
+              title={t('git.diff.hideFor', { path: state.diff.path })}
+              data-files-diff-close
+              onClick={() => { actions.diffClosed(tab.id) }}
+            >
+              <IconCloseOutline16 />
+            </button>
+          </div>
+          <DiffView diff={state.diff.result} busy={state.diff.busy} t={t} className={css.diffBody} />
+        </section>
+      )}
     </div>
   )
 }

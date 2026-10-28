@@ -21,7 +21,7 @@ function setup(schedule: number[]) {
     clock += ms
     for (const timer of timers) if (!timer.cleared && timer.at <= clock) { timer.cleared = true; timer.callback() }
   }
-  return { job, owner, notify: () => listener!(owner), advance, injected, timers }
+  return { job, owner, notify: () => { listener!(owner) }, advance, injected, timers }
 }
 
 describe('job review schedule', () => {
@@ -54,7 +54,7 @@ describe('job review schedule', () => {
 
   it('an empty schedule disables reviews', () => {
     const { notify, timers } = setup([])
-    expect(() => notify()).toThrow()
+    expect(() => { notify() }).toThrow()
     expect(timers).toHaveLength(0)
   })
 

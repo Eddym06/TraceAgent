@@ -16,13 +16,13 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import { Context } from '@eddym06/cordis'
 import { bindSnapshotSelector, makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import { createSnapshotStore } from '@eddym06/traceagent-client-store'
-import { zh as commonZh } from '@eddym06/traceagent-client-locale/src/locales/zh.ts'
+import { en as commonEn } from '@eddym06/traceagent-client-locale/src/locales/en.ts'
 import type { RunningToolCall, ToolResultNode } from '@eddym06/traceagent-client-ui-chat/client'
 import type { SessionListState } from '@eddym06/traceagent-api-session-controller/client'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { PropsRenderSlots } from '@eddym06/traceagent-client-ui-slots'
 import type { MessageImageLoader } from '@eddym06/traceagent-client-ui-conversation/client'
-import { zh } from '@eddym06/traceagent-client-ui-conversation/src/client/locales.ts'
+import { en } from '@eddym06/traceagent-client-ui-conversation/src/client/locales.ts'
 import type { ToolImagesOwnerProps, ToolTreeProps } from '../src/client/contract/slots.ts'
 import { imageCardModel } from '../src/client/tool/models/image-card-model.ts'
 import { ReadImageRow, readImageToolview } from '../src/client/tool/toolviews/read-image-row.tsx'
@@ -30,7 +30,7 @@ import { ReadImageRow, readImageToolview } from '../src/client/tool/toolviews/re
 afterEach(cleanup)
 
 const SID = 's1' as SessionId
-const t: ToolTreeProps['t'] = makeTranslate(zh, commonZh)
+const t: ToolTreeProps['t'] = makeTranslate(en, commonEn)
 const ARGS = '{"file_path":"shots/card.png"}'
 
 /** The envelope read_image writes beside its image block. */

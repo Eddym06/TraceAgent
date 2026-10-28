@@ -55,7 +55,7 @@ vi.mock('@modelcontextprotocol/sdk/client/streamableHttp.js', () => ({
 
 // vi.mock is hoisted above static imports, so the module under test sees the
 // mocked SDK even through a static import.
-import { apply, name, inject, Config as ConfigSchema } from '@eddym06/traceagent-mcp-client/src/index.ts'
+import { apply, name, inject, resolveStartup, Config as ConfigSchema } from '@eddym06/traceagent-mcp-client/src/index.ts'
 
 // ---- Helpers ----
 
@@ -84,6 +84,8 @@ const stdioConfig: Config = {
   cwd: '',
   toolCallTimeoutMs: 60_000,
   failOnStartupError: false,
+  // These tests assert what activation publishes, so they wait for the first connection.
+  startup: 'blocking',
 }
 
 // ---- Tests ----
@@ -451,11 +453,86 @@ describe('apply (plugin lifecycle)', () => {
       headers: { Authorization: 'Bearer x' },
       toolCallTimeoutMs: 30_000,
       failOnStartupError: false,
+      startup: 'blocking',
     }
 
     await apply(ctx, httpConfig)
 
     expect(mockConnect).toHaveBeenCalled()
     expect(ctx.tools.get('mcp__web__remote')).toBeDefined()
+  })
+})
+
+describe('startup mode', () => {
+  let ctx: Context
+
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    mockConnect.mockResolvedValue(undefined)
+    mockClose.mockImplementation(function (this: { onclose?: () => void }) {
+      this.onclose?.()
+      return Promise.resolve()
+    })
+    mockListTools.mockResolvedValue({
+      tools: [{ name: 'remote', description: 'A remote tool', inputSchema: { type: 'object' } }],
+      nextCursor: undefined,
+    })
+    ctx = await mountRegistry()
+  })
+
+  it('resolves background unless the plugin must fail on a startup error', () => {
+    const base = { serverName: 'srv', failOnStartupError: false }
+    expect(resolveStartup(base)).toBe('background')
+    expect(resolveStartup({ ...base, failOnStartupError: true })).toBe('blocking')
+    expect(resolveStartup({ ...base, startup: 'blocking' })).toBe('blocking')
+    expect(resolveStartup({ ...base, startup: 'background' })).toBe('background')
+    expect(resolveStartup({ ...base, failOnStartupError: true, startup: 'blocking' })).toBe('blocking')
+    expect(() => resolveStartup({ ...base, failOnStartupError: true, startup: 'background' }))
+      .toThrow('failOnStartupError needs startup "blocking"')
+  })
+
+  it('accepts only the two modes in the schema and leaves an omitted mode unset', () => {
+    const raw = { transport: 'stdio', serverName: 'srv', command: 'echo' }
+    expect(ConfigSchema({ ...raw, startup: 'background' } as never).startup).toBe('background')
+    expect(ConfigSchema({ ...raw, startup: 'blocking' } as never).startup).toBe('blocking')
+    expect(ConfigSchema(raw as never).startup).toBeUndefined()
+    expect(() => ConfigSchema({ ...raw, startup: 'eventually' } as never)).toThrow()
+    expect(() => ConfigSchema({ transport: 'streamable-http', serverName: 'srv', url: 'http://x', startup: 'soon' } as never)).toThrow()
+  })
+
+  it('rejects the contradictory pair when the plugin loads, before any effect registers', async () => {
+    await expect(apply(ctx, { ...stdioConfig, failOnStartupError: true, startup: 'background' }))
+      .rejects.toThrow('failOnStartupError needs startup "blocking"')
+    expect(mockConnect).not.toHaveBeenCalled()
+  })
+
+  it('finishes activation before a slow server connects, then registers its tools when it does', async () => {
+    const connection: PromiseWithResolvers<void> = Promise.withResolvers()
+    mockConnect.mockImplementation(async () => { await connection.promise })
+    const fiber = ctx.plugin({ name: 'mcp-client-background', inject, apply }, { ...stdioConfig, startup: 'background' })
+    let activated = false
+    const activation = Promise.resolve(fiber).then(() => { activated = true })
+
+    await activation
+    expect(activated).toBe(true)
+    expect(mockConnect).toHaveBeenCalled()
+    expect(ctx.tools.get('mcp__srv__remote')).toBeUndefined()
+
+    connection.resolve()
+    await vi.waitFor(() => { expect(ctx.tools.get('mcp__srv__remote')).toBeDefined() })
+  })
+
+  it('keeps retrying in the background after a failed first connection instead of failing activation', async () => {
+    mockConnect.mockRejectedValueOnce(new Error('server not ready')).mockResolvedValue(undefined)
+    await apply(ctx, { ...stdioConfig, startup: 'background', reconnect: { enabled: true, initialDelayMs: 1, maxDelayMs: 5, maxAttempts: 3 } })
+    await vi.waitFor(() => { expect(ctx.tools.get('mcp__srv__remote')).toBeDefined() })
+    expect(mockConnect).toHaveBeenCalledTimes(2)
+  })
+
+  it('unregisters the tools of a background server that connected after activation when disposed', async () => {
+    const fiber = await ctx.plugin({ name: 'mcp-client-background-dispose', inject, apply }, { ...stdioConfig, startup: 'background' })
+    await vi.waitFor(() => { expect(ctx.tools.get('mcp__srv__remote')).toBeDefined() })
+    await fiber.dispose()
+    expect(ctx.tools.get('mcp__srv__remote')).toBeUndefined()
   })
 })

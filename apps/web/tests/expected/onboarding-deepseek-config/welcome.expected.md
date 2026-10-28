@@ -1,5 +1,5 @@
-- dialog "欢迎使用 TraceAgent":
-  - heading "欢迎使用 TraceAgent" [level=2]
-  - paragraph: TraceAgent 是一个可以逐步跟踪的代码智能体的早期预览版。它执行的每个动作都会被记录、计时并可供检查，让你清楚地看到它做了什么、为什么这样做。
-  - paragraph: 产品迭代很快，难免有不完善之处。你的反馈将决定后续方向。
-  - button "继续"
+- dialog "Welcome to TraceAgent":
+  - heading "Welcome to TraceAgent" [level=2]
+  - paragraph: TraceAgent is an early preview of a coding agent you can follow step by step. Every action it takes is recorded, timed, and open to inspection, so you can see what it did and why.
+  - paragraph: Expect rough edges while it evolves quickly. Your feedback shapes what comes next.
+  - button "Continue"

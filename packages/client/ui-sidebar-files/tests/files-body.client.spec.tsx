@@ -10,13 +10,17 @@
  * only. The two pure helpers the rows are built from are checked on their own.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent } from '@testing-library/react'
+import { act, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import { makeTranslate, RemoteError } from '@eddym06/traceagent-client-test-runtime'
 import type { RemoteFailure } from '@eddym06/traceagent-api-remotes/client'
+import type { WorkspaceGitStatusKind } from '@eddym06/traceagent-api-workspace-git/types'
 import { fileAddressFor } from '@eddym06/traceagent-util-workspace-path'
-import { changedAncestorSet, failureLine, flattenTree, orderEntries, windowRange } from '../src/client/FilesBody.tsx'
+import {
+  changedAncestorSet, deletedRows, failureLine, flattenTree, orderEntries, windowRange,
+} from '../src/client/FilesBody.tsx'
 import type { DirLevel, FilesTabState } from '../src/client/store.ts'
-import { zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
+import type { GitOverlayData } from '../src/client/change-source.ts'
 import { mountBody, ROOT, SESSION, TAB } from './mount.client.tsx'
 
 const ROOT_LEVEL: DirLevel = {
@@ -31,6 +35,11 @@ const ROOT_LEVEL: DirLevel = {
 
 afterEach(() => { cleanup() })
 
+/** Let a settled diff read reach React inside act. */
+async function flushDiff(): Promise<void> {
+  await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 0) }) })
+}
+
 /** Row labels in document order. */
 function names(root: HTMLElement): string[] {
   return [...root.querySelectorAll('[data-files-entry]')].map(li => li.getAttribute('data-files-path')!)
@@ -39,7 +48,7 @@ function names(root: HTMLElement): string[] {
 describe('FilesBody', () => {
   it('says so when the session has no workspace directory, and asks for nothing', () => {
     const { view, script } = mountBody(null)
-    expect(view.container.querySelector('[data-files-state="no-workspace"]')?.textContent).toBe(zh.noWorkspace)
+    expect(view.container.querySelector('[data-files-state="no-workspace"]')?.textContent).toBe(en.noWorkspace)
     expect(script.list).not.toHaveBeenCalled()
   })
 
@@ -138,22 +147,22 @@ describe('FilesBody', () => {
   it('a file click opens its session-scoped file: address through the owner; an other entry offers no button', async () => {
     const { view, script, tabActions } = mountBody()
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
-    fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] > button`)!)
+    fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-open]`)!)
     // Every row sits under the tree's root, so the address is the path relative to it.
     expect(tabActions.openResource).toHaveBeenCalledWith(fileAddressFor(SESSION, ROOT, `${ROOT}/README.md`))
     expect(tabActions.openResource).toHaveBeenCalledWith('dsh-resource://file/session/s-test/README.md')
     const other = view.container.querySelector(`[data-files-path="${ROOT}/pipe"]`)!
     expect(other.querySelector('button')).toBeNull()
-    expect(other.querySelector('[aria-disabled="true"]')?.getAttribute('title')).toBe(zh['entry.other'])
+    expect(other.querySelector('[aria-disabled="true"]')?.getAttribute('title')).toBe(en['entry.other'])
   })
 
   it('marks a cut listing and an empty one', async () => {
     const { view, script } = mountBody()
     await act(() => script.settle({ ok: true, value: { entries: [{ name: 'd', type: 'directory' }], truncated: true } }))
-    expect(view.container.querySelector('[data-files-row="truncated"]')?.textContent).toBe(zh.truncated)
+    expect(view.container.querySelector('[data-files-row="truncated"]')?.textContent).toBe(en.truncated)
     act(() => { fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/d"] > button`)!) })
     await act(() => script.settle({ ok: true, value: { entries: [], truncated: false } }))
-    expect(view.container.querySelector('[data-files-row="empty"]')?.textContent).toBe(zh.empty)
+    expect(view.container.querySelector('[data-files-row="empty"]')?.textContent).toBe(en.empty)
   })
 
   it('shows a failed level under its directory with the failure code', async () => {
@@ -164,7 +173,7 @@ describe('FilesBody', () => {
     }))
     const failed = view.container.querySelector('[data-files-row="failed"]')
     expect(failed?.getAttribute('data-files-code')).toBe('workspace-file/not-found')
-    expect(failed?.textContent).toBe(zh['error.notFound'])
+    expect(failed?.textContent).toBe(en['error.notFound'])
   })
 
   it('reload resets every level and lists the expanded ones again', async () => {
@@ -184,7 +193,7 @@ describe('FilesBody', () => {
     const state = instance.getSnapshot().byTab[TAB]!
     expect(state.expanded).toEqual([ROOT, child])
     expect(state.levels).toEqual({ [ROOT]: { kind: 'loading' }, [child]: { kind: 'loading' } })
-    expect(view.container.querySelector('[data-files-reload]')?.getAttribute('aria-label')).toBe(zh.reload)
+    expect(view.container.querySelector('[data-files-reload]')?.getAttribute('aria-label')).toBe(en.reload)
   })
 
   it('an aborted record is forgotten and not seeded again while the body is still mounted', async () => {
@@ -237,34 +246,187 @@ describe('FilesBody Git overlay', () => {
     const { view, script, instance } = mountBody()
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
     act(() => {
-      instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified', 'src/a.ts': 'added' })
+      instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified', 'src/a.ts': 'added' }, {})
       instance.actions.pulsed(TAB, `${ROOT}/README.md`, 1)
     })
 
-    const readme = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] > button`)!
-    expect(readme.getAttribute('data-files-git')).toBe('modified')
-    expect(readme.querySelector('[class*="gitMark"]')?.textContent).toBe('M')
-    expect(readme.querySelector('[class*="pulseRing"]')).not.toBeNull()
+    const readme = view.container.querySelector(`[data-files-path="${ROOT}/README.md"]`)!
+    const readmeRow = readme.querySelector('[data-files-git="modified"]')!
+    expect(readmeRow.querySelector('[class*="gitMark"]')?.textContent).toBe('M')
+    expect(readmeRow.querySelector('[class*="pulseRing"]')).not.toBeNull()
 
     const src = view.container.querySelector(`[data-files-path="${ROOT}/src"] > button`)!
     expect(src.getAttribute('data-files-git-dir')).toBe('inside')
     expect(src.querySelector('[class*="gitDot"]')).not.toBeNull()
 
-    const env = view.container.querySelector(`[data-files-path="${ROOT}/.env"] > button`)!
-    expect(env.getAttribute('data-files-git')).toBeNull()
+    const env = view.container.querySelector(`[data-files-path="${ROOT}/.env"]`)!
+    expect(env.querySelector('[data-files-git]')).toBeNull()
     expect(env.querySelector('[class*="gitMark"]')).toBeNull()
   })
 
   it('badges a directory that is itself changed, without a plain dot', async () => {
     const { view, script, instance } = mountBody()
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
-    act(() => { instance.actions.gitLoaded(TAB, true, { src: 'renamed' }) })
+    act(() => { instance.actions.gitLoaded(TAB, true, { src: 'renamed' }, {}) })
     const src = view.container.querySelector(`[data-files-path="${ROOT}/src"] > button`)!
     expect(src.getAttribute('data-files-git-dir')).toBe('renamed')
     expect(src.querySelector('[class*="gitMark"]')?.textContent).toBe('R')
     expect(src.querySelector('[class*="gitDot"]')).toBeNull()
   })
 
+  it('shows the measured line counts beside a changed file badge, and speaks them', async () => {
+    const { view, script, instance } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => {
+      instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }, { 'README.md': { added: 3, removed: 1 } })
+    })
+    const t = makeTranslate(en)
+    const counts = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-change-counts]`)!
+    expect(counts.textContent).toBe('+3 −1')
+    expect(counts.getAttribute('aria-label')).toBe(
+      `${t('git.count.added', { count: 3 })}, ${t('git.count.removed', { count: 1 })}`,
+    )
+    // A path the source did not measure shows its badge alone.
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified', '.env': 'modified' }, {}) })
+    expect(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-change-counts]`)).toBeNull()
+  })
+
+})
+
+describe('FilesBody deleted section', () => {
+  it('lists a deleted path under the tree with a D badge and its removed lines', async () => {
+    const { view, script, instance } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => {
+      instance.actions.gitLoaded(TAB, true, { 'docs/gone.txt': 'deleted' }, { 'docs/gone.txt': { removed: 4 } })
+    })
+    const t = makeTranslate(en)
+    const section = view.container.querySelector('[data-files-deleted]')
+    expect(section?.getAttribute('aria-label')).toBe(t('deleted.list'))
+    expect(section?.textContent).toContain(t('deleted.heading'))
+    const row = view.container.querySelector<HTMLElement>('[data-files-deleted-row]')
+    expect(row?.getAttribute('data-files-path')).toBe('docs/gone.txt')
+    expect(row?.getAttribute('role')).toBe('treeitem')
+    expect(row?.querySelector('[class*="gitMark"]')?.textContent).toBe('D')
+    const counts = row?.querySelector('[data-change-counts]')
+    // An unmeasured side is absent rather than a zero: only the removal was measured.
+    expect(counts?.textContent).toBe('−4')
+    expect(counts?.getAttribute('aria-label')).toBe(t('git.count.removed', { count: 4 }))
+    // The tree itself never reports a path that no longer exists.
+    expect(view.container.querySelector('[data-files-entry="file"][data-files-path="docs/gone.txt"]')).toBeNull()
+  })
+
+  it('drops the row when the path stops being deleted, as an undo does', async () => {
+    const { view, script, instance } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'docs/gone.txt': 'deleted' }, {}) })
+    expect(view.container.querySelector('[data-files-deleted-row]')).not.toBeNull()
+    act(() => { instance.actions.gitLoaded(TAB, true, {}, {}) })
+    expect(view.container.querySelector('[data-files-deleted]')).toBeNull()
+  })
+
+  it('opens a removed file diff from its badge', async () => {
+    const { view, script, instance, gitDiff, tabActions } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'docs/gone.txt': 'deleted' }, {}) })
+    const badge = view.container.querySelector<HTMLElement>('[data-files-deleted-row] [data-files-diff-toggle]')!
+    expect(badge.getAttribute('aria-label')).toBe(makeTranslate(en)('git.diff.showFor', { path: 'docs/gone.txt' }))
+    fireEvent.click(badge)
+    await flushDiff()
+    expect(gitDiff).toHaveBeenLastCalledWith(SESSION, 'docs/gone.txt', expect.any(AbortSignal))
+    expect(view.container.querySelector('[data-files-diff-path="docs/gone.txt"]')).not.toBeNull()
+    expect(tabActions.openResource).not.toHaveBeenCalled()
+    // Pressing it again closes the panel, like a file row's badge.
+    fireEvent.click(view.container.querySelector<HTMLElement>('[data-files-deleted-row] [data-files-diff-toggle]')!)
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
+  })
+})
+
+describe('deletedRows', () => {
+  const overlay = (
+    byPath: Record<string, WorkspaceGitStatusKind>,
+    counts: Record<string, { added?: number; removed?: number }> = {},
+    available = true,
+  ) =>
+    ({ loaded: true, available, byPath, counts })
+
+  it('reports only deleted paths, in path order, with the name from the last segment and any counts', () => {
+    const rows = deletedRows(overlay(
+      { 'z/gone.ts': 'deleted', 'kept.ts': 'modified', 'a/gone.txt': 'deleted' },
+      { 'a/gone.txt': { removed: 2 } },
+    ))
+    expect(rows.map(row => row.path)).toEqual(['a/gone.txt', 'z/gone.ts'])
+    expect(rows.map(row => row.name)).toEqual(['gone.txt', 'gone.ts'])
+    expect(rows[0]?.counts).toEqual({ removed: 2 })
+    expect(rows[1]?.counts).toBeUndefined()
+  })
+
+  it('reports nothing when the source cannot describe the workspace', () => {
+    expect(deletedRows(overlay({ 'a.txt': 'deleted' }, {}, false))).toEqual([])
+  })
+})
+
+describe('FilesBody diff panel', () => {
+  it('opens a changed file diff from its badge without opening the file, and closes it', async () => {
+    const { view, script, instance, gitDiff, tabActions } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }, {}) })
+    const t = makeTranslate(en)
+    const badge = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!
+    expect(badge.getAttribute('aria-label')).toBe(t('git.diff.showFor', { path: 'README.md' }))
+    expect(badge.getAttribute('aria-pressed')).toBe('false')
+    act(() => { fireEvent.click(badge) })
+    expect(tabActions.openResource).not.toHaveBeenCalled()
+    expect(gitDiff).toHaveBeenCalledWith(SESSION, 'README.md', expect.any(AbortSignal))
+    expect(view.container.querySelector('[data-files-diff-path="README.md"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-git-diff="loading"]')).not.toBeNull()
+    await flushDiff()
+    expect(view.container.querySelector('[data-git-diff="text"]')).not.toBeNull()
+    expect(view.container.querySelectorAll('[data-diff-line]').length).toBeGreaterThan(0)
+    expect(badge.getAttribute('aria-pressed')).toBe('true')
+    expect(badge.getAttribute('aria-label')).toBe(t('git.diff.hideFor', { path: 'README.md' }))
+    act(() => { fireEvent.click(view.container.querySelector('[data-files-diff-close]')!) })
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
+    expect(badge.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('closes the panel when the same badge is clicked again', async () => {
+    const { view, script, instance, gitDiff } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }, {}) })
+    const badge = view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!
+    act(() => { fireEvent.click(badge) })
+    await flushDiff()
+    act(() => { fireEvent.click(badge) })
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
+    expect(gitDiff).toHaveBeenCalledTimes(1)
+  })
+
+  it('switches the panel to another changed file', async () => {
+    const { view, script, instance, gitDiff } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified', '.env': 'modified' }, {}) })
+    act(() => { fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!) })
+    await flushDiff()
+    act(() => { fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/.env"] [data-files-diff-toggle]`)!) })
+    expect(gitDiff).toHaveBeenLastCalledWith(SESSION, '.env', expect.any(AbortSignal))
+    expect(view.container.querySelector('[data-files-diff-path=".env"]')).not.toBeNull()
+    await flushDiff()
+    expect(view.container.querySelector('[data-files-diff-path=".env"]')).not.toBeNull()
+  })
+
+  it('shows a failed read and clears the panel when the path stops being changed', async () => {
+    const error = new RemoteError('workspace-git/unavailable', 'no repo', {})
+    const { view, script, instance, gitDiff } = mountBody()
+    gitDiff.mockResolvedValue({ ok: false, error })
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    act(() => { instance.actions.gitLoaded(TAB, true, { 'README.md': 'modified' }, {}) })
+    act(() => { fireEvent.click(view.container.querySelector(`[data-files-path="${ROOT}/README.md"] [data-files-diff-toggle]`)!) })
+    await flushDiff()
+    expect(view.container.querySelector('[data-git-diff="failed"]')?.textContent).toBe(en['git.diff.failed'])
+    act(() => { instance.actions.gitLoaded(TAB, true, {}, {}) })
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
+  })
 })
 
 describe('orderEntries', () => {
@@ -288,19 +450,19 @@ describe('orderEntries', () => {
 })
 
 describe('failureLine', () => {
-  const t = makeTranslate(zh)
+  const t = makeTranslate(en)
 
   it('names each directory failure', () => {
-    expect(failureLine(t, new RemoteError('workspace-file/not-found', 'x', { path: 'p' }))).toBe(zh['error.notFound'])
+    expect(failureLine(t, new RemoteError('workspace-file/not-found', 'x', { path: 'p' }))).toBe(en['error.notFound'])
     expect(failureLine(t, new RemoteError('workspace-file/outside-workspace', 'x', { path: 'p' })))
-      .toBe(zh['error.outsideWorkspace'])
+      .toBe(en['error.outsideWorkspace'])
     expect(failureLine(t, new RemoteError('workspace-file/not-directory', 'x', { path: 'p', kind: 'file' })))
-      .toBe(zh['error.notDirectory'])
+      .toBe(en['error.notDirectory'])
   })
 
   it('carries an unclassified failure\'s own message', () => {
     const failure = { code: 'remote/transport', message: 'socket closed' } as unknown as RemoteFailure
-    expect(failureLine(t, failure)).toBe('读取失败：socket closed')
+    expect(failureLine(t, failure)).toBe('Read failed: socket closed')
   })
 })
 
@@ -310,7 +472,8 @@ function tabState(over: Partial<FilesTabState>): FilesTabState {
     root: '/w',
     levels: {},
     expanded: ['/w'],
-    git: { loaded: false, available: false, byPath: {} },
+    git: { loaded: false, available: false, byPath: {}, counts: {} },
+    diff: null,
     pulses: {},
     ...over,
   }
@@ -382,5 +545,54 @@ describe('windowRange', () => {
     expect(end).toBe(Math.ceil(1800 / 28) + 8)
     expect(start).toBeGreaterThan(0)
     expect(end).toBeLessThan(1000)
+  })
+})
+
+describe('FilesBody changed files', () => {
+  const CHANGED: GitOverlayData = {
+    available: true,
+    byPath: { 'src/b.ts': 'modified', 'a.txt': 'added', 'gone.txt': 'deleted' },
+    counts: { 'src/b.ts': { added: 4, removed: 1 } },
+  }
+
+  it('lists the edited files above the tree in path order, with their counts, leaving deleted ones to their own list', async () => {
+    const { view, script } = mountBody(ROOT, CHANGED)
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    const rows = [...view.container.querySelectorAll('[data-files-change]')]
+    expect(rows.map(row => row.getAttribute('data-files-change'))).toEqual(['a.txt', 'src/b.ts'])
+    expect(rows[1]?.textContent).toContain('+4')
+    expect(rows[1]?.textContent).toContain('−1')
+    expect(view.container.querySelector('[data-files-changes]')?.textContent).toContain('2')
+  })
+
+  it('opens the whole diff of a file from its row, and closes it from the same row', async () => {
+    const { view, script, gitDiff } = mountBody(ROOT, CHANGED)
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    const row = view.container.querySelector<HTMLElement>('[data-files-change="src/b.ts"] button')!
+    await act(async () => { fireEvent.click(row) })
+    expect(gitDiff).toHaveBeenCalledWith(SESSION, 'src/b.ts', expect.anything())
+    expect(view.container.querySelector('[data-files-diff-path="src/b.ts"]')).not.toBeNull()
+    expect(view.container.querySelector('[data-files-diff-open]')).not.toBeNull()
+    await act(async () => { fireEvent.click(row) })
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
+  })
+
+  it('shows no changes section when nothing was edited', async () => {
+    const { view, script } = mountBody()
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    expect(view.container.querySelector('[data-files-changes]')).toBeNull()
+  })
+
+  it('lands on the first edited file with its diff open when opened for review', async () => {
+    const { view, script, gitDiff } = mountBody(ROOT, CHANGED, { review: true })
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    await waitFor(() => { expect(view.container.querySelector('[data-files-diff-path="a.txt"]')).not.toBeNull() })
+    expect(gitDiff).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not open a diff on a plain open', async () => {
+    const { view, script } = mountBody(ROOT, CHANGED)
+    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
+    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
   })
 })

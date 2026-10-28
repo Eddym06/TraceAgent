@@ -38,6 +38,8 @@ export interface MarkdownCodeLabels {
   copyLabel: string
   /** Copy-button label during the post-copy confirmation window. */
   copiedLabel: string
+  /** Language badge a rendered diagram carries. */
+  mermaidLabel: string
 }
 
 /** Localized chrome for a Markdown document. */
@@ -446,6 +448,7 @@ function renderCode(node: Md.Code, key: Key, context: MarkdownRenderContext): Re
 `}
         copyLabel={context.labels.code.copyLabel}
         copiedLabel={context.labels.code.copiedLabel}
+        label={context.labels.code.mermaidLabel}
       />
     )
   }

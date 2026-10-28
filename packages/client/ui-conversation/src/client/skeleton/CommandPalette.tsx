@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { WorkspaceId, WorkspaceView } from '@eddym06/traceagent-api-workspace-controller/client'
 import type { SessionListState } from '@eddym06/traceagent-api-session-controller/client'
+import type { ConversationSlotProps } from '../contract/slots.ts'
 import css from './CommandPalette.module.css'
 
 type SelectFn<T> = <R>(selector: (state: T) => R) => R
@@ -12,22 +13,26 @@ interface CommandPaletteProps {
   useWorkspaces: SelectFn<{ readonly items: readonly WorkspaceView[] }>
   selectWorkspace: (workspaceId: WorkspaceId) => Promise<void>
   onClose: () => void
+  /** Conversation translator, so the palette reads like the rest of the conversation. */
+  t: ConversationSlotProps['t']
 }
 
 /** Static keyboard shortcut items shown in the palette. */
-const SHORTCUTS = [
-  { keys: 'Ctrl+F', label: 'Search chat history' },
-  { keys: 'Ctrl+K', label: 'Open command palette' },
-  { keys: 'Ctrl+Enter', label: 'Send message' },
-  { keys: 'Esc', label: 'Close overlay / cancel' },
-]
+function shortcuts(t: ConversationSlotProps['t']): readonly { readonly keys: string; readonly label: string }[] {
+  return [
+    { keys: 'Ctrl+F', label: t('palette.shortcut.searchHistory') },
+    { keys: 'Ctrl+K', label: t('palette.shortcut.openPalette') },
+    { keys: 'Ctrl+Enter', label: t('palette.shortcut.sendMessage') },
+    { keys: 'Esc', label: t('palette.shortcut.closeOverlay') },
+  ]
+}
 
 /**
  * Global command palette overlay. Renders into `document.body` via a portal.
  * Supports workspace switching and a keyboard shortcut reference.
  */
 export function CommandPalette({
-  sessionId, useSessions, useWorkspaces, selectWorkspace, onClose,
+  sessionId, useSessions, useWorkspaces, selectWorkspace, onClose, t,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement | null>(null)
@@ -44,7 +49,7 @@ export function CommandPalette({
       if (e.key === 'Escape') { e.preventDefault(); onClose() }
     }
     window.addEventListener('keydown', handler, { capture: true })
-    return () => window.removeEventListener('keydown', handler, { capture: true })
+    return () => { window.removeEventListener('keydown', handler, { capture: true }) }
   }, [onClose])
 
   const q = query.toLowerCase()
@@ -79,9 +84,10 @@ export function CommandPalette({
   }, [workspaces.items, sessions.byId, sessionId, q])
 
   const filteredShortcuts = useMemo(() => {
-    if (q === '') return SHORTCUTS
-    return SHORTCUTS.filter(s => s.label.toLowerCase().includes(q) || s.keys.toLowerCase().includes(q))
-  }, [q])
+    const items = shortcuts(t)
+    if (q === '') return items
+    return items.filter(s => s.label.toLowerCase().includes(q) || s.keys.toLowerCase().includes(q))
+  }, [q, t])
 
   const hasResults = filteredWorkspaces.length > 0 || currentWorkspaceSessions.length > 0 || filteredShortcuts.length > 0
 
@@ -91,7 +97,7 @@ export function CommandPalette({
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal
-      aria-label="Command palette"
+      aria-label={t('palette.aria')}
     >
       <div className={css.panel}>
         <div className={css.searchRow}>
@@ -100,20 +106,24 @@ export function CommandPalette({
             ref={inputRef}
             className={css.input}
             type="text"
-            placeholder="Search commands, sessions, workspaces…"
+            placeholder={t('palette.placeholder')}
             value={query}
-            onChange={e => setQuery(e.target.value)}
-            aria-label="Search commands"
+            onChange={(e) => { setQuery(e.target.value) }}
+            aria-label={t('palette.searchAria')}
           />
-          <span className={css.kbdHint}><kbd className={css.kbd}>Esc</kbd> to close</span>
+          <span className={css.kbdHint}>
+            <kbd className={css.kbd}>{t('palette.shortcut.escape')}</kbd> {t('palette.closeHint')}
+          </span>
         </div>
 
         <div className={css.results} role="listbox">
-          {!hasResults && <div className={css.empty}>No results for "{query}"</div>}
+          {!hasResults && (
+            <div className={css.empty}>{t('palette.noResults', { query })}</div>
+          )}
 
           {currentWorkspaceSessions.length > 0 && (
             <div className={css.section}>
-              <div className={css.sectionLabel}>Sessions</div>
+              <div className={css.sectionLabel}>{t('palette.sessions')}</div>
               {currentWorkspaceSessions.map(session => (
                 <div
                   key={session.id}
@@ -126,9 +136,9 @@ export function CommandPalette({
                   <span className={css.dot} data-status={session.running ? 'active' : 'idle'} />
                   <span className={css.itemLabel}>{session.displayTitle}</span>
                   {session.id === sessionId && (
-                    <span className={css.itemMeta}>current</span>
+                    <span className={css.itemMeta}>{t('palette.current')}</span>
                   )}
-                  {session.running && <span className={css.itemMeta}>running</span>}
+                  {session.running && <span className={css.itemMeta}>{t('palette.running')}</span>}
                 </div>
               ))}
             </div>
@@ -136,7 +146,7 @@ export function CommandPalette({
 
           {filteredWorkspaces.length > 0 && (
             <div className={css.section}>
-              <div className={css.sectionLabel}>Workspaces</div>
+              <div className={css.sectionLabel}>{t('palette.workspaces')}</div>
               {filteredWorkspaces.map((item) => {
                 const isCurrentWorkspace = sessionId !== undefined
                   && item.sessionIds.includes(sessionId as never)
@@ -152,8 +162,12 @@ export function CommandPalette({
                   >
                     <span className={css.itemIcon}>⬡</span>
                     <span className={css.itemLabel}>{item.title}</span>
-                    {isCurrentWorkspace && <span className={css.itemMeta}>current</span>}
-                    <span className={css.itemMeta}>{item.sessionIds.length} session{item.sessionIds.length !== 1 ? 's' : ''}</span>
+                    {isCurrentWorkspace && <span className={css.itemMeta}>{t('palette.current')}</span>}
+                    <span className={css.itemMeta}>
+                      {t(item.sessionIds.length === 1 ? 'palette.sessionCount.one' : 'palette.sessionCount.other', {
+                        count: item.sessionIds.length,
+                      })}
+                    </span>
                   </button>
                 )
               })}
@@ -162,7 +176,7 @@ export function CommandPalette({
 
           {filteredShortcuts.length > 0 && (
             <div className={css.section}>
-              <div className={css.sectionLabel}>Shortcuts</div>
+              <div className={css.sectionLabel}>{t('palette.shortcuts')}</div>
               {filteredShortcuts.map(s => (
                 <div key={s.keys} className={css.item} role="option" tabIndex={-1}>
                   <span className={css.itemLabel}>{s.label}</span>

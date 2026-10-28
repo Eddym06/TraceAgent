@@ -276,6 +276,35 @@ export class PermissionPresetService extends Service {
         },
       })
     })
+
+    // The /sandbox command is the non-web read path for the grants the composer
+    // panel lists; it exists only beside a policy owner that can revoke them.
+    ctx.inject(['commands', 'sandboxPolicy'], (commandCtx) => {
+      commandCtx.commands.register({
+        definitionId: CommandDefinitionId('@eddym06/traceagent-permission-presets/sandbox'),
+        name: 'sandbox',
+        description: 'List or revoke outside-workspace read approvals for this session',
+        input: { hint: '[revoke <directory>]' },
+        handler: ({ agent, rawInput }) => {
+          const input = rawInput.trim()
+          const grants = commandCtx.sandboxPolicy.readGrants(agent.session)
+          if (input === '' || input === 'list') {
+            return grants.length === 0
+              ? { kind: 'success', text: 'no approved folders' }
+              : { kind: 'success', text: `approved folders: ${grants.join(', ')}` }
+          }
+          const match = /^revoke\s+(.+)$/i.exec(input)
+          if (match === null) {
+            return { kind: 'error', text: 'usage: /sandbox [revoke <directory>]' }
+          }
+          // The regex requires at least one character after `revoke`.
+          const directory = (match[1] as string).trim().replace(/^"(.*)"$/, '$1')
+          return commandCtx.sandboxPolicy.revokeRead(agent.session, directory)
+            ? { kind: 'success', text: `revoked ${directory}` }
+            : { kind: 'error', text: `not an approved folder: ${directory}` }
+        },
+      })
+    })
   }
 
   /**

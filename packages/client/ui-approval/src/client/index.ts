@@ -2,14 +2,18 @@
 import type { Context as ClientContext } from '@eddym06/cordis'
 import type {} from '@eddym06/traceagent-api-remotes/client'
 import type {} from '@eddym06/traceagent-api-session-controller/client'
+import type {} from '@eddym06/traceagent-client-ui-chat/client'
 import type { ComposerChainProps } from '@eddym06/traceagent-client-ui-conversation/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type { PendingInteractionPublisher } from '@eddym06/traceagent-client-ui-session/client'
 import type { TypertClientEventListener } from '@eddym06/traceagent-typert-protocol'
 import type {} from '@eddym06/traceagent-client-locale/client'
+import { ApprovalCommand } from './ApprovalCommand.tsx'
+import { ApprovalDecisionNotice } from './ApprovalDecisionNotice.tsx'
 import { ApprovalPanel } from './ApprovalPanel.tsx'
+import { approvalDecisionDefinition } from './approval-decision.ts'
 import { PendingApproval } from './contract/slots.ts'
-import { en, es, zh } from './locales.ts'
+import { en, es } from './locales.ts'
 
 export type {
   ApprovalComposerProps,
@@ -20,8 +24,8 @@ export type {
 } from './contract/slots.ts'
 export type { ApprovalKey } from './locales.ts'
 
-/** Required services: Agent scopes, Remote Events, Session UI, Slot registry, and copy. */
-export const inject = ['sessions', 'remote', 'uiSession', 'slots', 'locale']
+/** Required services: Agent scopes, Remote Events, Session UI, Conversation, Slot registry, and copy. */
+export const inject = ['sessions', 'remote', 'uiSession', 'uiConversation', 'slots', 'locale']
 
 const NS = 'approval'
 
@@ -73,8 +77,16 @@ async function answerApproval(
  * @param ctx - Client root context.
  */
 export function apply(ctx: ClientContext): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-approval: dictionaries')
-  ctx.effect(() => ctx.locale.register(NS, 'es', es as never), 'ui-approval: Spanish dictionary')
+  ctx.effect(() => ctx.locale.register(NS, { es, en }), 'ui-approval: dictionaries')
+  ctx.uiConversation.events.register(approvalDecisionDefinition)
+  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
+    name: 'conversation.chat.node',
+    key: 'approval-decision',
+    locale: NS,
+  }, ApprovalDecisionNotice))
+  ctx.slots.inject('conversation.approval.detail', () => ctx.slots.register({
+    name: 'conversation.approval.detail',
+  }, ApprovalCommand))
   const registerPendingInteraction = ctx.uiSession.registerPendingInteraction<PendingApproval>(
     () => 0,
   )

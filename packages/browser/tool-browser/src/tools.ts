@@ -21,6 +21,27 @@ import type { Scope } from './observe.ts'
 
 const MAX_CHARS_DEFAULT = 14_000
 
+/**
+ * Pretty JSON text for one page value.
+ *
+ * `JSON.stringify` returns `undefined` for an `undefined` value while its
+ * declaration says `string`; naming the wider answer keeps the caller honest.
+ * @param value - the value the page returned.
+ * @returns the JSON text, or `undefined` when the value itself was undefined.
+ */
+function jsonText(value: unknown): string | undefined {
+  return JSON.stringify(value, null, 2)
+}
+
+/**
+ * Serialize one page expression's value for the model.
+ * @param value - the value the page returned.
+ * @returns the pretty JSON text, or `undefined` spelled as text.
+ */
+function serializedResult(value: unknown): string {
+  return jsonText(value) ?? 'undefined'
+}
+
 const IMAGE_SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -163,7 +184,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
   async function challengeNote(tab: Tab): Promise<string | undefined> {
     try {
       const text = await Promise.race([
-        tab.page.evaluate(() => document.body?.innerText.slice(0, 1200) ?? ''),
+        tab.page.evaluate(() => document.body.innerText.slice(0, 1200)),
         new Promise<string>((resolve) => { setTimeout(() => { resolve('') }, 1500).unref() }),
       ])
       const title = await Promise.race([tab.page.title(), new Promise<string>((resolve) => { setTimeout(() => { resolve('') }, 500).unref() })])
@@ -804,8 +825,8 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
       output: OUTPUT,
       async execute(args: { expression: string }, exec) {
         return await act('browser_eval', exec, args.expression.slice(0, 40), async (_session, tab) => {
-          const result = await tab.page.evaluate(`(async () => (${args.expression}))()`) as unknown
-          const rendered = JSON.stringify(result, null, 2) ?? 'undefined'
+          const result = await tab.page.evaluate(`(async () => (${args.expression}))()`)
+          const rendered = serializedResult(result)
           const clipped = rendered.length > MAX_CHARS_DEFAULT ? `${rendered.slice(0, MAX_CHARS_DEFAULT)}\n(truncated)` : rendered
           return { text: `${UNTRUSTED_OPEN}\n${clipped}\n${UNTRUSTED_CLOSE}` }
         })

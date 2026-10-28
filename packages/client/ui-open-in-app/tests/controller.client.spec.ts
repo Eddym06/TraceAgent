@@ -90,7 +90,7 @@ describe('OpenInAppController paths', () => {
     expect(kinds).toEqual({ '/home/a/': 'directory', '/home/a/b.txt': 'file', '/home/gone': null })
     const [url, init] = fetcher.mock.calls[0] as unknown as [URL, RequestInit]
     expect(url.pathname).toBe('/open-in-app/stat')
-    expect(JSON.parse(String(init.body))).toEqual({ paths: ['/home/a/', '/home/a/b.txt', '/home/gone'] })
+    expect(JSON.parse(init.body as string)).toEqual({ paths: ['/home/a/', '/home/a/b.txt', '/home/gone'] })
   })
 
   it('reads every path as missing when the Host refuses or cannot be reached', async () => {
@@ -103,7 +103,7 @@ describe('OpenInAppController paths', () => {
     expect(await new OpenInAppController(fetcher).reveal('/home/a/b.txt')).toBe(true)
     const [url, init] = fetcher.mock.calls[0] as unknown as [URL, RequestInit]
     expect(url.pathname).toBe('/open-in-app/reveal')
-    expect(JSON.parse(String(init.body))).toEqual({ path: '/home/a/b.txt' })
+    expect(JSON.parse(init.body as string)).toEqual({ path: '/home/a/b.txt' })
     expect(await new OpenInAppController(async () => jsonResponse({}, 404)).reveal('/home/x')).toBe(false)
     expect(await new OpenInAppController(async () => { throw new Error('offline') }).reveal('/home/x')).toBe(false)
   })

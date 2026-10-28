@@ -3,37 +3,15 @@
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'job'
 
-/** Simplified Chinese dictionary (the key-set source of truth). */
-export const zh = {
-  'count.live.one': '{count} 个后台任务运行中',
-  'count.live.other': '{count} 个后台任务运行中',
-  'count.idle.one': '{count} 个后台任务',
-  'count.idle.other': '{count} 个后台任务',
-  'list.aria': '后台任务',
-  'status.running': '运行中',
-  'status.stopping': '正在停止',
-  'status.completed': '已完成',
-  'status.killed': '已取消',
-  'status.failed': '已失败',
-  'duration.seconds': '{seconds}秒',
-  'duration.minutes': '{minutes}分{seconds}秒',
-  'duration.hours': '{hours}小时{minutes}分',
-  'duration.title.live': '已运行 {duration}',
-  'duration.title.done': '耗时 {duration}',
-  'notify.completed': 'Job finished: {label}',
-  'notify.failed': 'Job failed: {label}',
-  'notify.killed': 'Job cancelled: {label}',
-  'notify.title': 'TraceAgent',
-  'notify.turnDone': '任务已完成：{title}',
-} as const
-
-/** English dictionary, key-identical to the Chinese source of truth. */
-export const en: Record<JobKey, string> = {
+/** English dictionary (the key-set source of truth). */
+export const en = {
   'count.live.one': '{count} background job running',
   'count.live.other': '{count} background jobs running',
   'count.idle.one': '{count} background job',
   'count.idle.other': '{count} background jobs',
   'list.aria': 'Background jobs',
+  'tasks.heading': 'Background Tasks',
+  'tasks.none': 'No background tasks yet.',
   'status.running': 'running',
   'status.stopping': 'stopping',
   'status.completed': 'completed',
@@ -49,31 +27,33 @@ export const en: Record<JobKey, string> = {
   'notify.killed': 'Job cancelled: {label}',
   'notify.title': 'TraceAgent',
   'notify.turnDone': 'Finished: {title}',
-}
+} satisfies Record<string, string>
 
-/** Key domain of the `job` namespace (zh is the source of truth). */
-export type JobKey = keyof typeof zh
-
-/** Spanish dictionary (partial: missing keys fall back to English). */
-export const es: Partial<Record<JobKey, string>> = {
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
   'count.live.one': '{count} tarea en segundo plano en ejecución',
   'count.live.other': '{count} tareas en segundo plano en ejecución',
   'count.idle.one': '{count} tarea en segundo plano',
   'count.idle.other': '{count} tareas en segundo plano',
   'list.aria': 'Tareas en segundo plano',
+  'tasks.heading': 'Tareas en segundo plano',
+  'tasks.none': 'Aún no hay tareas en segundo plano.',
   'status.running': 'en ejecución',
   'status.stopping': 'deteniéndose',
   'status.completed': 'completada',
   'status.killed': 'cancelada',
   'status.failed': 'fallida',
+  'duration.seconds': '{seconds} s',
+  'duration.minutes': '{minutes} min {seconds} s',
+  'duration.hours': '{hours} h {minutes} min',
   'duration.title.live': 'En ejecución desde hace {duration}',
-  'duration.title.done': 'Tardó {duration}',
-  'notify.completed': 'Tarea finalizada: {label}',
-  'notify.failed': 'Tarea fallida: {label}',
+  'duration.title.done': 'Duró {duration}',
+  'notify.completed': 'Tarea terminada: {label}',
+  'notify.failed': 'La tarea falló: {label}',
   'notify.killed': 'Tarea cancelada: {label}',
-  'notify.turnDone': 'Finalizado: {title}',
-  'duration.seconds': '{seconds}s',
-  'duration.minutes': '{minutes}m {seconds}s',
-  'duration.hours': '{hours}h {minutes}m',
   'notify.title': 'TraceAgent',
+  'notify.turnDone': 'Finalizado: {title}',
 }
+
+/** Key domain of the `job` namespace (en is the source of truth). */
+export type JobKey = keyof typeof en

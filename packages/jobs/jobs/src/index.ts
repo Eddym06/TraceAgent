@@ -9,7 +9,7 @@
 import { Context, Service } from '@eddym06/cordis'
 import type { Agent } from '@eddym06/traceagent-agent'
 import type {
-  JobDoneListener, JobId, JobRead, JobSnapshot, JobStart, JobsChangedListener,
+  JobDoneListener, JobId, JobPeek, JobRead, JobSnapshot, JobStart, JobsChangedListener,
 } from './types.ts'
 
 export { JobId } from './types.ts'
@@ -19,6 +19,7 @@ export type {
   JobKind,
   JobKindMap,
   JobOutcome,
+  JobPeek,
   JobRead,
   JobSnapshot,
   JobStart,
@@ -107,6 +108,16 @@ export abstract class JobRegistry extends Service {
    * @returns output text and the post-read snapshot.
    */
   abstract read(id: JobId, caller?: Agent): JobRead
+
+  /**
+   * Read everything the job has printed without moving the model's read cursor
+   * or marking the job reported, so the human can watch a job the model is also
+   * collecting. Throws for an unknown or foreign job.
+   * @param id - job to look at.
+   * @param caller - reading agent checked against the owner.
+   * @returns the retained output, how much older output was dropped, and the snapshot.
+   */
+  abstract peek(id: JobId, caller?: Agent): JobPeek
 
   /**
    * Request cancellation, then mark the job stopping and reported. A producer

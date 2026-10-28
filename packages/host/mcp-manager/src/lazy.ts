@@ -152,11 +152,11 @@ export class McpSessionGate {
         schema: { type: 'object', additionalProperties: false, properties: { released: { type: 'string', required: true } } },
         render: (_args, value) => [{ type: 'text', text: value.released }],
       },
-      execute: async (args: { server: string }, exec) => {
+      execute: (args: { server: string }, exec) => {
         const agent = this.agentOf(exec)
         this.agents.get(agent)?.enabled.delete(args.server)
         this.apply(agent)
-        return { released: `Released ${args.server}.` }
+        return Promise.resolve({ released: `Released ${args.server}.` })
       },
     }))
   }

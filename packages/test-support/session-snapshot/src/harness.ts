@@ -168,6 +168,13 @@ export interface RunOptions {
   mode: 'replay' | 'record'
   /** Scenario-specific deployment environment layered into the subprocess. */
   env?: NodeJS.ProcessEnv
+  /**
+   * Ceiling for the whole scenario run, in milliseconds. Defaults to
+   * {@link DEFAULT_RUN_TIMEOUT_MS}. When it expires the run fails as a harness
+   * error and the failure-safe teardown kills the subprocess, so a wait that
+   * never settles cannot orphan it.
+   */
+  runTimeoutMs?: number
   /** The recorded session JSONL fixture path (replay reads it; record writes near it). */
   fixtureFile: string
   /** Optional sidecar override path (replay). */
@@ -228,6 +235,37 @@ export function snapshotSpillRoot(
 }
 
 /**
+ * Default ceiling for one scenario run, below the 120 s vitest `testTimeout`.
+ * The failure-safe teardown only runs once the run settles, so a run that waits
+ * forever would keep its subprocess alive after the test itself has expired.
+ */
+const DEFAULT_RUN_TIMEOUT_MS = 110_000
+
+/** One settled scenario run, keeping the failure path out of the caller's `try` scope. */
+type ScenarioOutcome = { readonly status: 'fulfilled'; readonly value: RunResult }
+  | { readonly status: 'rejected'; readonly error: unknown }
+
+/**
+ * Bound a scenario run so a hung wait cannot outlive its test.
+ *
+ * @param run The settling run promise; it reports failures as a rejected outcome.
+ * @param timeoutMs Ceiling for the whole run.
+ * @param expire Builds the outcome reported when the ceiling is reached.
+ * @returns The run's outcome, or the expired outcome; never rejects.
+ */
+function withRunDeadline(
+  run: Promise<ScenarioOutcome>,
+  timeoutMs: number,
+  expire: () => ScenarioOutcome,
+): Promise<ScenarioOutcome> {
+  let timer: NodeJS.Timeout | undefined
+  const deadline = new Promise<ScenarioOutcome>((resolve) => {
+    timer = setTimeout(() => { resolve(expire()) }, timeoutMs)
+  })
+  return Promise.race([run, deadline]).finally(() => { clearTimeout(timer) })
+}
+
+/**
  * Run a scenario end-to-end against a freshly-spawned subprocess. Owns the
  * child and its generated dirs; always tears them down. Returns the captured stdout
  * and (record mode) the harvested session-log path.
@@ -246,7 +284,8 @@ export async function runScenario(input: InputScript, opts: RunOptions): Promise
   let launched: LaunchedAcpTestAgent | undefined
   let sessionId: string | undefined
   let sessionLogs: HarvestedLog[] = []
-  const outcome = await (async (): Promise<RunResult> => {
+  const runTimeoutMs = opts.runTimeoutMs ?? DEFAULT_RUN_TIMEOUT_MS
+  const outcome = await withRunDeadline((async (): Promise<RunResult> => {
     spillRoot = await mkdtemp(join(tmpdir(), 'acp-snap-spill-'))
     // Seed the workspace if the scenario ships one (a file the agent reads/edits).
     // Copied into the generated cwd so the agent's bash tools see it; the expected outputs
@@ -256,7 +295,7 @@ export async function runScenario(input: InputScript, opts: RunOptions): Promise
     }
     await opts.prepareWorkspace?.(cwd)
     const initialWorkspace = await captureWorkspaceSnapshot(cwd, {
-      ignoredRootEntries: ['.agents', '.dsh', '.dsh-profile-patches', '.dsh-snapshot-stream-ready'],
+      ignoredRootEntries: ['.agents', '.ta', '.dsh-profile-patches', '.dsh-snapshot-stream-ready'],
     })
     const env: NodeJS.ProcessEnv = {
       ...opts.env,
@@ -271,7 +310,7 @@ export async function runScenario(input: InputScript, opts: RunOptions): Promise
       DSH_SNAPSHOT_SESSIONS_ROOT: sessionsRoot,
       DSH_SNAPSHOT_SPILL_ROOT: spillRoot,
       DSH_SNAPSHOT_SPILL_LOCATOR_ROOT: snapshotSpillRoot(opts.fixtureFile),
-      DSH_HOME: join(cwd, '.dsh'),
+      DSH_HOME: join(cwd, '.ta'),
       DSH_AGENTS_HOME: join(cwd, '.agents'),
       ...opts.overrideFile !== undefined ? { DSH_SNAPSHOT_OVERRIDE: opts.overrideFile } : {},
       ...opts.childFiles !== undefined && opts.childFiles.length > 0
@@ -345,7 +384,7 @@ export async function runScenario(input: InputScript, opts: RunOptions): Promise
     // generated dirs still exist, ordered primary-first.
     sessionLogs = await harvestSessionLogs(sessionsRoot)
     const finalWorkspace = await captureWorkspaceSnapshot(cwd, {
-      ignoredRootEntries: ['.agents', '.dsh', '.dsh-profile-patches', '.dsh-snapshot-stream-ready'],
+      ignoredRootEntries: ['.agents', '.ta', '.dsh-profile-patches', '.dsh-snapshot-stream-ready'],
     })
     return {
       rawStdout: launched.rawStdout(),
@@ -368,8 +407,12 @@ export async function runScenario(input: InputScript, opts: RunOptions): Promise
           : new Error(`snapshot-harness: scenario failed: ${String(error)}\nagent stderr:\n${stderr}`, { cause: error }),
       } as const
     },
-  )
-
+  ), runTimeoutMs, () => ({
+    status: 'rejected',
+    error: new Error(
+      `snapshot-harness: scenario exceeded ${runTimeoutMs} ms and was stopped`,
+    ),
+  }))
   // Failure-safe teardown: wait for a still-running child, then attempt every
   // owned-path removal even when an earlier cleanup rejects. Report every
   // teardown failure alongside a scenario failure so neither orthogonal

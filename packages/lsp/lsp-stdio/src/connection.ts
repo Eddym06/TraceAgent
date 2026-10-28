@@ -38,6 +38,14 @@ export interface ConnectionSpec {
   readonly configuration: unknown
 }
 
+/** Callbacks for {@link LspConnection.subscribe}. */
+export interface ConnectionSubscriber {
+  /** A server→client notification arrived; `params` is the untrusted wire value. */
+  onNotification(method: string, params: unknown): void
+  /** The connection failed or closed; may fire more than once for one failure. */
+  onFailure(error: Error): void
+}
+
 interface Pending {
   resolve: (value: unknown) => void
   reject: (error: Error) => void
@@ -70,6 +78,8 @@ export class LspConnection {
   private readonly pending = new Map<number, Pending>()
   private nextId = 1
   private closeReason: Error | undefined
+  /** Observers of server→client notifications and of fatal failure, in subscription order. */
+  private readonly subscribers = new Set<ConnectionSubscriber>()
   /** Set once the process has fully exited; the instance awaits it during teardown. */
   readonly closed: Promise<void>
 
@@ -204,6 +214,17 @@ export class LspConnection {
     return this.nextId
   }
 
+  /**
+   * Observe server→client notifications and the connection's fatal failure.
+   * @param subscriber - callbacks; `onFailure` also fires immediately when the connection already failed.
+   * @returns an idempotent function that removes the subscription.
+   */
+  subscribe(subscriber: ConnectionSubscriber): () => void {
+    if (this.closeReason !== undefined) subscriber.onFailure(this.closeReason)
+    this.subscribers.add(subscriber)
+    return () => { this.subscribers.delete(subscriber) }
+  }
+
   /** Terminate the server's provider-managed range (idempotent). */
   terminate(): void {
     this.handle.terminate()
@@ -245,7 +266,8 @@ export class LspConnection {
       return
     }
     if (typeof method === 'string') {
-      // A server→client notification (e.g. diagnostics, logs): ignored by this MVP host.
+      // A server→client notification: only subscribers (e.g. the push-diagnostics collector) read it.
+      for (const subscriber of [...this.subscribers]) subscriber.onNotification(method, frame.params)
       return
     }
     if (typeof id === 'number') this.handleResponse(id, frame)
@@ -313,6 +335,7 @@ export class LspConnection {
     const waiting = [...this.pending.values()]
     this.pending.clear()
     for (const pending of waiting) pending.reject(error)
+    for (const subscriber of [...this.subscribers]) subscriber.onFailure(error)
   }
 }
 

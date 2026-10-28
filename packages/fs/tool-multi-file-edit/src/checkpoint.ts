@@ -16,6 +16,7 @@ import type { Context } from '@eddym06/cordis'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 import type { FsTarget } from '@eddym06/traceagent-fs'
+import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 
 /** Largest file one checkpoint will capture. */
 export const MAX_CHECKPOINT_FILE_BYTES = 8 * 1024 * 1024
@@ -135,9 +136,20 @@ export function lineDelta(before: string, after: string): { added: number; remov
   return { added, removed }
 }
 
+/**
+ * The root a checkpoint reads and restores through: the session's isolated branch view when
+ * it has one, so the restored bytes land where the session writes, and otherwise its logical cwd.
+ * @param ctx - the plugin context carrying `ctx.fs`.
+ * @param exec - the tool-execution context supplying the session and cancellation.
+ * @returns the canonical root target.
+ */
 async function workspaceRoot(ctx: Context, exec: ToolExecution): Promise<FsTarget> {
   const cwd = exec.agent?.session.header.cwd
-  return await ctx.fs.resolve(cwd === undefined || cwd.length === 0 ? '.' : cwd, { signal: exec.signal })
+  const sessionId = exec.agent?.session.id
+  const isolated = sessionId === undefined
+    ? undefined
+    : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), sessionId, cwd)
+  return await ctx.fs.resolve(isolated ?? (cwd === undefined || cwd.length === 0 ? '.' : cwd), { signal: exec.signal })
 }
 
 async function fileTarget(ctx: Context, exec: ToolExecution, root: FsTarget, path: string): Promise<FsTarget> {
@@ -207,7 +219,7 @@ async function captureCheckpoint(
 /** Paths an edit-like call is about to change, or an empty list for any other call. */
 export function editedPaths(name: string, args: unknown): string[] {
   const value = (typeof args === 'object' && args !== null ? args : {}) as Record<string, unknown>
-  if (name === 'edit' || name === 'write') return typeof value.file_path === 'string' ? [value.file_path] : []
+  if (name === 'edit' || name === 'write' || name === 'replace_lines' || name === 'delete') return typeof value.file_path === 'string' ? [value.file_path] : []
   if (name === 'multi_file_edit' && Array.isArray(value.edits) && value.preview !== true) {
     return value.edits.flatMap(entry => (typeof (entry as { file_path?: unknown }).file_path === 'string' ? [(entry as { file_path: string }).file_path] : []))
   }
@@ -377,17 +389,21 @@ export function registerCheckpointTools(ctx: Context, storeFor: StoreResolver): 
         const root = await workspaceRoot(ctx, exec)
         const targets: FsTarget[] = []
         for (const file of node.files) targets.push(await fileTarget(ctx, exec, root, file.path))
-        const transaction = await ctx.executionSafety.begin(targets, { signal: exec.signal })
+        const sandboxPolicy = await ctx.executionSafety.standingPolicy(exec.agent?.session)
+        const transaction = await ctx.executionSafety.begin(
+          targets,
+          { signal: exec.signal, ...sandboxPolicy === undefined ? {} : { sandboxPolicy } },
+        )
         let restored = 0
         let removed = 0
         try {
           for (const [index, file] of node.files.entries()) {
             const target = targets[index] as FsTarget
             if (file.existed) {
-              await ctx.fs.writeBytes(target, await getBlob(store, file.hash as string), undefined, exec.signal)
+              await ctx.fs.writeBytes(target, await getBlob(store, file.hash as string), undefined, exec.signal, sandboxPolicy)
               restored += 1
             } else if (await ctx.fs.stat(target, exec.signal) !== undefined) {
-              await ctx.fs.remove(target, undefined, exec.signal)
+              await ctx.fs.remove(target, undefined, exec.signal, sandboxPolicy)
               removed += 1
             }
           }

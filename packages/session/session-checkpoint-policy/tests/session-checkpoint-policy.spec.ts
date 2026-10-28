@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import Loader from '@eddym06/cordis-plugin-loader'
@@ -10,6 +13,18 @@ import ToolRuntime, { TOOL_ABORTED_BEFORE_DISPATCH } from '@eddym06/traceagent-t
 import * as checkpointPolicy from '../src/index.ts'
 
 const contexts: Context[] = []
+const homes: string[] = []
+
+/**
+ * Private data directories for one plugin instance. Mounting with the defaults would act on the
+ * developer's real checkpoint store and branch views, and the plugin's orphan scan deletes any
+ * view whose session the (test) persistence layer does not list.
+ */
+async function isolatedConfig(): Promise<checkpointPolicy.Config> {
+  const home = await mkdtemp(join(tmpdir(), 'ta-checkpoint-policy-'))
+  homes.push(home)
+  return { storePath: join(home, 'checkpoints'), viewsRoot: join(home, 'branch-views'), spares: { enabled: false } }
+}
 
 // The policy only requires the service's presence; it flushes through
 // `ctx.sessions`, so no handle is ever opened in these tests.
@@ -37,7 +52,7 @@ async function setup(): Promise<Context> {
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(TestPersistence)
-  await ctx.plugin(checkpointPolicy)
+  await ctx.plugin(checkpointPolicy, await isolatedConfig())
   return ctx
 }
 
@@ -47,6 +62,7 @@ async function drain(stream: AsyncIterable<StreamChunk>): Promise<void> {
 
 afterEach(async () => {
   await Promise.all(contexts.splice(0).map(ctx => ctx.fiber.dispose()))
+  await Promise.all(homes.splice(0).map(home => rm(home, { recursive: true, force: true })))
 })
 
 describe('session-checkpoint-policy request boundary', () => {
@@ -240,7 +256,7 @@ describe('session-checkpoint-policy lifecycle', () => {
     let flushes = 0
     ctx.on('session/flush', () => { flushes += 1 })
     ctx.llm.registerAdapter(['mock'], new RecordingAdapter([]))
-    const fiber = await ctx.plugin(checkpointPolicy)
+    const fiber = await ctx.plugin(checkpointPolicy, await isolatedConfig())
     await drain(ctx.llm.stream({ provider: 'mock', model: 'mock', messages: [], sessionId: session.id }))
     expect(flushes).toBe(1)
     await fiber.dispose()

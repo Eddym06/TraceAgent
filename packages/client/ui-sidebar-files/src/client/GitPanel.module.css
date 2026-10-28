@@ -370,30 +370,11 @@
 /* A deleted file's name reads struck through, as in the tree. */
 .item[data-git-kind='deleted'] .name { text-decoration: line-through; }
 
-/* The inline diff under a selected row: a capped, scrollable monospace block
-   with the usual +/- coloring. */
-.diff {
-  max-height: 320px;
+/* The inline diff under a selected row: the shared renderer's frame with the
+   row's own inset. */
+.diffFrame {
   margin: 2px 8px 6px 26px;
-  padding: 8px 10px;
-  overflow: auto;
-  color: var(--dsw-alias-label-secondary);
-  font-family: var(--dsh-font-mono, ui-monospace, 'SF Mono', 'Cascadia Code', monospace);
-  font-size: 11.5px;
-  line-height: 1.5;
-  white-space: pre;
-  background: var(--dsw-alias-bg-l2, var(--dsw-alias-interactive-bg-hover));
-  border-radius: 8px;
 }
-
-.diffLine {
-  display: block;
-}
-
-.diffLine[data-diff-line='add'] { color: var(--dsw-alias-state-success-primary); }
-.diffLine[data-diff-line='del'] { color: var(--dsw-alias-state-error-primary); }
-.diffLine[data-diff-line='hunk'] { color: var(--dsw-alias-state-business-primary); }
-.diffLine[data-diff-line='meta'] { color: var(--dsw-alias-label-tertiary); }
 
 .clean {
   margin: 16px 10px;
@@ -462,4 +443,13 @@
 @media (prefers-reduced-motion: reduce) {
   .tool, .commit, .rowAction, .sectionAction, .commitRow, .foldArrow, .graphLines circle { transition: none; }
   .commitDetails { animation: none; }
+}
+
+/* Measured line counts beside a row or in the header: small, tabular, never
+   shrinking, so the `+N −M` pair keeps its colours and its width. */
+.counts {
+  flex: none;
+  margin: 0 6px;
+  font-family: var(--ds-font-family-code);
+  font-size: 11px;
 }

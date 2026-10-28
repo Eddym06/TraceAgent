@@ -55,6 +55,10 @@ const TOOL_VARIANTS: Record<string, ToolRowVariant> = {
   glob: 'search',
   write: 'write',
   edit: 'edit',
+  // replace_lines edits one file in place: the edit row family with its own title below.
+  // delete is deliberately absent: the file no longer exists, so the generic row (no
+  // openable path) with its own title is the decided presentation.
+  replace_lines: 'edit',
   run_code: 'code',
   cordis_package_inspect: 'read',
   cordis_runtime_inspect: 'read',
@@ -76,6 +80,8 @@ const TOOL_TITLE_KEYS: Record<string, ToolTitleKey> = {
   cordis_undefine: 'tool.title.removeCordis',
   pwsh: 'tool.title.pwsh',
   read_image: 'tool.title.readImage',
+  replace_lines: 'tool.title.replaceLines',
+  delete: 'tool.title.delete',
 }
 
 /**

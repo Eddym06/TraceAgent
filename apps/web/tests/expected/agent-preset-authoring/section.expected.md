@@ -1,70 +1,73 @@
-- dialog "设置":
+- dialog "Settings":
   - navigation:
-    - text: 设置
-    - button "通用设置":
+    - text: Settings
+    - button "General":
       - img
-      - text: 通用设置
-    - button "模型":
+      - text: General
+    - button "Models":
       - img
-      - text: 模型
-    - button "插件":
+      - text: Models
+    - button "Plugins":
       - img
-      - text: 插件
-    - button "Agent 预设":
+      - text: Plugins
+    - button "Memory":
       - img
-      - text: Agent 预设
-  - button "打开配置文件"
-  - button "关闭":
+      - text: Memory
+    - button "Agent presets":
+      - img
+      - text: Agent presets
+  - button "Open configuration file"
+  - button "Close":
     - img
-    - text: 关闭
-  - heading "Agent 预设" [level=2]
-  - paragraph: 预设即一个会话的 Agent 所运行的插件组装 —— 它的工具、提示词与能力。复制一份既有预设改成自己的，或用「创造模式」让 Agent 帮你创建。
-  - text: 允许切换agent模式 beta
-  - paragraph: 开启后，新任务可选择标准、PTC、创造、极简及自定义模式；关闭后统一使用默认模式（默认为标准模式，可自定义）。仅影响新任务。
-  - switch "允许切换agent模式" [checked]
-  - heading "内置" [level=3]
+    - text: Close
+  - heading "Agent presets" [level=2]
+  - paragraph: Choose Ask, Plan, Agent, or Creator for each new task. You can also create custom modes from any of these presets.
+  - text: Allow switching Agent modes Beta
+  - paragraph: Choose Ask, Plan, Agent, or Creator for a new task. Existing conversations keep the mode they started with.
+  - switch "Allow switching Agent modes" [checked]
+  - heading "Built-in" [level=3]
   - list:
     - listitem:
-      - 'button "新任务默认: 标准模式" [disabled] [pressed]':
-        - text: 标准模式 内置 新任务默认 功能完整的编码 Agent，支持文件编辑、Shell、文件与网页检索、Skills、计划、目标、子代理和工作流。
-        - code: standard
-      - 'button "查看: 标准模式"':
+      - 'button "Set as default: Ask"':
+        - text: Ask Built-in Read-only answers and explanations. Investigates the code and the web without changing anything.
+        - code: ask
+      - 'button "View: Ask"':
         - img
-        - text: 查看
-      - 'button "复制: 标准模式"':
+        - text: View
+      - 'button "Duplicate: Ask"':
         - img
-        - text: 复制
+        - text: Duplicate
     - listitem:
-      - 'button "设为默认: PTC 模式"':
-        - text: PTC 模式 内置 功能完整的编码 Agent，但默认不提供 workflow 工具；其他工具通过 PTC 模式 SDK 呈现，让模型用一个 TypeScript 程序组合多步操作。
-        - code: ptc
-      - 'button "查看: PTC 模式"':
+      - 'button "Set as default: Plan"':
+        - text: Plan Built-in Explores the project and produces a decision-complete plan before any change is made.
+        - code: plan
+      - 'button "View: Plan"':
         - img
-        - text: 查看
-      - 'button "复制: PTC 模式"':
+        - text: View
+      - 'button "Duplicate: Plan"':
         - img
-        - text: 复制
+        - text: Duplicate
     - listitem:
-      - 'button "设为默认: 极简模式"':
-        - text: 极简模式 内置 仅提供持久 shell 的单工具编码 Agent。
-        - code: minimal
-      - 'button "查看: 极简模式"':
+      - 'button "New task default: Agent" [disabled] [pressed]':
+        - text: "Agent Built-in New task default Autonomous lead agent: explores, edits, runs commands, uses skills and MCP servers, and delegates to subagents. Reach is set by the access selector."
+        - code: agent
+      - 'button "View: Agent"':
         - img
-        - text: 查看
-      - 'button "复制: 极简模式"':
+        - text: View
+      - 'button "Duplicate: Agent"':
         - img
-        - text: 复制
+        - text: Duplicate
     - listitem:
-      - 'button "设为默认: 创造模式"':
-        - text: 创造模式 内置 用于创建自定义 Agent preset：具备标准模式的全部能力，并提供运行时检查、插件实验和 preset 创作指导。
-        - code: cordis
-      - 'button "查看: 创造模式"':
+      - 'button "Set as default: Creator"':
+        - text: Creator Built-in Full access to the machine for creating Cordis plugins and modifying TraceAgent itself.
+        - code: creator
+      - 'button "View: Creator"':
         - img
-        - text: 查看
-      - 'button "复制: 创造模式"':
+        - text: View
+      - 'button "Duplicate: Creator"':
         - img
-        - text: 复制
-  - heading "自定义" [level=3]
-  - button "用「创造模式」创作自定义预设":
+        - text: Duplicate
+  - heading "Custom" [level=3]
+  - button "Create a custom mode with Agent":
     - img
-    - text: 用「创造模式」创作自定义预设
+    - text: Create a custom mode with Agent

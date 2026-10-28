@@ -14,7 +14,7 @@ import {
   ScheduleCatalogAction,
   type ScheduleCatalogActionProps,
 } from '../src/client/ScheduleCatalogAction.tsx'
-import { en, zh } from '../src/client/locales.ts'
+import { en, es } from '../src/client/locales.ts'
 
 const SESSION = 'schedule-session' as SessionId
 const START = Date.parse('2026-08-25T12:00:00.000Z')
@@ -71,7 +71,7 @@ function sessionSnapshot(openState: SessionSnapshot['openState']): SessionSnapsh
 function props(
   records: readonly ScheduleRecord[] | undefined,
   openState: SessionSnapshot['openState'] = 'open',
-  dictionary: typeof zh | typeof en = en,
+  dictionary: typeof en = en,
 ): ScheduleCatalogActionProps {
   const snapshot = sessionSnapshot(openState)
   const useSession = <T,>(select: (value: SessionSnapshot) => T): T => select(snapshot)
@@ -184,23 +184,23 @@ describe('ScheduleCatalogAction rows', () => {
 
   it('renders exact recurring units without rounding and localizes both dictionaries', () => {
     const tEn = makeTranslate(en)
-    const tZh = makeTranslate(zh)
+    const tEs = makeTranslate(es)
     const samples = [
-      [86_400, 'Every 1 day', '1天一次'],
-      [172_800, 'Every 2 days', '2天一次'],
-      [3_600, 'Every 1 hour', '1小时一次'],
-      [7_200, 'Every 2 hours', '2小时一次'],
-      [300, 'Every 5 minutes', '5分钟一次'],
-      [301, 'Every 301 seconds', '301秒一次'],
+      [86_400, 'Every 1 day', 'Cada 1 día'],
+      [172_800, 'Every 2 days', 'Cada 2 días'],
+      [3_600, 'Every 1 hour', 'Cada 1 hora'],
+      [7_200, 'Every 2 hours', 'Cada 2 horas'],
+      [300, 'Every 5 minutes', 'Cada 5 minutos'],
+      [301, 'Every 301 seconds', 'Cada 301 segundos'],
     ] as const
-    for (const [seconds, english, chinese] of samples) {
+    for (const [seconds, english, spanish] of samples) {
       const item = record(String(seconds), 'every', START + 1_000, { everySeconds: seconds })
       expect(formatScheduleFrequency(item, tEn)).toBe(english)
-      expect(formatScheduleFrequency(item, tZh)).toBe(chinese)
+      expect(formatScheduleFrequency(item, tEs)).toBe(spanish)
     }
-    expect(formatScheduleFrequency(record('once', 'at', START + 1_000), tZh)).toBe('单次')
-    expect(tZh('status.scheduled')).toBe('等待中')
-    expect(tZh('status.overdue')).toBe('已逾期')
+    expect(formatScheduleFrequency(record('once', 'at', START + 1_000), tEs)).toBe('Una vez')
+    expect(tEs('status.scheduled')).toBe('Programado')
+    expect(tEs('status.overdue')).toBe('Vencido')
   })
 
   it('formats absolute time with the active document locale instead of the runtime default', () => {

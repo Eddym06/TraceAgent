@@ -5,28 +5,8 @@ import type {} from '@eddym06/traceagent-client-ui-slots'
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'reference'
 
-/**
- * Simplified Chinese dictionary (the key-set source of truth).
- *
- * The `time.*` bucket words are this namespace's own copy of the session-row
- * vocabulary: locale-owned copy keeps the words per plugin, while the
- * bucketing they name is the one shared {@link relativeTime} in ui-primitives.
- */
-export const zh = {
-  'section.files': '文件与文件夹',
-  'section.sessions': '对话',
-  'candidate.noCwd': '（无工作目录）',
-  'crumb.root': '工作区',
-  'time.now': '刚刚',
-  'time.minutes': '{n}分钟',
-  'time.hours': '{n}小时',
-  'time.days': '{n}天',
-  'time.months': '{n}个月',
-  'time.years': '{n}年',
-} satisfies Record<string, string>
-
 /** The reference namespace key union. */
-export type ReferenceKey = keyof typeof zh
+export type ReferenceKey = keyof typeof en
 
 declare module '@eddym06/traceagent-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -35,7 +15,11 @@ declare module '@eddym06/traceagent-client-ui-slots' {
   }
 }
 
-/** English dictionary, checked complete against the zh key set. */
+/**
+ * English dictionary (the key-set source of truth). The `time.*` bucket words are this namespace's own copy of the
+ * session-row vocabulary: locale-owned copy keeps the words per plugin, while the bucketing they name is the one shared
+ * {@link relativeTime} in ui-primitives. /
+ */
 export const en = {
   'section.files': 'Files & folders',
   'section.sessions': 'Sessions',
@@ -47,18 +31,18 @@ export const en = {
   'time.days': '{n}d',
   'time.months': '{n}mo',
   'time.years': '{n}y',
-} satisfies Record<ReferenceKey, string>
+} satisfies Record<string, string>
 
-/** Spanish dictionary; keys left out fall back to English. */
-export const es: Partial<Record<ReferenceKey, string>> = {
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
   'section.files': 'Archivos y carpetas',
   'section.sessions': 'Sesiones',
-  'candidate.noCwd': '(sin cwd)',
+  'candidate.noCwd': '(sin directorio de trabajo)',
   'crumb.root': 'Espacio de trabajo',
   'time.now': 'ahora',
-  'time.minutes': '{n}min',
-  'time.hours': '{n}h',
-  'time.days': '{n}d',
-  'time.months': '{n}m',
-  'time.years': '{n}a',
+  'time.minutes': '{n} min',
+  'time.hours': '{n} h',
+  'time.days': '{n} d',
+  'time.months': '{n} me',
+  'time.years': '{n} a',
 }

@@ -1,48 +1,11 @@
 /** Copy dictionaries for the Skills settings tab. */
 
-/** Simplified Chinese dictionary and key source of truth. */
-export const zh = {
-  tab: '技能管理',
-  commandLabel: '技能',
-  commandDescription: '管理技能',
-  title: '技能',
-  subtitle: '模型只读取每个技能的说明，并据此选择需要加载的技能；被选中后才会读取完整指令。',
-  loading: '正在读取技能…',
-  error: '暂时无法读取技能。',
-  retry: '重试',
-  refresh: '刷新',
-  empty: '还没有自己的技能。',
-  add: '新建技能',
-  closeForm: '关闭表单',
-  mine: '本安装',
-  readOnly: '只读',
-  sectionOthers: '其他来源（只读）',
-  notModelInvocable: '模型不可调用',
-  fieldName: '技能名称',
-  fieldNameHint: '小写字母、数字和连字符，例如 release-notes。也可用 /名称 手动调用。',
-  fieldDescription: '说明',
-  fieldDescriptionHint: '告诉模型何时加载这个技能。留空时，由模型根据指令撰写。',
-  fieldBody: '指令',
-  fieldBodyHint: '技能被选中后才会加载的完整内容，支持 Markdown。',
-  descriptionPlaceholder: '例如：需要撰写发布说明时使用……',
-  descriptionMissing: '尚无说明',
-  saveDescription: '保存说明',
-  generateDescription: '让模型撰写',
-  generating: '正在撰写…',
-  saved: '已保存。',
-  submit: '创建',
-  adding: '正在创建…',
-  added: '已创建。',
-  remove: '删除',
-  removeConfirm: '确认删除',
-  removed: '已删除。',
-  folder: '技能目录',
-  failed: '操作失败：{reason}',
-} satisfies Record<string, string>
-
 /** English dictionary. */
-export const en: Record<keyof typeof zh, string> = {
+export const en = {
   tab: 'Skills',
+  overviewTitle: 'Skills',
+  overviewManage: 'Manage skills',
+  overviewEmpty: 'No skills available.',
   commandLabel: 'Skills',
   commandDescription: 'Manage skills',
   title: 'Skills',
@@ -78,47 +41,50 @@ export const en: Record<keyof typeof zh, string> = {
   removed: 'Deleted.',
   folder: 'Skills folder',
   failed: 'Action failed: {reason}',
-}
+} satisfies Record<string, string>
 
-/** Dictionary key union of the Skills settings tab. */
-export type SkillsLocaleKey = keyof typeof zh
-
-/** Spanish dictionary (partial; missing keys fall back to English). */
-export const es: Partial<Record<SkillsLocaleKey, string>> = {
-  tab: 'Skills',
-  commandLabel: 'Skills',
-  commandDescription: 'Administrar skills',
-  title: 'Skills',
-  subtitle: 'El modelo solo lee la descripción de cada skill y elige la que necesita; las instrucciones completas se cargan al elegirla.',
-  loading: 'Leyendo skills…',
-  error: 'No se pudieron leer los skills ahora.',
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
+  tab: 'Habilidades',
+  overviewTitle: 'Habilidades',
+  overviewManage: 'Gestionar habilidades',
+  overviewEmpty: 'No hay habilidades disponibles.',
+  commandLabel: 'Habilidades',
+  commandDescription: 'Gestionar habilidades',
+  title: 'Habilidades',
+  subtitle: 'El modelo lee solo la descripción de cada habilidad y elige la que necesita; las instrucciones completas se cargan cuando se elige.',
+  loading: 'Leyendo habilidades…',
+  error: 'No se pueden leer las habilidades en este momento.',
   retry: 'Reintentar',
   refresh: 'Actualizar',
-  empty: 'Aún no tienes skills propios.',
-  add: 'Nuevo skill',
+  empty: 'Todavía no tienes habilidades propias.',
+  add: 'Nueva habilidad',
   closeForm: 'Cerrar formulario',
   mine: 'Esta instalación',
   readOnly: 'Solo lectura',
   sectionOthers: 'De otras fuentes (solo lectura)',
   notModelInvocable: 'No invocable por el modelo',
-  fieldName: 'Nombre del skill',
-  fieldNameHint: 'Minúsculas, dígitos y guiones, por ejemplo release-notes. También puedes ejecutarlo a mano con /nombre.',
+  fieldName: 'Nombre de la habilidad',
+  fieldNameHint: 'Letras minúsculas, dígitos y guiones, por ejemplo release-notes. También puedes ejecutarla a mano con /nombre.',
   fieldDescription: 'Descripción',
-  fieldDescriptionHint: 'Indica al modelo cuándo cargar este skill. Si se deja vacío, el modelo escribe una a partir de las instrucciones.',
+  fieldDescriptionHint: 'Indica al modelo cuándo cargar esta habilidad. Si queda vacía, el modelo la escribe a partir de las instrucciones.',
   fieldBody: 'Instrucciones',
-  fieldBodyHint: 'El contenido completo, que solo se carga al elegir el skill. Se admite Markdown.',
-  descriptionPlaceholder: 'Por ejemplo: úsalo al redactar notas de versión…',
-  descriptionMissing: 'Aún sin descripción',
+  fieldBodyHint: 'El contenido completo, que solo se carga cuando se elige la habilidad. Se admite Markdown.',
+  descriptionPlaceholder: 'Por ejemplo: úsalo para redactar notas de la versión…',
+  descriptionMissing: 'Todavía sin descripción',
   saveDescription: 'Guardar descripción',
   generateDescription: 'Escribir con el modelo',
   generating: 'Escribiendo…',
   saved: 'Guardado.',
   submit: 'Crear',
   adding: 'Creando…',
-  added: 'Creado.',
+  added: 'Creada.',
   remove: 'Eliminar',
   removeConfirm: 'Confirmar eliminación',
-  removed: 'Eliminado.',
-  folder: 'Carpeta de skills',
-  failed: 'La acción falló: {reason}',
+  removed: 'Eliminada.',
+  folder: 'Carpeta de habilidades',
+  failed: 'Acción fallida: {reason}',
 }
+
+/** Dictionary key union of the Skills settings tab. */
+export type SkillsLocaleKey = keyof typeof en

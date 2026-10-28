@@ -23,6 +23,7 @@
     { "path": "../../llm/llm" },
     { "path": "../../session/session-projection" },
     { "path": "../../session/session-title" },
+    { "path": "../../session/workspace-change-journal" },
     { "path": "../../subagent/subagent" },
     { "path": "../../session/workspace-merge" },
     { "path": "../../util/brand" },

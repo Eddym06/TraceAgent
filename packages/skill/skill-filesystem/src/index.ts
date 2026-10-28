@@ -695,10 +695,11 @@ function containedSegments(root: string, path: string): string[] | undefined {
   return child.split(sep)
 }
 
-function mutationToolName(actor: object | undefined): 'edit' | 'write' | undefined {
+const MUTATION_TOOL_NAMES = ['edit', 'write', 'replace_lines', 'delete'] as const
+
+function mutationToolName(actor: object | undefined): (typeof MUTATION_TOOL_NAMES)[number] | undefined {
   if (actor === undefined || !('name' in actor)) return undefined
-  const value = actor.name
-  return value === 'edit' || value === 'write' ? value : undefined
+  return MUTATION_TOOL_NAMES.find(name => name === actor.name)
 }
 
 function assertPositiveInteger(field: string, value: number): void {

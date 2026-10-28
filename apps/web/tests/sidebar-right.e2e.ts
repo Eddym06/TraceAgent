@@ -1,5 +1,5 @@
-// Keyless assembled-browser coverage for the shipped right Sidebar: the official
-// roster row, the real plugin graph, and one Chromium. No overlay is applied —
+﻿// Keyless assembled-browser coverage for the shipped right Sidebar: the official
+// roster row, the real plugin graph, and one Chromium. No overlay is applied â€”
 // this scenario proves the surface is in the product's own composition.
 //
 // The frame owns the right column as a track; the Sidebar anchors its panel to
@@ -26,7 +26,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { createMessage, createUserMessage } from '@eddym06/traceagent-llm'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
 import {
-  connectFreshWorkspace, newEnglishPage, saveFailureShot, ZH_BROWSER_LOCALE,
+  connectFreshWorkspace, newEnglishPage, saveFailureShot, ES_BROWSER_LOCALE,
 } from './support.ts'
 
 /** The produced file the seeded turn writes, and what the preview should show. */
@@ -126,13 +126,41 @@ async function ensureExpanded(page: Page, column: Locator): Promise<void> {
   await column.locator('[data-sidebar-right-open]').waitFor({ timeout: 10_000 })
 }
 
+/**
+ * Open the Files page from the seeded guide.
+ *
+ * A pane seeds the guide whenever more than one page type is registered, and a
+ * capsule is the product's own way from there into a page: picking one replaces
+ * the guide with that page in the same tab.
+ */
+async function openFilesTab(column: Locator): Promise<void> {
+  const capsule = column.locator('[data-sidebar-right-guide-entry="files"]')
+  await capsule.waitFor({ state: 'visible', timeout: 15_000 })
+  await capsule.click()
+  const swapped = await expect.poll(async () => await tabTitles(column), { timeout: 10_000 })
+    .toEqual(['Files']).then(() => true, () => false)
+  if (!swapped) {
+    const state = await column.evaluate(node => ({
+      titles: [...node.querySelectorAll('[data-dockkit-tab-title]')].map(title => title.textContent ?? ''),
+      guides: node.querySelectorAll('[data-sidebar-right-guide]').length,
+      trees: node.querySelectorAll('[data-files-state="tree"]').length,
+      panes: node.querySelectorAll('[data-dockkit-pane]').length,
+      capsules: [...node.querySelectorAll('[data-sidebar-right-guide-entry]')]
+        .map(entry => entry.getAttribute('data-sidebar-right-guide-entry') ?? ''),
+    }))
+    throw new Error(`the guide capsule did not open Files: ${JSON.stringify(state)}`)
+  }
+  await column.locator('[data-files-state="tree"]').waitFor({ state: 'visible' })
+}
+
 /** Reload the session's transient sidebar state before an independent gesture case. */
 async function resetSidebar(page: Page): Promise<Locator> {
   await page.reload({ waitUntil: 'load' })
   const column = page.locator('[data-rightbar-col]')
   await expandOf(page).waitFor({ timeout: 15_000 })
   await ensureExpanded(page, column)
-  await expect.poll(async () => await tabTitles(column)).toEqual(['Files'])
+  await expect.poll(async () => await tabTitles(column)).toEqual(['Start'])
+  await openFilesTab(column)
   await width(column)
   return column
 }
@@ -232,7 +260,7 @@ describe('web e2e: shipped right Sidebar', () => {
     await column.waitFor({ state: 'attached', timeout: 15_000 })
 
     // With no session there is no surface: no panel in the column, no expand
-    // button in the header, and no track — the conversation reaches the frame's edge.
+    // button in the header, and no track â€” the conversation reaches the frame's edge.
     expect(await frame.getAttribute('data-rightbar-collapsed')).toBe('true')
     expect(await column.locator('[data-sidebar-right-panel]').count()).toBe(0)
     expect(await expandOf(page).count()).toBe(0)
@@ -261,7 +289,7 @@ describe('web e2e: shipped right Sidebar', () => {
       }), { surfaceOp: 'append' })
       agent.session.append('step/start', { turn: 1, step: 1 })
       // A successful mutation is what makes the turn tail offer a produced-file
-      // chip — the product's own way into the Sidebar. The file is written for
+      // chip â€” the product's own way into the Sidebar. The file is written for
       // real because the preview reads it through the workspace endpoint.
       //
       // It goes in the SESSION's cwd, not the scaffold's: the endpoint resolves
@@ -313,8 +341,8 @@ describe('web e2e: shipped right Sidebar', () => {
       await page.keyboard.press('Escape')
       // Leave the composer as it was found: these cases share one page, and a
       // stray '@' rides into every later assertion and screenshot. `fill('')`
-      // does NOT clear this editor — it reported success while the character
-      // stayed — so the reset is a real keystroke, and it is asserted rather
+      // does NOT clear this editor â€” it reported success while the character
+      // stayed â€” so the reset is a real keystroke, and it is asserted rather
       // than assumed.
       await composer.click()
       await page.keyboard.press('ControlOrMeta+a')
@@ -331,7 +359,7 @@ describe('web e2e: shipped right Sidebar', () => {
       const expand = expandOf(page)
 
       // Collapsed default: no track, the panel sits off the frame's edge, and
-      // the only way in is the header button — on the same row as the other
+      // the only way in is the header button â€” on the same row as the other
       // header utilities, at its far right.
       await expand.waitFor({ timeout: 15_000 })
       expect(await frame.getAttribute('data-rightbar-collapsed')).toBe('true')
@@ -341,7 +369,7 @@ describe('web e2e: shipped right Sidebar', () => {
       const rowBox = await utilities.boundingBox()
       if (expandBox === null || rowBox === null) throw new Error('header utilities are not rendered')
       expect(Math.round(expandBox.y + expandBox.height / 2)).toBe(Math.round(rowBox.y + rowBox.height / 2))
-      // Its own corner seat, past the utilities' right edge — not a utility.
+      // Its own corner seat, past the utilities' right edge â€” not a utility.
       expect(expandBox.x).toBeGreaterThan(rowBox.x + rowBox.width)
       const conversationBoxBefore = await conversation.boundingBox()
       if (conversationBoxBefore === null) throw new Error('conversation is not rendered')
@@ -368,7 +396,7 @@ describe('web e2e: shipped right Sidebar', () => {
       const gapAfter = (conversationAfter.x + conversationAfter.width) - (utilitiesAfter.x + utilitiesAfter.width)
       expect(gapAfter).toBeLessThan(gapBefore)
 
-      // The panel is in the column, not over it, and carries the seeded tab —
+      // The panel is in the column, not over it, and carries the seeded tab â€”
       // whose body arrives through the Files type's keyed registration, not from
       // any dispatch inside the seat. Its two controls sit at the end of the
       // top-right pane's strip: the panel has no header row of its own.
@@ -391,11 +419,14 @@ describe('web e2e: shipped right Sidebar', () => {
       }
 
       // A manual guide is closable beside Files and suppresses another add
-      // control in its pane until it is closed.
+      // control in its pane until it is closed. The pane seeds that guide with
+      // more than one page type registered, so this starts by leaving it.
       const addTab = column.locator('[data-dockkit-add-tab]')
       const filesTab = column.locator('[data-dockkit-tab]').filter({ hasText: 'Files' })
-      await expect.poll(async () => await tabTitles(column)).toEqual(['Files'])
-      await column.locator('[data-files-state="tree"]').waitFor({ state: 'visible' })
+      await expect.poll(async () => await tabTitles(column)).toEqual(['Start'])
+      await expect.poll(async () => await column.locator('[data-sidebar-right-guide]').count()).toBe(1)
+      await expect.poll(async () => await addTab.count()).toBe(0)
+      await openFilesTab(column)
       expect(await filesTab.locator('[data-dockkit-tab-close]').count()).toBe(1)
       await expect.poll(async () => await addTab.count()).toBe(1)
       expect(await centreY('[data-dockkit-add-tab]')).toBe(textLine)
@@ -595,7 +626,7 @@ describe('web e2e: shipped right Sidebar', () => {
     it('survives grip drags past both clamps on a squeezed viewport', async () => {
       // Regression: an overshoot drag swept the panel through widths where a
       // width-blocked split control hid itself, which changed the very strip
-      // measurement that had blocked it — a layout-effect feedback loop that
+      // measurement that had blocked it â€” a layout-effect feedback loop that
       // crashed the pane (React error #185) and unmounted the rightbar slot
       // entry while the column still believed it was expanded, so neither the
       // panel nor the header's expand button remained. The crash surfaces only
@@ -701,7 +732,7 @@ describe('web e2e: shipped right Sidebar', () => {
       // Observation before action: does the read ever leave the browser? The
       // assertion states the healthy answer so a failure prints the real one.
       //
-      // CAVEAT: `sent` is trustworthy — a request frame carries the endpoint
+      // CAVEAT: `sent` is trustworthy â€” a request frame carries the endpoint
       // name. `received` is NOT: a response frame carries only its rpc id, so a
       // zero here means "my filter saw nothing", not "the host never answered".
       // Correlate by rpc id before drawing any conclusion from it.
@@ -721,7 +752,7 @@ describe('web e2e: shipped right Sidebar', () => {
       })
 
       // The product's own entry point: the turn tail's produced-file chip. It
-      // reaches the Sidebar through openFile → ctx.sidebarRight.openResource, and the
+      // reaches the Sidebar through openFile â†’ ctx.sidebarRight.openResource, and the
       // text type claims the address.
       const chip = page.getByRole('button', { name: `Open ${SAMPLE_NAME}` })
       await chip.click()
@@ -747,13 +778,16 @@ describe('web e2e: shipped right Sidebar', () => {
       // The directory scenario's V1 behaviour, asserted in the shipped product:
       // there is no folder affordance at all. `openFile('.')` would name a
       // directory, which a text preview correctly refuses, and the native opener
-      // it used to reach is gone — so the row offers nothing rather than a
+      // it used to reach is gone â€” so the row offers nothing rather than a
       // button that always fails.
       expect(await page.getByRole('button', { name: /folder/i }).count()).toBe(0)
 
       // Split, then dock-drag: the kit's gestures drive the store's actions.
       await panes.first().locator('[data-dockkit-split-button]').click()
       await expect.poll(async () => await panes.count()).toBe(2)
+      // The new pane seeds the guide; this case drives Files, so leave it first.
+      await openFilesTab(panes.nth(1))
+      await expect.poll(async () => await tabTitles(panes.nth(1))).toEqual(['Files'])
       await dragTo(
         page,
         column.locator('[data-dockkit-tab]').filter({ hasText: SAMPLE_NAME }).first(),
@@ -788,7 +822,7 @@ describe('web e2e: shipped right Sidebar', () => {
       expect(tripwire.warnings).toEqual([])
     })
 
-    // §9.2 (an explicit second copy of the same content) has no control on the
+    // Â§9.2 (an explicit second copy of the same content) has no control on the
     // panel by product decision, and copy has no service method yet:
     // `duplicateTab` is a store/kit intent only, which service.client.spec.ts covers.
 
@@ -842,7 +876,7 @@ describe('web e2e: shipped right Sidebar', () => {
       }
     }, 120_000)
 
-    it('§9.3/§9.4 runs the whole pointer chain in a real browser', async () => {
+    it('\'Â§9.3/Â§9.4 runs the whole pointer chain in a real browser', async () => {
       onTestFailed(() => saveFailureShot(page, 'web-e2e-sidebar-right-gestures'))
       const column = await resetSidebar(page)
       const panes = column.locator('[data-dockkit-pane]')
@@ -852,7 +886,7 @@ describe('web e2e: shipped right Sidebar', () => {
       // element; jsdom cannot establish that the whole gesture survives.
 
       // 1. Reorder inside one strip: drop the last tab left of its neighbours.
-      //    The first pane needs two tabs for this — and for the move below to
+      //    The first pane needs two tabs for this â€” and for the move below to
       //    leave it standing, since a pane emptied by a move is dropped.
       const first = panes.first()
       const strip = first.locator('[data-dockkit-strip]')
@@ -870,6 +904,9 @@ describe('web e2e: shipped right Sidebar', () => {
       if (await panes.count() < 2) {
         await first.locator('[data-dockkit-split-button]').click()
         await expect.poll(async () => await panes.count()).toBe(2)
+        // The new pane seeds the guide, which draws no add control; this chain
+        // docks Files there, so leave the guide first.
+        await openFilesTab(panes.nth(1))
       }
       const moving = first.locator('[data-dockkit-tab]').first()
       const title = await moving.locator('[data-dockkit-tab-title]').innerText()
@@ -917,7 +954,7 @@ describe('web e2e: shipped right Sidebar', () => {
       await expect.poll(async () => await floats.count()).toBe(2)
 
       // 6. Dock one back: the docked tree takes it, the other float stays. Dock
-      //    the TOPMOST float — floats render bottom-to-top, so the newest one
+      //    the TOPMOST float â€” floats render bottom-to-top, so the newest one
       //    covers the older one's controls and would intercept the click.
       await floats.last().locator('[data-dockkit-float-dock]').click()
       await expect.poll(async () => await floats.count()).toBe(1)
@@ -976,14 +1013,15 @@ describe('web e2e: shipped right Sidebar', () => {
       await column.locator('[data-dockkit-tab-close]').first().click()
       await expect.poll(async () => await column.locator('[data-sidebar-right-open]').count()).toBe(0)
       await expandOf(page).click()
-      await expect.poll(async () => await tabTitles(column)).toEqual(['Files'])
-      expect(await column.locator('[data-files-state="tree"]').count()).toBe(1)
+      await expect.poll(async () => await tabTitles(column)).toEqual(['Start'])
+      expect(await column.locator('[data-sidebar-right-guide]').count()).toBe(1)
+      expect(await column.locator('[data-sidebar-right-guide-entry="files"]').count()).toBe(1)
 
       expect(tripwire.pageErrors).toEqual([])
       expect(tripwire.warnings).toEqual([])
     }, 90_000)
 
-    it('§9.7 returns to the default surface after a reload', async () => {
+    it('\'Â§9.7 returns to the default surface after a reload', async () => {
       onTestFailed(() => saveFailureShot(page, 'web-e2e-sidebar-right-reload'))
       await page.reload({ waitUntil: 'load' })
       await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
@@ -1003,6 +1041,8 @@ describe('web e2e: shipped right Sidebar', () => {
 
       await ensureExpanded(page, column)
       await expect.poll(async () => await column.locator('[data-dockkit-tab]').count()).toBeGreaterThan(0)
+      // A fresh pane holds the guide alone, which draws no add control; Files does.
+      await openFilesTab(column)
       await column.locator('[data-dockkit-add-tab]').click()
       await expect.poll(async () => await tabTitles(column)).toEqual(['Files', 'Start'])
       // No "more" control on the chip: the chip carries its close, and the menu
@@ -1031,26 +1071,28 @@ describe('web e2e: shipped right Sidebar', () => {
       expect(tripwire.warnings).toEqual([])
     })
 
-    // The product ships Chinese; the cases above advertise English so their role
+    // The product ships Spanish; the cases above advertise English so their role
     // locators stay stable. This is the other half of the same seam, and the
     // screenshot it takes is what the copy draft gets reviewed from. It lives in
-    // this block because a settled session is its precondition too — a case that
+    // this block because a settled session is its precondition too â€” a case that
     // depends on a sibling block's setup passes only in the right order.
-    it('renders the shipped Chinese copy on a Chinese page', async () => {
-      const zhPage = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
-      const zhTripwire = watchConsole(zhPage)
-      onTestFailed(() => saveFailureShot(zhPage, 'web-e2e-sidebar-right-zh'))
+    it('renders the shipped Spanish copy on a Spanish page', async () => {
+      const esPage = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ES_BROWSER_LOCALE })
+      const esTripwire = watchConsole(esPage)
+      onTestFailed(() => saveFailureShot(esPage, 'web-e2e-sidebar-right-es'))
       try {
-        await zhPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-        await zhPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+        await esPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+        await esPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
         // A fresh page opens the workspace on a blank session's hero, which has
         // no session header and so no expand button. The settled session is the
         // second row of the tree; pick it the way a user would.
-        await zhPage.getByRole('treeitem', { name: /Show the right sidebar\./u }).first().click()
-        const column = zhPage.locator('[data-rightbar-col]')
-        await expandOf(zhPage).waitFor({ timeout: 20_000 })
-        await expandOf(zhPage).click()
-        await expect.poll(async () => await tabTitles(column)).toEqual(['文件'])
+        await esPage.getByRole('treeitem', { name: /Show the right sidebar\./u }).first().click()
+        const column = esPage.locator('[data-rightbar-col]')
+        await expandOf(esPage).waitFor({ timeout: 20_000 })
+        await expandOf(esPage).click()
+        await expect.poll(async () => await tabTitles(column)).toEqual(['Inicio'])
+        await column.locator('[data-sidebar-right-guide-entry="files"]').click()
+        await expect.poll(async () => await tabTitles(column)).toEqual(['Archivos'])
         await column.locator('[data-dockkit-add-tab]').click()
 
         const guide = column.locator('[data-sidebar-right-guide]')
@@ -1059,15 +1101,15 @@ describe('web e2e: shipped right Sidebar', () => {
         // the column has the width, and a screenshot taken mid-transition reads
         // as a layout defect that is not there.
         expect(await width(column)).toBeGreaterThan(300)
-        await expect.poll(async () => await tabTitles(column)).toEqual(['文件', '开始'])
+        await expect.poll(async () => await tabTitles(column)).toEqual(['Archivos', 'Inicio'])
         await expect.poll(async () => await guide.locator('[data-sidebar-right-guide-entry="files"]').innerText())
-          .toBe('工作区文件\n浏览会话工作区的文件')
-        await shot(zhPage, '05-guide-copy-zh')
+          .toBe('Archivos del espacio de trabajo\nExplora los archivos del espacio de trabajo de esta sesión')
+        await shot(esPage, '05-guide-copy-es')
 
-        expect(zhTripwire.pageErrors).toEqual([])
-        expect(zhTripwire.warnings).toEqual([])
+        expect(esTripwire.pageErrors).toEqual([])
+        expect(esTripwire.warnings).toEqual([])
       } finally {
-        await zhPage.close()
+        await esPage.close()
       }
     }, 120_000)
   })

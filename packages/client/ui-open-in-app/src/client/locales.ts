@@ -37,22 +37,8 @@ const PRODUCT_NAMES = {
   'app.konsole': 'Konsole',
 } as const
 
-/** Simplified Chinese dictionary (the key-set source of truth). */
-export const zh = {
-  'open.title': '在 {app} 中打开工作目录',
-  'open.tooltip': '在本地打开',
-  'open.error': '打开失败',
-  'menu.toggle': '选择打开方式',
-  'menu.aria': '打开方式',
-  ...PRODUCT_NAMES,
-  'app.finder': '访达',
-  'app.explorer': '文件资源管理器',
-  'app.filemanager': '文件管理器',
-  'app.terminal': '终端',
-} as const
-
-/** English dictionary, key-identical to the Chinese source of truth. */
-export const en: Record<OpenInAppKey, string> = {
+/** English dictionary (the key-set source of truth). */
+export const en = {
   'open.title': 'Open workspace in {app}',
   'open.tooltip': 'Open locally',
   'open.error': 'Failed to open',
@@ -63,20 +49,21 @@ export const en: Record<OpenInAppKey, string> = {
   'app.explorer': 'File Explorer',
   'app.filemanager': 'Files',
   'app.terminal': 'Terminal',
-}
+} satisfies Record<string, string>
 
-/** Key domain of the `open-in-app` namespace (zh is the source of truth). */
-export type OpenInAppKey = keyof typeof zh
-
-/** Spanish dictionary (partial: missing keys fall back to English). */
-export const es: Partial<Record<OpenInAppKey, string>> = {
+/** Spanish dictionary, checked complete against the English key set. */
+export const es: Record<keyof typeof en, string> = {
   'open.title': 'Abrir el espacio de trabajo en {app}',
   'open.tooltip': 'Abrir localmente',
   'open.error': 'No se pudo abrir',
-  'menu.toggle': 'Elegir una app para abrir',
+  'menu.toggle': 'Elige una aplicación para abrir',
   'menu.aria': 'Abrir en',
-  'app.filemanager': 'Archivos',
+  ...PRODUCT_NAMES,
   'app.finder': 'Finder',
   'app.explorer': 'Explorador de archivos',
+  'app.filemanager': 'Archivos',
   'app.terminal': 'Terminal',
 }
+
+/** Key domain of the `open-in-app` namespace (en is the source of truth). */
+export type OpenInAppKey = keyof typeof en

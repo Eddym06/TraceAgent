@@ -12,7 +12,7 @@ import { McpSettingsTab } from '../src/client/McpSettingsTab.tsx'
 import type { McpSettingsTabInjected } from '../src/client/McpSettingsTab.tsx'
 import { apply as hostApply } from '../src/index.ts'
 
-usePinnedBrowserLanguages('zh-CN')
+usePinnedBrowserLanguages('en-US')
 afterEach(cleanup)
 
 const SNAPSHOT = { path: 'p', rows: [] }
@@ -38,6 +38,8 @@ async function bench() {
   ctx.provide('remote.mcpManager', remote)
   const open = vi.fn()
   ctx.provide('settingsNavigation', { open })
+  // The Overview submenu section only needs the sidebar to exist; its face is never called here.
+  ctx.provide('sidebarRight', {} as never)
   const registered: Record<string, unknown>[] = []
   const disposeCommand = vi.fn()
   ctx.provide('commandUi', {
@@ -59,7 +61,7 @@ describe('ui-settings-mcp browser plugin', () => {
   })
 
   it('declares only the services used by the Settings Remote contribution', () => {
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.mcpManager', 'settingsNavigation'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.mcpManager', 'settingsNavigation', 'sidebarRight'])
   })
 
   it('registers a localized tab without reading the Remote eagerly', async () => {
@@ -71,7 +73,7 @@ describe('ui-settings-mcp browser plugin', () => {
     expect(entry.component).toBe(McpSettingsTab)
     expect(entry.options).toMatchObject({ id: 'mcp', order: 20 })
     expect(entry.locale).toBe(NS)
-    expect(resolveSlotLabel(entry.options.label)).toBe('MCP 管理')
+    expect(resolveSlotLabel(entry.options.label)).toBe('MCP')
     expect(b.remote.listServers).not.toHaveBeenCalled()
     await b.ctx.fiber.dispose()
   })
@@ -93,7 +95,7 @@ describe('ui-settings-mcp browser plugin', () => {
     expect(command.name).toBe('mcp')
     expect(command.icon).toBe(IconSettingsOutline16)
     expect(command.label()).toBe('MCP')
-    expect(command.description()).toBe('管理 MCP 服务器')
+    expect(command.description()).toBe('Manage MCP servers')
     b.locale.setLocale('en')
     expect(command.description()).toBe('Manage MCP servers')
     expect(command.available()).toBe(true)

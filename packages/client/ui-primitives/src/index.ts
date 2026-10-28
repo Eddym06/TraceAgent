@@ -4,6 +4,8 @@
 
 export { StateDot } from './StateDot.tsx'
 export type { StateDotState } from './StateDot.tsx'
+export { ChangeCounts } from './ChangeCounts.tsx'
+export type { ChangeCountsProps } from './ChangeCounts.tsx'
 export { DisclosureRow } from './DisclosureRow.tsx'
 export type { DisclosureRowProps } from './DisclosureRow.tsx'
 export { Button } from './Button.tsx'
@@ -83,3 +85,5 @@ export { setPathRefsService, usePathKind, usePathRefsService } from './path-refs
 export type { PathKind, PathRefsService } from './path-refs-service.ts'
 export { baseName, findPaths, guessPathKind, isWholePath } from './path-refs.ts'
 export type { PathMatch } from './path-refs.ts'
+export { parseAnsiLines } from './ansi.ts'
+export type { AnsiLine, AnsiSpan } from './ansi.ts'

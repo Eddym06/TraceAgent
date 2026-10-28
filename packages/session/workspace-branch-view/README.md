@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-Each branch gets a physical workspace under `viewsRoot/<branchId>/workspace`, while session metadata keeps the original logical root. A new view either copies the current workspace or restores a retained checkpoint into an empty directory. The registry is durable across process restarts. Workspace file, Git, filesystem-tool, and shell-tool consumers resolve to the physical root when the host provides this registry.
+Each branch gets a physical workspace under `viewsRoot/<branchId>/workspace`, while session metadata keeps the original logical root. A new view either copies the current workspace or restores a retained checkpoint into an empty directory; a copy claims a prepared standby copy of the workspace when one exists. The registry is durable across process restarts. Workspace file, Git, filesystem-tool, and shell-tool consumers resolve to the physical root when the host provides this registry.
 
 ## Table of Contents
 
@@ -19,7 +19,13 @@ Each branch gets a physical workspace under `viewsRoot/<branchId>/workspace`, wh
 
 ## Use
 
-Create the registry with an absolute `viewsRoot` under TraceAgent's data directory and a checkpoint store. Call `create`, `get`, and `drop` with opaque branch IDs. Initial copies exclude `.git`, `.hg`, `.svn`, and `node_modules`; checkpoint-backed views use the checkpoint store's capture policy. `drop` removes the physical view, releases that branch's retained manifests, and runs blob garbage collection. `scanAndDropOrphans` removes views only when the host confirms that their owning persisted session no longer exists.
+Create the registry with an absolute `viewsRoot` under TraceAgent's data directory and a checkpoint store. Call `create`, `get`, and `drop` with opaque branch IDs. Initial copies exclude `.git`, `.hg`, `.svn`, and `node_modules`; checkpoint-backed views use the checkpoint store's capture policy. A copy scans the tree first, so an unsupported entry fails before anything is written, then creates directories and copies files in parallel through the optional `io` limiter (one operation at a time without it). Permission bits come from the file copy; modification time comes from it on Windows and is set explicitly on other platforms, because later checkpoints recognise unchanged files by it. `drop` removes the physical view, releases that branch's retained manifests, and runs blob garbage collection. `scanAndDropOrphans` removes views only when the host confirms that their owning persisted session no longer exists, and ignores directories whose names start with a dot, which belong to the registry itself.
+
+### Standby copies
+
+Configure `spares` (`max` copies, each at most `maxBytes`, in `spares.root` or `viewsRoot/.spares`) and call `prepareSpares` while the machine is idle. It copies a recently used workspace into a standby slot, or brings an existing slot up to date by recopying only files whose size, modification time, or mode changed and removing what vanished. `create` then claims the slot with one `rename` and applies the same delta, so a new view costs a scan of the workspace plus its changes instead of a full copy. A claim that cannot complete falls back to a full copy, and two sessions claiming at once each get a correct view. The registry remembers the most recently used workspace roots (`max` of them) so `prepareSpares()` without arguments knows what to prepare; slots beyond `max`, oldest refresh first, are removed. A workspace larger than `maxBytes` gets no slot. Preparation uses `backgroundIo` when given, so a host can run it at lower priority than the copies sessions wait for. A cancelled preparation sets its partial copy aside and the next preparation deletes it, so stopping never waits on a recursive delete.
+
+`measureWorkspace(root, { maxBytes, maxFiles })` measures what a copy would cover, with the copy's own exclusions, and stops at the first limit passed, so a huge tree is judged in a moment.
 
 ## Model Experience
 
@@ -29,6 +35,8 @@ None. The package manages local directories and does not call a model.
 
 - The host composition must create and provide the registry; branch creation is connected to session resubmission in a later phase.
 - Initial copy assumes the source workspace is idle for its duration.
+- A standby copy costs as much disk as the workspace it copies (without `node_modules` and VCS metadata) and is not kept in sync between preparations; a claim applies the delta at that moment.
+- A standby claim trusts a file's size, modification time, and mode to detect changes, so a file rewritten with identical size and timestamp is not recopied.
 - Symlink creation follows the host OS rules; Windows may require link privileges.
 - Permanent session deletion is not exposed by the session store yet. Hosts must not interpret unloading or archiving a session as deletion; startup orphan cleanup checks the durable persistence index so unloaded sessions keep their views.
 

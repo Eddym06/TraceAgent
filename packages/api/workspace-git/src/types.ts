@@ -59,6 +59,41 @@ export interface WorkspaceGitStatus {
   readonly truncated: boolean
 }
 
+/**
+ * One path the Session's own turns changed, as the Files tree paints it.
+ *
+ * A Session change has no index, no staged side, and no porcelain code: it is
+ * the difference between the bytes the change journal kept before a turn first
+ * touched the path and the file as it is now.
+ */
+export interface WorkspaceSessionChange {
+  /** Workspace-relative, `/`-joined path — the same key a tree level uses. */
+  readonly path: string
+  /** The collapsed category the tree colours by. */
+  readonly kind: WorkspaceGitStatusKind
+  /** For an unambiguous rename, the path the file came from; absent otherwise. */
+  readonly from?: string
+  /** Lines the turns added, absent when a side was binary or over the counting caps. */
+  readonly linesAdded?: number
+  /** Lines the turns removed, under the same condition. */
+  readonly linesRemoved?: number
+}
+
+/** The Session's own changes in its workspace, without reading Git or writing a checkpoint. */
+export interface WorkspaceSessionStatus {
+  /**
+   * Whether this deployment journals in-place turns at all. When `false` the
+   * tree has no Session source and paints nothing.
+   */
+  readonly available: boolean
+  /** Absolute workspace root the recorded paths are relative to. */
+  readonly root?: string
+  /** Every changed path, in path order. */
+  readonly entries: readonly WorkspaceSessionChange[]
+  /** The report hit the entry cap and the rest was dropped. */
+  readonly truncated: boolean
+}
+
 /** How one file's diff is presented, or why it has none. */
 export type WorkspaceGitDiffKind =
   /** A unified text patch is in `patch`. */

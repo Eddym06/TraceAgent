@@ -14,7 +14,7 @@ import { SlotTestRuntime, TestRemote, usePinnedBrowserLanguages } from '@eddym06
 import { LocaleRuntime } from '@eddym06/traceagent-client-locale/client'
 import { apply, inject } from '@eddym06/traceagent-client-ui-workspace/client'
 
-usePinnedBrowserLanguages('zh-CN')
+usePinnedBrowserLanguages('en-US')
 
 afterEach(cleanup)
 beforeEach(() => { localStorage.clear() })

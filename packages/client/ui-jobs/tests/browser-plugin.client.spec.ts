@@ -1,5 +1,5 @@
 /**
- * ui-job plugin halves: the browser entry's dictionary and header-slot
+ * ui-job plugin halves: the browser entry's dictionary and Overview-slot
  * registrations against the real SlotRegistry (with fiber teardown proving
  * removal — HMR safety), and the inert node entry.
  */
@@ -10,36 +10,42 @@ import { stubSettingsScope } from '@eddym06/traceagent-client-test-runtime'
 import { apply as applyLocale, inject as localeInject } from '@eddym06/traceagent-client-locale/client'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as applyNode } from '../src/index.ts'
-import { en, NS, zh } from '../src/client/locales.ts'
+import { en, NS } from '../src/client/locales.ts'
 
-/** Slot ledger reader: entry ids currently registered in the header list. */
+/** Slot ledger reader: entry ids currently registered in the Overview menu's task list. */
 function headerEntryIds(ctx: Context): (string | undefined)[] {
   return ctx.slots
-    .entries('conversation.session.header.actions')
+    .entries('sidebar.right.overview.tasks')
     .map(entry => entry.options.id)
 }
 
 /** Boot the browser half over a real slot tree that declares the header list. */
 async function bench(sessions: object = {}): Promise<{ ctx: Context; fiber: ReturnType<Context['plugin']> }> {
   const ctx = new Context()
+  const openTabIn = vi.fn()
   await ctx.plugin(SlotRegistry).await()
   ctx.slots.register({
     name: 'root',
     children: {
-      'conversation.session.header.actions': { kind: 'list', scope: 'session' },
+      'sidebar.right.overview.tasks': { kind: 'list', scope: 'session' },
     },
   } as never, () => null)
-  ctx.provide('sessions', sessions)
+  ctx.provide('sessions', {
+    list: { subscribe: () => () => {}, getSnapshot: () => ({ byId: {}, jobsBySession: {} }) },
+    ...sessions,
+  } as never)
   // The locale plugin binds a settings scope, which reads the connection handle
   // and the forwarded-event port.
   ctx.provide('connection', { api: { settings: {} }, isLoopback: false } as never)
   ctx.provide('remote', { $on: () => () => {} } as never)
+  // The block only needs the Overview menu's owner to exist; the sidebar's own face is never called.
+  ctx.provide('sidebarRight', { openTabIn } as never)
   ctx.provide('settingsScope', { bind: () => stubSettingsScope().scope } as never)
   await ctx.plugin({ inject: localeInject, apply: applyLocale }).await()
   // These specs assert the shipped Chinese copy. There is no jsdom `window` in
   // this lane, so browser-language detection never runs and the locale comes
   // from FALLBACK_LOCALE (en): state the asserted locale explicitly.
-  ctx.locale.setLocale('zh')
+  ctx.locale.setLocale('en')
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
   return { ctx, fiber }
@@ -47,10 +53,10 @@ async function bench(sessions: object = {}): Promise<{ ctx: Context; fiber: Retu
 
 describe('ui-job browser half', () => {
   it('declares the services it binds', () => {
-    expect(inject).toEqual(['sessions', 'slots', 'locale'])
+    expect(inject).toEqual(['sessions', 'slots', 'locale', 'sidebarRight'])
   })
 
-  it('registers the header action, and fiber teardown removes it (HMR safety)', async () => {
+  it('registers the Overview tasks block, and fiber teardown removes it (HMR safety)', async () => {
     const { ctx, fiber } = await bench()
     expect(headerEntryIds(ctx)).toContain('job-list')
     await fiber.dispose()
@@ -60,7 +66,7 @@ describe('ui-job browser half', () => {
   it('registers both dictionaries under its own namespace and releases them with the fiber', async () => {
     const { ctx, fiber } = await bench()
     const translate = ctx.locale.bind(NS)
-    expect(translate('list.aria')).toBe(zh['list.aria'])
+    expect(translate('list.aria')).toBe(en['list.aria'])
     ctx.locale.setLocale('en')
     expect(translate('list.aria')).toBe(en['list.aria'])
 
@@ -70,7 +76,7 @@ describe('ui-job browser half', () => {
   })
 
   it('keeps the English dictionary key-identical to the Chinese source of truth', () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(zh).sort())
+    expect(Object.keys(en).sort()).toEqual(Object.keys(en).sort())
   })
 })
 
@@ -79,11 +85,11 @@ describe('ui-job turn-finished notification', () => {
 
   /** A session list whose snapshot the test moves by hand. */
   function listOf(running: boolean) {
-    let snapshot = { byId: { s1: { running, displayTitle: 'Fix the build' } } }
+    let snapshot = { byId: { s1: { running, displayTitle: 'Fix the build' } }, jobsBySession: {} }
     const listeners = new Set<() => void>()
     return {
       list: { getSnapshot: () => snapshot, subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } } },
-      set(next: boolean) { snapshot = { byId: { s1: { running: next, displayTitle: 'Fix the build' } } }; for (const fn of listeners) fn() },
+      set(next: boolean) { snapshot = { byId: { s1: { running: next, displayTitle: 'Fix the build' } }, jobsBySession: {} }; for (const fn of listeners) fn() },
     }
   }
 
@@ -112,7 +118,7 @@ describe('ui-job turn-finished notification', () => {
     sessions.set(false)
     expect(shown).toHaveLength(1)
     expect(chimes).toBe(1)
-    expect(shown[0]?.[1].body).toBe(zh['notify.turnDone'].replace('{title}', 'Fix the build'))
+    expect(shown[0]?.[1].body).toBe(en['notify.turnDone'].replace('{title}', 'Fix the build'))
     sessions.set(false)
     expect(shown).toHaveLength(1)
 

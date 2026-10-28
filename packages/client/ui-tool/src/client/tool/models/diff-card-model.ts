@@ -47,7 +47,7 @@ function narrowDiffs(diffs: unknown): DiffHunk[] | null {
   return out
 }
 
-type IntendedDiff = { tool: 'write' | 'edit' | 'str_replace_editor'; diff: DiffHunk }
+type IntendedDiff = { tool: 'write' | 'edit' | 'replace_lines' | 'str_replace_editor'; diff: DiffHunk }
 
 function intendedDiff(block: ToolCallBlock): IntendedDiff | null {
   const parsed = parsedToolCall(block)
@@ -80,6 +80,12 @@ function intendedDiff(block: ToolCallBlock): IntendedDiff | null {
     return typeof content === 'string'
       ? { tool: 'write', diff: { path, oldText: null, newText: content } }
       : null
+  }
+  if (parsed.name === 'replace_lines') {
+    const { new_text: newText, expected_text: expectedText } = parsed.args
+    if (newText !== undefined && typeof newText !== 'string') return null
+    if (expectedText !== undefined && typeof expectedText !== 'string') return null
+    return { tool: 'replace_lines', diff: { path, oldText: expectedText || null, newText: newText ?? '' } }
   }
   if (parsed.name !== 'edit') return null
   const { old_string: oldText, new_string: newText, replace_all: replaceAll } = parsed.args

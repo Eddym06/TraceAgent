@@ -24,6 +24,8 @@ import {
 import type {} from '@eddym06/traceagent-plan-mode/client'
 // Type-only: the `goal` projection key merge (hint disambiguation).
 import type {} from '@eddym06/traceagent-goal/client'
+// Type-only: the `sandboxReadGrants` projection key merge (approved folders).
+import type {} from '@eddym06/traceagent-sandbox-policy'
 // The `imageLimits` projection key merge (intake pre-check) arrives with the
 // wire types: apiproxy's sessions contract declares it, and client-runtime's
 // api-remotes import already places it in every client program.
@@ -117,6 +119,9 @@ export const InputBar = memo(function InputBar({
   // The Access seat's data: the host-computed permissions projection
   // (undefined = capability absent → the chip renders nothing).
   const permissions = useProjection('permissions')
+  // Directories approved for outside-workspace reads in this session; the
+  // panel renders only while the sandbox policy projects the key.
+  const readGrants = useProjection('sandboxReadGrants')
 
   // A continuable child without its live parent cannot accept human input,
   // but its independent Stop below stays available while it runs.
@@ -378,7 +383,16 @@ export const InputBar = memo(function InputBar({
   // or while the command face is absent with the session).
   const accessSelect: ReactNode = command === undefined
     ? null
-    : <PermissionSelect key={sessionId} value={permissions} locked={locked} command={command} t={t} />
+    : (
+      <PermissionSelect
+        key={sessionId}
+        value={permissions}
+        grants={readGrants ?? []}
+        locked={locked}
+        command={command}
+        t={t}
+      />
+    )
 
   // Claim ghost hint: rendered by CSS as generated content after the last
   // paragraph while the claim's args are blank (a hint implies a single-line

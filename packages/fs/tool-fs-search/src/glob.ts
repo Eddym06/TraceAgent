@@ -14,7 +14,7 @@ import { sep } from 'node:path'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { GenericCallView, SearchResultView, ToolResult } from '@eddym06/traceagent-tools'
 import type { SpillRef } from '@eddym06/traceagent-spill'
-import { normalizeSearchRoot, runRipgrep, toWorkdirRelative, trySaveFormattedResult } from './search-core.ts'
+import { approveSearchRoot, normalizeSearchRoot, runRipgrep, toWorkdirRelative, trySaveFormattedResult } from './search-core.ts'
 import { globSearchMeta, searchViewFromMeta } from './presentation.ts'
 import { acceptedDirectCallValue } from './direct-call.ts'
 
@@ -342,6 +342,7 @@ export function applyGlobTool(ctx: Context, caps: GlobToolCaps): void {
     },
     async execute(args, exec) {
       const input = parseGlobArgs(args)
+      await approveSearchRoot(ctx, exec, 'glob', input.path)
       const run = await runRipgrep(ctx, exec, 'glob', buildGlobCommand(input), caps.rawOutputMaxBytes, caps.graceMs, caps.stderrMaxBytes)
       const root = input.path === undefined ? '.' : toWorkdirRelative(input.path, run.workdir)
       if (run.noMatches) return { root, paths: [] }

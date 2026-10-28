@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import AgentRegistry from '@eddym06/traceagent-agent'
 import AgentLoop from '@eddym06/traceagent-agent-loop'
@@ -313,4 +313,85 @@ it('persists the manifest reference before model dispatch and reads it after reo
   } finally {
     await handle.close()
   }
+})
+
+it('runs a large workspace in place: no view, no checkpoint, and the model is still called', async () => {
+  const { workspace } = await fixture()
+  for (let index = 0; index < 5; index += 1) await writeFile(join(workspace, `file-${index}.txt`), 'content')
+  const home = temporaryPaths.at(-1)!
+  const viewsRoot = join(home, 'branch-views')
+  const captures: unknown[] = []
+  let modelCalls = 0
+  const ctx = new Context()
+  contexts.push(ctx)
+  await ctx.plugin(LlmRuntime)
+  await ctx.plugin(SessionStore)
+  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.plugin(SystemPrompt)
+  await ctx.plugin(ToolRuntime)
+  await ctx.plugin(AgentRegistry)
+  await ctx.plugin(JsonlSessionPersistence, { root: join(home, 'sessions'), compression: 'none' })
+  await ctx.plugin(checkpointPolicy, {
+    storePath: join(home, 'checkpoints'), viewsRoot, spares: { enabled: false }, isolation: { maxFiles: 3 },
+  })
+  await ctx.plugin(AgentLoop, { agents: [] })
+  ctx.on('session/flush', () => { captures.push('flush') })
+  ctx.llm.registerAdapter(['mock'], new InspectingAdapter(async () => { modelCalls += 1 }))
+  const agent = await ctx.agentLoop.create(SessionId('in-place'), { provider: 'mock', model: 'mock' }, { cwd: workspace })
+  agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+  await agent.whenIdle()
+  expect(modelCalls).toBe(1)
+  const start = agent.session.snapshotEvents().find(event => event.type === 'turn/start')
+  expect(start?.type === 'turn/start' && start.data.rewindable).toBe(false)
+  expect(start?.type === 'turn/start' && start.data.nonRewindableReasons).toEqual(['workspace-too-large'])
+  expect(start?.type === 'turn/start' && start.data.checkpointManifestId).toBeUndefined()
+  await expect(ctx.get('workspaceBranchViews')!.get('in-place')).resolves.toBeUndefined()
+  expect(captures.length).toBeGreaterThan(0)
+})
+
+describe('isolation decision in the turn service', () => {
+  it('skips the view and the capture when told to, deciding once per session', async () => {
+    const { workspace, store, views } = await fixture()
+    let decisions = 0
+    const runtime = checkpointPolicy.createWorkspaceTurnCheckpointService(store, views, {
+      isolate: async () => { decisions += 1; return 'workspace-too-large' },
+    })
+    const id = SessionId('skipped')
+    await runtime.prepare(id, workspace)
+    for (let turn = 0; turn < 3; turn += 1) {
+      const checkpoint = await runtime.beginTurn(id, workspace)
+      expect(checkpoint).toMatchObject({ rewindable: false, nonRewindableReasons: ['workspace-too-large'] })
+      checkpoint.assertHealthy()
+      await checkpoint.release()
+    }
+    expect(decisions).toBe(1)
+    await expect(views.get(id)).resolves.toBeUndefined()
+  })
+
+  it('isolates when the decision is to isolate, and keeps an existing view without asking again', async () => {
+    const { workspace, store, views } = await fixture()
+    let decisions = 0
+    const runtime = checkpointPolicy.createWorkspaceTurnCheckpointService(store, views, {
+      isolate: async () => { decisions += 1; return undefined },
+    })
+    const id = SessionId('isolated')
+    const first = await runtime.beginTurn(id, workspace)
+    expect(first.rewindable).toBe(true)
+    await first.release()
+    const second = await runtime.beginTurn(id, workspace)
+    expect(second.rewindable).toBe(true)
+    await second.release()
+    expect(decisions).toBe(1)
+  })
+})
+
+describe('isolation settings', () => {
+  it('defaults to automatic with 256 MiB and 20,000 files and rejects bad values', () => {
+    expect(checkpointPolicy.resolveIsolationConfig(undefined, 'isolation')).toEqual({ mode: 'auto', maxBytes: 256 * 1024 ** 2, maxFiles: 20_000 })
+    expect(checkpointPolicy.resolveIsolationConfig({ mode: 'always', maxFiles: 5 }, 'isolation')).toMatchObject({ mode: 'always', maxFiles: 5 })
+    expect(() => checkpointPolicy.resolveIsolationConfig({ mode: 'sometimes' as never }, 'isolation')).toThrow('isolation.mode must be')
+    expect(() => checkpointPolicy.resolveIsolationConfig({ maxBytes: 0 }, 'isolation')).toThrow('isolation.maxBytes must be a positive number')
+    expect(() => checkpointPolicy.resolveIsolationConfig({ maxFiles: -1 }, 'isolation')).toThrow('isolation.maxFiles must be a positive number')
+    expect(() => checkpointPolicy.resolveIsolationConfig({ maxFiles: Number.NaN }, 'isolation')).toThrow('isolation.maxFiles must be a positive number')
+  })
 })

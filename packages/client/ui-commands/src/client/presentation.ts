@@ -44,6 +44,7 @@ const HOST_FACES: ReadonlyMap<BuiltinCommandName, HostFace> = new Map([
   hostFace('feedback', IconSendOutline16),
   hostFace('compact', IconCompactOutline16),
   hostFace('permission', IconShieldOutline16),
+  hostFace('sandbox', IconShieldOutline16),
   hostFace('export', IconDownloadOutline16),
 ])
 

@@ -17,7 +17,7 @@ import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import { createConversationStore } from '../src/client/stores.ts'
 import { RemoteError } from '@eddym06/traceagent-client-test-runtime'
 
-usePinnedBrowserLanguages('zh-CN')
+usePinnedBrowserLanguages('en-US')
 
 const ROOT = 'root-1' as SessionId
 
@@ -128,7 +128,7 @@ describe('Conversation inject API', () => {
     await vi.waitFor(() => { expect(contributions.has('file')).toBe(true) })
     const file = contributions.get('file')!
     const target = { sessionId: ROOT }
-    expect(file.label!()).toBe('文件')
+    expect(file.label!()).toBe('File')
     expect(file.available(target)).toBe(false)
     expect(file.available({ sessionId: 'missing' as SessionId })).toBe(false)
     if (file.ui.kind !== 'action') throw new Error('File must be an action')

@@ -8,11 +8,17 @@ import type { RunningToolCall, ToolResultNode } from '@eddym06/traceagent-client
 import type { SessionListState } from '@eddym06/traceagent-api-session-controller/client'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
-import { zh as commonZh } from '@eddym06/traceagent-client-locale/src/locales/zh.ts'
+import { en as commonEn } from '@eddym06/traceagent-client-locale/src/locales/en.ts'
 import { CHAT_DIFF_MAX_LINES, diffCardModel } from '../src/client/tool/models/diff-card-model.ts'
 import { GenericToolCard, type GenericToolCardProps } from '../src/client/tool/toolviews/GenericToolCard.tsx'
 import { FileMutationRow, fileMutationToolview } from '../src/client/tool/toolviews/file-mutation-row.tsx'
-import { zh } from '@eddym06/traceagent-client-ui-conversation/src/client/locales.ts'
+import { en } from '@eddym06/traceagent-client-ui-conversation/src/client/locales.ts'
+
+/** Match the element whose flattened text is `text`: counts are split into coloured spans. */
+const hasText = (text: string) => (_content: string, element: Element | null): boolean => {
+  const flat = (node: Element): string => (node.textContent ?? '').replace(/\s+/g, ' ').trim()
+  return element !== null && flat(element) === text && ![...element.children].some(child => flat(child) === text)
+}
 
 afterEach(cleanup)
 
@@ -20,7 +26,7 @@ type FileMutationRowProps = Parameters<typeof FileMutationRow>[0]
 
 const SID = 's1' as SessionId
 
-const t = makeTranslate(zh, commonZh)
+const t = makeTranslate(en, commonEn)
 
 const ARGS = '{"file_path":"notes/demo.txt","old_string":"hello","new_string":"hello fixture"}'
 
@@ -226,7 +232,7 @@ describe('FileMutationRow diff card', () => {
     toggleRow(view)
     expect(view.container.querySelector('[data-diff]')).not.toBeNull()
     expect(view.getByText('hello fixture')).toBeTruthy()
-    expect(view.getByText('复制')).toBeTruthy()
+    expect(view.getByText('Copy')).toBeTruthy()
   })
 
   it('the summary is a path link that opens the tool path through the host', () => {
@@ -246,10 +252,10 @@ describe('FileMutationRow diff card', () => {
       meta: { diffs: [] },
     }), 'write')} />)
     // The collapsed row already carries the card's +/- totals beside the path.
-    expect(view.getByText('+1 -0')).toBeTruthy()
+    expect(view.getByText(hasText('+1 -0'))).toBeTruthy()
     // The footer counts live inside the collapsed diff card.
     toggleRow(view)
-    expect(view.getByText('└ +1 -0 · 1 个文件')).toBeTruthy()
+    expect(view.getByText(hasText('└ +1 -0 · 1 file'))).toBeTruthy()
   })
 
   it('reflects the run state on its leading slot', () => {
@@ -303,7 +309,7 @@ describe('FileMutationRow diff card', () => {
     expect(view.container.querySelector('[data-state="stopped"]')).not.toBeNull()
     // The amber StateDot is aria-hidden, so ToolRow carries the state to AT as
     // visually-hidden text; without it a stopped row is a colour-only signal.
-    expect(view.getByText('已停止')).toBeTruthy()
+    expect(view.getByText('Stopped')).toBeTruthy()
   })
 
   it('renders a plain summary span when the call carries no file path', () => {
@@ -317,7 +323,7 @@ describe('FileMutationRow diff card', () => {
 })
 
 describe('fileMutationToolview registration', () => {
-  it('registers one component under both edit and write, and each disposes', () => {
+  it('registers one component under edit, write, and replace_lines, and each disposes', () => {
     const registered: { key: string; locale: unknown; disposed: boolean }[] = []
     const disposers: (() => void)[] = []
     let disposeInjection = (): void => {}
@@ -338,12 +344,35 @@ describe('fileMutationToolview registration', () => {
       },
     }
     fileMutationToolview.apply(ctx as never)
-    expect(registered.map(r => r.key).sort()).toEqual(['edit', 'write'])
-    // Both keys claim the conversation locale seat ToolRow's body copy needs.
-    expect(registered.map(r => r.locale)).toEqual(['conversation', 'conversation'])
+    expect(registered.map(r => r.key).sort()).toEqual(['edit', 'replace_lines', 'write'])
+    // Every key claims the conversation locale seat ToolRow's body copy needs.
+    expect(registered.map(r => r.locale)).toEqual(['conversation', 'conversation', 'conversation'])
     expect(fileMutationToolview.inject).toEqual(['slots'])
     // Disposal removes each contribution (packages/AGENTS.md registry contract).
     disposeInjection()
     expect(registered.every(r => r.disposed)).toBe(true)
+  })
+})
+
+describe('replace_lines diff card', () => {
+  const ARGS_LINES = JSON.stringify({ file_path: 'src/a.ts', start_line: 2, end_line: 3, new_text: 'B', expected_text: 'b\nc' })
+
+  it('previews the replacement while running, with the expected lines as the old side', () => {
+    expect(diffCardModel(running({ name: 'replace_lines', argsRaw: ARGS_LINES }))?.card.diffs)
+      .toEqual([{ path: 'src/a.ts', oldText: 'b\nc', newText: 'B' }])
+    expect(diffCardModel(running({ name: 'replace_lines', argsRaw: JSON.stringify({ file_path: 'src/a.ts', start_line: 2, end_line: 2 }) }))?.card.diffs)
+      .toEqual([{ path: 'src/a.ts', oldText: null, newText: '' }])
+  })
+
+  it('shows the applied hunks once settled and falls back to the generic path without them', () => {
+    const call = { name: 'replace_lines', argsRaw: ARGS_LINES }
+    expect(diffCardModel(settled({ call, meta: { diffs: DIFFS } }))?.card.diffs).toEqual(DIFFS)
+    expect(diffCardModel(settled({ call, meta: undefined }))).toBeNull()
+    expect(diffCardModel(settled({ call, isError: true }))).toBeNull()
+  })
+
+  it('declines malformed text arguments', () => {
+    expect(diffCardModel(running({ name: 'replace_lines', argsRaw: JSON.stringify({ file_path: 'a', new_text: 1 }) }))).toBeNull()
+    expect(diffCardModel(running({ name: 'replace_lines', argsRaw: JSON.stringify({ file_path: 'a', expected_text: 1 }) }))).toBeNull()
   })
 })

@@ -67,7 +67,6 @@
     "@eddym06/traceagent-attachment": "workspace:^",
     "@eddym06/traceagent-client-locale": "workspace:^",
     "@eddym06/traceagent-client-store": "workspace:^",
-    "@eddym06/traceagent-client-ui-approval": "workspace:^",
     "@eddym06/traceagent-client-ui-conversation": "workspace:^",
     "@eddym06/traceagent-client-ui-input-trigger": "workspace:^",
     "@eddym06/traceagent-client-ui-layout": "workspace:^",

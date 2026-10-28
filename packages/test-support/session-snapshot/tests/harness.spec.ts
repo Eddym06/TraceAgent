@@ -233,9 +233,9 @@ describe('runScenario', () => {
     expect(materialized).toContain(pathToFileURL(join(patchDir, 'plugin.mjs')).href)
     expect(materialized).toContain(pathToFileURL(join(dir, 'nested.mjs')).href)
     expect(materialized).toContain('example-package')
-    expect(await realpath(join(dir, '.dsh', 'profiles', 'node_modules', 'example-package')))
+    expect(await realpath(join(dir, '.ta', 'profiles', 'node_modules', 'example-package')))
       .toBe(await realpath(packageDir))
-    expect(await realpath(join(dir, '.dsh', 'profiles', 'node_modules', '@fixture', 'example-package')))
+    expect(await realpath(join(dir, '.ta', 'profiles', 'node_modules', '@fixture', 'example-package')))
       .toBe(await realpath(scopedPackageDir))
     expect(await readFile(await materializedPatch(materializedRoot, '1-selected.cordis.yml'), 'utf8')).toContain('[]')
 
@@ -255,7 +255,7 @@ describe('runScenario', () => {
     const conflictPatch = join(dir, 'conflict.cordis.yml')
     const conflictPackage = join(dir, 'node_modules', 'conflict-package')
     const otherPackage = join(dir, 'other-conflict-package')
-    const conflictLink = join(dir, '.dsh', 'profiles', 'node_modules', 'conflict-package')
+    const conflictLink = join(dir, '.ta', 'profiles', 'node_modules', 'conflict-package')
     await Promise.all([
       mkdir(conflictPackage, { recursive: true }),
       mkdir(otherPackage, { recursive: true }),
@@ -498,8 +498,24 @@ describe('runScenario', () => {
     )).rejects.toThrow(/agent stderr:\nfake agent requested startup failure/)
   })
 
-  it('preserves launch-resolution errors when no child process exists', async () => {
-    const { dir, fixtureFile } = await scenario({})
+  it('stops a run that outlives its own ceiling instead of leaving the child alive', { timeout: 20_000 }, async () => {
+    const { fixtureFile } = await scenario({})
+    const started = Date.now()
+    const failure = await runScenario(
+      { steps: [{ op: 'initialize' }, { op: 'newSession' }] },
+      { agent: AGENT, mode: 'replay', fixtureFile, runTimeoutMs: 1 },
+    ).catch((error: unknown) => error)
+    // Aborting mid-spawn can also fail a cleanup step; the ceiling error is
+    // then reported inside the aggregate next to those failures.
+    const reported = failure instanceof AggregateError
+      ? failure.errors.map(cause => String(cause)).join('\n')
+      : String(failure)
+    expect(reported).toContain('scenario exceeded 1 ms and was stopped')
+    // The ceiling must fire long before the vitest-level timeout would.
+    expect(Date.now() - started).toBeLessThan(10_000)
+  })
+
+  it('preserves launch-resolution errors when no child process exists', async () => {    const { dir, fixtureFile } = await scenario({})
     vi.stubEnv('DSH_EXAMPLE_MODE', 'lib')
     try {
       await expect(runScenario(

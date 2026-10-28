@@ -20,7 +20,9 @@ const originalHome = process.env.TA_HOME
 afterEach(async () => {
   if (originalHome === undefined) delete process.env.TA_HOME
   else process.env.TA_HOME = originalHome
-  await Promise.all(temporaryPaths.splice(0).map(path => rm(path, { recursive: true, force: true })))
+  await Promise.all(temporaryPaths.splice(0).map(path => rm(path, {
+    recursive: true, force: true, maxRetries: 10, retryDelay: 50,
+  })))
 })
 
 async function composed(): Promise<Context> {

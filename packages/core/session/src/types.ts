@@ -159,6 +159,23 @@ export interface CreateSessionOptions {
 }
 
 /** Workspace checkpoint held across one agent turn, when checkpoint policy is installed. */
+/**
+ * Per-turn undo state for a session that runs in place, without an isolated
+ * workspace copy. `tracking` means every captured mutation can be restored,
+ * `partial` means some mutations were not captured, and `unavailable` means
+ * the turn cannot be restored at all.
+ */
+export interface TurnUndoState {
+  /** Journal turn index this state describes. */
+  journalTurn: number
+  /** Whether the turn is fully captured, partially captured, or not restorable. */
+  state: 'tracking' | 'partial' | 'unavailable'
+  /** Machine-readable reasons for `partial` or `unavailable`; absent when tracking. */
+  reasons?: readonly string[]
+  /** Tools the turn ran that may change files outside the journal; absent when tracking. */
+  untrackedTools?: readonly string[]
+}
+
 export interface WorkspaceTurnCheckpoint {
   readonly manifestId?: string
   /** Count of regular files in the captured manifest, when one was recorded. */
@@ -166,6 +183,8 @@ export interface WorkspaceTurnCheckpoint {
   readonly rewindable: boolean
   readonly nonRewindableReasons?: readonly string[]
   readonly failure?: Error
+  /** In-place capture state, when this turn has no isolated copy; set before `turn/start` and finalized before `turn/end`. */
+  undo?: TurnUndoState
   assertHealthy(): void
   auditExcludedPaths?(): Promise<readonly string[]>
   release(): Promise<void>
@@ -294,6 +313,8 @@ export interface SessionEventMap {
     checkpointFileCount?: number
     rewindable?: boolean
     nonRewindableReasons?: readonly string[]
+    /** In-place capture state; absent for isolated or unconfigured turns. */
+    undo?: TurnUndoState
   }
   /**
    * Closes turn `turn` with the {@link TurnEndReason} that ended it. A turn
@@ -308,6 +329,8 @@ export interface SessionEventMap {
     reason: TurnEndReason
     rewindable?: boolean
     nonRewindableReasons?: readonly string[]
+    /** Final in-place capture state; absent for isolated or unconfigured turns. */
+    undo?: TurnUndoState
   }
   /** Opens step `step` of turn `turn` — one model call plus the tool executions it requested. */
   'step/start': { turn: number; step: number }

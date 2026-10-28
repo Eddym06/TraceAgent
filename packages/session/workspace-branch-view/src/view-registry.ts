@@ -1,7 +1,7 @@
 import { lstat, readFile, readdir, rm } from 'node:fs/promises'
 import type { Dirent } from 'node:fs'
 import { isAbsolute, join, resolve, win32 } from 'node:path'
-import { materializeBranchView, physicalBranchPath, validateBranchId } from './branch-view.ts'
+import { materializeBranchView, physicalBranchPath, prepareBranchSpares, validateBranchId } from './branch-view.ts'
 import type { BranchView, BranchViewConfig, BranchViewRegistry } from './types.ts'
 
 export interface BranchViewRegistryOperations {
@@ -66,6 +66,9 @@ export function createBranchViewRegistry(
     async create(options) {
       return await materializeBranchView({ ...config, viewsRoot }, options)
     },
+    async prepareSpares(options) {
+      return await prepareBranchSpares({ ...config, viewsRoot }, options)
+    },
     async get(branchId) {
       validateBranchId(branchId)
       return await readBranchView(viewsRoot, branchId, files)
@@ -87,14 +90,17 @@ export function createBranchViewRegistry(
     async scanAndDropOrphans(isSessionAlive) {
       let entries: Dirent[]
       try {
-        entries = await (files.readdir ?? readdir)(viewsRoot, { withFileTypes: true })
+        entries = files.readdir === undefined
+          ? await readdir(viewsRoot, { withFileTypes: true })
+          : await files.readdir(viewsRoot, { withFileTypes: true })
       } catch (error: unknown) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
         throw error
       }
       const dropped: string[] = []
       for (const entry of entries) {
-        if (!entry.isDirectory()) continue
+        // Dot-prefixed directories are the registry's own: staged views and standby copies.
+        if (!entry.isDirectory() || entry.name.startsWith('.')) continue
         const view = await readBranchView(viewsRoot, entry.name, files)
         if (view === undefined || await isSessionAlive(view.sessionId)) continue
         await this.drop(entry.name)
