@@ -95,6 +95,27 @@ Los guiones `.v2.jsonl` de ambos escenarios son **idénticos a `main`**: `git di
 
 Regrabar no es la salida general: los `authored` no admiten `record`, y el `live` falla al ejecutarse (`subagent-spawn-in-process ... exited 1`) antes de llegar a grabar. Queda como trabajo aparte con el alcance escrito.
 
+### El bloqueo real en WSL era el addon nativo
+
+El `exited 1` de `subagent-spawn-in-process` no era del escenario: el proceso moría con `Cannot find module '/home/eddym/ta/native/system/packages/linux-x64/bin/glibc/system.node'`. Falta el addon del sistema, que CI construye en el workflow Node Addon System y que aquí no existía.
+
+Instalado Rust en WSL (`rustup`, sin `sudo`) y construido con `pnpm run build:native-system`: `build: built linux-x64/bin/glibc/system.node`, 17.360 bytes, ignorado por git (`native/system/.gitignore`). Con el addon:
+
+- los escenarios ya arrancan, y el ACP deja de responder el `RequestError: Internal error` mudo para dar el mensaje completo;
+- el record de `subagent-spawn-in-process` llega a ejecutar de verdad (antes ni eso).
+
+### Los pins de cabecera están en el formato anterior
+
+Con el addon, el record de `subagent-spawn-in-process` llegó a comparar cabeceras y falló ahí: `session 0 header 1: expected { config: { …(4) }, …(2) } to deeply equal { config: { …(2) }, …(1) }`.
+
+Comparado en el árbol: la grabación nueva trae `config = {provider, model, maxTokens, reasoningEffort}` y `header = {config, adapterDefaults, tools}`; el fixture anterior trae `config = {provider, model}` y `header = {config, system, tools}`. La sesión v3 añade `maxTokens`, `reasoningEffort` y `adapterDefaults`, y **el pin de la clase `sdk-default` sigue en el formato viejo**. Como ese pin es compartido por todos los escenarios de la clase, migrarlo es un cambio transversal con alcance propio: no es algo que se resuelva regrabando un escenario suelto.
+
+El intento se revirtió (`git checkout` de los cuatro `.v3.jsonl` escritos a medias); el árbol de WSL queda con 0 pendientes.
+
+### Por qué `record` no cierra esto
+
+Todo el corpus ACP es `recording: authored`, igual que `subagent-continuable-inheritance`: `scenarioSkipped` salta en modo `record` cualquier escenario que no sea `live`. Es decir, ninguno de los escenarios con el guion agotado se puede regrabar tal cual; habría que cambiar su modo —una decisión de producto sobre cómo se mantiene ese corpus— y después migrar los pins de cabecera al formato v3.
+
 ## 3. Cadenas sin i18n
 
 `pnpm run verify-client-ui-i18n` → **verde**, 676 ficheros de UI con copy localizado y 0 cadenas incrustadas.
