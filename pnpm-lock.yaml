@@ -745,6 +745,9 @@ importers:
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../packages/typert/protocol
+      '@eddym06/traceagent-workspace-checkpoint-store':
+        specifier: workspace:^
+        version: link:../packages/session/workspace-checkpoint-store
       playwright:
         specifier: ^1.49.0
         version: 1.61.1

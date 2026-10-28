@@ -42,6 +42,13 @@ export default defineConfig([
   },
   {
     ...shared,
+    entry: { 'workspace-checkpoint.worker': 'workspace-checkpoint/workspace-checkpoint.worker.ts' },
+    outDir: '.dsh-build/workspace-checkpoint',
+    clean: true,
+    tsconfig: 'tsconfig.host.json',
+  },
+  {
+    ...shared,
     entry: {
       'conversation-fold.worker': 'conversation-fold/conversation-fold.worker.client.ts',
     },
