@@ -2,11 +2,13 @@
  * Answering "which models can this provider serve?" for the configuration
  * surface's "fetch available models" action.
  *
- * A route the installed pi-ai catalog ships is answered **from that catalog**,
- * with no network call at all: pi-ai's registry is the authoritative list for
- * its own providers, and it carries the capacities a listing endpoint would
- * not disclose. Only a route the catalog does not describe — a gateway, a
- * self-hosted server — is interrogated over the wire.
+ * The installed pi-ai catalog answers any route when the draft names no
+ * endpoint to ask: pi-ai's registry carries the capacities a listing endpoint
+ * would not disclose. When the draft does name an endpoint, that endpoint is
+ * asked even for a catalog route, because the bundled catalog is a snapshot
+ * that cannot contain models published after it; the listing decides which
+ * models the route serves today and the installed entry keeps supplying the
+ * metadata of every model it describes.
  *
  * Neither path is a catalog refresh. Nothing here is stored: the request
  * carries a draft the user is still editing, and the reply is candidate
@@ -25,6 +27,7 @@
 import { INVALID_CREDENTIAL_CODE, LlmError, normalizeApiKey } from '@eddym06/traceagent-llm'
 import type { LlmDiscoveredModel, LlmModelDiscoveryOperation } from '@eddym06/traceagent-llm'
 import { attributionHeaders } from '@eddym06/traceagent-llm'
+import type { Api, Model } from '@earendil-works/pi-ai'
 import { catalogModels } from './catalog.ts'
 
 /**
@@ -230,6 +233,51 @@ function readListing(body: unknown): LlmDiscoveredModel[] {
 }
 
 /**
+ * One installed catalog entry as a discovery candidate. The catalog's facts win
+ * over a listing's for a model both describe: it names the model the way the
+ * rest of the product does and carries capacities a listing omits.
+ * @param model - the installed catalog entry.
+ * @returns the candidate row.
+ */
+function catalogCandidate(model: Model<Api>): LlmDiscoveredModel {
+  return {
+    id: model.id,
+    name: model.name,
+    contextWindow: model.contextWindow,
+    maxTokens: model.maxTokens,
+  }
+}
+
+/**
+ * The installed catalog as the candidate list, for a draft that names no
+ * endpoint: the registry is then the only answer available.
+ * @param installed - catalog models of the drafted route, by id.
+ * @returns one candidate per installed model, in catalog order.
+ */
+function catalogListing(installed: ReadonlyMap<string, Model<Api>>): LlmDiscoveredModel[] {
+  return [...installed.values()].map(catalogCandidate)
+}
+
+/**
+ * Merge a live listing over the installed catalog. The endpoint decides which
+ * models the route serves now; the catalog decides what a model it describes
+ * is. A row the catalog does not describe keeps exactly what the endpoint
+ * disclosed, which is where a model published after the snapshot comes from.
+ * @param installed - catalog models of the drafted route, by id.
+ * @param listed - candidates read from the endpoint, in endpoint order.
+ * @returns the merged candidates in endpoint order.
+ */
+function mergeCatalogListing(
+  installed: ReadonlyMap<string, Model<Api>>,
+  listed: readonly LlmDiscoveredModel[],
+): LlmDiscoveredModel[] {
+  return listed.map((model) => {
+    const known = installed.get(model.id)
+    return known === undefined ? model : catalogCandidate(known)
+  })
+}
+
+/**
  * Accept one probe key, or refuse it before the header is built. Without this
  * the `fetch` below would throw a ByteString `TypeError` that this function's
  * catch reports as `could not reach <url>` — blaming the network for a local,
@@ -258,6 +306,12 @@ export interface StoredModelDiscoveryProfile {
 
 /**
  * Interrogate one draft provider endpoint for the models it advertises.
+ *
+ * A named endpoint is always asked, including for a route the installed
+ * catalog describes, because the catalog is a snapshot of the models that
+ * existed when pi-ai was published. Asking it is the only way a surface can
+ * offer models released afterwards. A route whose endpoint the draft does not
+ * name falls back to the catalog.
  * @param request - the endpoint, protocol, and one-shot credential to use.
  * @param storedProfile - Host-owned headers and lazy credential resolution for
  *   the named route. It is read only on the path that reaches the network; the
@@ -270,20 +324,13 @@ export async function discoverModels(
   request: LlmModelDiscoveryOperation,
   storedProfile?: () => StoredModelDiscoveryProfile | undefined,
 ): Promise<readonly LlmDiscoveredModel[]> {
-  // A catalog route already has its answer, and a better one: the installed
-  // entries carry context windows and output caps no listing endpoint reports.
-  if (request.provider !== undefined) {
-    const installed = catalogModels(request.provider)
-    if (installed.size > 0) {
-      return [...installed.values()].map(model => ({
-        id: model.id,
-        name: model.name,
-        contextWindow: model.contextWindow,
-        maxTokens: model.maxTokens,
-      }))
-    }
-  }
+  const installed = request.provider === undefined ? undefined : catalogModels(request.provider)
+  const catalogRoute = installed !== undefined && installed.size > 0 ? installed : undefined
   if (request.baseURL === undefined || request.baseURL.length === 0) {
+    // No endpoint to ask, so the installed catalog is the whole answer — and
+    // the better one, since it carries context windows and output caps no
+    // listing endpoint reports.
+    if (catalogRoute !== undefined) return catalogListing(catalogRoute)
     throw new LlmError(
       `pi-ai ships no catalog for provider "${request.provider ?? ''}", so its models can only come from its`
       + " endpoint; set a baseURL, or enter this provider's models by hand",
@@ -298,6 +345,10 @@ export async function discoverModels(
   // which reads as a credential problem), and hand-entry remains the way out.
   const api = request.api ?? 'openai-completions'
   if (!LISTABLE_PROTOCOLS.has(api)) {
+    // A protocol this build cannot read leaves a catalog route answerable with
+    // the models it already serves; a route the catalog does not describe has
+    // nothing else to answer with.
+    if (catalogRoute !== undefined) return catalogListing(catalogRoute)
     throw new LlmError(
       `pi-ai protocol "${api}" has no model listing this build can read; enter this provider's models by hand`,
       'DISCOVERY_UNSUPPORTED',
@@ -358,5 +409,10 @@ export async function discoverModels(
   } catch (error: unknown) {
     throw new LlmError(`${url} did not answer with JSON`, 'DISCOVERY_FAILED', { cause: error })
   }
-  return readListing(body)
+  const listed = readListing(body)
+  if (catalogRoute === undefined) return listed
+  // An endpoint that lists no model is not evidence the route serves none: the
+  // installed entries still answer requests, so the catalog stays the answer
+  // rather than telling the user the route is empty.
+  return listed.length === 0 ? catalogListing(catalogRoute) : mergeCatalogListing(catalogRoute, listed)
 }

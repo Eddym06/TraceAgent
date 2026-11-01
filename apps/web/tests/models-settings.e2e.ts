@@ -158,27 +158,8 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     expect(await page.content()).not.toContain('sk-e2e-minimax')
   }, 60_000)
 
-  it('applies a customized-settings field as a merge patch', async () => {
-    onTestFailed(() => saveFailureShot(page, 'web-e2e-models-customized'))
-    const dialog = page.getByRole('dialog', { name: 'Settings' })
-    await dialog.getByRole('button', { name: 'Edit minimax-cn' }).click()
-    await dialog.getByText('Customized settings').click()
-    const url = dialog.getByLabel('Base URL')
-    await url.waitFor({ timeout: 10_000 })
-    await url.fill('https://gateway.minimax.example/v1')
-    await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
-    // The editor closes back to the row; the fold's write merged into the
-    // stored profile beside the reference.
-    await expect.poll(async () => dialog.getByLabel('Base URL').count(), { timeout: 10_000 }).toBe(0)
-    await dialog.getByText('Saved minimax-cn.', { exact: true }).waitFor({ timeout: 10_000 })
-    const document = await readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8')
-    expect(document).toContain('baseURL: https://gateway.minimax.example/v1')
-    expect(document).toContain('apiKeyEnv: MINIMAX_CN_API_KEY')
-    const snapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
-    await compareOrRefreshGolden(CONFIGURED_EXPECTED, snapshot, MODE)
-    expect(tripwire.pageErrors).toEqual([])
-  }, 60_000)
-
+  // Runs before the endpoint is customized: a stored `baseURL` makes discovery
+  // interrogate it, and this scenario covers the installed-catalog answer.
   it('filters the discovered model catalog and clears hidden selections', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-picker'))
     const settingsDialog = page.getByRole('dialog', { name: 'Settings' })
@@ -221,6 +202,27 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     )
     await picker.getByRole('button', { name: 'Cancel', exact: true }).click()
     await settingsDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  }, 60_000)
+
+  it('applies a customized-settings field as a merge patch', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-models-customized'))
+    const dialog = page.getByRole('dialog', { name: 'Settings' })
+    await dialog.getByRole('button', { name: 'Edit minimax-cn' }).click()
+    await dialog.getByText('Customized settings').click()
+    const url = dialog.getByLabel('Base URL')
+    await url.waitFor({ timeout: 10_000 })
+    await url.fill('https://gateway.minimax.example/v1')
+    await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
+    // The editor closes back to the row; the fold's write merged into the
+    // stored profile beside the reference.
+    await expect.poll(async () => dialog.getByLabel('Base URL').count(), { timeout: 10_000 }).toBe(0)
+    await dialog.getByText('Saved minimax-cn.', { exact: true }).waitFor({ timeout: 10_000 })
+    const document = await readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8')
+    expect(document).toContain('baseURL: https://gateway.minimax.example/v1')
+    expect(document).toContain('apiKeyEnv: MINIMAX_CN_API_KEY')
+    const snapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
+    await compareOrRefreshGolden(CONFIGURED_EXPECTED, snapshot, MODE)
+    expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
   it('declares a route the adapter does not ship', async () => {

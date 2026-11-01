@@ -249,14 +249,16 @@ export interface LlmConfigurableProvider {
 export interface LlmModelDiscoveryRequest {
   /**
    * Route the draft is editing, when it edits an existing one. A route whose
-   * adapter already knows its models answers from that knowledge instead of
-   * asking the endpoint — the adapter's own registry is the better answer, and
-   * it costs no network call.
+   * adapter already knows its models answers from that knowledge when no
+   * endpoint is supplied; when one is, the endpoint decides which models exist
+   * and the adapter's knowledge supplies the metadata of the ones it describes.
    */
   provider?: string
   /**
-   * Endpoint to interrogate. Optional because a route the adapter already
-   * describes needs none; a route it does not must supply one.
+   * Endpoint to interrogate. Omitting it answers a route the adapter already
+   * describes from its own knowledge; supplying it asks the endpoint even for
+   * such a route, which is how a bundled catalog stops hiding models the
+   * provider published later.
    */
   baseURL?: string
   /** Wire protocol the endpoint speaks, when the draft names one. */

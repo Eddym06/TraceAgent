@@ -74,18 +74,75 @@ async function harness(): Promise<Context> {
 }
 
 describe('catalog-route model discovery', () => {
-  it('answers from the installed registry, with capacities and no network call', async () => {
-    const server = await listingServer({ body: JSON.stringify({ data: [{ id: 'from-the-endpoint' }] }) })
+  it('answers from the installed registry when the draft names no endpoint', async () => {
     const ctx = await harness()
 
-    const models = await ctx.llm.discoverModels('llm-pi-ai', { provider: 'deepseek', baseURL: server.url })
+    const models = await ctx.llm.discoverModels('llm-pi-ai', { provider: 'deepseek' })
 
-    // pi-ai's own registry is the authority for its own providers, and it
+    // pi-ai's own registry is the answer available without an endpoint, and it
     // carries what a listing endpoint would not disclose.
     expect(models.map(model => model.id).sort())
       .toEqual(getBuiltinModels('deepseek').map(model => model.id).sort())
     expect(models.every(model => (model.contextWindow ?? 0) > 0 && (model.maxTokens ?? 0) > 0)).toBe(true)
-    expect(server.paths).toEqual([])
+  })
+
+  it('asks the named endpoint, so a model published after the catalog is offered', async () => {
+    const known = getBuiltinModels('deepseek')[0]!
+    const server = await listingServer({
+      body: JSON.stringify({
+        data: [
+          {
+            id: 'published-after-the-snapshot',
+            name: 'Published After',
+            context_length: 200_000,
+            max_output_tokens: 32_000,
+          },
+          { id: known.id, name: 'Endpoint Name', context_length: 1, max_output_tokens: 1 },
+        ],
+      }),
+    })
+    const ctx = await harness()
+
+    const models = await ctx.llm.discoverModels('llm-pi-ai', { provider: 'deepseek', baseURL: server.url })
+
+    expect(server.paths).toEqual(['/models'])
+    // The endpoint decides which models exist; the catalog decides what a
+    // model both describe is, down to the name the rest of the product shows.
+    expect(models).toEqual([
+      { id: 'published-after-the-snapshot', name: 'Published After', contextWindow: 200_000, maxTokens: 32_000 },
+      { id: known.id, name: known.name, contextWindow: known.contextWindow, maxTokens: known.maxTokens },
+    ])
+  })
+
+  it('keeps the registry answer when the endpoint lists no model', async () => {
+    const server = await listingServer({ body: JSON.stringify({ data: [] }) })
+    const ctx = await harness()
+
+    const models = await ctx.llm.discoverModels('llm-pi-ai', { provider: 'deepseek', baseURL: server.url })
+
+    expect(models.map(model => model.id).sort())
+      .toEqual(getBuiltinModels('deepseek').map(model => model.id).sort())
+  })
+
+  it('answers a catalog route from the registry when the protocol has no readable listing', async () => {
+    const ctx = await harness()
+
+    const models = await ctx.llm.discoverModels('llm-pi-ai', {
+      provider: 'deepseek',
+      baseURL: 'https://api.deepseek.com',
+      api: 'google-generative-ai',
+    })
+
+    expect(models.map(model => model.id).sort())
+      .toEqual(getBuiltinModels('deepseek').map(model => model.id).sort())
+  })
+
+  it('reports the endpoint failure instead of presenting the snapshot as current', async () => {
+    const broken = await listingServer({ status: 500, body: '{"error":"boom"}' })
+    const ctx = await harness()
+
+    await expect(ctx.llm.discoverModels('llm-pi-ai', { provider: 'deepseek', baseURL: broken.url }))
+      .rejects.toThrow(/answered 500$/)
   })
 
   it('needs no endpoint for a route the catalog describes', async () => {
@@ -289,8 +346,8 @@ describe('draft-provider model discovery', () => {
       .toEqual(['private-tenant', 'private-tenant', undefined, undefined])
   })
 
-  it('leaves a catalog route\'s credential unresolved, having never reached the network', async () => {
-    // The catalog answers before any endpoint is asked, so a route whose
+  it('leaves a catalog route\'s credential unresolved when the draft names no endpoint', async () => {
+    // The catalog answers when there is no endpoint to ask, so a route whose
     // profile names a credential that is not set must still answer rather than
     // failing over a key the interrogation never needed.
     const ctx = new Context()
