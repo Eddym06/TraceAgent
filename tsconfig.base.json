@@ -491,6 +491,7 @@
       "@eddym06/traceagent-user-approval": ["./packages/interaction/user-approval/src"],
       "@eddym06/traceagent-user-approval/invariant": ["./packages/interaction/user-approval/src/invariant.ts"],
       "@eddym06/traceagent-user-questions": ["./packages/interaction/user-questions/src"],
+      "@eddym06/traceagent-verify-before-finish": ["./packages/guard/verify-before-finish/src"],
       "@eddym06/traceagent-web": ["./packages/web/web/src"],
       "@eddym06/traceagent-web-app": ["./packages/bundle/web-app/src"],
       "@eddym06/traceagent-web-fetch-http": ["./packages/web/web-fetch-http/src"],

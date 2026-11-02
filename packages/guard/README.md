@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The `guard/` group keeps the agent loop productive and recoverable. `repeat-tool-reminder` notices when the model repeats the exact same tool call and reminds it to change approach or finish, `timeout-policy` puts a time limit on tool calls that declare one, `execution-safety` gives multi-file operations bounded snapshots plus non-destructive Git observations, and `edit-validation` runs a deployment's configured checks so a mutating tool can roll its transaction back instead of publishing a broken workspace. These packages ship enabled in the `dsh` base bundle where applicable; a composition can tune or remove them.
+The `guard/` group keeps the agent loop productive and recoverable. `repeat-tool-reminder` notices when the model repeats the exact same tool call and reminds it to change approach or finish, `timeout-policy` puts a time limit on tool calls that declare one, `execution-safety` gives multi-file operations bounded snapshots plus non-destructive Git observations, `edit-validation` runs a deployment's configured checks so a mutating tool can roll its transaction back instead of publishing a broken workspace, and `verify-before-finish` asks the model to run a check, or to say it could not, when a turn ends after file changes with none run since. These packages ship enabled in the `dsh` base bundle or the agent presets where applicable; a composition can tune or remove them.
 
 ## Table of Contents
 
@@ -30,6 +30,7 @@ Each package covers one focused guard; its README explains when to keep, tune, o
 | [`timeout-policy/`](timeout-policy/README.md) | Times out tool calls that declare a limit, so the model gets a clear error instead of waiting forever |
 | [`execution-safety/`](execution-safety/README.md) | Captures bounded file snapshots for rollback and reads Git status/diff through the managed subprocess seam |
 | [`edit-validation/`](edit-validation/README.md) | Runs a deployment's configured checks after a mutation lands and before its transaction commits, so a failing check restores the tree |
+| [`verify-before-finish/`](verify-before-finish/README.md) | Asks the model to run a check, or to say it could not, when a turn ends after file changes with no check run since |
 
 -----
 

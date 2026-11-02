@@ -127,6 +127,7 @@
     "@eddym06/traceagent-typert-registry": "workspace:^",
     "@eddym06/traceagent-user-approval": "workspace:^",
     "@eddym06/traceagent-user-questions": "workspace:^",
+    "@eddym06/traceagent-verify-before-finish": "workspace:^",
     "@eddym06/traceagent-web": "workspace:^",
     "@eddym06/traceagent-web-fetch-http": "workspace:^",
     "@eddym06/traceagent-web-search-obscura": "workspace:^",

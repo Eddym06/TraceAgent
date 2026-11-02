@@ -1755,6 +1755,9 @@ importers:
       '@eddym06/traceagent-user-questions':
         specifier: workspace:^
         version: link:../../interaction/user-questions
+      '@eddym06/traceagent-verify-before-finish':
+        specifier: workspace:^
+        version: link:../../guard/verify-before-finish
       '@eddym06/traceagent-web':
         specifier: workspace:^
         version: link:../../web/web
@@ -7250,6 +7253,37 @@ importers:
       '@eddym06/traceagent-timeout':
         specifier: workspace:^
         version: link:../../util/timeout
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+
+  packages/guard/verify-before-finish:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-agent-loop':
+        specifier: workspace:^
+        version: link:../../core/agent-loop
+      '@eddym06/traceagent-agent-loop-testkit':
+        specifier: workspace:^
+        version: link:../../test-support/agent-loop-testkit
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../../session/session-projection
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
