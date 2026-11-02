@@ -1612,6 +1612,18 @@ describe('ChatView', () => {
     expect(processRow.getAttribute('hidden')).toBe('until-found')
   })
 
+  it('keeps the brand glyph on the pill while a tool in the Turn has failed', () => {
+    const h = makeHarness({
+      nodes: [user(1, 'question'), assistant(2, 'inspect', 1, 1), { ...toolResult(3, 'a'), isError: true }],
+      partial: { turn: 1, step: 2, blocks: [{ kind: 'text', text: 'streaming answer' }] },
+      running: true,
+    })
+    const view = render(<h.ChatView {...h.props} />)
+    const pill = turnProcessControl(view.container)
+    expect(pill?.getAttribute('data-state')).toBe('error')
+    expect(pill?.querySelector('[data-glyph-reveal]')).not.toBeNull()
+  })
+
   it('switches completed Turns between the persisted Normal and Compact modes', () => {
     const process = assistant(2, 'inspect', 1, 1)
     const h = makeHarness({

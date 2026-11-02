@@ -28,3 +28,5 @@ Status: implemented
 **Start every foreground command as a background process and read its output.** Rejected: `ShellProcess` carries one merged output stream, so every foreground result would change shape for all commands to benefit the rare long one.
 
 **Letting the tool call's cancellation stop a moved command.** Rejected: the call has ended by then; the job owns the command and `job_kill` or the owner's disposal stops it.
+
+**The pill keeps the glyph in every state.** The Turn pill swapped the glyph for a plain sparkle while any tool in the Turn had failed or waited for approval, so a failed command made the brand mark vanish mid-turn. It now always renders the glyph (a loader while the Turn runs, finishing into the beam when it ends); the error and approval colour stays on the label.
