@@ -3935,6 +3935,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-client-ui-settings-skills` ([`packages/client/ui-settings-skills/src/index.ts`](../packages/client/ui-settings-skills/src/index.ts))
 - `@eddym06/traceagent-client-ui-sidebar` ([`packages/client/ui-sidebar/src/index.ts`](../packages/client/ui-sidebar/src/index.ts))
 - `@eddym06/traceagent-client-ui-sidebar-browser` ([`packages/client/ui-sidebar-browser/src/index.ts`](../packages/client/ui-sidebar-browser/src/index.ts))
+- `@eddym06/traceagent-client-ui-sidebar-context` ([`packages/client/ui-sidebar-context/src/index.ts`](../packages/client/ui-sidebar-context/src/index.ts))
 - `@eddym06/traceagent-client-ui-sidebar-documentpreview` ([`packages/client/ui-sidebar-documentpreview/src/index.ts`](../packages/client/ui-sidebar-documentpreview/src/index.ts))
 - `@eddym06/traceagent-client-ui-sidebar-files` ([`packages/client/ui-sidebar-files/src/index.ts`](../packages/client/ui-sidebar-files/src/index.ts))
 - `@eddym06/traceagent-client-ui-sidebar-right` ([`packages/client/ui-sidebar-right/src/index.ts`](../packages/client/ui-sidebar-right/src/index.ts))

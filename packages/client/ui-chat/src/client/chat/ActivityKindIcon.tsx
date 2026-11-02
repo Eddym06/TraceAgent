@@ -33,7 +33,7 @@ const ICONS = {
  * @param props - the action kind and an optional class name.
  * @returns the icon for that kind.
  */
-export function ActivityKindIcon({ kind, className }: { kind: LiveKind; className?: string }): ReactElement {
+export function ActivityKindIcon({ kind, className }: { kind: LiveKind; className?: string | undefined }): ReactElement {
   const Icon = ICONS[kind]
   return <Icon {...(className === undefined ? {} : { className })} />
 }

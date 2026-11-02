@@ -268,6 +268,10 @@
     - id: ui-sidebar-browser
       name: '@eddym06/traceagent-client-ui-sidebar-browser'
 
+    # The right Sidebar's context occupancy and MCP tools tab type.
+    - id: ui-sidebar-context
+      name: '@eddym06/traceagent-client-ui-sidebar-context'
+
     # The right Sidebar's user terminal and background-task output tab types.
     - id: ui-sidebar-terminal
       name: '@eddym06/traceagent-client-ui-sidebar-terminal'

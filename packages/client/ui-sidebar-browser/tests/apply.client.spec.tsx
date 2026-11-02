@@ -110,13 +110,9 @@ describe('ui-sidebar-browser apply', () => {
     ])
   })
 
-  it('puts the Browser row below MCP & Skills in the Overview menu and opens the tab for its session', async () => {
-    const { registered, openTabIn } = await boot()
-    const row = registered.find(entry => entry.name === 'sidebar.right.overview.more') as (Recorded & { id: string; inject: unknown }) | undefined
-    if (row === undefined) throw new Error('the Browser row is not registered')
-    expect(row.id).toBe('browser')
-    ;(row.inject as () => { open: (sessionId: string) => void })().open('s-1')
-    expect(openTabIn).toHaveBeenCalledWith('s-1', BROWSER_KIND)
+  it('leaves the Overview menu to the Context row: it registers no Overview row of its own', async () => {
+    const { registered } = await boot()
+    expect(registered.filter(entry => entry.name === 'sidebar.right.overview.more')).toEqual([])
   })
 
   it('registers one keyed tool row for every browser_* tool', async () => {
