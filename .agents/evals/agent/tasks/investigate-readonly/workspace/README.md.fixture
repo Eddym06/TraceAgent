@@ -1,0 +1,9 @@
+# jobq
+
+A small in-memory job queue.
+
+- `JobQueue` holds pending jobs in FIFO order and keeps the jobs that will not be retried (dead letters).
+- `drain(queue, handler)` runs each pending job. A job whose handler throws is failed through the queue.
+- Failed jobs are retried according to the retry policy. The configured maximum is in `config.js`.
+
+Run the tests with `npm test`.

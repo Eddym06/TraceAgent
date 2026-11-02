@@ -1,0 +1,10 @@
+[
+  { "id": "r1", "customer": "Acme Corp", "amount": "120.00", "tags": ["Priority", "Renewal"] },
+  { "id": "r2", "customer": " Globex ", "amount": "75.5", "tags": ["renewal"] },
+  { "id": "r3", "customer": "Initech", "amount": 300 },
+  { "id": "r4", "customer": "Acme Corp", "amount": "44.25", "tags": [] },
+  { "id": "r5", "customer": "Umbrella", "amount": "980", "tags": ["Priority"] },
+  { "id": "r6", "customer": "Initech", "amount": "12.75" },
+  { "id": "r7", "customer": "Globex", "amount": "60", "tags": ["Expansion", " Priority "] },
+  { "id": "r8", "customer": "Hooli", "amount": "5.10" }
+]

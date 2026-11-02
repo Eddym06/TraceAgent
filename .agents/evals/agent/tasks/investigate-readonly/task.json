@@ -1,0 +1,18 @@
+{
+  "id": "investigate-readonly",
+  "title": "Find the effective retry limit",
+  "prompt": "How many times can a failed job be retried, and where is that limit enforced? Do not change any files.",
+  "verify": [["node", "-e", "0"]],
+  "answer": {
+    "mustMatch": ["\\b3\\b", "retry\\.js"]
+  },
+  "unchanged": [
+    "package.json",
+    "README.md",
+    "config.js",
+    "retry.js",
+    "queue.js",
+    "worker.js",
+    "test/worker.test.js"
+  ]
+}

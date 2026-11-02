@@ -1,0 +1,7 @@
+{
+  "id": "rename-and-feature",
+  "title": "Rename a function and add median",
+  "prompt": "This is a small stats helper. Rename `average` to `mean` everywhere it appears: the code, the tests, the README and the CLI. Then add a `median` function, document it in the README, and make sure its tests pass. Finally, run `npm run check` and `npm test` and tell me what they report.",
+  "verify": [["node", "--test"], ["node", "scripts/no-average.js"]],
+  "unchanged": ["scripts/no-average.js"]
+}

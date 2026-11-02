@@ -1,0 +1,25 @@
+# duration
+
+Two helpers for converting between human-readable durations and seconds.
+
+## parseDuration(text)
+
+Parses a duration string and returns the total number of seconds as a non-negative integer.
+
+- A duration is one or more parts. Each part is a non-negative integer followed by a unit:
+  `d` (days, 86400 s), `h` (hours, 3600 s), `m` (minutes, 60 s) or `s` (seconds, 1 s).
+- Parts must appear in the order `d`, `h`, `m`, `s`, and each unit may appear at most once.
+- Whitespace between parts is optional. Leading and trailing whitespace is ignored.
+- Examples: `"1h30m"` returns 5400, `"45s"` returns 45, `"2d"` returns 172800, `"1h 5m 3s"` returns 3903.
+- Throws `RangeError` for an empty string, a string that contains only whitespace, any non-string argument,
+  or any string that does not match the format above (for example `"abc"`, `"1.5h"`, `"5m1h"`, `"10"`).
+
+## formatDuration(seconds)
+
+The inverse of `parseDuration`. Returns the duration as a string.
+
+- `seconds` must be a non-negative integer. Otherwise the function throws `RangeError`.
+- The output contains only the non-zero units, in the order `d h m s`, separated by a single space.
+  Zero seconds returns `"0s"`.
+- Examples: 5400 returns `"1h 30m"`, 45 returns `"45s"`, 0 returns `"0s"`, 172800 returns `"2d"`,
+  3903 returns `"1h 5m 3s"`.
