@@ -466,6 +466,24 @@ describe('TraceGlyph animation', () => {
     expect(dashOf(container, 'trail')).toBe(`${layout.lengths.trail} ${layout.lengths.trail * 2 + 400}`)
   })
 
+  it('keeps the beam layer clipped to nothing while the mark draws, lights it with the beam, and clears it when the sweeps end', () => {
+    const clock = capture()
+    const { container } = render(<TraceGlyph mode="logo" then="beam" beamCycles={1} />)
+    const beamDashes = () => [...container.querySelectorAll('[data-glyph-beam]')].map(element => element.getAttribute('stroke-dasharray'))
+    const clipped = (dash: string | null) => dash !== null && dash.startsWith('0 ')
+    // Unclipped, these strokes would paint the whole mark in the beam colour from the first frame.
+    expect(beamDashes().length).toBeGreaterThan(0)
+    expect(beamDashes().every(clipped)).toBe(true)
+    clock.tick(0)
+    clock.tick(1000)
+    expect(beamDashes().every(clipped)).toBe(true)
+    clock.tick((LOGO_SECONDS + 1) * 1000)
+    expect(beamDashes().some(dash => !clipped(dash))).toBe(true)
+    clock.tick((LOGO_SECONDS + 1 / 3 + BEAM_CYCLE + 0.5) * 1000)
+    expect(clock.stop).toHaveBeenCalledTimes(1)
+    expect(beamDashes().every(clipped)).toBe(true)
+  })
+
   it('finishes a loader that is told to, without restarting it, then rests after the sweeps', () => {
     const clock = capture()
     const { container, rerender } = render(<TraceGlyph mode="loader" then="beam" beamCycles={1} />)
