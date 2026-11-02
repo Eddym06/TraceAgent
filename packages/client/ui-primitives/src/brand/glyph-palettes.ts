@@ -38,18 +38,16 @@ export interface GlyphPalette {
 /** Name of a registered palette. */
 export type GlyphPaletteName = string
 
-/**
- * Palette used when neither a prop nor `<body data-ta-glyph-palette>` names one: the colourful original of
- * the reference `glifo.html`. The greyscale `neutral` palette stays registered for a host that asks for it;
- * as the dark default it hid the darker parts of the stroke against the dark surface, so at hero size the
- * mark read as its bright rocket alone.
- */
-export const DEFAULT_GLYPH_PALETTE: GlyphPaletteName = 'original'
+/** Palette used on a dark surface when neither a prop nor `<body data-ta-glyph-palette>` names one. */
+export const DEFAULT_GLYPH_PALETTE: GlyphPaletteName = 'neutral'
 
-/** Palette each surface tone falls back to: the same colourful original on light and dark. */
+/**
+ * Palette each surface tone falls back to: graphite and platinum read well on dark,
+ * while the colourful original contrasts better on light.
+ */
 export const DEFAULT_GLYPH_PALETTES: Readonly<Record<GlyphTone, GlyphPaletteName>> = {
   dark: DEFAULT_GLYPH_PALETTE,
-  light: DEFAULT_GLYPH_PALETTE,
+  light: 'original',
 }
 
 const registry = new Map<GlyphPaletteName, GlyphPalette>()
