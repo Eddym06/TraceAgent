@@ -57,7 +57,7 @@ function transition(property = 'transform') {
   }
 }
 
-async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0) {
+async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0, docked = false) {
   const runtime = await SlotTestRuntime.create()
   runtimes.push(runtime)
   const frame = { openRightbar: vi.fn(), closeRightbar: vi.fn() }
@@ -72,7 +72,7 @@ async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0) {
     'conversation.session.header.corner': { kind: 'single', scope: 'session' },
   })
   await runtime.sessions.add({ id: SESSION })
-  const feature = await runtime.mount({ inject: [...inject], apply })
+  const feature = await runtime.mount({ inject: [...inject], apply: (ctx) => { apply(ctx, { docked }) } })
   const bodies = new Map<string, SidebarRightTabInfo>()
   const titles = new Map<string, SidebarRightTabInfo>()
   const hooks = new Map<string, PropsRuntime<'sidebar.right.pane.tab'>['useTabInfo']>()
@@ -115,6 +115,26 @@ function element(container: HTMLElement, selector: string): HTMLElement {
   if (node === null) throw new Error(`expected ${selector}`)
   return node
 }
+
+describe('RightbarSeat docked placement', () => {
+  it('opens itself once, keeps the collapse control, and stays closed after the reader closes it', async () => {
+    const h = await mountSeat(1440, true, 0, true)
+    expect(h.layout().expanded).toBe(true)
+    expect(h.frame.openRightbar).toHaveBeenCalledWith(true, false)
+    expect(h.view.container.querySelector('[data-sidebar-right-toggle]')).not.toBeNull()
+    act(() => { h.controller.toggleExpanded() })
+    expect(h.layout().expanded).toBe(false)
+  })
+
+  it('leaves a narrow viewport and a frame without room to the reader', async () => {
+    expect((await mountSeat(600, true, 0, true)).layout().expanded).toBe(false)
+    expect((await mountSeat(1440, false, 0, true)).layout().expanded).toBe(false)
+  })
+
+  it('starts closed when not docked', async () => {
+    expect((await mountSeat()).layout().expanded).toBe(false)
+  })
+})
 
 describe('RightbarSeat presentation', () => {
   it('hides for a global main panel and retains the Session sidebar state', async () => {

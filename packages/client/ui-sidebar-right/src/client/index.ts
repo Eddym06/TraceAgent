@@ -90,8 +90,9 @@ declare module '@eddym06/cordis' {
  * register the guide type through the same public two-stage path any other type
  * uses.
  * @param ctx - client root context carrying the slot registry, the frame's face, and copy.
+ * @param config - optional placement: `docked` (default `true`) opens the panel by itself, once per session, when there is room.
  */
-export function apply(ctx: ClientContext): void {
+export function apply(ctx: ClientContext, config?: { docked?: boolean }): void {
   // The registry and the face it backs are built here, at apply's top level,
   // and never inside an effect. A registry other packages register into cannot
   // have an effect-internal scope as its host: `register()` adds an effect to
@@ -136,6 +137,7 @@ export function apply(ctx: ClientContext): void {
     }
     const layout: ILayout = ctx.layout
     const injected: Omit<SidebarRightInjected, 'keyedHooks' | 'occurrence'> = {
+      docked: config?.docked !== false,
       syncPresentation({ shown, track, fullscreen }) {
         if (shown) layout.openRightbar(track, fullscreen)
         else layout.closeRightbar()

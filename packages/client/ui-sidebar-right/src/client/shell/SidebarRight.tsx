@@ -100,6 +100,11 @@ export interface SidebarRightInjected {
   readonly hooks: {
     readonly tabTypes: HostObservable<readonly SidebarRightTabDefinition[]>
   }
+  /**
+   * Open the panel once per session, when the frame first has room for it. The reader can still close it
+   * and open it again. Absent, the panel starts closed; the plugin sets it unless configured `docked: false`.
+   */
+  readonly docked?: boolean
   readonly keyedHooks: {
     readonly tabNavigation: (key: string) => HostObservable<SidebarRightTabNavigation>
   }
@@ -352,7 +357,7 @@ function Floats(panel: PanelProps): ReactNode {
  */
 export function RightbarSeat({
   sessionId, width, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, bindService, openTab,
-  useTabTypes, useTabNavigation, occurrence,
+  useTabTypes, useTabNavigation, occurrence, docked,
 }: RightbarSeatProps): ReactNode {
   // One store instance per session, so this map holds this session's surface.
   // The binding published below serves the public face's commands on the
@@ -377,6 +382,15 @@ export function RightbarSeat({
   useLayoutEffect(() => {
     if (shown && !fullscreen && !canShow) actions.setExpanded(sessionId, false)
   }, [actions, sessionId, shown, fullscreen, canShow])
+
+  // A docked panel opens itself once, when the frame first has room for it; a narrow viewport overlays it
+  // instead, so there the reader opens it when they want it. Later closes (a toggle, a lack of room) stay.
+  const openedOnce = useRef(false)
+  useLayoutEffect(() => {
+    if (docked !== true || openedOnce.current || surface === undefined || !canShow || autoFullscreen) return
+    openedOnce.current = true
+    if (!shown) actions.setExpanded(sessionId, true)
+  }, [docked, actions, sessionId, surface, shown, canShow, autoFullscreen])
 
   // Fullscreen leaves the previous column report in force until its own slide
   // completes. Normal presentation and zero-duration transitions report before paint.
