@@ -113,6 +113,22 @@ describe('createFrameClock', () => {
     expect(fake.pending.size).toBe(0)
   })
 
+  it('keeps the loop and the other subscribers running when one subscriber throws, and reports the error', () => {
+    const fake = fakeScheduler()
+    const clock = createFrameClock(fake.scheduler)
+    const reported: (() => void)[] = []
+    vi.stubGlobal('queueMicrotask', (task: () => void) => { reported.push(task) })
+    const boom = new Error('boom')
+    const healthy = vi.fn()
+    clock.subscribe(() => { throw boom })
+    clock.subscribe(healthy)
+    fake.tick(1)
+    expect(healthy).toHaveBeenCalledWith(1)
+    expect(fake.pending.size).toBe(1)
+    expect(reported).toHaveLength(1)
+    expect(() => { reported[0]!() }).toThrow(boom)
+  })
+
   it('drives the real animation frame and page visibility by default', () => {
     const requests: ((now: number) => void)[] = []
     const cancel = vi.fn()
@@ -511,7 +527,7 @@ describe('TraceGlyph animation', () => {
     expect(Number(container.querySelector('[data-glyph-head]')!.getAttribute('opacity'))).toBe(0)
   })
 
-  it('waits for the glyph to be on screen before starting', () => {
+  it('starts drawing at once without waiting for the observer, and only skips drawing while off screen', () => {
     const clock = capture()
     let notify: ((entries: { isIntersecting: boolean }[]) => void) | undefined
     const observe = vi.fn()
@@ -523,19 +539,37 @@ describe('TraceGlyph animation', () => {
     })
     const { container, unmount } = render(<TraceGlyph mode="loader" />)
     expect(observe).toHaveBeenCalledTimes(1)
-    const before = dashOf(container, 'trail')
+    const before = dashOf(container, 'body')
     clock.tick(9000)
-    expect(dashOf(container, 'trail')).toBe(before)
-    act(() => { notify?.([{ isIntersecting: true }]) })
-    clock.tick(10000)
-    clock.tick(11500)
-    expect(dashOf(container, 'trail')).not.toBe(before)
+    clock.tick(10500)
+    expect(dashOf(container, 'body')).not.toBe(before)
     act(() => { notify?.([{ isIntersecting: false }]) })
-    const frozen = dashOf(container, 'trail')
-    clock.tick(13000)
-    expect(dashOf(container, 'trail')).toBe(frozen)
+    const frozen = dashOf(container, 'body')
+    clock.tick(11000)
+    expect(dashOf(container, 'body')).toBe(frozen)
+    act(() => { notify?.([{ isIntersecting: true }]) })
+    clock.tick(11500)
+    expect(dashOf(container, 'body')).not.toBe(frozen)
     unmount()
     expect(disconnect).toHaveBeenCalled()
+  })
+
+  it('keeps counting the timeline while off screen, so it resumes where a glyph started on screen would be', () => {
+    const clock = capture()
+    let notify: ((entries: { isIntersecting: boolean }[]) => void) | undefined
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: typeof notify) { notify = callback }
+      observe = vi.fn()
+      disconnect = vi.fn()
+    })
+    const { container } = render(<TraceGlyph mode="logo" then="beam" />)
+    act(() => { notify?.([{ isIntersecting: false }]) })
+    clock.tick(0)
+    clock.tick((LOGO_SECONDS + 1) * 1000)
+    act(() => { notify?.([{ isIntersecting: true }]) })
+    clock.tick((LOGO_SECONDS + 1.5) * 1000)
+    expect(dashOf(container, 'trail')).toBe(`${layout.lengths.trail} ${layout.lengths.trail * 2 + 400}`)
+    expect(clock.stop).not.toHaveBeenCalled()
   })
 })
 

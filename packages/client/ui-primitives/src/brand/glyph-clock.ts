@@ -50,7 +50,14 @@ export function createFrameClock(scheduler: ClockScheduler = browserScheduler): 
   }
   const frame = (now: number): void => {
     handle = undefined
-    for (const callback of [...subscribers]) callback(now)
+    for (const callback of [...subscribers]) {
+      try {
+        callback(now)
+      } catch (error) {
+        // One failing glyph must not stop the loop for every other glyph; the error still surfaces, outside the loop.
+        queueMicrotask(() => { throw error })
+      }
+    }
     schedule()
   }
   const onVisibility = (): void => {
