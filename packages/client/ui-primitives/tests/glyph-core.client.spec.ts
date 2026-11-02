@@ -257,25 +257,27 @@ describe('glyph geometry helpers', () => {
 })
 
 describe('glyph palettes', () => {
-  it('ships the original and the graphite palette and defaults to graphite', () => {
+  it('ships the original and the graphite palette and defaults to the original', () => {
     expect(glyphPaletteNames()).toEqual(expect.arrayContaining(['original', 'neutral']))
-    expect(DEFAULT_GLYPH_PALETTE).toBe('neutral')
+    expect(DEFAULT_GLYPH_PALETTE).toBe('original')
     expect(getGlyphPalette('original').toneMap).toBeNull()
     expect(getGlyphPalette('neutral').toneMap?.r).toHaveLength(6)
   })
 
-  it('falls back to the colourful original on light surfaces', () => {
+  it('falls back to the colourful original on light and on dark surfaces', () => {
     expect(getGlyphPalette(undefined, 'light')).toBe(getGlyphPalette('original'))
     expect(getGlyphPalette('nope', 'light')).toBe(getGlyphPalette('original'))
-    expect(getGlyphPalette(undefined, 'dark')).toBe(getGlyphPalette('neutral'))
-    expect(DEFAULT_GLYPH_PALETTES).toEqual({ dark: 'neutral', light: 'original' })
+    expect(getGlyphPalette(undefined, 'dark')).toBe(getGlyphPalette('original'))
+    expect(getGlyphPalette('nope', 'dark')).toBe(getGlyphPalette('original'))
+    expect(DEFAULT_GLYPH_PALETTES).toEqual({ dark: 'original', light: 'original' })
   })
 
   it('falls back to the default for a missing or unknown name', () => {
-    expect(getGlyphPalette()).toBe(getGlyphPalette('neutral'))
-    expect(getGlyphPalette('')).toBe(getGlyphPalette('neutral'))
-    expect(getGlyphPalette(null)).toBe(getGlyphPalette('neutral'))
-    expect(getGlyphPalette('nope')).toBe(getGlyphPalette('neutral'))
+    expect(getGlyphPalette()).toBe(getGlyphPalette('original'))
+    expect(getGlyphPalette('')).toBe(getGlyphPalette('original'))
+    expect(getGlyphPalette(null)).toBe(getGlyphPalette('original'))
+    expect(getGlyphPalette('nope')).toBe(getGlyphPalette('original'))
+    expect(getGlyphPalette('neutral')).not.toBe(getGlyphPalette('original'))
   })
 
   it('accepts a registered palette by name', () => {

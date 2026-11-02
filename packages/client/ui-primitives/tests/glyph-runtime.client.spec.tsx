@@ -363,12 +363,15 @@ describe('TraceGlyph markup', () => {
     expect(svgOf(light.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('original').flat.light[1].toLowerCase())
   })
 
-  it('falls back to the colourful original on light surfaces and to graphite on dark ones', () => {
+  it('falls back to the colourful original on light and on dark surfaces, and takes graphite only when asked', () => {
     const light = render(<TraceGlyph variant="flat" tone="light" />)
     expect(svgOf(light.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('original').flat.light[1].toLowerCase())
     light.unmount()
     const dark = render(<TraceGlyph variant="flat" tone="dark" />)
-    expect(svgOf(dark.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('neutral').flat.dark[1].toLowerCase())
+    expect(svgOf(dark.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('original').flat.dark[1].toLowerCase())
+    dark.unmount()
+    const graphite = render(<TraceGlyph variant="flat" tone="dark" palette="neutral" />)
+    expect(svgOf(graphite.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('neutral').flat.dark[1].toLowerCase())
   })
 
   it('follows the palette and tone named on the body', async () => {

@@ -36,7 +36,7 @@ The product mark was a placeholder (a gradient tile with a chevron), and three p
 
 ## Consequences
 
-The default palette is `neutral` (graphite and platinum); the owner has not chosen between it, `original` (cyan to violet) and the teal of the identity layer. The hero headline still wears the teal gradient, so the two read as different families until that is decided; changing it is one attribute or one registry entry. At 16 px the mark is recognisable but not detailed. The rich variant is for dark surfaces only; on a light surface the flat variant is used. A `useLayoutEffect` warning appears when React 18 renders the glyph on a server; the asset generator filters it.
+The default palette is `original` (cyan to violet), the colour of the reference `glifo.html`, on light and on dark surfaces. It was `neutral` (graphite and platinum) on dark surfaces until the owner pointed out that the app's mark did not look like the reference: the greyscale texture put its darker parts close to the dark surface, so at hero size the mark read as its bright rocket alone. `neutral` stays registered and is chosen with a prop or `<body data-ta-glyph-palette>`. The hero headline still wears the teal gradient, so the two read as different families; changing either is one attribute or one registry entry. At 16 px the mark is recognisable but not detailed. The rich variant is for dark surfaces only; on a light surface the flat variant is used. A `useLayoutEffect` warning appears when React 18 renders the glyph on a server; the asset generator filters it.
 
 ## Testing
 
