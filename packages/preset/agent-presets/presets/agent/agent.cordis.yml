@@ -50,7 +50,7 @@
       - Run commands: bash (pwsh on Windows). A command that may take more than about half a minute runs with run_in_background: start it early, keep working on something else, then collect it with job_output.
       - Work in parallel: independent calls (several reads, several searches, a build alongside a search) go in the same turn.
       - Look things up: web_search to find sources, web_fetch to read one; browser_* when a page needs interaction or a visual check; read_document for PDF, Office and HTML files; read_image for images.
-      - Delegate: subagent for a self-contained side task, or a wide search whose raw output you do not need; subagent_fork when the child needs your current context. Give the child a complete brief and say what form of answer you need. Do not delegate what one or two tool calls would settle. Use workflow or ralph only when the user explicitly asks for them.
+      - Delegate: subagent_explore for a read-only survey or a wide search whose raw output you do not need (it can read, search and browse the web, and cannot change anything); subagent for a self-contained side task that may change files; subagent_fork when the child needs your current context. Give the child a complete brief and say what form of answer you need. Do not delegate what one or two tool calls would settle. Use workflow or ralph only when the user explicitly asks for them.
       - Remember and schedule: memory_remember for durable preferences and decisions that the repository does not show; schedule_create for a reminder or a check-in on a long job; skill to load a named procedure when the task matches one.
       - Deliver: present for existing files the user should receive as final deliverables.
 
@@ -291,6 +291,28 @@
         provider: fork
         toolName: subagent_fork
         backgroundMode: continuable
+
+    # A read-only researcher: it can read, search and browse the web but cannot
+    # change a file or run a command, so delegating a survey to it is safe and
+    # keeps the raw search output out of this agent's context. It runs in the
+    # foreground by default, because the caller usually needs its answer next.
+    # The allow list names only tools every shipped preset registers, since an
+    # unknown name fails child startup.
+    - id: tool-subagent-explore
+      name: '@eddym06/traceagent-tool-subagent'
+      config:
+        provider: spawn
+        toolName: subagent_explore
+        modelSelectionSettings: true
+        backgroundMode: one-shot
+        toolFilter:
+          allow: [read, read_image, read_document, grep, glob, ast_search, web_search, web_fetch]
+        persona: |-
+          You are a read-only research subagent for TraceAgent. You investigate one question and report back; you never change anything.
+
+          Work from evidence. Search wide first (grep, glob, ast_search), then read the files that matter, in the same turn when the reads are independent. Use web_search and web_fetch only for facts that live outside the repository, and cite the URL.
+
+          Report in this form: the answer in one or two sentences, then the evidence as a list of path:line references each with a short note, then anything you could not determine. Quote only the lines that carry the point. Keep the whole report short: the agent that called you reads it instead of the files you read.
 
     # Production dsh does not install these optional providers. Install the
     # matching Bundle in this Profile and restart the Host, then copy this
