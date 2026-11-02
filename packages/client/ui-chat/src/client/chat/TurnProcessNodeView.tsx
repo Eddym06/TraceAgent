@@ -6,7 +6,8 @@ import {
   activityAttention, activityItemFromNode, groupActivity, isProcessMember, liveAnswerKey,
   summarizeActivity, type ActivityItem, type ActivitySummaryPart,
 } from './activity-groups.ts'
-import { liveText, summaryText } from './activity-labels.ts'
+import { ActivityKindIcon } from './ActivityKindIcon.tsx'
+import { liveKindOf, liveText, summaryText } from './activity-labels.ts'
 import { formatRunDuration } from './message-chrome.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
 import { TaskIsland, useTurnTasks } from './TaskIsland.tsx'
@@ -16,6 +17,8 @@ import { useActivityNodes } from './use-activity-nodes.ts'
 import css from './TurnProcessNodeView.module.css'
 
 const LEAVE_MS = 220
+/** How long the pill says `Failed` after a tool in a running Turn fails. */
+const FAILED_FLASH_MS = 2800
 
 function isActive(item: ActivityItem): boolean {
   return item.status === 'running' || item.status === 'pending'
@@ -81,8 +84,20 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   const turnStart = ownTurn?.start?.time
   const turnEnd = ownTurn?.end?.time
 
-  // Failures that appear while the reader is watching open themselves; ones
-  // already present on mount (settled history) stay as they are.
+  // A failure that appears while the Turn runs shows `Failed` on the pill for a moment, in the pill's own colour.
+  const [failedFlash, setFailedFlash] = useState(false)
+  const sawError = useRef(attention.error)
+  useEffect(() => {
+    const rising = attention.error && !sawError.current
+    sawError.current = attention.error
+    if (!rising || !live) return
+    setFailedFlash(true)
+    const timer = setTimeout(() => { setFailedFlash(false) }, FAILED_FLASH_MS)
+    return () => { clearTimeout(timer) }
+  }, [attention.error, live])
+
+  // A failure never opens the process by itself: a group that fails while the reader already has the
+  // process open opens too; ones already present on mount (settled history) stay as they are.
   const handled = useRef<Set<string> | null>(null)
   useEffect(() => {
     const flagged = groups.filter(group => group.status === 'error' || group.status === 'pending')
@@ -95,13 +110,12 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
     if (fresh.length === 0) return
     for (const group of fresh) {
       seen.add(group.id)
-      turnProcess.setGroupOpen(group.id, true)
+      if (turnProcess.open) turnProcess.setGroupOpen(group.id, true)
     }
-    turnProcess.setOpen(true)
   }, [groups, turnProcess])
 
   const label = useMemo(() => {
-    if (live) return liveText(t, items.findLast(isActive))
+    if (live) return failedFlash ? t('activity.state.error') : liveText(t, items.findLast(isActive))
     const parts = items.length === 0 ? fallbackParts(spec) : summarizeActivity(items)
     const turn = node.location.kind === 'turn' || node.location.kind === 'step' ? node.location.turn : undefined
     const runMs = turn?.start === undefined || turn.end === undefined
@@ -113,11 +127,12 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
       : t('activity.worked', { duration: formatRunDuration(runMs, t) })
     return [worked, ...parts.map(part => summaryText(t, part.kind, part.count))]
       .join(t('message.turnProcess.separator'))
-  }, [live, items, spec, node.location, t])
+  }, [live, failedFlash, items, spec, node.location, t])
   const leaving = useLeavingText(label, live)
 
   if (!turnProcess.foldable) return null
   const state = attention.pending ? 'pending' : attention.error ? 'error' : live ? 'running' : 'ok'
+  const liveKind = liveKindOf(items.findLast(isActive))
   return (
     <>
       <button
@@ -144,6 +159,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
           finishing={!live}
           size={30}
         />
+        {live && !failedFlash && <ActivityKindIcon kind={liveKind} className={css.kind} />}
         <span className={css.labels}>
           <span key={label} className={css.label} data-live={live || undefined}>{label}</span>
           {leaving !== undefined && <span className={css.leaving} aria-hidden>{leaving}</span>}

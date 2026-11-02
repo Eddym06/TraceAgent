@@ -30,3 +30,5 @@ Status: implemented
 **Letting the tool call's cancellation stop a moved command.** Rejected: the call has ended by then; the job owns the command and `job_kill` or the owner's disposal stops it.
 
 **The pill keeps the glyph in every state.** The Turn pill swapped the glyph for a plain sparkle while any tool in the Turn had failed or waited for approval, so a failed command made the brand mark vanish mid-turn. It now always renders the glyph (a loader while the Turn runs, finishing into the beam when it ends); the error and approval colour stays on the label.
+
+**Live pill labels and failures.** While a Turn runs the pill shows a symbol for the action (terminal, writing, reading, searching, delegating and so on) before its label; a terminal command that runs a test suite reads `Running tests` / `Probando`, any other one `Terminal`. A failure no longer colours the pill red or opens the process: the label says `Failed` / `Fallido` for under three seconds and returns to the live action, and a failed group opens only when the process is already open.

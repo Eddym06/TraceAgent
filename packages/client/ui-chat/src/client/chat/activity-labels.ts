@@ -5,7 +5,13 @@ import type { ActivityGroup, ActivityItem, ActivityKind, ActivityStatus } from '
 
 type Translate = ChatViewSlotProps['t']
 
+/** What the live pill is doing: an activity kind, or a terminal command that runs tests. */
+export type LiveKind = ActivityKind | 'test'
+
+const TEST_COMMAND = /\b(?:vitest|jest|pytest|mocha|playwright test|(?:npm|pnpm|yarn|bun)(?: run)? t(?:est)?|(?:cargo|go|dotnet) test)\b/i
+
 const LIVE_KEYS = {
+  test: 'activity.live.test',
   read: 'activity.live.read',
   search: 'activity.live.search',
   web: 'activity.live.web',
@@ -23,7 +29,7 @@ const LIVE_KEYS = {
   tool: 'activity.live.tool',
   reasoning: 'activity.live.reasoning',
   other: 'activity.live.other',
-} as const satisfies Record<ActivityKind, ChatKey>
+} as const satisfies Record<LiveKind, ChatKey>
 
 const SUMMARY_KEYS = {
   read: ['activity.summary.read.one', 'activity.summary.read.other'],
@@ -70,9 +76,19 @@ export function summaryText(t: Translate, kind: ActivityKind, count: number): st
  * @returns the live line.
  */
 export function liveText(t: Translate, item: ActivityItem | undefined): string {
-  const kind = item?.kind ?? 'reasoning'
-  const target = item?.target === undefined ? '' : ` ${shortTarget(item.kind, item.target)}`
+  const kind = liveKindOf(item)
+  const target = item?.target === undefined || kind === 'test' ? '' : ` ${shortTarget(item.kind, item.target)}`
   return `${t(LIVE_KEYS[kind])}${target}…`
+}
+
+/**
+ * The action the live pill names for an item.
+ * @param item - the current item, or undefined before any action.
+ * @returns the item's kind, `test` for a terminal command that runs a test suite, `reasoning` before any action.
+ */
+export function liveKindOf(item: ActivityItem | undefined): LiveKind {
+  if (item === undefined) return 'reasoning'
+  return item.kind === 'command' && item.target !== undefined && TEST_COMMAND.test(item.target) ? 'test' : item.kind
 }
 
 /**

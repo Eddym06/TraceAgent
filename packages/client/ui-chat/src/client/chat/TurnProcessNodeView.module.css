@@ -20,13 +20,16 @@
   margin-bottom: 4px;
 }
 
-.spark {
+.kind {
   flex: none;
+  width: 14px;
+  height: 14px;
   color: var(--dsw-alias-label-tertiary);
 }
 
-.root[data-state='error'] {
-  color: var(--dsw-alias-state-error-primary);
+.spark {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .root[data-state='pending'] {
