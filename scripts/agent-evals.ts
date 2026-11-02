@@ -45,10 +45,37 @@ export interface TaskSpec {
   prompt: string
   /** Commands run in the workspace afterwards; every one must exit 0. */
   verify: string[][]
-  /** Case-insensitive patterns the agent's final answer must all match. */
-  answer?: { mustMatch: string[] }
+  /**
+   * What the final answer must contain: case-insensitive patterns it must all match, and a workspace
+   * file whose trimmed text it must include, for a value the task's own program wrote during the run.
+   */
+  answer?: { mustMatch?: string[]; mustContainFile?: string }
   /** Workspace-relative files that must stay byte-identical to the fixture. */
   unchanged?: string[]
+  /** Special tools the task needs and the headless profile does not mount; see {@link SPECIAL_TOOL_OVERLAYS}. */
+  requires?: SpecialTool[]
+}
+
+/** Tool groups a task can require beyond the headless profile's base set. */
+export type SpecialTool = 'browser'
+
+/**
+ * `--patch` overlays that mount a special tool group in the headless profile, keyed by the name
+ * a task lists in `requires`.
+ */
+export const SPECIAL_TOOL_OVERLAYS: Readonly<Record<SpecialTool, string>> = {
+  browser: [
+    '- insert:',
+    '    - id: browser',
+    "      name: '@eddym06/traceagent-tool-browser/service'",
+    '      config:',
+    '        headless: true',
+    '        paceMs: 0',
+    '        recordToDisk: false',
+    '    - id: tool-browser',
+    "      name: '@eddym06/traceagent-tool-browser'",
+    '',
+  ].join('\n'),
 }
 
 /** A task plus the directory holding its `workspace/` and optional `solution/`. */
@@ -120,6 +147,8 @@ export interface BenchFile {
   cli: string
   personaFile: string | null
   patches: string[]
+  /** Whether tasks that list `requires` had those tool groups mounted; false is the control group. */
+  specialTools: boolean
   runs: RunResult[]
 }
 
@@ -192,6 +221,13 @@ export function judge(task: Task, workspace: string, answer: string): string[] {
   for (const pattern of task.answer?.mustMatch ?? []) {
     if (!new RegExp(pattern, 'i').test(answer)) failures.push(`answer does not match /${pattern}/`)
   }
+  const issued = task.answer?.mustContainFile
+  if (issued !== undefined) {
+    const file = join(workspace, issued)
+    const expected = existsSync(file) ? readFileSync(file, 'utf8').trim() : ''
+    if (expected === '') failures.push(`${issued} was not written, so there is no value for the answer to contain`)
+    else if (!answer.includes(expected)) failures.push(`answer does not contain the value in ${issued}`)
+  }
   for (const path of task.unchanged ?? []) {
     const original = join(task.dir, 'workspace', path)
     const source = existsSync(original) ? original : `${original}${FIXTURE_SUFFIX}`
@@ -223,7 +259,10 @@ export function selfCheck(task: Task, scratch: string): string[] {
   const solved = join(scratch, 'solved')
   copyFixtureTree(join(task.dir, 'workspace'), solved)
   copyFixtureTree(solutionDir, solved)
-  const solvedFailures = judge(task, solved, '')
+  // A task whose answer must carry a value from a file is judged with that value from the reference solution.
+  const issued = task.answer?.mustContainFile
+  const answer = issued !== undefined && existsSync(join(solved, issued)) ? readFileSync(join(solved, issued), 'utf8') : ''
+  const solvedFailures = judge(task, solved, answer)
   if (solvedFailures.length > 0) problems.push(`reference solution fails: ${solvedFailures.join('; ')}`)
   return problems
 }
@@ -433,13 +472,29 @@ interface BenchOptions {
   patches: string[]
   timeoutSeconds: number
   repeat: number
+  specialTools: boolean
+}
+
+/**
+ * Write the overlays that mount a task's special tool groups.
+ * @param requires - the groups the task lists.
+ * @param directory - existing directory to write the overlay files in.
+ * @returns the overlay file paths, in the order given.
+ */
+export function specialToolPatches(requires: readonly SpecialTool[], directory: string): string[] {
+  return requires.map((tool) => {
+    const file = join(directory, `special-${tool}.yml`)
+    writeFileSync(file, SPECIAL_TOOL_OVERLAYS[tool])
+    return file
+  })
 }
 
 /** Run one task once through the headless profile and judge it. */
 function runTask(task: Task, repeat: number, options: BenchOptions, root: string): RunResult {
   const workspace = join(root, `${task.id}-${repeat}-${process.pid}`)
   copyFixtureTree(join(task.dir, 'workspace'), workspace)
-  const patchArgs = options.patches.flatMap(patch => ['--patch', patch])
+  const special = options.specialTools ? specialToolPatches(task.requires ?? [], root) : []
+  const patchArgs = [...options.patches, ...special].flatMap(patch => ['--patch', patch])
   const run = spawnSync(process.execPath, [options.cli, '--profile', 'headless', ...patchArgs, task.prompt], {
     cwd: workspace,
     encoding: 'utf8',
@@ -471,6 +526,7 @@ function main(): void {
       repeat: { type: 'string', default: '1' },
       cli: { type: 'string', default: DEFAULT_CLI },
       'persona-file': { type: 'string' },
+      'no-special-tools': { type: 'boolean', default: false },
       patch: { type: 'string', multiple: true, default: [] },
       out: { type: 'string', default: DEFAULT_OUT },
       timeout: { type: 'string', default: String(DEFAULT_TIMEOUT_SECONDS) },
@@ -509,9 +565,12 @@ function main(): void {
     writeFileSync(overlay, personaOverlay(readFileSync(personaFile, 'utf8')))
     patches.push(overlay)
   }
-  const options: BenchOptions = { cli: values.cli, patches, timeoutSeconds: Number(values.timeout), repeat: Number(values.repeat) }
+  const specialTools = !values['no-special-tools']
+  const options: BenchOptions = {
+    cli: values.cli, patches, timeoutSeconds: Number(values.timeout), repeat: Number(values.repeat), specialTools,
+  }
   const startedAt = new Date().toISOString()
-  const bench: BenchFile = { label: values.label, startedAt, cli: values.cli, personaFile, patches: values.patch, runs: [] }
+  const bench: BenchFile = { label: values.label, startedAt, cli: values.cli, personaFile, patches: values.patch, specialTools, runs: [] }
   for (const task of tasks) {
     for (let repeat = 1; repeat <= options.repeat; repeat++) {
       const result = runTask(task, repeat, options, root)

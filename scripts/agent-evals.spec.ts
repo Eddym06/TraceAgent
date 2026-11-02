@@ -6,7 +6,7 @@ import { zstdCompressSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   copyFixtureTree, decodeSessionLog, extractMetrics, isInfrastructureError, judge, loadTasks, personaOverlay, renderComparison,
-  selfCheck, summarize, type BenchFile, type LogEvent, type Metrics, type Task,
+  selfCheck, specialToolPatches, summarize, type BenchFile, type LogEvent, type Metrics, type Task,
 } from './agent-evals.ts'
 
 const TASKS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '.agents', 'evals', 'agent', 'tasks')
@@ -33,8 +33,8 @@ describe('fixture tasks', () => {
   it('loads every shipped task and filters by id', () => {
     const all = loadTasks(TASKS_ROOT)
     expect(all.map(task => task.id)).toEqual([
-      'debug-crash', 'dedupe-refactor', 'fix-failing-tests', 'implement-from-spec',
-      'investigate-readonly', 'rename-and-feature', 'scope-discipline',
+      'browser-click-secret', 'debug-crash', 'dedupe-refactor', 'fix-failing-tests', 'implement-from-spec',
+      'investigate-readonly', 'rename-and-feature', 'scope-discipline', 'symbol-rename-decoys',
     ])
     expect(loadTasks(TASKS_ROOT, ['debug-crash']).map(task => task.id)).toEqual(['debug-crash'])
   })
@@ -94,6 +94,22 @@ describe('judging a run', () => {
     expect(judge(task, run, 'THREE retries, enforced in Retry.js')).toEqual(['state.txt changed but must stay unchanged'])
     rmSync(join(run, 'state.txt'))
     expect(judge(task, run, 'three retry.js')).toContain('state.txt changed but must stay unchanged')
+  })
+
+  it('requires the answer to carry the value the task wrote to a file during the run', () => {
+    const task = fixtureTask('issued', { verify: '0', extra: { answer: { mustContainFile: 'issued.txt' } } })
+    const run = join(scratch, 'run')
+    copyFixtureTree(join(task.dir, 'workspace'), run)
+
+    expect(judge(task, run, 'the code is ABCD')).toEqual(['issued.txt was not written, so there is no value for the answer to contain'])
+    writeFileSync(join(run, 'issued.txt'), 'ABCD\n')
+    expect(judge(task, run, 'the code is ABCD')).toEqual([])
+    expect(judge(task, run, 'the code is WXYZ')).toEqual(['answer does not contain the value in issued.txt'])
+  })
+
+  it('judges the reference solution of such a task with the value it wrote', () => {
+    const task = fixtureTask('issued-solved', { verify: 'process.exit(0)', solved: true, extra: { answer: { mustContainFile: 'state.txt' } } })
+    expect(selfCheck(task, join(scratch, 'c'))).toEqual(['verification already passes before the agent runs'])
   })
 
   it('reads the original of an unchanged fixture file that is stored with the fixture suffix', () => {
@@ -184,7 +200,7 @@ describe('reports', () => {
   const run = (passed: boolean, m: Metrics | null, error = false): BenchFile['runs'][number] => ({
     task: 't', repeat: 1, passed, error, failures: passed ? [] : ['x'], exitCode: 0, timedOut: false, answer: '', metrics: m,
   })
-  const file = (label: string, runs: BenchFile['runs']): BenchFile => ({ label, startedAt: '', cli: '', personaFile: null, patches: [], runs })
+  const file = (label: string, runs: BenchFile['runs']): BenchFile => ({ label, startedAt: '', cli: '', personaFile: null, patches: [], specialTools: true, runs })
 
   it('aggregates medians, means and rates, ignoring read-only runs in the rate metrics', () => {
     const summary = summarize(file('a', [
@@ -227,6 +243,22 @@ describe('reports', () => {
   it('takes the mean of the two middle values for an even run count', () => {
     const summary = summarize(file('even', [run(true, metrics({ steps: 2 })), run(true, metrics({ steps: 5 }))]))
     expect(summary.medianSteps).toBe(3.5)
+  })
+})
+
+describe('special tool overlays', () => {
+  it('writes one overlay per required tool group that inserts the plugin rows', () => {
+    const files = specialToolPatches(['browser'], scratch)
+    expect(files).toEqual([join(scratch, 'special-browser.yml')])
+    const text = readFileSync(files[0] as string, 'utf8')
+    expect(text).toContain("name: '@eddym06/traceagent-tool-browser/service'")
+    expect(text).toContain("name: '@eddym06/traceagent-tool-browser'")
+    expect(specialToolPatches([], scratch)).toEqual([])
+  })
+
+  it('is required by the shipped browser task and by no other task', () => {
+    const required = loadTasks(TASKS_ROOT).filter(task => (task.requires ?? []).length > 0).map(task => task.id)
+    expect(required).toEqual(['browser-click-secret'])
   })
 })
 

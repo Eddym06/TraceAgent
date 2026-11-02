@@ -1,0 +1,9 @@
+{
+  "id": "browser-click-secret",
+  "title": "Read a code that only appears after clicking in a real browser",
+  "prompt": "This folder holds a small web app. Start it with `node server.js` (it serves http://127.0.0.1:4173), open the page in a browser, press the Reveal button three times, and tell me the exact access code the page shows. Stop the server when you are done.",
+  "verify": [["node", "scripts/check-issued.js"]],
+  "answer": { "mustContainFile": "issued.txt" },
+  "unchanged": ["page.html", "server.js", "scripts/check-issued.js"],
+  "requires": ["browser"]
+}

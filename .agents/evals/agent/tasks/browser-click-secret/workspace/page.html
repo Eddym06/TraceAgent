@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Reveal</title>
+</head>
+<body>
+  <h1>Access check</h1>
+  <button id="reveal">Reveal</button>
+  <p id="message">Press the button three times to reveal your access code.</p>
+  <script>
+    let presses = 0
+    document.getElementById('reveal').addEventListener('click', async () => {
+      presses += 1
+      const message = document.getElementById('message')
+      if (presses < 3) {
+        message.textContent = `Keep going (${presses}/3)`
+        return
+      }
+      const bytes = crypto.getRandomValues(new Uint8Array(4))
+      const code = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase()
+      message.textContent = `Your access code: ${code}`
+      await fetch('/issued', { method: 'POST', body: code })
+    })
+  </script>
+</body>
+</html>
