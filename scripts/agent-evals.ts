@@ -94,11 +94,23 @@ export interface RunResult {
   task: string
   repeat: number
   passed: boolean
+  /** The agent never ran (see {@link isInfrastructureError}); such a run is left out of every rate. */
+  error: boolean
   failures: string[]
   exitCode: number | null
   timedOut: boolean
   answer: string
   metrics: Metrics | null
+}
+
+/**
+ * Whether a run never reached the agent: the CLI exited non-zero, did not time out and wrote
+ * no session log, as when the CLI is missing, mid-rebuild or cannot reach its credentials.
+ * @param run - what the process did.
+ * @returns true when the run says nothing about the agent.
+ */
+export function isInfrastructureError(run: { timedOut: boolean; exitCode: number | null; hasLog: boolean }): boolean {
+  return !run.timedOut && run.exitCode !== 0 && !run.hasLog
 }
 
 /** A whole bench file as written to disk. */
@@ -330,6 +342,8 @@ function percent(runs: readonly Metrics[], predicate: (metrics: Metrics) => bool
 export interface Summary {
   label: string
   runs: number
+  /** Runs that never reached the agent; excluded from {@link Summary.passRate} and every other rate. */
+  errors: number
   passRate: number
   medianSteps: number
   medianToolCalls: number
@@ -355,10 +369,12 @@ export function summarize(file: BenchFile): Summary {
     const total = measured.reduce((sum, metrics) => sum + pick(metrics), 0)
     return measured.length === 0 ? 0 : Math.round(total / measured.length)
   }
+  const valid = file.runs.filter(run => !run.error)
   return {
     label: file.label,
     runs: file.runs.length,
-    passRate: file.runs.length === 0 ? 0 : Math.round(100 * file.runs.filter(run => run.passed).length / file.runs.length),
+    errors: file.runs.length - valid.length,
+    passRate: valid.length === 0 ? 0 : Math.round(100 * valid.filter(run => run.passed).length / valid.length),
     medianSteps: measured.length === 0 ? 0 : median(measured.map(metrics => metrics.steps)),
     medianToolCalls: measured.length === 0 ? 0 : median(measured.map(metrics => metrics.toolCalls)),
     medianSeconds: measured.length === 0 ? 0 : Math.round(median(measured.map(metrics => metrics.seconds))),
@@ -380,6 +396,7 @@ export function summarize(file: BenchFile): Summary {
 export function renderComparison(summaries: readonly Summary[]): string {
   const rows: [string, (summary: Summary) => string | number][] = [
     ['runs', s => s.runs],
+    ['infrastructure errors (left out of every rate)', s => s.errors],
     ['pass rate %', s => s.passRate],
     ['median steps', s => s.medianSteps],
     ['median tool calls', s => s.medianToolCalls],
@@ -438,7 +455,8 @@ function runTask(task: Task, repeat: number, options: BenchOptions, root: string
   let metrics: Metrics | null = null
   if (logPath === undefined) failures.push('no session log found')
   else metrics = extractMetrics(decodeSessionLog(readFileSync(logPath)))
-  return { task: task.id, repeat, passed: failures.length === 0, failures, exitCode: run.status, timedOut, answer, metrics }
+  const error = isInfrastructureError({ timedOut, exitCode: run.status, hasLog: logPath !== undefined })
+  return { task: task.id, repeat, passed: failures.length === 0, error, failures, exitCode: run.status, timedOut, answer, metrics }
 }
 
 /** Entry point. */
@@ -499,7 +517,9 @@ function main(): void {
       const result = runTask(task, repeat, options, root)
       bench.runs.push(result)
       const m = result.metrics
-      process.stdout.write(`${result.passed ? 'PASS' : 'FAIL'} ${task.id}#${repeat}${m === null ? '' : ` steps=${m.steps} calls=${m.toolCalls} ${Math.round(m.seconds)}s`}${result.failures.length === 0 ? '' : ` — ${result.failures.join('; ')}`}\n`)
+      const verdict = result.error ? 'ERROR' : result.passed ? 'PASS' : 'FAIL'
+      const shape = m === null ? '' : ` steps=${m.steps} calls=${m.toolCalls} ${Math.round(m.seconds)}s`
+      process.stdout.write(`${verdict} ${task.id}#${repeat}${shape}${result.failures.length === 0 ? '' : ` — ${result.failures.join('; ')}`}\n`)
     }
   }
   mkdirSync(values.out, { recursive: true })

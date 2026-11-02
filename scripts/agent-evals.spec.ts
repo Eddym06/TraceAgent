@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { zstdCompressSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
-  copyFixtureTree, decodeSessionLog, extractMetrics, judge, loadTasks, personaOverlay, renderComparison, selfCheck,
-  summarize, type BenchFile, type LogEvent, type Metrics, type Task,
+  copyFixtureTree, decodeSessionLog, extractMetrics, isInfrastructureError, judge, loadTasks, personaOverlay, renderComparison,
+  selfCheck, summarize, type BenchFile, type LogEvent, type Metrics, type Task,
 } from './agent-evals.ts'
 
 const TASKS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '.agents', 'evals', 'agent', 'tasks')
@@ -181,8 +181,8 @@ describe('reports', () => {
     steps: 4, toolCalls: 10, byTool: {}, maxParallel: 3, planned: true, targetedEdits: 2, wholeFileWrites: 0, changedFiles: true,
     verifiedAfterChange: true, reminders: 0, inputTokens: 100, outputTokens: 10, cacheReadTokens: 0, seconds: 30, ...overrides,
   })
-  const run = (passed: boolean, m: Metrics | null): BenchFile['runs'][number] => ({
-    task: 't', repeat: 1, passed, failures: passed ? [] : ['x'], exitCode: 0, timedOut: false, answer: '', metrics: m,
+  const run = (passed: boolean, m: Metrics | null, error = false): BenchFile['runs'][number] => ({
+    task: 't', repeat: 1, passed, error, failures: passed ? [] : ['x'], exitCode: 0, timedOut: false, answer: '', metrics: m,
   })
   const file = (label: string, runs: BenchFile['runs']): BenchFile => ({ label, startedAt: '', cli: '', personaFile: null, patches: [], runs })
 
@@ -208,6 +208,20 @@ describe('reports', () => {
     const table = renderComparison([empty, summarize(file('b', [run(true, metrics({}))]))])
     expect(table.split('\n')[0]).toBe('| metric | empty | b |')
     expect(table).toContain('| pass rate % | 0 | 100 |')
+  })
+
+  it('leaves infrastructure errors out of the pass rate and counts them', () => {
+    const summary = summarize(file('x', [run(true, metrics({})), run(false, null, true), run(false, null, true)]))
+    expect(summary).toMatchObject({ runs: 3, errors: 2, passRate: 100 })
+    expect(renderComparison([summary])).toContain('| infrastructure errors (left out of every rate) | 2 |')
+  })
+
+  it('treats a non-zero exit with no log, and no timeout, as an infrastructure error', () => {
+    expect(isInfrastructureError({ timedOut: false, exitCode: 1, hasLog: false })).toBe(true)
+    expect(isInfrastructureError({ timedOut: false, exitCode: null, hasLog: false })).toBe(true)
+    expect(isInfrastructureError({ timedOut: true, exitCode: null, hasLog: false })).toBe(false)
+    expect(isInfrastructureError({ timedOut: false, exitCode: 1, hasLog: true })).toBe(false)
+    expect(isInfrastructureError({ timedOut: false, exitCode: 0, hasLog: false })).toBe(false)
   })
 
   it('takes the mean of the two middle values for an even run count', () => {
