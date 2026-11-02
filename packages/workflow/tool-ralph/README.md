@@ -113,7 +113,7 @@ Every parent request in this plugin's registration scope receives the fixed rout
 ##### Ralph guidance
 
 ```markdown
-Use the ralph tool when an objective is too large for one context and each round can be checked against the workspace (a migration, a sweep over many files, a fix-until-green loop); you decide, the user need not ask. Each Ralph round starts a fresh child with no conversation seed and uses the shared workspace as durable memory. Completion and blockers are worker reports, not independent evaluation. Use same-session goal tools for ordinary long-running objectives, and plain subagents or workflows for bounded delegation and fan-out.
+Use the ralph tool when an objective is too large for one context and each round can be checked against the workspace (a migration, a sweep over many files, a fix-until-green loop); you decide, the user need not ask. Say in one sentence that you are starting a loop before you do, never put secrets or credentials in the objective (every round reads the shared workspace), and stop when two consecutive rounds produce no verifiable progress. Each Ralph round starts a fresh child with no conversation seed and uses the shared workspace as durable memory. Completion and blockers are worker reports, not independent evaluation. Use same-session goal tools for ordinary long-running objectives, and plain subagents or workflows for bounded delegation and fan-out.
 ```
 
 #### Token effect
