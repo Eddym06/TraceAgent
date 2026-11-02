@@ -51,6 +51,7 @@ export interface Config {
   projectRootMarkers?: string[]
   maxBytes: number
   maxSourceBytes?: number
+  nearDuplicateThreshold?: number
   instructionFileCandidates?: string[]
   localInstructionFileCandidates?: string[]
 }
@@ -60,6 +61,7 @@ export interface Config {
 |---|---|---|
 | `maxBytes` | required | Cap on the complete rendered baseline message, in bytes |
 | `maxSourceBytes` | `1048576` | Cap on one source instruction file before rendering |
+| `nearDuplicateThreshold` | `0.98` | Share of a sibling file's distinct lines that an earlier sibling must already contain for it to be dropped (`AGENTS.md` plus a `CLAUDE.md` copy with a few lines added); `0` collapses exact duplicates only |
 | `projectRootMarkers` | `['.git']` | Directory names that mark the project root |
 | `instructionFileCandidates` | `['AGENTS.md', 'CLAUDE.md']` | Base file names loaded in each project directory |
 | `localInstructionFileCandidates` | `['AGENTS.local.md', 'CLAUDE.local.md']` | Local overlay file names loaded after the base files |

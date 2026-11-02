@@ -67,6 +67,11 @@ export interface Config {
   /** Maximum UTF-8 bytes read from one instruction file; larger files are ignored. */
   maxSourceBytes?: number
   /**
+   * Fraction of a sibling file's distinct non-blank lines that an earlier sibling in the same
+   * directory must already contain for it to be dropped as a near-duplicate; 0 collapses exact duplicates only.
+   */
+  nearDuplicateThreshold?: number
+  /**
    * Ordered same-directory project candidates; every existing file loads, with
    * per-directory trimmed-content duplicates collapsed to the earliest candidate.
    */
@@ -79,7 +84,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/context/agent-instructions/src/config.ts:18`](../packages/context/agent-instructions/src/config.ts)
+Source: [`packages/context/agent-instructions/src/config.ts:19`](../packages/context/agent-instructions/src/config.ts)
 
 <a id="eddym06traceagent-agent-loop"></a>
 
