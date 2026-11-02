@@ -3622,6 +3622,37 @@ export type ApprovalPolicy = 'ask' | 'never'
 
 Source: [`packages/interaction/user-approval/src/index.ts:128`](../packages/interaction/user-approval/src/index.ts)
 
+<a id="eddym06traceagent-verify-before-finish"></a>
+
+## `@eddym06/traceagent-verify-before-finish`
+
+```ts config-catalog
+/**
+ * Plugin config. Every pattern is a regular expression source tested
+ * case-insensitively; an invalid expression, an empty `mutatingTools` or
+ * `shellTools` list, or a non-integer count throws at plugin load, never a
+ * silent fall-back.
+ */
+export interface Config {
+  /** Tools whose successful calls change workspace files (default: the file-mutation tools). */
+  mutatingTools?: string[]
+  /** Shell tools whose `command` argument can run a verification (default `bash`, `pwsh`). */
+  shellTools?: string[]
+  /** Shell commands matching any of these count as a verification run (default: common test, type-check, lint and build commands). */
+  verificationPatterns?: string[]
+  /** Changed paths matching any of these need no verification (default: prose documents). */
+  ignoredPaths?: string[]
+  /** Reminders per user turn before the turn is allowed to end (default 1). */
+  maxReminders?: number
+  /** Changed paths named in the reminder before it summarizes the rest (default 5). */
+  maxListedPaths?: number
+  /** Deployment text appended to the reminder, for example the exact check commands of a repository. */
+  hint?: string
+}
+```
+
+Source: [`packages/guard/verify-before-finish/src/index.ts:25`](../packages/guard/verify-before-finish/src/index.ts)
+
 <a id="eddym06traceagent-web"></a>
 
 ## `@eddym06/traceagent-web`
