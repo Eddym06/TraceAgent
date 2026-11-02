@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The header's corner controls: the Overview trigger opens a menu whose rows
- * come from the `sidebar.right.overview.*` seats, and the toggle expands and
- * collapses the panel, reporting which through `aria-pressed`.
+ * The header's corner control: the toggle expands and collapses the panel,
+ * reporting which through `aria-pressed`.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
@@ -45,14 +44,7 @@ function mountControls() {
     if (control === null) throw new Error('expected the sidebar toggle')
     return control
   }
-  const trigger = (): HTMLElement => {
-    const control = view.container.querySelector<HTMLElement>('[aria-haspopup="menu"]')
-    if (control === null) throw new Error('expected the overview trigger')
-    return control
-  }
-  const seats = (): string[] =>
-    [...view.container.querySelectorAll('[data-seat]')].map(seat => seat.getAttribute('data-seat') ?? '')
-  return { instance, view, toggle, trigger, seats }
+  return { instance, view, toggle }
 }
 
 describe('OverviewControls toggle', () => {
@@ -71,57 +63,5 @@ describe('OverviewControls toggle', () => {
     expect(toggle().getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(toggle())
     expect(instance.getSnapshot().bySession[SESSION]?.layout.expanded).toBe(false)
-  })
-})
-
-describe('OverviewControls menu', () => {
-  it('draws no menu, and asks no seat for rows, until the trigger is pressed', () => {
-    const { trigger, seats, view } = mountControls()
-    expect(trigger().getAttribute('aria-expanded')).toBe('false')
-    expect(view.container.querySelector('[role="menu"]')).toBeNull()
-    expect(seats()).toEqual([])
-  })
-
-  it('opens over the primary, extension, secondary, and task seats, keeping the submenu folded', () => {
-    const { trigger, seats, view } = mountControls()
-    fireEvent.click(trigger())
-    expect(trigger().getAttribute('aria-expanded')).toBe('true')
-    expect(view.container.querySelector('[role="menu"]')).not.toBeNull()
-    expect(seats()).toEqual([
-      'sidebar.right.overview.nav',
-      'sidebar.right.overview.more',
-      'sidebar.right.overview.tasks',
-    ])
-  })
-
-  it('unfolds the MCP & Skills submenu from its row and folds it again', () => {
-    const { trigger, seats, view } = mountControls()
-    fireEvent.click(trigger())
-    const row = view.container.querySelector<HTMLElement>('[data-overview-row][aria-expanded]')
-    if (row === null) throw new Error('expected the MCP & Skills row')
-    fireEvent.click(row)
-    expect(seats()).toContain('sidebar.right.overview.extensions')
-    fireEvent.click(row)
-    expect(seats()).not.toContain('sidebar.right.overview.extensions')
-  })
-
-  it('closes on Escape, returning focus to the trigger, and on an outside press', () => {
-    const { trigger, view } = mountControls()
-    fireEvent.click(trigger())
-    fireEvent.keyDown(trigger(), { key: 'Escape' })
-    expect(view.container.querySelector('[role="menu"]')).toBeNull()
-    expect(document.activeElement).toBe(trigger())
-
-    fireEvent.click(trigger())
-    fireEvent.keyDown(trigger(), { key: 'ArrowDown' })
-    expect(view.container.querySelector('[role="menu"]')).not.toBeNull()
-    fireEvent.pointerDown(document.body)
-    expect(view.container.querySelector('[role="menu"]')).toBeNull()
-  })
-
-  it('ignores Escape while the menu is closed', () => {
-    const { trigger } = mountControls()
-    fireEvent.keyDown(trigger(), { key: 'Escape' })
-    expect(trigger().getAttribute('aria-expanded')).toBe('false')
   })
 })

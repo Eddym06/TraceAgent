@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import {
   IconAlarmClockOutline16, IconBrowseOutline16, IconChecklistOutline14, IconContextInjectionOutline16,
-  IconDatabaseOutline16, IconGlobeOutline14, IconInterAgentOutline16, IconPanelLeftOutline16, IconPlanOutline14,
+  IconDatabaseOutline16, IconGlobeOutline14, IconInterAgentOutline16, IconListPenOutline16, IconPlanOutline14,
   IconPlugOutline16, IconQuestionOutline14, IconRefreshOutline14, IconSearchOutline16, IconSparkle16,
   IconTerminalOutline16, IconThinkOutline14,
 } from '@eddym06/traceagent-client-ui-primitives'
@@ -11,8 +11,8 @@ const ICONS = {
   read: IconBrowseOutline16,
   search: IconSearchOutline16,
   web: IconGlobeOutline14,
-  edit: IconPanelLeftOutline16,
-  create: IconPanelLeftOutline16,
+  edit: IconListPenOutline16,
+  create: IconListPenOutline16,
   command: IconTerminalOutline16,
   test: IconChecklistOutline14,
   subagent: IconInterAgentOutline16,
