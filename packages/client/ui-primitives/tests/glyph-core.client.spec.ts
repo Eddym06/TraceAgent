@@ -318,12 +318,35 @@ describe('a draw that hands over to the beam', () => {
     const duringHold = { ...base, mode: 'loader', then: 'beam', settleAt: 2.4 } as const
     expect(glyphFrame({ ...duringHold, t: 2.39 }).beam).toBeNull()
     expect(glyphFrame({ ...duringHold, t: 2.5 }).beam).not.toBeNull()
-    // Told to finish while it erases: it completes the cycle and draws once more before the beam.
+    // Told to finish while it erases: it draws the mark again at once, in 1.2 s, then the beam runs.
     const duringErase = { ...base, mode: 'loader', then: 'beam', settleAt: 3.5 } as const
-    expect(glyphFrame({ ...duringErase, t: cycle + 2.1 }).beam).toBeNull()
-    expect(glyphFrame({ ...duringErase, t: cycle + 2.3 }).beam).not.toBeNull()
+    expect(glyphFrame({ ...duringErase, t: 4.6 }).beam).toBeNull()
+    expect(glyphFrame({ ...duringErase, t: 4.8 }).beam).not.toBeNull()
+    // Told while it rests, erased: the same fast redraw.
+    const duringRest = { ...base, mode: 'loader', then: 'beam', settleAt: 4.1 } as const
+    expect(glyphFrame({ ...duringRest, t: 5.2 }).beam).toBeNull()
+    expect(glyphFrame({ ...duringRest, t: 5.4 }).beam).not.toBeNull()
     // Without a hand-over a loader told to finish just keeps looping.
     expect(glyphFrame({ ...base, mode: 'loader', t: 2.3, settleAt: 1 }).beam).toBeNull()
+  })
+
+  it('redraws a loader that is told to finish while erased from nothing to the whole mark, with no pause', () => {
+    const settleAt = 3.5
+    const finishing = { ...base, mode: 'loader', then: 'beam', settleAt } as const
+    // The redraw starts empty and grows monotonically to the full band; the rocket fades in only at the end.
+    expect(glyphFrame({ ...finishing, t: settleAt }).window).toEqual([0, 0])
+    let previous = 0
+    for (let t = settleAt; t <= settleAt + 1.2; t += 0.05) {
+      const frame = glyphFrame({ ...finishing, t })
+      expect(frame.window[0]).toBe(0)
+      expect(frame.window[1]).toBeGreaterThanOrEqual(previous)
+      expect(frame.wipe).toBe(NO_WIPE)
+      previous = frame.window[1]
+    }
+    expect(glyphFrame({ ...finishing, t: settleAt + 1.19 }).window[1]).toBeGreaterThan(layout.end * 0.97)
+    expect(glyphFrame({ ...finishing, t: settleAt + 0.05 }).rocket.opacity).toBe(0)
+    // After the redraw the mark is whole and lit; it is never less than whole once the beam starts.
+    expect(glyphFrame({ ...finishing, t: settleAt + 1.3 }).window).toEqual([0, layout.end])
   })
 
   it('reports when the draw and its sweeps are over', () => {
@@ -335,6 +358,9 @@ describe('a draw that hands over to the beam', () => {
     const loader = { then: 'beam', beamCycles: 2, settleAt: 1 } as const
     expect(isSettled('loader', 2.2 + 2 * BEAM_CYCLE_SECONDS + 0.1, loader)).toBe(true)
     expect(isSettled('loader', 2.2 + BEAM_CYCLE_SECONDS, loader)).toBe(false)
+    const erased = { then: 'beam', beamCycles: 2, settleAt: 3.5 } as const
+    expect(isSettled('loader', 3.5 + 1.2 + 2 * BEAM_CYCLE_SECONDS + 0.1, erased)).toBe(true)
+    expect(isSettled('loader', 3.5 + 1.2 + BEAM_CYCLE_SECONDS, erased)).toBe(false)
     expect(isSettled('loader', 100, { then: 'beam', beamCycles: 2 })).toBe(false)
     expect(isSettled('loader', 100, { then: 'beam', settleAt: 1 })).toBe(false)
     expect(isSettled('beam', 100, { then: 'beam', beamCycles: 2, settleAt: 1 })).toBe(false)
