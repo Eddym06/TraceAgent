@@ -14,9 +14,12 @@ import { TaskIsland, useTurnTasks } from './TaskIsland.tsx'
 import { TraceWaterfall } from './TraceWaterfall.tsx'
 import { TurnChanges } from './TurnChanges.tsx'
 import { useActivityNodes } from './use-activity-nodes.ts'
+import { useDwell } from './use-dwell.ts'
 import css from './TurnProcessNodeView.module.css'
 
 const LEAVE_MS = 220
+/** The shortest time one action stays on the live pill, so a quick action can still be read. */
+const LIVE_MIN_MS = 800
 /** How long the pill says `Failed` after a tool in a running Turn fails. */
 const FAILED_FLASH_MS = 2800
 
@@ -128,11 +131,14 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
     return [worked, ...parts.map(part => summaryText(t, part.kind, part.count))]
       .join(t('message.turnProcess.separator'))
   }, [live, failedFlash, items, spec, node.location, t])
-  const leaving = useLeavingText(label, live)
+  const liveKindNow = liveKindOf(items.findLast(isActive))
+  const pair = useMemo(() => ({ label, kind: liveKindNow }), [label, liveKindNow])
+  const dwelled = useDwell(pair, LIVE_MIN_MS, live && !failedFlash)
+  const leaving = useLeavingText(dwelled.label, live)
 
   if (!turnProcess.foldable) return null
   const state = attention.pending ? 'pending' : attention.error ? 'error' : live ? 'running' : 'ok'
-  const liveKind = liveKindOf(items.findLast(isActive))
+  const liveKind = dwelled.kind
   return (
     <>
       <button
@@ -161,7 +167,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
         />
         {live && !failedFlash && <ActivityKindIcon kind={liveKind} className={css.kind} />}
         <span className={css.labels}>
-          <span key={label} className={css.label} data-live={live || undefined}>{label}</span>
+          <span key={dwelled.label} className={css.label} data-live={live || undefined}>{dwelled.label}</span>
           {leaving !== undefined && <span className={css.leaving} aria-hidden>{leaving}</span>}
         </span>
         {!live && state === 'ok' && (
