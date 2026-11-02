@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-This package keeps a model from reporting a change as done when it never ran a check. When a turn is about to end, the plugin looks at what the agent did since the last user message: if it changed files and ran no test, type check, lint or build command after the last change, it steers one more step that asks for a check, or for an honest statement that none ran. The reminder is advisory and fires once per user turn by default. Turns that changed no file, changed only prose documents, or already verified stay silent. The `agent`, `ask`, `plan` and `creator` presets mount it.
+This package keeps a model from reporting a change as done when it never ran a check. If the agent changed files and ran no test, type check, lint or build since its last change, the plugin steers one more step as the turn ends, asking for a check or an honest statement that none ran. The reminder is advisory and fires once per user turn by default. Read-only turns, prose-only changes and verified turns stay silent. The `agent`, `ask`, `plan` and `creator` presets mount it.
 
 ## Table of Contents
 
@@ -117,7 +117,7 @@ When a turn ends with unverified changes, the agent receives the message below a
 ##### Reminder
 
 ```markdown
-Verification reminder: you changed <paths> this turn and have not run a check since. Before you finish, run the project's own checks (tests, type check, lint or build, whichever this project uses) and fix what fails. If you already verified the change another way, say what you ran. If no check exists or you cannot run one, say so in your answer instead of implying the change was verified.
+Verification reminder: you changed <paths> this turn and have not run a check since. Before you finish, run the project's own checks (tests, type check, lint or build, whichever this project uses) and fix what fails. If you already verified the change another way, say what you ran. If no check exists or you cannot run one, say so in your answer instead of implying the change was verified. Your last reply is already shown, so add only what the check changed instead of repeating it.
 ```
 
 #### Token effect

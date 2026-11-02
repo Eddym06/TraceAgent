@@ -248,6 +248,7 @@ export function apply(ctx: Context, config: Config): void {
       + 'Before you finish, run the project\'s own checks (tests, type check, lint or build, whichever this project uses) and fix what fails. '
       + 'If you already verified the change another way, say what you ran. '
       + 'If no check exists or you cannot run one, say so in your answer instead of implying the change was verified.'
+      + ' Your last reply is already shown, so add only what the check changed instead of repeating it.'
       + (hint === '' ? '' : ` ${hint}`)
     agent.steer(createUserMessage({
       content: [{ type: 'text', text }],
