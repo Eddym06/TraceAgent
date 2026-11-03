@@ -327,7 +327,13 @@ export class SessionCommandController {
     const rewindEnd = request.rewindTurn === undefined
       ? undefined
       : source.events.findLast(event => event.type === 'turn/end' && event.data.turn === request.rewindTurn)
-    if (request.rewindTurn !== undefined && (rewindStart === undefined || rewindStart.type !== 'turn/start'
+    // An in-place turn has no isolated copy to branch from; its files come back through the change journal, so
+    // the conversation may be rewound to it once every journaled turn from there on has been undone.
+    const inPlaceRewind = request.rewindTurn !== undefined && rewindStart?.type === 'turn/start'
+      && rewindStart.data.rewindable !== true && rewindStart.data.undo !== undefined
+    if (inPlaceRewind) {
+      await this.requireJournalUndone(request.sessionId, rewindStart.data.undo?.journalTurn ?? 1)
+    } else if (request.rewindTurn !== undefined && (rewindStart === undefined || rewindStart.type !== 'turn/start'
       || rewindStart.data.rewindable !== true || rewindManifestId === undefined
       || (rewindEnd?.type === 'turn/end' && (rewindEnd.data.nonRewindableReasons?.length ?? 0) > 0))) {
       throw new RemoteError('session/fork-unavailable', 'turn has no rewindable workspace checkpoint', { sessionId: request.sessionId })
@@ -430,6 +436,27 @@ export class SessionCommandController {
       }
     }
     return { sessionId: childId }
+  }
+
+  /**
+   * Refuse a conversation rewind to an in-place turn whose file changes are still applied.
+   * @param sessionId - the in-place Session.
+   * @param fromJournalTurn - lowest journal turn the rewound conversation would forget.
+   * @throws RemoteError when the deployment journals nothing or a journaled turn from there on is not undone.
+   */
+  private async requireJournalUndone(sessionId: SessionId, fromJournalTurn: number): Promise<void> {
+    const undo = this.ctx.get('workspaceUndo')
+    if (undo === undefined) {
+      throw new RemoteError('session/fork-unavailable', 'this deployment journals no in-place turn', { sessionId })
+    }
+    const { turns } = await undo.timeline(sessionId)
+    if (turns.some(entry => entry.turn >= fromJournalTurn && entry.undone === undefined)) {
+      throw new RemoteError(
+        'session/fork-unavailable',
+        'undo the file changes of this turn and the turns after it before rewinding the conversation',
+        { sessionId },
+      )
+    }
   }
 
   /**

@@ -8,6 +8,9 @@ import type { ModelRetryNode, TurnErrorNode, UserMessageNode } from '../contract
 import { CompactionItem } from './CompactionItem.tsx'
 import { ContextInjectionRow } from './ContextInjectionRow.tsx'
 import { MessageIconActions } from './MessageIconActions.tsx'
+import { UndoDialog, type UndoDialogProps } from './undo-dialog.tsx'
+import { undoRowsOf } from './undo-rows.ts'
+import { isUndone, markUndone, useUndoneRevision } from './undo-state.ts'
 import css from './MessageItem.module.css'
 
 type UserImage = Extract<UserMessageNode['content'][number], { type: 'image' }>
@@ -316,13 +319,37 @@ export function PendingSubmissionBubble({ submission, renderMessageImages, t }: 
   )
 }
 
+/** The undo dialog over every journaled turn from `fromTurn` on, opened before an in-place turn is edited or resent. */
+function ResendUndoDialog({
+  sessionId, fromTurn, useChat, undoTurns, t, onClose, onUndone,
+}: Pick<UndoDialogProps, 'sessionId' | 'undoTurns' | 't' | 'onClose' | 'onUndone'> & {
+  fromTurn: number
+  useChat: ChatNodeViewProps['useChat']
+}) {
+  const rows = useChat(undoRowsOf)
+  return (
+    <UndoDialog
+      sessionId={sessionId}
+      turns={rows.filter(row => row.turn >= fromTurn)}
+      busy={false}
+      undoTurns={undoTurns}
+      t={t}
+      onClose={onClose}
+      {...onUndone === undefined ? {} : { onUndone }}
+    />
+  )
+}
+
 /** User and admitted-steering keyed Chat renderer. */
 export const UserMessageNodeView = memo(function UserMessageNodeView({
-  node, resubmit, renderMessageImages, openFile, openSkill, useChat, t,
+  node, sessionId, undoTurns, resubmit, renderMessageImages, openFile, openSkill, useChat, t,
 }: ChatNodeViewProps<'user' | 'steering'>) {
   const data = node.data
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  // What to do once the file changes of an in-place turn are undone: edit the message, or resend it as it is.
+  const [afterUndo, setAfterUndo] = useState<{ readonly kind: 'edit' | 'retry'; readonly text: string } | undefined>(undefined)
+  useUndoneRevision()
   // A user turn can be re-run: edit-and-resend or re-run unchanged, each in a
   // branch. Steering messages and non-turn-anchored nodes cannot.
   const location = node.location
@@ -347,6 +374,24 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
                 : firstReason === 'workspace-too-large' ? t('rewind.reason.workspaceTooLarge')
                   : firstReason === 'isolation-disabled' ? t('rewind.reason.isolationDisabled')
                     : t('rewind.notAvailable')
+  // An in-place turn has no copy to branch from, but its file changes are journaled: editing or resending it
+  // first offers to undo them, then branches the conversation from there.
+  const inPlaceReason = firstReason === 'isolation-disabled' || firstReason === 'workspace-too-large'
+  const optionalSessionId = sessionId as string | undefined
+  // A string, so a re-render that changes nothing here is not a new value to the store hook.
+  const journalKey = useChat(snapshot => turn === undefined
+    ? ''
+    : undoRowsOf(snapshot).filter(row => row.turn >= turn).map(row => `${String(row.turn)}:${row.state}`).join(','))
+  const journal = journalKey === '' ? [] : journalKey.split(',').map((entry) => {
+    const [number = '0', state = ''] = entry.split(':')
+    return { turn: Number(number), state }
+  })
+  const canResendInPlace = resubmitUnavailable !== undefined && inPlaceReason
+    && undoTurns !== undefined && optionalSessionId !== undefined
+    && journal.some(row => row.turn === turn)
+    && journal.every(row => row.state !== 'unavailable')
+  const needsUndo = canResendInPlace && journal.some(row => !isUndone(optionalSessionId, row.turn))
+  const startEdit = (text: string): void => { setDraft(text); setEditing(true) }
   // The agent is still working on this message's Turn: the bubble shows it.
   const processing = useChat(snapshot => node.kind === 'user' && turn !== undefined
     && snapshot.timeline.turns.get(turn)?.status === 'open')
@@ -382,31 +427,51 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
   }
 
   return (
-    <UserStyleBubble
-      content={data.content}
-      references={{ openFile, openSkill }}
-      renderMessageImages={renderMessageImages}
-      processing={processing}
-      {...data.referenceLabels === undefined ? {} : { referenceLabels: data.referenceLabels }}
-      {...data.skillNames === undefined ? {} : { skillNames: data.skillNames }}
-      t={t}
-      actions={text => (
-        <MessageIconActions
-          text={text}
-          time={data.time}
-          clock="start"
-          className={css.actions}
-          {...resubmit !== undefined && turn !== undefined && node.kind === 'user'
-            ? {
-              onEdit: () => { setDraft(text); setEditing(true) },
-              onRetry: () => { resubmit(turn, text) },
-              resubmitUnavailable,
-            }
-            : {}}
+    <>
+      {afterUndo !== undefined && undoTurns !== undefined && optionalSessionId !== undefined && turn !== undefined && (
+        <ResendUndoDialog
+          sessionId={optionalSessionId}
+          fromTurn={turn}
+          useChat={useChat}
+          undoTurns={undoTurns}
           t={t}
+          onClose={() => { setAfterUndo(undefined) }}
+          onUndone={(range) => {
+            markUndone(optionalSessionId, range)
+            const next = afterUndo
+            setAfterUndo(undefined)
+            if (resubmit === undefined) return
+            if (next.kind === 'retry') resubmit(turn, next.text)
+            else startEdit(next.text)
+          }}
         />
       )}
-    />
+      <UserStyleBubble
+        content={data.content}
+        references={{ openFile, openSkill }}
+        renderMessageImages={renderMessageImages}
+        processing={processing}
+        {...data.referenceLabels === undefined ? {} : { referenceLabels: data.referenceLabels }}
+        {...data.skillNames === undefined ? {} : { skillNames: data.skillNames }}
+        t={t}
+        actions={text => (
+          <MessageIconActions
+            text={text}
+            time={data.time}
+            clock="start"
+            className={css.actions}
+            {...resubmit !== undefined && turn !== undefined && node.kind === 'user'
+              ? {
+                onEdit: () => { if (needsUndo) setAfterUndo({ kind: 'edit', text }); else startEdit(text) },
+                onRetry: () => { if (needsUndo) setAfterUndo({ kind: 'retry', text }); else resubmit(turn, text) },
+                resubmitUnavailable: canResendInPlace ? undefined : resubmitUnavailable,
+              }
+              : {}}
+            t={t}
+          />
+        )}
+      />
+    </>
   )
 })
 

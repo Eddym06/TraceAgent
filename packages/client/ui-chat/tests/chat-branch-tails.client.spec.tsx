@@ -17,6 +17,7 @@ import {
 } from '../src/client/chat/MessageItem.tsx'
 import { AssistantMarkdown, type AssistantMarkdownProps } from '../src/client/chat/AssistantMarkdown.tsx'
 import { StatsPills } from '../src/client/chat/StatsPills.tsx'
+import { markUndone, resetUndone } from '../src/client/chat/undo-state.ts'
 import { en } from '../src/client/locale.ts'
 import { chatSnapshotFixture } from './chat-snapshot-fixture.client.ts'
 
@@ -85,6 +86,77 @@ function MessageItem({ node, t: translate, referenceLabels, skillNames }: Messag
 }
 
 describe('MessageItem arms', () => {
+  describe('editing or resending an in-place turn', () => {
+    const SESSION = 's-inplace'
+    const inPlaceNode = (state: 'tracking' | 'partial' | 'unavailable', resubmit: ChatNodeViewProps['resubmit']) => {
+      const location = {
+        kind: 'turn',
+        turn: {
+          turn: 1,
+          start: {
+            type: 'turn/start', seq: 0, time: 1,
+            data: { turn: 1, rewindable: false, nonRewindableReasons: ['isolation-disabled'], undo: { journalTurn: 1, state } },
+          },
+        },
+      }
+      const snapshot = { order: [], nodes: new Map(), timeline: { turnOrder: [1], turns: new Map([[1, location.turn]]) } }
+      const useChat: ChatNodeViewProps['useChat'] = bindSnapshotSelector({
+        subscribe: () => () => {},
+        getSnapshot: () => snapshot,
+      } as never)
+      return {
+        node: {
+          key: 'user-inplace', kind: 'user', id: 'message-1', target: 'chat', anchorSeq: 1, location,
+          visibility: 'visible',
+          data: { kind: 'user', seq: 1, time: 1, content: [{ type: 'text', text: 'hello' }], source: null },
+        },
+        sessionId: SESSION, t, resubmit, renderMessageImages, openFile: vi.fn(), openSkill: vi.fn(), useChat,
+      }
+    }
+    const planned = {
+      applied: [{ path: 'a.txt', action: 'restored' }], conflicts: [], skipped: 0, modeRestored: false, dryRun: true,
+    }
+
+    beforeEach(() => { resetUndone() })
+
+    it('keeps edit and rerun unavailable when the journal cannot restore the turn', () => {
+      const resubmit = vi.fn()
+      const props = { ...inPlaceNode('unavailable', resubmit), undoTurns: vi.fn() }
+      render(<UserMessageNodeView {...(props as unknown as ChatNodeViewProps<'user' | 'steering'>)} />)
+      expect(screen.getByRole('button', { name: 'Edit message' }).getAttribute('aria-disabled')).toBe('true')
+    })
+
+    it('offers the undo first, and resends from the branch only once the file changes are undone', async () => {
+      const resubmit = vi.fn()
+      const undoTurns = vi.fn(async (request: { dryRun?: boolean }) => ({ ...planned, dryRun: request.dryRun === true }))
+      const props = { ...inPlaceNode('tracking', resubmit), undoTurns }
+      render(<UserMessageNodeView {...(props as unknown as ChatNodeViewProps<'user' | 'steering'>)} />)
+      const rerun = screen.getByRole('button', { name: 'Re-run this turn' })
+      expect(rerun.getAttribute('aria-disabled')).toBeNull()
+      fireEvent.click(rerun)
+      expect(resubmit).not.toHaveBeenCalled()
+      await act(async () => { await Promise.resolve() })
+      expect(undoTurns).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SESSION, fromTurn: 1, dryRun: true }))
+      fireEvent.click(await screen.findByRole('button', { name: /^Undo/ }))
+      await act(async () => { await Promise.resolve() })
+      await vi.waitFor(() => { expect(resubmit).toHaveBeenCalledWith(1, 'hello') })
+    })
+
+    it('opens the editor after the undo when editing, and skips the dialog once the turn is already undone', async () => {
+      const resubmit = vi.fn()
+      const undoTurns = vi.fn(async (request: { dryRun?: boolean }) => ({ ...planned, dryRun: request.dryRun === true }))
+      const props = { ...inPlaceNode('partial', resubmit), undoTurns }
+      markUndone(SESSION, { from: 1, through: 1 })
+      render(<UserMessageNodeView {...(props as unknown as ChatNodeViewProps<'user' | 'steering'>)} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Edit message' }))
+      expect(undoTurns).not.toHaveBeenCalled()
+      expect(screen.getByRole('textbox')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
+      expect(resubmit).toHaveBeenCalledWith(1, 'hello')
+    })
+  })
+
   it('gates edit and rerun by the turn checkpoint and explains an unavailable baseline', () => {
     const resubmit = vi.fn()
     const nodeFor = (rewindable: boolean, invalidated = false): ChatNodeViewProps<'user' | 'steering'> => ({
