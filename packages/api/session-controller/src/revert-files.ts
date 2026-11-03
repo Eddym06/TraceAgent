@@ -43,8 +43,13 @@ export interface RevertFilesPlan {
 function toRelative(path: string, plan: RevertFilesPlan): string | undefined {
   let rel = path
   if (isAbsolute(path)) {
-    const prefix = [plan.physicalRoot, plan.logicalRoot].find(root =>
-      root !== undefined && !relative(resolve(root), resolve(path)).startsWith('..'))
+    const prefix = [plan.physicalRoot, plan.logicalRoot].find((root) => {
+      if (root === undefined) return false
+      const diff = relative(resolve(root), resolve(path))
+      // On Windows a path on another drive has no relative form, so `relative`
+      // returns it absolute; that alone would read as inside this root.
+      return !isAbsolute(diff) && !diff.startsWith('..')
+    })
     if (prefix === undefined) return undefined
     rel = relative(resolve(prefix), resolve(path))
   }

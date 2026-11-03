@@ -110,6 +110,12 @@ describe('revertFiles', () => {
     expect(await readFile(join(root, 'src', 'a.ts'), 'utf8')).toBe('export const a = 1\n')
   })
 
+  it.runIf(process.platform === 'win32')('refuses an absolute path on another drive', async () => {
+    const { plan } = await scenario()
+    const result = await revertFiles(plan, ['Z:/escape.txt'])
+    expect(result).toEqual({ reverted: [], failed: [{ path: 'Z:/escape.txt', reason: 'outside-workspace' }] })
+  })
+
   it('refuses a checkpoint that does not cover the workspace root', async () => {
     const { parent, plan } = await scenario()
     await expect(revertFiles({ ...plan, physicalRoot: join(parent, 'elsewhere') }, ['src/a.ts']))
