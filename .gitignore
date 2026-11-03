@@ -2,6 +2,12 @@ CLAUDE.local.md
 .env
 node_modules/
 lib/
+# Eval fixtures ship `lib/` as source, so a clean checkout keeps the reference
+# solutions and the workspaces they are judged against.
+!.agents/evals/agent/tasks/*/solution/lib/
+!.agents/evals/agent/tasks/*/solution/lib/**
+!.agents/evals/agent/tasks/*/workspace/lib/
+!.agents/evals/agent/tasks/*/workspace/lib/**
 *.tsbuildinfo
 pnpm-debug.log
 .pnpm-store/

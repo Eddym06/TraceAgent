@@ -85,6 +85,8 @@ describe('ObscuraSupervisor', () => {
     expect(await probe(after)).toBe(true)
   })
 
+  // The internal budgets alone (10 s to become ready, 5 s for the tree to die,
+  // plus a 500 ms probe) outlast the 5 s global default on a loaded runner.
   it('dispose ends the server and every process under it', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'obscura-tree-'))
     cleanups.push(() => rm(dir, { recursive: true, force: true }))
@@ -103,7 +105,7 @@ describe('ObscuraSupervisor', () => {
     expect(await probe(endpoint, 500)).toBe(false)
     expect(supervisor.status().state).toBe('stopped')
     await expect(supervisor.whenReady(50)).rejects.toMatchObject({ code: 'WEB_PROVIDER_UNAVAILABLE' })
-  })
+  }, 30_000)
 
   it('does not hand the parent environment (API keys) to the engine', async () => {
     process.env.TA_TEST_SECRET_KEY = 'must-not-leak'
