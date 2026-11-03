@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, realpath, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -9,7 +9,7 @@ import { CheckpointInstabilityError } from '../src/types.ts'
 
 const temporaryPaths: string[] = []
 async function fixture(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), 'ta-checkpoint-capture-'))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'ta-checkpoint-capture-')))
   temporaryPaths.push(root)
   return root
 }
