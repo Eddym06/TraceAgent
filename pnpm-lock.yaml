@@ -1008,6 +1008,9 @@ importers:
       '@eddym06/traceagent-deque':
         specifier: workspace:^
         version: link:../../util/deque
+      '@eddym06/traceagent-sandbox':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox
       mime-types:
         specifier: ^3.0.2
         version: 3.0.2

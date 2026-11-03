@@ -1,9 +1,9 @@
 /** Per-file undo of one Turn's workspace edits from its start checkpoint. */
 
 import { randomUUID } from 'node:crypto'
-import { realpathSync } from 'node:fs'
 import { chmod, copyFile, lstat, mkdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { canonicalPath } from '@eddym06/traceagent-sandbox'
 import type { CheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
 
 /** Why one requested file was not restored. */
@@ -67,15 +67,6 @@ async function parentInsideRoot(target: string, root: string): Promise<boolean> 
     const real = await realpath(probe).catch(() => undefined)
     if (real !== undefined) return !relative(realRoot, real).startsWith('..')
     probe = dirname(probe)
-  }
-}
-
-/** Canonical directory identity, expanding the 8.3 short names a Windows temp path can carry. */
-function canonicalPath(value: string): string {
-  try {
-    return realpathSync.native(value)
-  } catch {
-    return resolve(value)
   }
 }
 
