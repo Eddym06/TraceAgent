@@ -38,6 +38,7 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:native-system
       - run: pnpm run build:lib
       - run: node --import tsx scripts/gen-scoped-events.ts --check
       - run: >-

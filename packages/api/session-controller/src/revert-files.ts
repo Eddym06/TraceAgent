@@ -1,6 +1,7 @@
 /** Per-file undo of one Turn's workspace edits from its start checkpoint. */
 
 import { randomUUID } from 'node:crypto'
+import { realpathSync } from 'node:fs'
 import { chmod, copyFile, lstat, mkdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import type { CheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
@@ -69,6 +70,15 @@ async function parentInsideRoot(target: string, root: string): Promise<boolean> 
   }
 }
 
+/** Canonical directory identity, expanding the 8.3 short names a Windows temp path can carry. */
+function canonicalPath(value: string): string {
+  try {
+    return realpathSync.native(value)
+  } catch {
+    return resolve(value)
+  }
+}
+
 /**
  * Restore the requested files to their state at the Turn checkpoint: files
  * present then are rewritten from the stored content, files absent then are
@@ -77,10 +87,19 @@ async function parentInsideRoot(target: string, root: string): Promise<boolean> 
  * @param paths - files to restore.
  * @returns which paths were restored and which failed.
  * @throws When the checkpoint does not cover the physical root.
- */
-export async function revertFiles(plan: RevertFilesPlan, paths: readonly string[]): Promise<RevertFilesResult> {
+ */export async function revertFiles(plan: RevertFilesPlan, paths: readonly string[]): Promise<RevertFilesResult> {
   const manifest = await plan.store.get(plan.manifestId)
-  const root = manifest.roots.find(candidate => resolve(candidate.root) === resolve(plan.physicalRoot))
+  // The manifest records the root as the checkpoint captured it, which on
+  // Windows can be the long form of a path the caller later spells with an
+  // 8.3 short name. Compare canonical identities, not spellings.
+  const physicalRoot = canonicalPath(plan.physicalRoot)
+  let root: (typeof manifest.roots)[number] | undefined
+  for (const candidate of manifest.roots) {
+    if (canonicalPath(candidate.root) === physicalRoot) {
+      root = candidate
+      break
+    }
+  }
   if (root === undefined) throw new Error(`checkpoint ${plan.manifestId} does not cover ${plan.physicalRoot}`)
   const entries = new Map(root.entries.map(entry => [entry.path, entry]))
   const reverted: string[] = []
