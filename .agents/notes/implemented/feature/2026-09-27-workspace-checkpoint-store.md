@@ -14,6 +14,10 @@ Checkpoint retention is explicit: manifests stay retained until a caller release
 
 The lease uses atomic hard links, owner records, five-second heartbeats, a recovery lock, and process-start identity checks. Windows uses PowerShell, Linux reads `/proc`, and macOS uses `ps`; unsupported or ambiguous cases fail closed. The store is outside the workspace, uses owner-only modes where supported, and does not write to Git refs or the index.
 
+## Consequences
+
+Undo, keep and branch land on content-addressed blobs plus retained manifests, so a restore can prove it applies to the generation the user reviewed and can roll back through a journal. Unchanged trees cost a scan and a metadata comparison instead of a full re-read. Retention is explicit, so a caller that never releases a manifest keeps its blobs alive, and blob reference checking and file counting grow with the workspace.
+
 ## Alternatives considered
 
 **Git stash or hidden commits.** These modify user-visible Git state and do not work for non-Git workspaces.
@@ -45,37 +49,20 @@ Follow-up on 2026-09-28 with the checked-in production-store benchmark script:
 - Explicitly included: 239,309.47 ms for the first capture and 37,211.29 ms for an unchanged repeat.
 - Store after three captures: 20,997,073 bytes.
 
-This is another Windows Node v24.21.0 sample with 50,000 synthetic files. It
-confirms the original result and the default exclusion policy; a real installed
-dependency tree is still needed to characterize realistic file sizes and
-metadata.
+This is another Windows Node v24.21.0 sample with 50,000 synthetic files. It confirms the original result and the default exclusion policy; a real installed dependency tree is still needed to characterize realistic file sizes and metadata.
 
-The final path-policy audit aligns capture and restore with the written
-contract: only a real `node_modules` directory and its descendants are
-excluded by default. A regular file or symlink bearing that name is retained
-as a manifest entry; restore manipulates the link itself and never writes
-through its target. `capture.ts` and `restore.ts` both pass their 100-percent
-per-file coverage gates after this change.
+The final path-policy audit aligns capture and restore with the written contract: only a real `node_modules` directory and its descendants are excluded by default. A regular file or symlink bearing that name is retained as a manifest entry; restore manipulates the link itself and never writes through its target. `capture.ts` and `restore.ts` both pass their 100-percent per-file coverage gates after this change.
 
 ## Incremental capture follow-up (2026-09-28)
 
-`capture()` accepts an optional `previousManifest`. Files with the same
-relative path, size, and `mtimeMs` reuse the previous SHA-256 without reading
-the file. New or metadata-changed files are read and hashed; the verification
-pass re-reads only those files while still walking entries and metadata to
-detect additions, removals, and mid-capture metadata changes. Modification
-time is persisted as a hash-reuse hint but excluded from restore and merge
-content identity.
+`capture()` accepts an optional `previousManifest`. Files with the same relative path, size, and `mtimeMs` reuse the previous SHA-256 without reading the file. New or metadata-changed files are read and hashed; the verification pass re-reads only those files while still walking entries and metadata to detect additions, removals, and mid-capture metadata changes. Modification time is persisted as a hash-reuse hint but excluded from restore and merge content identity.
 
-Windows Node v24.21.0, three runs per case over a temporary copy of 1,000
-tracked repository source files:
+Windows Node v24.21.0, three runs per case over a temporary copy of 1,000 tracked repository source files:
 
 - No changes: 80.01 ms median (80.01, 83.68, 65.26 ms).
 - Ten changed files: 139.40 ms median (125.83, 139.40, 156.57 ms).
 
-Both medians meet the 200 ms target. The benchmark script is
-`scripts/benchmark-incremental-workspace-capture.mjs`; source files are copied
-to a temporary workspace and the script removes its scratch data afterward.
+Both medians meet the 200 ms target. The benchmark script is `scripts/benchmark-incremental-workspace-capture.mjs`; source files are copied to a temporary workspace and the script removes its scratch data afterward.
 
 ## Testing
 

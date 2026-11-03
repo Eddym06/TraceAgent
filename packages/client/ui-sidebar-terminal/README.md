@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-Use `ui-sidebar-terminal` to work in the workspace yourself and to watch the background tasks the agent started. It registers two tab types in the right Sidebar. **Terminal** is a real terminal emulator (xterm.js) over your own shell, started in the session's workspace with full access and no sandbox, because it is your shell and not the agent's. **Task output** shows everything one background task has printed, refreshed every second while it runs, with a Stop button. Both open from the header's Overview menu: Terminal is a row of its own, and every Background Tasks row opens Task output for that task.
+Use `ui-sidebar-terminal` to work in the workspace yourself and to watch the background tasks the agent started. It registers two tab types in the right Sidebar. **Terminal** is a real terminal emulator (xterm.js) over your own shell, started in the session's workspace with full access and no sandbox. **Task output** shows everything one background task has printed, refreshed every second while it runs, with a Stop button. Both open from the header's Overview menu: Terminal is a row of its own, and every Background Tasks row opens Task output for that task.
 
 ## Table of Contents
 

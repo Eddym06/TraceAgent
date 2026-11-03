@@ -3300,6 +3300,9 @@ importers:
       '@eddym06/traceagent-client-ui-slots':
         specifier: workspace:^
         version: link:../ui-slots
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
       '@types/react':
         specifier: ~18.3.1
         version: 18.3.31
@@ -4551,13 +4554,6 @@ importers:
         version: 18.3.1(react@18.3.1)
 
   packages/client/ui-sidebar-terminal:
-    dependencies:
-      '@xterm/addon-fit':
-        specifier: ^0.11.0
-        version: 0.11.0
-      '@xterm/xterm':
-        specifier: ^6.0.0
-        version: 6.0.0
     devDependencies:
       '@eddym06/cordis':
         specifier: workspace:^
@@ -4604,6 +4600,12 @@ importers:
       '@types/react-dom':
         specifier: ~18.3.0
         version: 18.3.7(@types/react@18.3.31)
+      '@xterm/addon-fit':
+        specifier: ^0.11.0
+        version: 0.11.0
+      '@xterm/xterm':
+        specifier: ^6.0.0
+        version: 6.0.0
       clsx:
         specifier: ^2.0.0
         version: 2.1.1
@@ -9624,10 +9626,17 @@ importers:
         specifier: workspace:^
         version: link:../../../vendor/cordis
 
-  packages/session/workspace-checkpoint-store: {}
+  packages/session/workspace-checkpoint-store:
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
 
   packages/session/workspace-merge:
     devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../workspace-branch-view
@@ -12104,6 +12113,9 @@ importers:
       '@eddym06/traceagent-agent-loop':
         specifier: workspace:^
         version: link:../../packages/core/agent-loop
+      '@eddym06/traceagent-agent-memory':
+        specifier: workspace:^
+        version: link:../../packages/memory/agent-memory
       '@eddym06/traceagent-agent-tool-presentation':
         specifier: workspace:^
         version: link:../../packages/core/agent-tool-presentation
@@ -12197,6 +12209,9 @@ importers:
       '@eddym06/traceagent-hooks-codex':
         specifier: workspace:^
         version: link:../../packages/hooks/hooks-codex
+      '@eddym06/traceagent-host-webserver':
+        specifier: workspace:^
+        version: link:../../packages/host/webserver
       '@eddym06/traceagent-http-proxy':
         specifier: workspace:^
         version: link:../../packages/util/http-proxy
@@ -12224,6 +12239,9 @@ importers:
       '@eddym06/traceagent-llm-retry':
         specifier: workspace:^
         version: link:../../packages/llm/llm-retry
+      '@eddym06/traceagent-lsp':
+        specifier: workspace:^
+        version: link:../../packages/lsp/lsp
       '@eddym06/traceagent-mcp-client':
         specifier: workspace:^
         version: link:../../packages/mcp/mcp-client
@@ -12257,6 +12275,9 @@ importers:
       '@eddym06/traceagent-sandbox-policy':
         specifier: workspace:^
         version: link:../../packages/sandbox/sandbox-policy
+      '@eddym06/traceagent-schedule':
+        specifier: workspace:^
+        version: link:../../packages/schedule/schedule
       '@eddym06/traceagent-scope':
         specifier: workspace:^
         version: link:../../packages/core/scope
@@ -12317,6 +12338,12 @@ importers:
       '@eddym06/traceagent-spill':
         specifier: workspace:^
         version: link:../../packages/spill/spill
+      '@eddym06/traceagent-storage':
+        specifier: workspace:^
+        version: link:../../packages/storage/storage
+      '@eddym06/traceagent-storage-domain':
+        specifier: workspace:^
+        version: link:../../packages/storage/storage-domain
       '@eddym06/traceagent-subagent':
         specifier: workspace:^
         version: link:../../packages/subagent/subagent
@@ -12347,6 +12374,9 @@ importers:
       '@eddym06/traceagent-terminal-bash':
         specifier: workspace:^
         version: link:../../packages/terminal/terminal-bash
+      '@eddym06/traceagent-time-context':
+        specifier: workspace:^
+        version: link:../../packages/context/time-context
       '@eddym06/traceagent-timeout':
         specifier: workspace:^
         version: link:../../packages/util/timeout
@@ -12365,12 +12395,18 @@ importers:
       '@eddym06/traceagent-tool-bash-persistent':
         specifier: workspace:^
         version: link:../../packages/shell/tool-bash-persistent
+      '@eddym06/traceagent-tool-browser':
+        specifier: workspace:^
+        version: link:../../packages/browser/tool-browser
       '@eddym06/traceagent-tool-call-timeout-policy':
         specifier: workspace:^
         version: link:../../packages/guard/timeout-policy
       '@eddym06/traceagent-tool-cordis':
         specifier: workspace:^
         version: link:../../packages/extensions/tool-cordis
+      '@eddym06/traceagent-tool-extras':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-extras
       '@eddym06/traceagent-tool-fs':
         specifier: workspace:^
         version: link:../../packages/fs/tool-fs
@@ -12383,6 +12419,9 @@ importers:
       '@eddym06/traceagent-tool-jobs':
         specifier: workspace:^
         version: link:../../packages/jobs/tool-jobs
+      '@eddym06/traceagent-tool-lsp':
+        specifier: workspace:^
+        version: link:../../packages/lsp/tool-lsp
       '@eddym06/traceagent-tool-multi-file-edit':
         specifier: workspace:^
         version: link:../../packages/fs/tool-multi-file-edit
@@ -12437,6 +12476,9 @@ importers:
       '@eddym06/traceagent-util-values':
         specifier: workspace:^
         version: link:../../packages/util/values
+      '@eddym06/traceagent-verify-before-finish':
+        specifier: workspace:^
+        version: link:../../packages/guard/verify-before-finish
       '@eddym06/traceagent-web':
         specifier: workspace:^
         version: link:../../packages/web/web
@@ -12458,6 +12500,15 @@ importers:
       '@eddym06/traceagent-workflow-worker-thread':
         specifier: workspace:^
         version: link:../../packages/workflow/workflow-worker-thread
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../packages/session/workspace-branch-view
+      '@eddym06/traceagent-workspace-change-journal':
+        specifier: workspace:^
+        version: link:../../packages/session/workspace-change-journal
+      '@eddym06/traceagent-workspace-checkpoint-store':
+        specifier: workspace:^
+        version: link:../../packages/session/workspace-checkpoint-store
 
   vendor/cordis:
     dependencies:

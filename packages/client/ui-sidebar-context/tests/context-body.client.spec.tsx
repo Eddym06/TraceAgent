@@ -167,4 +167,23 @@ describe('ContextSection', () => {
     await act(async () => { await Promise.resolve() })
     expect(reads).toBe(1)
   })
+
+  it('names a server by its own name when it carries no description', async () => {
+    const view = await section({}, [{ ...ROW, description: '', serverName: 'plain' }])
+    expect(view.container.querySelector('[title="plain"]')).not.toBeNull()
+    expect(view.container.querySelector('[title="Reads the docs"]')).toBeNull()
+  })
+
+  it('ignores a server list that fails after the row is closed', async () => {
+    let fail: (error: Error) => void = () => {}
+    const pending = new Promise<never>((_resolve, reject) => { fail = reject })
+    const props = {
+      useProjection: () => undefined, t: tEn, sessionId: 's-1', dismiss: () => {},
+      list: () => pending,
+    } as unknown as ContextProps
+    const view = render(<ContextSection {...props} />)
+    fireEvent.click(view.getByRole('menuitem'))
+    view.unmount()
+    await act(async () => { fail(new Error('late failure')) })
+  })
 })

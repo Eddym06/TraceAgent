@@ -6,7 +6,7 @@ Status: proposed
 
 The Agent-mode persona (`packages/preset/agent-presets/presets/agent/agent.cordis.yml`, the `persona` entry) is mostly a list of cautions: do only what the task requires, prefer reversible steps, do not run destructive commands, stay inside the workspace, verify, ask with `ask_user_question`. It says little about how to work well, so the model gets no guidance on exploring a repository, on using TraceAgent's own tools, or on finishing a task without asking for permission at each step.
 
-## Proposed changes
+## Proposal
 
 1. **State the work cycle.** Understand the request, explore before editing, plan, work in small steps, verify, summarize. One short paragraph, not a checklist the model recites.
 2. **Teach exploration.** Use `glob`, `grep` and ranged `read` before opening whole files. Read neighbouring files to match their style. Never edit a file that was not read.
@@ -27,6 +27,10 @@ The Agent-mode persona (`packages/preset/agent-presets/presets/agent/agent.cordi
 - Instructions that name tools go stale when tools change. Derive tool lines from the tool sections already registered through `systemPrompt.section` where possible, and keep only the cross-tool guidance in the persona.
 - Prompt changes alter model behaviour. Run a real multi-step session before and after, and compare the task list, the number of questions asked and the verification step.
 
-## Verification plan
+## Acceptance criteria
 
-Run the same three tasks (a small feature, a bug fix, a long-running command) with the old and the new prompt, and compare completion, questions asked, tasks updated by id, and whether the long command was left to run in the background. Update the keyless snapshots that record the system prompt.
+## Alternatives considered
+
+**Leave the persona as a list of cautions.** Rejected: it explains what not to do and never how to work, so the model explores, plans and finishes by improvisation.
+
+**Move every rule into tool descriptions.** Rejected: cross-tool guidance (the work cycle, when to delegate, how to close) names several tools at once, and tool descriptions are owned by the packages that register them.

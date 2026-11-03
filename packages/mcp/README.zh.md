@@ -26,7 +26,7 @@ kind: "package-group"
 
 | 包 | 提供的能力 |
 |---|---|
-| [`mcp-client/`](mcp-client/README.zh.md) | 挂载一台外部 MCP 服务器，让模型可以把它的工具当作原生工具调用 |
+| [`mcp-client/`](mcp-client/README.md) | 挂载一台外部 MCP 服务器，让模型可以把它的工具当作原生工具调用 |
 
 -----
 

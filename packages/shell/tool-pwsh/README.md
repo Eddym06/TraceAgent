@@ -48,7 +48,7 @@ The single config field toggles background support.
 | `enableRunInBackground` | `true` | Expose `run_in_background`; when `false`, forced background calls are rejected |
 | `moveToBackgroundMs` | `120000` | How long a foreground pwsh command is waited for before it moves to the background as a job; `0` turns the move off. It needs the job runtime, and a command whose own `timeoutMs` is not longer than this never moves. A command with no `timeoutMs` may then run up to the executor's cap while it waits |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-tool-pwsh) is the exhaustive source for every accepted field and its JSDoc; the generated [tool catalog](../../../docs/tool-catalog.md#deepseek-aidsh-tool-pwsh) carries the full argument schema.
+The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-pwsh) is the exhaustive source for every accepted field and its JSDoc; the generated [tool catalog](../../../docs/tool-catalog.md#eddym06traceagent-tool-pwsh) carries the full argument schema.
 
 ### Running a command
 
@@ -107,8 +107,8 @@ Read these pages when the package-level contract is not enough. They move from t
 - [tool-jobs](../../jobs/tool-jobs/README.md) — `job_output`, `job_list`, and `job_kill` controls for background runs.
 - [pwsh tool bash parity Agent Note](../../../.agents/notes/implemented/feature/2026-08-02-pwsh-tool-bash-parity.md) — why the tool mirrors the bash tool.
 - [Windows ACL restricted-token sandbox Agent Note](../../../.agents/notes/implemented/feature/2026-08-08-windows-acl-restricted-token-sandbox.md) — the language-mode and named-pipe contracts.
-- [Generated tool catalog](../../../docs/tool-catalog.md#deepseek-aidsh-tool-pwsh) — the exact `pwsh` argument schema.
-- [Generated configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-tool-pwsh) — every accepted config field and its source declaration.
+- [Generated tool catalog](../../../docs/tool-catalog.md#eddym06traceagent-tool-pwsh) — the exact `pwsh` argument schema.
+- [Generated configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-pwsh) — every accepted config field and its source declaration.
 
 -----
 
@@ -139,7 +139,7 @@ Prefix-stable while the registration scope and prompt text are unchanged. Plugin
 
 #### What the model sees
 
-The model sees the generated [`pwsh` schema](../../../docs/tool-catalog.md#deepseek-aidsh-tool-pwsh). Agent-scoped tool restrictions can remove the definition for that agent.
+The model sees the generated [`pwsh` schema](../../../docs/tool-catalog.md#eddym06traceagent-tool-pwsh). Agent-scoped tool restrictions can remove the definition for that agent.
 
 #### Token effect
 
@@ -177,13 +177,23 @@ The ack is a fixed short line; job output is bounded per read.
 
 Append-only; newly visible content follows the reusable request prefix and does not invalidate existing KV-cache entries.
 
-### Tool errors
+### Moving a long command to the background
 
 #### What the model sees
 
-### Moving a long command to the background
-
 A foreground `pwsh` call that is still running after `moveToBackgroundMs` (two minutes by default) stops blocking the model: the command keeps running as a `pwsh` job and the call returns the job id, the start time, and how long it waited. The model keeps working and checks the job with `job_output` (which then reports when the job started and how long it has run) or stops it with `job_kill`. The timeout the model set still counts from the start of the command, and the output arrives when the command ends, because a command moved after it started has no incremental output to read. A command that ends within the wait behaves exactly as before. This is separate from `run_in_background`, which the model chooses up front; the move is a safety net for commands whose length it could not predict.
+
+#### Token effect
+
+The move adds one fixed ack line naming the job; the command's output arrives once, when the job ends.
+
+#### KV Cache effect
+
+Append-only; the ack follows the reusable request prefix and does not invalidate existing KV-cache entries.
+
+### Tool errors
+
+#### What the model sees
 
 Validation and infrastructure failures are normalized as `Error: <message>`. This package's stable messages are `invalid command: expected a non-empty string`, `invalid description: expected a non-empty string`, `invalid timeoutMs: expected a positive number, got <value>`, the escalation pairing failures, `sandbox_permissions is not available in this composition (no sandboxing executor to escalate)`, the shared escalation failures (not strictly wider / no approval service / no agent to route / no approval channel / user rejected / was cancelled), `run_in_background is disabled for this deployment (enableRunInBackground: false)`, `background jobs unavailable: load @eddym06/traceagent-jobs and @eddym06/traceagent-tool-jobs`, and `tool call aborted`.
 

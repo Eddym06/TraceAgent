@@ -59,14 +59,14 @@ The user-invocable `skills/list` metadata includes the winning provider’s opti
 |---|---:|---|
 | `nativeOpen` | platform-detected | Whether Session workspace paths can be handed to a native desktop opener |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-api-session-controller) is the exhaustive source for accepted fields and their JSDoc.
+The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-api-session-controller) is the exhaustive source for accepted fields and their JSDoc.
 
 -----
 
 <a id="model-experience"></a>
 ## Model Experience
 
-The `session.testPrompt` Remote enters through the ordinary prompt command, so the Agent owns model-visible history and tool execution; the returned text and checkpoint facts are read from that same turn's durable events.
+None, as the `session.testPrompt` Remote enters through the ordinary prompt command and the Agent owns model-visible history and tool execution; the returned text and checkpoint facts are read from that same turn's durable events.
 
 #### KV Cache effect
 

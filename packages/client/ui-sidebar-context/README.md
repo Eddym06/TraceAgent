@@ -13,7 +13,9 @@ Use `ui-sidebar-context` to see what fills the model's context. It adds a Contex
 
 - [What it registers](#what-it-registers)
 - [The row](#the-row)
+- [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 -----
 
@@ -29,8 +31,25 @@ The row reads the session's `contextPressure` and `contextBreakdown` projections
 
 The MCP block calls `mcpManager.listServers` each time the row opens. Each server's `toolTokens` is an estimate of what its registered tool definitions cost every request (characters divided by four, the density the token meter uses); the block shows the total and one line per server. These tokens are part of the Tool definitions line above, not an addition to it.
 
-<a id="known-limitations-and-deferred-work"></a>
+## Model Experience
+
+None, as the package is a browser-side UI plugin layer that registers nothing model-facing.
+
+#### KV Cache effect
+
+None; this package neither assembles nor sends a provider request.
+
 ## Known Limitations and Deferred Work
 
 - The MCP figure is a heuristic of the definitions' size, not a provider count, and does not include the tokens of MCP tool calls and results, which count as messages.
 - The Browser tab no longer has an Overview row. It opens from the guide page and from the first `browser_*` tool call of a session.
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers — click to expand</summary>
+
+No companion is published because the row owns no independent runtime observation: it reads session projections and the `mcpManager` Remote, and its specs assert the rendered occupancy, breakdown, and per-server totals.
+
+</details>

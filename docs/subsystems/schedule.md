@@ -181,7 +181,7 @@ type ScheduleView = ScheduleRecord & {
 }
 ```
 
-The generated [tool catalog](../tool-catalog.md#deepseek-aidsh-schedule) owns the argument and result schemas for `schedule_create`, `schedule_list`, and `schedule_delete`. Management calls serialize with due work in one Agent-scoped queue. Every read or decision first waits for the shared Session persistence barrier; create and an actual delete wait again after appending. A barrier failure reports `persistence_uncertain` instead of guessing whether an eager write committed. The other stable error codes are `invalid_prompt`, `invalid_selector`, `invalid_rule`, `invalid_time_zone`, `not_future`, `time_out_of_range`, `frequency_too_high`, `corrupt_schedule_log`, and `internal_error`.
+The generated [tool catalog](../tool-catalog.md#eddym06traceagent-schedule) owns the argument and result schemas for `schedule_create`, `schedule_list`, and `schedule_delete`. Management calls serialize with due work in one Agent-scoped queue. Every read or decision first waits for the shared Session persistence barrier; create and an actual delete wait again after appending. A barrier failure reports `persistence_uncertain` instead of guessing whether an eager write committed. The other stable error codes are `invalid_prompt`, `invalid_selector`, `invalid_rule`, `invalid_time_zone`, `not_future`, `time_out_of_range`, `frequency_too_high`, `corrupt_schedule_log`, and `internal_error`.
 
 ## Read-only Web catalog
 
@@ -199,7 +199,7 @@ The admitted one-shot or fixed-rate batch starts one normal later turn and appea
 
 ## Cross-session agent notebook
 
-A related but independent seam ships from the same package group: [`dsh-agent-memory`](../../packages/memory/agent-memory) (`ctx.agentMemory`) is a durable notebook the model writes to itself with `memory_remember`/`memory_list`/`memory_forget`, scoped by the owning session's raw `header.cwd` and stored as ordinary KV records over the [storage domain form](storage.md) — not the session event log, since entries must outlive the one session that wrote them, unlike a Schedule reminder. An `agent/pre-step` listener re-injects every entry in scope once per session, at turn 1 step 1, framed explicitly as the agent's own past notes rather than new user instructions. Argument and error schemas: [tool catalog](../tool-catalog.md#deepseek-aidsh-agent-memory).
+A related but independent seam ships from the same package group: [`dsh-agent-memory`](../../packages/memory/agent-memory) (`ctx.agentMemory`) is a durable notebook the model writes to itself with `memory_remember`/`memory_list`/`memory_forget`, scoped by the owning session's raw `header.cwd` and stored as ordinary KV records over the [storage domain form](storage.md) — not the session event log, since entries must outlive the one session that wrote them, unlike a Schedule reminder. An `agent/pre-step` listener re-injects every entry in scope once per session, at turn 1 step 1, framed explicitly as the agent's own past notes rather than new user instructions. Argument and error schemas: [tool catalog](../tool-catalog.md#eddym06traceagent-agent-memory).
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

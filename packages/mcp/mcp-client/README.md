@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-`dsh-mcp-client` lets the model call tools from external Model Context Protocol (MCP) servers as native harness tools. Configure one server per entry, and its tools appear under stable names such as `mcp__github__create_issue`. Use it for filesystem, GitHub, database, memory, or other MCP tool servers; no server is enabled by default. Tool definitions add tokens to every model request; a server connects in the background, so a slow one never delays startup but its tools appear only once it has connected, and a crashed one makes its tools fail until recovery. The package bridges tools only; MCP resources and prompts are unsupported.
+`dsh-mcp-client` lets the model call tools from external Model Context Protocol (MCP) servers as native harness tools. Configure one server per entry, and its tools appear under stable names such as `mcp__github__create_issue`. Use it for filesystem, GitHub, database, or other MCP tool servers; no server is enabled by default. Tool definitions add tokens to every request; a server connects in the background, so a slow one never delays startup but its tools appear only once connected, and a crashed one fails its tools until recovery. The package bridges tools only; MCP resources and prompts are unsupported.
 
 ## Table of Contents
 
@@ -64,7 +64,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
 | `reconnect.maxDelayMs` | `30,000` | Backoff ceiling; also the uptime after which the attempt budget resets |
 | `reconnect.maxAttempts` | `10` | Consecutive failed attempts per outage before giving up |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-mcp-client) is the exhaustive source for every accepted field.
+The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-mcp-client) is the exhaustive source for every accepted field.
 
 Once the server has connected, its tools appear as `mcp__<serverName>__<tool>` — try a prompt that uses one. If the initial connection fails, the harness still starts, no tools from that server appear, an error is logged, and the supervisor keeps retrying under the reconnect policy; set `failOnStartupError: true` to make a startup failure abort the harness instead. Any command works: a server launched through `npx` and one launched through `node` use the same fields, and `npx` adds its package-resolution time to the background start, not to the harness startup.
 
@@ -145,7 +145,7 @@ Read these pages when the package-level contract is not enough. They move from t
 - [MCP client plugin Agent Note](../../../.agents/notes/implemented/feature/2026-07-07-mcp-client-plugin.md) — the naming invariants, discovery and execution design, alternatives, and consequences.
 - [Canonical tool output contract Agent Note](../../../.agents/notes/implemented/architecture/2026-07-20-canonical-tool-output-contract.md) — how MCP results map into the canonical tool-output contract.
 - [Third-party memory MCP guide](../../../docs/user/guide/mcp-memory.md) — three memory-server overlays using this package.
-- [Generated configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-mcp-client) — every accepted config field and its source declaration.
+- [Generated configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-mcp-client) — every accepted config field and its source declaration.
 
 -----
 

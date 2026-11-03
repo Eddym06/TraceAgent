@@ -70,4 +70,6 @@ A turn's `undone` marker may carry `restorationId`, the restoration that consume
 
 ## Dev Note
 
+No companion is published because the journal's records, recovery plans and restore results are asserted directly by this package's specs against real files.
+
 `normalizeJournalPath` rejects absolute paths, drive letters, empty components, and `..` before a path becomes part of a record. Parsing applies the same rule, so a tampered turn file becomes `change-journal-corrupt` instead of a restore target outside the logical root.

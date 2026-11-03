@@ -66,6 +66,9 @@ export interface UiI18nViolation {
   text: string
 }
 
+/** Fixed product names that no locale translates. */
+const UNTRANSLATED_PRODUCT_NAMES = new Set(['TraceAgent'])
+
 function localeOwner(file: string): boolean {
   const normalized = file.replaceAll('\\', '/')
   const base = normalized.slice(normalized.lastIndexOf('/') + 1)
@@ -78,6 +81,7 @@ function containsProductText(text: string): boolean {
   const normalized = text.replace(/\s+/g, ' ').trim()
   return normalized !== ''
     && !IMMUTABLE_LANGUAGE_TOKENS.has(normalized)
+    && !UNTRANSLATED_PRODUCT_NAMES.has(normalized)
     && !LOCALE_KEY.test(normalized)
     && /\p{L}/u.test(normalized)
 }

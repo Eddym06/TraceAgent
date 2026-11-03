@@ -29,6 +29,10 @@ Separately, `captureVerifiedRoot` listed and stat'ed the whole tree a second tim
 - Memory is reported (peak RSS), not budgeted; `captureMapped` still holds the bytes of every file it read until they are persisted.
 - Open: the per-capture JSON work (manifest parse and hash, hash-index rewrite, `retained.json`) is still proportional to the file count; an incremental directory tree is the next step.
 
+## Consequences
+
+An unchanged capture of a 40 000-file workspace takes about 1.3 s instead of 6.0 s, and verification no longer lists the whole tree a second time. The benchmark gate makes a future growth regression visible in CI without depending on absolute machine speed. Git safety copies start disabled, so a host that wants them sets `backupMinutes` explicitly, and the checkpoint store remains the undo authority.
+
 ## Alternatives considered
 
 **Racy-timestamp verification only (re-stat just recent entries).** Rejected: a file changed after the scan's `lstat` of it keeps an old recorded time and would pass unchecked; verification must re-examine every entry or know the change set.

@@ -23,6 +23,10 @@ Status: implemented
 - The tool-bash tests do not run on Windows (no POSIX shell); the move tests there use a scripted executor and were run through a temporary copy of the package.
 - The beam sweep count for the thinking glyph (two) is a default, not a setting.
 
+## Consequences
+
+A long foreground command no longer leaves the model idle: the call returns a job id the model reads later, and the job appears in the Overview like any other. Job snapshots and `job_output` state how long a job has run. The hero and thinking glyphs finish their draw and hand over to the beam instead of stopping mid-frame, and the Turn pill keeps the brand glyph in every state.
+
 ## Alternatives considered
 
 **Start every foreground command as a background process and read its output.** Rejected: `ShellProcess` carries one merged output stream, so every foreground result would change shape for all commands to benefit the rare long one.

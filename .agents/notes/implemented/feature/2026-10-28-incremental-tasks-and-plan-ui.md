@@ -27,6 +27,10 @@ Status: implemented
 - The plan strip and the island can both show the plan while no goal is set.
 - Verified in a real browser session against the live API with one workspace; the native folder dialog was not exercised.
 
+## Consequences
+
+The model changes one task at a time by id instead of resending the list, and the UI keys each row by that id. Sessions work on the user's real folder by default, so the shell and the file tools see one path and undo runs through the change journal. The plan lives in the goal card, and the client stops retrying a failed initial workspace attachment after three attempts.
+
 ## Alternatives considered
 
 **A separate tool for partial updates.** Rejected: two tools for one list would let the model call either, and the UI row, catalog and prompt would carry both.

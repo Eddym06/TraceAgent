@@ -62,7 +62,7 @@ El registro `servers` asigna cada id de proveedor estable a un comando de servid
 | `pushDiagnosticsQuietMs` | `500` | `getDiagnostics` en un servidor sin diagnósticos pull: silencio tras el último `textDocument/publishDiagnostics` del archivo que termina la espera |
 | `pushDiagnosticsTimeoutMs` | `5000` | `getDiagnostics` en un servidor sin diagnósticos pull: espera total máxima de una publicación; si no llega ninguna a tiempo, el resultado es una lista vacía |
 
-`servers` debe contener al menos una entrada con ids no vacíos; los presupuestos de tiempo (incluidas las dos ventanas de diagnósticos push) deben ser enteros positivos dentro del rango de temporizadores de Node, y los límites de bytes deben ser positivos. El [catálogo de configuración](../../../docs/config-catalog.md#deepseek-aidsh-lsp-stdio) generado es la fuente exhaustiva de todos los campos aceptados.
+`servers` debe contener al menos una entrada con ids no vacíos; los presupuestos de tiempo (incluidas las dos ventanas de diagnósticos push) deben ser enteros positivos dentro del rango de temporizadores de Node, y los límites de bytes deben ser positivos. El [catálogo de configuración](../../../docs/config-catalog.md#eddym06traceagent-lsp-stdio) generado es la fuente exhaustiva de todos los campos aceptados.
 
 ### Qué hace una consulta
 
