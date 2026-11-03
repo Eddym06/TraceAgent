@@ -70,15 +70,13 @@ export function summaryText(t: Translate, kind: ActivityKind, count: number): st
 }
 
 /**
- * Present-tense description of the item being worked on, e.g. `Editing App.tsx…`.
+ * Present-tense name of the action being worked on, e.g. `Editing…`, without its target.
  * @param t - chat locale seat.
  * @param item - the current item, or undefined before any action.
  * @returns the live line.
  */
 export function liveText(t: Translate, item: ActivityItem | undefined): string {
-  const kind = liveKindOf(item)
-  const target = item?.target === undefined || kind === 'test' ? '' : ` ${shortTarget(item.kind, item.target)}`
-  return `${t(LIVE_KEYS[kind])}${target}…`
+  return `${t(LIVE_KEYS[liveKindOf(item)])}…`
 }
 
 /**
@@ -147,8 +145,4 @@ export function stateText(t: Translate, status: ActivityStatus): string {
 export function baseName(path: string): string {
   const trimmed = path.replace(/[\\/]+$/, '')
   return trimmed.split(/[\\/]/).pop() || trimmed
-}
-
-function shortTarget(kind: ActivityKind, target: string): string {
-  return kind === 'read' || kind === 'edit' || kind === 'create' ? baseName(target) : target
 }

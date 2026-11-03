@@ -27,15 +27,15 @@ describe('live pill labels', () => {
     expect(liveText(t, item)).toBe(`${en['activity.live.test']}…`)
   })
 
-  it('names any other terminal command as the terminal and keeps its target', () => {
+  it('names any other terminal command as the terminal alone, without the command', () => {
     const item = running('bash', { command: 'git status' })
     expect(liveKindOf(item)).toBe('command')
-    expect(liveText(t, item)).toBe('Terminal git status…')
+    expect(liveText(t, item)).toBe('Terminal…')
   })
 
   it('names writing, reading and the moment before any action', () => {
-    expect(liveText(t, running('write', { path: 'a.ts' }))).toContain('Writing')
-    expect(liveText(t, running('read', { path: 'a.ts' }))).toContain('Reading')
+    expect(liveText(t, running('write', { path: 'a.ts' }))).toBe('Writing…')
+    expect(liveText(t, running('read', { path: 'a.ts' }))).toBe('Reading…')
     expect(liveKindOf(undefined)).toBe('reasoning')
     expect(liveText(t, undefined)).toBe('Thinking…')
   })
