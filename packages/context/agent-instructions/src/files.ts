@@ -59,6 +59,7 @@ interface DiscoverOptions {
 interface LoadOptions extends DiscoverOptions {
   maxBytes: number
   maxSourceBytes?: number
+  nearDuplicateThreshold?: number
   replacePreviousBaseline?: boolean
 }
 

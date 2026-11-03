@@ -2906,6 +2906,38 @@ describe('ChatView', () => {
     expect(view.getByText('Loading…')).toBeTruthy()
   })
 
+  it('loads earlier history by itself when the paging row comes into view, and again if it stays in view', () => {
+    const observers: Array<{ callback: IntersectionObserverCallback; disconnect: () => void }> = []
+    class FakeObserver {
+      readonly disconnect = vi.fn()
+      constructor(callback: IntersectionObserverCallback) { observers.push({ callback, disconnect: this.disconnect }) }
+      observe(): void {}
+    }
+    vi.stubGlobal('IntersectionObserver', FakeObserver)
+    try {
+      const h = makeHarness({ nodes: [user(5, 'later')] }, { hasMore: true })
+      render(<h.ChatView {...h.props} />)
+      expect(h.loadOlder).not.toHaveBeenCalled()
+      const notify = (isIntersecting: boolean): void => {
+        act(() => { observers.at(-1)?.callback([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver) })
+      }
+      notify(true)
+      expect(h.loadOlder).toHaveBeenCalledTimes(1)
+      // A page that arrives while the row is still in view asks for the next one.
+      act(() => { h.setSession({ loadingOlder: true }) })
+      expect(h.loadOlder).toHaveBeenCalledTimes(1)
+      act(() => { h.setSession({ loadingOlder: false }) })
+      expect(h.loadOlder).toHaveBeenCalledTimes(2)
+      // Out of view, nothing loads.
+      notify(false)
+      act(() => { h.setSession({ loadingOlder: true }) })
+      act(() => { h.setSession({ loadingOlder: false }) })
+      expect(h.loadOlder).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('shows open error and loading states', () => {
     const h = makeHarness({}, {
       openState: 'error',

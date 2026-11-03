@@ -2381,7 +2381,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     slotInject: '',
     declaredBy: 'an entry in \'conversation.session.overview\' (client-ui-sidebar-right), so it exists while that entry is mounted',
     occupants: [
-      'client-ui-sidebar-context ContextOverviewRow id \'context\'',
+      'client-ui-sidebar-context ContextSection id \'context\'',
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.right.overview.more\', () => ctx.slots.register(\n      { name: \'sidebar.right.overview.more\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -2541,7 +2541,6 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     declaredBy: 'an entry in \'rightbar.session\' (client-ui-sidebar-right), so it exists while that entry is mounted',
     occupants: [
       'client-ui-sidebar-browser BrowserBody',
-      'client-ui-sidebar-context ContextBody',
       'client-ui-sidebar-documentpreview TextPreview',
       'client-ui-sidebar-files FilesBody',
       'client-ui-sidebar-files GitPanel',
@@ -2591,7 +2590,6 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     declaredBy: 'an entry in \'rightbar.session\' (client-ui-sidebar-right), so it exists while that entry is mounted',
     occupants: [
       'client-ui-sidebar-browser BrowserTitle',
-      'client-ui-sidebar-context ContextTitle',
       'client-ui-sidebar-documentpreview TextTitle',
       'client-ui-sidebar-files FilesTitle',
       'client-ui-sidebar-files GitTitle',

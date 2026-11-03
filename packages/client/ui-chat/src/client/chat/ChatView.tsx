@@ -751,6 +751,24 @@ export function ChatView({
     loadOlder()
   }
 
+  // The earlier history loads by itself whenever the paging row is in view: on open, and as the reader
+  // scrolls up to it. The button stays for a browser without IntersectionObserver and for a retry.
+  const olderRowRef = useRef<HTMLDivElement | null>(null)
+  const [olderInView, setOlderInView] = useState(false)
+  useEffect(() => {
+    const row = olderRowRef.current
+    if (row === null || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) setOlderInView(entry.isIntersecting)
+    })
+    observer.observe(row)
+    return () => { observer.disconnect() }
+  }, [hasMore])
+  useEffect(() => {
+    if (olderInView && hasMore && !loadingOlder) loadOlderAnchored()
+    // Triggered by the row coming into view or a finished page that left it in view; the closure is current.
+  }, [olderInView, hasMore, loadingOlder])
+
   // Identity feeds the memoized rail; a fresh closure per render would defeat it.
   const navigateToTurn = useCallback((item: TurnRailItem): void => {
     const local = listRef.current
@@ -808,7 +826,7 @@ export function ChatView({
             </div>
           )}
           {hasMore && (
-            <div className={css.older}>
+            <div ref={olderRowRef} className={css.older}>
               <button type="button" disabled={loadingOlder} onClick={loadOlderAnchored}>
                 {loadingOlder ? t('loading') : t('chat.loadOlder')}
               </button>

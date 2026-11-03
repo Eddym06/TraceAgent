@@ -116,10 +116,10 @@ function locateRows(lines: readonly string[]): RowSpan[] {
   return spans
 }
 
-/** Read one row block into its public fields (`toolCount` is filled by the caller). */
+/** Read one row block into its public fields (`toolCount` and `toolTokens` are filled by the caller). */
 function readRow(block: readonly string[], id: string): McpServerRow {
   const row: McpServerRow = {
-    id, serverName: id, transport: '', command: '', args: [], url: '', envKeys: [], description: '', toolCount: 0,
+    id, serverName: id, transport: '', command: '', args: [], url: '', envKeys: [], description: '', toolCount: 0, toolTokens: 0,
   }
   let inArgs = false
   let inEnv = false
@@ -155,7 +155,7 @@ function readRow(block: readonly string[], id: string): McpServerRow {
 /**
  * Read every MCP row of a patch file.
  * @param text - the patch file content.
- * @returns the rows in file order, with `toolCount` 0.
+ * @returns the rows in file order, with `toolCount` and `toolTokens` 0.
  */
 export function parseRows(text: string): McpServerRow[] {
   const lines = linesOf(text)

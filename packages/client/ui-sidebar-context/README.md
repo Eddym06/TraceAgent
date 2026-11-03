@@ -1,5 +1,5 @@
 ---
-description: "The Context tab of the right Sidebar: how full the model's context is, how it splits into system prompt, tool definitions and messages, and the MCP servers whose tools the agent can call, for users and maintainers of the web client."
+description: "The Context row of the Overview rail: how full the model's context is, how it splits into system prompt, tool definitions and messages, and the tokens the MCP servers' tool definitions cost, for users and maintainers of the web client."
 kind: "package-reference"
 ---
 
@@ -7,12 +7,12 @@ kind: "package-reference"
 
 ## Summary
 
-Use `ui-sidebar-context` to see what fills the model's context. It registers the `context` tab type in the right Sidebar and a Context row in the header's Overview menu. The tab shows the context occupancy ring with its used and available tokens, the split into system prompt, tool definitions and messages, and the MCP servers with their live tool counts. The ring used to sit beside the composer's send button.
+Use `ui-sidebar-context` to see what fills the model's context. It adds a Context row to the Overview rail. The row shows the occupancy percent and opens downward, like Background Tasks, onto the occupancy ring with its used and available tokens, the split into system prompt, tool definitions and messages, and the tokens each MCP server's tool definitions cost. It opens no tab and no window. The ring used to sit beside the composer's send button.
 
 ## Table of Contents
 
 - [What it registers](#what-it-registers)
-- [The tab](#the-tab)
+- [The row](#the-row)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
 
 -----
@@ -20,17 +20,17 @@ Use `ui-sidebar-context` to see what fills the model's context. It registers the
 <a id="what-it-registers"></a>
 ## What it registers
 
-The client plugin injects `slots`, `locale`, `remote`, `remote.mcpManager`, `sidebarRight`, and `sidebarRightTabs`. It registers the `context` tab type with a guide entry, the tab body, the chip title, English and Spanish dictionaries, and one Overview row under `sidebar.right.overview.more`. The host half is empty.
+The client plugin injects `slots`, `locale`, `remote`, and `remote.mcpManager`. It registers English and Spanish dictionaries and one row under `sidebar.right.overview.more`, the seat the [Overview rail](../ui-sidebar-right/README.md) draws its secondary rows from. The host half is empty.
 
-<a id="the-tab"></a>
-## The tab
+<a id="the-row"></a>
+## The row
 
-The body reads the session's `contextPressure` and `contextBreakdown` projections from `token-meter`. The ring and bar stay empty, with a note, until a provider reports both a token figure and a route capacity. The bar's total length is the provider-exact percentage; the three colored parts only proportion it by the heuristic breakdown, and a part with no tokens is not drawn. The figure prefers the projected tokens, so a compaction shows at once.
+The row reads the session's `contextPressure` and `contextBreakdown` projections from `token-meter`. The ring and bar stay empty, with a note, until a provider reports both a token figure and a route capacity. The bar's total length is the provider-exact percentage; the three colored parts only proportion it by the heuristic breakdown, and a part with no tokens is not drawn. The figure prefers the projected tokens, so a compaction shows at once.
 
-The MCP block calls `mcpManager.listServers` once when the tab opens and lists each server with its connected state and `mcp__<server>__*` tool count. A failed read shows a short notice and nothing else.
+The MCP block calls `mcpManager.listServers` each time the row opens. Each server's `toolTokens` is an estimate of what its registered tool definitions cost every request (characters divided by four, the density the token meter uses); the block shows the total and one line per server. These tokens are part of the Tool definitions line above, not an addition to it.
 
 <a id="known-limitations-and-deferred-work"></a>
 ## Known Limitations and Deferred Work
 
-- The MCP block lists servers and counts, not each tool's name or description.
+- The MCP figure is a heuristic of the definitions' size, not a provider count, and does not include the tokens of MCP tool calls and results, which count as messages.
 - The Browser tab no longer has an Overview row. It opens from the guide page and from the first `browser_*` tool call of a session.

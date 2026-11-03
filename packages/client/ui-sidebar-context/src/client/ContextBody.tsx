@@ -1,6 +1,6 @@
 /**
- * The Context tab's body: how full the model's context is, how that splits into system prompt, tool
- * definitions and messages, and the MCP servers whose tools the agent can call.
+ * What the Overview's Context row shows when it is open: how full the model's context is, how that splits
+ * into system prompt, tool definitions and messages, and the tokens the MCP servers' tool definitions cost.
  *
  * Occupancy comes from the `contextPressure` projection and the composition from `contextBreakdown`; the
  * ring and bar show nothing until a provider reports both a figure and a route capacity.
@@ -28,14 +28,14 @@ const ROWS = [
   { key: 'messageTokens', label: 'body.messages', color: css.colorMessages },
 ] as const
 
-/** What the body asks of its plugin. */
-export interface ContextBodySource {
+/** What the Context row asks of its plugin. */
+export interface ContextSource {
   /** Read the profile's MCP rows. */
   readonly list: () => Promise<McpManagerSnapshot>
 }
 
-/** The body's composed props: the tab it draws, the session's projections, and its copy. */
-export type ContextBodyProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<typeof NS>
+/** The row's composed props: the Overview seat, the session's projections, and its copy. */
+export type ContextProps = PropsRuntime<'sidebar.right.overview.more'> & PropsLocale<typeof NS> & ContextSource
 
 /**
  * Compact token count: plain below one thousand, then `K` or `M` with at most one decimal.
@@ -52,7 +52,7 @@ export function formatTokens(value: number): string {
 }
 
 /** The ring, headline, composition bar and legend. */
-function Occupancy({ useProjection, t }: Pick<ContextBodyProps, 'useProjection'> & Pick<ContextBodyProps, 't'>): ReactNode {
+export function Occupancy({ useProjection, t }: Pick<ContextProps, 'useProjection' | 't'>): ReactNode {
   const pressure = useProjection('contextPressure')
   const breakdown = useProjection('contextBreakdown')
   const context = contextOccupancy(pressure)
@@ -118,8 +118,8 @@ function Occupancy({ useProjection, t }: Pick<ContextBodyProps, 'useProjection'>
   )
 }
 
-/** The MCP servers the profile declares, each with its live tool count. */
-function McpTools({ list, t }: ContextBodySource & Pick<ContextBodyProps, 't'>): ReactNode {
+/** The tokens each MCP server's tool definitions cost every request, and their total. */
+export function McpTokens({ list, t }: ContextSource & Pick<ContextProps, 't'>): ReactNode {
   const [snapshot, setSnapshot] = useState<McpManagerSnapshot | 'failed' | undefined>(undefined)
   useEffect(() => {
     let live = true
@@ -131,42 +131,22 @@ function McpTools({ list, t }: ContextBodySource & Pick<ContextBodyProps, 't'>):
   }, [list])
   if (snapshot === undefined) return <p className={css.hint}>{t('mcp.loading')}</p>
   if (snapshot === 'failed') return <p className={css.hint}>{t('mcp.error')}</p>
-  if (snapshot.rows.length === 0) return <p className={css.hint}>{t('mcp.empty')}</p>
+  const total = snapshot.rows.reduce((sum, row) => sum + row.toolTokens, 0)
+  if (total === 0) return <p className={css.hint}>{t('mcp.none')}</p>
   return (
-    <div className={css.servers}>
-      {snapshot.rows.map(row => (
-        <div key={row.id} className={css.server} title={row.description === '' ? row.serverName : row.description}>
-          <StateDot state={row.toolCount > 0 ? 'done' : 'idle'} />
-          <span className={css.name}>{row.serverName}</span>
-          <span className={css.meta}>
-            {row.toolCount > 0
-              ? t(row.toolCount === 1 ? 'mcp.toolCount.one' : 'mcp.toolCount.other', { count: row.toolCount })
-              : t('mcp.notConnected')}
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/**
- * Bind the body to its data source.
- * @param source - the MCP rows reader.
- * @returns the body component.
- */
-export function createContextBody(source: ContextBodySource): (props: ContextBodyProps) => ReactNode {
-  return function ContextBody({ useProjection, t }: ContextBodyProps): ReactNode {
-    return (
-      <div className={css.root} data-context-body>
-        <section className={css.section}>
-          <h3 className={css.heading}>{t('body.window')}</h3>
-          <Occupancy useProjection={useProjection} t={t} />
-        </section>
-        <section className={css.section} data-context-mcp>
-          <h3 className={css.heading}>{t('mcp.title')}</h3>
-          <McpTools list={source.list} t={t} />
-        </section>
+    <>
+      <div className={css.mcpTotal}>{t('mcp.total', { tokens: formatTokens(total) })}</div>
+      <div className={css.servers}>
+        {snapshot.rows.map(row => (
+          <div key={row.id} className={css.server} title={row.description === '' ? row.serverName : row.description}>
+            <StateDot state={row.toolTokens > 0 ? 'done' : 'idle'} />
+            <span className={css.name}>{row.serverName}</span>
+            <span className={css.meta}>
+              {row.toolTokens > 0 ? t('mcp.serverTokens', { tokens: formatTokens(row.toolTokens) }) : t('mcp.notConnected')}
+            </span>
+          </div>
+        ))}
       </div>
-    )
-  }
+    </>
+  )
 }

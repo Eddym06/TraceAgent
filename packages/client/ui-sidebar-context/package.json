@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-client-ui-sidebar-context",
-  "description": "Context tab type for the right Sidebar: context occupancy with its composition, and the MCP servers and tools the agent can call",
+  "description": "Context row of the Overview rail: context occupancy with its composition, and the tokens the MCP servers' tool definitions cost",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"
@@ -30,8 +30,7 @@
       "inject": [
         "@eddym06/traceagent-api-remotes",
         "@eddym06/traceagent-client-locale",
-        "@eddym06/traceagent-client-ui-renderer",
-        "@eddym06/traceagent-client-ui-sidebar-right"
+        "@eddym06/traceagent-client-ui-renderer"
       ],
       "platform": "web"
     }
@@ -58,6 +57,7 @@
     "@testing-library/react": "^16.1.0",
     "@types/react": "~18.3.1",
     "@types/react-dom": "~18.3.0",
+    "clsx": "^2.0.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },

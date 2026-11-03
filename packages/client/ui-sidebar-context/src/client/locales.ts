@@ -8,7 +8,7 @@ import type {} from '@eddym06/traceagent-client-ui-slots'
 
 declare module '@eddym06/traceagent-client-ui-slots' {
   interface LocaleNamespaceMap {
-    /** Context tab type name, guide entry, occupancy copy, and the MCP tools block. */
+    /** Overview Context row: occupancy copy and the MCP tokens block. */
     sidebarContext: SidebarContextKey
   }
 }
@@ -21,10 +21,7 @@ export type SidebarContextKey = keyof typeof en
 
 /** English dictionary and key-set source of truth. */
 export const en = {
-  'type.label': 'Context',
-  'guide.title': 'Context',
-  'guide.description': 'How full the context is, and the tools the agent can call',
-  'body.window': 'Context window',
+  'row.label': 'Context',
   'body.aria': '{percent} of context used',
   'body.used': 'of context used',
   'body.empty': 'Usage appears after the first response.',
@@ -32,20 +29,17 @@ export const en = {
   'body.tools': 'Tool definitions',
   'body.messages': 'Messages',
   'mcp.title': 'MCP Tools',
+  'mcp.total': '~{tokens} tokens',
+  'mcp.serverTokens': '~{tokens}',
   'mcp.loading': 'Reading…',
   'mcp.error': 'The MCP servers could not be read.',
-  'mcp.empty': 'No MCP servers are configured.',
-  'mcp.toolCount.one': '{count} tool',
-  'mcp.toolCount.other': '{count} tools',
+  'mcp.none': 'No MCP tools in use.',
   'mcp.notConnected': 'Not connected',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
 export const es: Record<keyof typeof en, string> = {
-  'type.label': 'Contexto',
-  'guide.title': 'Contexto',
-  'guide.description': 'Cuánto contexto se ha usado y las herramientas que el agente puede llamar',
-  'body.window': 'Ventana de contexto',
+  'row.label': 'Contexto',
   'body.aria': '{percent} del contexto utilizado',
   'body.used': 'del contexto utilizado',
   'body.empty': 'El uso aparece tras la primera respuesta.',
@@ -53,10 +47,10 @@ export const es: Record<keyof typeof en, string> = {
   'body.tools': 'Definiciones de herramientas',
   'body.messages': 'Mensajes',
   'mcp.title': 'Herramientas MCP',
+  'mcp.total': '~{tokens} tokens',
+  'mcp.serverTokens': '~{tokens}',
   'mcp.loading': 'Leyendo…',
   'mcp.error': 'No se pudieron leer los servidores MCP.',
-  'mcp.empty': 'No hay servidores MCP configurados.',
-  'mcp.toolCount.one': '{count} herramienta',
-  'mcp.toolCount.other': '{count} herramientas',
+  'mcp.none': 'No hay herramientas MCP en uso.',
   'mcp.notConnected': 'Sin conexión',
 }

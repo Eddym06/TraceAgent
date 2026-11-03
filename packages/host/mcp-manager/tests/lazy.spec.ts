@@ -8,7 +8,7 @@ import { McpSessionGate, serverTools } from '../src/lazy.ts'
 import type { McpServerRow } from '../src/types.ts'
 
 const row = (serverName: string, description: string): McpServerRow => ({
-  id: `mcp-${serverName}`, serverName, transport: 'stdio', command: 'x', args: [], url: '', envKeys: [], description, toolCount: 0,
+  id: `mcp-${serverName}`, serverName, transport: 'stdio', command: 'x', args: [], url: '', envKeys: [], description, toolCount: 0, toolTokens: 0,
 })
 
 async function harness() {

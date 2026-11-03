@@ -51,19 +51,24 @@ const DIGEST_TOOL_LIMIT = 60
 const DIGEST_CHAR_BUDGET = 6000
 /** Output cap of the description pass. */
 const DESCRIBE_MAX_TOKENS = 340
+/** Characters per token of the heuristic that prices tool definitions, as the token meter prices them. */
+const CHARS_PER_TOKEN = 4
 
-/** Live tool counts per MCP server name, from the registered `mcp__<server>__<tool>` names. */
-function countTools(names: readonly string[]): Map<string, number> {
-  const counts = new Map<string, number>()
-  for (const name of names) {
-    if (!name.startsWith('mcp__')) continue
-    const rest = name.slice('mcp__'.length)
+/** Live tool counts and estimated definition tokens per MCP server name, from the registered `mcp__<server>__<tool>` schemas. */
+function countTools(schemas: readonly { name: string }[]): Map<string, { count: number; tokens: number }> {
+  const totals = new Map<string, { count: number; tokens: number }>()
+  for (const schema of schemas) {
+    if (!schema.name.startsWith('mcp__')) continue
+    const rest = schema.name.slice('mcp__'.length)
     const cut = rest.indexOf('__')
     if (cut <= 0) continue
     const server = rest.slice(0, cut)
-    counts.set(server, (counts.get(server) ?? 0) + 1)
+    const total = totals.get(server) ?? { count: 0, tokens: 0 }
+    total.count += 1
+    total.tokens += Math.ceil(JSON.stringify(schema).length / CHARS_PER_TOKEN)
+    totals.set(server, total)
   }
-  return counts
+  return totals
 }
 
 /** Remote-only service managing the profile patch file's MCP rows. */
@@ -117,8 +122,11 @@ export class McpManagerGateway extends TypertRemoteService {
   /** Rows of the file with their live tool counts. */
   private async rows(): Promise<McpServerRow[]> {
     const rows = parseRows(await this.read())
-    const counts = countTools(this.ctx.tools.schemas().map(schema => schema.name))
-    for (const row of rows) row.toolCount = counts.get(row.serverName) ?? 0
+    const totals = countTools(this.ctx.tools.schemas())
+    for (const row of rows) {
+      row.toolCount = totals.get(row.serverName)?.count ?? 0
+      row.toolTokens = totals.get(row.serverName)?.tokens ?? 0
+    }
     return rows
   }
 
