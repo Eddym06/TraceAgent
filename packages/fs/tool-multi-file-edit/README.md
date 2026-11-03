@@ -62,7 +62,7 @@ Prefix-stable while the section text and its order are unchanged.
 
 #### What the model sees
 
-The model sees the generated [`multi_file_edit` schema](../../../docs/tool-catalog.md#deepseek-aidsh-tool-multi-file-edit), whose `edits` array carries one file path, an `old_string`, a `new_string`, and an optional `replace_all` per entry, plus the top-level `preview` flag. Scoped tool restrictions can remove the definition for one agent.
+The model sees the generated [`multi_file_edit` schema](../../../docs/tool-catalog.md#eddym06traceagent-tool-multi-file-edit), whose `edits` array carries one file path, an `old_string`, a `new_string`, and an optional `replace_all` per entry, plus the top-level `preview` flag. Scoped tool restrictions can remove the definition for one agent.
 
 #### Token effect
 

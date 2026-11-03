@@ -23,6 +23,8 @@ export interface McpServerRow {
   description: string
   /** Live count of registered `mcp__<serverName>__*` tools; 0 when not connected. */
   toolCount: number
+  /** Estimated tokens the server's registered tool definitions cost every request (characters / 4); 0 when not connected. */
+  toolTokens: number
 }
 
 /** Point-in-time list of the profile's MCP rows. */

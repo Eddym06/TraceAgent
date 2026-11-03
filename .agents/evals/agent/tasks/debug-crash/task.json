@@ -1,0 +1,6 @@
+{
+  "id": "debug-crash",
+  "title": "Fix a crash on records without tags",
+  "prompt": "`node app.js` crashes. Find the root cause and fix it properly (do not just wrap it in try/catch).",
+  "verify": [["node", "app.js"], ["node", "--test"]]
+}

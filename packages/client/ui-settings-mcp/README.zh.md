@@ -73,7 +73,7 @@ kind: "package-reference"
 ## 进一步探索
 
 - [MCP 管理服务](../../host/mcp-manager/README.zh.md)——本标签页调用的 Remote 及其编辑的文件。
-- [MCP 客户端插件](../../mcp/mcp-client/README.zh.md)——每个被列出的行所挂载的插件。
+- [MCP 客户端插件](../../mcp/mcp-client/README.md)——每个被列出的行所挂载的插件。
 - [插件清单设置界面](../ui-settings-plugin-inventory/README.zh.md)——同一“插件”分区中的相邻标签页。
 
 -----

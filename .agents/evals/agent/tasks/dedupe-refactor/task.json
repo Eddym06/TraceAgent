@@ -1,0 +1,7 @@
+{
+  "id": "dedupe-refactor",
+  "title": "Extract a copy-pasted helper",
+  "prompt": "The same `formatPrice` helper is copy-pasted into cart.js, invoice.js, email.js and report.js. Extract it into one shared module at lib/format.js, make all four modules use it, and do not change their behavior.",
+  "verify": [["node", "--test"], ["node", "scripts/no-dupes.js"]],
+  "unchanged": ["scripts/no-dupes.js"]
+}

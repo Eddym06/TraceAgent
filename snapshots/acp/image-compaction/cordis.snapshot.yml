@@ -45,10 +45,12 @@
                 inputModalities: [text]
               - id: deepseek-v4-flash-vision-exp
                 inputModalities: [text, image]
-                # Route-priced request images at the provider cap; the small
-                # context window turns that visual pressure into an automatic
-                # compaction the text-only heuristic would not trigger.
-                contextWindow: 11600
+                # Route-priced request images at the provider cap. The window
+                # sits above the profile's static prefix (system prompt and
+                # tool schemas, about 10.5k tokens) and below what those
+                # images add on top, so only the visual tokens cross the
+                # threshold and one compaction clears it.
+                contextWindow: 14500
                 imageRequestTokens: 384
 
 - id: attachment-local

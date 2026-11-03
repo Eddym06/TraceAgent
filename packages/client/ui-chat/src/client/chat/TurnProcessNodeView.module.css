@@ -20,22 +20,20 @@
   margin-bottom: 4px;
 }
 
+.kind {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
 .spark {
   flex: none;
   color: var(--dsw-alias-label-tertiary);
 }
 
-.root[data-state='error'] {
-  color: var(--dsw-alias-state-error-primary);
-}
-
 .root[data-state='pending'] {
   color: var(--dsw-alias-state-warn-primary);
-}
-
-.root[data-state='error'] .spark,
-.root[data-state='pending'] .spark {
-  color: currentcolor;
 }
 
 /* The live line and the line it replaces share one grid cell, so the swap never moves layout. */

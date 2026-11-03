@@ -2,11 +2,11 @@
 
 Status: implemented
 
-## Purpose
+## Problem
 
 An isolated chat branch needs a physical workspace that can change independently while the session header retains the selected logical `cwd`. Git remains unchanged; branches are represented by directories under a host-supplied `viewsRoot`.
 
-## Implementation
+## Decision
 
 `@eddym06/traceagent-workspace-branch-view` creates a durable directory at `viewsRoot/<branchId>/workspace` and records its branch ID, session ID, logical root, and physical root in `view.json`. Initial copies omit `.git`, `.hg`, `.svn`, and `node_modules`, preserve contained symlinks without following them, rebase absolute links into the physical branch, reject links that escape the root and reject special entries, then publish from a staging directory. A view created from a checkpoint restores that manifest into an empty staging root through the checkpoint store. `drop()` removes the branch directory, releases that branch's retained manifests, and runs GC; it does not touch session logs.
 
@@ -18,6 +18,16 @@ The registry is optional in Cordis. The host exposes it as `workspaceBranchViews
 - `fs-local`, both shell executors, and `subprocess-local` already accept an explicit per-operation `cwd`/`workdir`; their deployment-wide config remains only the fallback.
 
 The logical root remains in durable session metadata and is checked against the registry record before a tool uses a branch view. The mapping currently uses the session ID as the branch ID, which is the convention the resubmission phase will use.
+
+## Consequences
+
+A session branch is a real directory the tools write to, while the session header keeps the logical `cwd` the user chose. File, Git, bash and PowerShell operations all resolve through the registry, so they agree on one physical root. Dropping a branch releases its retained manifests and garbage-collects unreferenced blobs without touching session logs.
+
+## Alternatives considered
+
+**Run Git worktrees for branches.** Rejected: a worktree changes the user's repository state and its metadata, while these branches must stay invisible to Git.
+
+**Copy per operation instead of per branch.** Rejected: every tool call would pay a copy, and edits would still need a place to live.
 
 ## Measurement
 
@@ -44,7 +54,4 @@ Archived branches retain their checkpoints indefinitely. The registry's `drop()`
 
 The final rewind audit also checks symlink targets. It refuses to create a rewindable branch from a workspace containing a symlink that resolves outside the workspace. A symlink created later in a physical branch invalidates the active turn before its end event; an already-present escaping link makes future turns non-rewindable. Links inside the root are retained, with absolute targets rebased to the branch copy. A regular file named `node_modules` is captured normally; only a directory with that name is treated as excluded.
 
-Final local audit: the branch-view test file passes 14 tests. Branch copy and
-symlink policy pass per-file coverage at 127/127 statements, 85/85 branches,
-15/15 functions, and 111/111 lines; excluded-dependency detection passes at
-6/6 statements, 11/11 branches, 1/1 function, and 5/5 lines.
+Final local audit: the branch-view test file passes 14 tests. Branch copy and symlink policy pass per-file coverage at 127/127 statements, 85/85 branches, 15/15 functions, and 111/111 lines; excluded-dependency detection passes at 6/6 statements, 11/11 branches, 1/1 function, and 5/5 lines.

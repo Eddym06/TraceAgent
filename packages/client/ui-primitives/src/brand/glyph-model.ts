@@ -63,6 +63,9 @@ const LOADER_DRAW = 2.2
 const LOADER_HOLD = 0.4
 const LOADER_ERASE = 1.35
 const LOADER_REST = 0.3
+
+/** Seconds a loader that is told to finish while erased, or erasing, takes to draw the mark again. */
+const LOADER_REDRAW = 1.2
 const BEAM_SWEEP = 2.8
 const BEAM_REST = 0.5
 
@@ -159,21 +162,16 @@ export function glyphFrame({
 
   if (mode === 'loader') {
     if (then === 'beam' && settleAt !== undefined) {
-      const handOver = loaderHandOver(settleAt)
-      if (t >= handOver) return afterBeam(layout, t - handOver, beamCycles)
+      const finish = loaderFinish(settleAt)
+      if (t >= finish.handOver) return afterBeam(layout, t - finish.handOver, beamCycles)
+      if (finish.redrawAt !== undefined && t >= finish.redrawAt) {
+        return drawingFrame(layout, ease((t - finish.redrawAt) / LOADER_REDRAW) * end)
+      }
     }
     const cycle = LOADER_CYCLE
     const c = t % cycle
     const reach = end + ROCKET_LAUNCH
-    if (c < LOADER_DRAW) {
-      const b = ease(c / LOADER_DRAW) * end
-      return {
-        ...staticFrame(layout),
-        window: [0, b],
-        rocket: { at: b, opacity: rocketOpacity(layout, b), fly: 0 },
-        head: { at: b, opacity: 1 },
-      }
-    }
+    if (c < LOADER_DRAW) return drawingFrame(layout, ease(c / LOADER_DRAW) * end)
     if (c < LOADER_DRAW + LOADER_HOLD) {
       return {
         ...staticFrame(layout),
@@ -234,18 +232,43 @@ function afterBeam(layout: GlyphLayout, t: number, cycles: number | undefined): 
 }
 
 /**
- * When a loader that was told to finish hands over to the beam. A loader is always left on the finished
- * mark, never part-way: told during a draw it finishes the draw; told while the finished mark is held it
- * hands over at once; told during the erase or the rest it completes that cycle and draws once more.
- * @param settleAt - seconds since the start at which it was told to finish.
- * @returns seconds since the start at which the beam begins.
+ * The mark with its stroke drawn up to a band position, the rocket fading in at the end.
+ * @param layout - glyph layout.
+ * @param b - band position of the stroke tip.
+ * @returns the frame.
  */
-function loaderHandOver(settleAt: number): number {
+function drawingFrame(layout: GlyphLayout, b: number): GlyphFrame {
+  return {
+    ...staticFrame(layout),
+    window: [0, b],
+    rocket: { at: b, opacity: rocketOpacity(layout, b), fly: 0 },
+    head: { at: b, opacity: 1 },
+  }
+}
+
+/** How a loader that was told to finish reaches the beam. */
+interface LoaderFinish {
+  /** Seconds since the start at which a fresh, faster draw begins; absent when the loader finishes the draw or hold it is in. */
+  readonly redrawAt?: number
+  /** Seconds since the start at which the beam begins. */
+  readonly handOver: number
+}
+
+/**
+ * How a loader that was told to finish reaches the beam. A loader is always left on the finished mark,
+ * never part-way. Told during a draw it finishes that draw; told while the finished mark is held it hands
+ * over at once; told while the mark is erasing or erased it starts drawing it again at once, in
+ * {@link LOADER_REDRAW} seconds, instead of waiting for the cycle to end and for a full draw, which left the
+ * mark empty for seconds after the work had finished.
+ * @param settleAt - seconds since the start at which it was told to finish.
+ * @returns when the redraw, if any, and the beam begin.
+ */
+function loaderFinish(settleAt: number): LoaderFinish {
   const cycleStart = Math.floor(settleAt / LOADER_CYCLE) * LOADER_CYCLE
   const at = settleAt - cycleStart
-  if (at < LOADER_DRAW) return cycleStart + LOADER_DRAW
-  if (at < LOADER_DRAW + LOADER_HOLD) return settleAt
-  return cycleStart + LOADER_CYCLE + LOADER_DRAW
+  if (at < LOADER_DRAW) return { handOver: cycleStart + LOADER_DRAW }
+  if (at < LOADER_DRAW + LOADER_HOLD) return { handOver: settleAt }
+  return { redrawAt: settleAt, handOver: settleAt + LOADER_REDRAW }
 }
 
 /**
@@ -264,7 +287,7 @@ export function isSettled(mode: GlyphMode, t: number, sequence: GlyphSequence = 
     return beamCycles !== undefined && t > drawn + beamCycles * BEAM_CYCLE_SECONDS
   }
   if (mode === 'loader' && then === 'beam' && settleAt !== undefined && beamCycles !== undefined) {
-    return t > loaderHandOver(settleAt) + beamCycles * BEAM_CYCLE_SECONDS
+    return t > loaderFinish(settleAt).handOver + beamCycles * BEAM_CYCLE_SECONDS
   }
   return false
 }

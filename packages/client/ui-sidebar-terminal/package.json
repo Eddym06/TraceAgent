@@ -43,14 +43,12 @@
     "watch": "tsdown --watch"
   },
   "license": "MIT",
-  "dependencies": {
-    "@xterm/addon-fit": "^0.11.0",
-    "@xterm/xterm": "^6.0.0"
-  },
   "peerDependencies": {
     "@eddym06/cordis": "workspace:^"
   },
   "devDependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-api-remotes": "workspace:^",
     "@eddym06/traceagent-api-session-controller": "workspace:^",

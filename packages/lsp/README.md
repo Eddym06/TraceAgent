@@ -38,7 +38,7 @@ An operation belongs to one of two families, and the request says which. `goToDe
 ## Related documentation
 
 - [LSP navigation subsystem](../../docs/subsystems/lsp.md) — operations, coordinates, requests and results, and `LspError` codes.
-- [Generated tool catalog](../../docs/tool-catalog.md#deepseek-aidsh-tool-lsp) — the `lsp` schema the model receives.
+- [Generated tool catalog](../../docs/tool-catalog.md#eddym06traceagent-tool-lsp) — the `lsp` schema the model receives.
 
 -----
 

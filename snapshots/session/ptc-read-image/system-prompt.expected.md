@@ -35,9 +35,9 @@ Use ast_search to find or verify code by syntax structure instead of text, so co
 
 Use goal tools for one long-running completion objective in the current session. create_goal may infer goal intent from a direct human request in any language; do not create a goal for routine single-turn work. Call get_goal before update_goal and copy its exact goal_id and revision. After session resume or fork, an active goal is disarmed: when a human asks to continue or resume in any wording or language, use update_goal action resume to rearm it. Mark complete only when the objective is actually achieved. Mark blocked only after the same blocking condition persists for at least 3 consecutive goal rounds, and report that concrete condition in blocked_reason; difficulty, uncertainty, or useful remaining work is not blocked.
 
-Use the workflow tool ONLY when the user explicitly asks for a workflow or for large multi-agent orchestration: you write a JavaScript script (the tool description documents the exact format) that fans work out across many subagents with phases and structured results. For one or two delegations, prefer plain subagent calls.
+Use the workflow tool when work splits into many independent units that benefit from parallel subagents with phases and structured results (you decide, the user need not ask): you write a JavaScript script (the tool description documents the exact format) that fans work out across many subagents with phases and structured results. For one or two delegations, prefer plain subagent calls.
 
-Use the ralph tool ONLY when the direct human explicitly asks for a Ralph loop or fresh-agent iterative execution. Each Ralph round starts a fresh child with no conversation seed and uses the shared workspace as durable memory. Completion and blockers are worker reports, not independent evaluation. Use same-session goal tools for ordinary long-running objectives, and plain subagents or workflows for bounded delegation and fan-out.
+Use the ralph tool when an objective is too large for one context and each round can be checked against the workspace (a migration, a sweep over many files, a fix-until-green loop); you decide, the user need not ask. Say in one sentence that you are starting a loop before you do, never put secrets or credentials in the objective (every round reads the shared workspace), and stop when two consecutive rounds produce no verifiable progress. Each Ralph round starts a fresh child with no conversation seed and uses the shared workspace as durable memory. Completion and blockers are worker reports, not independent evaluation. Use same-session goal tools for ordinary long-running objectives, and plain subagents or workflows for bounded delegation and fan-out.
 
 Use subagent in the background by default. Start independent delegations together in one assistant message and continue useful work while they run. Set `run_in_background: false` only when your next action depends on that subagent's result. When a background run settles, the runtime sends you a notice containing its outcome and any final assistant message.
 
@@ -100,7 +100,7 @@ interface ToolArgsMap {
     /** Workspace-relative files or directories to search; each must exist and stay inside the workspace. */
     paths: string[];
   } & Record<string, JsonValue>;
-  /** Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$DSH_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later. */
+  /** Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$DSH_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. A command still running after 120s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its `timeoutMs` still counts from the start), and its output arrives when it ends. Keep working meanwhile and check it with `job_output`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later. */
   bash: {
     /** The bash command to execute. */
     command: string;
@@ -234,7 +234,7 @@ interface ToolArgsMap {
     /** Validate and summarize the complete operation without publishing any file changes. */
     preview?: boolean;
   } & Record<string, JsonValue>;
-  /** Run a foreground fresh-agent Ralph loop toward one immutable objective. Use only when the direct human explicitly asks for Ralph or fresh-agent iteration. Each round opens a new child with no parent conversation or prior child session; the shared workspace is long-term memory, and only a bounded structured report crosses rounds. The call returns when a worker reports completion or a concrete blocker, or at the round limit. Ordinary long-running same-session work belongs to goal tools. */
+  /** Run a foreground fresh-agent Ralph loop toward one immutable objective. Use for a large objective that one context cannot hold and that the workspace can verify between rounds (a migration, a sweep over many files, a long fix-until-green loop). Say in one sentence that you are starting a loop before you do, and stop when two consecutive rounds produce no verifiable progress. Each round opens a new child with no parent conversation or prior child session; the shared workspace is long-term memory, and only a bounded structured report crosses rounds. The call returns when a worker reports completion or a concrete blocker, or at the round limit. Ordinary long-running same-session work belongs to goal tools. */
   ralph: {
     /** The immutable completion objective for every fresh Ralph round. */
     objective: string;
@@ -300,15 +300,35 @@ interface ToolArgsMap {
     /** The task for the subagent. It already sees this conversation's completed turns, so build on them freely and state only what is new. */
     prompt: string;
   } & Record<string, JsonValue>;
-  /** Record and update a structured task list for the current work. Send the ENTIRE list every call — it REPLACES the previous list (there are no partial updates, no per-item edits). Use it to plan multi-step work and show progress: add one todo per concrete step before you start. Mark every todo being actively worked on `in_progress` — several at once when work genuinely runs in parallel (e.g. concurrent subagents or background commands), one for sequential work; while work remains, at least one task should be `in_progress`. Mark a todo `completed` the moment it is done (do not batch completions), and allow no `in_progress` item only once all work is complete. Skip the list for trivial single-step tasks. Statuses: `pending` (not started), `in_progress` (being worked on now), `completed` (finished). */
+  /** Keep a structured task list for the current work. Create it ONCE with `todos` (one concrete step per item) before you start multi-step work. After that never resend the list: change only what changed with `update` (by task id, for example mark `t2` completed), `add` tasks you discover (optionally `after` an id) and `remove` tasks that are no longer needed. Every call returns the current list with the id of each task. Passing `todos` again replaces the whole list and cannot be combined with `update`, `add` or `remove`. Mark every task being actively worked `in_progress` — several at once when work genuinely runs in parallel (e.g. concurrent subagents or background commands), one for sequential work; while work remains, at least one task should be `in_progress`. Mark a task `completed` the moment it is done (do not batch completions), and allow no `in_progress` task only once all work is complete. Skip the list for trivial single-step tasks. Statuses: `pending` (not started), `in_progress` (being worked on now), `completed` (finished). */
   todo_write: {
-    /** The COMPLETE task list, replacing any previous list. */
-    todos: ({
+    /** Create the task list, or replace it entirely. Use once at the start; never to change a status. */
+    todos?: ({
       /** What the task is — a short imperative line. */
       content: string;
-      /** pending (not started) | in_progress (now) | completed (done). */
-      status: "pending" | "in_progress" | "completed";
+      /** Defaults to pending. */
+      status?: "pending" | "in_progress" | "completed";
     })[];
+    /** Change existing tasks by id: usually just a new status. */
+    update?: ({
+      /** Task id from the list, for example t2. */
+      id: string;
+      /** pending (not started) | in_progress (now) | completed (done). */
+      status?: "pending" | "in_progress" | "completed";
+      /** New text, only when the task itself changed. */
+      content?: string;
+    })[];
+    /** Add tasks you discovered. They go at the end unless `after` names a task id. */
+    add?: ({
+      /** What the task is — a short imperative line. */
+      content: string;
+      /** Defaults to pending. */
+      status?: "pending" | "in_progress" | "completed";
+      /** Insert right after the task with this id. */
+      after?: string;
+    })[];
+    /** Ids of tasks that are no longer needed. */
+    remove?: string[];
   } & Record<string, JsonValue>;
   /** Update the exact current goal revision. edit, pause, and resume require a direct top-level human request. During an automatic continuation of the current goal, complete and blocked are also allowed. blocked is rejected before the configured minimum round count; the model remains responsible for judging that the same condition persisted across those rounds and must explain it in blocked_reason. */
   update_goal: {
@@ -411,6 +431,9 @@ interface ToolOutputMap {
   bash: {
     kind: "background";
     jobId: string;
+    movedToBackground?: boolean;
+    startedAt?: number;
+    waitedMs?: number;
   } | {
     kind: "foreground";
     exitCode: number | null;
@@ -520,6 +543,7 @@ interface ToolOutputMap {
       detail?: string;
       startedAt: number;
       finishedAt?: number;
+      runningMs: number;
       owner?: string;
     };
   };
@@ -531,6 +555,7 @@ interface ToolOutputMap {
     detail?: string;
     startedAt: number;
     finishedAt?: number;
+    runningMs: number;
     owner?: string;
   })[];
   job_output: {
@@ -543,6 +568,7 @@ interface ToolOutputMap {
       detail?: string;
       startedAt: number;
       finishedAt?: number;
+      runningMs: number;
       owner?: string;
     };
   };
@@ -648,9 +674,11 @@ interface ToolOutputMap {
   };
   todo_write: {
     todos: ({
+      id?: string;
       content: string;
       status: "pending" | "in_progress" | "completed";
     })[];
+    changes: string[];
     counts: {
       pending: number;
       inProgress: number;

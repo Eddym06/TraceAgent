@@ -186,15 +186,17 @@ export function TraceGlyph({
     // Whatever stops the animation, the mark is left finished: never with the rocket or the stroke part-way.
     if (!live) return undefined
 
-    let visible = typeof IntersectionObserver === 'undefined'
+    // The timeline starts at the first frame after mounting, drawn or not: the observer only skips drawing
+    // while the glyph is off screen, so the draw never waits for it to answer.
+    let visible = true
     let startedAt: number | undefined
     const watcher = typeof IntersectionObserver === 'undefined'
       ? undefined
       : new IntersectionObserver((entries) => { visible = entries.some(entry => entry.isIntersecting) })
     watcher?.observe(svg)
     const stop = glyphClock.subscribe((now) => {
-      if (!visible) return
       startedAt ??= now
+      if (!visible) return
       const t = (now - startedAt) / 1000
       if (finishingRef.current) settleAt ??= t
       if (isSettled(mode, t, { then, beamCycles, settleAt })) {

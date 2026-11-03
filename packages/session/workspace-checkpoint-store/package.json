@@ -25,5 +25,11 @@
     "lib/index.js",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "peerDependencies": {
+    "@eddym06/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@eddym06/cordis": "workspace:^"
+  }
 }

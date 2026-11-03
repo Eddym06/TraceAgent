@@ -16,11 +16,11 @@ const t = ((key: McpLocaleKey, params?: Record<string, string | number>): string
 const ROWS = [
   {
     id: 'mcp-fetch', serverName: 'fetch', transport: 'stdio', command: 'uvx', args: ['mcp-server-fetch'],
-    url: '', envKeys: [], description: '', toolCount: 1,
+    url: '', envKeys: [], description: '', toolCount: 1, toolTokens: 120,
   },
   {
     id: 'mcp-web', serverName: 'web', transport: 'streamable-http', command: '', args: [],
-    url: 'https://example.com/mcp', envKeys: ['TOKEN'], description: 'Reads the web.', toolCount: 0,
+    url: 'https://example.com/mcp', envKeys: ['TOKEN'], description: 'Reads the web.', toolCount: 0, toolTokens: 0,
   },
 ]
 

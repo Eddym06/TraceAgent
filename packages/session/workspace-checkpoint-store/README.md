@@ -33,7 +33,11 @@ const checkpoint = await store.capture({ roots: ['/workspace'], branchId: 'branc
 
 ## Model Experience
 
-None. The package provides local filesystem storage and does not call a model.
+None, as the package stores files on the local filesystem and never calls a model.
+
+#### KV Cache effect
+
+None; this package neither assembles nor sends a provider request.
 
 ## Known Limitations and Deferred Work
 
@@ -44,6 +48,8 @@ None. The package provides local filesystem storage and does not call a model.
 - The hash index is rewritten whole after each scoped capture, so its size and write cost grow with the file count of the workspace.
 - A seeded blob that no retained manifest references is eligible for garbage collection; the index then misses it and the next capture reads the file again.
 
-## Dev Note
+### Dev Note
+
+No companion is published because the manifests, journals and leases are asserted directly by this package's specs against real files and processes.
 
 The store separates content-addressed blobs from retained manifests, so releasing a manifest makes its unreferenced blobs eligible for garbage collection.

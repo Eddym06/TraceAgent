@@ -76,7 +76,7 @@ Typert 生成通过 `./typert` 与 `./remote` 暴露的 Host 与 Client Remote �
 <a id="further-exploration"></a>
 ## 进一步探索
 
-- [MCP 客户端插件](../../mcp/mcp-client/README.zh.md) — 每个受管行所挂载的插件，以及 `mcp__<server>__<tool>` 命名。
+- [MCP 客户端插件](../../mcp/mcp-client/README.md) — 每个受管行所挂载的插件，以及 `mcp__<server>__<tool>` 命名。
 - [Remote 组装](../../api/remotes/README.zh.md) — 客户端如何在不导入 Host 实现的情况下使用 `mcpManager`。
 - [MCP 设置页](../../client/ui-settings-mcp/README.zh.md) — 调用本服务的浏览器界面。
 

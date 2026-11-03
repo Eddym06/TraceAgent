@@ -1,0 +1,23 @@
+# stat-kit
+
+Small helpers for working with arrays of numbers.
+
+## API
+
+### `mean(values)`
+
+Returns the arithmetic mean of an array of numbers.
+
+### `median(values)`
+
+Returns the middle value of a non-empty array of numbers. For an even count, returns the mean of the two middle values.
+
+### `summary(values)`
+
+Returns `{ count, mean, min, max }` for an array of numbers.
+
+## CLI
+
+    node cli.js 1 2 3 4
+
+Prints the mean of the numbers given as arguments.

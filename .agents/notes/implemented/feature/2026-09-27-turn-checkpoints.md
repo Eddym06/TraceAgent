@@ -2,7 +2,11 @@
 
 Status: implemented
 
-## Runtime flow
+## Problem
+
+A session could not be rewound to a turn boundary: the loop recorded turns without a durable workspace baseline, so a later branch had nothing to restore, and a capture that failed could not stop the model from running on a workspace it could not restore.
+
+## Decision
 
 `session-checkpoint-policy` installs `workspaceBranchViews` and a turn-checkpoint event. Before appending `turn/start`, agent-loop requests a capture of the session's physical branch view. The store takes the maintenance and workspace mutation leases, captures a verified baseline, releases maintenance, and keeps the workspace lease until the turn ends. The `turn/start` event records `checkpointManifestId` and `rewindable`; older events remain readable. The existing `llm/stream` durability boundary flushes the session log before model dispatch. A real JSONL integration test reopens the log and manifest before the model receives its request.
 
@@ -26,6 +30,16 @@ The 1,000-file unchanged capture exceeds the requested 500 ms target. This is a 
 - `oxlint` passed on changed turn lifecycle and policy files.
 - 30 test files passed: 490 tests passed, one existing skipped.
 - Added source coverage: 608/608 statements, 333/333 branches, 107/107 functions, 517/517 lines (100%).
+
+## Consequences
+
+Every turn records a manifest id and its rewindability, so a later resubmission can fork from the chosen turn. A capture failure marks the turn non-rewindable and blocks model dispatch instead of running against a workspace that cannot be restored. The workspace lease is held for the whole turn, so no second session captures the same physical view meanwhile.
+
+## Alternatives considered
+
+**Capture lazily, when a rewind is requested.** Rejected: the workspace has already changed by then, so the baseline would not describe the turn it must restore.
+
+**Trust the first scan without the verification pass.** Rejected: a change made during the scan would be restored as if it were the turn's state.
 
 ## Remaining integration
 

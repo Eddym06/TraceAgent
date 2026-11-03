@@ -27,9 +27,17 @@ Configure `spares` (`max` copies, each at most `maxBytes`, in `spares.root` or `
 
 `measureWorkspace(root, { maxBytes, maxFiles })` measures what a copy would cover, with the copy's own exclusions, and stops at the first limit passed, so a huge tree is judged in a moment.
 
+## Measurement
+
+`node scripts/benchmark-branch-view.mjs` creates two views of a 500-file workspace and writes different content to the same path in each view. On Windows with Node v24.21.0, creating the first view took 450.47 ms. The first branch read `A`, the second read `B`, and the original workspace retained its seed content.
+
 ## Model Experience
 
-None. The package manages local directories and does not call a model.
+None, as the package manages local directories and never calls a model.
+
+#### KV Cache effect
+
+None; this package neither assembles nor sends a provider request.
 
 ## Known Limitations and Deferred Work
 
@@ -40,10 +48,8 @@ None. The package manages local directories and does not call a model.
 - Symlink creation follows the host OS rules; Windows may require link privileges.
 - Permanent session deletion is not exposed by the session store yet. Hosts must not interpret unloading or archiving a session as deletion; startup orphan cleanup checks the durable persistence index so unloaded sessions keep their views.
 
-## Measurement
+### Dev Note
 
-`node scripts/benchmark-branch-view.mjs` creates two views of a 500-file workspace and writes different content to the same path in each view. On Windows with Node v24.21.0, creating the first view took 450.47 ms. The first branch read `A`, the second read `B`, and the original workspace retained its seed content.
-
-## Dev Note
+No companion is published because the registry's mapping, copy and claim results are asserted directly by this package's specs against real directories.
 
 The registry maps branch IDs to physical roots while preserving each Session's logical workspace path.

@@ -1,0 +1,6 @@
+{
+  "id": "implement-from-spec",
+  "title": "Implement duration helpers from a spec",
+  "prompt": "The functions in duration.js are still stubs. Implement what README.md specifies so that the tests in test/duration.test.js pass.",
+  "verify": [["node", "--test"]]
+}

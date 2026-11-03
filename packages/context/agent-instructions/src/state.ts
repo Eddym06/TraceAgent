@@ -10,7 +10,7 @@ import type { Message } from '@eddym06/traceagent-llm'
 import type { Session, UserMessage } from '@eddym06/traceagent-session'
 import type { FileSystem, FsVersion } from '@eddym06/traceagent-fs'
 import type { ResolvedConfig } from './config.ts'
-import { instructionContentSha1, trimmedInstructionDigest } from './digest.ts'
+import { instructionContentSha1, instructionLineDigests, isNearDuplicate, trimmedInstructionDigest } from './digest.ts'
 import {
   ancestorChain,
   descendantDirsBetween,
@@ -61,6 +61,8 @@ export interface InstructionVersionState {
    * per-directory duplicates on the metadata fast path without re-reading a sibling.
    */
   trimmedDigest: string
+  /** {@link instructionLineDigests} of the file, used to suppress near-duplicate siblings without re-reading them. */
+  lineDigests: readonly string[]
 }
 
 /** Session-isolated fast-path state keyed by logical instruction scope. */
@@ -182,6 +184,7 @@ export function baselineInstructionState(files: LoadedInstructionFile[]): {
         version: file.version,
         digest,
         trimmedDigest: trimmedInstructionDigest(file.content),
+        lineDigests: instructionLineDigests(file.content),
       })
     }
   }
@@ -305,14 +308,19 @@ export async function reconcileInstructionContext(
   // candidate order (base before local); a later sibling matching an earlier one
   // is a duplicate and is dropped or removed rather than rendered twice.
   const keptTrimmedByDir = new Map<string, Set<string>>()
-  const registerKeptTrimmed = (directory: string, digest: string): boolean => {
+  const keptLinesByDir = new Map<string, Set<string>>()
+  const registerKeptTrimmed = (directory: string, digest: string, lines: readonly string[]): boolean => {
     let digests = keptTrimmedByDir.get(directory)
-    if (digests === undefined) {
+    let keptLines = keptLinesByDir.get(directory)
+    if (digests === undefined || keptLines === undefined) {
       digests = new Set()
+      keptLines = new Set()
       keptTrimmedByDir.set(directory, digests)
+      keptLinesByDir.set(directory, keptLines)
     }
-    if (digests.has(digest)) return true
+    if (digests.has(digest) || isNearDuplicate(lines, keptLines, resolved.nearDuplicateThreshold)) return true
     digests.add(digest)
+    for (const line of lines) keptLines.add(line)
     return false
   }
   const items: ChangeRenderItem[] = []
@@ -385,7 +393,7 @@ export async function reconcileInstructionContext(
       ) {
         // Unchanged and previously rendered: keep it, but an earlier sibling that
         // now matches its trimmed content makes this the duplicate to remove.
-        if (registerKeptTrimmed(directory, cached.trimmedDigest)) pushRemoval(scope, previous.path)
+        if (registerKeptTrimmed(directory, cached.trimmedDigest, cached.lineDigests)) pushRemoval(scope, previous.path)
         continue
       }
 
@@ -393,7 +401,8 @@ export async function reconcileInstructionContext(
       if (file === undefined) continue
       const currentDigest = instructionContentSha1(file.content)
       const trimmedDigest = trimmedInstructionDigest(file.content)
-      if (registerKeptTrimmed(directory, trimmedDigest)) {
+      const lineDigests = instructionLineDigests(file.content)
+      if (registerKeptTrimmed(directory, trimmedDigest, lineDigests)) {
         // A distinct file whose trimmed content already appeared earlier in this
         // directory: drop it, removing any copy that was previously rendered.
         if (previous !== undefined && previous.action !== 'remove') pushRemoval(scope, previous.path)
@@ -405,6 +414,7 @@ export async function reconcileInstructionContext(
         version: probedFile.version,
         digest: currentDigest,
         trimmedDigest,
+        lineDigests,
       }
       if (previous !== undefined && previous.action !== 'remove' && previous.path === file.displayPath && previous.digest === currentDigest) {
         versions.set(scope, nextVersion)

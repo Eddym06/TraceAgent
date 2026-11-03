@@ -1,0 +1,110 @@
+/*
+ * The Overview rail: a fixed column beside the conversation. Rows come from other packages as
+ * `button[data-overview-row]`, so the row look lives here, once, instead of being copied into every contributor.
+ */
+.rail {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 1px;
+  width: 224px;
+  height: 100%;
+  padding: 12px 8px;
+  overflow-y: auto;
+  border-left: 0.5px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-base);
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+.heading {
+  padding: 4px 10px 8px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.rail :global([data-overview-row]),
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.rail :global([data-overview-row]):hover,
+.rail :global([data-overview-row]):focus-visible,
+.row:hover,
+.row:focus-visible {
+  background: var(--dsw-alias-interactive-bg-hover);
+  outline: none;
+}
+
+.rail :global([data-overview-row]) svg {
+  flex: none;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.rowIcon {
+  flex: none;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.rowLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chevron {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+  transform: rotate(-90deg);
+  transition: transform 140ms ease;
+}
+
+.chevronOpen {
+  transform: rotate(0deg);
+}
+
+.submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 4px 22px;
+  padding-left: 8px;
+  border-left: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+/* A narrow window keeps only the row icons so the conversation keeps its room. */
+@media (max-width: 1100px) {
+  .rail {
+    width: 52px;
+    padding-inline: 6px;
+  }
+
+  .heading,
+  .rail :global([data-overview-row]) > span,
+  .rail :global([data-overview-row]) > :global(.label),
+  .rowLabel,
+  .chevron,
+  .submenu {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron { transition: none; }
+}

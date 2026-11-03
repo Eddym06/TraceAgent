@@ -93,7 +93,7 @@ Prefix-stable while the section text and its order are unchanged.
 
 #### What the model sees
 
-The model sees the generated [`ast_search` and `ast_replace` schemas](../../../docs/tool-catalog.md#deepseek-aidsh-tool-ast-grep), with snake_case arguments and the pattern, language, and path parameters the tools require. Scoped tool restrictions can remove either definition for one agent.
+The model sees the generated [`ast_search` and `ast_replace` schemas](../../../docs/tool-catalog.md#eddym06traceagent-tool-ast-grep), with snake_case arguments and the pattern, language, and path parameters the tools require. Scoped tool restrictions can remove either definition for one agent.
 
 #### Token effect
 

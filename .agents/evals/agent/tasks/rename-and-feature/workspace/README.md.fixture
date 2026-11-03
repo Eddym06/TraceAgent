@@ -1,0 +1,19 @@
+# stat-kit
+
+Small helpers for working with arrays of numbers.
+
+## API
+
+### `average(values)`
+
+Returns the arithmetic mean of an array of numbers.
+
+### `summary(values)`
+
+Returns `{ count, average, min, max }` for an array of numbers.
+
+## CLI
+
+    node cli.js 1 2 3 4
+
+Prints the average of the numbers given as arguments.

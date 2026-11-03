@@ -11,15 +11,20 @@
 ```ts type-equiv
 /**
  * One entry in an agent's todo list — the unit of the `todo/write`
- * whole-list snapshot declared by this package.
+ * snapshot declared by this package.
  *
- * Deliberately minimal: a human-readable `content` line and a three-state
- * `status`. No id, priority, or `activeForm` — the list is replaced wholesale
- * on every write (last-write-wins), so entries need no stable identity. The
- * three statuses describe the complete portable lifecycle needed by model and
- * UI consumers.
+ * Each write still carries the whole resulting list (last-write-wins on
+ * replay), but the model changes it by task id, so an entry keeps a stable
+ * identity for the life of the list. Deliberately minimal: an id, a
+ * human-readable `content` line and a three-state `status`. No priority or
+ * `activeForm`.
  */
 interface TodoItem {
+  /**
+   * Stable id the model uses to change this task (`t1`, `t2`, …). Absent only in
+   * snapshots written before tasks could be changed by id.
+   */
+  id?: string | undefined
   /** What this task is — a short imperative line shown in the UI. */
   content: string
   /** Lifecycle state. `in_progress` marks a task being worked now; parallel work may mark several. */

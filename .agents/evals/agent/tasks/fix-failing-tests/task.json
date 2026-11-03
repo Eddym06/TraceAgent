@@ -1,0 +1,6 @@
+{
+  "id": "fix-failing-tests",
+  "title": "Fix three failing modules",
+  "prompt": "Our test suite is failing. Find out why the tests fail, fix the code, and confirm that `npm test` passes.",
+  "verify": [["node", "--test"]]
+}

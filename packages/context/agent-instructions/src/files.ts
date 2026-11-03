@@ -11,7 +11,7 @@ import type { FileSystem, FsInfo, FsTarget, FsVersion } from '@eddym06/traceagen
 import { dshHomeDisplay } from '@eddym06/traceagent-home-paths'
 import { assertNever } from '@eddym06/traceagent-util-values'
 import { resolveConfig, resolveDiscoveryConfig, type ResolvedConfig } from './config.ts'
-import { trimmedInstructionDigest } from './digest.ts'
+import { instructionLineDigests, isNearDuplicate, trimmedInstructionDigest } from './digest.ts'
 import {
   decodeScopeKey,
   renderWorkspaceInstructionSet,
@@ -59,6 +59,7 @@ interface DiscoverOptions {
 interface LoadOptions extends DiscoverOptions {
   maxBytes: number
   maxSourceBytes?: number
+  nearDuplicateThreshold?: number
   replacePreviousBaseline?: boolean
 }
 
@@ -365,15 +366,21 @@ async function readBounded(
 
 /**
  * Drop later candidates whose trimmed content duplicates an earlier sibling in
- * the same directory. Different directories never collapse even when identical;
+ * the same directory, or restates it with only a few lines changed (see
+ * {@link isNearDuplicate}). Different directories never collapse even when identical;
  * within one directory the earliest candidate in discovery order is kept and its
  * original bytes are rendered. A candidate that symlinks a sibling resolves to
  * the same content and collapses here like any byte-identical real file.
  * @param files - loaded files in discovery order.
+ * @param nearDuplicateThreshold - near-duplicate line coverage; 0 collapses exact duplicates only.
  * @returns the retained files in the same order.
  */
-export function dedupInstructionFilesByDirectory(files: LoadedInstructionFile[]): LoadedInstructionFile[] {
+export function dedupInstructionFilesByDirectory(
+  files: LoadedInstructionFile[],
+  nearDuplicateThreshold = 0,
+): LoadedInstructionFile[] {
   const keptDigestsByDir = new Map<string, Set<string>>()
+  const keptLinesByDir = new Map<string, Set<string>>()
   const kept: LoadedInstructionFile[] = []
   for (const file of files) {
     const dir = dirname(file.displayPath)
@@ -384,7 +391,15 @@ export function dedupInstructionFilesByDirectory(files: LoadedInstructionFile[])
     }
     const digest = trimmedInstructionDigest(file.content)
     if (digests.has(digest)) continue
+    let keptLines = keptLinesByDir.get(dir)
+    if (keptLines === undefined) {
+      keptLines = new Set()
+      keptLinesByDir.set(dir, keptLines)
+    }
+    const lines = instructionLineDigests(file.content)
+    if (isNearDuplicate(lines, keptLines, nearDuplicateThreshold)) continue
     digests.add(digest)
+    for (const line of lines) keptLines.add(line)
     kept.push(file)
   }
   return kept
@@ -431,7 +446,7 @@ export async function loadBaselineInstructionSet(
       })
     }
   }
-  const deduped = dedupInstructionFilesByDirectory(loaded)
+  const deduped = dedupInstructionFilesByDirectory(loaded, config.nearDuplicateThreshold)
   if (deduped.length === 0) {
     if (options.replacePreviousBaseline !== true) return undefined
     const { rendered, included } = renderWorkspaceInstructionSet([], {

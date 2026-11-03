@@ -63,6 +63,7 @@ describe('McpManagerGateway', () => {
     expect(snapshot.path).toBe(patchPath)
     expect(snapshot.rows).toHaveLength(1)
     expect(snapshot.rows[0]).toMatchObject({ id: 'mcp-fetch', serverName: 'fetch', toolCount: 2, description: 'Reads web pages.' })
+    expect(snapshot.rows[0]?.toolTokens).toBeGreaterThan(0)
   })
 
   it('treats a missing patch file as an empty profile', async () => {

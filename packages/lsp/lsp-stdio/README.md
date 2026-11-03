@@ -62,7 +62,7 @@ The `servers` record maps each stable provider id to one server command. The pro
 | `pushDiagnosticsQuietMs` | `500` | `getDiagnostics` on a server without pull diagnostics: silence after the latest `textDocument/publishDiagnostics` for the file that ends the wait |
 | `pushDiagnosticsTimeoutMs` | `5000` | `getDiagnostics` on a server without pull diagnostics: longest total wait for a publication; none in time yields an empty list |
 
-`servers` must contain at least one entry with non-empty ids; timer budgets (including both push-diagnostics windows) must be positive integers within Node's timer range, and byte caps must be positive. The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-lsp-stdio) is the exhaustive source for every accepted field.
+`servers` must contain at least one entry with non-empty ids; timer budgets (including both push-diagnostics windows) must be positive integers within Node's timer range, and byte caps must be positive. The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-lsp-stdio) is the exhaustive source for every accepted field.
 
 ### What a query does
 

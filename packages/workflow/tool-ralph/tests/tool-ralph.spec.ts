@@ -380,7 +380,7 @@ describe('dsh-tool-ralph', () => {
   it('registers scoped guidance and pure replay-safe generic presentation', async () => {
     const { ctx, fiber } = await setup()
     const section = (await ctx.systemPrompt.assemble()).sections.find(candidate => candidate.name === 'tool:ralph')
-    expect(section?.text).toContain('ONLY when the direct human explicitly asks')
+    expect(section?.text).toContain('when an objective is too large for one context')
     expect(section?.text).toContain('worker reports, not independent evaluation')
     const tool = ctx.tools.get('ralph')!
     expect(tool.description).toContain('worker reports completion')

@@ -2005,6 +2005,53 @@ describe('workspace context request injection', () => {
     }
   })
 
+  it('drops a sibling that restates an earlier one with a few lines added, and keeps one with real differences', async () => {
+    const root = await tempRepo()
+    const home = await tempRepo()
+    try {
+      await mkdir(join(root, '.git'), { recursive: true })
+      const base = Array.from({ length: 60 }, (_, i) => `rule number ${i}`).join('\n')
+      await write(join(root, 'AGENTS.md'), base)
+      await write(join(root, 'CLAUDE.md'), `${base}\n\ndo not read AGENTS.md\n`)
+      const ctx = new Context()
+      await mountFileToolsAndWorkspaceContext(ctx, { dshHome: home, maxBytes: 65536 })
+      const agent = await stubAgent(root)
+
+      await composeBaselinePrefix(ctx, agent)
+
+      const text = derivedText(agent)
+      expect(text.match(/rule number 7$/gm)).toHaveLength(1)
+      expect(text).toContain('Instructions from: AGENTS.md')
+      expect(text).not.toContain('Instructions from: CLAUDE.md')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+      await rm(home, { recursive: true, force: true })
+    }
+  })
+
+  it('keeps a sibling with many different lines and keeps near-duplicates when the threshold is 0', async () => {
+    for (const threshold of [0.98, 0]) {
+      const root = await tempRepo()
+      const home = await tempRepo()
+      try {
+        await mkdir(join(root, '.git'), { recursive: true })
+        const base = Array.from({ length: 20 }, (_, i) => `shared rule ${i}`).join('\n')
+        await write(join(root, 'AGENTS.md'), base)
+        await write(join(root, 'CLAUDE.md'), `${base}\nextra one\nextra two\n`)
+        const ctx = new Context()
+        await mountFileToolsAndWorkspaceContext(ctx, { dshHome: home, maxBytes: 65536, nearDuplicateThreshold: threshold })
+        const agent = await stubAgent(root)
+
+        await composeBaselinePrefix(ctx, agent)
+
+        expect(derivedText(agent)).toContain('Instructions from: CLAUDE.md')
+      } finally {
+        await rm(root, { recursive: true, force: true })
+        await rm(home, { recursive: true, force: true })
+      }
+    }
+  })
+
   it.each([10, 120])('does not expose state markers when baseline content is omitted at %i bytes', async (maxBytes) => {
     const root = await tempRepo()
     const home = await tempRepo()
@@ -2702,7 +2749,7 @@ describe('dynamic nested workspace context injection', () => {
 
     applyInstructionVersionUpdates(agent.session, [{
       change,
-      state: { path: 'AGENTS.md', version: FsVersion('v1'), digest: 'digest', trimmedDigest: 'trimmed' },
+      state: { path: 'AGENTS.md', version: FsVersion('v1'), digest: 'digest', trimmedDigest: 'trimmed', lineDigests: [] },
     }], cache)
     expect(cache.get(agent.session)?.has(change.scope)).toBe(true)
     applyInstructionVersionUpdates(agent.session, [{ change: { ...change, action: 'remove' } }], cache)

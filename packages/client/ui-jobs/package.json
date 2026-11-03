@@ -58,7 +58,8 @@
     "@eddym06/traceagent-client-ui-slots": "workspace:^",
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-client-ui-renderer": "workspace:^",
-    "@eddym06/traceagent-client-ui-session": "workspace:^"
+    "@eddym06/traceagent-client-ui-session": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^"
   },
   "files": [
     "lib/index.js",

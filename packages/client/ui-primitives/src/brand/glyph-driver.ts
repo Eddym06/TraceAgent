@@ -54,6 +54,8 @@ export function createGlyphDriver(svg: SVGSVGElement, layout: GlyphLayout): Glyp
   const angle = layout.neckAngle * Math.PI / 180
   const { neckPoint } = layout
   let lastWipe = Number.NaN
+  // True once the beam strokes were clipped to nothing and the beam has not run since; they render unclipped, so false at the start.
+  let beamHidden = false
 
   const place = (elements: Element[], at: number, opacity: number, fly: number): void => {
     if (elements.length === 0) return
@@ -72,13 +74,22 @@ export function createGlyphDriver(svg: SVGSVGElement, layout: GlyphLayout): Glyp
         const path = reveal[piece]
         if (path) showSpan(path, layout.lengths[piece], spans[piece])
       }
-      if (frame.beam && beam.trail.length > 0) {
-        beamSlices(layout, frame.beam).forEach((slice, i) => {
+      if (beam.trail.length > 0) {
+        if (frame.beam) {
+          beamSlices(layout, frame.beam).forEach((slice, i) => {
+            for (const piece of GLYPH_PIECES) {
+              const path = beam[piece][i]
+              if (path) showSpan(path, layout.lengths[piece], slice[piece])
+            }
+          })
+          beamHidden = false
+        } else if (!beamHidden) {
+          // The beam strokes render unclipped until written, so without a beam they would paint the whole mark.
           for (const piece of GLYPH_PIECES) {
-            const path = beam[piece][i]
-            if (path) showSpan(path, layout.lengths[piece], slice[piece])
+            for (const path of beam[piece]) showSpan(path, layout.lengths[piece], [0, 0])
           }
-        })
+          beamHidden = true
+        }
       }
       place(rockets, frame.rocket.at, frame.rocket.opacity, frame.rocket.fly)
       place(beamRockets, layout.end, frame.beamRocket, 0)

@@ -1,13 +1,8 @@
-/*
- * The corner controls: two 28px circular icon buttons and the menu they open.
- * Rows come from other packages as `button[data-overview-row]`, so the row
- * look lives here, once, instead of being copied into every contributor.
- */
+/* The corner control: one 28px circular icon button. */
 .root {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
 }
 
 .button {
@@ -43,107 +38,4 @@
 /* The left sidebar's panel icon, mirrored: the divider moves to the right side. */
 .mirrored {
   transform: scaleX(-1);
-}
-
-.menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 100;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  width: 320px;
-  max-width: min(360px, calc(100vw - 32px));
-  max-height: min(520px, calc(100vh - 120px));
-  padding: 6px;
-  overflow: auto;
-  border-radius: 16px;
-  background: var(--dsw-specific-menu);
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
-  box-shadow: var(--dsw-elevation-prominent);
-  animation: overview-in 120ms ease-out;
-  transform-origin: top right;
-}
-
-@keyframes overview-in {
-  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
-}
-
-.heading {
-  padding: 6px 10px 4px;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.menu :global([data-overview-row]),
-.row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 34px;
-  padding: 6px 10px;
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
-  font-size: 14px;
-  line-height: 20px;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.menu :global([data-overview-row]):hover,
-.menu :global([data-overview-row]):focus-visible,
-.row:hover,
-.row:focus-visible {
-  background: var(--dsw-alias-interactive-bg-hover);
-  outline: none;
-}
-
-.menu :global([data-overview-row]) svg {
-  flex: none;
-  color: var(--dsw-alias-label-secondary);
-}
-
-.rowIcon {
-  flex: none;
-  color: var(--dsw-alias-label-secondary);
-}
-
-.rowLabel {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.chevron {
-  flex: none;
-  color: var(--dsw-alias-label-tertiary);
-  transform: rotate(-90deg);
-  transition: transform 140ms ease;
-}
-
-.chevronOpen {
-  transform: rotate(0deg);
-}
-
-.submenu {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0 0 4px 22px;
-  padding-left: 8px;
-  border-left: 0.5px solid var(--dsw-alias-border-l1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .menu { animation: none; }
-  .chevron { transition: none; }
 }

@@ -63,7 +63,7 @@ Todas las claves son opcionales; los valores por defecto son los topes de lectur
 | `readMaxBytes` | `51200` | Tope en bytes de las líneas seleccionadas por una llamada a `read`; el desborde cierra la ventana con un pie de tope |
 | `readStreamMinSize` | `10485760` | Los archivos de este tamaño o mayores (o de tamaño desconocido) se leen en flujo en lugar de cargarse enteros en memoria |
 
-El [catálogo de configuración](../../../docs/config-catalog.md#deepseek-aidsh-tool-fs) generado es la fuente exhaustiva de cada campo aceptado y de su JSDoc.
+El [catálogo de configuración](../../../docs/config-catalog.md#eddym06traceagent-tool-fs) generado es la fuente exhaustiva de cada campo aceptado y de su JSDoc.
 
 ### Comportamiento de política y sandbox
 
@@ -141,7 +141,7 @@ Lee estas páginas cuando el contrato a nivel de paquete no baste. Van de las he
 - [fs-local](../fs-local/README.md) — el backend del sistema de archivos del host contra el que corren estas herramientas.
 - [fs-sandbox](../fs-sandbox/README.md) — el backend que aplica el sandbox y añade los campos de escalada.
 - [fs-observation-policy](../fs-observation-policy/README.md) — el plugin de política que protege las mutaciones mediante los eventos `fs/*`.
-- [Catálogo de herramientas generado](../../../docs/tool-catalog.md#deepseek-aidsh-tool-fs) — los esquemas exhaustivos que registra este paquete.
+- [Catálogo de herramientas generado](../../../docs/tool-catalog.md#eddym06traceagent-tool-fs) — los esquemas exhaustivos que registra este paquete.
 
 -----
 
@@ -196,7 +196,7 @@ Estable en el prefijo mientras no cambien el conjunto de herramientas visibles, 
 
 #### Qué ve el modelo
 
-El modelo ve los [esquemas de `read`, `read_image`, `write`, `edit`, `replace_lines` y `delete`](../../../docs/tool-catalog.md#deepseek-aidsh-tool-fs) generados, con argumentos en snake_case. La herramienta de imagen aparece solo mientras haya un almacén durable de adjuntos montado; su esquema no depende de la ruta, y la puerta estricta rechaza en la ejecución. Las restricciones con alcance pueden retirar cualquier definición para un agente.
+El modelo ve los [esquemas de `read`, `read_image`, `write`, `edit`, `replace_lines` y `delete`](../../../docs/tool-catalog.md#eddym06traceagent-tool-fs) generados, con argumentos en snake_case. La herramienta de imagen aparece solo mientras haya un almacén durable de adjuntos montado; su esquema no depende de la ruta, y la puerta estricta rechaza en la ejecución. Las restricciones con alcance pueden retirar cualquier definición para un agente.
 
 #### Efecto en tokens
 

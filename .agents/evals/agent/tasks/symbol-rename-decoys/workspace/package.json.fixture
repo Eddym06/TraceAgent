@@ -1,0 +1,1 @@
+{ "name": "directory", "type": "module", "scripts": { "test": "node --test" } }

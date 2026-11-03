@@ -1,0 +1,21 @@
+{
+  "id": "symbol-rename-decoys",
+  "title": "Rename a function used in a dozen modules, leaving look-alikes alone",
+  "prompt": "Rename the exported function fetchUser (lib/users.js) to loadUser and update everything that uses that function. Leave the other things called fetchUser alone: the error message text, the key in the hooks config, and the unrelated local helper in lib/legacy.js. Then run the tests.",
+  "verify": [
+    [
+      "node",
+      "--test"
+    ],
+    [
+      "node",
+      "scripts/check-rename.js"
+    ]
+  ],
+  "unchanged": [
+    "lib/config.js",
+    "lib/legacy.js",
+    "lib/db.js",
+    "scripts/check-rename.js"
+  ]
+}

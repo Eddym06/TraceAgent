@@ -103,14 +103,14 @@ Run checks before pushes via [dsh-pre-push-checks](.agents/skills/dsh-pre-push-c
 
 ## Working safely
 
-Uncommitted edits to tracked files were wiped once (2026-09-28) and took a week to recover. Every agent follows these rules:
+Uncommitted edits to tracked files were wiped once (2026-09-28). Every agent follows these rules:
 
 - Commit early and often on a named branch; push straight to `main` or the working branch after `git fetch` and merging `origin/main`; never leave work uncommitted overnight.
 - Never discard the whole tree: no `git checkout -- .`, `git restore .`, `git reset --hard`, `git clean -fd`, `git stash` without an immediate `pop`, `git worktree remove --force`. Name the single file; read `git status` and `git diff --stat` first.
 - Do not delete or move tags `rescue/*` and `safe-before-*`, or branches `recovery/*` and `rebrand/*`, without the owner's word.
 - One checkout per task: check `git worktree list` and `git branch --show-current` before editing.
 - Never hand-edit `*.zh.md`, `*.i18n.yaml`, `THIRD_PARTY_NOTICES.md` (the pre-commit hook regenerates it), `lib/`, or `dist/`.
-- A check you did not see run is not green: say which checks ran and which did not.
+- A check you did not see run is not green: say which ran.
 - Undo and Keep/Undo run on the app checkpoint store (`workspace-checkpoint-store`). Git safety copies under `refs/traceagent/backup/*` are off unless `backupMinutes` is set above 0 in `workspace-git`; when present, list or restore them from the Files panel (Safety copies) before reaching for the reflog.
 
 ## Secrets / .env

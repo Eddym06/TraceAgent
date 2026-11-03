@@ -32,6 +32,7 @@ import type {} from './contract/slots.ts'
 import { GuideBody, type GuideInjected } from './tabs/guide/GuideBody.tsx'
 import { GuideTitle } from './tabs/guide/GuideTitle.tsx'
 import { OverviewControls } from './shell/OverviewControls.tsx'
+import { OverviewRail } from './shell/OverviewRail.tsx'
 import { RightbarSeat, type SidebarRightInjected } from './shell/SidebarRight.tsx'
 import { RightbarRoot } from './shell/RightbarRoot.tsx'
 import { createSidebarRightController, type SidebarRightController } from './service.ts'
@@ -46,6 +47,7 @@ import { defaultSeed } from './contract/seed.ts'
 export type { RightbarSeatProps, SidebarRightInjected, SidebarRightPresentation } from './shell/SidebarRight.tsx'
 export type { GuideBodyProps, GuideInjected } from './tabs/guide/GuideBody.tsx'
 export type { OverviewControlsProps } from './shell/OverviewControls.tsx'
+export type { OverviewRailProps } from './shell/OverviewRail.tsx'
 export type { SidebarRightState, SurfaceState } from './stores.ts'
 export type {
   ISidebarRight, SidebarRightBinding, SidebarRightOpenResourceOptions, SidebarRightOpenTabOptions,
@@ -175,13 +177,18 @@ export function apply(ctx: ClientContext): void {
       name: 'conversation.session.header.corner',
       locale: NS,
       store,
+    }, OverviewControls))
+    // The Overview is a fixed rail beside the conversation; the rows are contributed through its child seats.
+    const disposeRail = ctx.slots.inject('conversation.session.overview', () => ctx.slots.register({
+      name: 'conversation.session.overview',
+      locale: NS,
       children: {
         'sidebar.right.overview.nav': { kind: 'list', scope: 'session' },
         'sidebar.right.overview.more': { kind: 'list', scope: 'session' },
         'sidebar.right.overview.extensions': { kind: 'list', scope: 'session' },
         'sidebar.right.overview.tasks': { kind: 'list', scope: 'session' },
       },
-    }, OverviewControls))
+    }, OverviewRail))
     // Stage two for the guide: it declares the chain child it hosts and reads
     // the registry's entry boxes, which an ordinary type has no reason to do.
     const guideInjected: GuideInjected = {
@@ -205,6 +212,7 @@ export function apply(ctx: ClientContext): void {
       disposeGuideTitle()
       disposeGuide()
       disposeExpand()
+      disposeRail()
       disposeSeat()
       for (const dispose of disposeTypes.reverse()) dispose()
       for (const release of adoptions) release()

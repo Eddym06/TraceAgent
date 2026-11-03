@@ -254,3 +254,41 @@ describe('session redo and timeline commands', () => {
       })
   })
 })
+
+describe('session fork rewinding to an in-place turn', () => {
+  const inPlaceTurn = (undo: Record<string, unknown>): SessionObservation => ({
+    events: [{ seq: 0, type: 'turn/start', data: { turn: 1, rewindable: false, undo } } as unknown as SessionEvent],
+    [Symbol.dispose]() {},
+  }) as unknown as SessionObservation
+
+  const timelineOf = (...turns: Array<{ turn: number; undone?: boolean }>): WorkspaceUndoTimeline => ({
+    turns: turns.map(entry => entry.undone === true
+      ? { turn: entry.turn, undone: {} as never }
+      : { turn: entry.turn }),
+    restorations: [],
+  })
+
+  it('refuses while a journaled turn from there on still has its file changes applied', async () => {
+    const commands = controller({
+      undo: { undo: vi.fn(async () => report), timeline: async () => timelineOf({ turn: 2, undone: true }, { turn: 3 }) },
+      observe: async () => inPlaceTurn({ state: 'tracking', journalTurn: 2 }),
+    })
+    await expect(commands.fork({ sessionId, rewindTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/fork-unavailable', message: 'undo the file changes of this turn and the turns after it before rewinding the conversation' })
+  })
+
+  it('counts from the first journal turn when the turn names none', async () => {
+    const commands = controller({
+      undo: { undo: vi.fn(async () => report), timeline: async () => timelineOf({ turn: 1 }) },
+      observe: async () => inPlaceTurn({ state: 'tracking' }),
+    })
+    await expect(commands.fork({ sessionId, rewindTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/fork-unavailable', message: 'undo the file changes of this turn and the turns after it before rewinding the conversation' })
+  })
+
+  it('refuses when the deployment journals nothing', async () => {
+    const commands = controller({ observe: async () => inPlaceTurn({ state: 'tracking', journalTurn: 1 }) })
+    await expect(commands.fork({ sessionId, rewindTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/fork-unavailable', message: 'this deployment journals no in-place turn' })
+  })
+})

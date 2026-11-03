@@ -281,6 +281,8 @@
       "@eddym06/traceagent-tool-browser/service": ["./packages/browser/tool-browser/src/service.ts"],
       "@eddym06/traceagent-client-ui-sidebar-browser": ["./packages/client/ui-sidebar-browser/src"],
       "@eddym06/traceagent-client-ui-sidebar-browser/client": ["./packages/client/ui-sidebar-browser/src/client"],
+      "@eddym06/traceagent-client-ui-sidebar-context": ["./packages/client/ui-sidebar-context/src"],
+      "@eddym06/traceagent-client-ui-sidebar-context/client": ["./packages/client/ui-sidebar-context/src/client"],
       "@eddym06/traceagent-client-ui-sidebar-terminal": ["./packages/client/ui-sidebar-terminal/src"],
       "@eddym06/traceagent-client-ui-sidebar-terminal/client": ["./packages/client/ui-sidebar-terminal/src/client"],
       // Internal source subpaths are consumed by sibling tests and workers; they are not package-name aliases.
@@ -491,6 +493,7 @@
       "@eddym06/traceagent-user-approval": ["./packages/interaction/user-approval/src"],
       "@eddym06/traceagent-user-approval/invariant": ["./packages/interaction/user-approval/src/invariant.ts"],
       "@eddym06/traceagent-user-questions": ["./packages/interaction/user-questions/src"],
+      "@eddym06/traceagent-verify-before-finish": ["./packages/guard/verify-before-finish/src"],
       "@eddym06/traceagent-web": ["./packages/web/web/src"],
       "@eddym06/traceagent-web-app": ["./packages/bundle/web-app/src"],
       "@eddym06/traceagent-web-fetch-http": ["./packages/web/web-fetch-http/src"],
