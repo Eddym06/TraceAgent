@@ -12110,9 +12110,6 @@ importers:
       '@eddym06/traceagent-acp':
         specifier: workspace:^
         version: link:../../packages/acp/acp
-      '@eddym06/traceagent-acp-app':
-        specifier: workspace:^
-        version: link:../../packages/bundle/acp-app
       '@eddym06/traceagent-agent':
         specifier: workspace:^
         version: link:../../packages/core/agent
@@ -12161,6 +12158,9 @@ importers:
       '@eddym06/traceagent-command-compact':
         specifier: workspace:^
         version: link:../../packages/compaction/command-compact
+      '@eddym06/traceagent-command-feedback':
+        specifier: workspace:^
+        version: link:../../packages/feedback/command-feedback
       '@eddym06/traceagent-command-goal':
         specifier: workspace:^
         version: link:../../packages/goal/command-goal
@@ -12209,9 +12209,6 @@ importers:
       '@eddym06/traceagent-goal-round-driver':
         specifier: workspace:^
         version: link:../../packages/goal/goal-round-driver
-      '@eddym06/traceagent-headless':
-        specifier: workspace:^
-        version: link:../../packages/bundle/headless
       '@eddym06/traceagent-home-paths':
         specifier: workspace:^
         version: link:../../packages/util/home-paths
@@ -12260,6 +12257,9 @@ importers:
       '@eddym06/traceagent-mcp-client':
         specifier: workspace:^
         version: link:../../packages/mcp/mcp-client
+      '@eddym06/traceagent-message-feedback':
+        specifier: workspace:^
+        version: link:../../packages/feedback/message-feedback
       '@eddym06/traceagent-output-retention':
         specifier: workspace:^
         version: link:../../packages/util/output-retention
@@ -12296,15 +12296,9 @@ importers:
       '@eddym06/traceagent-scope':
         specifier: workspace:^
         version: link:../../packages/core/scope
-      '@eddym06/traceagent-sdk-app':
-        specifier: workspace:^
-        version: link:../../packages/bundle/sdk-app
       '@eddym06/traceagent-sdk-jsonrpc-server':
         specifier: workspace:^
         version: link:../../packages/sdk/server
-      '@eddym06/traceagent-sdk-minimal':
-        specifier: workspace:^
-        version: link:../../packages/bundle/sdk-minimal
       '@eddym06/traceagent-sdk-protocol':
         specifier: workspace:^
         version: link:../../packages/sdk/protocol
@@ -12341,6 +12335,9 @@ importers:
       '@eddym06/traceagent-session-title':
         specifier: workspace:^
         version: link:../../packages/session/session-title
+      '@eddym06/traceagent-session-title-llm':
+        specifier: workspace:^
+        version: link:../../packages/session/session-title-llm
       '@eddym06/traceagent-settings':
         specifier: workspace:^
         version: link:../../packages/settings/settings
@@ -12485,6 +12482,9 @@ importers:
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../packages/typert/protocol
+      '@eddym06/traceagent-typert-registry':
+        specifier: workspace:^
+        version: link:../../packages/typert/registry
       '@eddym06/traceagent-user-approval':
         specifier: workspace:^
         version: link:../../packages/interaction/user-approval
@@ -12503,9 +12503,6 @@ importers:
       '@eddym06/traceagent-web':
         specifier: workspace:^
         version: link:../../packages/web/web
-      '@eddym06/traceagent-web-app':
-        specifier: workspace:^
-        version: link:../../packages/bundle/web-app
       '@eddym06/traceagent-web-fetch-http':
         specifier: workspace:^
         version: link:../../packages/web/web-fetch-http
