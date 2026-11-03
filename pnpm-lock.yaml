@@ -12530,6 +12530,9 @@ importers:
       '@eddym06/traceagent-workspace-checkpoint-store':
         specifier: workspace:^
         version: link:../../packages/session/workspace-checkpoint-store
+      commander:
+        specifier: ^15.0.0
+        version: 15.0.0
 
   vendor/cordis:
     dependencies:
