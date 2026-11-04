@@ -1,84 +1,111 @@
-/* Trace waterfall: name, a lane carrying the bar at its time offset, and the wall time. */
+/* Trace ribbon: one slim track, a segment per timed step at its time offset. Empty track is waiting time.
+   Colour carries phase only, in muted tones; the brand accent marks the steps that changed something. */
 .root {
+  --trace-explore: color-mix(in srgb, var(--dsw-alias-label-tertiary) 75%, transparent);
+  --trace-change: var(--ta-accent);
+  --trace-verify: var(--dsw-alias-label-secondary);
+  --trace-other: color-mix(in srgb, var(--dsw-alias-label-tertiary) 50%, transparent);
+
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 10px;
   margin: 2px 0 8px 22px;
-  padding: 8px 10px;
+  padding: 10px 12px 12px;
   border-radius: var(--ta-radius-card);
-  background: var(--ta-gradient-soft);
-  box-shadow: 0 1px 3px oklch(0 0 0 / 0.04), inset 0 0 0 0.5px var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l2);
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy);
 }
 
 .axis {
   display: flex;
   justify-content: space-between;
-  padding-bottom: 4px;
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
+  line-height: 16px;
 }
 
 .span {
   font-variant-numeric: tabular-nums;
 }
 
-.row {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 8px;
-  height: 22px;
-  padding: 0 4px;
-  border: none;
-  border-radius: 6px;
-  background: none;
-  color: var(--dsw-alias-label-secondary);
-  font: inherit;
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.row:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-
-.name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lane {
+.ribbon {
   position: relative;
-  height: 6px;
-  border-radius: 3px;
+  height: 8px;
+  border-radius: 4px;
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
-.bar {
+.segment {
   position: absolute;
   top: 0;
   bottom: 0;
+  min-width: 4px;
+  padding: 0;
+  border: none;
   border-radius: 3px;
-  background: var(--ta-ink-b);
-  transition: filter var(--ta-dur-fast) var(--ta-ease-out), box-shadow var(--ta-dur-fast) var(--ta-ease-out);
+  background: var(--trace-other);
+  /* A hairline of the surface colour separates neighbours that touch. */
+  box-shadow: 0 0 0 1px var(--dsw-alias-bg-layer-1);
+  cursor: pointer;
+  transition: transform var(--ta-dur-fast) var(--ta-ease-spring-snappy), filter var(--ta-dur-fast) var(--ta-ease-out);
 }
 
-.row:hover .bar {
-  filter: brightness(1.12);
+.segment[data-phase='explore'] { background: var(--trace-explore); }
+.segment[data-phase='change'] { background: var(--trace-change); }
+.segment[data-phase='verify'] { background: var(--trace-verify); }
+.segment[data-status='error'] { background: var(--dsw-alias-state-error-primary); }
+
+.segment:hover,
+.segment:focus-visible {
+  z-index: 2;
+  transform: scaleY(1.6);
+  filter: brightness(1.1);
 }
 
-.row[data-phase='explore'] .bar { background: var(--ta-ink-a); }
-.row[data-phase='change'] .bar { background: var(--ta-ink-c); }
-.row[data-phase='verify'] .bar { background: var(--dsw-alias-state-success-primary); }
-.row[data-status='error'] .bar { background: var(--dsw-alias-state-error-primary); }
+.tip {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--ta-tooltip);
+  color: oklch(1 0 0 / 0.94);
+  font-size: 11.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  /* Undo the segment's vertical stretch so the tooltip keeps its own size. */
+  transform: translateX(-50%) scaleY(0.625) translateY(2px);
+  transform-origin: bottom center;
+  transition: opacity var(--ta-dur-fast) var(--ta-ease-out), transform var(--ta-dur-fast) var(--ta-ease-out);
+}
 
-.time {
-  color: var(--dsw-alias-label-tertiary);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+.segment[data-tip='start'] .tip {
+  left: 0;
+  transform: scaleY(0.625) translateY(2px);
+  transform-origin: bottom left;
+}
+
+.segment[data-tip='end'] .tip {
+  right: 0;
+  left: auto;
+  transform: scaleY(0.625) translateY(2px);
+  transform-origin: bottom right;
+}
+
+.segment:hover .tip,
+.segment:focus-visible .tip {
+  opacity: 1;
+  transform: translateX(-50%) scaleY(0.625);
+}
+
+.segment[data-tip='start']:hover .tip,
+.segment[data-tip='start']:focus-visible .tip,
+.segment[data-tip='end']:hover .tip,
+.segment[data-tip='end']:focus-visible .tip {
+  transform: scaleY(0.625);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,8 +1,9 @@
-/* The agent's task list: quiet rows, one animated status glyph each. */
+/* The agent's task list: quiet rows, one status glyph each. Colour means "happening now":
+   only the active task uses the accent; finished tasks are neutral ink, waiting tasks are outlines. */
 .list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -29,6 +30,12 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
+.item[data-status='completed'] .content {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+}
+
 .glyph {
   display: grid;
   place-items: center;
@@ -43,35 +50,36 @@
   white-space: nowrap;
 }
 
-/* Completed: a filled brand disc that settles, then a check that draws itself. */
+/* Completed: a neutral disc that settles, then a check that draws itself. */
 .glyphCompleted {
   overflow: visible;
 }
 
 .disc {
+  fill: var(--dsw-alias-label-secondary);
   transform-box: fill-box;
   transform-origin: center;
   animation: task-disc 320ms var(--ta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
 }
 
 .tick {
-  stroke: #fff;
+  stroke: var(--dsw-alias-bg-base);
   stroke-dasharray: 14;
   stroke-dashoffset: 14;
   animation: task-tick 300ms 140ms var(--ta-ease-out, ease-out) forwards;
 }
 
-/* Active: a faint track, a brand arc that turns, and a core that breathes. */
+/* Active: a faint track, an accent arc that turns, and a core that breathes. */
 .glyphActive {
   overflow: visible;
 }
 
 .track {
-  stroke: var(--ta-line-2, currentcolor);
-  opacity: 0.55;
+  stroke: var(--dsw-alias-border-l3);
 }
 
 .arc {
+  stroke: var(--ta-accent);
   stroke-dasharray: 16 31;
   transform-box: fill-box;
   transform-origin: center;
@@ -79,6 +87,7 @@
 }
 
 .core {
+  fill: var(--ta-accent);
   transform-box: fill-box;
   transform-origin: center;
   animation: task-breathe 1.8s ease-in-out infinite;
@@ -86,28 +95,42 @@
 
 /* Pending: an unstarted dashed ring. */
 .glyphPending circle {
-  stroke: var(--ta-ink-4, currentcolor);
-  opacity: 0.7;
+  stroke: var(--dsw-alias-border-l4);
 }
 
+/* Progress: one segment per task. The mask cuts the track and both fills into equal segments with a
+   2px gap; the fills are plain widths, so the cut always lands on a task boundary. */
 .progress {
+  --task-gap: 2px;
+
   display: block;
   position: relative;
   overflow: hidden;
-  height: 3px;
-  border-radius: 999px;
-  corner-shape: round;
-  background: var(--ta-line-1, rgb(128 128 128 / 20%));
+  height: 4px;
+  background: var(--dsw-alias-border-l3);
+  -webkit-mask: linear-gradient(90deg, #000 calc(100% - var(--task-gap)), transparent calc(100% - var(--task-gap))) 0 0 / calc(100% / var(--task-total, 1)) 100% repeat-x;
+  mask: linear-gradient(90deg, #000 calc(100% - var(--task-gap)), transparent calc(100% - var(--task-gap))) 0 0 / calc(100% / var(--task-total, 1)) 100% repeat-x;
+}
+
+.fill,
+.fillActive {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transition: width 420ms var(--ta-ease-out, ease-out), left 420ms var(--ta-ease-out, ease-out);
 }
 
 .fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--ta-gradient-loop, var(--ta-accent, currentcolor));
-  transform: scaleX(var(--task-progress, 0));
-  transform-origin: left center;
-  transition: transform 460ms var(--ta-ease-out, ease-out);
+  left: 0;
+  width: calc(var(--task-progress, 0) * 100%);
+  background: var(--dsw-alias-label-secondary);
+}
+
+.fillActive {
+  left: calc(var(--task-progress, 0) * 100%);
+  width: calc(var(--task-active, 0) * 100%);
+  background: var(--ta-accent);
+  animation: task-active-pulse 1.8s ease-in-out infinite;
 }
 
 @keyframes task-disc {
@@ -147,15 +170,28 @@
   }
 }
 
+@keyframes task-active-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .item,
-  .fill {
+  .fill,
+  .fillActive {
     transition: none;
   }
 
   .disc,
   .arc,
-  .core {
+  .core,
+  .fillActive {
     animation: none;
   }
 

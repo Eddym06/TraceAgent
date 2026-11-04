@@ -239,7 +239,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--ta-gradient);
+  background: var(--dsw-alias-label-tertiary);
   transition: width var(--ta-dur-slow) var(--ta-ease-out);
 }
 

@@ -448,3 +448,80 @@ describe('StatsPills', () => {
     expect(renders).toBe(before)
   })
 })
+
+describe('StatsPills turn clock', () => {
+  const START = 1_000_000
+
+  function clockOf(view: ReturnType<typeof render>): HTMLElement | null {
+    return view.container.querySelector<HTMLElement>('[data-turn-clock]')
+  }
+
+  function mount(source: ReturnType<typeof makeSource>['source']) {
+    return render(
+      <StatsPills
+        useChat={bindSnapshotSelector(source)}
+        useProjection={(key: string) => (key === 'tokenUsage' ? { uncachedInputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 } : undefined)}
+        sessionId="clock-session"
+        t={tEn}
+      />,
+    )
+  }
+
+  afterEach(() => { vi.useRealTimers() })
+
+  it('counts from the turn start while the turn runs and ticks every second', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(START + 65_000)
+    const { source } = makeSource({ nodes: [assistant(1, 1)], turnTimings: new Map([[1, { startTime: START }]]) })
+    const view = mount(source)
+    const clock = clockOf(view)!
+    expect(clock.textContent).toBe('1:05')
+    expect(clock.hasAttribute('data-running')).toBe(true)
+    expect(clock.getAttribute('role')).toBe('timer')
+    expect(clock.getAttribute('aria-label')).toBe('Time in this turn: 1:05')
+    act(() => { vi.advanceTimersByTime(3_000) })
+    expect(clockOf(view)!.textContent).toBe('1:08')
+  })
+
+  it('holds the total once the turn has ended', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(START + 900_000)
+    const { source } = makeSource({
+      nodes: [assistant(1, 1)],
+      turnTimings: new Map([[1, { startTime: START, endTime: START + 125_000 }]]),
+      turnEnds: new Map([[1, 9]]),
+    })
+    const view = mount(source)
+    expect(clockOf(view)!.textContent).toBe('2:05')
+    expect(clockOf(view)!.hasAttribute('data-running')).toBe(false)
+    act(() => { vi.advanceTimersByTime(10_000) })
+    expect(clockOf(view)!.textContent).toBe('2:05')
+  })
+
+  it('shows no clock for a turn without a recorded start, or one that closed without an end time', () => {
+    const noStart = makeSource({ nodes: [assistant(1, 1)] })
+    expect(clockOf(mount(noStart.source))).toBeNull()
+    cleanup()
+    const noEnd = makeSource({
+      nodes: [assistant(1, 1)],
+      turnTimings: new Map([[1, { startTime: START }]]),
+      turnEnds: new Map([[1, 9]]),
+    })
+    expect(clockOf(mount(noEnd.source))).toBeNull()
+  })
+
+  it('appears for a brand-new turn before any step or token exists', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(START + 2_000)
+    const { source } = makeSource({ turnTimings: new Map([[1, { startTime: START }]]) })
+    const view = render(
+      <StatsPills
+        useChat={bindSnapshotSelector(source)}
+        useProjection={() => undefined}
+        sessionId="clock-session"
+        t={tEn}
+      />,
+    )
+    expect(clockOf(view)!.textContent).toBe('0:02')
+  })
+})

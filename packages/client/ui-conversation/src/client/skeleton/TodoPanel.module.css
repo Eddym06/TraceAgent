@@ -22,10 +22,8 @@
   );
   border: 0.5px solid var(--ta-line-1, var(--dsw-alias-border-l1));
   border-radius: 14px;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--ta-accent, currentcolor) 5%, transparent), transparent 75%),
-    var(--dsw-specific-tip);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 4%) inset;
+  background: var(--ta-glass-fill-strong);
+  box-shadow: var(--ta-shadow-glass-edge), 0 4px 14px -10px oklch(0.2 0.03 265 / 0.18);
   animation: todo-strip-in 260ms var(--ta-ease-out, ease-out) both;
   /* Elevated surface: `--dsw-specific-tip` is the same dark rung as the menu
      surface, and `.list` scrolls inside this card, so the thumb takes the l2
@@ -34,6 +32,25 @@
      styles/scrollbar.css for the rebinding contract). */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+/* While the full list is on screen in the chat, the strip folds away and returns when it scrolls out. */
+.root {
+  max-height: 360px;
+  transition:
+    max-height var(--ta-dur-slow, 320ms) var(--ta-ease-standard, ease),
+    opacity var(--ta-dur-base, 220ms) var(--ta-ease-out, ease-out),
+    margin var(--ta-dur-slow, 320ms) var(--ta-ease-standard, ease),
+    border-color var(--ta-dur-base, 220ms) ease;
+}
+
+.root[data-covered] {
+  max-height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  border-color: transparent;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .body {
@@ -88,7 +105,7 @@
 }
 
 .root[data-complete] .progress {
-  color: var(--ta-ok, var(--dsw-alias-state-success-primary));
+  color: var(--dsw-alias-label-secondary);
 }
 
 .chevron {
@@ -133,5 +150,6 @@
   .root,
   .list {
     animation: none;
+    transition: none;
   }
 }

@@ -396,8 +396,9 @@ body {
   --dsw-alias-state-warn-tertiary: var(--ta-warn-soft);
   --dsw-alias-toast-bg: var(--ta-toast);
   --dsw-alias-tooltip-bg: var(--ta-tooltip);
-  --dsw-specific-bubble-highlight: var(--ta-accent-soft-2);
-  --dsw-specific-bubble: var(--ta-accent-soft);
+  /* The sent message is a neutral surface; colour is reserved for what the agent is doing. */
+  --dsw-specific-bubble-highlight: var(--ta-hover-accent);
+  --dsw-specific-bubble: var(--ta-surface-3);
   --dsw-specific-input-major: var(--ta-surface-1);
   --dsw-specific-login-input: var(--ta-surface-2);
   --dsw-specific-menu: var(--ta-layer-3);

@@ -17,6 +17,7 @@ import type { ChatViewSlotProps } from '../contract/slots.ts'
 import type { ChatSnapshot } from '../contract/snapshot.ts'
 import { formatTokensPerSecond } from './message-chrome.ts'
 import { assistantStepReading } from '../contract/turn-metrics.ts'
+import { formatElapsed, useElapsed } from './use-elapsed.ts'
 import { formatCacheHitPercent, formatExactTokens, formatTokens } from './token-format.ts'
 import { MEASURE_STYLE, useStatDialog } from './stat-dialog.ts'
 import { latestWorkspaceEntry, workspaceUndoState, type WorkspaceMode } from './workspace-mode.ts'
@@ -139,6 +140,46 @@ function exactCount(value: number, t: ChatViewSlotProps['t']): string {
 
 /** External open state one pill's dialog reads and writes (the row's exclusive slot). */
 type PillDialog = Pick<ReturnType<typeof useStatDialog>, 'open' | 'setOpen'>
+
+/** A 14px clock face drawn in the pill's current colour. */
+function ClockGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 4.6V8l2.3 1.4" />
+    </svg>
+  )
+}
+
+/**
+ * How long the latest turn has worked: it counts while the turn runs and holds the total once it ends.
+ * Renders nothing when the turn's start is unknown or it ended without a recorded end.
+ */
+function ClockPill({ startedAt, endedAt, running, t }: {
+  startedAt: number | undefined
+  endedAt: number | undefined
+  running: boolean
+  t: ChatViewSlotProps['t']
+}) {
+  const elapsed = useElapsed(startedAt, running ? undefined : endedAt)
+  if (elapsed === undefined || (!running && endedAt === undefined)) return null
+  const text = formatElapsed(elapsed)
+  return (
+    <span className={css.anchor}>
+      <span
+        className={css.pill}
+        data-turn-clock
+        data-running={running || undefined}
+        role="timer"
+        title={t('stats.clock')}
+        aria-label={`${t('stats.clock')}: ${text}`}
+      >
+        <ClockGlyph />
+        <span className={css.label}>{text}</span>
+      </span>
+    </span>
+  )
+}
 
 function TimePill({ stats, t, dialog }: {
   stats: WindowStats
@@ -387,11 +428,19 @@ export const StatsPills = memo(function StatsPills({ useChat, useProjection, ses
   // billing (e.g. every request failed) shows its counts without a usage pill.
   const hasTokens = usage !== undefined
     && (billedInputTokens(usage) > 0 || usage.outputTokens > 0)
-  if (stats.steps === 0 && !hasTokens && workspace === null) return null
+  const latestTurn = timeline.turnOrder.length === 0
+    ? undefined
+    : timeline.turns.get(timeline.turnOrder[timeline.turnOrder.length - 1] as number)
+  const clockRunning = latestTurn?.status === 'open'
+  const clockStart = latestTurn?.start?.time
+  const clockEnd = latestTurn?.end?.time
+  const hasClock = clockStart !== undefined && (clockRunning || clockEnd !== undefined)
+  if (stats.steps === 0 && !hasTokens && workspace === null && !hasClock) return null
   // data-composer-stats: InputBar's `.root:has([data-composer-stats])` rule
   // tightens the composer's bottom clearance only while this row renders.
   return (
     <div className={css.root} data-composer-stats>
+      {hasClock && <ClockPill startedAt={clockStart} endedAt={clockEnd} running={clockRunning} t={t} />}
       {stats.steps > 0 && (
         <TimePill
           stats={stats}

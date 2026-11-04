@@ -7,10 +7,8 @@
   margin: 2px 0 10px;
   border: 0.5px solid var(--ta-line-1, var(--dsw-alias-border-l1));
   border-radius: 14px;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--ta-accent, currentcolor) 5%, transparent), transparent 70%),
-    var(--dsw-specific-tip, transparent);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 6px 18px -12px rgb(0 0 0 / 28%);
+  background: var(--ta-glass-fill-strong);
+  box-shadow: var(--ta-shadow-glass-edge), 0 6px 18px -12px oklch(0.2 0.03 265 / 0.2);
   overflow: hidden;
   /* The list scrolls on this elevated surface, so the thumb takes the l2 elevation tokens. */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
@@ -40,7 +38,7 @@
 
 .header {
   display: grid;
-  grid-template-columns: auto auto minmax(24px, 1fr) auto auto;
+  grid-template-columns: auto auto auto minmax(24px, 1fr) auto auto;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -56,6 +54,12 @@
 
 .header:hover .title {
   color: var(--dsw-alias-label-primary);
+}
+
+.lead {
+  display: grid;
+  place-items: center;
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .title {
@@ -81,12 +85,9 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-.island[data-complete] .timer {
-  color: var(--ta-ok, var(--dsw-alias-state-success-primary));
-}
-
+.island[data-complete] .timer,
 .island[data-complete] .count {
-  color: var(--ta-ok, var(--dsw-alias-state-success-primary));
+  color: var(--dsw-alias-label-secondary);
 }
 
 .chevron {

@@ -9,6 +9,7 @@ import type { TodoItem } from '@eddym06/traceagent-tool-todo/client'
 import { IconChecklistOutline14, IconChevronDownOutline14, IconChevronUpOutline14, TaskChecklist, TaskProgress } from '@eddym06/traceagent-client-ui-primitives'
 import type { TaskChecklistLabels } from '@eddym06/traceagent-client-ui-primitives'
 import { NS } from '../locales.ts'
+import { useTaskIslandVisible } from './use-task-island-visible.ts'
 import css from './TodoPanel.module.css'
 
 export interface TodoPanelProps {
@@ -16,6 +17,8 @@ export interface TodoPanelProps {
   todos: readonly TodoItem[]
   /** The dock entry's locale seat, passed down as a plain prop. */
   t: TodoDockProps['t']
+  /** The full list is on screen in the chat, so this strip steps aside instead of repeating it. */
+  covered?: boolean
 }
 
 /** Header summary: "·"-joined per-status counts; zero-count segments are omitted as noise (a non-empty list keeps at least one). */
@@ -45,24 +48,33 @@ function checklistLabels(t: TodoPanelProps['t']): TaskChecklistLabels {
 }
 
 /** The plan strip above the composer: a one-line summary that opens into the checklist. */
-export function TodoPanel({ todos, t }: TodoPanelProps) {
+export function TodoPanel({ todos, t, covered = false }: TodoPanelProps) {
   const [collapsed, setCollapsed] = useState(true)
   if (todos.length === 0) return null
   const done = todos.filter(item => item.status === 'completed').length
+  const active = todos.filter(item => item.status === 'in_progress').length
 
   return (
-    <section className={css.root} data-testid="todo-panel" data-complete={done === todos.length || undefined} aria-label={t('todo.title')}>
+    <section
+      className={css.root}
+      data-testid="todo-panel"
+      data-complete={done === todos.length || undefined}
+      data-covered={covered || undefined}
+      aria-hidden={covered || undefined}
+      aria-label={t('todo.title')}
+    >
       <div className={css.body}>
         <button
           type="button"
           className={css.header}
+          tabIndex={covered ? -1 : undefined}
           aria-expanded={!collapsed}
           onClick={() => { setCollapsed(v => !v) }}
         >
           <span className={css.lead} aria-hidden><IconChecklistOutline14 /></span>
           <span className={css.title}>{t('todo.title')}</span>
           <span className={css.progress}>{progressLabel(todos, t)}</span>
-          <TaskProgress className={css.bar} done={done} total={todos.length} label={t('todo.completed', { done, total: todos.length })} />
+          <TaskProgress className={css.bar} done={done} active={active} total={todos.length} label={t('todo.completed', { done, total: todos.length })} />
           <span className={css.chevron} aria-hidden>
             {collapsed ? <IconChevronUpOutline14 /> : <IconChevronDownOutline14 />}
           </span>
@@ -87,8 +99,9 @@ export type TodoDockProps = PropsRuntime<'conversation.input.dock'> & PropsLocal
 export function TodoDock({ useProjection, t }: TodoDockProps) {
   const todos = useProjection('todos')
   const goal = useProjection('goal')
+  const covered = useTaskIslandVisible()
   if (goal !== undefined && goal !== null && goal.goal.phase !== 'complete') return null
-  return <TodoPanel todos={todos ?? []} t={t} />
+  return <TodoPanel todos={todos ?? []} t={t} covered={covered} />
 }
 
 /** Registers the projected todo dock. */

@@ -83,3 +83,18 @@ describe('TraceWaterfall', () => {
     row.remove()
   })
 })
+
+describe('TraceWaterfall tooltips', () => {
+  it('anchors a tooltip to the ribbon end it sits near and centres the rest', () => {
+    const spread = [
+      group('first', { startMs: 0, durationMs: 100 }),
+      group('middle', { startMs: 4_500, durationMs: 100 }),
+      group('last', { startMs: 9_900, durationMs: 100 }),
+    ]
+    const view = render(<TraceWaterfall groups={spread} t={t} />)
+    const segments = [...view.container.querySelectorAll<HTMLElement>('button')]
+    expect(segments.map(segment => segment.getAttribute('data-tip'))).toEqual(['start', 'middle', 'end'])
+    expect(segments[0]!.getAttribute('aria-label')).toContain('0.1s')
+    expect(segments[0]!.textContent).toContain('0.1s')
+  })
+})
