@@ -82,12 +82,12 @@ body {
     radial-gradient(60% 40% at 72% 104%, oklch(0.94 0.06 160 / 0.32), transparent 72%);
   --ta-glass-fill: oklch(1 0 0 / 0.62);
   --ta-glass-fill-strong: oklch(1 0 0 / 0.8);
-  --ta-glass-edge:
+  --ta-shadow-glass-edge:
     inset 0 0 0 0.5px oklch(0.2 0.03 265 / 0.1),
     inset 0 1px 0 oklch(1 0 0 / 0.95),
     inset 0 -1px 0 oklch(0.2 0.03 265 / 0.06),
     inset 0 12px 18px -14px oklch(1 0 0 / 0.9);
-  --ta-glass-lift:
+  --ta-shadow-glass-lift:
     0 1px 2px oklch(0.2 0.03 265 / 0.07),
     0 8px 24px -6px oklch(0.2 0.03 265 / 0.12),
     0 24px 48px -24px oklch(0.2 0.03 265 / 0.1);
@@ -165,12 +165,12 @@ body[data-ds-dark-theme] {
     radial-gradient(60% 40% at 70% 106%, oklch(0.4 0.09 165 / 0.2), transparent 72%);
   --ta-glass-fill: oklch(0.26 0.02 265 / 0.55);
   --ta-glass-fill-strong: oklch(0.24 0.02 265 / 0.78);
-  --ta-glass-edge:
+  --ta-shadow-glass-edge:
     inset 0 0 0 0.5px oklch(1 0 0 / 0.1),
     inset 0 1px 0 oklch(1 0 0 / 0.16),
     inset 0 -1px 0 oklch(0 0 0 / 0.3),
     inset 0 14px 20px -16px oklch(1 0 0 / 0.14);
-  --ta-glass-lift:
+  --ta-shadow-glass-lift:
     0 1px 2px oklch(0 0 0 / 0.4),
     0 10px 28px -6px oklch(0 0 0 / 0.5),
     0 28px 56px -24px oklch(0 0 0 / 0.5);

@@ -140,7 +140,7 @@ samp {
   [role='menu'],
   [role='listbox'],
   [data-popup] {
-    box-shadow: var(--ta-glass-edge), var(--ta-glass-lift);
+    box-shadow: var(--ta-shadow-glass-edge), var(--ta-shadow-glass-lift);
   }
 }
 
