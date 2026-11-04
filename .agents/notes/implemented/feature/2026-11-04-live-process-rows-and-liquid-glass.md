@@ -24,9 +24,11 @@ The chrome around the chat was flat: the composer, sidebar and menus were opaque
 
 **The composer glides to its docked seat.** `useComposerGlide` measures the card while the hero shows and animates the difference with the Web Animations API on the hero-to-active edge (FLIP, 460 ms). The send and stop glyphs are keyed so the incoming one pops in, and a block that appears while the answer streams fades in.
 
-**The trace is one ribbon.** `TraceWaterfall` draws a single 8px track with one segment per timed group, placed and sized by wall time; the empty track between segments is waiting time. Phase is the only colour channel, in muted tones, with the accent on steps that changed something and red on failures. Hover or focus raises a segment and shows a tooltip with its name and time, anchored to the ribbon end it sits near; a click opens its timeline row. The per-row duration bars use neutral ink.
+**The timeline is a list of quiet rows, with no ribbon or per-row bars.** An earlier trace ribbon and the per-row duration bars repeated each other, so both are gone; the total time is already in the pill's summary. Each `ActivityGroupHeader` row is a monochrome icon per kind (`ActivityKindIcon`) on the hairline, the action, what it acted on, the wall time only for steps of one second or more, and the line delta. The chevron appears on hover, focus or while the group is open. A step that only speaks (`ActivityItem.narration`) reads as a plain message with a small node instead of a "Thinking" row, and a failed step shows the first line of its output (`ActivityItem.errorText`) under its row in the error colour, which is the only colour on the timeline.
 
-**Tasks use colour only for what is happening now.** `TaskChecklist` drops the gradient discs: a finished task is a neutral disc with a drawn check and struck-through text, the active task is an accent ring with a turning arc, and waiting tasks are dashed outlines. `TaskProgress` is cut into one segment per task by a CSS mask; a solid fill covers the finished tasks and an accent run covers the active ones. The island under the pill and the strip above the composer share the glass surface and one title, "Plan". The strip folds away (`useTaskIslandVisible`, an IntersectionObserver on the island) while the full list is on screen and returns when it scrolls out.
+**Tasks use colour only for what is happening now.** `TaskChecklist` drops the gradient discs: a finished task is a neutral disc with a drawn check and struck-through text, the active task is an accent ring with a turning arc, and waiting tasks are dashed outlines. `TaskProgress` is cut into one segment per task by a CSS mask; a solid fill covers the finished tasks and an accent run covers the active ones. The plan appears once, in the strip above the composer (`TodoPanel`, titled "Plan"), collapsed to one line and expandable; the chat no longer draws a second copy under the pill.
+
+**The running pill pins above the composer.** `ChatNodeSeat` marks the live `turn-process` row (`data-turn-process-live`) and `ChatView.module.css` makes it `position: sticky` at `--dsh-composer-height` plus a gap, so the status stays in view while the reader scrolls. When the Turn closes the pill returns to its settled place above the answer with the glyph's finishing animation, which this change does not touch.
 
 **The stats row carries a turn clock.** `ClockPill` (`StatsPills`) is the first pill: it counts `m:ss` (`h:mm:ss` from an hour) from the latest turn's start while the turn is open, and holds the total once it closes. It shows nothing for a turn without a recorded start, or one that closed without a recorded end. `formatElapsed` and `useElapsed` live in `use-elapsed.ts`, shared with the task island. The row wraps instead of truncating, and the clock never shrinks.
 
@@ -44,9 +46,11 @@ The chrome around the chat was flat: the composer, sidebar and menus were opaque
 
 **A hero-only ambient gradient.** Rejected: a 5% radial over near-white quantises into a hard-edged rectangle behind the title. The page-wide aurora is stronger and larger, so it does not band.
 
-**Keep the waterfall with one row per group.** Rejected: each timeline row already carries its own duration bar, so the rows repeated what the ribbon shows and the card added height for no new information.
+**Keep a trace ribbon or a waterfall card.** Rejected: each timeline row already carried its own duration bar, so the card repeated the rows and added height without new information.
 
-**Always show the plan strip above the composer.** Rejected: with the island open in the chat the same plan was drawn twice under two different titles.
+**Draw the plan in the chat as well as above the composer.** Rejected: the same plan appeared twice under two different titles; one strip pinned above the composer is enough.
+
+**Remove the settled pill and leave only inline rows.** Rejected for now: the settled pill carries the glyph's finishing animation, which is not part of this change.
 
 ## Consequences
 

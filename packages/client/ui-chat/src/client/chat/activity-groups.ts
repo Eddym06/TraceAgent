@@ -43,6 +43,10 @@ export interface ActivityItem {
   readonly durationMs?: number
   /** Epoch ms of the tool call; present with {@link ActivityItem.durationMs}. */
   readonly startMs?: number
+  /** First line of a failed call's output, so a failure can say what went wrong. */
+  readonly errorText?: string
+  /** True for a step that speaks without reasoning: its text is a message to the reader, not a thought. */
+  readonly narration?: boolean
 }
 
 /** Consecutive items of one kind and phase, rendered as one timeline row. */
@@ -135,6 +139,7 @@ interface ToolRootLike {
   readonly meta?: unknown
   readonly time?: number
   readonly callTime?: number | null
+  readonly content?: readonly BlockLike[]
 }
 
 interface BlockLike {
@@ -184,6 +189,20 @@ function deltaOf(meta: unknown): { added: number; removed: number } {
   return { added, removed }
 }
 
+/**
+ * First non-empty line of a tool result's text blocks.
+ * @param content - the result's content blocks.
+ * @returns the line, or undefined when no block carries text.
+ */
+function errorTextOf(content: readonly BlockLike[] | undefined): string | undefined {
+  for (const block of content ?? []) {
+    if (typeof block.text !== 'string') continue
+    const line = firstLine(block.text)
+    if (line !== '') return line
+  }
+  return undefined
+}
+
 function toolItem(key: string, root: ToolRootLike): ActivityItem {
   const settled = root.kind === 'tool-result'
   const name = root.name ?? root.call?.name ?? ''
@@ -191,12 +210,14 @@ function toolItem(key: string, root: ToolRootLike): ActivityItem {
   const kind = toolKind(name)
   const target = targetOf(kind, argsRaw)
   const delta = settled && root.isError !== true ? deltaOf(root.meta) : { added: 0, removed: 0 }
+  const errorText = settled && root.isError === true ? errorTextOf(root.content) : undefined
   return {
     key,
     kind,
     status: !settled ? 'running' : root.isError === true ? 'error' : 'ok',
     ...(target === undefined ? {} : { target }),
     ...(kind === 'tool' && name !== '' ? { tool: name } : {}),
+    ...(errorText === undefined ? {} : { errorText }),
     linesAdded: delta.added,
     linesRemoved: delta.removed,
     ...(settled && root.time !== undefined && typeof root.callTime === 'number'
@@ -224,6 +245,7 @@ function assistantItem(key: string, data: unknown): ActivityItem {
     linesAdded: 0,
     linesRemoved: 0,
     ...(text === '' ? {} : { text }),
+    ...(reasoning === '' && message !== '' ? { narration: true } : {}),
   }
 }
 
@@ -431,49 +453,6 @@ export function groupMembership(groups: readonly ActivityGroup[]): Map<string, G
     })
   }
   return membership
-}
-
-/** One bar of the Turn trace waterfall. */
-export interface WaterfallRow {
-  /** Group id, the key of its timeline row. */
-  readonly id: string
-  readonly group: ActivityGroup
-  /** Bar start as a percentage of the Turn trace span. */
-  readonly offset: number
-  /** Bar width as a percentage of the span, never below the visible minimum. */
-  readonly width: number
-}
-
-/** Minimum bar width in percent so instant steps stay visible and clickable. */
-const MIN_BAR_PERCENT = 1.5
-
-/**
- * Lay timed groups on one shared time axis.
- * @param groups - Turn groups in chronological order.
- * @returns the span in ms and one row per timed group; fewer than two yield no
- * rows because a lone bar shows nothing a row does not.
- */
-export function buildWaterfall(groups: readonly ActivityGroup[]): { spanMs: number; rows: WaterfallRow[] } {
-  const timed: { group: ActivityGroup; startMs: number; durationMs: number }[] = []
-  for (const group of groups) {
-    const { startMs, durationMs } = group
-    if (startMs !== undefined && durationMs !== undefined) timed.push({ group, startMs, durationMs })
-  }
-  if (timed.length < 2) return { spanMs: 0, rows: [] }
-  const begin = Math.min(...timed.map(entry => entry.startMs))
-  const end = Math.max(...timed.map(entry => entry.startMs + entry.durationMs))
-  const spanMs = Math.max(1, end - begin)
-  const rows = timed.map((entry): WaterfallRow => {
-    const offset = ((entry.startMs - begin) / spanMs) * 100
-    const width = Math.max(MIN_BAR_PERCENT, (entry.durationMs / spanMs) * 100)
-    return {
-      id: entry.group.id,
-      group: entry.group,
-      offset: Math.min(offset, 100 - MIN_BAR_PERCENT),
-      width: Math.min(width, 100 - offset),
-    }
-  })
-  return { spanMs, rows }
 }
 
 /** Net line change of one file across a Turn's successful edits and writes. */

@@ -34,25 +34,6 @@
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
-/* While the full list is on screen in the chat, the strip folds away and returns when it scrolls out. */
-.root {
-  max-height: 360px;
-  transition:
-    max-height var(--ta-dur-slow, 320ms) var(--ta-ease-standard, ease),
-    opacity var(--ta-dur-base, 220ms) var(--ta-ease-out, ease-out),
-    margin var(--ta-dur-slow, 320ms) var(--ta-ease-standard, ease),
-    border-color var(--ta-dur-base, 220ms) ease;
-}
-
-.root[data-covered] {
-  max-height: 0;
-  margin-top: 0;
-  margin-bottom: 0;
-  border-color: transparent;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .body {
   display: flex;
   flex-direction: column;
@@ -150,6 +131,5 @@
   .root,
   .list {
     animation: none;
-    transition: none;
   }
 }

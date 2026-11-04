@@ -39,14 +39,6 @@ describe('TodoPanel', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('folds away while the chat shows the full list, and keeps its button out of the tab order', () => {
-    render(<TodoPanel todos={LIST} t={t} covered />)
-    const panel = screen.getByTestId('todo-panel')
-    expect(panel.getAttribute('data-covered')).toBe('true')
-    expect(panel.getAttribute('aria-hidden')).toBe('true')
-    expect(panel.querySelector('button')!.getAttribute('tabindex')).toBe('-1')
-  })
-
   it('starts collapsed with the per-status count summary visible', () => {
     render(<TodoPanel todos={LIST} t={t} />)
     expect(screen.getByTestId('todo-panel')).toBeTruthy()

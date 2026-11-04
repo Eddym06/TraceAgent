@@ -240,6 +240,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
         data-chat-turn={turn}
         data-turn-process-member={processMember || undefined}
         data-turn-process-hidden={processHidden || undefined}
+        data-turn-process-live={(live && routedNode.kind === 'turn-process') || undefined}
         data-turn-process-answer={compactAnswer || undefined}
       >
         {renderSlot('conversation.chat.node', routedOwner, {

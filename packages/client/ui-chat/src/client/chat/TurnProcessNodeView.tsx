@@ -10,8 +10,6 @@ import { ActivityKindIcon } from './ActivityKindIcon.tsx'
 import { liveKindOf, liveText, summaryText } from './activity-labels.ts'
 import { formatRunDuration } from './message-chrome.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
-import { TaskIsland, useTurnTasks } from './TaskIsland.tsx'
-import { TraceWaterfall } from './TraceWaterfall.tsx'
 import { TurnChanges } from './TurnChanges.tsx'
 import { useActivityNodes } from './use-activity-nodes.ts'
 import { useDwell } from './use-dwell.ts'
@@ -82,10 +80,6 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   // finished Turn rests, so history does not animate.
   const [sawLive, setSawLive] = useState(live)
   useEffect(() => { if (live) setSawLive(true) }, [live])
-  const tasks = useTurnTasks(node.key)
-  const ownTurn = node.location.kind === 'turn' || node.location.kind === 'step' ? node.location.turn : undefined
-  const turnStart = ownTurn?.start?.time
-  const turnEnd = ownTurn?.end?.time
 
   // A failure that appears while the Turn runs shows `Failed` on the pill for a moment, in the pill's own colour.
   const [failedFlash, setFailedFlash] = useState(false)
@@ -146,6 +140,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
         className={css.root}
         data-open={open || undefined}
         data-state={state}
+        data-live={live || undefined}
         data-turn-process={spec.turn}
         data-turn-process-messages={spec.messageCount}
         data-turn-process-tool-calls={spec.toolCallCount}
@@ -177,8 +172,6 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
         )}
         <IconChevronDownOutline14 className={css.chevron} />
       </button>
-      <TaskIsland todos={tasks} recessed={open} startedAt={turnStart} endedAt={turnEnd} t={t} />
-      {open && !live && <TraceWaterfall groups={groups} t={t} />}
       {open && !live && <TurnChanges groups={groups} t={t} />}
     </>
   )

@@ -3,6 +3,7 @@ import { memo, useMemo, type ReactNode } from 'react'
 import { IconChevronDownOutline14, MaterialFileIcon } from '@eddym06/traceagent-client-ui-primitives'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import type { ChatNodeStore } from '../contract/snapshot.ts'
+import { ActivityKindIcon } from './ActivityKindIcon.tsx'
 import { activityItemFromNode, groupActivity, type ActivityGroup } from './activity-groups.ts'
 import { baseName, groupTitle, stateText, summaryText } from './activity-labels.ts'
 import { formatLatencySeconds } from './message-chrome.ts'
@@ -13,17 +14,8 @@ import css from './ActivityGroupHeader.module.css'
 const MAX_CHIPS = 3
 /** Rows older than this many steps share the faintest fade. */
 const MAX_FADE_STEP = 5
-/** Duration at which the magnitude bar is full; longer steps clamp. */
-const BAR_FULL_MS = 60_000
-
-/**
- * Fill ratio of the magnitude bar: logarithmic so a 200 ms read and a 40 s test run both stay visible.
- * @param ms - step wall time.
- * @returns ratio in [0.04, 1].
- */
-export function durationRatio(ms: number): number {
-  return Math.min(1, Math.max(0.04, Math.log10(1 + ms) / Math.log10(1 + BAR_FULL_MS)))
-}
+/** Steps shorter than this show no time: a sub-second figure on every row is noise. */
+const SHOW_TIME_FROM_MS = 1000
 
 interface ActivityGroupHeaderProps {
   readonly keys: readonly string[]
@@ -57,7 +49,7 @@ function FileChips({ group, t }: { group: ActivityGroup; t: ChatViewSlotProps['t
 
 function Result({ group }: { group: ActivityGroup }): ReactNode {
   if (group.status === 'running' || group.status === 'pending') return null
-  if (group.status === 'error') return <span className={css.fail} aria-hidden>✗</span>
+  if (group.status === 'error') return null
   if (group.linesAdded > 0 || group.linesRemoved > 0) {
     return (
       <span className={css.delta} aria-hidden>
@@ -66,30 +58,26 @@ function Result({ group }: { group: ActivityGroup }): ReactNode {
       </span>
     )
   }
-  return group.kind === 'command' || group.kind === 'subagent'
-    ? <span className={css.ok} aria-hidden>✓</span>
-    : null
+  return null
 }
 
-function Duration({ group, t }: { group: ActivityGroup; t: ChatViewSlotProps['t'] }): ReactNode {
+function Time({ group, t }: { group: ActivityGroup; t: ChatViewSlotProps['t'] }): ReactNode {
   if (group.durationMs === undefined) return null
   return (
-    <span className={css.duration} data-activity-duration={group.durationMs}>
-      <span className={css.durationBar} aria-hidden>
-        <span className={css.durationFill} style={{ width: `${(durationRatio(group.durationMs) * 100).toFixed(1)}%` }} />
-      </span>
-      <span className={css.durationText}>{t('duration.seconds', { seconds: formatLatencySeconds(group.durationMs) })}</span>
+    <span className={css.time} data-activity-duration={group.durationMs}>
+      {group.durationMs >= SHOW_TIME_FROM_MS && t('duration.seconds', { seconds: formatLatencySeconds(group.durationMs) })}
     </span>
   )
 }
 
-function Detail({ group, t }: { group: ActivityGroup; t: ChatViewSlotProps['t'] }): ReactNode {
+function Detail({ group, narration, t }: { group: ActivityGroup; narration: boolean; t: ChatViewSlotProps['t'] }): ReactNode {
   const first = group.items.find(item => item.kind === group.kind) ?? group.items[0]
   if (first === undefined) return null
   if (group.kind === 'reasoning') {
-    return group.count === 1 && first.text !== undefined
-      ? <span className={css.thought}>{first.text}</span>
-      : <span className={css.summary}>{summaryText(t, group.kind, group.count)}</span>
+    if (group.count !== 1 || first.text === undefined) {
+      return <span className={css.summary}>{summaryText(t, group.kind, group.count)}</span>
+    }
+    return <span className={narration ? css.message : css.thought}>{first.text}</span>
   }
   const summary = <span className={css.summary}>{summaryText(t, group.kind, group.count)}</span>
   if (group.kind === 'read' || group.kind === 'edit' || group.kind === 'create') {
@@ -101,7 +89,11 @@ function Detail({ group, t }: { group: ActivityGroup; t: ChatViewSlotProps['t'] 
   return summary
 }
 
-/** Collapsible group row: phase title, merged summary, file chips and inline result. */
+/**
+ * Collapsible group row: a monochrome icon per kind, the action and what it acted on, the wall time
+ * when it was not instant, the line delta, and the first line of the error when the step failed.
+ * A step that only speaks reads as plain message text instead of an action.
+ */
 export const ActivityGroupHeader = memo(function ActivityGroupHeader({
   keys, nodeStore, open, live = false, recency = 0, onToggle, t,
 }: ActivityGroupHeaderProps) {
@@ -113,16 +105,21 @@ export const ActivityGroupHeader = memo(function ActivityGroupHeader({
   if (group === undefined) return null
   // The pill narrates thinking while the Turn runs, so reasoning gets no row of its own.
   if (live && group.kind === 'reasoning') return null
+  const narration = group.kind === 'reasoning' && group.items.every(item => item.narration === true)
+  const failure = group.status === 'error' ? group.items.find(item => item.errorText !== undefined)?.errorText : undefined
   return (
     <div
       className={css.root}
       data-phase={group.phase}
       data-status={group.status}
       data-open={open || undefined}
+      data-narration={narration || undefined}
       data-live={live || undefined}
       data-recency={live ? Math.min(recency, MAX_FADE_STEP) : undefined}
     >
-      <span className={css.dot} aria-hidden />
+      <span className={css.lead} aria-hidden>
+        {!narration && <ActivityKindIcon kind={group.kind} />}
+      </span>
       <button
         type="button"
         className={css.row}
@@ -133,13 +130,14 @@ export const ActivityGroupHeader = memo(function ActivityGroupHeader({
           onToggle()
         }}
       >
-        <span className={css.title}>{groupTitle(t, group)}</span>
-        <span className={css.detail}><Detail group={group} t={t} /></span>
-        <Duration group={group} t={t} />
+        {!narration && <span className={css.title}>{groupTitle(t, group)}</span>}
+        <span className={css.detail}><Detail group={group} narration={narration} t={t} /></span>
+        <Time group={group} t={t} />
         <span className={css.state}>{stateText(t, group.status)}</span>
         <Result group={group} />
         <IconChevronDownOutline14 className={css.chevron} />
       </button>
+      {failure !== undefined && <p className={css.failure} title={failure}>{failure}</p>}
     </div>
   )
 })

@@ -1,4 +1,5 @@
-/* One timeline row: a dot on the shared hairline, then title, summary and result. */
+/* One timeline row: a monochrome icon on the shared hairline, then the action, what it acted on and the
+   wall time. Colour is reserved for failures; everything else is ink. */
 .root {
   --dsh-chat-flow-gap: 2px;
 
@@ -18,31 +19,47 @@
   background: var(--dsw-alias-border-l2);
 }
 
-.dot {
+/* The icon sits on the hairline and masks it behind itself. */
+.lead {
   position: absolute;
-  top: 50%;
-  left: 4.5px;
-  width: 6px;
-  height: 6px;
-  margin-top: -3px;
+  top: 14px;
+  left: 7.5px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.lead svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* A step that only speaks gets a small node instead of an icon. */
+.root[data-narration] .lead::before {
+  content: '';
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   corner-shape: round;
   background: var(--dsw-alias-label-caption);
-  box-shadow: 0 0 0 3px var(--dsw-alias-bg-base);
 }
 
-.root[data-status='running'] .dot {
-  background: var(--dsw-alias-state-business-primary);
+.root[data-status='running'] .lead {
+  color: var(--dsw-alias-label-secondary);
   animation: dsh-activity-pulse 1.4s ease-in-out infinite;
 }
 
-.root[data-status='error'] .dot {
-  background: var(--dsw-alias-state-error-primary);
+.root[data-status='error'] .lead,
+.root[data-status='pending'] .lead {
+  color: currentcolor;
 }
 
-.root[data-status='pending'] .dot {
-  background: var(--dsw-alias-state-warn-primary);
-}
+.root[data-status='error'] .lead { color: var(--dsw-alias-state-error-primary); }
+.root[data-status='pending'] .lead { color: var(--dsw-alias-state-warn-primary); }
 
 .row {
   box-sizing: border-box;
@@ -106,6 +123,14 @@
   text-overflow: ellipsis;
 }
 
+/* What the agent said between actions reads as the message it is. */
+.message {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  text-overflow: ellipsis;
+}
+
 .chips {
   display: flex;
   min-width: 0;
@@ -152,6 +177,14 @@
   white-space: nowrap;
 }
 
+/* The wall time: a quiet figure on the right, shown only when the step took a moment. */
+.time {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .delta {
   display: inline-flex;
   flex: none;
@@ -168,23 +201,32 @@
   color: var(--dsw-alias-state-error-primary);
 }
 
-.ok {
-  flex: none;
-  color: var(--dsw-alias-state-success-primary);
-}
-
-.fail {
-  flex: none;
+/* A failed step says what went wrong, one line under its row. */
+.failure {
+  margin: 0 6px 4px;
+  overflow: hidden;
   color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+/* The chevron appears on hover, focus or while the group is open: one control per row, not one glyph. */
 .chevron {
   flex: none;
   width: 14px;
   height: 14px;
   color: var(--dsw-alias-label-tertiary);
+  opacity: 0;
   transform: rotate(-90deg);
-  transition: transform 160ms ease;
+  transition: transform 160ms ease, opacity 120ms ease;
+}
+
+.row:hover .chevron,
+.row:focus-visible .chevron,
+.root[data-open] .chevron {
+  opacity: 1;
 }
 
 .root[data-open] .chevron {
@@ -201,55 +243,6 @@
 @keyframes dsh-activity-pulse {
   50% {
     opacity: 0.35;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .root,
-  .root[data-status='running'] .dot {
-    animation: none;
-  }
-
-  .chevron {
-    transition: none;
-  }
-}
-
-/* Trace magnitude: a hairline bar filled in the brand gradient plus the wall time. */
-.duration {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.durationBar {
-  position: relative;
-  width: 36px;
-  height: 3px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-
-.durationFill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--dsw-alias-label-tertiary);
-  transition: width var(--ta-dur-slow) var(--ta-ease-out);
-}
-
-.root[data-status='error'] .durationFill {
-  background: var(--dsw-alias-state-error-primary);
-}
-
-@media (max-width: 480px) {
-  .durationBar {
-    display: none;
   }
 }
 
@@ -271,7 +264,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .root,
+  .root[data-status='running'] .lead,
   .root[data-live] {
+    animation: none;
+    transition: none;
+  }
+
+  .chevron {
     transition: none;
   }
 }

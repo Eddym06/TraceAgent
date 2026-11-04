@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { durationRatio } from '../src/client/chat/ActivityGroupHeader.tsx'
 import {
   activityAttention, activityItemFromNode, currentActivity, groupActivity, groupMembership,
   isProcessMember, liveAnswerKey, phaseOf, summarizeActivity, type ActivityNodeLike,
@@ -37,13 +36,6 @@ describe('activity durations', () => {
       tool('bash', { command: 'pnpm lint' }),
     ]))
     expect(groups.map(group => group.durationMs)).toEqual([1_000, undefined, 0])
-  })
-
-  it('maps durations to a clamped logarithmic bar ratio', () => {
-    expect(durationRatio(0)).toBe(0.04)
-    expect(durationRatio(1_000)).toBeGreaterThan(0.04)
-    expect(durationRatio(1_000)).toBeLessThan(durationRatio(10_000))
-    expect(durationRatio(600_000)).toBe(1)
   })
 })
 
@@ -215,6 +207,24 @@ describe('narration while the Turn runs', () => {
     expect(isNarrationStep({ kind: 'assistant-step', data: null })).toBe(false)
     expect(isProcessMember(thought, running)).toBe(true)
     expect(isProcessMember(speaks('Reading the config first'), { startSeq: 1, endSeq: 20 })).toBe(true)
+  })
+})
+
+describe('item facts for the timeline', () => {
+  it('keeps the first line of a failed call output and drops it for a successful one', () => {
+    const failed = tool('bash', { command: 'x' }, { kind: 'tool-result', isError: true, content: [{ kind: 'text', text: '\nboom\nstack' }] })
+    expect(activityItemFromNode(failed).errorText).toBe('boom')
+    const fine = tool('bash', { command: 'x' }, { kind: 'tool-result', isError: false, content: [{ kind: 'text', text: 'boom' }] })
+    expect(activityItemFromNode(fine).errorText).toBeUndefined()
+    const bare = tool('bash', { command: 'x' }, { kind: 'tool-result', isError: true })
+    expect(activityItemFromNode(bare).errorText).toBeUndefined()
+  })
+
+  it('marks a step that speaks without reasoning as narration', () => {
+    const say = (blocks: unknown[]): ActivityNodeLike => ({ key: 'k', kind: 'assistant-step', anchorSeq: 1, data: { blocks } })
+    expect(activityItemFromNode(say([{ kind: 'text', text: 'Hola' }])).narration).toBe(true)
+    expect(activityItemFromNode(say([{ kind: 'reasoning', text: 'Pienso' }, { kind: 'text', text: 'Hola' }])).narration).toBeUndefined()
+    expect(activityItemFromNode(say([])).narration).toBeUndefined()
   })
 })
 

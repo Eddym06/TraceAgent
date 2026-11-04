@@ -9,7 +9,6 @@ import type { TodoItem } from '@eddym06/traceagent-tool-todo/client'
 import { IconChecklistOutline14, IconChevronDownOutline14, IconChevronUpOutline14, TaskChecklist, TaskProgress } from '@eddym06/traceagent-client-ui-primitives'
 import type { TaskChecklistLabels } from '@eddym06/traceagent-client-ui-primitives'
 import { NS } from '../locales.ts'
-import { useTaskIslandVisible } from './use-task-island-visible.ts'
 import css from './TodoPanel.module.css'
 
 export interface TodoPanelProps {
@@ -17,8 +16,6 @@ export interface TodoPanelProps {
   todos: readonly TodoItem[]
   /** The dock entry's locale seat, passed down as a plain prop. */
   t: TodoDockProps['t']
-  /** The full list is on screen in the chat, so this strip steps aside instead of repeating it. */
-  covered?: boolean
 }
 
 /** Header summary: "·"-joined per-status counts; zero-count segments are omitted as noise (a non-empty list keeps at least one). */
@@ -48,7 +45,7 @@ function checklistLabels(t: TodoPanelProps['t']): TaskChecklistLabels {
 }
 
 /** The plan strip above the composer: a one-line summary that opens into the checklist. */
-export function TodoPanel({ todos, t, covered = false }: TodoPanelProps) {
+export function TodoPanel({ todos, t }: TodoPanelProps) {
   const [collapsed, setCollapsed] = useState(true)
   if (todos.length === 0) return null
   const done = todos.filter(item => item.status === 'completed').length
@@ -59,15 +56,12 @@ export function TodoPanel({ todos, t, covered = false }: TodoPanelProps) {
       className={css.root}
       data-testid="todo-panel"
       data-complete={done === todos.length || undefined}
-      data-covered={covered || undefined}
-      aria-hidden={covered || undefined}
       aria-label={t('todo.title')}
     >
       <div className={css.body}>
         <button
           type="button"
           className={css.header}
-          tabIndex={covered ? -1 : undefined}
           aria-expanded={!collapsed}
           onClick={() => { setCollapsed(v => !v) }}
         >
@@ -99,9 +93,8 @@ export type TodoDockProps = PropsRuntime<'conversation.input.dock'> & PropsLocal
 export function TodoDock({ useProjection, t }: TodoDockProps) {
   const todos = useProjection('todos')
   const goal = useProjection('goal')
-  const covered = useTaskIslandVisible()
   if (goal !== undefined && goal !== null && goal.goal.phase !== 'complete') return null
-  return <TodoPanel todos={todos ?? []} t={t} covered={covered} />
+  return <TodoPanel todos={todos ?? []} t={t} />
 }
 
 /** Registers the projected todo dock. */
