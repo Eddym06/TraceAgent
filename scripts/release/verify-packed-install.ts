@@ -99,12 +99,13 @@ function main(): void {
 
     const environment = consumerEnvironment(consumerRoot)
     console.log(`release verify-packed-install: installing ${String(packed.size)} tarball(s) into ${consumerRoot}`)
-    // Optional dependencies are omitted: the Landlock platform packages behind
-    // them need a musl toolchain and one build per architecture, and a consumer
-    // that cannot install them must still start — which is what optional means
-    // here. Their entry package is a plain dependency of dsh-sandbox-local, so
-    // its tarball is supplied through --from.
-    capture('npm', ['install', '--no-audit', '--no-fund', '--package-lock=false', '--omit=optional', '--loglevel=http'],
+    // Optional dependencies install: a published tool that ships its native
+    // binary as one, such as `@ast-grep/cli`, refuses to finish installing
+    // without it. The Landlock platform packages behind
+    // `@eddym06/traceagent-sandbox-local` are the other case — absent from the
+    // registry, so npm skips them as optional, and the installed entry still
+    // starts without them, which is the property this check proves.
+    capture('npm', ['install', '--no-audit', '--no-fund', '--package-lock=false', '--loglevel=http'],
       { cwd: consumerRoot, env: environment })
 
     const bin = join(consumerRoot, 'node_modules', ...entry.packageName.split('/'), entry.binPath)

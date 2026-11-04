@@ -1,10 +1,12 @@
-import { cp, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, mkdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createCheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
 
 export async function fixture(files: Record<string, string | Buffer>) {
-  const parent = await mkdtemp(join(tmpdir(), 'ta-merge-test-'))
+  // The checkpoint store records canonical roots, and `/tmp` IS `/private/tmp`
+  // on darwin, so the fixture must start from the canonical spelling.
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'ta-merge-test-')))
   const base = join(parent, 'base')
   const dest = join(parent, 'dest')
   const incoming = join(parent, 'incoming')

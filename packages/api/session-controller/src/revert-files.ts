@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { chmod, copyFile, lstat, mkdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { canonicalPath } from '@eddym06/traceagent-sandbox'
 import type { CheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
 
 /** Why one requested file was not restored. */
@@ -42,8 +43,13 @@ export interface RevertFilesPlan {
 function toRelative(path: string, plan: RevertFilesPlan): string | undefined {
   let rel = path
   if (isAbsolute(path)) {
-    const prefix = [plan.physicalRoot, plan.logicalRoot].find(root =>
-      root !== undefined && !relative(resolve(root), resolve(path)).startsWith('..'))
+    const prefix = [plan.physicalRoot, plan.logicalRoot].find((root) => {
+      if (root === undefined) return false
+      const diff = relative(resolve(root), resolve(path))
+      // On Windows a path on another drive has no relative form, so `relative`
+      // returns it absolute; that alone would read as inside this root.
+      return !isAbsolute(diff) && !diff.startsWith('..')
+    })
     if (prefix === undefined) return undefined
     rel = relative(resolve(prefix), resolve(path))
   }
@@ -77,10 +83,19 @@ async function parentInsideRoot(target: string, root: string): Promise<boolean> 
  * @param paths - files to restore.
  * @returns which paths were restored and which failed.
  * @throws When the checkpoint does not cover the physical root.
- */
-export async function revertFiles(plan: RevertFilesPlan, paths: readonly string[]): Promise<RevertFilesResult> {
+ */export async function revertFiles(plan: RevertFilesPlan, paths: readonly string[]): Promise<RevertFilesResult> {
   const manifest = await plan.store.get(plan.manifestId)
-  const root = manifest.roots.find(candidate => resolve(candidate.root) === resolve(plan.physicalRoot))
+  // The manifest records the root as the checkpoint captured it, which on
+  // Windows can be the long form of a path the caller later spells with an
+  // 8.3 short name. Compare canonical identities, not spellings.
+  const physicalRoot = canonicalPath(plan.physicalRoot)
+  let root: (typeof manifest.roots)[number] | undefined
+  for (const candidate of manifest.roots) {
+    if (canonicalPath(candidate.root) === physicalRoot) {
+      root = candidate
+      break
+    }
+  }
   if (root === undefined) throw new Error(`checkpoint ${plan.manifestId} does not cover ${plan.physicalRoot}`)
   const entries = new Map(root.entries.map(entry => [entry.path, entry]))
   const reverted: string[] = []

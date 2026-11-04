@@ -71,7 +71,15 @@ export function killTree(child: ChildProcess, sync = false): void {
     if (sync) spawnSync('taskkill', args, { stdio: 'ignore', windowsHide: true })
     else spawn('taskkill', args, { stdio: 'ignore', windowsHide: true })
   } else {
-    child.kill('SIGKILL')
+    // The child leads its own group (see the `detached` spawn option), because
+    // signalling the pid alone leaves the engine's browser children orphaned.
+    try {
+      process.kill(-child.pid, 'SIGKILL')
+    } catch {
+      // No such group means the leader already exited; the direct kill still
+      // covers a child spawned without a group.
+      child.kill('SIGKILL')
+    }
   }
 }
 
@@ -252,7 +260,14 @@ export class ObscuraSupervisor {
       'serve', '--host', '127.0.0.1', '--port', '0', '--ready-file', readyFile, '--quiet',
       ...this.options.extraArgs ?? [],
     ]
-    const child = spawn(command, args, { env, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })
+    const child = spawn(command, args, {
+      env,
+      stdio: ['ignore', 'ignore', 'pipe'],
+      windowsHide: true,
+      // POSIX: lead a new process group so terminate the whole engine tree;
+      // Windows has no groups here and taskkill /T already walks the tree.
+      detached: process.platform !== 'win32',
+    })
     this.child = child
     let tail = ''
     child.stderr.on('data', (chunk: Buffer) => { tail = (tail + chunk.toString('utf8')).slice(-1000) })

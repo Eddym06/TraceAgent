@@ -71,6 +71,7 @@
   "dependencies": {
     "@eddym06/traceagent-brand": "workspace:^",
     "@eddym06/traceagent-deque": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
     "@eddym06/schemastery": "workspace:^",
     "mime-types": "^3.0.2",
     "zod": "^4.4.3"

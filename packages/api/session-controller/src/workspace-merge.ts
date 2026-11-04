@@ -1,4 +1,5 @@
 /** Session-scoped merge operations between an explicitly rewound child and its parent. */
+import { canonicalPath } from '@eddym06/traceagent-sandbox'
 import type { BranchViewRegistry } from '@eddym06/traceagent-workspace-branch-view'
 import type { CheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
 import {
@@ -48,7 +49,7 @@ export class SessionWorkspaceMerger {
     if (base.branchId !== lineage.parentSessionId || dest.branchId !== lineage.parentSessionId
       || incoming.branchId !== childSessionId
       || [base, dest, incoming].some(manifest => manifest.roots.length !== 1
-        || manifest.roots[0]?.root !== lineage.parent.physicalRoot)) {
+        || canonicalPath(manifest.roots[0]?.root ?? '') !== canonicalPath(lineage.parent.physicalRoot))) {
       throw new Error('workspace merge plan does not belong to this branch pair')
     }
     return lineage

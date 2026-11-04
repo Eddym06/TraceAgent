@@ -1,4 +1,4 @@
-import { lstat, mkdtemp, mkdir, readFile, readlink, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { lstat, mkdtemp, mkdir, readFile, readlink, readdir, rm, stat, symlink, writeFile, realpath } from 'node:fs/promises'
 import type { Stats } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,7 +9,10 @@ import { assertWorkspaceSymlinksContained, canonicalPotentialBranchPath, copyWor
 const temporaryPaths: string[] = []
 
 async function fixture(): Promise<{ root: string; viewsRoot: string; storePath: string; parent: string }> {
-  const parent = await mkdtemp(join(tmpdir(), 'ta-branch-view-'))
+  // The registry records canonical roots, and `/tmp` IS `/private/tmp` on
+  // darwin, so a fixture built from the temp spelling would assert against an
+  // identity the registry never keeps.
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'ta-branch-view-')))
   temporaryPaths.push(parent)
   const root = join(parent, 'workspace')
   const viewsRoot = join(parent, 'views')

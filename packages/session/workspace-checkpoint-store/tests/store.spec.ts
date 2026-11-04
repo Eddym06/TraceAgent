@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, readdir, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, readdir, realpath, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join, parse } from 'node:path'
@@ -11,7 +11,7 @@ import type { MutationLease } from '../src/lease.ts'
 
 const temporaryPaths: string[] = []
 async function fixture(): Promise<{ root: string; storePath: string }> {
-  const parent = await mkdtemp(join(tmpdir(), 'ta-checkpoint-store-'))
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'ta-checkpoint-store-')))
   temporaryPaths.push(parent)
   const root = join(parent, 'workspace')
   const storePath = join(parent, 'private-store')
@@ -378,7 +378,7 @@ it('releases mutation leases in reverse order and preserves apply and rollback f
 })
 
 it('removes atomic-write temp files through the host cleanup operation after rename fails', async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'ta-checkpoint-atomic-cleanup-'))
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'ta-checkpoint-atomic-cleanup-')))
   temporaryPaths.push(parent)
   const target = join(parent, 'target')
   await mkdir(target)

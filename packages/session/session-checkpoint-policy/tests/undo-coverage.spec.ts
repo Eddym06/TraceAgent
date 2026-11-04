@@ -6,7 +6,7 @@
  */
 
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -48,7 +48,10 @@ async function harness(
   limits: { maxBytesPerSession?: number } = {},
   observations?: Observation[],
 ): Promise<H> {
-  const home = await mkdtemp(join(tmpdir(), 'ta-undo-cov-'))
+  // The checkpoint store records the canonical root, and `/tmp` IS
+  // `/private/tmp` on darwin, so the expectations below must share that
+  // identity.
+  const home = await realpath(await mkdtemp(join(tmpdir(), 'ta-undo-cov-')))
   homes.push(home)
   const workspace = join(home, 'ws')
   await mkdir(workspace)

@@ -10,7 +10,7 @@ import type { BranchViewConfig, IoLimiter, WorkspaceSyncOperations } from '../sr
 const temporaryPaths: string[] = []
 
 async function fixture(): Promise<{ root: string; viewsRoot: string; storePath: string; config: BranchViewConfig }> {
-  const parent = await mkdtemp(join(tmpdir(), 'ta-spares-'))
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'ta-spares-')))
   temporaryPaths.push(parent)
   const root = join(parent, 'workspace')
   const viewsRoot = join(parent, 'views')

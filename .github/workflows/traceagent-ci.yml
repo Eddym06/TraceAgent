@@ -36,6 +36,9 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Build the native system addon
+        run: pnpm run build:native-system
+
       - name: Typecheck (builds the Host libraries)
         run: pnpm run typecheck
 
