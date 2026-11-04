@@ -5,7 +5,7 @@
   --ring-a: light-dark(#0f766e, #2dd4bf);
   --ring-b: light-dark(#0e7490, #22d3ee);
   --ring-c: light-dark(#1d4ed8, #60a5fa);
-  --ring-rest-opacity: 0.5;
+  --ring-rest-opacity: 0.45;
   --ring-glow: var(--ta-beam-glow, light-dark(rgb(37 99 235 / 0.45), rgb(56 189 248 / 0.6)));
   position: absolute;
   inset: 0;
@@ -16,74 +16,72 @@
   border-radius: 22px;
 }
 
-/* Focus lifts the resting stroke; :focus-within follows the editor inside the card. */
+/* Halo outside the card. A box-shadow never paints inside its own box, so the
+   card's fill stays clean; the three inks sit on three sides of the halo. */
+.glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  opacity: 0;
+  box-shadow:
+    -10px -4px 26px -8px var(--ring-a),
+    10px -4px 26px -8px var(--ring-c),
+    0 10px 28px -10px var(--ring-b);
+  transition: opacity 280ms var(--ta-ease-out);
+}
+
+:global([data-composer-card]):focus-within > .border .glow {
+  opacity: 0.4;
+}
+
+.processing .glow {
+  opacity: 0.75;
+  animation: composer-breathe 2.4s ease-in-out infinite;
+}
+
+/* Gradient perimeter ring */
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--ring-a), var(--ring-b) 50%, var(--ring-c));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: var(--ring-rest-opacity);
+  transition: opacity 240ms var(--ta-ease-out);
+}
+
 :global([data-composer-card]):focus-within > .border {
   --ring-rest-opacity: 0.95;
 }
 
-.stopA { stop-color: var(--ring-a); }
-.stopB { stop-color: var(--ring-b); }
-.stopC { stop-color: var(--ring-c); }
-
-/* Geometry as CSS: the stroke is centered on a half-pixel inset so the 1.25px
-   line sits fully inside the card and keeps the 22px corner. */
-.rest,
-.beam {
-  x: 0.75px;
-  y: 0.75px;
-  width: calc(100% - 1.5px);
-  height: calc(100% - 1.5px);
-  rx: 21.25px;
-  ry: 21.25px;
-  fill: none;
-}
-
-.rest {
-  stroke-width: 1.25px;
-  opacity: var(--ring-rest-opacity);
-  transition: opacity 240ms ease;
-}
-
-/* The traveling beam: a 24% arc of the normalized perimeter, soft-edged by
-   round caps and a colored halo; hidden until processing. */
-.beam {
-  stroke-width: 2px;
-  stroke-linecap: round;
-  stroke-dasharray: 24 76;
-  stroke-dashoffset: 0;
-  opacity: 0;
-  filter: drop-shadow(0 0 4px var(--ring-glow));
-  transition: opacity 320ms ease;
-}
-
-.processing .beam {
+.processing .ring {
   opacity: 1;
-  animation: composer-beam 2.8s linear infinite;
+  background-size: 200% 200%;
+  animation: composer-ring-pulse 2.8s linear infinite;
 }
 
-.processing .rest {
-  opacity: 0.32;
+@keyframes composer-ring-pulse {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
-@keyframes composer-beam {
-  to { stroke-dashoffset: -100; }
+@keyframes composer-breathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
 }
 
 /* Reduced motion: no travel; processing is a slow breathing of the full ring. */
 @media (prefers-reduced-motion: reduce) {
-  .processing .beam {
+  .processing .ring {
     animation: none;
-    stroke-dasharray: none;
-    stroke-width: 1.25px;
-    opacity: 0.7;
   }
 
-  .processing .rest {
-    animation: composer-breathe 2.4s ease-in-out infinite;
+  .processing .glow {
+    animation: none;
+    opacity: 0.3;
   }
-}
-
-@keyframes composer-breathe {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.9; }
 }

@@ -180,9 +180,12 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     && routedNode?.kind === 'context'
     && (routedNode.location.kind === 'turn' || routedNode.location.kind === 'step')
     && routedNode.location.turn.status !== 'closed'
+  // A running Turn lists its groups as rows between the agent's messages; each row
+  // opens by itself. A settled Turn shows them only once its pill is open.
+  const groupsListed = live || processOpen
   const processHidden = controllerInactive || earlyContext
-    || (foldable && processMember && !(processOpen && groupOpen))
-  const showGroupHeader = foldable && processMember && processOpen && groupSeat?.first === true
+    || (foldable && processMember && !(groupsListed && groupOpen))
+  const showGroupHeader = foldable && processMember && groupsListed && groupSeat?.first === true
   const revealProcess = useCallback(() => {
     if (!processMember) return
     setOpen(true)
@@ -222,6 +225,8 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
           keys={groupSeat.keys}
           nodeStore={nodeStore}
           open={groupOpen}
+          live={live}
+          recency={groupSeat.recency}
           onToggle={() => { setGroupOpen(groupSeat.groupId, !groupOpen) }}
           t={t}
         />

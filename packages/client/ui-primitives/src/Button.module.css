@@ -14,6 +14,16 @@
   color: var(--dsw-alias-label-primary);
   background: transparent;
   padding: 0 14px;
+  transition:
+    background var(--ta-dur-fast) var(--ta-ease-out),
+    color var(--ta-dur-fast) var(--ta-ease-out),
+    transform var(--ta-dur-fast) var(--ta-ease-spring-snappy),
+    box-shadow var(--ta-dur-fast) var(--ta-ease-out),
+    opacity var(--ta-dur-fast) var(--ta-ease-out);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .button:disabled {
@@ -38,10 +48,13 @@
 .primary {
   background: var(--dsw-alias-button-primary-fill);
   color: var(--dsw-alias-label-primary-foreground);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.12), inset 0 0.5px 0 rgba(255, 255, 255, 0.15);
 }
 
 .primary:hover:not(:disabled) {
   background: var(--dsw-alias-button-primary-hover);
+  transform: translateY(-0.5px);
+  box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--ta-accent) 25%, transparent), inset 0 0.5px 0 rgba(255, 255, 255, 0.25);
 }
 
 .ghost:hover:not(:disabled) {
@@ -60,6 +73,8 @@
 
 .outline:hover:not(:disabled) {
   background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--dsw-alias-border-l4);
+  transform: translateY(-0.5px);
 }
 
 .toolbar {
@@ -68,6 +83,7 @@
 
 .toolbar:hover:not(:disabled) {
   background: var(--dsw-alias-button-tool-bar-hover);
+  transform: translateY(-0.5px);
 }
 
 .icon {
@@ -76,4 +92,17 @@
   height: 16px;
   align-items: center;
   justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+
+  .button:active:not(:disabled),
+  .primary:hover:not(:disabled),
+  .outline:hover:not(:disabled),
+  .toolbar:hover:not(:disabled) {
+    transform: none;
+  }
 }
