@@ -211,8 +211,8 @@ describe('narration while the Turn runs', () => {
     }
     expect(isNarrationStep(thought)).toBe(false)
     expect(isNarrationStep(speaks(' 	 '))).toBe(false)
-    expect(isNarrationStep({ key: 'u', kind: 'user', data: {} })).toBe(false)
-    expect(isNarrationStep({ key: 'n', kind: 'assistant-step', data: null })).toBe(false)
+    expect(isNarrationStep({ kind: 'user', data: {} })).toBe(false)
+    expect(isNarrationStep({ kind: 'assistant-step', data: null })).toBe(false)
     expect(isProcessMember(thought, running)).toBe(true)
     expect(isProcessMember(speaks('Reading the config first'), { startSeq: 1, endSeq: 20 })).toBe(true)
   })

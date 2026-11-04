@@ -154,7 +154,7 @@
   box-shadow:
     inset 0 0 0 0.5px var(--dsw-alias-border-l3),
     inset 0 1px 0 var(--ta-sheen),
-    0 4px 14px -4px color-mix(in srgb, var(--ta-ink-b) 28%, transparent);
+    0 4px 12px -4px oklch(0.2 0.03 265 / 0.14);
 }
 
 .root[data-state='running']:active {

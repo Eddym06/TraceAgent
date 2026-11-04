@@ -54,7 +54,7 @@
 .primary:hover:not(:disabled) {
   background: var(--dsw-alias-button-primary-hover);
   transform: translateY(-0.5px);
-  box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--ta-accent) 25%, transparent), inset 0 0.5px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 10px -2px oklch(0.2 0.03 265 / 0.18), inset 0 0.5px 0 rgba(255, 255, 255, 0.25);
 }
 
 .ghost:hover:not(:disabled) {

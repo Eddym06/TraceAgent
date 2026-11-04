@@ -24,7 +24,6 @@
 
 .switch[aria-checked='true'] {
   background: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--ta-accent) 30%, transparent);
 }
 
 .switch:disabled {

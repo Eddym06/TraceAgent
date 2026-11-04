@@ -57,8 +57,8 @@
   border-radius: 22px;
   /* Liquid glass: milky fill over the canvas aurora, lit rim, two-layer lift. */
   background: var(--ta-glass-fill-strong);
-  -webkit-backdrop-filter: var(--ta-glass-blur);
-  backdrop-filter: var(--ta-glass-blur);
+  /* No backdrop-filter or transform on the card: either would make it the containing block of
+     its menus and popups, which position themselves with fixed coordinates. */
   box-shadow: var(--ta-shadow-glass-edge), var(--ta-shadow-glass-lift);
   /* The draft text follows the Settings font-size preference (the textarea,
      mirror, and backdrop all inherit from here, so the three layers stay in
@@ -89,7 +89,7 @@
   border-radius: 22px;
   background: radial-gradient(
     360px circle at var(--dsh-mouse-x, 50%) var(--dsh-mouse-y, 50%),
-    color-mix(in srgb, var(--ta-ink-b) 7%, transparent),
+    color-mix(in srgb, var(--ta-ink) 5%, transparent),
     transparent 70%
   );
   opacity: 0;
@@ -103,11 +103,10 @@
 }
 
 .card:focus-within {
-  transform: translateY(-1px);
   box-shadow:
     var(--ta-shadow-glass-edge),
     var(--ta-shadow-glass-lift),
-    0 14px 40px -10px color-mix(in srgb, var(--ta-ink-c) 32%, transparent);
+    0 14px 36px -12px oklch(0.2 0.03 265 / 0.16);
 }
 
 /* No-workspace trigger state: dashed l4 stroke marks the card as a pick-a-
@@ -508,4 +507,17 @@
   color: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+
+/* Send and stop swap glyphs: the incoming one settles in with a short pop, so the
+   state change reads as a morph instead of a jump. */
+.primary svg {
+  animation: dsh-primary-glyph-in 240ms var(--ta-ease-spring-bounce);
+}
+
+@keyframes dsh-primary-glyph-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-24deg);
+  }
 }

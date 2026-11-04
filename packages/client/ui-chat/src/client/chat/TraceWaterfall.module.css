@@ -67,8 +67,7 @@
 }
 
 .row:hover .bar {
-  filter: brightness(1.2);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--ta-ink-b) 45%, transparent);
+  filter: brightness(1.12);
 }
 
 .row[data-phase='explore'] .bar { background: var(--ta-ink-a); }

@@ -84,3 +84,16 @@
   width: 0.5px;
   background: var(--dsw-alias-border-l2);
 }
+
+/* A block that appears while the answer streams settles in; text appended to the
+   block already on screen is not animated. */
+.root[data-streaming] .body > :last-child {
+  animation: dsh-stream-block-in 240ms var(--ta-ease-out);
+}
+
+@keyframes dsh-stream-block-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}

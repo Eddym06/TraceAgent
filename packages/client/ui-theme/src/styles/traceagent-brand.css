@@ -36,9 +36,9 @@ body {
   --ta-gradient-loop: linear-gradient(100deg, var(--ta-ink-a) 0%, var(--ta-ink-b) 25%, var(--ta-ink-c) 50%, var(--ta-ink-b) 75%, var(--ta-ink-a) 100%);
   --ta-gradient-soft: linear-gradient(
     120deg,
-    color-mix(in srgb, var(--ta-ink-a) 12%, transparent),
-    color-mix(in srgb, var(--ta-ink-b) 10%, transparent) 50%,
-    color-mix(in srgb, var(--ta-ink-c) 12%, transparent)
+    color-mix(in srgb, var(--ta-ink-a) 6%, transparent),
+    color-mix(in srgb, var(--ta-ink-b) 5%, transparent) 50%,
+    color-mix(in srgb, var(--ta-ink-c) 6%, transparent)
   );
   --ta-focus-ring: color-mix(in srgb, var(--ta-signal) 60%, transparent);
 

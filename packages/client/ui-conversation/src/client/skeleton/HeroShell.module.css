@@ -134,8 +134,8 @@
 
 .previewBadge:hover {
   transform: translateY(-0.5px) scale(1.03);
-  border-color: var(--ta-accent);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--ta-accent) 25%, transparent);
+  border-color: var(--dsw-alias-border-l4);
+  box-shadow: 0 2px 6px oklch(0.2 0.03 265 / 0.08);
 }
 
 /* The hero mark follows the primary text color, including white in dark mode. */
@@ -310,10 +310,10 @@
 
 .suggestion:hover {
   background: var(--ta-gradient-soft);
-  border-color: color-mix(in srgb, var(--ta-ink-b) 45%, transparent);
+  border-color: var(--dsw-alias-border-l4);
   color: var(--dsw-alias-label-primary);
   transform: translateY(-1.5px) scale(1.015);
-  box-shadow: 0 4px 14px -2px color-mix(in srgb, var(--ta-ink-b) 22%, transparent);
+  box-shadow: 0 4px 12px -3px oklch(0.2 0.03 265 / 0.12);
 }
 
 .suggestion:active {

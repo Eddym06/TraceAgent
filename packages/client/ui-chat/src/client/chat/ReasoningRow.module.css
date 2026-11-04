@@ -88,7 +88,7 @@
   text-overflow: clip;
 }
 
-/* The opened thought: a card with a brand rail, its own scroll and soft fades,
+/* The opened thought: a card with a neutral rail, its own scroll and soft fades,
    so a long chain of reasoning never pushes the answer off screen. */
 .thinkBody {
   position: relative;
@@ -119,14 +119,7 @@
   inset: 10px auto 10px 6px;
   width: 2px;
   border-radius: 1px;
-  background: var(--ta-gradient);
-  opacity: 0.55;
-}
-
-.root[data-state='running'] .thinkBody::before {
-  background-size: 100% 200%;
-  animation: dsh-think-rail 2.4s linear infinite;
-  opacity: 0.9;
+  background: var(--dsw-alias-border-l4);
 }
 
 .root[data-state='running'] .thinkBody::after {
@@ -137,7 +130,7 @@
   margin-left: 2px;
   border-radius: 1px;
   vertical-align: text-bottom;
-  background: var(--ta-ink-b);
+  background: var(--dsw-alias-label-tertiary);
   animation: dsh-think-caret 1s steps(2, start) infinite;
 }
 
@@ -148,10 +141,6 @@
   }
 }
 
-@keyframes dsh-think-rail {
-  to { background-position: 0 -200%; }
-}
-
 @keyframes dsh-think-caret {
   to { visibility: hidden; }
 }
@@ -159,7 +148,6 @@
 @media (prefers-reduced-motion: reduce) {
   .root[data-state='running'] .row::after,
   .thinkBody,
-  .root[data-state='running'] .thinkBody::before,
   .root[data-state='running'] .thinkBody::after {
     animation: none;
   }

@@ -77,9 +77,9 @@ body {
 
   /* Liquid glass, light: milky white over a tinted aurora so the pane has something to refract. */
   --ta-aurora:
-    radial-gradient(52% 46% at 14% 6%, oklch(0.9 0.07 205 / 0.5), transparent 72%),
-    radial-gradient(46% 42% at 88% 2%, oklch(0.92 0.06 295 / 0.4), transparent 72%),
-    radial-gradient(60% 40% at 72% 104%, oklch(0.94 0.06 160 / 0.32), transparent 72%);
+    radial-gradient(56% 48% at 12% 4%, oklch(0.93 0.025 235 / 0.55), transparent 74%),
+    radial-gradient(48% 44% at 90% 0%, oklch(0.94 0.02 265 / 0.4), transparent 74%),
+    radial-gradient(60% 40% at 70% 106%, oklch(0.95 0.015 220 / 0.3), transparent 74%);
   --ta-glass-fill: oklch(1 0 0 / 0.62);
   --ta-glass-fill-strong: oklch(1 0 0 / 0.8);
   --ta-shadow-glass-edge:
@@ -160,9 +160,9 @@ body[data-ds-dark-theme] {
 
   /* Liquid glass, dark: smoked sapphire with a light rim on the upper edge. */
   --ta-aurora:
-    radial-gradient(52% 46% at 14% 4%, oklch(0.42 0.1 215 / 0.34), transparent 72%),
-    radial-gradient(46% 42% at 90% 0%, oklch(0.4 0.12 290 / 0.3), transparent 72%),
-    radial-gradient(60% 40% at 70% 106%, oklch(0.4 0.09 165 / 0.2), transparent 72%);
+    radial-gradient(56% 48% at 12% 2%, oklch(0.33 0.045 240 / 0.4), transparent 74%),
+    radial-gradient(48% 44% at 92% 0%, oklch(0.31 0.04 265 / 0.32), transparent 74%),
+    radial-gradient(60% 40% at 70% 108%, oklch(0.3 0.03 225 / 0.22), transparent 74%);
   --ta-glass-fill: oklch(0.26 0.02 265 / 0.55);
   --ta-glass-fill-strong: oklch(0.24 0.02 265 / 0.78);
   --ta-shadow-glass-edge:

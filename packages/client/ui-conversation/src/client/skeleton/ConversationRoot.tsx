@@ -9,6 +9,7 @@ import type { ConversationSlotProps, InputZone } from '../contract/slots.ts'
 import { conversationPhase } from '../contract/snapshot.ts'
 import { HeroShell, HeroSuggestions, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
 import { CommandPalette } from './CommandPalette.tsx'
+import { useComposerGlide } from './use-composer-glide.ts'
 import css from './ConversationRoot.module.css'
 
 /** Full props composed from the slot contract. */
@@ -371,6 +372,7 @@ export function ConversationRoot({
   )
 
   const phase = settling ? 'settling' : hero ? 'hero' : 'active'
+  useComposerGlide(phase)
   const composer = renderSlotChain(
     'conversation.composer',
     { sessionId, session, pendingInteraction },

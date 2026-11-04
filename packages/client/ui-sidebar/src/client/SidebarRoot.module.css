@@ -16,8 +16,8 @@
   background:
     radial-gradient(120% 34% at 0% 0%, color-mix(in srgb, var(--ta-signal) 10%, transparent), transparent 72%),
     var(--ta-glass-fill);
-  -webkit-backdrop-filter: var(--ta-glass-blur);
-  backdrop-filter: var(--ta-glass-blur);
+  /* No backdrop-filter here: it would make this column the containing block of every
+     position: fixed descendant, trapping the Settings dialog inside the sidebar. */
   box-shadow: inset -1px 0 0 var(--dsw-alias-border-l1);
   color: var(--dsw-alias-label-primary);
   font-size: 14px;
@@ -258,9 +258,9 @@
 
 .newSession:hover {
   background: var(--dsw-alias-button-floating-hover);
-  border-color: var(--ta-accent);
+  border-color: var(--dsw-alias-border-l4);
   transform: translateY(-0.5px);
-  box-shadow: 0 3px 8px -1px color-mix(in srgb, var(--ta-accent) 22%, transparent);
+  box-shadow: 0 2px 6px -1px oklch(0.2 0.03 265 / 0.1);
 }
 
 .newSession:active {
