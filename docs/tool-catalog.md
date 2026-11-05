@@ -43,10 +43,10 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@eddym06/traceagent-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
 | `@eddym06/traceagent-tool-browser` | `browser_click`, `browser_close`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_navigate`, `browser_observe`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, file upload, and browser_eval ask for approval, and browser_upload reads only files inside the workspace. |
-| `@eddym06/traceagent-tool-extras` | `port_free`, `port_status`, `read_document`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
+| `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
 | `@eddym06/traceagent-tool-ast-grep` | `ast_replace`, `ast_search` | `ctx.tools`, `ctx.fs`, `ctx.subprocess`, `ctx.systemPrompt`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it. |
-| `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint`, `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
-| `@eddym06/traceagent-tool-extras` | `port_free`, `port_status`, `read_document`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). port_status and port_free inspect or free a busy local TCP port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
+| `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
+| `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
 <a id="eddym06traceagent-tool-ask-user"></a>
 
@@ -3076,43 +3076,42 @@ browser_eval exists only when the tool plugin sets allowEval; navigation to a ne
 
 ## `@eddym06/traceagent-tool-extras`
 
-### `port_free`
+### `ports`
 
-Stop the process listening on a local TCP port so a server can start there. It only acts on a process that is really listening on that port, never on this harness, and reports what it stopped. Prefer changing the port when the owner is something the user runs deliberately.
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "port": {
-      "type": "number",
-      "description": "TCP port, 1 to 65535."
-    }
-  },
-  "required": [
-    "port"
-  ]
-}
-```
-
-Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts)
-
-### `port_status`
-
-Show which process, if any, is listening on a local TCP port. Use it when a dev server fails with EADDRINUSE or "port already in use".
+Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it never acts on this harness, so prefer another port when the owner is something the user runs deliberately.
 
 ```json
 {
   "type": "object",
   "properties": {
-    "port": {
+    "action": {
+      "type": "string",
+      "description": "status (default) only reads; free stops the listeners of the named `ports`.",
+      "enum": [
+        "status",
+        "free"
+      ]
+    },
+    "ports": {
+      "type": "array",
+      "description": "Ports to investigate or free, 1 to 65535. At most 20 for status and 5 for free.",
+      "items": {
+        "type": "number"
+      }
+    },
+    "from": {
       "type": "number",
-      "description": "TCP port, 1 to 65535."
+      "description": "First port to consider when listing free ports. Defaults to 3000."
+    },
+    "limit": {
+      "type": "number",
+      "description": "Most listeners and free ports to show. Defaults to 8, at most 100."
+    },
+    "offset": {
+      "type": "number",
+      "description": "Listeners to skip, for the next page of the listening list."
     }
-  },
-  "required": [
-    "port"
-  ]
+  }
 }
 ```
 
@@ -3278,31 +3277,6 @@ ast_search reads code by syntax structure through the packaged ast-grep binary, 
 
 ## `@eddym06/traceagent-tool-multi-file-edit`
 
-### `checkpoint`
-
-Save the current content of the named files as a checkpoint you can return to. Checkpoints form a tree: each one is a child of where you are now. Omit `files` to re-save every file earlier checkpoints already track.
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "label": {
-      "type": "string",
-      "description": "Short note on what state this is, for example \"tests pass\"."
-    },
-    "files": {
-      "type": "array",
-      "description": "Files to capture, relative to the workspace or absolute. Files that do not exist yet are recorded as absent.",
-      "items": {
-        "type": "string"
-      }
-    }
-  }
-}
-```
-
-Source: [`packages/fs/tool-multi-file-edit/src/index.ts`](../packages/fs/tool-multi-file-edit/src/index.ts)
-
 ### `checkpoint_diff`
 
 Compare the files of a checkpoint (default: the current one) with their present content. Reports which files changed and how many lines were added or removed.
@@ -3413,43 +3387,42 @@ multi_file_edit applies one exact literal replacement across explicitly named fi
 
 ## `@eddym06/traceagent-tool-extras`
 
-### `port_free`
+### `ports`
 
-Stop the process listening on a local TCP port so a server can start there. It only acts on a process that is really listening on that port, never on this harness, and reports what it stopped. Prefer changing the port when the owner is something the user runs deliberately.
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "port": {
-      "type": "number",
-      "description": "TCP port, 1 to 65535."
-    }
-  },
-  "required": [
-    "port"
-  ]
-}
-```
-
-Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts)
-
-### `port_status`
-
-Show which process, if any, is listening on a local TCP port. Use it when a dev server fails with EADDRINUSE or "port already in use".
+Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it never acts on this harness, so prefer another port when the owner is something the user runs deliberately.
 
 ```json
 {
   "type": "object",
   "properties": {
-    "port": {
+    "action": {
+      "type": "string",
+      "description": "status (default) only reads; free stops the listeners of the named `ports`.",
+      "enum": [
+        "status",
+        "free"
+      ]
+    },
+    "ports": {
+      "type": "array",
+      "description": "Ports to investigate or free, 1 to 65535. At most 20 for status and 5 for free.",
+      "items": {
+        "type": "number"
+      }
+    },
+    "from": {
       "type": "number",
-      "description": "TCP port, 1 to 65535."
+      "description": "First port to consider when listing free ports. Defaults to 3000."
+    },
+    "limit": {
+      "type": "number",
+      "description": "Most listeners and free ports to show. Defaults to 8, at most 100."
+    },
+    "offset": {
+      "type": "number",
+      "description": "Listeners to skip, for the next page of the listening list."
     }
-  },
-  "required": [
-    "port"
-  ]
+  }
 }
 ```
 
@@ -3526,4 +3499,4 @@ Read the report of a trace you prepared with trace_prepare and ran: exit code, e
 
 Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts)
 
-read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). port_status and port_free inspect or free a busy local TCP port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure.
+read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure.

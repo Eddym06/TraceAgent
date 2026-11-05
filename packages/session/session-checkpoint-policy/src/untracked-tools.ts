@@ -110,7 +110,6 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   trace_prepare: TOOL_NOT_TRACKED,
   trace_report: 'read-only',
   checkpoint_restore: TOOL_NOT_TRACKED,
-  checkpoint: 'read-only',
   checkpoint_diff: 'read-only',
   checkpoint_list: 'read-only',
   // Another agent works through its own runtime and tool set.
@@ -148,8 +147,7 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   lsp: 'read-only',
   web_fetch: 'read-only',
   web_search: 'read-only',
-  port_free: 'read-only',
-  port_status: 'read-only',
+  ports: 'read-only',
   session_event_read: 'read-only',
   session_event_search: 'read-only',
   session_event_trace: 'read-only',

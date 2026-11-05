@@ -22,6 +22,8 @@ import LocalSubprocessRuntime from '@eddym06/traceagent-subprocess-local'
 import SystemPrompt from '@eddym06/traceagent-system-prompt'
 import ToolRuntime from '@eddym06/traceagent-tools'
 import { assertWorkspaceOutsideTemp, outsideTempWorkspaceParent } from '../../../../scripts/snapshot-workspace-parent.ts'
+import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { autoCheckpoint } from '../src/checkpoint.ts'
 import * as MultiFileEdit from '../src/index.ts'
 
 let base: string
@@ -81,6 +83,18 @@ function run(active: Session, name: string, args: Record<string, unknown>): Prom
     signal: new AbortController().signal,
     agent: { id: active.id, session: active } as never,
   })
+}
+
+/** Save the named files as the harness does before an edit, in the session's own store. */
+async function save(active: Session, files: string[]): Promise<void> {
+  const exec = {
+    callId: ToolCallId('mfe-save'),
+    name: 'multi_file_edit',
+    arguments: { edits: files.map(file_path => ({ file_path })) },
+    signal: new AbortController().signal,
+    agent: { id: active.id, session: active },
+  } as never
+  await autoCheckpoint(ctx, exec, { dir: dshHomePath('checkpoints', String(active.id)) })
 }
 
 /** The error text of a failed result. */
@@ -183,8 +197,7 @@ describe('checkpoint_restore under a confining filesystem', () => {
       const created = join(workspace, 'created.txt')
       await writeFile(kept, 'one\n')
 
-      const saved = await run(active, 'checkpoint', { label: 'start', files: ['kept.txt', 'created.txt'] })
-      expect(saved.isError, failure(saved)).toBe(false)
+      await save(active, ['kept.txt', 'created.txt'])
       await writeFile(kept, 'two\n')
       await writeFile(created, 'new\n')
 
@@ -201,7 +214,7 @@ describe('checkpoint_restore under a confining filesystem', () => {
     const active = session(deployRoot, 'read-only')
     const file = join(deployRoot, 'kept.txt')
     await writeFile(file, 'one\n')
-    await run(active, 'checkpoint', { label: 'start', files: ['kept.txt'] })
+    await save(active, ['kept.txt'])
     await writeFile(file, 'two\n')
 
     const restored = await run(active, 'checkpoint_restore', { id: 'cp-1' })

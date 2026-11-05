@@ -34,6 +34,12 @@ async function setup(workspace: string, store: string): Promise<Context> {
   return ctx
 }
 
+/** Save the named files the way the harness does before an edit; returns the new node id. */
+async function save(ctx: Context, store: string, files: string[]): Promise<string | undefined> {
+  const exec = { callId: ToolCallId('save'), name: 'multi_file_edit', arguments: { edits: files.map(file_path => ({ file_path })) }, signal: new AbortController().signal } as never
+  return (await autoCheckpoint(ctx, exec, { dir: store }))?.id
+}
+
 async function run(ctx: Context, name: string, args: Record<string, unknown> = {}): Promise<string> {
   const result = await ctx.tools.execute({
     callId: ToolCallId(`cp-${name}`),
@@ -52,10 +58,10 @@ describe('checkpoint tree', () => {
     const ctx = await setup(workspace, store)
     await writeFile(join(workspace, 'a.txt'), 'one\n')
 
-    await run(ctx, 'checkpoint', { label: 'start', files: ['a.txt', 'b.txt'] })
+    expect(await save(ctx, store, ['a.txt', 'b.txt'])).toBe('cp-1')
     await writeFile(join(workspace, 'a.txt'), 'two\nextra\n')
     await writeFile(join(workspace, 'b.txt'), 'new file\n')
-    await run(ctx, 'checkpoint', { label: 'after edit' })
+    expect(await save(ctx, store, ['a.txt', 'b.txt'])).toBe('cp-2')
 
     expect(await run(ctx, 'checkpoint_diff', { id: 'cp-1' })).toContain('a.txt: changed')
     expect(await run(ctx, 'checkpoint_diff', { id: 'cp-1' })).toContain('b.txt: created since')
@@ -65,7 +71,8 @@ describe('checkpoint tree', () => {
     await expect(stat(join(workspace, 'b.txt'))).rejects.toThrow()
 
     // A checkpoint taken after restoring branches from cp-1, not from cp-2.
-    await run(ctx, 'checkpoint', { label: 'branch' })
+    await writeFile(join(workspace, 'a.txt'), 'three\n')
+    expect(await save(ctx, store, ['a.txt'])).toBe('cp-3')
     const tree = await run(ctx, 'checkpoint_list')
     expect(tree).toContain('cp-3')
     const stored = JSON.parse(await readFile(join(store, 'tree.json'), 'utf8')) as { nodes: { parent?: string }[] }
@@ -76,7 +83,7 @@ describe('checkpoint tree', () => {
     const workspace = await tempRoot('cp-ws-')
     const store = await tempRoot('cp-store-')
     const ctx = await setup(workspace, store)
-    await expect(run(ctx, 'checkpoint', { files: ['../outside.txt'] })).rejects.toThrow(/outside the workspace/)
+    await expect(save(ctx, store, ['../outside.txt'])).rejects.toThrow(/outside the workspace/)
     await expect(run(ctx, 'checkpoint_restore', { id: 'cp-9' })).rejects.toThrow(/unknown checkpoint/)
   })
 })

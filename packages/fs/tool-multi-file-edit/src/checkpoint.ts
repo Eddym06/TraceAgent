@@ -10,7 +10,7 @@
  */
 
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Context } from '@eddym06/cordis'
 import { defineTool } from '@eddym06/traceagent-tools'
@@ -75,31 +75,21 @@ async function loadTree(store: CheckpointStore): Promise<CheckpointTree> {
 
 async function saveTree(store: CheckpointStore, tree: CheckpointTree): Promise<void> {
   await mkdir(store.dir, { recursive: true })
-  await writeFile(join(store.dir, 'tree.json'), JSON.stringify(tree, null, 2))
+  await writeFile(join(store.dir, 'tree.json'), JSON.stringify(tree))
 }
 
 async function putBlob(store: CheckpointStore, bytes: Uint8Array): Promise<string> {
   const hash = createHash('sha256').update(bytes).digest('hex')
+  const path = join(store.dir, 'blobs', hash)
   await mkdir(join(store.dir, 'blobs'), { recursive: true })
-  await writeFile(join(store.dir, 'blobs', hash), bytes)
+  // Blobs are content-addressed, so an existing one already holds these bytes.
+  if (await access(path).then(() => true, () => false)) return hash
+  await writeFile(path, bytes)
   return hash
 }
 
 function getBlob(store: CheckpointStore, hash: string): Promise<Buffer> {
   return readFile(join(store.dir, 'blobs', hash))
-}
-
-/** Files tracked by a node and by every ancestor of it. */
-function trackedPaths(tree: CheckpointTree, from: string | null): string[] {
-  const seen = new Set<string>()
-  const byId = new Map(tree.nodes.map(node => [node.id, node]))
-  for (let id = from; id !== null;) {
-    const node = byId.get(id)
-    if (node === undefined) break
-    for (const file of node.files) seen.add(file.path)
-    id = node.parent
-  }
-  return [...seen]
 }
 
 /** Render the tree, children indented under their parent, with the current position marked. */
@@ -270,7 +260,8 @@ async function autoCheckpointUnlocked(ctx: Context, exec: ToolExecution, store: 
 }
 
 /**
- * Register the checkpoint tools.
+ * Register the model-facing checkpoint tools. Checkpoints are saved by the harness before every edit,
+ * so the model only inspects and restores them.
  * @param ctx - the plugin context carrying `ctx.fs`.
  * @param storeFor - maps one execution to its session's store.
  */
@@ -280,40 +271,6 @@ export function registerCheckpointTools(ctx: Context, storeFor: StoreResolver): 
     if (store === undefined) throw new Error('checkpoints need a session; none is bound to this call')
     return store
   }
-
-  ctx.tools.register(defineTool({
-    name: 'checkpoint',
-    description: 'Save the current content of the named files as a checkpoint you can return to. Checkpoints form a tree: each one is a child of where you are now. Omit `files` to re-save every file earlier checkpoints already track.',
-    parameters: {
-      label: { type: 'string', description: 'Short note on what state this is, for example "tests pass".' },
-      files: { type: 'array', items: { type: 'string' }, description: 'Files to capture, relative to the workspace or absolute. Files that do not exist yet are recorded as absent.' },
-    },
-    output: {
-      schema: {
-        type: 'object',
-        additionalProperties: false,
-        properties: { id: { type: 'string', required: true }, parent: { type: 'string' }, files: { type: 'number', required: true } },
-      },
-      render: (_args, value) => [{
-        type: 'text',
-        text: `Saved ${value.id}${value.parent === undefined ? '' : ` (child of ${value.parent})`} with ${String(value.files)} file(s).`,
-      }],
-    },
-    async execute(args: { label?: string; files?: string[] }, exec) {
-      const store = need(exec)
-      return locked(store, async () => {
-        const tree = await loadTree(store)
-        const names = args.files !== undefined && args.files.length > 0 ? args.files : trackedPaths(tree, tree.head)
-        if (names.length === 0) throw new Error('name the files to capture: no earlier checkpoint tracks any')
-        if (names.length > MAX_CHECKPOINT_FILES) throw new Error(`a checkpoint cannot capture more than ${String(MAX_CHECKPOINT_FILES)} files`)
-        const node = await captureCheckpoint(ctx, exec, store, tree, names, args.label)
-        const parent = node.parent ?? undefined
-        const id = node.id
-        const files = node.files
-        return { id, ...parent === undefined ? {} : { parent }, files: files.length }
-      })
-    },
-  }))
 
   ctx.tools.register(defineTool({
     name: 'checkpoint_list',

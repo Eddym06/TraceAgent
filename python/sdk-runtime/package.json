@@ -37,6 +37,7 @@
     "@eddym06/traceagent-cordis-host-runner": "workspace:^",
     "@eddym06/traceagent-credentials": "workspace:^",
     "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:^",
+    "@eddym06/traceagent-edit-diagnostics": "workspace:^",
     "@eddym06/traceagent-edit-validation": "workspace:^",
     "@eddym06/traceagent-fs": "workspace:^",
     "@eddym06/traceagent-execution-safety": "workspace:^",

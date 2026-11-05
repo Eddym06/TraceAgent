@@ -12,6 +12,7 @@ import type { BigIntStats, Dirent, Stats } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { TextDecoder } from 'node:util'
 import { FsError, FsTargetKey, FsVersion } from '@eddym06/traceagent-fs'
+import { repairEdit } from './repair.ts'
 import { copyFileDaclWin32, replaceFileWin32 } from './win32.ts'
 
 const BINARY_SAMPLE_BYTES = 8192
@@ -808,8 +809,9 @@ export async function readTextForDiff(
 }
 
 /**
- * Apply a literal replacement to LF-normalized content. Empty or missing search text throws
- * `FS_EDIT_NOT_FOUND`; multiple matches throw `FS_AMBIGUOUS_EDIT` unless `replaceAll` is true.
+ * Apply a literal replacement to LF-normalized content. When the text is absent but a unique multi-line
+ * block of whole lines matches after trimming each line (see {@link repairEdit}), that block is replaced.
+ * Empty or missing search text throws `FS_EDIT_NOT_FOUND`; multiple matches throw `FS_AMBIGUOUS_EDIT` unless `replaceAll` is true.
  * @param content - the current file content, already LF-normalized.
  * @param oldString - literal text to find; CRLF inside it is normalized to LF before
  *   matching.
@@ -832,6 +834,10 @@ export function applyLiteralEdit(
   const newNorm = normalizeLineEndings(newString)
   const replacements = countOccurrences(content, oldNorm)
   if (replacements === 0) {
+    // Models often copy a block with read's line numbers, stray trailing spaces, or a shifted
+    // indent; a unique whole-line match despite that saves a round trip.
+    const repaired = repairEdit(content, oldNorm, newNorm)
+    if (repaired !== undefined) return { content: repaired.content, replacements: 1 }
     throw new FsError(`old_string was not found in "${displayPath}"`, 'FS_EDIT_NOT_FOUND')
   }
   if (!replaceAll && replacements > 1) {

@@ -435,6 +435,10 @@
         subagentProvider: spawn
         maxRounds: 64
 
+    # Reports syntax and type errors an edit introduced, before the model stops.
+    - id: edit-diagnostics
+      name: '@eddym06/traceagent-edit-diagnostics'
+
     # Consecutive-repeat reminders on the tool chain.
     - id: repeat-tool-reminder
       name: '@eddym06/traceagent-repeat-tool-reminder'
