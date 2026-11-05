@@ -3,7 +3,7 @@ import { buildLensMap } from '../src/client/skeleton/glass-lens.ts'
 
 const at = (data: Uint8ClampedArray, width: number, x: number, y: number) => {
   const i = (y * width + x) * 4
-  return { r: data[i], g: data[i + 1], b: data[i + 2], a: data[i + 3] }
+  return { r: data[i] ?? -1, g: data[i + 1] ?? -1, b: data[i + 2] ?? -1, a: data[i + 3] ?? -1 }
 }
 
 describe('buildLensMap', () => {
