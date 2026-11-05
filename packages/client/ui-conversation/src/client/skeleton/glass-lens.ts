@@ -20,10 +20,18 @@
 const MAX_BEZEL = 28
 /** Peak shift as a multiple of the bezel width. */
 const STRENGTH = 2
-/** Peak opacity of the edge glow. */
-const GLOW = 0.3
+/** Peak opacity of the glow map; the visible opacity is --ta-glass-glow, applied in the filter. */
+const GLOW = 1
 const MAX_FILTERS = 64
 const RESIZE_DEBOUNCE_MS = 140
+
+/** Share of the bezel, from the edge, where the bend stays at full strength. */
+const PLATEAU = 0.12
+
+function smooth(t: number): number {
+  const x = Math.min(1, Math.max(0, t))
+  return x * x * (3 - 2 * x)
+}
 
 /**
  * Builds the RGBA displacement map for a rounded rectangle.
@@ -67,8 +75,10 @@ export function buildLensMap(width: number, height: number, radius: number, beze
       const depth = -outside
       let shiftX = 0
       let shiftY = 0
-      if (depth >= 0 && depth < bezel) {
-        const falloff = (1 - depth / bezel) ** 2
+      // The outer edge is a plateau at full strength, so the bend reaches the last pixel, and the
+      // anti-aliased band just outside the rounded corner counts as the edge.
+      if (depth >= -1.5 && depth < bezel) {
+        const falloff = (1 - smooth(Math.max(0, depth - bezel * PLATEAU) / (bezel * (1 - PLATEAU)))) ** 1.5
         // Inward: the edge shows what lies deeper inside the pane.
         shiftX = -nx * falloff
         shiftY = -ny * falloff
@@ -108,7 +118,7 @@ export function buildEdgeGlow(width: number, height: number, radius: number, bez
       data[at] = 255
       data[at + 1] = 255
       data[at + 2] = 255
-      data[at + 3] = depth >= 0 && depth < bezel ? 255 * peak * (1 - depth / bezel) ** 3 : 0
+      data[at + 3] = depth >= -1.5 && depth < bezel ? 255 * peak * (1 - smooth(Math.max(0, depth) / bezel)) ** 2 : 0
     }
   }
   return data
@@ -209,11 +219,21 @@ export function trackGlassLenses(root: HTMLElement): () => void {
     glow.setAttribute('height', String(height))
     glow.setAttribute('preserveAspectRatio', 'none')
     glow.setAttribute('result', 'glow')
+    // The glow's opacity comes from a CSS variable so light and dark themes can differ.
+    const tint = document.createElementNS(svgNs, 'feFlood')
+    tint.setAttribute('flood-color', '#fff')
+    tint.setAttribute('style', 'flood-opacity: var(--ta-glass-glow, 0.3)')
+    tint.setAttribute('result', 'tint')
+    const shaped = document.createElementNS(svgNs, 'feComposite')
+    shaped.setAttribute('in', 'tint')
+    shaped.setAttribute('in2', 'glow')
+    shaped.setAttribute('operator', 'in')
+    shaped.setAttribute('result', 'shaped')
     const over = document.createElementNS(svgNs, 'feBlend')
-    over.setAttribute('in', 'glow')
+    over.setAttribute('in', 'shaped')
     over.setAttribute('in2', 'bent')
     over.setAttribute('mode', 'normal')
-    node.append(map, displace, glow, over)
+    node.append(map, displace, glow, tint, shaped, over)
     defs.append(node)
     filters.set(key, { node, users: 0 })
     return key

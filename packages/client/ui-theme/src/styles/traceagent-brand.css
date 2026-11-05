@@ -65,11 +65,13 @@ body {
      descendants. --ta-lg-mix is the share of fill that stays opaque; it goes to 100% when
      the user asks for less transparency or more contrast. */
   --ta-lg-mix: 72%;
+  /* Opacity of the soft white glow the edge lens adds (glass-lens.ts): dark surfaces take much less. */
+  --ta-glass-glow: 0.3;
   /* Surfaces that chat text scrolls under (the composer) stay nearly opaque: without a blur, text would ghost through. */
   --ta-lg-mix-strong: 92%;
   --ta-lg-rim:
-    inset 1.5px 1.5px 0 -0.5px light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 24%)),
-    inset -1px -1px 0 -0.5px light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 9%)),
+    inset 1.5px 1.5px 0 -0.5px light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 9%)),
+    inset -1px -1px 0 -0.5px light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 3%)),
     inset 0 0 18px -4px light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 7%)),
     inset 0 0 0 0.5px light-dark(rgb(80 100 140 / 14%), rgb(255 255 255 / 6%));
   --ta-lg-lift: 0 6px 24px -10px light-dark(rgb(20 30 60 / 22%), rgb(0 0 0 / 55%));
@@ -84,6 +86,7 @@ body {
 }
 
 body[data-ds-dark-theme] {
+  --ta-glass-glow: 0.09;
   --dsw-static-deepseek-50: rgb(14, 36, 34);
   --dsw-static-deepseek-100: rgb(18, 52, 49);
   --dsw-static-deepseek-200: rgb(24, 76, 71);

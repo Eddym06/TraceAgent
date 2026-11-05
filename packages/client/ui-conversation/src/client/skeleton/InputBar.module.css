@@ -56,7 +56,7 @@
   --dsw-elevation-stroke-color: transparent;
   border-radius: 22px;
   background: color-mix(in srgb, var(--dsw-specific-input-major) var(--ta-lg-mix-strong, 100%), transparent);
-  box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
+  box-shadow: var(--ta-lg-lift);
   /* The draft text follows the Settings font-size preference (the textarea,
      mirror, and backdrop all inherit from here, so the three layers stay in
      step); the line height keeps the default 10px leading via the shared px
@@ -93,7 +93,6 @@
 
 .card:focus-within {
   box-shadow:
-    var(--ta-lg-rim),
     var(--ta-lg-lift),
     0 8px 32px -8px color-mix(in srgb, var(--ta-ink-c) 35%, transparent),
     0 0 0 4px color-mix(in srgb, var(--ta-ink-b) 8%, transparent);
