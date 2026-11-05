@@ -13,9 +13,8 @@
   height: 100%;
   padding: 6px var(--dsh-sidebar-inline-padding);
   box-sizing: border-box;
-  background:
-    radial-gradient(120% 34% at 0% 0%, color-mix(in srgb, var(--ta-signal) 10%, transparent), transparent 72%),
-    var(--dsw-specific-sidebar-fill);
+  /* The layout column paints the translucent fill; this adds only the top-left tint. */
+  background: radial-gradient(120% 34% at 0% 0%, color-mix(in srgb, var(--ta-signal) 10%, transparent), transparent 72%);
   color: var(--dsw-alias-label-primary);
   font-size: 14px;
   /* The sidebar is elevated above the conversation surface, so a revealed

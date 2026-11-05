@@ -39,6 +39,11 @@
   to { transform: translate3d(1.5%, 1%, 0) scale(1.04); }
 }
 
+/* A blurred menu re-samples what is behind it whenever that changes: hold the drift while one is open. */
+:global(body):has([role='menu'], [role='listbox'], [data-popup], [role='dialog'][data-floating]) .frame::before {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .frame::before { animation: none; }
 }
@@ -58,7 +63,7 @@
 .sidebarCol {
   min-width: 0;
   overflow: hidden;
-  background: var(--dsw-specific-sidebar-fill);
+  background: color-mix(in srgb, var(--dsw-specific-sidebar-fill) var(--ta-lg-mix, 100%), transparent);
   border-right: 0.5px solid var(--dsw-alias-border-l3);
   box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ta-signal) 6%, transparent);
 }

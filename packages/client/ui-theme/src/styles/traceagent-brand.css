@@ -56,9 +56,21 @@ body {
   --ds-transition-duration-slow: var(--ta-dur-slow);
 
   /* Surfaces: translucent glass for floating layers, lit on the top edge. */
-  --ta-glass-blur: blur(18px) saturate(1.4);
-  --ta-glass-bg: color-mix(in srgb, var(--dsw-alias-bg-layer-3) 82%, transparent);
+  --ta-glass-blur: blur(14px) saturate(1.5);
+  --ta-glass-bg: color-mix(in srgb, var(--dsw-alias-bg-layer-3) 78%, transparent);
   --ta-sheen: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.06));
+  /* Large glass surfaces (sidebar, composer) are translucent fills with a lit
+     rim and NO backdrop-filter: blurring a viewport-sized area every frame is what drains
+     the GPU, and the filter would make each surface the containing block of its fixed
+     descendants. --ta-lg-mix is the share of fill that stays opaque; it goes to 100% when
+     the user asks for less transparency or more contrast. */
+  --ta-lg-mix: 72%;
+  /* Surfaces that chat text scrolls under (the composer) stay nearly opaque: without a blur, text would ghost through. */
+  --ta-lg-mix-strong: 92%;
+  --ta-lg-rim:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 85%), rgb(255 255 255 / 10%)),
+    inset 0 0 0 1px light-dark(rgb(255 255 255 / 40%), rgb(255 255 255 / 5%));
+  --ta-lg-lift: 0 6px 24px -10px light-dark(rgb(20 30 60 / 22%), rgb(0 0 0 / 55%));
   --ta-radius-card: 14px;
   --ta-radius-pill: 999px;
 
@@ -128,8 +140,17 @@ samp {
     background: var(--ta-glass-bg);
     -webkit-backdrop-filter: var(--ta-glass-blur);
     backdrop-filter: var(--ta-glass-blur);
+    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
   }
+}
 
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  body {
+    --ta-lg-mix: 100%;
+    --ta-lg-mix-strong: 100%;
+    --ta-glass-bg: var(--dsw-alias-bg-layer-3);
+    --ta-glass-blur: none;
+  }
 }
 
 /* Shared entrance for transient surfaces with spring deceleration. */
