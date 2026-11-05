@@ -11,14 +11,15 @@ Four costs showed up in normal sessions:
 - The model had a `checkpoint` tool although the harness already saves the pre-edit state before every file edit, and every checkpoint rewrote blobs it already held.
 - `port_status` and `port_free` took one port at a time, printed no process detail, and could not offer a free port.
 
-On the client, the glass surfaces did not look like glass: the app frame and the sidebar column painted opaque fills, so the sidebar and composer blurred a flat color instead of the canvas aurora.
+On the client, the glass surfaces did not look like glass: the sidebar column painted an opaque fill, so the sidebar's translucent fill sat on a flat grey and the canvas aurora never reached it, and the aurora itself was too pale to read as a scene behind the glass.
 
 ## Decision
 
-**Post-edit diagnostics guard** (`packages/guard/edit-diagnostics`). Before the first edit of a file in a turn, the guard snapshots its text. At `agent/turn-stopping` it checks each touched file and, when the edits introduced errors, steers the model once with one logged plugin message. The check has two tiers:
+**Post-edit diagnostics guard** (`packages/guard/edit-diagnostics`). Before the first edit of a file in a turn, the guard snapshots its text. At `agent/turn-stopping` it checks each touched file and, when the edits introduced errors, steers the model once with one logged plugin message. The check has three tiers:
 
-- Syntax, in process: the TypeScript parser for scripts and `JSON.parse` for `.json` (JSON dialects that allow comments are skipped). An error counts as new only when its message is absent from the pre-edit text.
-- Types, from `ctx.lsp` when a provider is mounted: only `error` severity. The first check of a file reports errors within three lines of the changed span, because there is no earlier baseline; later checks report fingerprints (code and message) not seen at the previous check.
+- Syntax, with fast parsers. In process: the TypeScript parser for scripts, `JSON.parse` for `.json`, the TypeScript JSON reader for JSON dialects with comments, `js-yaml` for YAML (a custom tag such as `!!js` is not an error), `smol-toml` for TOML, and a bracket, string, and comment scanner for CSS. With the interpreter when installed: Python's `ast` and, off Windows, `bash -n`, run on a private temporary copy of the text through `ctx.subprocess`. An error counts as new only when its message is absent from the pre-edit text.
+- Imports and importers, with no language server. An edited script's new relative imports must resolve to a file. An export the edit removed (named, default, or used as `ns.name`) is reported where another file in the same package still imports or uses it. The package is the nearest folder with a `package.json` or `tsconfig.json`; the search lists at most `maxScanFiles` script files for `scanBudgetMs` and reads only files whose text contains the edited module's name.
+- Types, from `ctx.lsp` when a provider is mounted: only `error` severity. In the edited file the first check reports errors within three lines of the changed span, because there is no earlier baseline; later checks report fingerprints (code and message) not seen at the previous check. In importers, an error counts when its line uses a name whose export signature changed (signature text, not body, is compared).
 
 A failed or absent language server adds nothing. `maxContinuations` (default 2) bounds consecutive steers; the guard is mounted in the base bundle.
 
@@ -28,7 +29,7 @@ A failed or absent language server adds nothing. `maxContinuations` (default 2) 
 
 **One `ports` tool** replaces `port_status` and `port_free`. With no arguments it lists a bounded page of listening ports (`limit`, `offset`; whether each is reachable beyond loopback) and the first free ports from `from`. With `ports: [...]` it reports, per port, the owner, command line, parent pid, start time, and open connections. `action: "free"` stops listeners of at most five named ports and still refuses the harness and its parent. Cordis tools stay in the `creator` preset only.
 
-**Glass surfaces.** `AppFrame` and `.sidebarCol` are transparent so the body aurora is the backdrop. The aurora has four pools of light; glass fill is a diagonal falloff plus one specular streak; the edge shadow is bright at the top-left and faint at the bottom-right. `backdrop-filter` stays on the sidebar, composer, and floating menus, and is removed from the per-group activity chips. The motion scale is defined once (`--ta-dur-1..4`, `--ta-ease-*`) and the older names alias it. The composer spotlight writes its custom properties once per animation frame.
+**Glass surfaces.** The sidebar column is transparent so the body aurora reaches the sidebar's own translucent fill. The aurora has four pools of light in each theme; the fill is a diagonal falloff plus one specular streak; the edge shadow is bright at the top-left and faint at the bottom-right. No surface that hosts fixed-position children uses `backdrop-filter` (the sidebar, the composer card, and the right panel keep their documented exception), so the look comes from the visible aurora and the fill, not from blur. Floating menus keep their blur; the per-group activity chips lose theirs. The fills become opaque surfaces under `prefers-reduced-transparency` and high contrast. The motion scale is defined once (`--ta-dur-1..4`, `--ta-ease-*`) and the older names alias it, so reduced motion now zeroes both. The composer spotlight writes its custom properties once per animation frame.
 
 ## Alternatives considered
 
@@ -46,14 +47,20 @@ A failed or absent language server adds nothing. `maxContinuations` (default 2) 
 
 **An SVG displacement filter for refraction.** Rejected: it works only in Chromium and re-renders the backdrop on every frame it moves.
 
+**Blur the backdrop on the sidebar and the composer.** Rejected: `backdrop-filter` makes the element the containing block of its fixed-position descendants and trapped the Settings dialog inside the sidebar. A blur layer on a pseudo-element would avoid that, but nothing scrolls behind either surface, so it would blur a smooth gradient for no visible gain.
+
+**Find importers across the whole workspace.** Rejected: reading every script on each turn costs more than the check is worth; one package is where nearly all relative importers live.
+
+**Run every language through the language server.** Rejected for syntax: a server is optional and slow to start, while the parsers answer in milliseconds and need no setup.
+
 ## Consequences
 
-Edits that break syntax are corrected in the same turn without the model hunting for the cause. The first semantic check of a file can miss a type error far from the edit (for example in an importer), and the guard checks only files the file-editing tools named. A recovered edit changes lines the model did not type exactly, which is visible in the diff card but not stated in the tool result.
+Edits that break syntax, imports, or a package-local export are corrected in the same turn without the model hunting for the cause. The first semantic check of an edited file can miss a type error far from the edit, and the guard checks only files the file-editing tools named. A recovered edit changes lines the model did not type exactly, which is visible in the diff card but not stated in the tool result.
 
 The base bundle gains a dependency on `typescript`, loaded lazily on the first touched script. The tool catalog loses `checkpoint`, `port_status`, and `port_free` and gains `ports`.
 
-The aurora now shows behind every pane, so text contrast depends on aurora lightness; the pools stay under 0.62 alpha on a near-white canvas and under 0.42 on the dark one.
+The aurora now reaches the sidebar, so text contrast there depends on aurora lightness; the pools stay under 0.55 alpha at lightness 0.88 or more on the light canvas and under 0.42 on the dark one. Importer detection misses package-name imports, `require`, and dynamic `import()`, and signature changes in importers are visible only through a language server. The guard adds `js-yaml` and `smol-toml` as dependencies.
 
 ## Verification
 
-Focused specs cover the guard (steer once, silent for pre-existing errors, region rule, repeated errors, failing provider), edit recovery, the checkpoint helpers, and the `ports` tool against real `netstat`, `tasklist`, and PowerShell on Windows. The client specs and the token palette spec pass. No screenshot of the new glass was taken.
+Focused specs cover the guard (steer once, silence for pre-existing errors, the changed-span rule, repeated errors, a failing provider, every parser, the import graph, removed exports with named, default, and namespace uses, unresolved imports, and language-server errors in importers), edit recovery, the checkpoint helpers, and the `ports` tool against real `netstat`, `tasklist`, and PowerShell on Windows. The client specs, the token palette spec, the host and client type checks, and `verify-workspace` pass. No screenshot of the glass was taken; its look is judged from the CSS.

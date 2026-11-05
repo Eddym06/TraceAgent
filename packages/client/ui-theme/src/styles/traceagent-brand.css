@@ -49,21 +49,14 @@ body {
   --ds-font-family-code: 'JetBrains Mono Variable', 'JetBrains Mono', 'Geist Mono', 'SF Mono', 'Fira Code', Consolas,
     'Liberation Mono', Menlo, Courier, 'PingFang SC', 'Microsoft YaHei';
 
-  /* Motion scale: three durations and spring curves for natural physics. */
-  --ta-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ta-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
-  --ta-ease-spring-snappy: cubic-bezier(0.16, 1, 0.3, 1);
-  --ta-ease-spring-bounce: cubic-bezier(0.34, 1.45, 0.64, 1);
-  --ta-dur-fast: 120ms;
-  --ta-dur-base: 200ms;
-  --ta-dur-slow: 360ms;
+  /* Motion scale: defined once in traceagent-tokens.css (--ta-dur-1..4, --ta-ease-*); the names below alias it. */
   --ds-ease-in-out: var(--ta-ease-out);
   --ds-transition-duration-fast: var(--ta-dur-fast);
   --ds-transition-duration: var(--ta-dur-base);
   --ds-transition-duration-slow: var(--ta-dur-slow);
 
   /* Surfaces: translucent glass for floating layers, lit on the top edge. */
-  --ta-glass-blur: blur(20px) saturate(1.6);
+  --ta-glass-blur: blur(18px) saturate(1.8);
   --ta-glass-bg: var(--ta-glass-fill-strong);
   --ta-sheen: light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.08));
   --ta-radius-card: 14px;
@@ -167,7 +160,6 @@ samp {
 }
 
 [role='menu'],
-[role='listbox'],
 [role='dialog'] {
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy);
 }

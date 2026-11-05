@@ -259,11 +259,22 @@ export const InputBar = memo(function InputBar({
 
   const canAcceptDrop = subagent === null && !locked && !machineBusy && addFiles !== undefined
 
+  // The spotlight follows the pointer at most once per animation frame; the rect is read inside the
+  // frame, so a burst of mousemove events costs one layout read and two style writes.
+  const spotlightFrame = useRef(0)
+  const spotlightPointer = useRef({ x: 0, y: 0 })
   const onCardMouseMove = useCallback((e: MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    e.currentTarget.style.setProperty('--dsh-mouse-x', `${e.clientX - rect.left}px`)
-    e.currentTarget.style.setProperty('--dsh-mouse-y', `${e.clientY - rect.top}px`)
+    const card = e.currentTarget
+    spotlightPointer.current = { x: e.clientX, y: e.clientY }
+    if (spotlightFrame.current !== 0) return
+    spotlightFrame.current = requestAnimationFrame(() => {
+      spotlightFrame.current = 0
+      const rect = card.getBoundingClientRect()
+      card.style.setProperty('--dsh-mouse-x', `${spotlightPointer.current.x - rect.left}px`)
+      card.style.setProperty('--dsh-mouse-y', `${spotlightPointer.current.y - rect.top}px`)
+    })
   }, [])
+  useEffect(() => () => { cancelAnimationFrame(spotlightFrame.current) }, [])
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const onPickFiles = (e: ChangeEvent<HTMLInputElement>): void => {
