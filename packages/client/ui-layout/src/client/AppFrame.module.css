@@ -28,6 +28,23 @@
     radial-gradient(55% 45% at 4% 108%, color-mix(in srgb, var(--ta-ink-c, var(--ta-signal)) 10%, transparent), transparent 70%);
 }
 
+/* Flowing contour lines and soft organic shapes: one static layer (no animation, no repaint),
+   tinted by the brand colours through a mask so it follows light and dark themes. */
+.frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    light-dark(color-mix(in srgb, var(--ta-signal) 70%, transparent), color-mix(in srgb, var(--ta-signal) 24%, transparent)),
+    light-dark(color-mix(in srgb, var(--ta-ink-c, var(--ta-signal)) 60%, transparent), color-mix(in srgb, var(--ta-ink-c, var(--ta-signal)) 20%, transparent))
+  );
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='xMidYMid slice'><g fill='none' stroke='black' stroke-width='2'><path d='M-50 620 C 200 520 380 760 620 640 S 1000 470 1260 560'/><path d='M-50 660 C 200 560 380 800 620 680 S 1000 510 1260 600'/><path d='M-50 700 C 200 600 380 840 620 720 S 1000 550 1260 640'/><path d='M-50 740 C 200 640 380 880 620 760 S 1000 590 1260 680'/><path d='M-50 150 C 220 60 420 260 680 140 S 1020 30 1260 110'/><path d='M-50 190 C 220 100 420 300 680 180 S 1020 70 1260 150'/><path d='M-50 230 C 220 140 420 340 680 220 S 1020 110 1260 190'/></g><path d='M900 560 C 1020 520 1160 600 1130 720 C 1100 820 940 830 880 740 C 840 680 820 590 900 560Z' fill='black' fill-opacity='0.55'/><path d='M60 90 C 160 40 300 80 290 180 C 280 270 140 300 70 230 C 20 180 10 120 60 90Z' fill='black' fill-opacity='0.5'/></svg>") center / cover no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='xMidYMid slice'><g fill='none' stroke='black' stroke-width='2'><path d='M-50 620 C 200 520 380 760 620 640 S 1000 470 1260 560'/><path d='M-50 660 C 200 560 380 800 620 680 S 1000 510 1260 600'/><path d='M-50 700 C 200 600 380 840 620 720 S 1000 550 1260 640'/><path d='M-50 740 C 200 640 380 880 620 760 S 1000 590 1260 680'/><path d='M-50 150 C 220 60 420 260 680 140 S 1020 30 1260 110'/><path d='M-50 190 C 220 100 420 300 680 180 S 1020 70 1260 150'/><path d='M-50 230 C 220 140 420 340 680 220 S 1020 110 1260 190'/></g><path d='M900 560 C 1020 520 1160 600 1130 720 C 1100 820 940 830 880 740 C 840 680 820 590 900 560Z' fill='black' fill-opacity='0.55'/><path d='M60 90 C 160 40 300 80 290 180 C 280 270 140 300 70 230 C 20 180 10 120 60 90Z' fill='black' fill-opacity='0.5'/></svg>") center / cover no-repeat;
+}
+
 /* Slow drift of the colour pools. */
 .frame::before {
   animation: ta-backdrop-drift 48s ease-in-out infinite alternate;

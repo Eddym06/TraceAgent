@@ -8,7 +8,7 @@
  * attribute and keep the plain blur. The map is a static 100x100 SVG stretched over the
  * layer, so no per-size work happens, and the filter is applied to menus and popups only.
  */
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 
 /** Displacement strength in CSS pixels at the very edge of a layer. */
 const SCALE = 26
@@ -41,7 +41,8 @@ function supportsRefraction(): boolean {
 
 /** Hidden SVG with the `ta-lg-refract` filter; mount once, inside the app frame. */
 export function LiquidGlassDefs() {
-  useEffect(() => {
+  // Layout effect: the attribute is in place before the first paint, so the glass never appears late.
+  useLayoutEffect(() => {
     if (!supportsRefraction()) return
     document.body.dataset.taRefract = ''
     return () => { delete document.body.dataset.taRefract }

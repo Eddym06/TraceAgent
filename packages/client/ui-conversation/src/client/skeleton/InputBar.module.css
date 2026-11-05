@@ -82,7 +82,7 @@
 /* Chromium: the card is clear glass. Its fill is light and the backdrop is not blurred, so the
    edge lens (glass-lens.ts) shows; text scrolling beneath stays faintly visible. */
 :global(body[data-ta-refract]) .card {
-  --ta-lg-mix-strong: 26%;
+  --ta-lg-mix-strong: 14%;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

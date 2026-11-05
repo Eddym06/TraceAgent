@@ -221,9 +221,9 @@ export function trackGlassLenses(root: HTMLElement): () => void {
 
   const apply = (element: HTMLElement) => {
     if (!element.isConnected) return
-    const box = element.getBoundingClientRect()
-    const width = Math.round(box.width)
-    const height = Math.round(box.height)
+    // Layout size, not the painted box: entrance transforms (scale) must not size the lens.
+    const width = element.offsetWidth
+    const height = element.offsetHeight
     if (width < 8 || height < 8) return
     const radius = Math.round(Math.min(Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, width / 2, height / 2))
     const key = ensureFilter(width, height, radius)
@@ -254,12 +254,19 @@ export function trackGlassLenses(root: HTMLElement): () => void {
     if (tracked.has(element)) return
     tracked.add(element)
     resizeObserver.observe(element)
+    // Apply at once instead of waiting for the first observer callback, so the lens is there on the first paint.
+    apply(element)
   }
   const scan = (node: ParentNode) => {
     for (const element of node.querySelectorAll<HTMLElement>('[data-ta-glass]')) adopt(element)
   }
   const mutations = new MutationObserver((records) => {
     for (const record of records) {
+      // An element that becomes glass after it was rendered (attribute set later) is adopted too.
+      if (record.type === 'attributes' && record.target instanceof HTMLElement) {
+        adopt(record.target)
+        continue
+      }
       for (const added of record.addedNodes) {
         if (!(added instanceof HTMLElement)) continue
         if (added.matches('[data-ta-glass]')) adopt(added)
@@ -279,7 +286,7 @@ export function trackGlassLenses(root: HTMLElement): () => void {
     }
   })
   scan(root)
-  mutations.observe(root, { childList: true, subtree: true })
+  mutations.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ta-glass'] })
 
   return () => {
     mutations.disconnect()
