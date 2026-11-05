@@ -26,11 +26,23 @@
      keeps narrow windows sane. */
   max-width: 100%;
   /* The bubble has no coloured edge: its fill is the only colour. */
-  background: var(--dsw-specific-bubble);
+  /* Liquid glass: a tinted lens over the canvas. The upper-left is lighter than the lower-right,
+     the way a thick pane gathers light, and the rim and lift come from the shared glass tokens;
+     the pointer-lit ring is drawn by [data-ta-lit]::after (traceagent-brand.css). */
+  background:
+    linear-gradient(
+      152deg,
+      color-mix(in srgb, var(--ta-signal) 20%, transparent) 0%,
+      color-mix(in srgb, var(--ta-ink-c) 11%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--dsw-specific-bubble) var(--ta-lg-mix-strong, 100%), transparent);
   border: 0.5px solid transparent;
   border-radius: 22px;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
-  box-shadow: 0 1px 3px oklch(0 0 0 / 0.05);
+  box-shadow:
+    var(--ta-lg-rim),
+    0 10px 24px -14px color-mix(in srgb, var(--ta-signal) 55%, transparent),
+    0 1px 3px oklch(0 0 0 / 0.05);
   /* 42px single-line bubble at the default size: 22 line + 10 vertical
      padding each side; the Settings font-size preference moves size and line
      height together through the body-published axis. */

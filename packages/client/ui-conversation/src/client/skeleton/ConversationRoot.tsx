@@ -220,6 +220,35 @@ export function ConversationRoot({
     publishWidths(root)
   }, [publishWidths])
 
+  // Dynamic light for glass surfaces: the pointer position, written at most once per frame
+  // while the conversation is hovered (see [data-ta-lit] in traceagent-brand.css).
+  useEffect(() => {
+    const root = rootEl.current
+    /* v8 ignore next -- the ref is attached by effect time: the root div renders unconditionally. */
+    if (root === null) return
+    let raf: number | null = null
+    let x = 0
+    let y = 0
+    const onMove = (event: PointerEvent) => {
+      x = event.clientX
+      y = event.clientY
+      raf ??= requestAnimationFrame(() => {
+        raf = null
+        root.style.setProperty('--ta-lx', `${String(Math.round(x))}px`)
+        root.style.setProperty('--ta-ly', `${String(Math.round(y))}px`)
+        root.style.setProperty('--ta-lit-on', '1')
+      })
+    }
+    const onLeave = () => { root.style.setProperty('--ta-lit-on', '0') }
+    root.addEventListener('pointermove', onMove, { passive: true })
+    root.addEventListener('pointerleave', onLeave)
+    return () => {
+      root.removeEventListener('pointermove', onMove)
+      root.removeEventListener('pointerleave', onLeave)
+      if (raf !== null) cancelAnimationFrame(raf)
+    }
+  }, [])
+
   // Drag plumbing for the two width handles: onStart snapshots the resolved
   // width (grabbing a clamped column must not jump back to the raw stored
   // preference), onDrag publishes only the live clamped style, onCommit
