@@ -26,23 +26,23 @@
      keeps narrow windows sane. */
   max-width: 100%;
   /* The bubble has no coloured edge: its fill is the only colour. */
-  /* Liquid glass: a tinted lens over the canvas. The upper-left is lighter than the lower-right,
-     the way a thick pane gathers light, and the rim and lift come from the shared glass tokens;
-     the pointer-lit ring is drawn by [data-ta-lit]::after (traceagent-brand.css). */
+  /* A soap bubble: the interior is almost clear (a faint milky haze keeps text legible), the
+     edge carries the colour. The rim ring is drawn by [data-ta-lit]::after, lit from the
+     pointer's side (traceagent-brand.css, lit-surfaces.ts). On Chromium the backdrop also bends
+     at the edge (see [data-ta-refract] below). */
   background:
-    linear-gradient(
-      152deg,
-      color-mix(in srgb, var(--ta-signal) 20%, transparent) 0%,
-      color-mix(in srgb, var(--ta-ink-c) 11%, transparent) 100%
+    radial-gradient(
+      120% 120% at 24% 18%,
+      color-mix(in srgb, white 14%, transparent),
+      transparent 58%
     ),
-    color-mix(in srgb, var(--dsw-specific-bubble) var(--ta-lg-mix-strong, 100%), transparent);
+    color-mix(in srgb, var(--dsw-alias-bg-base) var(--ta-bubble-haze, 22%), transparent);
   border: 0.5px solid transparent;
   border-radius: 22px;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
   box-shadow:
-    var(--ta-lg-rim),
-    0 10px 24px -14px color-mix(in srgb, var(--ta-signal) 55%, transparent),
-    0 1px 3px oklch(0 0 0 / 0.05);
+    inset 0 0 22px -8px color-mix(in srgb, var(--ta-ink-c) 22%, transparent),
+    0 10px 26px -16px color-mix(in srgb, var(--ta-ink-c) 38%, transparent);
   /* 42px single-line bubble at the default size: 22 line + 10 vertical
      padding each side; the Settings font-size preference moves size and line
      height together through the body-published axis. */
@@ -54,6 +54,22 @@
      decorated single-line message stays one line. */
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* Chromium: the backdrop bends at the bubble's edge like the wall of a real bubble (filter defined
+   in ui-layout LiquidGlassDefs). Few bubbles are on screen, so the filter stays cheap. */
+:global(body[data-ta-refract]) .bubble {
+  -webkit-backdrop-filter: url(#ta-lg-refract) saturate(1.25);
+  backdrop-filter: url(#ta-lg-refract) saturate(1.25);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .bubble,
+  :global(body[data-ta-refract]) .bubble {
+    --ta-bubble-haze: 100%;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .referenceSummary {

@@ -162,11 +162,17 @@ body[data-ta-refract] {
   }
 }
 
-/* Dynamic light. The conversation root publishes the pointer (--ta-lx/--ta-ly, viewport pixels)
-   while it is hovered; a lit element draws a rim ring whose gradient is anchored to the viewport
-   (background-attachment: fixed), so every lit surface shares one light source and the highlight
-   slides along an edge as the pointer, or the scrolled content, moves past. One masked
-   pseudo-element per surface, no filter, no layout. */
+/* Edge light. trackLitSurfaces (ui-conversation) writes --ta-la, the angle from a surface to the
+   pointer, on every visible [data-ta-lit] element. The rim is a masked ring painted with two
+   layers: a thin-film sheen (cyan, magenta, yellow, green, like the skin of a soap bubble) that
+   turns with the light, and two specular arcs, a bright one facing the light and a dimmer one on
+   the far side, as in a real bubble. One pseudo-element per surface; no filter, no layout. */
+@property --ta-la {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 315deg;
+}
+
 [data-ta-lit] {
   position: relative;
 }
@@ -175,22 +181,33 @@ body[data-ta-refract] {
   content: '';
   position: absolute;
   inset: 0;
-  padding: 1.5px;
+  padding: 2px;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(
-    circle 200px at var(--ta-lx, -999px) var(--ta-ly, -999px),
-    light-dark(rgb(255 255 255 / 100%), rgb(255 255 255 / 60%)),
-    transparent 72%
-  ) fixed;
+  background:
+    conic-gradient(
+      from calc(var(--ta-la) - 34deg),
+      transparent 0deg,
+      light-dark(rgb(255 255 255 / 100%), rgb(255 255 255 / 85%)) 34deg,
+      transparent 68deg,
+      transparent 146deg,
+      light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 40%)) 214deg,
+      transparent 282deg
+    ),
+    conic-gradient(
+      from var(--ta-la),
+      oklch(0.84 0.13 205 / 62%),
+      oklch(0.8 0.16 335 / 56%),
+      oklch(0.9 0.14 95 / 58%),
+      oklch(0.84 0.14 150 / 56%),
+      oklch(0.84 0.13 205 / 62%)
+    );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: var(--ta-lit-on, 0);
-  transition: opacity var(--ta-dur-slow, 300ms) var(--ta-ease-out, ease-out);
 }
 
-@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
+@media (prefers-reduced-transparency: reduce) {
   [data-ta-lit]::after { display: none; }
 }
 
