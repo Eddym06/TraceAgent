@@ -49,9 +49,15 @@ export function TodoPanel({ todos, t }: TodoPanelProps) {
   const [collapsed, setCollapsed] = useState(true)
   if (todos.length === 0) return null
   const done = todos.filter(item => item.status === 'completed').length
+  const active = todos.filter(item => item.status === 'in_progress').length
 
   return (
-    <section className={css.root} data-testid="todo-panel" data-complete={done === todos.length || undefined} aria-label={t('todo.title')}>
+    <section
+      className={css.root}
+      data-testid="todo-panel"
+      data-complete={done === todos.length || undefined}
+      aria-label={t('todo.title')}
+    >
       <div className={css.body}>
         <button
           type="button"
@@ -62,7 +68,7 @@ export function TodoPanel({ todos, t }: TodoPanelProps) {
           <span className={css.lead} aria-hidden><IconChecklistOutline14 /></span>
           <span className={css.title}>{t('todo.title')}</span>
           <span className={css.progress}>{progressLabel(todos, t)}</span>
-          <TaskProgress className={css.bar} done={done} total={todos.length} label={t('todo.completed', { done, total: todos.length })} />
+          <TaskProgress className={css.bar} done={done} active={active} total={todos.length} label={t('todo.completed', { done, total: todos.length })} />
           <span className={css.chevron} aria-hidden>
             {collapsed ? <IconChevronUpOutline14 /> : <IconChevronDownOutline14 />}
           </span>

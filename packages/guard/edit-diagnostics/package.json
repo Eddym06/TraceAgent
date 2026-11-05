@@ -1,0 +1,56 @@
+{
+  "name": "@eddym06/traceagent-edit-diagnostics",
+  "description": "Post-edit diagnostics guard: reports syntax and type errors an edit introduced before the model stops",
+  "version": "0.1.5-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/guard/edit-diagnostics"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@eddym06/schemastery": "workspace:^",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-lsp": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-agent-loop": "workspace:^",
+    "@eddym06/traceagent-agent-loop-testkit": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-fs-local": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-lsp": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^"
+  }
+}

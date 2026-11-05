@@ -286,6 +286,7 @@
     { "path": "./packages/browser/tool-browser" },
     { "path": "./packages/fs/tool-multi-file-edit" },
     { "path": "./packages/guard/execution-safety" },
+    { "path": "./packages/guard/edit-diagnostics" },
     { "path": "./packages/guard/edit-validation" },
     { "path": "./packages/fs/tool-str-replace-editor" },
     { "path": "./packages/compaction/compaction" },

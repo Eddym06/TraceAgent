@@ -1,12 +1,13 @@
-/* Composer outline. Three inks (teal → cyan → blue) read on both schemes:
-   the deeper set on light, the luminous set on dark, switched by the
-   document color-scheme the theme presenter owns. */
+/* Composer outline: a 1px neutral hairline at rest, a muted slate-blue stroke
+   while the box has focus, and a slow slate sweep while the session processes.
+   Colours are low-chroma on purpose: the outline frames the input, it does not
+   compete with the content. light-dark() follows the document color-scheme the
+   theme presenter owns. */
 .border {
-  --ring-a: light-dark(#0f766e, #2dd4bf);
-  --ring-b: light-dark(#0e7490, #22d3ee);
-  --ring-c: light-dark(#1d4ed8, #60a5fa);
-  --ring-rest-opacity: 0.5;
-  --ring-glow: var(--ta-beam-glow, light-dark(rgb(37 99 235 / 0.45), rgb(56 189 248 / 0.6)));
+  --ring-rest: light-dark(oklch(0.2 0.03 265 / 0.14), oklch(1 0 0 / 0.14));
+  --ring-focus: light-dark(oklch(0.5 0.06 235 / 0.62), oklch(0.78 0.05 235 / 0.62));
+  --ring-sweep: light-dark(oklch(0.5 0.07 235 / 0.9), oklch(0.82 0.06 235 / 0.9));
+  --ring-color: var(--ring-rest);
   position: absolute;
   inset: 0;
   width: 100%;
@@ -16,74 +17,46 @@
   border-radius: 22px;
 }
 
-/* Focus lifts the resting stroke; :focus-within follows the editor inside the card. */
+/* One-pixel perimeter ring cut out of a filled rounded box by a mask. */
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  padding: 1px;
+  background: linear-gradient(var(--ring-color), var(--ring-color));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 240ms var(--ta-ease-out);
+}
+
 :global([data-composer-card]):focus-within > .border {
-  --ring-rest-opacity: 0.95;
+  --ring-color: var(--ring-focus);
 }
 
-.stopA { stop-color: var(--ring-a); }
-.stopB { stop-color: var(--ring-b); }
-.stopC { stop-color: var(--ring-c); }
-
-/* Geometry as CSS: the stroke is centered on a half-pixel inset so the 1.25px
-   line sits fully inside the card and keeps the 22px corner. */
-.rest,
-.beam {
-  x: 0.75px;
-  y: 0.75px;
-  width: calc(100% - 1.5px);
-  height: calc(100% - 1.5px);
-  rx: 21.25px;
-  ry: 21.25px;
-  fill: none;
+/* A moving highlight on a neutral track: a loader, so it may run indefinitely. */
+.processing .ring {
+  background: linear-gradient(
+    110deg,
+    var(--ring-rest) 0%,
+    var(--ring-rest) 35%,
+    var(--ring-sweep) 50%,
+    var(--ring-rest) 65%,
+    var(--ring-rest) 100%
+  );
+  background-size: 300% 100%;
+  animation: composer-ring-sweep 3.2s linear infinite;
 }
 
-.rest {
-  stroke-width: 1.25px;
-  opacity: var(--ring-rest-opacity);
-  transition: opacity 240ms ease;
+@keyframes composer-ring-sweep {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
 }
 
-/* The traveling beam: a 24% arc of the normalized perimeter, soft-edged by
-   round caps and a colored halo; hidden until processing. */
-.beam {
-  stroke-width: 2px;
-  stroke-linecap: round;
-  stroke-dasharray: 24 76;
-  stroke-dashoffset: 0;
-  opacity: 0;
-  filter: drop-shadow(0 0 4px var(--ring-glow));
-  transition: opacity 320ms ease;
-}
-
-.processing .beam {
-  opacity: 1;
-  animation: composer-beam 2.8s linear infinite;
-}
-
-.processing .rest {
-  opacity: 0.32;
-}
-
-@keyframes composer-beam {
-  to { stroke-dashoffset: -100; }
-}
-
-/* Reduced motion: no travel; processing is a slow breathing of the full ring. */
+/* Reduced motion: no travel; processing holds the focus stroke. */
 @media (prefers-reduced-motion: reduce) {
-  .processing .beam {
+  .processing .ring {
     animation: none;
-    stroke-dasharray: none;
-    stroke-width: 1.25px;
-    opacity: 0.7;
+    background: linear-gradient(var(--ring-focus), var(--ring-focus));
   }
-
-  .processing .rest {
-    animation: composer-breathe 2.4s ease-in-out infinite;
-  }
-}
-
-@keyframes composer-breathe {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.9; }
 }

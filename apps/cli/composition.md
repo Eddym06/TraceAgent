@@ -164,6 +164,8 @@ flowchart LR
   cfg --> plugin_dsh_base_tool_goal
   plugin_dsh_base_tool_ralph["tool-ralph<br/>@eddym06/traceagent-tool-ralph"]
   cfg --> plugin_dsh_base_tool_ralph
+  plugin_dsh_base_edit_diagnostics["edit-diagnostics<br/>@eddym06/traceagent-edit-diagnostics"]
+  cfg --> plugin_dsh_base_edit_diagnostics
   plugin_dsh_base_repeat_tool_reminder["repeat-tool-reminder<br/>@eddym06/traceagent-repeat-tool-reminder"]
   cfg --> plugin_dsh_base_repeat_tool_reminder
   plugin_dsh_base_web["web<br/>@eddym06/traceagent-web"]
@@ -266,6 +268,7 @@ flowchart LR
 | `tool-todo` | `@eddym06/traceagent-tool-todo` |
 | `tool-goal` | `@eddym06/traceagent-tool-goal` |
 | `tool-ralph` | `@eddym06/traceagent-tool-ralph` |
+| `edit-diagnostics` | `@eddym06/traceagent-edit-diagnostics` |
 | `repeat-tool-reminder` | `@eddym06/traceagent-repeat-tool-reminder` |
 | `web` | `@eddym06/traceagent-web` |
 | `web-search-obscura` | `@eddym06/traceagent-web-search-obscura` |

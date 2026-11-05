@@ -42,7 +42,7 @@ describe('TodoPanel', () => {
   it('starts collapsed with the per-status count summary visible', () => {
     render(<TodoPanel todos={LIST} t={t} />)
     expect(screen.getByTestId('todo-panel')).toBeTruthy()
-    expect(screen.getByText('To-dos')).toBeTruthy()
+    expect(screen.getByText('Plan')).toBeTruthy()
     expect(screen.getByText('1 completed · 1 in progress · 1 pending')).toBeTruthy()
     expect(screen.getByRole('button', { expanded: false })).toBeTruthy()
     expect(screen.queryByRole('list')).toBeNull()

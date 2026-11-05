@@ -62,6 +62,7 @@
     "@eddym06/traceagent-credentials-local": "workspace:^",
     "@eddym06/traceagent-deepseek-llm-api-extensions": "workspace:^",
     "@eddym06/traceagent-execution-safety": "workspace:^",
+    "@eddym06/traceagent-edit-diagnostics": "workspace:^",
     "@eddym06/traceagent-edit-validation": "workspace:^",
     "@eddym06/traceagent-plugin-package-inventory-deepseek": "workspace:^",
     "@eddym06/traceagent-fs-local": "workspace:^",

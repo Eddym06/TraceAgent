@@ -339,6 +339,7 @@
       "@eddym06/traceagent-deepseek-llm-api-extensions": ["./packages/llm/deepseek-llm-api-extensions/src"],
       "@eddym06/traceagent-deque": ["./packages/util/deque/src"],
       "@eddym06/traceagent-e2b": ["./packages/e2b/e2b/src"],
+      "@eddym06/traceagent-edit-diagnostics": ["./packages/guard/edit-diagnostics/src"],
       "@eddym06/traceagent-edit-validation": ["./packages/guard/edit-validation/src"],
       "@eddym06/traceagent-execution-safety": ["./packages/guard/execution-safety/src"],
       "@eddym06/traceagent-file-reference": ["./packages/context/file-reference/src"],

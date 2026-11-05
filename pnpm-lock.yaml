@@ -1539,6 +1539,9 @@ importers:
       '@eddym06/traceagent-deepseek-llm-api-extensions':
         specifier: workspace:^
         version: link:../../llm/deepseek-llm-api-extensions
+      '@eddym06/traceagent-edit-diagnostics':
+        specifier: workspace:^
+        version: link:../../guard/edit-diagnostics
       '@eddym06/traceagent-edit-validation':
         specifier: workspace:^
         version: link:../../guard/edit-validation
@@ -7214,6 +7217,52 @@ importers:
         specifier: workspace:^
         version: link:../../core/tools
 
+  packages/guard/edit-diagnostics:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-agent-loop':
+        specifier: workspace:^
+        version: link:../../core/agent-loop
+      '@eddym06/traceagent-agent-loop-testkit':
+        specifier: workspace:^
+        version: link:../../test-support/agent-loop-testkit
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../../fs/fs-local
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-lsp':
+        specifier: workspace:^
+        version: link:../../lsp/lsp
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../../session/session-projection
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+
   packages/guard/edit-validation:
     dependencies:
       '@eddym06/schemastery':
@@ -12185,6 +12234,9 @@ importers:
       '@eddym06/traceagent-deepseek-llm-api-extensions':
         specifier: workspace:^
         version: link:../../packages/llm/deepseek-llm-api-extensions
+      '@eddym06/traceagent-edit-diagnostics':
+        specifier: workspace:^
+        version: link:../../packages/guard/edit-diagnostics
       '@eddym06/traceagent-edit-validation':
         specifier: workspace:^
         version: link:../../packages/guard/edit-validation

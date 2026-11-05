@@ -372,6 +372,12 @@ function presentationPosition(
   if (presentation === undefined) {
     return { anchor: node.anchorSeq, rank: 0, originalAnchor: node.anchorSeq }
   }
+  // A running Turn's pill sits at the end of the flow: the agent's words stack
+  // above it, and it moves up under the user's message once the Turn closes.
+  if (presentation.control !== undefined && node.key === presentation.control.key
+    && location.turn.status !== 'closed') {
+    return { anchor: Number.MAX_SAFE_INTEGER, rank: 0, originalAnchor: node.anchorSeq }
+  }
   const openingHumanAnchor = presentation.openingHumanAnchor
   if (openingHumanAnchor !== undefined
     && node.anchorSeq < openingHumanAnchor

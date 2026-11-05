@@ -12,7 +12,6 @@ import type { ChatViewSlotProps, OpenFileOptions } from '../contract/slots.ts'
 import type { ChatSnapshot } from '../contract/snapshot.ts'
 import { PendingSteeringBubble, PendingSubmissionBubble } from './MessageItem.tsx'
 import { ChatNodeSeat } from './ChatNodeSeat.tsx'
-import { TaskIslandContext, type TaskIslandState } from './TaskIsland.tsx'
 import { TurnNavigator } from './TurnNavigator.tsx'
 import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
 import { formatRunDuration } from './message-chrome.ts'
@@ -232,10 +231,6 @@ export function ChatView({
   // Host-computed whole-log outline; the merge is view-layer only (the
   // conversation snapshot never carries projection values).
   const turnOutline = useProjection('turnOutline')
-  // The agent's task list; only the newest Turn shows it, under its activity pill.
-  const todos = useProjection('todos')
-  const taskTurnKey = useMemo(() => order.findLast(candidate => nodeStore.get(candidate)?.kind === 'turn-process'), [order, nodeStore])
-  const taskIsland = useMemo<TaskIslandState>(() => ({ todos, turnKey: taskTurnKey }), [todos, taskTurnKey])
   const railItems = useMemo(
     () => mergeTurnRailItems(turnNavigationItems, turnOutline),
     [turnNavigationItems, turnOutline],
@@ -355,7 +350,9 @@ export function ChatView({
 
   const firstKey = order[0]
   const firstSeq = firstKey === undefined ? null : nodeStore.get(firstKey)?.anchorSeq ?? null
-  const lastKey = order.at(-1) ?? null
+  // A running Turn's pill is parked at the very end of the flow; the tip that
+  // follow-scroll and "own words" detection watch is the last real content node.
+  const lastKey = order.findLast(key => nodeStore.get(key)?.kind !== 'turn-process') ?? null
   const lastNode = lastKey === null ? undefined : nodeStore.get(lastKey)
   const lastSteeringId = pendingSteering[pendingSteering.length - 1]?.id ?? null
   const lastSubmissionId = visibleSubmissions[visibleSubmissions.length - 1]?.requestId ?? null
@@ -832,31 +829,29 @@ export function ChatView({
               </button>
             </div>
           )}
-          <TaskIslandContext.Provider value={taskIsland}>
-            <ChatNodeList
-              order={order}
-              useChatNode={useChatNode}
-              useChatNodeProcess={useChatNodeProcess}
-              useChat={useChat}
-              historyIncomplete={hasMore}
-              compactTranscript={compactTranscript}
-              useStore={useStore}
-              actions={actions}
-              cwd={cwd}
-              openFile={requestOpenFile}
-              openSkill={openSkill}
-              inspectCall={inspectCall}
-              forkAt={forkAt}
-              resubmit={resubmit}
-              undoTurns={undoTurns}
-              sessionId={sessionId}
-              loadImage={loadImage}
-              renderMessageImages={renderMessageImages}
-              fileMentions={fileMentions}
-              renderSlot={renderSlot}
-              t={t}
-            />
-          </TaskIslandContext.Provider>
+          <ChatNodeList
+            order={order}
+            useChatNode={useChatNode}
+            useChatNodeProcess={useChatNodeProcess}
+            useChat={useChat}
+            historyIncomplete={hasMore}
+            compactTranscript={compactTranscript}
+            useStore={useStore}
+            actions={actions}
+            cwd={cwd}
+            openFile={requestOpenFile}
+            openSkill={openSkill}
+            inspectCall={inspectCall}
+            forkAt={forkAt}
+            resubmit={resubmit}
+            undoTurns={undoTurns}
+            sessionId={sessionId}
+            loadImage={loadImage}
+            renderMessageImages={renderMessageImages}
+            fileMentions={fileMentions}
+            renderSlot={renderSlot}
+            t={t}
+          />
           {/* No pending placeholders: questions (ui-user-questions) and approvals
               (ApprovalPanel) both take over the composer, so a flow card would
               double-render the same wait. */}

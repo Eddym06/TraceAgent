@@ -57,6 +57,19 @@
   min-width: 0;
 }
 
+/* A running Turn's status pill stays in view just above the composer. The row spans the column, so only
+   the pill itself takes the pointer. */
+.flowItem[data-turn-process-live] {
+  position: sticky;
+  bottom: calc(var(--dsh-composer-height, 152px) + 8px);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.flowItem[data-turn-process-live] > * {
+  pointer-events: auto;
+}
+
 /* A closed process reads as one summary immediately followed by its answer.
    Expanded process rows return to the ordinary 16px rhythm. */
 .flowItem[data-turn-process-answer] {

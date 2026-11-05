@@ -99,7 +99,8 @@ describe('semantic layer', () => {
   it('writes every colour as oklch, so a palette stays on one perceptual scale', () => {
     for (const [name, vars] of Object.entries(palettes)) {
       for (const [key, value] of Object.entries(vars)) {
-        if (!key.startsWith('--ta-') || /shadow|ring-width|density|space|row-height|text-|font-|ease|dur-/.test(key)) continue
+        // The aurora is a stack of gradients whose stops are written as oklch; it is not one colour.
+        if (!key.startsWith('--ta-') || /shadow|aurora|ring-width|density|space|row-height|text-|font-|ease|dur-/.test(key)) continue
         expect(() => parseOklch(value, vars), `${name} ${key}`).not.toThrow()
       }
     }

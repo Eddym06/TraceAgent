@@ -608,6 +608,32 @@ export interface Config {
 
 Source: [`packages/e2b/e2b/src/index.ts:45`](../packages/e2b/e2b/src/index.ts)
 
+<a id="eddym06traceagent-edit-diagnostics"></a>
+
+## `@eddym06/traceagent-edit-diagnostics`
+
+Requires: `tools` · `fs`
+
+```ts config-catalog
+/** Plugin configuration; every limit is validated at load. */
+export interface Config {
+  /** Tools whose `file_path` (or `edits[].file_path`) arguments name files to check. */
+  tools?: string[]
+  /** Most files checked per turn; extra files are skipped. */
+  maxFiles?: number
+  /** Most diagnostics quoted in one steer message. */
+  maxDiagnostics?: number
+  /** Largest file read for checking, in bytes; a bigger file is skipped. */
+  maxFileBytes?: number
+  /** Total time the language-server queries of one check may take, in milliseconds. */
+  lspBudgetMs?: number
+  /** Most consecutive steers one agent receives before it may stop with errors unresolved. */
+  maxContinuations?: number
+}
+```
+
+Source: [`packages/guard/edit-diagnostics/src/index.ts:28`](../packages/guard/edit-diagnostics/src/index.ts)
+
 <a id="eddym06traceagent-edit-validation"></a>
 
 ## `@eddym06/traceagent-edit-validation`

@@ -1,6 +1,6 @@
 /**
  * Model-facing extras: read office and binary documents as Markdown through
- * the `markitdown` command, and inspect or free a busy local TCP port.
+ * the `markitdown` command, inspect or free local TCP ports (`ports`), and trace a program run.
  * Every command runs through `ctx.subprocess`, so cancellation and
  * environment scrubbing follow the harness.
  * @module @eddym06/traceagent-tool-extras
@@ -14,8 +14,8 @@ import { existsSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { prepareTrace, readTrace } from './trace.ts'
 import { dshHomePath } from '@eddym06/traceagent-home-paths'
-import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
-import type { SubprocessSpawnSpec } from '@eddym06/traceagent-subprocess'
+import { capture } from './capture.ts'
+import { registerPortsTool } from './ports.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-extras'
@@ -23,118 +23,12 @@ export const name = 'tool-extras'
 /** Services required by this plugin. */
 export const inject = ['tools', 'subprocess', 'fs']
 
+export { parseLsof, parseNetstat } from './ports.ts'
+
 /** Characters of converted Markdown returned when the caller names no limit. */
 export const DEFAULT_MAX_CHARS = 60_000
 /** Time allowed for one conversion. */
 const CONVERT_TIMEOUT_MS = 120_000
-const STDOUT_MAX_BYTES = 8_000_000
-const STDERR_MAX_BYTES = 64_000
-
-/** One process listening on a port. */
-export interface PortOwner {
-  readonly pid: number
-  readonly name: string
-}
-
-/** Result of a captured command. */
-interface Captured {
-  readonly exitCode: number | null
-  readonly stdout: string
-  readonly stderr: string
-  /** The executable could not be started (not installed or not on PATH). */
-  readonly missing: boolean
-}
-
-async function capture(ctx: Context, exec: ToolExecution, argv: string[], timeoutMs: number, cwd?: string): Promise<Captured> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => { controller.abort() }, timeoutMs)
-  const onAbort = (): void => { controller.abort() }
-  exec.signal.addEventListener('abort', onAbort, { once: true })
-  try {
-    const spec: SubprocessSpawnSpec = {
-      argv,
-      cwd: cwd ?? process.cwd(),
-      stdio: { stdin: 'ignore', stdout: { maxBytes: STDOUT_MAX_BYTES }, stderr: { maxBytes: STDERR_MAX_BYTES } },
-      graceMs: 2000,
-      ...hostBinaryContainment(),
-      signal: controller.signal,
-    }
-    const handle = ctx.subprocess.spawn(spec)
-    const outcome = await handle.done
-    return {
-      exitCode: outcome.exitCode,
-      stdout: handle.collected.stdout?.readFrom(0).text ?? '',
-      stderr: handle.collected.stderr?.readFrom(0).text ?? '',
-      missing: false,
-    }
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    if (/ENOENT|not found|not an executable|cannot find|could not be (found|resolved)|spawn/i.test(message) && !exec.signal.aborted) {
-      return { exitCode: null, stdout: '', stderr: message, missing: true }
-    }
-    throw error
-  } finally {
-    clearTimeout(timer)
-    exec.signal.removeEventListener('abort', onAbort)
-  }
-}
-
-/**
- * Find who listens on a TCP port from `netstat -ano` output (Windows).
- * @param output - captured `netstat -ano -p tcp` text.
- * @param port - port to look for.
- * @returns the owning pids, without names.
- */
-export function parseNetstat(output: string, port: number): number[] {
-  const pids = new Set<number>()
-  for (const line of output.split(/\r?\n/)) {
-    const cells = line.trim().split(/\s+/)
-    if (cells.length < 5 || cells[0]?.toUpperCase() !== 'TCP' || cells[3]?.toUpperCase() !== 'LISTENING') continue
-    const local = cells[1] ?? ''
-    if (local.slice(local.lastIndexOf(':') + 1) !== String(port)) continue
-    const pid = Number(cells[4])
-    if (Number.isInteger(pid) && pid > 0) pids.add(pid)
-  }
-  return [...pids]
-}
-
-/**
- * Read owners from `lsof -Fpc` output (POSIX).
- * @param output - captured `lsof -nP -iTCP:<port> -sTCP:LISTEN -Fpc` text.
- * @returns owners with their command names.
- */
-export function parseLsof(output: string): PortOwner[] {
-  const owners: PortOwner[] = []
-  let pid: number | undefined
-  for (const line of output.split(/\r?\n/)) {
-    if (line.startsWith('p')) pid = Number(line.slice(1))
-    else if (line.startsWith('c') && pid !== undefined && Number.isInteger(pid)) owners.push({ pid, name: line.slice(1) })
-  }
-  return owners
-}
-
-async function processName(ctx: Context, exec: ToolExecution, pid: number): Promise<string> {
-  const result = await capture(ctx, exec, ['tasklist', '/FI', `PID eq ${String(pid)}`, '/FO', 'CSV', '/NH'], 15_000)
-  const first = result.stdout.trim().split(/\r?\n/)[0] ?? ''
-  const match = /^"([^"]+)"/.exec(first)
-  return match?.[1] ?? 'unknown'
-}
-
-/** List the processes listening on a TCP port. */
-export async function portOwners(ctx: Context, exec: ToolExecution, port: number): Promise<PortOwner[]> {
-  if (process.platform === 'win32') {
-    const result = await capture(ctx, exec, ['netstat', '-ano', '-p', 'tcp'], 20_000)
-    const pids = parseNetstat(result.stdout, port)
-    return await Promise.all(pids.map(async pid => ({ pid, name: await processName(ctx, exec, pid) })))
-  }
-  const result = await capture(ctx, exec, ['lsof', '-nP', `-iTCP:${String(port)}`, '-sTCP:LISTEN', '-Fpc'], 20_000)
-  return parseLsof(result.stdout)
-}
-
-function assertPort(port: unknown): number {
-  if (typeof port !== 'number' || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error('port must be an integer from 1 to 65535')
-  return port
-}
 
 /**
  * The markitdown executable the installer placed in the harness home, when there is one.
@@ -169,6 +63,8 @@ export async function convertDocument(ctx: Context, exec: ToolExecution, file: s
 
 /** Register the tools. */
 export function apply(ctx: Context): void {
+  registerPortsTool(ctx)
+
   ctx.tools.register(defineTool({
     name: 'read_document',
     description: 'Read a PDF, Word, Excel, PowerPoint, HTML, CSV, JSON, image (text and metadata), audio (transcript) or ZIP file as Markdown using markitdown. Use it for files the plain read tool cannot show as text. Output is capped; pass a higher max_chars for a longer document.',
@@ -197,49 +93,6 @@ export function apply(ctx: Context): void {
       const markdown = await convertDocument(ctx, exec, ctx.fs.processPath(target))
       const limit = Math.max(1000, Math.floor(args.max_chars ?? DEFAULT_MAX_CHARS))
       return { path: target.displayPath, chars: markdown.length, truncated: markdown.length > limit, markdown: markdown.slice(0, limit) }
-    },
-  }))
-
-  ctx.tools.register(defineTool({
-    name: 'port_status',
-    description: 'Show which process, if any, is listening on a local TCP port. Use it when a dev server fails with EADDRINUSE or "port already in use".',
-    parameters: { port: { type: 'number', required: true, description: 'TCP port, 1 to 65535.' } },
-    output: {
-      schema: { type: 'object', additionalProperties: false, properties: { text: { type: 'string', required: true } } },
-      render: (_args, value) => [{ type: 'text', text: value.text }],
-    },
-    async execute(args: { port: number }, exec) {
-      const port = assertPort(args.port)
-      const owners = await portOwners(ctx, exec, port)
-      return { text: owners.length === 0 ? `Port ${String(port)} is free.` : `Port ${String(port)} is in use by: ${owners.map(owner => `${owner.name} (pid ${String(owner.pid)})`).join(', ')}` }
-    },
-  }))
-
-  ctx.tools.register(defineTool({
-    name: 'port_free',
-    description: 'Stop the process listening on a local TCP port so a server can start there. It only acts on a process that is really listening on that port, never on this harness, and reports what it stopped. Prefer changing the port when the owner is something the user runs deliberately.',
-    parameters: { port: { type: 'number', required: true, description: 'TCP port, 1 to 65535.' } },
-    output: {
-      schema: { type: 'object', additionalProperties: false, properties: { text: { type: 'string', required: true } } },
-      render: (_args, value) => [{ type: 'text', text: value.text }],
-    },
-    async execute(args: { port: number }, exec) {
-      const port = assertPort(args.port)
-      const owners = await portOwners(ctx, exec, port)
-      if (owners.length === 0) return { text: `Port ${String(port)} is already free.` }
-      const protectedPids = new Set([process.pid, process.ppid])
-      const stopped: string[] = []
-      const refused: string[] = []
-      for (const owner of owners) {
-        if (protectedPids.has(owner.pid)) { refused.push(`${owner.name} (pid ${String(owner.pid)}) is the harness or its parent`); continue }
-        try {
-          process.kill(owner.pid)
-          stopped.push(`${owner.name} (pid ${String(owner.pid)})`)
-        } catch (error: unknown) {
-          refused.push(`${owner.name} (pid ${String(owner.pid)}): ${error instanceof Error ? error.message : String(error)}`)
-        }
-      }
-      return { text: [stopped.length > 0 ? `Stopped ${stopped.join(', ')}.` : '', refused.length > 0 ? `Not stopped: ${refused.join('; ')}.` : ''].filter(Boolean).join(' ') }
     },
   }))
 

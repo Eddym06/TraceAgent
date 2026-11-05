@@ -75,3 +75,24 @@ describe('TaskProgress', () => {
     expect(screen.getByRole('progressbar', { name: 'over' }).style.getPropertyValue('--task-progress')).toBe('1')
   })
 })
+
+describe('TaskProgress segments', () => {
+  it('cuts the bar into one segment per task and extends an accent run over the active ones', () => {
+    const { container } = render(<TaskProgress done={1} active={2} total={5} label="1 of 5" />)
+    const bar = screen.getByRole('progressbar', { name: '1 of 5' })
+    expect(bar.style.getPropertyValue('--task-total')).toBe('5')
+    expect(bar.style.getPropertyValue('--task-progress')).toBe('0.2')
+    expect(bar.style.getPropertyValue('--task-active')).toBe('0.4')
+    expect(container.querySelectorAll('[class*="fill"]')).toHaveLength(2)
+  })
+
+  it('draws no accent run without active tasks and never counts past the end', () => {
+    const { container, rerender } = render(<TaskProgress done={2} total={4} label="plain" />)
+    expect(container.querySelectorAll('[class*="fill"]')).toHaveLength(1)
+    rerender(<TaskProgress done={3} active={9} total={4} label="over" />)
+    const bar = screen.getByRole('progressbar', { name: 'over' })
+    expect(bar.style.getPropertyValue('--task-active')).toBe('0.25')
+    rerender(<TaskProgress done={0} active={0} total={0} label="empty" />)
+    expect(screen.getByRole('progressbar', { name: 'empty' }).style.getPropertyValue('--task-total')).toBe('1')
+  })
+})

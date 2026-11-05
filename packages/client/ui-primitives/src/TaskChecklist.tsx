@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import css from './TaskChecklist.module.css'
 
@@ -32,40 +31,28 @@ export interface TaskChecklistProps {
 export interface TaskProgressProps {
   readonly done: number
   readonly total: number
+  /** Tasks in progress; the bar shows them as an accent run right after the completed ones. */
+  readonly active?: number | undefined
   /** Accessible name, already localized. */
   readonly label: string
   readonly className?: string | undefined
 }
 
 function CompletedGlyph(): ReactNode {
-  const gradient = useId()
   return (
     <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" className={css.glyphCompleted}>
-      <defs>
-        <linearGradient id={gradient} x1="2" y1="16" x2="16" y2="2" gradientUnits="userSpaceOnUse">
-          <stop stopColor="var(--ta-beam-a, currentColor)" />
-          <stop offset="1" stopColor="var(--ta-beam-c, currentColor)" />
-        </linearGradient>
-      </defs>
-      <circle className={css.disc} cx="9" cy="9" r="8" fill={`url(#${gradient})`} />
+      <circle className={css.disc} cx="9" cy="9" r="7.5" />
       <path className={css.tick} d="M5.4 9.3l2.3 2.3 4.9-5.2" fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
 function ActiveGlyph(): ReactNode {
-  const gradient = useId()
   return (
     <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" className={css.glyphActive}>
-      <defs>
-        <linearGradient id={gradient} x1="2" y1="16" x2="16" y2="2" gradientUnits="userSpaceOnUse">
-          <stop stopColor="var(--ta-beam-a, currentColor)" />
-          <stop offset="1" stopColor="var(--ta-beam-c, currentColor)" />
-        </linearGradient>
-      </defs>
       <circle className={css.track} cx="9" cy="9" r="7.4" fill="none" strokeWidth="1.5" />
-      <circle className={css.arc} cx="9" cy="9" r="7.4" fill="none" strokeWidth="1.7" strokeLinecap="round" stroke={`url(#${gradient})`} />
-      <circle className={css.core} cx="9" cy="9" r="2.1" fill={`url(#${gradient})`} />
+      <circle className={css.arc} cx="9" cy="9" r="7.4" fill="none" strokeWidth="1.7" strokeLinecap="round" />
+      <circle className={css.core} cx="9" cy="9" r="2.1" />
     </svg>
   )
 }
@@ -104,10 +91,18 @@ export function TaskChecklist({ items, labels, className }: TaskChecklistProps):
   )
 }
 
-/** A thin progress bar for a task list: the fill grows to `done / total` with the brand gradient. */
-export function TaskProgress({ done, total, label, className }: TaskProgressProps): ReactNode {
+/**
+ * A progress bar for a task list, cut into one segment per task: the solid fill grows to `done / total`
+ * and, when `active` tasks are running, an accent fill extends over the segments they occupy.
+ */
+export function TaskProgress({ done, total, active = 0, label, className }: TaskProgressProps): ReactNode {
   const ratio = total === 0 ? 0 : Math.min(1, done / total)
-  const style = { '--task-progress': String(ratio) } as CSSProperties
+  const activeRatio = total === 0 ? 0 : Math.min(1 - ratio, active / total)
+  const style = {
+    '--task-progress': String(ratio),
+    '--task-active': String(activeRatio),
+    '--task-total': String(Math.max(1, total)),
+  } as CSSProperties
   return (
     <span
       className={className === undefined ? css.progress : `${css.progress} ${className}`}
@@ -119,6 +114,7 @@ export function TaskProgress({ done, total, label, className }: TaskProgressProp
       style={style}
     >
       <span className={css.fill} />
+      {activeRatio > 0 && <span className={css.fillActive} />}
     </span>
   )
 }

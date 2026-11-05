@@ -101,7 +101,7 @@
   name: '@eddym06/traceagent-tool-multi-file-edit'
 
 # `read_document` converts PDF/Office/HTML/etc. to Markdown through markitdown;
-# `port_status` and `port_free` handle a busy local port.
+# `ports` inspects local TCP ports and frees a busy one.
 - id: tool-extras
   name: '@eddym06/traceagent-tool-extras'
 
