@@ -163,10 +163,10 @@ body[data-ta-refract] {
 }
 
 /* Edge light. trackLitSurfaces (ui-conversation) writes --ta-la, the angle from a surface to the
-   pointer, on every visible [data-ta-lit] element. The rim is a masked ring painted with two
-   layers: a thin-film sheen (cyan, magenta, yellow, green, like the skin of a soap bubble) that
-   turns with the light, and two specular arcs, a bright one facing the light and a dimmer one on
-   the far side, as in a real bubble. One pseudo-element per surface; no filter, no layout. */
+   pointer, on every visible [data-ta-lit] element. The rim is a thin masked ring of white
+   specular light: a bright arc on the side facing the light and a dimmer one on the far side,
+   with no colour. The refraction itself comes from the surface's backdrop-filter (glass-lens.ts).
+   One pseudo-element per surface; no filter, no layout. */
 @property --ta-la {
   syntax: '<angle>';
   inherits: true;
@@ -181,7 +181,7 @@ body[data-ta-refract] {
   content: '';
   position: absolute;
   inset: 0;
-  padding: 2px;
+  padding: 1.2px;
   border-radius: inherit;
   pointer-events: none;
   background:
@@ -193,14 +193,6 @@ body[data-ta-refract] {
       transparent 146deg,
       light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 40%)) 214deg,
       transparent 282deg
-    ),
-    conic-gradient(
-      from var(--ta-la),
-      oklch(0.84 0.13 205 / 62%),
-      oklch(0.8 0.16 335 / 56%),
-      oklch(0.9 0.14 95 / 58%),
-      oklch(0.84 0.14 150 / 56%),
-      oklch(0.84 0.13 205 / 62%)
     );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;

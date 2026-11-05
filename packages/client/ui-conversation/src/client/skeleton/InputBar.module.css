@@ -79,6 +79,18 @@
     transform var(--ta-dur-base) var(--ta-ease-spring-snappy);
 }
 
+/* Chromium refracts the backdrop at the card's edge and frosts what scrolls beneath it, so the
+   fill can be much clearer than the opaque fallback. */
+:global(body[data-ta-refract]) .card {
+  --ta-lg-mix-strong: 56%;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :global(body[data-ta-refract]) .card {
+    --ta-lg-mix-strong: 100%;
+  }
+}
+
 .card:focus-within {
   box-shadow:
     var(--ta-lg-rim),

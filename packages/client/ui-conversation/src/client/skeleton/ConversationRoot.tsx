@@ -3,6 +3,7 @@
 // no-session/session transitions — the bar renders inert via owner props.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { trackGlassLenses } from './glass-lens.ts'
 import { trackLitSurfaces } from './lit-surfaces.ts'
 import clsx from 'clsx'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
@@ -226,7 +227,12 @@ export function ConversationRoot({
     const root = rootEl.current
     /* v8 ignore next -- the ref is attached by effect time: the root div renders unconditionally. */
     if (root === null) return
-    return trackLitSurfaces(root)
+    const stopLight = trackLitSurfaces(root)
+    const stopLens = trackGlassLenses(root)
+    return () => {
+      stopLight()
+      stopLens()
+    }
   }, [])
 
   // Drag plumbing for the two width handles: onStart snapshots the resolved

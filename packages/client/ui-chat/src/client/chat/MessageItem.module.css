@@ -26,23 +26,26 @@
      keeps narrow windows sane. */
   max-width: 100%;
   /* The bubble has no coloured edge: its fill is the only colour. */
-  /* A soap bubble: the interior is almost clear (a faint milky haze keeps text legible), the
-     edge carries the colour. The rim ring is drawn by [data-ta-lit]::after, lit from the
-     pointer's side (traceagent-brand.css, lit-surfaces.ts). On Chromium the backdrop also bends
-     at the edge (see [data-ta-refract] below). */
+  /* Clear glass. The interior is nearly transparent; the edge bends the backdrop (glass-lens.ts
+     builds the lens for this bubble's size) and carries a white specular rim lit from the
+     pointer's side (traceagent-brand.css, lit-surfaces.ts). Without refraction support the fill is
+     hazier so the bubble still reads as a surface. */
   background:
-    radial-gradient(
-      120% 120% at 24% 18%,
-      color-mix(in srgb, white 14%, transparent),
-      transparent 58%
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, white 16%, transparent) 0%,
+      transparent 42%,
+      color-mix(in srgb, white 5%, transparent) 100%
     ),
-    color-mix(in srgb, var(--dsw-alias-bg-base) var(--ta-bubble-haze, 22%), transparent);
+    color-mix(in srgb, var(--dsw-alias-bg-base) var(--ta-bubble-haze, 46%), transparent);
   border: 0.5px solid transparent;
   border-radius: 22px;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
+  /* Thickness cues: a lit upper inner edge, a shaded lower one, and a soft contact shadow. */
   box-shadow:
-    inset 0 0 22px -8px color-mix(in srgb, var(--ta-ink-c) 22%, transparent),
-    0 10px 26px -16px color-mix(in srgb, var(--ta-ink-c) 38%, transparent);
+    inset 0 1.5px 2px -1px light-dark(rgb(255 255 255 / 90%), rgb(255 255 255 / 28%)),
+    inset 0 -10px 16px -12px light-dark(rgb(40 60 100 / 22%), rgb(0 0 0 / 45%)),
+    0 12px 28px -16px light-dark(rgb(30 50 90 / 35%), rgb(0 0 0 / 60%));
   /* 42px single-line bubble at the default size: 22 line + 10 vertical
      padding each side; the Settings font-size preference moves size and line
      height together through the body-published axis. */
@@ -56,19 +59,15 @@
   word-break: break-word;
 }
 
-/* Chromium: the backdrop bends at the bubble's edge like the wall of a real bubble (filter defined
-   in ui-layout LiquidGlassDefs). Few bubbles are on screen, so the filter stays cheap. */
+/* Chromium bends the backdrop through the lens, so the fill can be almost clear. */
 :global(body[data-ta-refract]) .bubble {
-  -webkit-backdrop-filter: url(#ta-lg-refract) saturate(1.25);
-  backdrop-filter: url(#ta-lg-refract) saturate(1.25);
+  --ta-bubble-haze: 7%;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .bubble,
   :global(body[data-ta-refract]) .bubble {
     --ta-bubble-haze: 100%;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 
