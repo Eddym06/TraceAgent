@@ -21,6 +21,7 @@ import type {
 } from '@eddym06/traceagent-client-ui-slots'
 import { computeColumns, RIGHTBAR_DEFAULT_RATIO, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT } from './columns.ts'
 import { BackdropDots } from './BackdropDots.tsx'
+import { LiquidGlassDefs } from './LiquidGlassDefs.tsx'
 import { DocumentTitle } from './DocumentTitle.tsx'
 import type { createLayoutStore } from './stores.ts'
 import css from './AppFrame.module.css'
@@ -215,6 +216,7 @@ export function AppFrame({
       data-dragging={dragging || undefined}
     >
       <BackdropDots />
+      <LiquidGlassDefs />
       <DocumentTitle
         productTitle={productTitle}
         useSessions={useSessions}

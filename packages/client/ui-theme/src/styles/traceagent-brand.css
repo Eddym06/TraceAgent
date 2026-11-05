@@ -68,8 +68,10 @@ body {
   /* Surfaces that chat text scrolls under (the composer) stay nearly opaque: without a blur, text would ghost through. */
   --ta-lg-mix-strong: 92%;
   --ta-lg-rim:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / 85%), rgb(255 255 255 / 10%)),
-    inset 0 0 0 1px light-dark(rgb(255 255 255 / 40%), rgb(255 255 255 / 5%));
+    inset 1.5px 1.5px 0 -0.5px light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 24%)),
+    inset -1px -1px 0 -0.5px light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 9%)),
+    inset 0 0 18px -4px light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 7%)),
+    inset 0 0 0 0.5px light-dark(rgb(80 100 140 / 14%), rgb(255 255 255 / 6%));
   --ta-lg-lift: 0 6px 24px -10px light-dark(rgb(20 30 60 / 22%), rgb(0 0 0 / 55%));
   --ta-radius-card: 14px;
   --ta-radius-pill: 999px;
@@ -144,8 +146,15 @@ samp {
   }
 }
 
+/* Chromium only (LiquidGlassDefs sets the attribute): the backdrop bends at the layer's edges. */
+body[data-ta-refract] {
+  --ta-glass-blur: blur(3px) url(#ta-lg-refract) saturate(1.6) brightness(1.04);
+  --ta-glass-bg: color-mix(in srgb, var(--dsw-alias-bg-layer-3) 64%, transparent);
+}
+
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  body {
+  body,
+  body[data-ta-refract] {
     --ta-lg-mix: 100%;
     --ta-lg-mix-strong: 100%;
     --ta-glass-bg: var(--dsw-alias-bg-layer-3);
