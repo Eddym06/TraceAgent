@@ -24,6 +24,7 @@
     "@eddym06/traceagent-atomic-write": "workspace:^",
     "@eddym06/traceagent-attachment": "workspace:^",
     "@eddym06/traceagent-authorization": "workspace:^",
+    "@eddym06/traceagent-base": "workspace:^",
     "@eddym06/traceagent-bash-local": "workspace:^",
     "@eddym06/traceagent-brand": "workspace:^",
     "@eddym06/traceagent-code-runtime": "workspace:^",
@@ -31,6 +32,7 @@
     "@eddym06/traceagent-command-compact": "workspace:^",
     "@eddym06/traceagent-command-goal": "workspace:^",
     "@eddym06/traceagent-commands": "workspace:^",
+    "@eddym06/traceagent-command-feedback": "workspace:^",
     "@eddym06/traceagent-compaction": "workspace:^",
     "@eddym06/traceagent-compaction-basic": "workspace:^",
     "@eddym06/traceagent-compaction-tool-result-pruner": "workspace:^",
@@ -62,6 +64,7 @@
     "@eddym06/traceagent-llm-retry": "workspace:^",
     "@eddym06/traceagent-lsp": "workspace:^",
     "@eddym06/traceagent-mcp-client": "workspace:^",
+    "@eddym06/traceagent-message-feedback": "workspace:^",
     "@eddym06/traceagent-output-retention": "workspace:^",
     "@eddym06/traceagent-permission-presets": "workspace:^",
     "@eddym06/traceagent-persona": "workspace:^",
@@ -86,6 +89,7 @@
     "@eddym06/traceagent-session-reference": "workspace:^",
     "@eddym06/traceagent-session-telemetry": "workspace:^",
     "@eddym06/traceagent-session-title": "workspace:^",
+    "@eddym06/traceagent-session-title-llm": "workspace:^",
     "@eddym06/traceagent-settings": "workspace:^",
     "@eddym06/traceagent-shell": "workspace:^",
     "@eddym06/traceagent-shell-env": "workspace:^",
@@ -134,6 +138,7 @@
     "@eddym06/traceagent-tool-workflow": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/traceagent-typert-protocol": "workspace:^",
+    "@eddym06/traceagent-typert-registry": "workspace:^",
     "@eddym06/traceagent-user-approval": "workspace:^",
     "@eddym06/traceagent-user-questions": "workspace:^",
     "@eddym06/traceagent-util-time": "workspace:^",
@@ -149,6 +154,7 @@
     "@eddym06/traceagent-workspace-branch-view": "workspace:^",
     "@eddym06/traceagent-workspace-change-journal": "workspace:^",
     "@eddym06/traceagent-workspace-checkpoint-store": "workspace:^",
-    "@eddym06/schemastery": "workspace:^"
+    "@eddym06/schemastery": "workspace:^",
+    "commander": "^15.0.0"
   }
 }

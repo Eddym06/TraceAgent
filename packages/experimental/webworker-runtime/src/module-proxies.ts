@@ -61,6 +61,11 @@ export const MODULE_PROXIES: Record<string, string> = {
   'dns/promises': './node/builtin_modules/mock/dns/promises.ts',
   'node:net': './node/builtin_modules/mock/net.ts',
   'node:stream': './node/builtin_modules/implemented/stream.ts',
+  'node:stream/promises': './node/builtin_modules/implemented/stream/promises.ts',
+  'stream/promises': './node/builtin_modules/implemented/stream/promises.ts',
+  // PTY and HTTP chunk boundaries split multi-byte characters.
+  'node:string_decoder': './node/builtin_modules/implemented/string_decoder.ts',
+  'string_decoder': './node/builtin_modules/implemented/string_decoder.ts',
   'node:vm': './node/builtin_modules/mock/vm.ts',
   'node:worker_threads': './node/builtin_modules/mock/worker_threads.ts',
   'node:sqlite': './node/builtin_modules/mock/sqlite.ts',

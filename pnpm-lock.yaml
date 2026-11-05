@@ -1008,6 +1008,9 @@ importers:
       '@eddym06/traceagent-deque':
         specifier: workspace:^
         version: link:../../util/deque
+      '@eddym06/traceagent-sandbox':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox
       mime-types:
         specifier: ^3.0.2
         version: 3.0.2
@@ -6317,6 +6320,9 @@ importers:
       readable-stream:
         specifier: ^4.7.0
         version: 4.7.0
+      string_decoder:
+        specifier: ^1.3.0
+        version: 1.3.0
     devDependencies:
       '@eddym06/cordis':
         specifier: workspace:^
@@ -12183,6 +12189,9 @@ importers:
       '@eddym06/traceagent-authorization':
         specifier: workspace:^
         version: link:../../packages/credentials/authorization
+      '@eddym06/traceagent-base':
+        specifier: workspace:^
+        version: link:../../packages/bundle/base
       '@eddym06/traceagent-bash-local':
         specifier: workspace:^
         version: link:../../packages/shell/bash-local
@@ -12198,6 +12207,9 @@ importers:
       '@eddym06/traceagent-command-compact':
         specifier: workspace:^
         version: link:../../packages/compaction/command-compact
+      '@eddym06/traceagent-command-feedback':
+        specifier: workspace:^
+        version: link:../../packages/feedback/command-feedback
       '@eddym06/traceagent-command-goal':
         specifier: workspace:^
         version: link:../../packages/goal/command-goal
@@ -12297,6 +12309,9 @@ importers:
       '@eddym06/traceagent-mcp-client':
         specifier: workspace:^
         version: link:../../packages/mcp/mcp-client
+      '@eddym06/traceagent-message-feedback':
+        specifier: workspace:^
+        version: link:../../packages/feedback/message-feedback
       '@eddym06/traceagent-output-retention':
         specifier: workspace:^
         version: link:../../packages/util/output-retention
@@ -12372,6 +12387,9 @@ importers:
       '@eddym06/traceagent-session-title':
         specifier: workspace:^
         version: link:../../packages/session/session-title
+      '@eddym06/traceagent-session-title-llm':
+        specifier: workspace:^
+        version: link:../../packages/session/session-title-llm
       '@eddym06/traceagent-settings':
         specifier: workspace:^
         version: link:../../packages/settings/settings
@@ -12516,6 +12534,9 @@ importers:
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../packages/typert/protocol
+      '@eddym06/traceagent-typert-registry':
+        specifier: workspace:^
+        version: link:../../packages/typert/registry
       '@eddym06/traceagent-user-approval':
         specifier: workspace:^
         version: link:../../packages/interaction/user-approval
@@ -12561,6 +12582,9 @@ importers:
       '@eddym06/traceagent-workspace-checkpoint-store':
         specifier: workspace:^
         version: link:../../packages/session/workspace-checkpoint-store
+      commander:
+        specifier: ^15.0.0
+        version: 15.0.0
 
   vendor/cordis:
     dependencies:

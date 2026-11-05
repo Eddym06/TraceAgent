@@ -3,9 +3,10 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { probe } from '../src/cdp.ts'
-import { ObscuraSupervisor } from '../src/supervisor.ts'
+import { killTree, ObscuraSupervisor } from '../src/supervisor.ts'
+import type { ChildProcess } from 'node:child_process'
 
 const FAKE = fileURLToPath(new URL('./fixtures/fake-obscura.mjs', import.meta.url))
 const cleanups: (() => Promise<void>)[] = []
@@ -48,6 +49,17 @@ async function harness(env: Record<string, string> = {}): Promise<{ supervisor: 
   return { supervisor, dir }
 }
 
+describe('killTree', () => {
+  it('falls back to the process itself when its group is already gone', () => {
+    // A pid no process owns stands in for a leader whose group vanished first:
+    // POSIX throws ESRCH for the group signal and the direct kill must still run.
+    const kill = vi.fn()
+    const ghost = { pid: 2_147_483_646, exitCode: null, kill } as unknown as ChildProcess
+    expect(() => { killTree(ghost) }).not.toThrow()
+    if (process.platform !== 'win32') expect(kill).toHaveBeenCalledWith('SIGKILL')
+  })
+})
+
 describe('ObscuraSupervisor', () => {
   it('starts in the background, answers on loopback with its token, and never exposes the token in status', async () => {
     const { supervisor } = await harness()
@@ -85,6 +97,8 @@ describe('ObscuraSupervisor', () => {
     expect(await probe(after)).toBe(true)
   })
 
+  // The internal budgets alone (10 s to become ready, 5 s for the tree to die,
+  // plus a 500 ms probe) outlast the 5 s global default on a loaded runner.
   it('dispose ends the server and every process under it', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'obscura-tree-'))
     cleanups.push(() => rm(dir, { recursive: true, force: true }))
@@ -103,7 +117,7 @@ describe('ObscuraSupervisor', () => {
     expect(await probe(endpoint, 500)).toBe(false)
     expect(supervisor.status().state).toBe('stopped')
     await expect(supervisor.whenReady(50)).rejects.toMatchObject({ code: 'WEB_PROVIDER_UNAVAILABLE' })
-  })
+  }, 30_000)
 
   it('does not hand the parent environment (API keys) to the engine', async () => {
     process.env.TA_TEST_SECRET_KEY = 'must-not-leak'
