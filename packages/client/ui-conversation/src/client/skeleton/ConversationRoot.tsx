@@ -4,7 +4,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { trackGlassLenses } from './glass-lens.ts'
-import { trackLitSurfaces } from './lit-surfaces.ts'
 import clsx from 'clsx'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import type { ConversationSlotProps, InputZone } from '../contract/slots.ts'
@@ -222,17 +221,12 @@ export function ConversationRoot({
     publishWidths(root)
   }, [publishWidths])
 
-  // Edge light for glass surfaces: each [data-ta-lit] element learns the direction of the pointer.
+  // Glass surfaces under the root get a lens sized to them (see glass-lens.ts).
   useEffect(() => {
     const root = rootEl.current
     /* v8 ignore next -- the ref is attached by effect time: the root div renders unconditionally. */
     if (root === null) return
-    const stopLight = trackLitSurfaces(root)
-    const stopLens = trackGlassLenses(root)
-    return () => {
-      stopLight()
-      stopLens()
-    }
+    return trackGlassLenses(root)
   }, [])
 
   // Drag plumbing for the two width handles: onStart snapshots the resolved

@@ -162,47 +162,6 @@ body[data-ta-refract] {
   }
 }
 
-/* Edge light. trackLitSurfaces (ui-conversation) writes --ta-la, the angle from a surface to the
-   pointer, on every visible [data-ta-lit] element. The rim is a thin masked ring of white
-   specular light: a bright arc on the side facing the light and a dimmer one on the far side,
-   with no colour. The refraction itself comes from the surface's backdrop-filter (glass-lens.ts).
-   One pseudo-element per surface; no filter, no layout. */
-@property --ta-la {
-  syntax: '<angle>';
-  inherits: true;
-  initial-value: 315deg;
-}
-
-[data-ta-lit] {
-  position: relative;
-}
-
-[data-ta-lit]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1.2px;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    conic-gradient(
-      from calc(var(--ta-la) - 34deg),
-      transparent 0deg,
-      light-dark(rgb(255 255 255 / 100%), rgb(255 255 255 / 85%)) 34deg,
-      transparent 68deg,
-      transparent 146deg,
-      light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 40%)) 214deg,
-      transparent 282deg
-    );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  [data-ta-lit]::after { display: none; }
-}
-
 /* Shared entrance for transient surfaces with spring deceleration. */
 @keyframes ta-rise-in {
   from {

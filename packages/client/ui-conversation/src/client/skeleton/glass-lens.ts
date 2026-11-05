@@ -6,7 +6,8 @@
  *
  * The bend comes from a displacement map. For every pixel inside the rounded rectangle the map
  * stores the inward edge normal scaled by a falloff, in the red and green channels (128 = no
- * shift). `buildLensMap` computes it; the filter applies it with `feDisplacementMap`.
+ * shift). `buildLensMap` computes it; the filter applies it with `feDisplacementMap`, then lays
+ * the soft edge glow from `buildEdgeGlow` over the result.
  *
  * Cost model: a map is built once per distinct (width, height, radius) and shared by every
  * element of that size; resizes are debounced; with nothing changing the engine does no work.
@@ -16,9 +17,11 @@
  */
 
 /** Bezel width in CSS pixels: how far from the edge the lens bends. */
-const MAX_BEZEL = 20
+const MAX_BEZEL = 28
 /** Peak shift as a multiple of the bezel width. */
-const STRENGTH = 1.5
+const STRENGTH = 2
+/** Peak opacity of the edge glow. */
+const GLOW = 0.3
 const MAX_FILTERS = 64
 const RESIZE_DEBOUNCE_MS = 140
 
@@ -75,6 +78,37 @@ export function buildLensMap(width: number, height: number, radius: number, beze
       data[at + 1] = 128 + shiftY * 127
       data[at + 2] = 128
       data[at + 3] = 255
+    }
+  }
+  return data
+}
+
+/**
+ * Builds the RGBA edge glow: white whose opacity follows the same bezel falloff as the bend, so
+ * the lens reads on any backdrop, including a flat one where bending shows nothing. It is a soft
+ * gradient, never a line.
+ * @param width - element width in CSS pixels.
+ * @param height - element height in CSS pixels.
+ * @param radius - corner radius in CSS pixels; clamped to half the shorter side.
+ * @param bezel - bezel width in CSS pixels.
+ * @param peak - opacity (0..1) at the very edge.
+ * @returns width * height * 4 bytes of non-premultiplied RGBA.
+ */
+export function buildEdgeGlow(width: number, height: number, radius: number, bezel: number, peak: number): Uint8ClampedArray {
+  const data = new Uint8ClampedArray(width * height * 4)
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2))
+  const hx = width / 2 - r
+  const hy = height / 2 - r
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const qx = Math.abs(x + 0.5 - width / 2) - hx
+      const qy = Math.abs(y + 0.5 - height / 2) - hy
+      const depth = r - (Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0))
+      const at = (y * width + x) * 4
+      data[at] = 255
+      data[at + 1] = 255
+      data[at + 2] = 255
+      data[at + 3] = depth >= 0 && depth < bezel ? 255 * peak * (1 - depth / bezel) ** 3 : 0
     }
   }
   return data
@@ -140,6 +174,10 @@ export function trackGlassLenses(root: HTMLElement): () => void {
     const image = context.createImageData(width, height)
     image.data.set(buildLensMap(width, height, radius, bezel))
     context.putImageData(image, 0, 0)
+    const mapUrl = canvas.toDataURL()
+    image.data.set(buildEdgeGlow(width, height, radius, bezel, GLOW))
+    context.putImageData(image, 0, 0)
+    const glowUrl = canvas.toDataURL()
     const node = document.createElementNS(svgNs, 'filter')
     node.setAttribute('id', `ta-gl-${key}`)
     node.setAttribute('filterUnits', 'userSpaceOnUse')
@@ -149,7 +187,7 @@ export function trackGlassLenses(root: HTMLElement): () => void {
     node.setAttribute('height', String(height))
     node.setAttribute('color-interpolation-filters', 'sRGB')
     const map = document.createElementNS(svgNs, 'feImage')
-    map.setAttribute('href', canvas.toDataURL())
+    map.setAttribute('href', mapUrl)
     map.setAttribute('x', '0')
     map.setAttribute('y', '0')
     map.setAttribute('width', String(width))
@@ -162,7 +200,20 @@ export function trackGlassLenses(root: HTMLElement): () => void {
     displace.setAttribute('scale', String(Math.round(bezel * STRENGTH * 2)))
     displace.setAttribute('xChannelSelector', 'R')
     displace.setAttribute('yChannelSelector', 'G')
-    node.append(map, displace)
+    displace.setAttribute('result', 'bent')
+    const glow = document.createElementNS(svgNs, 'feImage')
+    glow.setAttribute('href', glowUrl)
+    glow.setAttribute('x', '0')
+    glow.setAttribute('y', '0')
+    glow.setAttribute('width', String(width))
+    glow.setAttribute('height', String(height))
+    glow.setAttribute('preserveAspectRatio', 'none')
+    glow.setAttribute('result', 'glow')
+    const over = document.createElementNS(svgNs, 'feBlend')
+    over.setAttribute('in', 'glow')
+    over.setAttribute('in2', 'bent')
+    over.setAttribute('mode', 'normal')
+    node.append(map, displace, glow, over)
     defs.append(node)
     filters.set(key, { node, users: 0 })
     return key

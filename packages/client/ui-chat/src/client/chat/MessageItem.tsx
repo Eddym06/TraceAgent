@@ -220,7 +220,7 @@ function UserStyleBubble({
               ))}
           </div>
         )}
-        {showBubble && <div className={css.bubble} data-ta-lit="" data-ta-glass="" data-processing={processing || undefined}>
+        {showBubble && <div className={css.bubble} data-ta-glass="" data-processing={processing || undefined}>
           {projectUserText(text, referenceLabels, skillNames, 'skill', references)}
           {rest.map((block, i) => <JsonBlock key={i} label={t('message.extraBlock')} payload={block} truncatedLabel={truncated} />)}
         </div>}

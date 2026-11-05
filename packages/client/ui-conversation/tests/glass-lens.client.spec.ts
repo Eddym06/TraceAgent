@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLensMap } from '../src/client/skeleton/glass-lens.ts'
+import { buildEdgeGlow, buildLensMap } from '../src/client/skeleton/glass-lens.ts'
 
 const at = (data: Uint8ClampedArray, width: number, x: number, y: number) => {
   const i = (y * width + x) * 4
@@ -44,5 +44,24 @@ describe('buildLensMap', () => {
     const pill = buildLensMap(80, 40, 999, 14)
     expect(at(pill, 80, 40, 20)).toEqual({ r: 128, g: 128, b: 128, a: 255 })
     expect(at(pill, 80, 0, 20).r).toBeGreaterThan(128)
+  })
+})
+
+describe('buildEdgeGlow', () => {
+  const w = 100
+  const h = 50
+  const glow = buildEdgeGlow(w, h, 16, 20, 0.3)
+  const alpha = (x: number, y: number) => glow[(y * w + x) * 4 + 3] ?? -1
+
+  it('is white and clear in the middle', () => {
+    expect(alpha(50, 25)).toBe(0)
+    expect(glow[(25 * w + 50) * 4]).toBe(255)
+  })
+
+  it('fades from the edge inward without a hard line', () => {
+    expect(alpha(0, 25)).toBeGreaterThan(alpha(5, 25))
+    expect(alpha(5, 25)).toBeGreaterThan(alpha(12, 25))
+    expect(alpha(0, 25)).toBeLessThanOrEqual(255 * 0.3)
+    expect(alpha(20, 25)).toBe(0)
   })
 })
