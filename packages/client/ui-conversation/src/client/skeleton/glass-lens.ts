@@ -20,18 +20,10 @@
 const MAX_BEZEL = 28
 /** Peak shift as a multiple of the bezel width. */
 const STRENGTH = 2
-/** Peak opacity of the glow map; the visible opacity is --ta-glass-glow, applied in the filter. */
-const GLOW = 1
+/** Peak opacity of the edge glow. */
+const GLOW = 0.3
 const MAX_FILTERS = 64
 const RESIZE_DEBOUNCE_MS = 140
-
-/** Share of the bezel, from the edge, where the bend stays at full strength. */
-const PLATEAU = 0.12
-
-function smooth(t: number): number {
-  const x = Math.min(1, Math.max(0, t))
-  return x * x * (3 - 2 * x)
-}
 
 /**
  * Builds the RGBA displacement map for a rounded rectangle.
@@ -75,10 +67,8 @@ export function buildLensMap(width: number, height: number, radius: number, beze
       const depth = -outside
       let shiftX = 0
       let shiftY = 0
-      // The outer edge is a plateau at full strength, so the bend reaches the last pixel, and the
-      // anti-aliased band just outside the rounded corner counts as the edge.
-      if (depth >= -1.5 && depth < bezel) {
-        const falloff = (1 - smooth(Math.max(0, depth - bezel * PLATEAU) / (bezel * (1 - PLATEAU)))) ** 1.5
+      if (depth >= 0 && depth < bezel) {
+        const falloff = (1 - depth / bezel) ** 2
         // Inward: the edge shows what lies deeper inside the pane.
         shiftX = -nx * falloff
         shiftY = -ny * falloff
@@ -118,7 +108,7 @@ export function buildEdgeGlow(width: number, height: number, radius: number, bez
       data[at] = 255
       data[at + 1] = 255
       data[at + 2] = 255
-      data[at + 3] = depth >= -1.5 && depth < bezel ? 255 * peak * (1 - smooth(Math.max(0, depth) / bezel)) ** 2 : 0
+      data[at + 3] = depth >= 0 && depth < bezel ? 255 * peak * (1 - depth / bezel) ** 3 : 0
     }
   }
   return data
@@ -155,9 +145,7 @@ export function trackGlassLenses(root: HTMLElement): () => void {
   svg.append(defs)
   document.body.append(svg)
 
-  const filters = new Map<string, { node: SVGFilterElement; tint: SVGElement; users: number }>()
-  // The glow is brighter on light surfaces than on dark ones; read it from the theme token.
-  const glowOpacity = () => String(Number.parseFloat(getComputedStyle(document.body).getPropertyValue('--ta-glass-glow')) || 0.3)
+  const filters = new Map<string, { node: SVGFilterElement; users: number }>()
   const applied = new WeakMap<HTMLElement, Applied>()
   const tracked = new WeakSet<HTMLElement>()
   const timers = new WeakMap<HTMLElement, number>()
@@ -221,22 +209,13 @@ export function trackGlassLenses(root: HTMLElement): () => void {
     glow.setAttribute('height', String(height))
     glow.setAttribute('preserveAspectRatio', 'none')
     glow.setAttribute('result', 'glow')
-    const tint = document.createElementNS(svgNs, 'feFlood')
-    tint.setAttribute('flood-color', '#fff')
-    tint.setAttribute('flood-opacity', glowOpacity())
-    tint.setAttribute('result', 'tint')
-    const shaped = document.createElementNS(svgNs, 'feComposite')
-    shaped.setAttribute('in', 'tint')
-    shaped.setAttribute('in2', 'glow')
-    shaped.setAttribute('operator', 'in')
-    shaped.setAttribute('result', 'shaped')
     const over = document.createElementNS(svgNs, 'feBlend')
-    over.setAttribute('in', 'shaped')
+    over.setAttribute('in', 'glow')
     over.setAttribute('in2', 'bent')
     over.setAttribute('mode', 'normal')
-    node.append(map, displace, glow, tint, shaped, over)
+    node.append(map, displace, glow, over)
     defs.append(node)
-    filters.set(key, { node, tint, users: 0 })
+    filters.set(key, { node, users: 0 })
     return key
   }
 
@@ -301,16 +280,9 @@ export function trackGlassLenses(root: HTMLElement): () => void {
   })
   scan(root)
   mutations.observe(root, { childList: true, subtree: true })
-  // A theme switch changes the glow opacity of every filter already built.
-  const themes = new MutationObserver(() => {
-    const value = glowOpacity()
-    for (const entry of filters.values()) entry.tint.setAttribute('flood-opacity', value)
-  })
-  themes.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'data-ta-contrast'] })
 
   return () => {
     mutations.disconnect()
-    themes.disconnect()
     resizeObserver.disconnect()
     svg.remove()
   }
