@@ -31,6 +31,7 @@
 /* Slow drift of the colour pools. */
 .frame::before {
   animation: ta-backdrop-drift 48s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 @keyframes ta-backdrop-drift {
