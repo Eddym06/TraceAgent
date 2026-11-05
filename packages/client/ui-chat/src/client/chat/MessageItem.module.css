@@ -26,9 +26,8 @@
      keeps narrow windows sane. */
   max-width: 100%;
   /* The bubble has no coloured edge: its fill is the only colour. */
-  /* Clear glass. The interior is nearly transparent; the edge bends the backdrop and adds a soft
-     glow (glass-lens.ts builds the lens for this bubble's size). Without refraction support the
-     fill is hazier so the bubble still reads as a surface. */
+  /* Frosted glass: a milky fill, a light blur of what lies behind, and the edge lens with its soft
+     glow (glass-lens.ts builds the lens for this bubble's size). */
   background:
     linear-gradient(
       160deg,
@@ -56,9 +55,10 @@
   word-break: break-word;
 }
 
-/* Chromium bends the backdrop through the lens, so the fill can be almost clear. */
+/* Chromium bends and frosts the backdrop through the lens (glass-lens.ts, 'frost'), so the bubble
+   reads as milky glass like the old composer card. */
 :global(body[data-ta-refract]) .bubble {
-  --ta-bubble-haze: 7%;
+  --ta-bubble-haze: 56%;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

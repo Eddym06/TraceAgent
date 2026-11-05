@@ -79,10 +79,10 @@
     transform var(--ta-dur-base) var(--ta-ease-spring-snappy);
 }
 
-/* Chromium refracts the backdrop at the card's edge and frosts what scrolls beneath it, so the
-   fill can be much clearer than the opaque fallback. */
+/* Chromium: the card is clear glass. Its fill is light and the backdrop is not blurred, so the
+   edge lens (glass-lens.ts) shows; text scrolling beneath stays faintly visible. */
 :global(body[data-ta-refract]) .card {
-  --ta-lg-mix-strong: 56%;
+  --ta-lg-mix-strong: 26%;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
