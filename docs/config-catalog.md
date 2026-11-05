@@ -629,10 +629,18 @@ export interface Config {
   lspBudgetMs?: number
   /** Most consecutive steers one agent receives before it may stop with errors unresolved. */
   maxContinuations?: number
+  /** Check the files that import an edited module, and the edited module's own imports. */
+  crossFile?: boolean
+  /** Most importing files whose language-server diagnostics are read per edited module. */
+  maxImporters?: number
+  /** Most script files listed when looking for the importers of an edited module. */
+  maxScanFiles?: number
+  /** Total time the importer search of one check may take, in milliseconds. */
+  scanBudgetMs?: number
 }
 ```
 
-Source: [`packages/guard/edit-diagnostics/src/index.ts:28`](../packages/guard/edit-diagnostics/src/index.ts)
+Source: [`packages/guard/edit-diagnostics/src/index.ts:48`](../packages/guard/edit-diagnostics/src/index.ts)
 
 <a id="eddym06traceagent-edit-validation"></a>
 

@@ -7222,6 +7222,12 @@ importers:
       '@eddym06/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      js-yaml:
+        specifier: ^4.2.0
+        version: 4.3.1
+      smol-toml:
+        specifier: ^1.7.1
+        version: 1.7.1
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -7256,12 +7262,18 @@ importers:
       '@eddym06/traceagent-session-projection':
         specifier: workspace:^
         version: link:../../session/session-projection
+      '@eddym06/traceagent-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../../session/workspace-branch-view
+      '@types/js-yaml':
+        specifier: ^4.0.9
+        version: 4.0.9
 
   packages/guard/edit-validation:
     dependencies:

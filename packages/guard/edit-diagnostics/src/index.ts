@@ -1,25 +1,45 @@
 /**
  * Post-edit diagnostics guard. It remembers which files the file-editing tools touched during a
  * turn and, when the model is about to stop, checks them for errors the edits introduced: syntax
- * errors found by an in-process parser, and type errors from the mounted language server. New errors
- * return to the model as one logged steer message, so it fixes them in the same turn instead of
- * leaving a broken file for the next one. Configuration and limits live in the package README.
+ * errors found by in-process parsers, imports that no longer resolve, exports the edit removed while
+ * other files in the package still import them, and type errors from the mounted language server.
+ * New errors return to the model as one logged steer message, so it fixes them in the same turn
+ * instead of leaving a broken file for the next one. Configuration and limits live in the package
+ * README.
  * @module @eddym06/traceagent-edit-diagnostics
  */
 
+import { tmpdir } from 'node:os'
+import { basename, extname } from 'node:path'
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { Agent } from '@eddym06/traceagent-agent'
 import type {} from '@eddym06/traceagent-fs'
 import { createUserMessage } from '@eddym06/traceagent-llm'
 import type { LspDiagnostic } from '@eddym06/traceagent-lsp'
-import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
+import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
+import type { SubprocessSpawnSpec } from '@eddym06/traceagent-subprocess'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
-import { changedLines, collectPaths, formatReport, inRegion, syntaxIssues } from './check.ts'
-import type { Issue } from './check.ts'
+import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
+import { changedLines, collectPaths, formatReport, inRegion } from './check.ts'
+import {
+  analyzeModule,
+  exportChanges,
+  findImporters,
+  listScripts,
+  localNamesUsedBy,
+  packageRoot,
+  staleUses,
+  unresolvedImports,
+} from './graph.ts'
+import type { FsPort, Importer, ScanLimits } from './graph.ts'
+import { loadTypescript, syntaxIssues } from './parsers.ts'
+import type { Issue, ParserTools, Runner } from './types.ts'
 
-export { changedLines, collectPaths, formatReport, syntaxIssues } from './check.ts'
-export type { Issue } from './check.ts'
+export { changedLines, collectPaths, formatReport } from './check.ts'
+export { analyzeModule, exportChanges, findImporters, resolveRelative, staleUses } from './graph.ts'
+export { cssIssues, syntaxIssues } from './parsers.ts'
+export type { Issue } from './types.ts'
 
 export const name = 'edit-diagnostics'
 export const inject = ['tools', 'fs']
@@ -38,6 +58,14 @@ export interface Config {
   lspBudgetMs?: number
   /** Most consecutive steers one agent receives before it may stop with errors unresolved. */
   maxContinuations?: number
+  /** Check the files that import an edited module, and the edited module's own imports. */
+  crossFile?: boolean
+  /** Most importing files whose language-server diagnostics are read per edited module. */
+  maxImporters?: number
+  /** Most script files listed when looking for the importers of an edited module. */
+  maxScanFiles?: number
+  /** Total time the importer search of one check may take, in milliseconds. */
+  scanBudgetMs?: number
 }
 
 export const Config: z<Config> = z.object({
@@ -47,10 +75,16 @@ export const Config: z<Config> = z.object({
   maxFileBytes: z.number().default(1_000_000),
   lspBudgetMs: z.number().default(4000),
   maxContinuations: z.number().default(2),
+  crossFile: z.boolean().default(true),
+  maxImporters: z.number().default(6),
+  maxScanFiles: z.number().default(2000),
+  scanBudgetMs: z.number().default(1500),
 })
 
 /** Lines around an edit within which a first-seen language-server error counts as caused by it. */
 const REGION_MARGIN = 3
+const SCRIPT_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'])
+const RUN_OUTPUT_BYTES = 64_000
 
 /** State of one file touched during the current turn. */
 interface Touched {
@@ -68,12 +102,23 @@ interface SessionState {
   continuations: number
 }
 
+/** Memoized work shared by the files of one check. */
+interface CheckCache {
+  readonly texts: Map<string, Promise<string | undefined>>
+  readonly scans: Map<string, Promise<string[]>>
+  readonly deadline: number
+}
+
 function positiveInteger(value: number, label: string): void {
   if (!Number.isInteger(value) || value < 1) throw new Error(`edit-diagnostics: \`${label}\` must be a positive integer`)
 }
 
 function fingerprint(diagnostic: LspDiagnostic): string {
   return `${diagnostic.code ?? ''}|${diagnostic.message}`
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 }
 
 /**
@@ -83,7 +128,9 @@ function fingerprint(diagnostic: LspDiagnostic): string {
  */
 export function apply(ctx: Context, config: Config = {}): void {
   const settings = Config(config) as Required<Config>
-  for (const key of ['maxFiles', 'maxDiagnostics', 'maxFileBytes', 'lspBudgetMs', 'maxContinuations'] as const) positiveInteger(settings[key], key)
+  for (const key of ['maxFiles', 'maxDiagnostics', 'maxFileBytes', 'lspBudgetMs', 'maxContinuations', 'maxImporters', 'maxScanFiles', 'scanBudgetMs'] as const) {
+    positiveInteger(settings[key], key)
+  }
   const watched = new Set(settings.tools)
   const sessions = new Map<string, SessionState>()
   const stateOf = (id: string): SessionState => {
@@ -110,6 +157,71 @@ export function apply(ctx: Context, config: Config = {}): void {
     return bytes.byteLength > settings.maxFileBytes ? undefined : new TextDecoder().decode(bytes)
   }
 
+  function fsPort(signal: AbortSignal, cache: CheckCache): FsPort {
+    return {
+      async list(directory) {
+        const entries = await ctx.fs.listDir(await ctx.fs.resolve(directory, { signal }), signal)
+        return entries.map(entry => ({
+          name: entry.name,
+          type: entry.type,
+          path: ctx.fs.processPath(entry.target),
+          ...entry.size === undefined ? {} : { size: entry.size },
+        }))
+      },
+      read(path) {
+        let pending = cache.texts.get(path)
+        if (pending === undefined) {
+          // A file that vanished or cannot be read contributes nothing to the cross-file checks.
+          pending = readText(path, signal).catch(() => undefined)
+          cache.texts.set(path, pending)
+        }
+        return pending
+      },
+      async isFile(path) {
+        try {
+          return (await ctx.fs.stat(await ctx.fs.resolve(path, { signal }), signal))?.type === 'file'
+        } catch {
+          // A path outside what the file system seam allows does not resolve, so it is not a file.
+          return false
+        }
+      },
+    }
+  }
+
+  function runner(signal: AbortSignal): Runner | undefined {
+    const subprocess = ctx.get('subprocess')
+    if (subprocess === undefined) return undefined
+    return async (argv, timeoutMs) => {
+      const controller = new AbortController()
+      const timer = setTimeout(() => { controller.abort() }, timeoutMs)
+      const onAbort = (): void => { controller.abort() }
+      signal.addEventListener('abort', onAbort, { once: true })
+      try {
+        const spec: SubprocessSpawnSpec = {
+          argv,
+          cwd: tmpdir(),
+          stdio: { stdin: 'ignore', stdout: { maxBytes: RUN_OUTPUT_BYTES }, stderr: { maxBytes: RUN_OUTPUT_BYTES } },
+          graceMs: 1000,
+          ...hostBinaryContainment(),
+          signal: controller.signal,
+        }
+        const handle = subprocess.spawn(spec)
+        const outcome = await handle.done
+        return {
+          exitCode: outcome.exitCode,
+          stdout: handle.collected.stdout?.readFrom(0).text ?? '',
+          stderr: handle.collected.stderr?.readFrom(0).text ?? '',
+        }
+      } catch {
+        // The executable is not installed or was stopped by the time limit: the language is not checked.
+        return undefined
+      } finally {
+        clearTimeout(timer)
+        signal.removeEventListener('abort', onAbort)
+      }
+    }
+  }
+
   // Snapshot each file before its first edit of the turn, so the end-of-turn check can tell
   // the errors the edit introduced from the ones the file already had.
   ctx.on('tools/pre-execute', async (exec, next) => {
@@ -131,19 +243,22 @@ export function apply(ctx: Context, config: Config = {}): void {
     return next()
   })
 
-  async function semanticIssues(state: SessionState, path: string, touched: Touched, after: string, signal: AbortSignal): Promise<Issue[]> {
+  async function queryErrors(path: string, root: string, signal: AbortSignal): Promise<readonly LspDiagnostic[] | undefined> {
     const lsp = ctx.get('lsp')
-    if (lsp === undefined) return []
-    let diagnostics: readonly LspDiagnostic[]
+    if (lsp === undefined) return undefined
     try {
-      const result = await lsp.query({ operation: 'getDiagnostics', filePath: path, workspaceRoot: touched.root }, signal)
-      if (result.kind !== 'diagnostics') return []
-      diagnostics = result.diagnostics.filter(diagnostic => diagnostic.severity === 'error')
+      const result = await lsp.query({ operation: 'getDiagnostics', filePath: path, workspaceRoot: root }, signal)
+      return result.kind === 'diagnostics' ? result.diagnostics.filter(diagnostic => diagnostic.severity === 'error') : undefined
     } catch {
       // No language server handles this file, or it timed out or failed: this check is
       // advisory, so the file simply gets no semantic diagnostics.
-      return []
+      return undefined
     }
+  }
+
+  async function semanticIssues(state: SessionState, path: string, touched: Touched, after: string, signal: AbortSignal): Promise<Issue[]> {
+    const diagnostics = await queryErrors(path, touched.root, signal)
+    if (diagnostics === undefined) return []
     const previous = state.reported.get(path)
     state.reported.set(path, new Set(diagnostics.map(fingerprint)))
     const region = changedLines(touched.before, after)
@@ -159,10 +274,75 @@ export function apply(ctx: Context, config: Config = {}): void {
       }))
   }
 
+  function limits(cache: CheckCache): ScanLimits {
+    return { maxFiles: settings.maxScanFiles, budgetMs: Math.max(0, cache.deadline - Date.now()), maxFileBytes: settings.maxFileBytes }
+  }
+
+  /** Errors an edit caused in other files, and in the edited file's own imports. */
+  async function crossFileIssues(
+    path: string,
+    touched: Touched,
+    after: string,
+    port: FsPort,
+    cache: CheckCache,
+    signal: AbortSignal,
+  ): Promise<Issue[]> {
+    if (!settings.crossFile || !SCRIPT_EXTENSIONS.has(extname(path).toLowerCase())) return []
+    const ts = await loadTypescript()
+    const before = analyzeModule(ts, path, touched.before)
+    const next = analyzeModule(ts, path, after)
+    const issues = await unresolvedImports(path, before, next, port.isFile)
+    const { removed, changed } = exportChanges(before, next)
+    if (removed.length === 0 && changed.length === 0) return issues
+    const root = await packageRoot(path, touched.root, port.isFile)
+    let scan = cache.scans.get(root)
+    if (scan === undefined) {
+      scan = listScripts(port, root, limits(cache))
+      cache.scans.set(root, scan)
+    }
+    const importers = await findImporters(ts, port, await scan, path, limits(cache))
+    issues.push(...staleUses(importers, removed))
+    if (changed.length > 0) issues.push(...await importerTypeErrors(importers, changed, path, touched.root, signal))
+    return issues
+  }
+
+  /** Language-server errors in importers, on the lines that use an export whose signature changed. */
+  async function importerTypeErrors(
+    importers: readonly Importer[],
+    changed: readonly string[],
+    path: string,
+    root: string,
+    signal: AbortSignal,
+  ): Promise<Issue[]> {
+    const affected = importers
+      .map(importer => ({ importer, names: localNamesUsedBy(importer, changed) }))
+      .filter(entry => entry.names.length > 0)
+      .slice(0, settings.maxImporters)
+    const found = await Promise.all(affected.map(async ({ importer, names }): Promise<Issue[]> => {
+      const diagnostics = await queryErrors(importer.path, root, signal)
+      if (diagnostics === undefined) return []
+      const uses = new RegExp(`\\b(${names.map(escapeRegExp).join('|')})\\b`)
+      const lines = importer.text.split('\n')
+      return diagnostics
+        .filter(diagnostic => uses.test(lines[diagnostic.range.start.line] ?? ''))
+        .map(diagnostic => ({
+          path: importer.path,
+          line: diagnostic.range.start.line + 1,
+          column: diagnostic.range.start.character + 1,
+          message: `${diagnostic.message}${diagnostic.code === undefined ? '' : ` (${diagnostic.code})`} — ${basename(path)} changed an export used here`,
+        }))
+    }))
+    return found.flat()
+  }
+
   async function check(state: SessionState, signal: AbortSignal): Promise<Issue[]> {
     const files = [...state.touched.entries()]
     state.touched.clear()
     const budget = AbortSignal.any([signal, AbortSignal.timeout(settings.lspBudgetMs)])
+    const cache: CheckCache = { texts: new Map(), scans: new Map(), deadline: Date.now() + settings.scanBudgetMs }
+    const port = fsPort(signal, cache)
+    const run = runner(signal)
+    const tools: ParserTools = run === undefined ? {} : { run }
     const perFile = await Promise.all(files.map(async ([path, touched]): Promise<Issue[]> => {
       let after: string | undefined
       try {
@@ -172,12 +352,27 @@ export function apply(ctx: Context, config: Config = {}): void {
         return []
       }
       if (after === undefined) return []
-      const known = new Set((await syntaxIssues(path, touched.before)).map(issue => issue.message))
-      const syntax = (await syntaxIssues(path, after)).filter(issue => !known.has(issue.message))
+      const known = new Set((await syntaxIssues(path, touched.before, tools)).map(issue => issue.message))
+      const syntax = (await syntaxIssues(path, after, tools)).filter(issue => !known.has(issue.message))
       if (syntax.length > 0) return syntax
-      return await semanticIssues(state, path, touched, after, budget)
+      try {
+        const [semantic, crossFile] = await Promise.all([
+          semanticIssues(state, path, touched, after, budget),
+          crossFileIssues(path, touched, after, port, cache, budget),
+        ])
+        return [...semantic, ...crossFile]
+      } catch (error: unknown) {
+        ctx.logger.warn(`edit-diagnostics: ${path} cross-file check skipped: ${error instanceof Error ? error.message : String(error)}`)
+        return []
+      }
     }))
-    return perFile.flat()
+    const seen = new Set<string>()
+    return perFile.flat().filter((issue) => {
+      const key = `${issue.path}:${String(issue.line)}:${issue.message}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
   }
 
   ctx.on('agent/turn-stopping', async ({ agent, signal }: { agent: Agent; signal: AbortSignal }): Promise<void> => {
