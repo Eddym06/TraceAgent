@@ -10,10 +10,9 @@
   transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }
 
-/* Backdrop artwork: two soft colour pools and a fine dot grid that fades toward the
-   centre. It sits behind every column (z-index -1 inside the frame's own stacking
-   context), takes no pointer events, and uses no backdrop-filter or transform on any
-   ancestor of fixed-position surfaces. */
+/* Backdrop artwork: two soft colour pools (the dot grid is BackdropDots.tsx).
+   It sits behind every column (z-index -1 inside the frame's own stacking context) and
+   takes no pointer events; no ancestor of fixed-position surfaces gets a backdrop-filter. */
 .frame {
   isolation: isolate;
 }
@@ -26,33 +25,12 @@
   pointer-events: none;
   background:
     radial-gradient(60% 50% at 88% -8%, color-mix(in srgb, var(--ta-signal) 13%, transparent), transparent 70%),
-    radial-gradient(55% 45% at 4% 108%, color-mix(in srgb, var(--ta-ink-c, var(--ta-signal)) 10%, transparent), transparent 70%),
-    radial-gradient(circle at center, color-mix(in srgb, var(--ta-ink-3, currentcolor) 34%, transparent) 0.9px, transparent 1.3px) 0 0 / 22px 22px;
-  mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, transparent 28%, #000 100%);
+    radial-gradient(55% 45% at 4% 108%, color-mix(in srgb, var(--ta-ink-c, var(--ta-signal)) 10%, transparent), transparent 70%);
 }
 
-/* Slow drift of the colour pools, and a soft spotlight that trails the pointer. */
+/* Slow drift of the colour pools. */
 .frame::before {
   animation: ta-backdrop-drift 48s ease-in-out infinite alternate;
-}
-
-.frame::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    340px circle at var(--ta-px, 50%) var(--ta-py, 40%),
-    color-mix(in srgb, var(--ta-signal) 14%, transparent),
-    transparent 70%
-  );
-  transition: opacity 600ms var(--ta-ease-out, ease-out);
-}
-
-.frame[data-pointer]::after {
-  opacity: 1;
 }
 
 @keyframes ta-backdrop-drift {
@@ -62,7 +40,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .frame::before { animation: none; }
-  .frame::after { transition: none; }
 }
 
 /* Dragging writes widths at pointer cadence; easing them would detach the
