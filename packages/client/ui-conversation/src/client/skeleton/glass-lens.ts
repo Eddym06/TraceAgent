@@ -155,7 +155,9 @@ export function trackGlassLenses(root: HTMLElement): () => void {
   svg.append(defs)
   document.body.append(svg)
 
-  const filters = new Map<string, { node: SVGFilterElement; users: number }>()
+  const filters = new Map<string, { node: SVGFilterElement; tint: SVGElement; users: number }>()
+  // The glow is brighter on light surfaces than on dark ones; read it from the theme token.
+  const glowOpacity = () => String(Number.parseFloat(getComputedStyle(document.body).getPropertyValue('--ta-glass-glow')) || 0.3)
   const applied = new WeakMap<HTMLElement, Applied>()
   const tracked = new WeakSet<HTMLElement>()
   const timers = new WeakMap<HTMLElement, number>()
@@ -219,10 +221,9 @@ export function trackGlassLenses(root: HTMLElement): () => void {
     glow.setAttribute('height', String(height))
     glow.setAttribute('preserveAspectRatio', 'none')
     glow.setAttribute('result', 'glow')
-    // The glow's opacity comes from a CSS variable so light and dark themes can differ.
     const tint = document.createElementNS(svgNs, 'feFlood')
     tint.setAttribute('flood-color', '#fff')
-    tint.setAttribute('style', 'flood-opacity: var(--ta-glass-glow, 0.3)')
+    tint.setAttribute('flood-opacity', glowOpacity())
     tint.setAttribute('result', 'tint')
     const shaped = document.createElementNS(svgNs, 'feComposite')
     shaped.setAttribute('in', 'tint')
@@ -235,7 +236,7 @@ export function trackGlassLenses(root: HTMLElement): () => void {
     over.setAttribute('mode', 'normal')
     node.append(map, displace, glow, tint, shaped, over)
     defs.append(node)
-    filters.set(key, { node, users: 0 })
+    filters.set(key, { node, tint, users: 0 })
     return key
   }
 
@@ -300,9 +301,16 @@ export function trackGlassLenses(root: HTMLElement): () => void {
   })
   scan(root)
   mutations.observe(root, { childList: true, subtree: true })
+  // A theme switch changes the glow opacity of every filter already built.
+  const themes = new MutationObserver(() => {
+    const value = glowOpacity()
+    for (const entry of filters.values()) entry.tint.setAttribute('flood-opacity', value)
+  })
+  themes.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'data-ta-contrast'] })
 
   return () => {
     mutations.disconnect()
+    themes.disconnect()
     resizeObserver.disconnect()
     svg.remove()
   }
