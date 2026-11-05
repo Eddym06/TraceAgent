@@ -15,10 +15,7 @@
   box-sizing: border-box;
   background:
     radial-gradient(120% 34% at 0% 0%, color-mix(in srgb, var(--ta-signal) 10%, transparent), transparent 72%),
-    var(--ta-glass-fill);
-  /* No backdrop-filter here: it would make this column the containing block of every
-     position: fixed descendant, trapping the Settings dialog inside the sidebar. */
-  box-shadow: inset -1px 0 0 var(--dsw-alias-border-l1);
+    var(--dsw-specific-sidebar-fill);
   color: var(--dsw-alias-label-primary);
   font-size: 14px;
   /* The sidebar is elevated above the conversation surface, so a revealed

@@ -75,29 +75,6 @@ body {
   --ta-shadow-2: 0 4px 12px oklch(0.2 0.03 265 / 0.08), 0 1px 3px oklch(0.2 0.03 265 / 0.06);
   --ta-ring-width: 2px;
 
-  /* Liquid glass, light. Glass is translucent fill over the aurora, never backdrop-filter on a surface that
-     hosts fixed-position children (it would trap them). The aurora is therefore the scene itself: four pools
-     of light under the panes, kept pale enough for dark text. */
-  --ta-aurora:
-    radial-gradient(46% 42% at 10% 4%, oklch(0.88 0.075 215 / 0.55), transparent 70%),
-    radial-gradient(42% 40% at 92% 0%, oklch(0.9 0.06 290 / 0.45), transparent 70%),
-    radial-gradient(54% 38% at 46% 108%, oklch(0.92 0.06 170 / 0.4), transparent 72%),
-    radial-gradient(30% 28% at 80% 60%, oklch(0.94 0.045 235 / 0.28), transparent 70%);
-  /* One soft diagonal specular streak, then a falloff of white from the lit top-left corner. */
-  --ta-glass-sheen: linear-gradient(115deg, transparent 34%, oklch(1 0 0 / 0.34) 46%, transparent 58%);
-  --ta-glass-fill: var(--ta-glass-sheen), linear-gradient(135deg, oklch(1 0 0 / 0.58), oklch(1 0 0 / 0.3));
-  --ta-glass-fill-strong: var(--ta-glass-sheen), linear-gradient(135deg, oklch(1 0 0 / 0.88), oklch(1 0 0 / 0.7));
-  /* Thickness: a bright edge where light enters (top-left), a fainter one opposite, a hairline, a soft inner glow. */
-  --ta-shadow-glass-edge:
-    inset 0 0 0 0.5px oklch(0.2 0.03 265 / 0.1),
-    inset 1.5px 1.5px 0 -0.5px oklch(1 0 0 / 0.95),
-    inset -1px -1px 0 -0.5px oklch(1 0 0 / 0.5),
-    inset 0 0 28px oklch(1 0 0 / 0.32);
-  --ta-shadow-glass-lift:
-    0 1px 2px oklch(0.2 0.03 265 / 0.07),
-    0 8px 24px -6px oklch(0.2 0.03 265 / 0.12),
-    0 24px 48px -24px oklch(0.2 0.03 265 / 0.1);
-
   /* The composer's resting outline and travelling beam: a signal trace from teal through green to lime. */
   --ta-beam-a: oklch(0.6 0.12 200);
   --ta-beam-b: oklch(0.64 0.15 158);
@@ -164,25 +141,6 @@ body[data-ds-dark-theme] {
   --ta-shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
   --ta-shadow-2: 0 6px 18px oklch(0 0 0 / 0.45), 0 1px 3px oklch(0 0 0 / 0.4);
 
-  /* Liquid glass, dark: smoked sapphire with a light rim on the upper-left edge. */
-  --ta-aurora:
-    radial-gradient(46% 42% at 10% 4%, oklch(0.4 0.09 220 / 0.42), transparent 70%),
-    radial-gradient(42% 40% at 92% 0%, oklch(0.38 0.1 285 / 0.36), transparent 70%),
-    radial-gradient(54% 38% at 46% 108%, oklch(0.38 0.08 170 / 0.26), transparent 72%),
-    radial-gradient(30% 28% at 80% 60%, oklch(0.34 0.07 240 / 0.22), transparent 70%);
-  --ta-glass-sheen: linear-gradient(115deg, transparent 34%, oklch(1 0 0 / 0.07) 46%, transparent 58%);
-  --ta-glass-fill: var(--ta-glass-sheen), linear-gradient(135deg, oklch(0.34 0.03 265 / 0.52), oklch(0.22 0.02 265 / 0.42));
-  --ta-glass-fill-strong: var(--ta-glass-sheen), linear-gradient(135deg, oklch(0.3 0.03 265 / 0.88), oklch(0.22 0.02 265 / 0.78));
-  --ta-shadow-glass-edge:
-    inset 0 0 0 0.5px oklch(1 0 0 / 0.1),
-    inset 1.5px 1.5px 0 -0.5px oklch(1 0 0 / 0.26),
-    inset -1px -1px 0 -0.5px oklch(1 0 0 / 0.06),
-    inset 0 0 28px oklch(1 0 0 / 0.04);
-  --ta-shadow-glass-lift:
-    0 1px 2px oklch(0 0 0 / 0.4),
-    0 10px 28px -6px oklch(0 0 0 / 0.5),
-    0 28px 56px -24px oklch(0 0 0 / 0.5);
-
   --ta-beam-a: oklch(0.8 0.12 200);
   --ta-beam-b: oklch(0.82 0.15 158);
   --ta-beam-c: oklch(0.88 0.16 122);
@@ -220,26 +178,6 @@ body[data-ds-dark-theme][data-ta-contrast='high'] {
   --ta-accent: oklch(0.88 0.12 200);
   --ta-accent-strong: oklch(0.92 0.09 200);
   --ta-focus: oklch(0.9 0.14 100);
-}
-
-/* Glass becomes an opaque surface when the user asks for less transparency or high contrast. */
-@media (prefers-reduced-transparency: reduce) {
-  body {
-    --ta-glass-fill: var(--ta-surface-2);
-    --ta-glass-fill-strong: var(--ta-surface-1);
-  }
-}
-
-body[data-ta-contrast='high'] {
-  --ta-glass-fill: var(--ta-surface-2);
-  --ta-glass-fill-strong: var(--ta-surface-1);
-}
-
-@media (prefers-contrast: more) {
-  body:not([data-ta-contrast='normal']) {
-    --ta-glass-fill: var(--ta-surface-2);
-    --ta-glass-fill-strong: var(--ta-surface-1);
-  }
 }
 
 @media (prefers-contrast: more) {
@@ -443,7 +381,5 @@ body {
   --dsw-specific-tip: var(--ta-surface-2);
 
   background-color: var(--ta-canvas);
-  background-image: var(--ta-aurora);
-  background-attachment: fixed;
   color: var(--ta-ink);
 }

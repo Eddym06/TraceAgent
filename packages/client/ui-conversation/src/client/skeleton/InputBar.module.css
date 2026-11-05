@@ -55,11 +55,8 @@
   border: 0;
   --dsw-elevation-stroke-color: transparent;
   border-radius: 22px;
-  /* Liquid glass: milky fill over the canvas aurora, lit rim, two-layer lift. */
-  background: var(--ta-glass-fill-strong);
-  /* No backdrop-filter or transform on the card: either would make it the containing block of
-     its menus and popups, which position themselves with fixed coordinates. */
-  box-shadow: var(--ta-shadow-glass-edge), var(--ta-shadow-glass-lift);
+  background: var(--dsw-specific-input-major);
+  box-shadow: var(--dsw-elevation-soft);
   /* The draft text follows the Settings font-size preference (the textarea,
      mirror, and backdrop all inherit from here, so the three layers stay in
      step); the line height keeps the default 10px leading via the shared px
@@ -82,31 +79,11 @@
     transform var(--ta-dur-base) var(--ta-ease-spring-snappy);
 }
 
-.card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 22px;
-  background: radial-gradient(
-    360px circle at var(--dsh-mouse-x, 50%) var(--dsh-mouse-y, 50%),
-    color-mix(in srgb, var(--ta-ink) 5%, transparent),
-    transparent 70%
-  );
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms var(--ta-ease-out);
-  z-index: 0;
-}
-
-.card:hover::before {
-  opacity: 1;
-}
-
 .card:focus-within {
   box-shadow:
-    var(--ta-shadow-glass-edge),
-    var(--ta-shadow-glass-lift),
-    0 14px 36px -12px oklch(0.2 0.03 265 / 0.16);
+    var(--dsw-elevation-soft),
+    0 8px 32px -8px color-mix(in srgb, var(--ta-ink-c) 35%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--ta-ink-b) 8%, transparent);
 }
 
 /* No-workspace trigger state: dashed l4 stroke marks the card as a pick-a-

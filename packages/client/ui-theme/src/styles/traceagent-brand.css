@@ -56,9 +56,9 @@ body {
   --ds-transition-duration-slow: var(--ta-dur-slow);
 
   /* Surfaces: translucent glass for floating layers, lit on the top edge. */
-  --ta-glass-blur: blur(18px) saturate(1.8);
-  --ta-glass-bg: var(--ta-glass-fill-strong);
-  --ta-sheen: light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.08));
+  --ta-glass-blur: blur(18px) saturate(1.4);
+  --ta-glass-bg: color-mix(in srgb, var(--dsw-alias-bg-layer-3) 82%, transparent);
+  --ta-sheen: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.06));
   --ta-radius-card: 14px;
   --ta-radius-pill: 999px;
 
@@ -130,11 +130,6 @@ samp {
     backdrop-filter: var(--ta-glass-blur);
   }
 
-  [role='menu'],
-  [role='listbox'],
-  [data-popup] {
-    box-shadow: var(--ta-shadow-glass-edge), var(--ta-shadow-glass-lift);
-  }
 }
 
 /* Shared entrance for transient surfaces with spring deceleration. */

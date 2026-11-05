@@ -259,23 +259,6 @@ export const InputBar = memo(function InputBar({
 
   const canAcceptDrop = subagent === null && !locked && !machineBusy && addFiles !== undefined
 
-  // The spotlight follows the pointer at most once per animation frame; the rect is read inside the
-  // frame, so a burst of mousemove events costs one layout read and two style writes.
-  const spotlightFrame = useRef(0)
-  const spotlightPointer = useRef({ x: 0, y: 0 })
-  const onCardMouseMove = useCallback((e: MouseEvent<HTMLDivElement>) => {
-    const card = e.currentTarget
-    spotlightPointer.current = { x: e.clientX, y: e.clientY }
-    if (spotlightFrame.current !== 0) return
-    spotlightFrame.current = requestAnimationFrame(() => {
-      spotlightFrame.current = 0
-      const rect = card.getBoundingClientRect()
-      card.style.setProperty('--dsh-mouse-x', `${spotlightPointer.current.x - rect.left}px`)
-      card.style.setProperty('--dsh-mouse-y', `${spotlightPointer.current.y - rect.top}px`)
-    })
-  }, [])
-  useEffect(() => () => { cancelAnimationFrame(spotlightFrame.current) }, [])
-
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const onPickFiles = (e: ChangeEvent<HTMLInputElement>): void => {
     const picked = e.target.files === null ? [] : [...e.target.files]
@@ -467,7 +450,6 @@ export const InputBar = memo(function InputBar({
         data-composer-card
         onClick={workspaceTrigger ? onRequestWorkspace : undefined}
         onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
-        onMouseMove={onCardMouseMove}
       >
         {!workspaceTrigger && <ComposerBorder processing={running && !removed} />}
         {sessionId !== undefined && (

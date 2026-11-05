@@ -31,9 +31,7 @@
   /* The same ground as the conversation: this is a column of the page, not a
      raised surface. The edge is the weight of the kit's split dividers inside
      (ui-dockkit `.divider`), so the panel's outline and its inner rules match. */
-  /* Translucent over the canvas aurora, like the sidebar. No backdrop-filter: it would trap the
-     fixed-position surfaces opened from inside this panel. */
-  background: var(--ta-glass-fill);
+  background: var(--dsw-alias-bg-base);
   border-left: 0.5px solid var(--dsw-alias-border-l4);
   transform: translateX(100%);
   visibility: hidden;

@@ -82,7 +82,7 @@ New errors go to the model with `agent.steer`, which the session log records as 
 
 ## Further Exploration
 
-- [Agent Note](../../../.agents/notes/implemented/feature/2026-11-04-post-edit-guards-bounded-ports-and-glass-surfaces.md) records the rejected baseline and rollback designs.
+- [Agent Note](../../../.agents/notes/implemented/feature/2026-11-04-post-edit-guards-bounded-ports-and-motion-scale.md) records the rejected baseline and rollback designs.
 - [`edit-validation`](../edit-validation/README.md) rolls an edit back when a configured command fails; this guard only reports.
 
 ## Model Experience

@@ -1,4 +1,4 @@
-# Agent Note: Post-edit guards, one bounded ports tool, and glass surfaces over a real backdrop
+# Agent Note: Post-edit guards, one bounded ports tool, and one motion scale
 
 Status: implemented
 
@@ -10,8 +10,6 @@ Four costs showed up in normal sessions:
 - A multi-line `edit` fails with "old_string was not found" when the model copies `read` output with its line numbers, stray trailing spaces, or a shifted indent. Each failure is a wasted model call.
 - The model had a `checkpoint` tool although the harness already saves the pre-edit state before every file edit, and every checkpoint rewrote blobs it already held.
 - `port_status` and `port_free` took one port at a time, printed no process detail, and could not offer a free port.
-
-On the client, the glass surfaces did not look like glass: the sidebar column painted an opaque fill, so the sidebar's translucent fill sat on a flat grey and the canvas aurora never reached it, and the aurora itself was too pale to read as a scene behind the glass.
 
 ## Decision
 
@@ -29,7 +27,7 @@ A failed or absent language server adds nothing. `maxContinuations` (default 2) 
 
 **One `ports` tool** replaces `port_status` and `port_free`. With no arguments it lists a bounded page of listening ports (`limit`, `offset`; whether each is reachable beyond loopback) and the first free ports from `from`. With `ports: [...]` it reports, per port, the owner, command line, parent pid, start time, and open connections. `action: "free"` stops listeners of at most five named ports and still refuses the harness and its parent. Cordis tools stay in the `creator` preset only.
 
-**Glass surfaces.** The sidebar column is transparent so the body aurora reaches the sidebar's own translucent fill. The aurora has four pools of light in each theme; the fill is a diagonal falloff plus one specular streak; the edge shadow is bright at the top-left and faint at the bottom-right. No surface that hosts fixed-position children uses `backdrop-filter` (the sidebar, the composer card, and the right panel keep their documented exception), so the look comes from the visible aurora and the fill, not from blur. Floating menus keep their blur; the per-group activity chips lose theirs. The fills become opaque surfaces under `prefers-reduced-transparency` and high contrast. The motion scale is defined once (`--ta-dur-1..4`, `--ta-ease-*`) and the older names alias it, so reduced motion now zeroes both. The composer spotlight writes its custom properties once per animation frame.
+**Motion.** The motion scale is defined once (`--ta-dur-1..4`, `--ta-ease-*`) and the older names alias it, so reduced motion now zeroes both. Listboxes no longer animate when they open, and the per-group activity chips no longer blur their backdrop. The liquid-glass look (translucent aurora-backed fills, directional edges, pointer spotlight) was tried on this branch and removed at the owner's request; surfaces use the opaque tokens they used before it.
 
 ## Alternatives considered
 
@@ -45,10 +43,6 @@ A failed or absent language server adds nothing. `maxContinuations` (default 2) 
 
 **Separate `port_status`, `port_free`, and `port_list` tools.** Rejected: three schemas in every request for one workflow; the action and `ports` arguments cover it.
 
-**An SVG displacement filter for refraction.** Rejected: it works only in Chromium and re-renders the backdrop on every frame it moves.
-
-**Blur the backdrop on the sidebar and the composer.** Rejected: `backdrop-filter` makes the element the containing block of its fixed-position descendants and trapped the Settings dialog inside the sidebar. A blur layer on a pseudo-element would avoid that, but nothing scrolls behind either surface, so it would blur a smooth gradient for no visible gain.
-
 **Find importers across the whole workspace.** Rejected: reading every script on each turn costs more than the check is worth; one package is where nearly all relative importers live.
 
 **Run every language through the language server.** Rejected for syntax: a server is optional and slow to start, while the parsers answer in milliseconds and need no setup.
@@ -59,8 +53,8 @@ Edits that break syntax, imports, or a package-local export are corrected in the
 
 The base bundle gains a dependency on `typescript`, loaded lazily on the first touched script. The tool catalog loses `checkpoint`, `port_status`, and `port_free` and gains `ports`.
 
-The aurora now reaches the sidebar, so text contrast there depends on aurora lightness; the pools stay under 0.55 alpha at lightness 0.88 or more on the light canvas and under 0.42 on the dark one. Importer detection misses package-name imports, `require`, and dynamic `import()`, and signature changes in importers are visible only through a language server. The guard adds `js-yaml` and `smol-toml` as dependencies.
+Importer detection misses package-name imports, `require`, and dynamic `import()`, and signature changes in importers are visible only through a language server. The guard adds `js-yaml` and `smol-toml` as dependencies.
 
 ## Verification
 
-Focused specs cover the guard (steer once, silence for pre-existing errors, the changed-span rule, repeated errors, a failing provider, every parser, the import graph, removed exports with named, default, and namespace uses, unresolved imports, and language-server errors in importers), edit recovery, the checkpoint helpers, and the `ports` tool against real `netstat`, `tasklist`, and PowerShell on Windows. The client specs, the token palette spec, the host and client type checks, and `verify-workspace` pass. No screenshot of the glass was taken; its look is judged from the CSS.
+Focused specs cover the guard (steer once, silence for pre-existing errors, the changed-span rule, repeated errors, a failing provider, every parser, the import graph, removed exports with named, default, and namespace uses, unresolved imports, and language-server errors in importers), edit recovery, the checkpoint helpers, and the `ports` tool against real `netstat`, `tasklist`, and PowerShell on Windows. The client specs, the token palette spec, the host and client type checks, and `verify-workspace` pass.
