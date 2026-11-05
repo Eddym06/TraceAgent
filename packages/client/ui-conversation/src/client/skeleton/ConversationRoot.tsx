@@ -422,7 +422,7 @@ export function ConversationRoot({
           ))}
         </div>
       </div>
-      {sessionId === undefined ? null : renderSlot('conversation.session.overview', {})}
+      {sessionId === undefined || hero ? null : renderSlot('conversation.session.overview', {})}
     </div>
   )
 }

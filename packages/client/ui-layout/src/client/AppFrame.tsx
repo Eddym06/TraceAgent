@@ -130,6 +130,34 @@ export function AppFrame({
   const frameRef = useRef<HTMLDivElement | null>(null)
   const viewport = layoutInfo.viewportWidth
 
+  // The backdrop glow follows the pointer: two custom properties, written at most once per frame.
+  useEffect(() => {
+    const el = frameRef.current
+    /* v8 ignore next -- the ref is always attached by effect time: the frame div renders unconditionally. */
+    if (el === null) return
+    let raf: number | null = null
+    let x = 0
+    let y = 0
+    const onMove = (event: PointerEvent) => {
+      // A column drag owns its own animation frame; the glow waits until the pointer is free.
+      if (event.target instanceof Element && event.target.closest('[data-side]') !== null) return
+      x = event.clientX
+      y = event.clientY
+      raf ??= requestAnimationFrame(() => {
+        raf = null
+        const box = el.getBoundingClientRect()
+        el.style.setProperty('--ta-px', `${String(Math.round(x - box.left))}px`)
+        el.style.setProperty('--ta-py', `${String(Math.round(y - box.top))}px`)
+        el.dataset.pointer = ''
+      })
+    }
+    el.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      el.removeEventListener('pointermove', onMove)
+      if (raf !== null) cancelAnimationFrame(raf)
+    }
+  }, [])
+
   // Track the frame's own box (not the window): rAF-throttled ResizeObserver.
   useLayoutEffect(() => {
     const el = frameRef.current
