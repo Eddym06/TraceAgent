@@ -25,16 +25,23 @@
      the bubble widens with a user-dragged or adaptive column; percentage
      keeps narrow windows sane. */
   max-width: 100%;
-  /* The sidebar's glass: the same translucent fill (--ta-lg-mix of the sidebar surface) with the same
-     teal wash at the upper left, and its hairline. No filter, so a long chat costs nothing. */
+  /* The bubble has no coloured edge: its fill is the only colour. */
+  /* Frosted glass: a milky fill, a light blur of what lies behind, and the edge lens with its soft
+     glow (glass-lens.ts builds the lens for this bubble's size). */
   background:
-    radial-gradient(130% 120% at 0% 0%, color-mix(in srgb, var(--ta-signal) 12%, transparent), transparent 70%),
-    color-mix(in srgb, var(--dsw-specific-sidebar-fill) var(--ta-lg-mix, 100%), transparent);
-  border: 0.5px solid var(--dsw-alias-border-l3);
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, white 16%, transparent) 0%,
+      transparent 42%,
+      color-mix(in srgb, white 5%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--dsw-alias-bg-base) var(--ta-bubble-haze, 46%), transparent);
+  border: 0.5px solid transparent;
   border-radius: 22px;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
   position: relative;
-  box-shadow: 0 8px 22px -16px light-dark(rgb(30 50 90 / 30%), rgb(0 0 0 / 55%));
+  /* No edge lines: only a soft contact shadow. The glass edge is the lens in glass-lens.ts. */
+  box-shadow: 0 12px 28px -16px light-dark(rgb(30 50 90 / 35%), rgb(0 0 0 / 60%));
   /* 42px single-line bubble at the default size: 22 line + 10 vertical
      padding each side; the Settings font-size preference moves size and line
      height together through the body-published axis. */
@@ -48,6 +55,18 @@
   word-break: break-word;
 }
 
+/* Chromium bends and frosts the backdrop through the lens (glass-lens.ts, 'frost'), so the bubble
+   reads as milky glass like the old composer card. */
+:global(body[data-ta-refract]) .bubble {
+  --ta-bubble-haze: 56%;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .bubble,
+  :global(body[data-ta-refract]) .bubble {
+    --ta-bubble-haze: 100%;
+  }
+}
 
 .referenceSummary {
   color: var(--dsw-alias-label-tertiary);
