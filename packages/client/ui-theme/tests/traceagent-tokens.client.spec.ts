@@ -99,8 +99,12 @@ describe('semantic layer', () => {
   it('writes every colour as oklch, so a palette stays on one perceptual scale', () => {
     for (const [name, vars] of Object.entries(palettes)) {
       for (const [key, value] of Object.entries(vars)) {
-        if (!key.startsWith('--ta-') || /shadow|ring-width|density|space|row-height|text-|font-|ease|dur-/.test(key)) continue
-        expect(() => parseOklch(value, vars), `${name} ${key}`).not.toThrow()
+        if (!key.startsWith('--ta-')) continue
+        // Gradients and shadow lists nest several colours; foreign syntax is caught wherever it sits.
+        expect(value, `${name} ${key}`).not.toMatch(/(?:#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\blab\(|\blch\(|\bcolor\()/i)
+        for (const stop of value.matchAll(/oklch\([^)]*\)/g)) {
+          expect(() => parseOklch(stop[0], vars), `${name} ${key}`).not.toThrow()
+        }
       }
     }
   })
