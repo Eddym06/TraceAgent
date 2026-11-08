@@ -8,39 +8,23 @@
   /* Collapse/expand animates the tracks on the deepsuite sider curve
      (--ds-ease-in-out / --ds-transition-duration-slow, ui-theme base.css). */
   transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out);
-}
-
-/* Backdrop artwork: two soft colour pools (the dot grid is BackdropDots.tsx).
-   It sits behind every column (z-index -1 inside the frame's own stacking context) and
-   takes no pointer events; no ancestor of fixed-position surfaces gets a backdrop-filter. */
-.frame {
+  /* The backdrop layers below sit at z-index -1 inside this stacking context. */
   isolation: isolate;
 }
 
-.frame::before {
-  content: '';
+/* Backdrop artwork: two soft colour pools (the dot grid is BackdropDots.tsx, the motion is
+   BackdropDrift.tsx). The layer sits behind every column (z-index -1 inside the frame's own
+   stacking context) and takes no pointer events; no ancestor of fixed-position surfaces gets a
+   backdrop-filter. It overhangs the frame by 2 %, so the drift never exposes an edge and the
+   driver can translate the layer without also scaling it on every step. */
+.driftLayer {
   position: absolute;
-  inset: 0;
+  inset: -2%;
   z-index: -1;
   pointer-events: none;
   background:
     radial-gradient(60% 50% at 88% -8%, color-mix(in srgb, var(--ta-signal) 13%, transparent), transparent 70%),
     radial-gradient(55% 45% at 4% 108%, color-mix(in srgb, var(--ta-ink-c, var(--ta-signal)) 10%, transparent), transparent 70%);
-}
-
-/* Slow drift of the colour pools. */
-.frame::before {
-  animation: ta-backdrop-drift 48s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-@keyframes ta-backdrop-drift {
-  from { transform: translate3d(-1.5%, -1%, 0) scale(1.04); }
-  to { transform: translate3d(1.5%, 1%, 0) scale(1.04); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .frame::before { animation: none; }
 }
 
 /* Dragging writes widths at pointer cadence; easing them would detach the
