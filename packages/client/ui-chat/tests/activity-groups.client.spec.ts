@@ -4,6 +4,7 @@ import {
   activityAttention, activityItemFromNode, currentActivity, groupActivity, groupMembership,
   isProcessMember, liveAnswerKey, phaseOf, summarizeActivity, type ActivityNodeLike,
 } from '../src/client/chat/activity-groups.ts'
+import { isNarrationStep } from '../src/client/contract/turn-process.ts'
 
 let counter = 0
 
@@ -188,7 +189,44 @@ describe('activity groups', () => {
 
     const second = tool('read', { path: 'b' }, done)
     const membership = groupMembership(groupActivity(items([call, second])))
-    expect(membership.get(call.key)).toEqual({ groupId: call.key, first: true, keys: [call.key, second.key] })
-    expect(membership.get(second.key)).toEqual({ groupId: call.key, first: false, keys: [call.key, second.key] })
+    expect(membership.get(call.key)).toEqual({ groupId: call.key, first: true, recency: 0, keys: [call.key, second.key] })
+    expect(membership.get(second.key)).toEqual({ groupId: call.key, first: false, recency: 0, keys: [call.key, second.key] })
+  })
+})
+
+describe('narration while the Turn runs', () => {
+  const speaks = (text: string, extra: unknown[] = []): ActivityNodeLike => ({
+    key: 'say', kind: 'assistant-step', anchorSeq: 7, data: { blocks: [{ kind: 'text', text }, ...extra] },
+  })
+  const running = { startSeq: 1, endSeq: null }
+
+  it('keeps a step that speaks in the flow, even when it also calls a Tool', () => {
+    expect(isNarrationStep(speaks('Reading the config first'))).toBe(true)
+    expect(isProcessMember(speaks('Reading the config first', [{ kind: 'tool-call' }]), running)).toBe(false)
+  })
+
+  it('still folds reasoning-only and blank steps, and settled Turns fold narration as before', () => {
+    const thought: ActivityNodeLike = {
+      key: 't', kind: 'assistant-step', anchorSeq: 7, data: { blocks: [{ kind: 'reasoning', text: 'hmm' }] },
+    }
+    expect(isNarrationStep(thought)).toBe(false)
+    expect(isNarrationStep(speaks(' 	 '))).toBe(false)
+    expect(isNarrationStep({ key: 'u', kind: 'user', data: {} })).toBe(false)
+    expect(isNarrationStep({ key: 'n', kind: 'assistant-step', data: null })).toBe(false)
+    expect(isProcessMember(thought, running)).toBe(true)
+    expect(isProcessMember(speaks('Reading the config first'), { startSeq: 1, endSeq: 20 })).toBe(true)
+  })
+})
+
+describe('group recency', () => {
+  it('counts visible groups from the newest and ignores reasoning groups', () => {
+    const think: ActivityNodeLike = {
+      key: 'r', kind: 'assistant-step', anchorSeq: 50, data: { blocks: [{ kind: 'reasoning', text: 'plan' }] },
+    }
+    const read = tool('read', { path: 'a' }, done)
+    const edit = tool('edit', { path: 'a' }, done)
+    const run = tool('bash', { command: 'ls' }, done)
+    const membership = groupMembership(groupActivity(items([read, think, edit, run])))
+    expect([read, think, edit, run].map(node => membership.get(node.key)?.recency)).toEqual([2, 0, 1, 0])
   })
 })

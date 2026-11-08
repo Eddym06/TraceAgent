@@ -946,17 +946,17 @@ describe('ChatView', () => {
       kind: row.getAttribute('data-chat-flow-kind'),
     }))).toEqual([
       { key: 'fixture:user:1', kind: 'user' },
-      { key: 'fixture:turn-process:1', kind: 'turn-process' },
       { key: 'fixture:assistant:2', kind: 'assistant-step' },
       { key: 'fixture:tool:a', kind: 'tool-call' },
       { key: 'fixture:tool:b', kind: 'tool-call' },
+      { key: 'fixture:turn-process:1', kind: 'turn-process' },
     ])
     expect([...view.container.querySelectorAll('[data-chat-call-id]')].map(row => row.getAttribute('data-chat-call-id')))
       .toEqual(['a', 'b'])
     expect([...view.container.querySelectorAll('[data-chat-anchor-key]')].map(row => row.getAttribute('data-chat-anchor-key')))
       .toEqual([
-        'fixture:user:1', 'fixture:turn-process:1', 'fixture:assistant:2',
-        'fixture:tool:a', 'call:a', 'fixture:tool:b', 'call:b',
+        'fixture:user:1', 'fixture:assistant:2',
+        'fixture:tool:a', 'call:a', 'fixture:tool:b', 'call:b', 'fixture:turn-process:1',
       ])
   })
 
@@ -1489,7 +1489,7 @@ describe('ChatView', () => {
       })
     })
     expect(renderedFlowKinds(view.container)).toEqual([
-      'system-prompt', 'user', 'turn-process', 'context', 'assistant-step',
+      'system-prompt', 'user', 'context', 'assistant-step', 'turn-process',
     ])
     expect(view.container.querySelector('[data-chat-flow-kind="system-prompt"]')).toBe(promptRow)
     expect(promptRow.getAttribute('hidden')).toBeNull()
@@ -1589,11 +1589,11 @@ describe('ChatView', () => {
       running: true,
     })
     const view = render(<h.ChatView {...h.props} />)
-    // The pill is there from the start and the earlier step stays folded under it.
+    // The pill is there from the start; an earlier step that speaks stays visible while the Turn runs.
     expect(turnProcessControl(view.container)?.getAttribute('data-state')).toBe('running')
     expect(turnProcessControl(view.container)?.getAttribute('aria-expanded')).toBe('false')
     const processRow = view.getByText('inspect').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
-    expect(processRow.getAttribute('hidden')).toBe('until-found')
+    expect(processRow.getAttribute('hidden')).toBeNull()
     // The streaming answer sits at the settled distance from the pill, and the status line is not drawn twice.
     expect(view.getByText('streaming answer').closest('[data-chat-flow-kind]')?.hasAttribute('data-turn-process-answer'))
       .toBe(true)
@@ -1609,7 +1609,27 @@ describe('ChatView', () => {
     })
     const toggle = turnProcessControl(view.container)!
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    // Once the Turn settles, the Compact transcript folds the narration under the pill again.
     expect(processRow.getAttribute('hidden')).toBe('until-found')
+  })
+
+  it('lets a running Turn speak, lists its process rows, and parks the pill last', () => {
+    const h = makeHarness({
+      nodes: [user(1, 'question'), assistant(2, 'Reading the config first'), toolResult(3, 'a')],
+      running: true,
+    })
+    const view = render(<h.ChatView {...h.props} />)
+    // The agent's words are not folded away, and the pill closes the flow.
+    const speech = view.getByText('Reading the config first').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
+    expect(speech.getAttribute('hidden')).toBeNull()
+    expect(renderedFlowKinds(view.container).at(-1)).toBe('turn-process')
+    // The tool call is a listed row of its own; its detail stays folded until the row is opened.
+    const row = view.container.querySelector<HTMLElement>('[data-activity-group]')!
+    expect(row.closest('[data-live]')).not.toBeNull()
+    const detail = view.getByTestId('tool-seat-a').closest('[data-chat-flow-kind="tool-call"]') as HTMLElement
+    expect(detail.getAttribute('hidden')).toBe('until-found')
+    fireEvent.click(row)
+    expect(detail.getAttribute('hidden')).toBeNull()
   })
 
   it('switches completed Turns between the persisted Normal and Compact modes', () => {

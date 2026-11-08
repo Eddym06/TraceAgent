@@ -73,6 +73,28 @@ body {
   --ta-shadow-2: 0 4px 12px oklch(0.2 0.03 265 / 0.08), 0 1px 3px oklch(0.2 0.03 265 / 0.06);
   --ta-ring-width: 2px;
 
+  /* Atmospheric and glassmorphism tokens */
+  --ta-ambient-glow: radial-gradient(circle at 50% 30%, oklch(0.58 0.125 200 / 0.05), transparent 65%);
+  --ta-card-rim-light: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.3) 100%);
+  --ta-spotlight-color: oklch(0.58 0.125 200 / 0.06);
+
+  /* Liquid glass, light: milky white over a tinted aurora so the pane has something to refract. */
+  --ta-aurora:
+    radial-gradient(52% 46% at 14% 6%, oklch(0.9 0.07 205 / 0.5), transparent 72%),
+    radial-gradient(46% 42% at 88% 2%, oklch(0.92 0.06 295 / 0.4), transparent 72%),
+    radial-gradient(60% 40% at 72% 104%, oklch(0.94 0.06 160 / 0.32), transparent 72%);
+  --ta-glass-fill: oklch(1 0 0 / 0.62);
+  --ta-glass-fill-strong: oklch(1 0 0 / 0.8);
+  --ta-glass-edge:
+    inset 0 0 0 0.5px oklch(0.2 0.03 265 / 0.1),
+    inset 0 1px 0 oklch(1 0 0 / 0.95),
+    inset 0 -1px 0 oklch(0.2 0.03 265 / 0.06),
+    inset 0 12px 18px -14px oklch(1 0 0 / 0.9);
+  --ta-glass-lift:
+    0 1px 2px oklch(0.2 0.03 265 / 0.07),
+    0 8px 24px -6px oklch(0.2 0.03 265 / 0.12),
+    0 24px 48px -24px oklch(0.2 0.03 265 / 0.1);
+
   /* The composer's resting outline and travelling beam: a signal trace from teal through green to lime. */
   --ta-beam-a: oklch(0.6 0.12 200);
   --ta-beam-b: oklch(0.64 0.15 158);
@@ -137,6 +159,29 @@ body[data-ds-dark-theme] {
   --ta-tooltip: oklch(0.32 0.016 265);
   --ta-shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
   --ta-shadow-2: 0 6px 18px oklch(0 0 0 / 0.45), 0 1px 3px oklch(0 0 0 / 0.4);
+
+  /* Atmospheric and glassmorphism tokens */
+  --ta-ambient-glow: radial-gradient(circle at 50% 25%, oklch(0.78 0.12 200 / 0.08), transparent 68%);
+  --ta-card-rim-light: linear-gradient(180deg, oklch(1 0 0 / 0.14) 0%, oklch(1 0 0 / 0.02) 100%);
+  --ta-spotlight-color: oklch(0.78 0.12 200 / 0.08);
+
+  /* Liquid glass, dark: smoked sapphire with a light rim on the upper edge. */
+  --ta-aurora:
+    radial-gradient(52% 46% at 14% 4%, oklch(0.42 0.1 215 / 0.34), transparent 72%),
+    radial-gradient(46% 42% at 90% 0%, oklch(0.4 0.12 290 / 0.3), transparent 72%),
+    radial-gradient(60% 40% at 70% 106%, oklch(0.4 0.09 165 / 0.2), transparent 72%);
+  --ta-glass-fill: oklch(0.26 0.02 265 / 0.55);
+  --ta-glass-fill-strong: oklch(0.24 0.02 265 / 0.78);
+  --ta-glass-edge:
+    inset 0 0 0 0.5px oklch(1 0 0 / 0.1),
+    inset 0 1px 0 oklch(1 0 0 / 0.16),
+    inset 0 -1px 0 oklch(0 0 0 / 0.3),
+    inset 0 14px 20px -16px oklch(1 0 0 / 0.14);
+  --ta-glass-lift:
+    0 1px 2px oklch(0 0 0 / 0.4),
+    0 10px 28px -6px oklch(0 0 0 / 0.5),
+    0 28px 56px -24px oklch(0 0 0 / 0.5);
+
   --ta-beam-a: oklch(0.8 0.12 200);
   --ta-beam-b: oklch(0.82 0.15 158);
   --ta-beam-c: oklch(0.88 0.16 122);
@@ -229,6 +274,9 @@ body {
   --ta-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ta-ease-emphasized: cubic-bezier(0.3, 0, 0, 1);
   --ta-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ta-ease-spring-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+  --ta-ease-spring-bounce: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ta-ease-spring-gentle: cubic-bezier(0.25, 1, 0.5, 1);
   --ta-dur-1: 100ms;
   --ta-dur-2: 180ms;
   --ta-dur-3: 280ms;
@@ -367,5 +415,7 @@ body {
   --dsw-specific-tip: var(--ta-surface-2);
 
   background-color: var(--ta-canvas);
+  background-image: var(--ta-aurora);
+  background-attachment: fixed;
   color: var(--ta-ink);
 }

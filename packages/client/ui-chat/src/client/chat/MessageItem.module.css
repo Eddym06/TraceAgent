@@ -30,7 +30,8 @@
     var(--ta-gradient-soft) border-box;
   border: 0.5px solid transparent;
   border-radius: 22px;
-  animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-out) both;
+  animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
+  box-shadow: 0 1px 3px oklch(0 0 0 / 0.05);
   /* 42px single-line bubble at the default size: 22 line + 10 vertical
      padding each side; the Settings font-size preference moves size and line
      height together through the body-published axis. */

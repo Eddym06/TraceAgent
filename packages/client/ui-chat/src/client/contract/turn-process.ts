@@ -33,6 +33,20 @@ export const TURN_PROCESS_INDEPENDENT_KINDS: ReadonlySet<string> = new Set(
 )
 
 /**
+ * Whether an Assistant step speaks to the reader: it carries non-blank text.
+ * While its Turn runs such a step is a message, not process evidence, so it stays
+ * in the flow even when the same step also calls Tools.
+ * @param node - structural view of a Chat node; only `kind` and `data` are read.
+ * @returns true for an `assistant-step` with at least one non-blank `text` block.
+ */
+export function isNarrationStep(node: { readonly kind: string; readonly data: unknown }): boolean {
+  if (node.kind !== 'assistant-step') return false
+  const blocks = (node.data as { readonly blocks?: unknown } | null)?.blocks
+  return Array.isArray(blocks) && blocks.some((block: { readonly kind?: unknown; readonly text?: unknown }) =>
+    block.kind === 'text' && typeof block.text === 'string' && block.text.trim() !== '')
+}
+
+/**
  * Compare immutable Turn-process specifications by their published fields.
  * @param left - previous specification.
  * @param right - next specification.

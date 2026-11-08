@@ -348,7 +348,9 @@ export function ChatView({
 
   const firstKey = order[0]
   const firstSeq = firstKey === undefined ? null : nodeStore.get(firstKey)?.anchorSeq ?? null
-  const lastKey = order.at(-1) ?? null
+  // A running Turn's pill is parked at the very end of the flow; the tip that
+  // follow-scroll and "own words" detection watch is the last real content node.
+  const lastKey = order.findLast(key => nodeStore.get(key)?.kind !== 'turn-process') ?? null
   const lastNode = lastKey === null ? undefined : nodeStore.get(lastKey)
   const lastSteeringId = pendingSteering[pendingSteering.length - 1]?.id ?? null
   const lastSubmissionId = visibleSubmissions[visibleSubmissions.length - 1]?.requestId ?? null

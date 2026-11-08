@@ -260,6 +260,12 @@ export const InputBar = memo(function InputBar({
 
   const canAcceptDrop = subagent === null && !locked && !machineBusy && addFiles !== undefined
 
+  const onCardMouseMove = useCallback((e: MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--dsh-mouse-x', `${e.clientX - rect.left}px`)
+    e.currentTarget.style.setProperty('--dsh-mouse-y', `${e.clientY - rect.top}px`)
+  }, [])
+
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const onPickFiles = (e: ChangeEvent<HTMLInputElement>): void => {
     const picked = e.target.files === null ? [] : [...e.target.files]
@@ -451,6 +457,7 @@ export const InputBar = memo(function InputBar({
         data-composer-card
         onClick={workspaceTrigger ? onRequestWorkspace : undefined}
         onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
+        onMouseMove={onCardMouseMove}
       >
         {!workspaceTrigger && <ComposerBorder processing={running && !removed} />}
         {sessionId !== undefined && (

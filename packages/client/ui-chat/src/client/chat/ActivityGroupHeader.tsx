@@ -11,6 +11,8 @@ import { useActivityNodes } from './use-activity-nodes.ts'
 import css from './ActivityGroupHeader.module.css'
 
 const MAX_CHIPS = 3
+/** Rows older than this many steps share the faintest fade. */
+const MAX_FADE_STEP = 5
 /** Duration at which the magnitude bar is full; longer steps clamp. */
 const BAR_FULL_MS = 60_000
 
@@ -27,6 +29,10 @@ interface ActivityGroupHeaderProps {
   readonly keys: readonly string[]
   readonly nodeStore: ChatNodeStore
   readonly open: boolean
+  /** The Turn is running: reasoning groups stay out of the list and older rows fade. */
+  readonly live?: boolean
+  /** Groups opened after this one; drives the fade of a running Turn's older rows. */
+  readonly recency?: number
   readonly onToggle: () => void
   readonly t: ChatViewSlotProps['t']
 }
@@ -97,7 +103,7 @@ function Detail({ group, t }: { group: ActivityGroup; t: ChatViewSlotProps['t'] 
 
 /** Collapsible group row: phase title, merged summary, file chips and inline result. */
 export const ActivityGroupHeader = memo(function ActivityGroupHeader({
-  keys, nodeStore, open, onToggle, t,
+  keys, nodeStore, open, live = false, recency = 0, onToggle, t,
 }: ActivityGroupHeaderProps) {
   const nodes = useActivityNodes(nodeStore, keys)
   const group = useMemo(
@@ -105,8 +111,17 @@ export const ActivityGroupHeader = memo(function ActivityGroupHeader({
     [nodes],
   )
   if (group === undefined) return null
+  // The pill narrates thinking while the Turn runs, so reasoning gets no row of its own.
+  if (live && group.kind === 'reasoning') return null
   return (
-    <div className={css.root} data-phase={group.phase} data-status={group.status} data-open={open || undefined}>
+    <div
+      className={css.root}
+      data-phase={group.phase}
+      data-status={group.status}
+      data-open={open || undefined}
+      data-live={live || undefined}
+      data-recency={live ? Math.min(recency, MAX_FADE_STEP) : undefined}
+    >
       <span className={css.dot} aria-hidden />
       <button
         type="button"

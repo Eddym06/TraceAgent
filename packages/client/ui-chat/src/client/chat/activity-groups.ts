@@ -3,7 +3,7 @@
  * timeline. Nothing here reads React or the Chat store: callers hand in
  * structural node views and receive items, merged groups and summary counts.
  */
-import { TURN_PROCESS_INDEPENDENT_KINDS, isSubagentDelegationTool } from '../contract/turn-process.ts'
+import { TURN_PROCESS_INDEPENDENT_KINDS, isNarrationStep, isSubagentDelegationTool } from '../contract/turn-process.ts'
 
 /** What one process node did, at the granularity the timeline merges on. */
 export type ActivityKind =
@@ -261,8 +261,11 @@ export interface ProcessRange {
 export function isProcessMember(node: ActivityNodeLike, range: ProcessRange): boolean {
   if (TURN_PROCESS_INDEPENDENT_KINDS.has(node.kind) || node.processIndependent === true || node.anchorSeq === undefined) return false
   if (node.anchorSeq < range.startSeq) return false
-  // A retry notice is live status, so it stays in the flow while the Turn runs.
-  if (range.endSeq === null) return node.key !== range.keepKey && node.kind !== 'model-retry'
+  // While the Turn runs, a step that speaks stays in the flow: the agent is talking to the reader.
+  // A retry notice is live status and stays too. Settled Turns fold them under the pill.
+  if (range.endSeq === null) {
+    return node.key !== range.keepKey && node.kind !== 'model-retry' && !isNarrationStep(node)
+  }
   return node.anchorSeq < range.endSeq
 }
 
@@ -405,6 +408,8 @@ export function activityAttention(items: readonly ActivityItem[]): { error: bool
 export interface GroupSeat {
   readonly groupId: string
   readonly first: boolean
+  /** How many visible groups were opened after this one; 0 is the newest. Reasoning groups never count. */
+  readonly recency: number
   /** Every member key of the group, in order. */
   readonly keys: readonly string[]
 }
@@ -416,10 +421,13 @@ export interface GroupSeat {
  */
 export function groupMembership(groups: readonly ActivityGroup[]): Map<string, GroupSeat> {
   const membership = new Map<string, GroupSeat>()
+  const shown = groups.filter(group => group.kind !== 'reasoning' && group.kind !== 'context')
   for (const group of groups) {
     const keys = group.items.map(item => item.key)
+    const position = shown.indexOf(group)
+    const recency = position < 0 ? 0 : shown.length - 1 - position
     keys.forEach((key, index) => {
-      membership.set(key, { groupId: group.id, first: index === 0, keys })
+      membership.set(key, { groupId: group.id, first: index === 0, recency, keys })
     })
   }
   return membership
