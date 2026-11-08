@@ -489,7 +489,13 @@ function resolveModuleFallbackEntries(
       // that way only while every hop is an absolute link; pnpm writes
       // relative symlinks where the platform allows them, and Windows
       // resolves those against the path as traversed.
-      const manifestPath = realpathSync.native(join(dir, 'package.json'))
+      //
+      // A packaged executable carries a sealed snapshot instead of a link
+      // tree: there is nothing to resolve there, and the native realpath
+      // cannot read a snapshot path, so the joined path is already the answer.
+      const manifestPath = isPackagedExecutable()
+        ? join(dir, 'package.json')
+        : realpathSync.native(join(dir, 'package.json'))
       queue.push({ anchor: manifestPath, manifest: readModuleFallbackManifest(manifestPath) })
     }
   }
