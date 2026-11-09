@@ -1,21 +1,51 @@
 /*
- * The Overview island: a floating toggle at the conversation's top-right corner. Rows come from other
- * packages as `button[data-overview-row]`, so the row look lives here, once, instead of being copied into
- * every contributor.
+ * The Overview island: a glass card at the top of its own column. The column keeps the width the
+ * transcript used to give up, so opening the panel does not resize the chat. Rows come from other
+ * packages as `button[data-overview-row]`, so the row look lives here, once, instead of being copied
+ * into every contributor. Folded, the column is released and only the toggle floats at the corner.
  */
-.island {
+.rail {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 224px;
+  height: 100%;
+  padding: 8px;
+  min-height: 0;
+}
+
+/* Folded: out of the flow, so the transcript takes the width back. */
+.rail:not([data-open]) {
   position: absolute;
   top: 52px;
   right: 12px;
+  width: auto;
+  height: auto;
+  padding: 0;
   z-index: 6;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  max-height: calc(100% - 108px);
 }
 
-/* Closed state: one pill over the transcript, no column and no reserved width. */
+.island {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.rail[data-open] .island {
+  padding: 6px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 16px;
+  background: var(--ta-glass-bg);
+  box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
+  -webkit-backdrop-filter: var(--ta-glass-blur);
+  backdrop-filter: var(--ta-glass-blur);
+  max-height: 100%;
+  overflow: hidden;
+}
+
+/* The toggle: a pill while folded, the card's header while open. */
 .toggle {
   display: inline-flex;
   flex: none;
@@ -29,12 +59,24 @@
   background: var(--ta-glass-bg);
   border: 0.5px solid var(--dsw-alias-border-l1);
   border-radius: 999px;
-  /* A pill, not a superellipse: the shared corner smoothing would square off its ends. */
   corner-shape: round;
   box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
   -webkit-backdrop-filter: var(--ta-glass-blur);
   backdrop-filter: var(--ta-glass-blur);
   cursor: pointer;
+}
+
+.rail[data-open] .toggle {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .toggle:hover,
@@ -43,31 +85,30 @@
   filter: brightness(1.08);
 }
 
+.rail[data-open] .toggle:hover,
+.rail[data-open] .toggle:focus-visible {
+  background: var(--dsw-alias-interactive-bg-hover);
+  filter: none;
+}
+
 .toggleIcon {
   flex: none;
   color: var(--dsw-alias-label-secondary);
 }
 
 .toggleLabel {
+  flex: 1 1 auto;
+  min-width: 0;
   white-space: nowrap;
 }
 
 .panel {
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 1px;
-  width: 232px;
-  max-width: calc(100vw - 32px);
-  max-height: 100%;
-  padding: 6px;
+  min-height: 0;
+  padding: 2px 0 0;
   overflow-y: auto;
-  background: var(--ta-glass-bg);
-  border: 0.5px solid var(--dsw-alias-border-l1);
-  border-radius: 16px;
-  box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
-  -webkit-backdrop-filter: var(--ta-glass-blur);
-  backdrop-filter: var(--ta-glass-blur);
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }

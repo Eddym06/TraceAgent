@@ -1,27 +1,30 @@
 /**
- * The Overview island: a floating toggle at the conversation's top-right corner. Closed it is one pill; open it
- * drops a glass card holding everything the right Sidebar can show — Review, Files, Terminal, the MCP & Skills
- * catalog, Context — plus the session's background tasks.
+ * The Overview: what the right Sidebar can show — Review, Files, Terminal, the MCP & Skills catalog, Context —
+ * plus the session's background tasks, as a glass island at the top of its own column.
  *
  * It owns no content: each row is a registration into one of the `sidebar.right.overview.*` seats by the package
  * that knows its data (the file tree knows the change counts, the jobs plugin knows the tasks), so the island
  * never learns a tab kind. Rows act through `ctx.sidebarRight.openTabIn`, which expands the panel in the same
- * step, and then call `dismiss`, which folds the island back into its pill.
+ * step.
  *
- * The island floats, so the transcript keeps its full width; nothing reserves a column for it.
+ * The island opens on mount and holds its own column width, so the transcript keeps the room it always had.
+ * Folding it is a gesture, not a preference: the state is component-local and a reload opens it again. It also
+ * steps aside while the right panel is expanded, because that panel takes the space.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import { IconChevronDownOutline14, IconGaugeOutline16, IconPlugOutline16 } from '@eddym06/traceagent-client-ui-primitives'
-import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
+import type { PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore } from '@eddym06/traceagent-client-ui-slots'
 import type {} from '@eddym06/traceagent-client-ui-conversation/client'
 import type {} from '../contract/slots.ts'
+import type { createSidebarRightStore } from '../stores.ts'
 import css from './OverviewRail.module.css'
 
-/** The island's props: the conversation's overview seat, copy, and the rows' child seats. */
+/** The island's props: the conversation's overview seat, the panel's store, copy, and the rows' child seats. */
 export type OverviewRailProps =
   & PropsRuntime<'conversation.session.overview'>
+  & PropsStore<ReturnType<typeof createSidebarRightStore>>
   & PropsLocale<'sidebarRight'>
   & PropsRenderSlots<
     | 'sidebar.right.overview.nav'
@@ -32,72 +35,64 @@ export type OverviewRailProps =
 
 /**
  * The Overview island.
- * @param props - the seat's runtime currency, copy, and the rows' child seats.
- * @returns the toggle and, while open, the rows it unfolds.
+ * @param props - the seat's runtime currency, the panel's store, copy, and the rows' child seats.
+ * @returns the island, or nothing while the right panel is expanded.
  */
-export function OverviewRail({ t, renderSlot }: OverviewRailProps): ReactNode {
-  const [open, setOpen] = useState(false)
+export function OverviewRail({ sessionId, useStore, t, renderSlot }: OverviewRailProps): ReactNode {
+  // Opened on every mount: the fold below is a gesture for the moment, never a saved preference.
+  const [open, setOpen] = useState(true)
   const [extensionsOpen, setExtensionsOpen] = useState(false)
-  const island = useRef<HTMLElement | null>(null)
+  const expanded = useStore(state => state.bySession[sessionId]?.layout.expanded ?? false)
 
-  // An open island covers the transcript, so a pointer landing anywhere else folds it.
-  useEffect(() => {
-    if (!open) return
-    const away = (event: PointerEvent): void => {
-      if (island.current?.contains(event.target as Node) !== true) setOpen(false)
-    }
-    document.addEventListener('pointerdown', away)
-    return () => { document.removeEventListener('pointerdown', away) }
-  }, [open])
+  /** A row acts on its own tab and then says it is done; the island has nothing of its own to close. */
+  const dismiss = useCallback((): void => {}, [])
 
-  /** Folding is what a row does after acting on its tab. */
-  const dismiss = useCallback((): void => { setOpen(false) }, [])
+  // The expanded panel owns this edge; the island returns when the panel folds.
+  if (expanded) return null
 
   return (
     <aside
-      ref={island}
-      className={css.island}
+      className={css.rail}
       aria-label={t('overview.title')}
       data-sidebar-right-overview
       data-open={open || undefined}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') setOpen(false)
-      }}
     >
-      <button
-        type="button"
-        className={css.toggle}
-        aria-expanded={open}
-        data-overview-toggle
-        onClick={() => { setOpen(current => !current) }}
-      >
-        <IconGaugeOutline16 className={css.toggleIcon} />
-        <span className={css.toggleLabel}>{t('overview.title')}</span>
-        <IconChevronDownOutline14 className={clsx(css.chevron, open && css.chevronOpen)} />
-      </button>
-      {open && (
-        <div className={css.panel} data-overview-panel>
-          {renderSlot('sidebar.right.overview.nav', { dismiss })}
-          <button
-            type="button"
-            className={css.row}
-            data-overview-row
-            aria-expanded={extensionsOpen}
-            onClick={() => { setExtensionsOpen(current => !current) }}
-          >
-            <IconPlugOutline16 className={css.rowIcon} />
-            <span className={css.rowLabel}>{t('overview.extensions')}</span>
-            <IconChevronDownOutline14 className={clsx(css.chevron, extensionsOpen && css.chevronOpen)} />
-          </button>
-          {extensionsOpen && (
-            <div className={css.submenu} data-overview-extensions>
-              {renderSlot('sidebar.right.overview.extensions', { dismiss })}
-            </div>
-          )}
-          {renderSlot('sidebar.right.overview.more', { dismiss })}
-          {renderSlot('sidebar.right.overview.tasks', { dismiss })}
-        </div>
-      )}
+      <div className={css.island}>
+        <button
+          type="button"
+          className={css.toggle}
+          aria-expanded={open}
+          data-overview-toggle
+          onClick={() => { setOpen(current => !current) }}
+        >
+          <IconGaugeOutline16 className={css.toggleIcon} />
+          <span className={css.toggleLabel}>{t('overview.title')}</span>
+          <IconChevronDownOutline14 className={clsx(css.chevron, open && css.chevronOpen)} />
+        </button>
+        {open && (
+          <div className={css.panel} data-overview-panel>
+            {renderSlot('sidebar.right.overview.nav', { dismiss })}
+            <button
+              type="button"
+              className={css.row}
+              data-overview-row
+              aria-expanded={extensionsOpen}
+              onClick={() => { setExtensionsOpen(current => !current) }}
+            >
+              <IconPlugOutline16 className={css.rowIcon} />
+              <span className={css.rowLabel}>{t('overview.extensions')}</span>
+              <IconChevronDownOutline14 className={clsx(css.chevron, extensionsOpen && css.chevronOpen)} />
+            </button>
+            {extensionsOpen && (
+              <div className={css.submenu} data-overview-extensions>
+                {renderSlot('sidebar.right.overview.extensions', { dismiss })}
+              </div>
+            )}
+            {renderSlot('sidebar.right.overview.more', { dismiss })}
+            {renderSlot('sidebar.right.overview.tasks', { dismiss })}
+          </div>
+        )}
+      </div>
     </aside>
   )
 }
