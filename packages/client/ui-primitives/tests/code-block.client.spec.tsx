@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { CodeBlock as LocalizedCodeBlock } from '../src/markdown/CodeBlock.tsx'
-import { highlightToHtml, subscribeGrammarLoaded } from '../src/markdown/highlight.ts'
+import { StreamingHighlightSession, highlightToHtml, subscribeGrammarLoaded } from '../src/markdown/highlight.ts'
 import { markdownLabels } from './labels.client.ts'
 
 function CodeBlock(props: Omit<ComponentProps<typeof LocalizedCodeBlock>, 'copyLabel' | 'copiedLabel'>) {
@@ -30,6 +30,23 @@ describe('highlightToHtml', () => {
 
   it('leaves a source past the ceiling plain, so one big file cannot block the frame', () => {
     expect(highlightToHtml('x'.repeat(60_001), 'typescript')).toBeUndefined()
+  })
+
+  it('leaves a minified source plain even under the character ceiling', () => {
+    // One 1 001-character line: the tokenizer's cost grows with a line's token
+    // count, so this is the shape that used to freeze a saved bundle.
+    expect(highlightToHtml('x'.repeat(1_001), 'typescript')).toBeUndefined()
+  })
+
+  it('keeps the retained renderer plain past the same ceiling', () => {
+    // The document view streams page by page, so this arm — not the settled one —
+    // is what a large file reaches.
+    const session = new StreamingHighlightSession()
+    expect(session.updateFrame('x'.repeat(60_001), 'ts')).toBeUndefined()
+    expect(session.updateFrame('x'.repeat(60_001) + '\ny', 'ts')).toBeUndefined()
+    expect(session.updateFrame('x'.repeat(1_001), 'ts')).toBeUndefined()
+    // A source back under the ceiling tokenizes again.
+    expect(session.updateFrame('const x = 1', 'ts')).not.toBeUndefined()
   })
 
   it('returns undefined for unknown or absent languages', () => {

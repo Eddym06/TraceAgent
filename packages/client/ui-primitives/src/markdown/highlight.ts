@@ -49,6 +49,31 @@ const LANGS = [langTs, langBash, langJson]
 const MAX_HIGHLIGHT_CHARS = 60_000
 
 /**
+ * Longest line that still gets tokenized. The tokenizer's cost grows with the
+ * square of a line's token count, so a minified source — a bundle, a saved page
+ * with inline scripts — is one line that blocks the frame for seconds even
+ * under {@link MAX_HIGHLIGHT_CHARS}.
+ */
+const MAX_HIGHLIGHT_LINE = 1_000
+
+/**
+ * Whether a source is small enough to tokenize on the main thread.
+ * @param code - the source text.
+ * @returns true when every line fits the character and line ceilings.
+ */
+function highlightable(code: string): boolean {
+  if (code.length > MAX_HIGHLIGHT_CHARS) return false
+  let start = 0
+  while (start < code.length) {
+    const end = code.indexOf('\n', start)
+    if (end === -1) return code.length - start <= MAX_HIGHLIGHT_LINE
+    if (end - start > MAX_HIGHLIGHT_LINE) return false
+    start = end + 1
+  }
+  return true
+}
+
+/**
  * The read card's extension grammars, each behind a dynamic import so its
  * module stays out of the boot chunk until a read of that language renders.
  * Keyed by the grammar id (`LanguageRegistration.name`) the aliases resolve to.
@@ -273,16 +298,16 @@ const warmupTimer = setTimeout(() => { highlighter() }, 0)
  * for this call and loads in the background; subscribe with
  * {@link onGrammarLoaded} to re-highlight once it registers.
  *
- * shiki tokenizes synchronously on the main thread, so a source past
- * {@link MAX_HIGHLIGHT_CHARS} stays plain: a big generated file (a saved HTML
- * page, a bundled asset) would otherwise block the page for seconds on the
+ * shiki tokenizes synchronously on the main thread, so a source past the
+ * ceilings stays plain: a big generated file (a saved HTML page, a bundled
+ * asset) or one minified line would otherwise block the page for seconds on the
  * frame that first shows it. Plain still renders the full text, monospaced.
  * @param code - the source text.
  * @param lang - the language hint (a markdown fence info string or a fixed caller id).
- * @returns the highlighted HTML, or `undefined` for unknown, not-yet-loaded languages, or very large sources.
+ * @returns the highlighted HTML, or `undefined` for unknown, not-yet-loaded languages, or sources past the ceilings.
  */
 export function highlightToHtml(code: string, lang: string | undefined): string | undefined {
-  if (code.length > MAX_HIGHLIGHT_CHARS) return undefined
+  if (!highlightable(code)) return undefined
   const resolved = lang === undefined ? undefined : LANG_ALIASES.get(lang.toLowerCase())
   if (resolved === undefined) return undefined
   if (!ensureGrammar(resolved)) return undefined
@@ -377,6 +402,8 @@ export class StreamingHighlightSession {
   private lastResult: HighlightSpan[][] | undefined
   private generation = 0
   private lastFrame: StreamingHighlightFrame | undefined
+  /** Whether the current source is past the ceiling and renders plain until it shrinks. */
+  private capped = false
 
   private reset(resolved: string | undefined): void {
     this.resolved = resolved
@@ -409,6 +436,17 @@ export class StreamingHighlightSession {
     this.lastCode = code
     this.lastLang = lang
     this.lastResult = undefined
+    if (!highlightable(code)) {
+      // A retained renderer grows page by page, so this is the arm a large
+      // document actually takes: tokenizing it would block the frame exactly
+      // as the settled arm would, so it stays plain until the source shrinks.
+      if (!this.capped) {
+        this.capped = true
+        this.reset(undefined)
+      }
+      return undefined
+    }
+    this.capped = false
     const resolved = lang === undefined ? undefined : LANG_ALIASES.get(lang.toLowerCase())
     if (resolved === undefined || !ensureGrammar(resolved)) {
       this.reset(undefined)
@@ -480,9 +518,11 @@ export interface StreamingHighlightFrame {
  * is dropped so the run count matches the caller's own line array.
  * @param code - the source text.
  * @param lang - the language hint (a file-extension-derived language id).
- * @returns one entry per source line (each an array of runs), or `undefined` for unknown or not-yet-loaded languages.
+ * @returns one entry per source line (each an array of runs), or `undefined` for
+ * unknown, not-yet-loaded languages, or sources past the ceilings.
  */
 export function highlightLines(code: string, lang: string | undefined): HighlightSpan[][] | undefined {
+  if (!highlightable(code)) return undefined
   const resolved = lang === undefined ? undefined : LANG_ALIASES.get(lang.toLowerCase())
   if (resolved === undefined) return undefined
   if (!ensureGrammar(resolved)) return undefined
