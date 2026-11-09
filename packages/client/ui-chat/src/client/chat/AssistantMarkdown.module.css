@@ -36,8 +36,9 @@
   box-sizing: border-box;
   width: calc(100% + var(--dsh-table-lead) + var(--dsh-table-spare));
   /* The base .tableScroll caps at the column (max-width: 100%); the breakout
-     is exactly the case that must exceed it. */
-  max-width: none;
+     is exactly the case that must exceed it. It never passes the transcript,
+     which would otherwise become a horizontal scroller of its own. */
+  max-width: calc(100cqw - var(--dsh-scrollbar-width, 8px));
   margin-left: calc(-1 * var(--dsh-table-lead));
   padding-left: var(--dsh-table-lead);
 }
