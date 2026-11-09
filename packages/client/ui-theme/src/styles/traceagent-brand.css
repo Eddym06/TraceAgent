@@ -63,8 +63,9 @@ body {
      rim and NO backdrop-filter: blurring a viewport-sized area every frame is what drains
      the GPU, and the filter would make each surface the containing block of its fixed
      descendants. --ta-lg-mix is the share of fill that stays opaque; it goes to 100% when
-     the user asks for less transparency or more contrast. */
-  --ta-lg-mix: 72%;
+     the user asks for less transparency or more contrast. The sidebar stops short of the
+     composer's near-opaque share so the backdrop's dot grid still reads through it. */
+  --ta-lg-mix: 55%;
   /* Surfaces that chat text scrolls under (the composer) stay nearly opaque: without a blur, text would ghost through. */
   --ta-lg-mix-strong: 92%;
   --ta-lg-rim:
