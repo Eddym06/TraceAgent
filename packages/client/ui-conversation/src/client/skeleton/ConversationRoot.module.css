@@ -1,5 +1,7 @@
-/* The conversation column and the Overview rail beside it: the rail keeps its own width, the column takes the rest. */
+/* The conversation column. The Overview island floats over its top-right corner, so this is the
+   positioning context and the column keeps the full width. */
 .withOverview {
+  position: relative;
   display: flex;
   height: 100%;
   min-width: 0;
