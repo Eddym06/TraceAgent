@@ -60,15 +60,17 @@ describe('OverviewRail', () => {
     ])
   })
 
-  it('folds to the standalone toggle and opens again, without remembering the fold', () => {
+  it('folds to the header in place and opens again, without remembering the fold', () => {
     const { view, toggle } = mountRail()
+    const panel = (): HTMLElement | null => view.container.querySelector('[data-overview-panel]')
     fireEvent.click(toggle())
     expect(view.container.querySelector('aside')?.hasAttribute('data-open')).toBe(false)
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
-    expect(view.container.querySelector('[data-overview-panel]')).toBeNull()
+    expect(panel()?.getAttribute('aria-hidden')).toBe('true')
 
     fireEvent.click(toggle())
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
+    expect(panel()?.getAttribute('aria-hidden')).toBeNull()
 
     fireEvent.click(toggle())
     cleanup()

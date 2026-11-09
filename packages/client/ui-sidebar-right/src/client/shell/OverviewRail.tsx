@@ -69,29 +69,27 @@ export function OverviewRail({ sessionId, useStore, t, renderSlot }: OverviewRai
           <span className={css.toggleLabel}>{t('overview.title')}</span>
           <IconChevronDownOutline14 className={clsx(css.chevron, open && css.chevronOpen)} />
         </button>
-        {open && (
-          <div className={css.panel} data-overview-panel>
-            {renderSlot('sidebar.right.overview.nav', { dismiss })}
-            <button
-              type="button"
-              className={css.row}
-              data-overview-row
-              aria-expanded={extensionsOpen}
-              onClick={() => { setExtensionsOpen(current => !current) }}
-            >
-              <IconPlugOutline16 className={css.rowIcon} />
-              <span className={css.rowLabel}>{t('overview.extensions')}</span>
-              <IconChevronDownOutline14 className={clsx(css.chevron, extensionsOpen && css.chevronOpen)} />
-            </button>
-            {extensionsOpen && (
-              <div className={css.submenu} data-overview-extensions>
-                {renderSlot('sidebar.right.overview.extensions', { dismiss })}
-              </div>
-            )}
-            {renderSlot('sidebar.right.overview.more', { dismiss })}
-            {renderSlot('sidebar.right.overview.tasks', { dismiss })}
-          </div>
-        )}
+        <div className={css.panel} data-overview-panel aria-hidden={!open || undefined}>
+          {renderSlot('sidebar.right.overview.nav', { dismiss })}
+          <button
+            type="button"
+            className={css.row}
+            data-overview-row
+            aria-expanded={extensionsOpen}
+            onClick={() => { setExtensionsOpen(current => !current) }}
+          >
+            <IconPlugOutline16 className={css.rowIcon} />
+            <span className={css.rowLabel}>{t('overview.extensions')}</span>
+            <IconChevronDownOutline14 className={clsx(css.chevron, extensionsOpen && css.chevronOpen)} />
+          </button>
+          {extensionsOpen && (
+            <div className={css.submenu} data-overview-extensions>
+              {renderSlot('sidebar.right.overview.extensions', { dismiss })}
+            </div>
+          )}
+          {renderSlot('sidebar.right.overview.more', { dismiss })}
+          {renderSlot('sidebar.right.overview.tasks', { dismiss })}
+        </div>
       </div>
     </aside>
   )

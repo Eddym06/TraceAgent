@@ -15,22 +15,16 @@
   min-height: 0;
 }
 
-/* Folded: out of the flow, so the transcript takes the width back. */
-.rail:not([data-open]) {
-  position: absolute;
-  top: 52px;
-  right: 12px;
-  width: auto;
-  height: auto;
-  padding: 0;
-  z-index: 6;
-}
-
 .island {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto 0fr;
   gap: 2px;
   min-height: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rail[data-open] .island {
+  grid-template-rows: auto 1fr;
 }
 
 .rail[data-open] .island {
@@ -43,6 +37,16 @@
   backdrop-filter: var(--ta-glass-blur);
   max-height: 100%;
   overflow: hidden;
+}
+
+/* Folded, the card keeps its header at the top of the column and the rows slide up under it. */
+.rail:not([data-open]) .island {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* The toggle: a pill while folded, the card's header while open. */
@@ -79,6 +83,11 @@
   backdrop-filter: none;
 }
 
+/* Folded, the pill keeps its own width instead of stretching over the reserved column. */
+.rail:not([data-open]) .toggle {
+  justify-self: start;
+}
+
 .toggle:hover,
 .toggle:focus-visible {
   outline: none;
@@ -109,8 +118,15 @@
   min-height: 0;
   padding: 2px 0 0;
   overflow-y: auto;
+  /* Folded, the row is zero-height and hidden from the tab order and the a11y tree. */
+  visibility: hidden;
+  transition: visibility 220ms;
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+.rail[data-open] .panel {
+  visibility: visible;
 }
 
 .panel :global([data-overview-row]),
