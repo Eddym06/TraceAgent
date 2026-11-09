@@ -42,6 +42,13 @@ type LangModule = { default: typeof langTs }
 const LANGS = [langTs, langBash, langJson]
 
 /**
+ * Sources longer than this stay plain. shiki's tokenizer is synchronous, so the
+ * ceiling is what keeps one large file (a saved HTML page, a generated bundle)
+ * from blocking the page while it renders its first frame.
+ */
+const MAX_HIGHLIGHT_CHARS = 60_000
+
+/**
  * The read card's extension grammars, each behind a dynamic import so its
  * module stays out of the boot chunk until a read of that language renders.
  * Keyed by the grammar id (`LanguageRegistration.name`) the aliases resolve to.
@@ -265,11 +272,17 @@ const warmupTimer = setTimeout(() => { highlighter() }, 0)
  * renders its plain fallback. A lazy grammar not yet loaded returns `undefined`
  * for this call and loads in the background; subscribe with
  * {@link onGrammarLoaded} to re-highlight once it registers.
+ *
+ * shiki tokenizes synchronously on the main thread, so a source past
+ * {@link MAX_HIGHLIGHT_CHARS} stays plain: a big generated file (a saved HTML
+ * page, a bundled asset) would otherwise block the page for seconds on the
+ * frame that first shows it. Plain still renders the full text, monospaced.
  * @param code - the source text.
  * @param lang - the language hint (a markdown fence info string or a fixed caller id).
- * @returns the highlighted HTML, or `undefined` for unknown or not-yet-loaded languages.
+ * @returns the highlighted HTML, or `undefined` for unknown, not-yet-loaded languages, or very large sources.
  */
 export function highlightToHtml(code: string, lang: string | undefined): string | undefined {
+  if (code.length > MAX_HIGHLIGHT_CHARS) return undefined
   const resolved = lang === undefined ? undefined : LANG_ALIASES.get(lang.toLowerCase())
   if (resolved === undefined) return undefined
   if (!ensureGrammar(resolved)) return undefined

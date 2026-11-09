@@ -28,6 +28,10 @@ describe('highlightToHtml', () => {
     expect(highlightToHtml('x', alias)).toContain('shiki')
   })
 
+  it('leaves a source past the ceiling plain, so one big file cannot block the frame', () => {
+    expect(highlightToHtml('x'.repeat(60_001), 'typescript')).toBeUndefined()
+  })
+
   it('returns undefined for unknown or absent languages', () => {
     expect(highlightToHtml('x', 'cobol')).toBeUndefined()
     expect(highlightToHtml('x', undefined)).toBeUndefined()
