@@ -22,6 +22,7 @@ import type {
 import { computeColumns, RIGHTBAR_DEFAULT_RATIO, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT } from './columns.ts'
 import { BackdropDrift } from './BackdropDrift.tsx'
 import { BackdropDots } from './BackdropDots.tsx'
+import { LiquidGlassDefs } from './LiquidGlassDefs.tsx'
 import { DocumentTitle } from './DocumentTitle.tsx'
 import type { createLayoutStore } from './stores.ts'
 import css from './AppFrame.module.css'
@@ -217,6 +218,7 @@ export function AppFrame({
     >
       <BackdropDrift />
       <BackdropDots />
+      <LiquidGlassDefs />
       <DocumentTitle
         productTitle={productTitle}
         useSessions={useSessions}
