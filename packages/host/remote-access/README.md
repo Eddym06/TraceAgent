@@ -43,6 +43,17 @@ The link is `<base>/?token=<device token>`. `base` is the origin the caller is b
 
 The token is the device's credential, 32 random bytes compared in constant time by `client-connection`. Treat the link like a password: anyone who opens it becomes that device. One link per device keeps revocation meaningful; revoking one phone never signs out the others or the desktop session.
 
+### Reaching a phone on another network
+
+A Cloudflare quick tunnel needs no account or login:
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:3081
+traceagent web --no-open --trusted-host <the printed trycloudflare host>
+```
+
+Open the printed tunnel URL with the launch token on the desktop, then pair the phone from the composer. The pairing link and QR use the origin you are browsing through, so they name the tunnel instead of `127.0.0.1`, and the session cookie is marked `Secure` because the tunnel terminates HTTPS. The tunnel hostname is ephemeral: restarting `cloudflared` changes it, while already paired devices keep working because their tokens are stored, not derived from the hostname. The tunnel is public; the device token is the only credential, so revoke devices you no longer use.
+
 -----
 
 <a id="understand-the-implementation"></a>
