@@ -164,18 +164,20 @@ export class RemoteAccessGateway extends TypertRemoteService {
    * @returns the base URL and how far it reaches.
    */
   private baseFor(baseUrl: string | undefined): { base: string; reach: 'local' | 'network' } {
+    const configured = this.reachability()
     const candidate = baseUrl?.trim()
-    if (candidate !== undefined && candidate !== '') {
-      try {
-        const url = new URL(candidate)
-        if (url.protocol === 'http:' || url.protocol === 'https:') {
-          return { base: url.origin, reach: isLoopback(url.hostname) ? 'local' : 'network' }
-        }
-      } catch {
-        // Not a URL: fall back to the configured address.
-      }
+    if (candidate === undefined || candidate === '') return configured
+    try {
+      const url = new URL(candidate)
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return configured
+      // A loopback origin only says how the desktop reached this server. When a
+      // public address is configured, that is the one a phone can open.
+      if (isLoopback(url.hostname) && configured.reach === 'network') return configured
+      return { base: url.origin, reach: isLoopback(url.hostname) ? 'local' : 'network' }
+    } catch {
+      // Not a URL: fall back to the configured address.
+      return configured
     }
-    return this.reachability()
   }
 
   /** Persist the roster through the credential store's serialized write path. */

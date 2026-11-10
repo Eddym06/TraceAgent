@@ -37,7 +37,7 @@ A refused call returns `ok: false` with an `error` string instead of throwing, s
 
 ### The pairing link
 
-The link is `<base>/?token=<device token>`. `base` is the origin the caller is browsing through when the request names one, so a desktop opened over a tunnel or tailnet hands the phone that same address; otherwise it comes from the `publicUrl` config, then from the web server's own address, using this machine's first non-internal IPv4 address when the server listens on every interface. A link built on a loopback address works only on this machine, and `getState` reports that as `reach: local` so the popup can say so. A phone on another network needs the server reachable there: a tunnel, a tailnet, or an all-interface bind with the matching `trustedHosts` authority.
+The link is `<base>/?token=<device token>`. `base` is the origin the caller is browsing through when the request names one, so a desktop opened over a tunnel or tailnet hands the phone that same address; otherwise it comes from the `publicUrl` config, then from the web server's own address, using this machine's first non-internal IPv4 address when the server listens on every interface. A configured `publicUrl` (set with `--public-url`) wins over a loopback origin: opening the desktop on `127.0.0.1` then still prints a link a phone can open. A link built on a loopback address works only on this machine, and `getState` reports that as `reach: local` so the popup can say so. A phone on another network needs the server reachable there: a tunnel, a tailnet, or an all-interface bind with the matching `trustedHosts` authority.
 
 ### Trust
 

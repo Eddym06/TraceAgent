@@ -210,6 +210,11 @@ describe('RemoteAccessGateway', () => {
       .toMatchObject({ reach: 'network', baseUrl: 'https://abc.trycloudflare.com' })
     expect(await gateway.getState({ baseUrl: 'http://localhost:4000' }))
       .toMatchObject({ reach: 'local', baseUrl: 'http://localhost:4000' })
+    // A loopback caller origin yields to a configured public address, which is
+    // the one a phone can open.
+    const tunnelled = await bench({ publicUrl: 'https://abc.trycloudflare.com' })
+    expect(await tunnelled.gateway.getState({ baseUrl: 'http://127.0.0.1:3080' }))
+      .toMatchObject({ reach: 'network', baseUrl: 'https://abc.trycloudflare.com' })
     // An unusable origin falls back to the configured or bound address.
     expect(await gateway.getState({ baseUrl: 'not a url' }))
       .toMatchObject({ baseUrl: 'http://127.0.0.1:3080' })
