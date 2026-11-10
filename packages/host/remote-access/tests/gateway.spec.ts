@@ -104,26 +104,26 @@ describe('RemoteAccessGateway', () => {
 
   it('reports the loopback address before anything is paired', async () => {
     const { gateway } = await bench()
-    expect(await gateway.getState()).toEqual({ reach: 'local', baseUrl: 'http://127.0.0.1:3080', devices: [] })
+    expect(await gateway.getState({})).toEqual({ reach: 'local', baseUrl: 'http://127.0.0.1:3080', devices: [] })
   })
 
   it('derives the LAN address when bound to every interface', async () => {
     const { gateway } = await bench({ host: '0.0.0.0' })
-    expect(await gateway.getState()).toMatchObject({ reach: 'network', baseUrl: 'http://192.168.1.20:3080' })
+    expect(await gateway.getState({})).toMatchObject({ reach: 'network', baseUrl: 'http://192.168.1.20:3080' })
   })
 
   it('uses a configured public URL and classifies it', async () => {
     const network = await bench({ publicUrl: 'https://pc.tailnet.ts.net/' })
-    expect(await network.gateway.getState()).toMatchObject({
+    expect(await network.gateway.getState({})).toMatchObject({
       reach: 'network', baseUrl: 'https://pc.tailnet.ts.net',
     })
     const local = await bench({ publicUrl: 'http://localhost:3080' })
-    expect(await local.gateway.getState()).toMatchObject({ reach: 'local' })
+    expect(await local.gateway.getState({})).toMatchObject({ reach: 'local' })
   })
 
   it('treats an unparsable public URL as remote', async () => {
     const { gateway } = await bench({ publicUrl: 'not a url' })
-    expect(await gateway.getState()).toMatchObject({ reach: 'network', baseUrl: 'not a url' })
+    expect(await gateway.getState({})).toMatchObject({ reach: 'network', baseUrl: 'not a url' })
   })
 
   it('pairs a device with its own token and registers it', async () => {
@@ -135,7 +135,7 @@ describe('RemoteAccessGateway', () => {
     expect(result.pairing.url).toMatch(/^http:\/\/127\.0\.0\.1:3080\/\?token=[A-Za-z0-9_-]+$/u)
     const secret = new URL(result.pairing.url).searchParams.get('token') ?? ''
     expect(registered.get(result.pairing.device.id)).toBe(secret)
-    expect((await gateway.getState()).devices).toHaveLength(1)
+    expect((await gateway.getState({})).devices).toHaveLength(1)
     const saved = stored()
     expect(saved?.kind).toBe('grant')
     if (saved?.kind !== 'grant') throw new Error('the roster was not saved as a grant')
@@ -159,7 +159,7 @@ describe('RemoteAccessGateway', () => {
     expect(await gateway.pairDevice({ label: 'phone' }))
       .toEqual({ ok: false, error: 'the device record could not be saved' })
     expect(registered.size).toBe(0)
-    expect((await gateway.getState()).devices).toEqual([])
+    expect((await gateway.getState({})).devices).toEqual([])
   })
 
   it('keeps persisted devices across a restart and revokes one by one', async () => {
@@ -169,11 +169,11 @@ describe('RemoteAccessGateway', () => {
     } as CredentialRecord
     const { gateway, registered, connection } = await bench({ record })
     expect(registered.get('kept')).toBe('tok')
-    expect((await gateway.getState()).devices).toEqual([{ id: 'kept', label: 'laptop', createdAt: 1 }])
+    expect((await gateway.getState({})).devices).toEqual([{ id: 'kept', label: 'laptop', createdAt: 1 }])
 
     expect(await gateway.revokeDevice({ id: 'kept' })).toEqual({ ok: true })
     expect(connection.unregisterDevice).toHaveBeenCalledWith('kept')
-    expect((await gateway.getState()).devices).toEqual([])
+    expect((await gateway.getState({})).devices).toEqual([])
   })
 
   it('refuses an unknown device and keeps the roster on a save failure', async () => {
@@ -188,12 +188,12 @@ describe('RemoteAccessGateway', () => {
     const failing = await bench({ record, failWrites: true })
     expect(await failing.gateway.revokeDevice({ id: 'kept' }))
       .toEqual({ ok: false, error: 'the device record could not be saved' })
-    expect((await failing.gateway.getState()).devices).toHaveLength(1)
+    expect((await failing.gateway.getState({})).devices).toHaveLength(1)
   })
 
   it('brackets an IPv6 bind authority', async () => {
     const { gateway } = await bench({ host: '::1' })
-    expect(await gateway.getState()).toMatchObject({ baseUrl: 'http://[::1]:3080', reach: 'local' })
+    expect(await gateway.getState({})).toMatchObject({ baseUrl: 'http://[::1]:3080', reach: 'local' })
   })
 
   it('falls back to loopback when no external IPv4 exists', async () => {
@@ -201,7 +201,29 @@ describe('RemoteAccessGateway', () => {
       lo: [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
     } as never)
     const { gateway } = await bench({ host: '0.0.0.0' })
-    expect(await gateway.getState()).toMatchObject({ reach: 'local', baseUrl: 'http://127.0.0.1:3080' })
+    expect(await gateway.getState({})).toMatchObject({ reach: 'local', baseUrl: 'http://127.0.0.1:3080' })
+  })
+
+  it('uses the origin the caller browses through', async () => {
+    const { gateway } = await bench()
+    expect(await gateway.getState({ baseUrl: 'https://abc.trycloudflare.com/' }))
+      .toMatchObject({ reach: 'network', baseUrl: 'https://abc.trycloudflare.com' })
+    expect(await gateway.getState({ baseUrl: 'http://localhost:4000' }))
+      .toMatchObject({ reach: 'local', baseUrl: 'http://localhost:4000' })
+    // An unusable origin falls back to the configured or bound address.
+    expect(await gateway.getState({ baseUrl: 'not a url' }))
+      .toMatchObject({ baseUrl: 'http://127.0.0.1:3080' })
+    expect(await gateway.getState({ baseUrl: 'file:///tmp/x' }))
+      .toMatchObject({ baseUrl: 'http://127.0.0.1:3080' })
+    expect(await gateway.getState({ baseUrl: '   ' }))
+      .toMatchObject({ baseUrl: 'http://127.0.0.1:3080' })
+  })
+
+  it('builds the pairing link on the caller origin', async () => {
+    const { gateway } = await bench()
+    const result = await gateway.pairDevice({ label: 'phone', baseUrl: 'https://abc.trycloudflare.com' })
+    if (!result.ok) throw new Error('pairing failed')
+    expect(result.pairing.url).toMatch(/^https:\/\/abc\.trycloudflare\.com\/\?token=/u)
   })
 
   it('defaults its configuration when mounted without one', async () => {
@@ -218,7 +240,7 @@ describe('RemoteAccessGateway', () => {
       if (service === undefined) throw new Error('the gateway is not provided yet')
       return service
     })
-    expect(await gateway.getState()).toMatchObject({ reach: 'local', devices: [] })
+    expect(await gateway.getState({})).toMatchObject({ reach: 'local', devices: [] })
   })
 
   it('logs a corrupt roster instead of providing the gateway', async () => {

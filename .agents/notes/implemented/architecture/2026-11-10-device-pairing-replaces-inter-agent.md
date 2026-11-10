@@ -18,9 +18,10 @@ Replace both InterAgent packages (`host-inter-agent-link`, `client-ui-inter-agen
 - `client-connection` now accepts registered device tokens at the root exchange. The minted cookie payload carries the device id, and `isAuthenticated` refuses a cookie whose device is no longer registered. Revocation is therefore one map deletion for that device, not a secret rotation for everyone.
 - The roster is read before the gateway is provided, so a phone paired in an earlier run authenticates from its first request after a restart.
 - `secureCookies` (`auto` by default) marks the session cookie `Secure` when a trusted proxy reports HTTPS through `x-forwarded-proto`, so a tunnel or tailnet deployment does not send a plaintext bearer cookie.
-- `client-ui-remote-access` keeps the same slot (`conversation.input.left`), the same placement and card chrome, and swaps the icon and copy for a phone: create a link, copy it, see the paired devices, revoke one.
+- `client-ui-remote-access` keeps the same slot (`conversation.input.left`), the same placement and card chrome, and swaps the icon and copy for a phone: create a link, copy it, scan a styled QR code, see the paired devices, revoke one. The code is drawn from our own module matrix (`qrcode-generator`) rather than an image library: rounded modules, finder rings, a teal-cyan gradient, and the phone mark in the cleared center, with error-correction H making the logo harmless.
+- The pairing link uses the **origin the caller is browsing through** (`getState`/`pairDevice` take an optional `baseUrl`), so a desktop opened over a tunnel hands the phone that tunnel address instead of `127.0.0.1`. `client-connection`'s `Secure` cookie follows the same deployment automatically.
 
-The transport stays loopback by default. Reaching a phone on another network remains a deployment choice — a tailnet, a tunnel, or an explicit non-loopback bind with `trustedHosts` — because this API runs shell commands and must not be exposed by default.
+The transport stays loopback by default. Reaching a phone on another network remains a deployment choice — a tunnel, a tailnet, or an explicit non-loopback bind with `trustedHosts` — because this API runs shell commands and must not be exposed by default. A `cloudflared` quick tunnel needs no account: it mints an ephemeral HTTPS hostname, and the device token remains the only credential.
 
 ## Alternatives considered
 

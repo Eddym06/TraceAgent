@@ -17,7 +17,8 @@ import type { CredentialProvider, CredentialRecord } from '@eddym06/traceagent-c
 import type {} from '@eddym06/traceagent-host-webserver'
 import type {} from '@eddym06/traceagent-client-connection'
 import type {
-  RemoteAccessState, RemoteActionResult, RemoteDevice, RemoteDeviceInput, RemotePairingResult, RemotePairingInput,
+  RemoteAccessState, RemoteAccessStateInput, RemoteActionResult, RemoteDevice, RemoteDeviceInput,
+  RemotePairingResult, RemotePairingInput,
 } from './types.ts'
 
 /** Plugin configuration. */
@@ -156,6 +157,27 @@ export class RemoteAccessGateway extends TypertRemoteService {
     return { base: `http://${authority}:${String(server.port)}`, reach: isLoopback(host) ? 'local' : 'network' }
   }
 
+  /**
+   * Resolve the address a phone should open: the origin the caller is browsing
+   * through when it is a valid http(s) URL, else the configured or bound one.
+   * @param baseUrl - origin reported by the caller.
+   * @returns the base URL and how far it reaches.
+   */
+  private baseFor(baseUrl: string | undefined): { base: string; reach: 'local' | 'network' } {
+    const candidate = baseUrl?.trim()
+    if (candidate !== undefined && candidate !== '') {
+      try {
+        const url = new URL(candidate)
+        if (url.protocol === 'http:' || url.protocol === 'https:') {
+          return { base: url.origin, reach: isLoopback(url.hostname) ? 'local' : 'network' }
+        }
+      } catch {
+        // Not a URL: fall back to the configured address.
+      }
+    }
+    return this.reachability()
+  }
+
   /** Persist the roster through the credential store's serialized write path. */
   private async write(devices: readonly StoredDevice[]): Promise<void> {
     const payload: StoredPayload = { version: STORED_VERSION, devices }
@@ -164,11 +186,12 @@ export class RemoteAccessGateway extends TypertRemoteService {
 
   /**
    * Report this installation's reachable address and paired devices.
+   * @param input - the origin the caller browses through, when known.
    * @returns the roster and the address a pairing link would use.
    */
   @Remote('getState')
-  getState(): Promise<RemoteAccessState> {
-    const { base, reach } = this.reachability()
+  getState(input: RemoteAccessStateInput): Promise<RemoteAccessState> {
+    const { base, reach } = this.baseFor(input.baseUrl)
     return Promise.resolve({ reach, baseUrl: base, devices: this.devices.map(publicDevice) })
   }
 
@@ -194,7 +217,7 @@ export class RemoteAccessGateway extends TypertRemoteService {
     }
     this.devices = next
     this.ctx.connection.registerDevice(device.id, device.secret)
-    const url = new URL(this.reachability().base)
+    const url = new URL(this.baseFor(input.baseUrl).base)
     url.pathname = '/'
     url.search = ''
     url.hash = ''

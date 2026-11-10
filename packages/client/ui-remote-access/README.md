@@ -29,7 +29,7 @@ Look for the phone icon in the composer's tool row. Selecting it opens the popup
 
 ### Pairing a device
 
-Type a name and press **Create link**. The popup shows the link with a **Copy** button and the note that the link acts as that device's password. When the link points at a loopback address the popup warns that it works only on this machine; otherwise it says the link is reachable from the network. Open the link on the phone to sign that device in; it then sees the same sessions as this browser.
+Type a name and press **Create link**. The popup shows the link with a **Copy** button, a styled QR code that opens the same link, and the note that the link acts as that device's password. When the link points at a loopback address the popup warns that it works only on this machine; otherwise it says the link is reachable from the network. Open the link on the phone, or scan the code, to sign that device in; it then sees the same sessions as this browser.
 
 ### Revoking a device
 
@@ -72,7 +72,7 @@ The popup, the roster, and the pairing link never enter a model request, so pair
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **No QR code** - the link is shown as text with a copy button; scanning it is deferred.
+- **The QR carries the secret link** - anyone who photographs the screen can pair their own device with that token; treat the popup like a password prompt.
 - **No rename or expiry** - a device keeps the name it was given and its credential until it is revoked.
 - **Desktop-first layout** - the popup is sized for the composer; the wider mobile shell is a separate change.
 

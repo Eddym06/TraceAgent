@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LocaleRuntime } from '@eddym06/traceagent-client-locale/client'
 import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
 import { usePinnedBrowserLanguages } from '@eddym06/traceagent-client-test-runtime'
+import { apply as applyHost } from '../src/index.ts'
 import { apply, inject, NS } from '../src/client/index.ts'
 import { RemoteAccessAction } from '../src/client/RemoteAccessAction.tsx'
 import type { RemoteAccessActionProps, RemoteAccessInjected } from '../src/client/RemoteAccessAction.tsx'
@@ -56,6 +57,7 @@ describe('RemoteAccessAction', () => {
     expect(screen.getByText(en.statusPaired)).toBeTruthy()
     expect(screen.getByText(en.reachNetwork)).toBeTruthy()
     expect(screen.getByText('My phone')).toBeTruthy()
+    expect(document.querySelector('[data-pairing-qr]')).not.toBeNull()
     expect(screen.getByText(en.pairedAt.replace('{date}', new Date(PHONE.device.createdAt).toLocaleDateString())))
       .toBeTruthy()
   })
@@ -135,6 +137,7 @@ describe('RemoteAccessAction', () => {
     injected.state.mockResolvedValue(EMPTY)
     fireEvent.click(screen.getByRole('button', { name: en.revoke }))
     await waitFor(() => { expect(screen.queryByText(LINK)).toBeNull() })
+    expect(document.querySelector('[data-pairing-qr]')).toBeNull()
   })
 
   it('shows the unavailable notice when the roster cannot be read', async () => {
@@ -177,6 +180,10 @@ describe('RemoteAccessAction', () => {
 })
 
 describe('ui-remote-access plugin', () => {
+  it('mounts the host half with no behaviour of its own', () => {
+    expect(applyHost()).toBeUndefined()
+  })
+
   it('declares its services and contributes the composer entry', async () => {
     expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.remoteAccess'])
     const ctx = new Context()
@@ -208,7 +215,8 @@ describe('ui-remote-access plugin', () => {
     await expect(injected.state()).resolves.toEqual(EMPTY)
     await expect(injected.pair('My phone')).resolves.toEqual({ ok: true, pairing: PHONE })
     await expect(injected.revoke('d1')).resolves.toEqual({ ok: true })
-    expect(remote.pairDevice).toHaveBeenCalledWith({ label: 'My phone' })
+    expect(remote.getState).toHaveBeenCalledWith({ baseUrl: globalThis.location.origin })
+    expect(remote.pairDevice).toHaveBeenCalledWith({ label: 'My phone', baseUrl: globalThis.location.origin })
     expect(remote.revokeDevice).toHaveBeenCalledWith({ id: 'd1' })
 
     remote.getState.mockResolvedValueOnce({ ok: false, error: { code: 'REMOTE_ERROR', message: 'nope' } })

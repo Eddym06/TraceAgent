@@ -7,6 +7,7 @@ import {
   IconTrashOutline16, Modal, Tooltip, writeClipboard,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
+import { PairingQr } from './PairingQr.tsx'
 import css from './RemoteAccessAction.module.css'
 
 /** Registration-side Remote face used by the action. */
@@ -184,10 +185,15 @@ export function RemoteAccessAction({ state, pair, revoke, t }: RemoteAccessActio
           {pairing === null
             ? null
             : (
-              <div className={css.field}>
-                <span className={css.label}>{t('linkLabel')}</span>
-                <LinkRow link={pairing.url} t={t} />
-                <p className={css.reach}>{t('linkHint')}</p>
+              <div className={css.pairing}>
+                <div className={css.field}>
+                  <span className={css.label}>{t('linkLabel')}</span>
+                  <LinkRow link={pairing.url} t={t} />
+                  <p className={css.reach}>{t('linkHint')}</p>
+                </div>
+                <div className={css.qrFrame}>
+                  <PairingQr url={pairing.url} label={t('qrLabel')} />
+                </div>
               </div>
             )}
 

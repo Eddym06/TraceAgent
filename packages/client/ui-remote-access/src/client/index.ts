@@ -29,12 +29,12 @@ export function apply(ctx: ClientContext): void {
 
   const injected: RemoteAccessInjected = {
     async state() {
-      const result = await ctx.remote.remoteAccess.getState()
+      const result = await ctx.remote.remoteAccess.getState({ baseUrl: globalThis.location.origin })
       if (!result.ok) throw new Error(`remoteAccess.getState failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },
     async pair(label) {
-      const result = await ctx.remote.remoteAccess.pairDevice({ label })
+      const result = await ctx.remote.remoteAccess.pairDevice({ label, baseUrl: globalThis.location.origin })
       if (!result.ok) throw new Error(`remoteAccess.pairDevice failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },

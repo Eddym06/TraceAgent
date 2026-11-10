@@ -13,6 +13,11 @@ export interface RemoteDevice {
 /** Whether the pairing link is reachable only from this machine or from the network. */
 export type RemoteReach = 'local' | 'network'
 
+/** Request for the roster; `baseUrl` is the origin the caller browses through. */
+export interface RemoteAccessStateInput {
+  readonly baseUrl?: string
+}
+
 /** This installation's side of the pairing: where a phone can reach it, and who is paired. */
 export interface RemoteAccessState {
   /** Address the printed link uses, and how far it reaches. */
@@ -33,6 +38,8 @@ export interface RemotePairing {
 /** Pairing request; the label defaults when omitted. */
 export interface RemotePairingInput {
   readonly label?: string
+  /** Origin the caller is browsing through; the link uses it when it is http(s). */
+  readonly baseUrl?: string
 }
 
 /** Device the caller wants to revoke. */
