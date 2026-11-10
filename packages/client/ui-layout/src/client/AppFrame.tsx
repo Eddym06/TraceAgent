@@ -19,7 +19,7 @@ import type { ReactNode } from 'react'
 import type {
   PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@eddym06/traceagent-client-ui-slots'
-import { computeColumns, RIGHTBAR_DEFAULT_RATIO, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT } from './columns.ts'
+import { computeColumns, isMobilePresentation, RIGHTBAR_DEFAULT_RATIO, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT } from './columns.ts'
 import { BackdropDrift } from './BackdropDrift.tsx'
 import { BackdropDots } from './BackdropDots.tsx'
 import { LiquidGlassDefs } from './LiquidGlassDefs.tsx'
@@ -132,6 +132,15 @@ export function AppFrame({
   const layoutInfo = useStore(state => state.layoutInfo)
   const frameRef = useRef<HTMLDivElement | null>(null)
   const viewport = layoutInfo.viewportWidth
+  // Phones get the single-column presentation: width decides by default, and
+  // `?view=mobile|desktop` pins it for tests and operators.
+  const mobile = isMobilePresentation(viewport, typeof window === 'undefined' ? '' : window.location.search)
+
+  // The right panel is a desktop track; on a phone it would draw over the only
+  // column, so the mobile presentation keeps it closed until the sheet work.
+  useEffect(() => {
+    if (mobile && layoutInfo.rightbarShown) actions.closeRightbar()
+  }, [mobile, layoutInfo.rightbarShown, actions])
 
   // Track the frame's own box (not the window): rAF-throttled ResizeObserver.
   useLayoutEffect(() => {
@@ -193,10 +202,9 @@ export function AppFrame({
     actions.setRightbar(rightbarBase.current - dx)
   }, [actions])
   const productTitle = process.env.DSH_CLIENT_TITLE ?? t('brand.localBuild')
-  const sidebar = useMemo(() => renderSlot('sidebar', {
-    collapsed: sidebarCollapsed,
-    width: cols.sidebar,
-  }), [renderSlot, sidebarCollapsed, cols.sidebar])
+  const sidebar = useMemo(() => renderSlot('sidebar', mobile
+    ? { collapsed: false, width: 340 }
+    : { collapsed: sidebarCollapsed, width: cols.sidebar }), [renderSlot, mobile, sidebarCollapsed, cols.sidebar])
   const main = useMemo(() => (
     <MainPanel usePanelInfo={usePanelInfo} renderSlot={renderSlot} />
   ), [usePanelInfo, renderSlot])
@@ -207,9 +215,12 @@ export function AppFrame({
       ref={frameRef}
       className={css.frame}
       style={{
-        gridTemplateColumns:
-          `${cols.sidebar}px minmax(0, 1fr) ${cols.rightbar}px`,
+        gridTemplateColumns: mobile
+          ? 'minmax(0, 1fr)'
+          : `${cols.sidebar}px minmax(0, 1fr) ${cols.rightbar}px`,
       }}
+      data-mobile={mobile || undefined}
+      data-drawer-open={mobile && layoutInfo.narrowExpanded || undefined}
       data-sidebar-collapsed={sidebarCollapsed || undefined}
       data-rightbar-collapsed={cols.rightbar === 0 || undefined}
       data-rightbar-fullscreen={layoutInfo.rightbarFullscreen || undefined}
@@ -224,23 +235,66 @@ export function AppFrame({
         useSessions={useSessions}
         usePanelInfo={usePanelInfo}
       />
-      <div className={css.sidebarCol}>
-        {sidebar}
-      </div>
-      <>
-        <CenterColumn>{main}</CenterColumn>
-        <RightbarColumn>
-          {renderSlot('rightbar', { width: normal.rightbar, viewportWidth: viewport, canShow: normal.rightbar > 0 })}
-        </RightbarColumn>
-      </>
+      {mobile
+        ? (
+          <>
+            {layoutInfo.narrowExpanded && (
+              <button
+                type="button"
+                className={css.mobileScrim}
+                aria-label={t('close')}
+                onClick={() => { actions.toggleSidebar() }}
+              />
+            )}
+            <div
+              className={css.mobileDrawer}
+              onClick={(event) => {
+                const target = event.target as HTMLElement
+                if (target.closest('button, [role="treeitem"], a') !== null) actions.toggleSidebar()
+              }}
+            >
+              {sidebar}
+            </div>
+            <CenterColumn>{main}</CenterColumn>
+            <button
+              type="button"
+              className={css.mobileMenu}
+              aria-label={t('sessions')}
+              onClick={() => { actions.toggleSidebar() }}
+            >
+              <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+                <path
+                  d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </>
+        )
+        : (
+          <>
+            <div className={css.sidebarCol}>
+              {sidebar}
+            </div>
+            <>
+              <CenterColumn>{main}</CenterColumn>
+              <RightbarColumn>
+                {renderSlot('rightbar', { width: normal.rightbar, viewportWidth: viewport, canShow: normal.rightbar > 0 })}
+              </RightbarColumn>
+            </>
+            {/* The collapsed rail is fixed-width: no resize handle while closed. */}
+            {!sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
+            {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
+              <DragHandle side="rightbar" left={viewport - normal.rightbar} onStart={onRightbarStart} onDrag={onRightbarDrag} onEnd={onDragEnd} />
+            )}
+          </>
+        )}
       <div className={css.overlayLayer} data-shell-overlay>
         {overlays}
       </div>
-      {/* The collapsed rail is fixed-width: no resize handle while closed. */}
-      {!sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
-      {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
-        <DragHandle side="rightbar" left={viewport - normal.rightbar} onStart={onRightbarStart} onDrag={onRightbarDrag} onEnd={onDragEnd} />
-      )}
     </div>
   )
 }

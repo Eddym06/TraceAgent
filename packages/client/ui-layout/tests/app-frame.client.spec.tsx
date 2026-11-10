@@ -139,6 +139,8 @@ function drag(handle: Element, fromX: number, toX: number): void {
 
 beforeEach(() => {
   originalTitle = document.title
+  // These cases exercise the desktop frame; the mobile presentation has its own case.
+  window.history.replaceState({}, '', '/?view=desktop')
   frameWidth = 1920
   selectedSession = 's-test' as SessionId
   selectedSessionTitle = undefined
@@ -588,5 +590,14 @@ describe('AppFrame frame measurement lifecycle', () => {
     act(() => { observer.fire(); flushFrames() })
     expect(instance.getSnapshot().layoutInfo.viewportWidth).toBe(1920)
     expect(animationFrames.size).toBe(0)
+  })
+  it('renders the mobile presentation with a drawer control and no right column', () => {
+    window.history.replaceState({}, '', '/?view=mobile')
+    const { frame } = mountFrame()
+    expect(frame.getAttribute('data-mobile')).toBe('true')
+    expect(frame.style.gridTemplateColumns).toBe('minmax(0, 1fr)')
+    expect(frame.querySelector('[aria-label="sessions"]')).not.toBeNull()
+    expect(frame.querySelector('[data-testid="rightbar-content"]')).toBeNull()
+    window.history.replaceState({}, '', '/')
   })
 })
