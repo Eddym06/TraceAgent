@@ -34,6 +34,9 @@ describe('parseDevArgs', () => {
     })
     expect(parseDevArgs(['--no-build'])).toEqual({ rebuild: false, skipBuild: true, webArgs: [] })
     expect(parseDevArgs([])).toEqual({ rebuild: false, skipBuild: false, webArgs: [] })
+    expect(parseDevArgs(['--max-rss=512', '--port', '4000'])).toEqual({
+      rebuild: false, skipBuild: false, maxRss: '--max-rss=512', webArgs: ['--port', '4000'],
+    })
   })
 })
 

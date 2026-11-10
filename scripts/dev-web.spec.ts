@@ -5,10 +5,12 @@ import { expect, it } from 'vitest'
 import type { TsdownBundle } from 'tsdown'
 import { writeClientBuildRecord } from './client-build-environment.ts'
 import {
+  DEFAULT_WATCH_MAX_RSS_MB,
   devWebBuildEnvironment,
   discoverLibraryDirs,
   discoverPluginDirs,
   watchClientPlugins,
+  watchMemoryLimitMb,
 } from './dev-web.ts'
 
 it('samples one local environment at startup without validating watcher outputs', async () => {
@@ -116,3 +118,10 @@ export default defineConfig({
     await rm(root, { recursive: true, force: true })
   }
 }, 20_000)
+
+it('resolves the watcher memory ceiling from the flag, the environment, and the default', () => {
+  expect(watchMemoryLimitMb({}, 512)).toBe(512)
+  expect(watchMemoryLimitMb({ DSH_DEV_MAX_RSS_MB: '1024' })).toBe(1024)
+  expect(watchMemoryLimitMb({ DSH_DEV_MAX_RSS_MB: 'nope' })).toBe(DEFAULT_WATCH_MAX_RSS_MB)
+  expect(watchMemoryLimitMb({})).toBe(DEFAULT_WATCH_MAX_RSS_MB)
+})
