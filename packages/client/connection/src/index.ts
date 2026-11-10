@@ -33,6 +33,7 @@ export type {
   ServerResponse,
 } from './rpc.ts'
 export { RpcId, transportError } from './rpc.ts'
+export type { SecureCookieMode } from './browser-auth.ts'
 export {
   clientRequestSchema,
   rpcErrorSchema,
@@ -83,6 +84,13 @@ export interface ConnectionConfig {
   trustedHosts?: string[]
   /** Absolute browser-session lifetime in days. Default: 30. */
   cookieMaxAgeDays?: number
+  /**
+   * When the session cookie carries `Secure`. `auto` marks it when a trusted
+   * proxy reports HTTPS through `x-forwarded-proto`; `always` covers a
+   * deployment that terminates TLS in another process; `never` keeps the
+   * loopback default. Default: `auto`.
+   */
+  secureCookies?: 'auto' | 'always' | 'never'
   /** Maximum buffered JSON body for every `/api` request. Default: 300 MiB. */
   maxRequestBodyBytes?: number
 }
@@ -91,6 +99,7 @@ export const Config: z<ConnectionConfig> = z.object({
   recovery: ConnectionRecoveryConfigSchema.default({}),
   trustedHosts: z.array(String).default([]),
   cookieMaxAgeDays: z.natural().min(1).default(30),
+  secureCookies: z.union([z.const('auto'), z.const('always'), z.const('never')]).default('auto'),
   maxRequestBodyBytes: z.natural().min(1).default(DEFAULT_MAX_REQUEST_BODY_BYTES),
 })
 
@@ -106,6 +115,7 @@ export async function apply(ctx: Context, config?: ConnectionConfig): Promise<vo
   // The Loader resolves schema defaults; hand-built test contexts may pass none.
   const trustedHosts = config?.trustedHosts ?? []
   const cookieMaxAgeDays = config?.cookieMaxAgeDays ?? 30
+  const secureCookies = config?.secureCookies ?? 'auto'
   const maxRequestBodyBytes = config?.maxRequestBodyBytes ?? DEFAULT_MAX_REQUEST_BODY_BYTES
   // Config boundary: a malformed entry fails the load loudly here rather than
   // silently authorizing its hostname prefix at request time.
@@ -114,7 +124,7 @@ export async function apply(ctx: Context, config?: ConnectionConfig): Promise<vo
   const connection = new HostConnectionService(
     ctx,
     trustedHosts,
-    await BrowserAuth.create(ctx.root, ctx.credentials, cookieMaxAgeDays),
+    await BrowserAuth.create(ctx.root, ctx.credentials, cookieMaxAgeDays, secureCookies),
   )
   ctx.inject(['webServer'], (webCtx) => {
     assertImageBodyCapacity(webCtx, maxRequestBodyBytes)

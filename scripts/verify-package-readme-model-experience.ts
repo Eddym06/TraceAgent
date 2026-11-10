@@ -37,7 +37,6 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
   'packages/util/launch-environment': 'The package only resolves host environment values; model-facing consumers own any rendered use.',
   'packages/util/workspace-path': 'The package only formats Workspace paths for browser UI; it never constructs model input.',
   'packages/util/values': 'The package only validates, snapshots, compares, freezes, or rejects caller-owned values; consumers own every model-facing use.',
-  'packages/experimental/inter-agent': 'The package declares the InterAgent seam vocabulary and ships no provider, so nothing registers a prompt, schema, or result text.',
 }
 
 /**
@@ -127,9 +126,9 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/client/ui-settings-models': { kind: 'none', reason: 'Browser-side UI plugin layer; registers nothing model-facing.' },
   'packages/client/ui-settings-mcp': { kind: 'none', reason: 'Browser-side MCP management tab; registers nothing model-facing.' },
   'packages/client/ui-settings-skills': { kind: 'none', reason: 'Browser-side skill management tab; the model-facing catalog stays in tool-skill.' },
-  'packages/client/ui-inter-agent': { kind: 'none', reason: 'Browser-side composer action; registers nothing model-facing.' },
+  'packages/client/ui-remote-access': { kind: 'none', reason: 'Browser-side composer action; registers nothing model-facing.' },
   'packages/host/agent-memory-manager': { kind: 'none', reason: 'Remote-only memory management service for the Settings UI; the model-facing memory tools belong to agent-memory.' },
-  'packages/host/inter-agent-link': { kind: 'none', reason: 'Remote-only link service; registers nothing model-facing.' },
+  'packages/host/remote-access': { kind: 'none', reason: 'Remote-only device roster service; registers nothing model-facing.' },
   'packages/host/skill-manager': { kind: 'none', reason: 'Remote-only skill folder manager; the model-facing catalog stays in tool-skill.' },
   'packages/client/ui-settings-plugin-inventory': { kind: 'none', reason: 'Browser-side inventory projection; registers nothing model-facing.' },
   'packages/client/locale': { kind: 'none', reason: 'Browser-side UI plugin layer; registers nothing model-facing.' },

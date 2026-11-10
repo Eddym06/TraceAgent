@@ -29,7 +29,15 @@ interface BrowserCookiePayload {
   readonly authority: string
   readonly issuedAt: number
   readonly expiresAt: number
+  /** Device this cookie belongs to; absent for the process launch session. */
+  readonly device?: string
 }
+
+/**
+ * When the session cookie carries the `Secure` attribute. `auto` marks it when
+ * a trusted proxy reports an HTTPS request through `x-forwarded-proto`.
+ */
+export type SecureCookieMode = 'auto' | 'always' | 'never'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -118,8 +126,11 @@ function cookieValue(headerValue: string, name: string): string | undefined {
 }
 
 /** Serialize the fixed browser-session attributes; generated names and values are cookie-safe base64url. */
-function sessionCookie(name: string, value: string, expiresAt: number, maxAgeSeconds: number): string {
-  return `${name}=${value}; Max-Age=${String(maxAgeSeconds)}; Path=/; Expires=${new Date(expiresAt).toUTCString()}; HttpOnly; SameSite=Strict`
+function sessionCookie(
+  name: string, value: string, expiresAt: number, maxAgeSeconds: number, secure: boolean,
+): string {
+  const attributes = `${name}=${value}; Max-Age=${String(maxAgeSeconds)}; Path=/; Expires=${new Date(expiresAt).toUTCString()}; HttpOnly; SameSite=Strict`
+  return secure ? `${attributes}; Secure` : attributes
 }
 
 function signature(secret: Buffer, body: string): Buffer {
@@ -154,7 +165,8 @@ function decodeCookie(value: string, secret: Buffer): BrowserCookiePayload | und
     || decoded.version !== COOKIE_PAYLOAD_VERSION
     || typeof decoded.authority !== 'string'
     || !Number.isSafeInteger(decoded.issuedAt)
-    || !Number.isSafeInteger(decoded.expiresAt)) return undefined
+    || !Number.isSafeInteger(decoded.expiresAt)
+    || (decoded.device !== undefined && typeof decoded.device !== 'string')) return undefined
   return decoded as unknown as BrowserCookiePayload
 }
 
@@ -185,11 +197,14 @@ async function initializeSecret(credentials: CredentialProvider): Promise<Buffer
 export class BrowserAuth {
   private readonly launchToken: string
   private readonly maxAgeMilliseconds: number
+  /** Device id to its own login token; deleting the entry revokes the device. */
+  private readonly deviceTokens = new Map<string, string>()
 
   private constructor(
     processOwner: object,
     private readonly secret: Buffer,
     maxAgeDays: number,
+    private readonly secureCookies: SecureCookieMode,
   ) {
     this.launchToken = processLaunchToken(processOwner)
     this.maxAgeMilliseconds = maxAgeDays * DAY_MILLISECONDS
@@ -205,14 +220,33 @@ export class BrowserAuth {
    * @param processOwner - root application context retaining one token across Connection reloads.
    * @param credentials - persistent credential provider for the Web profile.
    * @param maxAgeDays - positive absolute browser-cookie lifetime in days.
+   * @param secureCookies - when the session cookie carries `Secure`.
    * @returns initialized authentication owner with the process owner's launch token.
    */
   static async create(
     processOwner: object,
     credentials: CredentialProvider,
     maxAgeDays: number,
+    secureCookies: SecureCookieMode = 'auto',
   ): Promise<BrowserAuth> {
-    return new BrowserAuth(processOwner, await initializeSecret(credentials), maxAgeDays)
+    return new BrowserAuth(processOwner, await initializeSecret(credentials), maxAgeDays, secureCookies)
+  }
+
+  /**
+   * Accept one device's token as a login credential.
+   * @param deviceId - stable device identifier.
+   * @param token - the device's own random credential.
+   */
+  registerDevice(deviceId: string, token: string): void {
+    this.deviceTokens.set(deviceId, token)
+  }
+
+  /**
+   * Forget one device; its token stops exchanging and its cookies stop verifying.
+   * @param deviceId - device to revoke.
+   */
+  unregisterDevice(deviceId: string): void {
+    this.deviceTokens.delete(deviceId)
   }
 
   /**
@@ -243,8 +277,11 @@ export class BrowserAuth {
     const tokens = url.searchParams.getAll(TOKEN_QUERY)
     if (tokens.length > 0) {
       const authority = requestAuthority(req.headers)
-      if (req.method === 'GET' && url.pathname === '/' && tokens.length === 1
-        && authority !== undefined && tokenMatches(tokens.join(''), this.launchToken)) {
+      const presented = tokens.join('')
+      const device = tokens.length === 1 ? this.deviceForToken(presented) : undefined
+      const launch = tokens.length === 1 && tokenMatches(presented, this.launchToken)
+      if (req.method === 'GET' && url.pathname === '/' && authority !== undefined
+        && (launch || device !== undefined)) {
         const issuedAt = Date.now()
         const expiresAt = issuedAt + this.maxAgeMilliseconds
         const value = encodeCookie({
@@ -252,13 +289,18 @@ export class BrowserAuth {
           authority,
           issuedAt,
           expiresAt,
+          ...(device === undefined ? {} : { device }),
         }, this.secret)
         res.writeHead(303, {
           'cache-control': 'no-store',
           'location': '/',
           'referrer-policy': 'no-referrer',
           'set-cookie': sessionCookie(
-            cookieName(authority), value, expiresAt, Math.floor(this.maxAgeMilliseconds / 1000),
+            cookieName(authority),
+            value,
+            expiresAt,
+            Math.floor(this.maxAgeMilliseconds / 1000),
+            this.requestIsSecure(req),
           ),
         })
         res.end()
@@ -294,11 +336,29 @@ export class BrowserAuth {
     if (value === undefined) return false
     const payload = decodeCookie(value, this.secret)
     if (payload === undefined || payload.authority !== authority) return false
+    // A revoked device keeps its signed cookie but loses its record.
+    if (payload.device !== undefined && !this.deviceTokens.has(payload.device)) return false
     const now = Date.now()
     return payload.issuedAt <= now
       && payload.expiresAt > now
       && payload.expiresAt > payload.issuedAt
       && payload.expiresAt - payload.issuedAt <= this.maxAgeMilliseconds
+  }
+
+  /** @returns the device id owning `token`, or undefined when no live device does. */
+  private deviceForToken(token: string): string | undefined {
+    for (const [deviceId, candidate] of this.deviceTokens) {
+      if (tokenMatches(token, candidate)) return deviceId
+    }
+    return undefined
+  }
+
+  /** @returns whether the request arrived over HTTPS, per the configured mode. */
+  private requestIsSecure(req: ConnectionIndexRequest): boolean {
+    if (this.secureCookies === 'always') return true
+    if (this.secureCookies === 'never') return false
+    const proto = header(req.headers, 'x-forwarded-proto')?.split(',')[0]
+    return proto?.trim().toLowerCase() === 'https'
   }
 
   private writeUnauthorized(req: ConnectionIndexRequest, res: ConnectionIndexResponse): void {

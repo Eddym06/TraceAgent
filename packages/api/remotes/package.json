@@ -69,7 +69,7 @@
     "@eddym06/traceagent-api-workspace-controller": "workspace:^",
     "@eddym06/traceagent-api-workspace-git": "workspace:^",
     "@eddym06/traceagent-host-agent-memory-manager": "workspace:^",
-    "@eddym06/traceagent-host-inter-agent-link": "workspace:^",
+    "@eddym06/traceagent-host-remote-access": "workspace:^",
     "@eddym06/traceagent-host-mcp-manager": "workspace:^",
     "@eddym06/traceagent-host-skill-manager": "workspace:^",
     "@eddym06/traceagent-commands": "workspace:^",

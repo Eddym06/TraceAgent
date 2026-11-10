@@ -99,6 +99,16 @@ export class HostConnectionService extends Service implements HostConnectionHand
     return this.browserAuth.isAuthenticated(request) ? undefined : 401
   }
 
+  /** Accept one device token as a login credential. */
+  registerDevice(deviceId: string, token: string): void {
+    this.browserAuth.registerDevice(deviceId, token)
+  }
+
+  /** Revoke one device: its token and cookies stop authenticating. */
+  unregisterDevice(deviceId: string): void {
+    this.browserAuth.unregisterDevice(deviceId)
+  }
+
   /** Authenticate an index request through the process-token exchange or cookie. */
   authorizeIndex(request: ConnectionIndexRequest, response: ConnectionIndexResponse): boolean {
     return this.browserAuth.authorizeIndex(request, response)

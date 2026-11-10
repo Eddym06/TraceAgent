@@ -20,7 +20,7 @@ import workspaceGitRemote from '@eddym06/traceagent-api-workspace-git/remote'
 import agentMemoryManagerRemote from '@eddym06/traceagent-host-agent-memory-manager/remote'
 import mcpManagerRemote from '@eddym06/traceagent-host-mcp-manager/remote'
 import skillManagerRemote from '@eddym06/traceagent-host-skill-manager/remote'
-import interAgentLinkRemote from '@eddym06/traceagent-host-inter-agent-link/remote'
+import remoteAccessRemote from '@eddym06/traceagent-host-remote-access/remote'
 import type { ClientRemote } from '@eddym06/traceagent-api-gateway/client'
 
 export type { ClientRemote } from '@eddym06/traceagent-api-gateway/client'
@@ -46,11 +46,11 @@ export type {} from '@eddym06/traceagent-api-workspace-git/remote'
 export type {} from '@eddym06/traceagent-host-agent-memory-manager/remote'
 export type {} from '@eddym06/traceagent-host-mcp-manager/remote'
 export type {} from '@eddym06/traceagent-host-skill-manager/remote'
-export type {} from '@eddym06/traceagent-host-inter-agent-link/remote'
+export type {} from '@eddym06/traceagent-host-remote-access/remote'
 export type * from '@eddym06/traceagent-host-agent-memory-manager/types'
 export type * from '@eddym06/traceagent-host-mcp-manager/types'
 export type * from '@eddym06/traceagent-host-skill-manager/types'
-export type * from '@eddym06/traceagent-host-inter-agent-link/types'
+export type * from '@eddym06/traceagent-host-remote-access/types'
 export type * from '@eddym06/traceagent-api-workspace-files/types'
 export type { SessionJob as JobView } from '@eddym06/traceagent-api-session-controller/types'
 // The forwarded-event allowlist's selection seat: without it in the consumer's
@@ -168,7 +168,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       agentPresetsRemote, commandsRemote, settingsControllerRemote, goalsRemote, llmRemote, dynamicRemote,
       pluginInventoryRemote, messageFeedbackRemote, sessionFeedbackRemote, fileUploadsRemote, sessionReferencesRemote,
       subagentsRemote, sessionRemote, workspaceRemote, workspaceFilesRemote, workspaceGitRemote,
-      agentMemoryManagerRemote, mcpManagerRemote, skillManagerRemote, interAgentLinkRemote,
+      agentMemoryManagerRemote, mcpManagerRemote, skillManagerRemote, remoteAccessRemote,
     ]) {
       disposers.push(await ctx.remote.$mount(contribution))
     }

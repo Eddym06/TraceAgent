@@ -1,6 +1,6 @@
 {
-  "name": "@eddym06/traceagent-host-inter-agent-link",
-  "description": "Remote service that generates the private link other agent platforms join with and tracks who joined",
+  "name": "@eddym06/traceagent-host-remote-access",
+  "description": "Remote service that pairs a phone with this installation: per-device tokens, the device roster, and revocation",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"
@@ -8,7 +8,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Eddym06/TraceAgent.git",
-    "directory": "packages/host/inter-agent-link"
+    "directory": "packages/host/remote-access"
   },
   "type": "module",
   "main": "lib/index.js",
@@ -49,12 +49,16 @@
   },
   "peerDependencies": {
     "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-client-connection": "workspace:^",
+    "@eddym06/traceagent-credentials": "workspace:^",
     "@eddym06/traceagent-host-webserver": "workspace:^",
     "@eddym06/traceagent-typert-protocol": "workspace:^"
   },
   "devDependencies": {
     "@eddym06/cordis": "workspace:^",
     "@eddym06/cordis-plugin-loader": "workspace:^",
+    "@eddym06/traceagent-client-connection": "workspace:^",
+    "@eddym06/traceagent-credentials": "workspace:^",
     "@eddym06/traceagent-host-webserver": "workspace:^",
     "@eddym06/traceagent-typert-protocol": "workspace:^"
   }

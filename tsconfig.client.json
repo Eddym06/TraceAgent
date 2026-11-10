@@ -14,9 +14,9 @@
     "types": ["node"]
   },
   "files": [
-    "packages/client/ui-inter-agent/src/client/index.ts",
-    "packages/client/ui-inter-agent/src/client/InterAgentAction.tsx",
-    "packages/client/ui-inter-agent/src/client/locales.ts",
+    "packages/client/ui-remote-access/src/client/index.ts",
+    "packages/client/ui-remote-access/src/client/RemoteAccessAction.tsx",
+    "packages/client/ui-remote-access/src/client/locales.ts",
     "packages/client/ui-settings-mcp/src/index.ts",
     "packages/client/ui-settings-mcp/src/client/index.ts",
     "packages/client/ui-settings-mcp/src/client/McpSettingsTab.tsx",
@@ -128,7 +128,7 @@
     { "path": "./packages/client/ui-theme" },
     { "path": "./packages/client/ui-settings" },
     { "path": "./packages/client/ui-settings-general" },
-    { "path": "./packages/client/ui-inter-agent" },
+    { "path": "./packages/client/ui-remote-access" },
     { "path": "./packages/client/ui-settings-mcp" },
     { "path": "./packages/client/ui-settings-memory" },
     { "path": "./packages/client/ui-settings-skills" },

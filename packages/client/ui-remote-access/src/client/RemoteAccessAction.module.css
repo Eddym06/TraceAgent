@@ -24,8 +24,7 @@
   box-shadow: 0 0 0 2px var(--dsw-alias-border-l3);
 }
 
-.trigger[data-phase='hosting'],
-.trigger[data-phase='joined'] {
+.trigger[data-phase='paired'] {
   color: light-dark(#0e7490, #67e8f9);
 }
 
@@ -121,8 +120,7 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-.status[data-phase='hosting'],
-.status[data-phase='joined'] {
+.status[data-phase='paired'] {
   color: light-dark(#047857, #34d399);
 }
 
@@ -134,8 +132,7 @@
   background: currentColor;
 }
 
-.status[data-phase='hosting'] .pulse,
-.status[data-phase='joined'] .pulse {
+.status[data-phase='paired'] .pulse {
   animation: pulse 1.8s ease-in-out infinite;
 }
 
