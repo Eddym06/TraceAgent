@@ -255,23 +255,25 @@ export function AppFrame({
             >
               {sidebar}
             </div>
+            <div className={css.mobileBar}>
+              <button
+                type="button"
+                className={css.mobileBarButton}
+                aria-label={t('sessions')}
+                onClick={() => { actions.toggleSidebar() }}
+              >
+                <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+                  <path
+                    d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            </div>
             <CenterColumn>{main}</CenterColumn>
-            <button
-              type="button"
-              className={css.mobileMenu}
-              aria-label={t('sessions')}
-              onClick={() => { actions.toggleSidebar() }}
-            >
-              <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
-                <path
-                  d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
           </>
         )
         : (

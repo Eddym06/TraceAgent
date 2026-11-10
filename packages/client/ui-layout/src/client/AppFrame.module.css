@@ -135,11 +135,16 @@
 
 /* Mobile presentation: one full-width column, the sidebar as a drawer, and a
    floating control that opens it. No drag handles exist in this mode. */
+.frame[data-mobile] [data-sidebar-right-overview] {
+  display: none;
+}
+
 .frame[data-mobile] [data-sidebar-right-open] {
   display: none;
 }
 
 .frame[data-mobile] {
+  grid-template-rows: auto minmax(0, 1fr);
   transition: none;
 }
 
@@ -172,23 +177,27 @@
   backdrop-filter: blur(2px);
 }
 
-.mobileMenu {
-  position: fixed;
-  z-index: 28;
-  top: calc(8px + env(safe-area-inset-top));
-  left: calc(8px + env(safe-area-inset-left));
+.mobileBar {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 92%, transparent);
+}
+
+.mobileBarButton {
   display: grid;
   place-items: center;
   width: 44px;
-  height: 44px;
+  height: 36px;
   padding: 0;
   color: var(--dsw-alias-label-primary);
-  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 88%, transparent);
+  background: transparent;
   border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: 14px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+  border-radius: 12px;
 }
-
 @media (prefers-reduced-motion: reduce) {
   .mobileDrawer {
     transition: none;
