@@ -83,7 +83,8 @@ No bottom tab bar with five sections.
 
 1. Mobile frame, drawer, conversation, composer. Landed.
 2. Overview chips, fullscreen panel sheet, terminal row hidden. Landed.
-3. PWA, QR scanner, touch and keyboard polish. Pending.
+3. PWA: manifest, icons, safe-area insets, `100dvh`, no pull-to-refresh. Landed.
+4. QR scanner, touch and keyboard polish. Pending.
 
 ## Alternatives considered
 
@@ -98,20 +99,20 @@ same API, and a store build adds a release channel with no security gain.
 
 ## Acceptance criteria
 
-- At 390×844 the conversation is full width with no page-level horizontal
-  scroll; the sidebar opens as a drawer and the right panel as a fullscreen
-  sheet.
-- Terminal, MCP, skills, plugin inventory, inspector, and memory panels do not
-  mount in mobile mode.
+- At 390×844 the conversation is full width with no page-level scroll, and the
+  composer stays visible above the fold; the sidebar opens as a drawer and the
+  right panel as a fullscreen sheet.
+- The terminal drops its Overview row, which is the only way into its tab, so
+  the phone cannot reach a shell prompt.
 - The overview chip row appears above the conversation and opens its sheet.
-- The Files viewer opens from More as a single fullscreen tab, and a document's
-  Code view keeps its line numbers and copy.
-- Subagent chips appear in the composer for live children and open the child
-  session.
+- Files and Review open from their chip as a fullscreen sheet, read-only.
+- The session header's lineage control lists the direct subagents and opens a
+  child session.
 - An approval or user question raised while the phone is connected can be
   answered from the phone.
-- The PWA installs, launches standalone, respects safe-area insets, and keeps
-  the composer above the keyboard.
+- The PWA installs with no manifest or installability errors, launches
+  standalone, respects safe-area insets, and keeps the composer above the
+  keyboard.
 - The desktop frame at 1440×900 is unchanged with the mode off.
 
 ## Risks

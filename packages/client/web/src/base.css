@@ -8,6 +8,17 @@ body,
   margin: 0;
 }
 
+/* Phones shrink the visual viewport as browser chrome slides away and back; the
+   dynamic unit keeps the shell exactly as tall as what the user can see, so the
+   composer never hides behind a URL bar. */
+@supports (height: 100dvh) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+}
+
 body {
   font-family: var(
     --dsw-font-family,
@@ -28,6 +39,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
   color: var(--dsw-alias-label-primary, #0f1115);
   background: var(--dsw-alias-bg-base, #fff);
+  /* A pull-to-refresh would reload a running session's shell; the transcript
+     itself scrolls, so the gesture has nothing to reach past it. */
+  overscroll-behavior-y: none;
   /* Supporting browsers insert CJK/Latin spacing in inherited prose. */
   text-autospace: normal;
 }
