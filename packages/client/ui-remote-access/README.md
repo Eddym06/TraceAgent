@@ -74,7 +74,6 @@ The popup, the roster, and the pairing link never enter a model request, so pair
 
 - **The QR carries the secret link** - anyone who photographs the screen can pair their own device with that token; treat the popup like a password prompt.
 - **No rename or expiry** - a device keeps the name it was given and its credential until it is revoked.
-- **Desktop-first layout** - the popup is sized for the composer; the wider mobile shell is a separate change.
 
 <a id="dev-note"></a>
 ### Dev Note

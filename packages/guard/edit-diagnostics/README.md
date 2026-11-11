@@ -18,6 +18,7 @@ This package checks the files a model edited when the model is about to stop. Wh
 - [Further Exploration](#further-exploration)
 - [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 -----
 
@@ -116,3 +117,8 @@ Append-only; newly visible content follows the reusable request prefix and does 
 - The first type check of an edited file cannot tell an old error near the edit from a new one, and misses a new error far from it.
 - Importers are found by relative specifier inside one package. Package-name imports, `require` calls, and dynamic `import()` are not followed.
 - Rust, Go, Java, and other languages have no parser here; they depend on a mounted language server.
+
+<a id="dev-note"></a>
+### Dev Note
+
+The guard compares a file's diagnostics before and after the turn instead of trusting the language server's current output, because a server reports the whole file and the model is only responsible for what it changed. `maxContinuations` bounds the fix-and-recheck loop so a model that keeps reintroducing errors cannot hold the turn open.
