@@ -56,14 +56,14 @@ No bottom tab bar with five sections.
 - **Subagents.** The session header's lineage control already lists the direct
   children with state, token counts, and elapsed time, and it opens a child
   session; the phone keeps it instead of gaining a second composer surface.
-- **QR scanner.** Pairing is initiated on the desktop only. The phone gets a
-  scanner that opens the camera, decodes the pairing URL, and navigates to it,
-  so a phone can re-pair after clearing site data.
+- **QR scanner.** Deferred; see [Decisions](#decisions). Pairing is initiated on
+  the desktop, which shows both a link and a QR that any phone camera opens.
 - **PWA.** Manifest, icons, theme color, `display: standalone`, safe-area
   insets, `100dvh`. No service worker in the first version: caching a UI that
   can run shell commands is a liability, and offline is not a goal.
-- **Touch.** 44 px targets, no hover-only affordance, `visualViewport` keyboard
-  handling, back gesture mapped to the stack.
+- **Touch.** 36 px chips and 40 px sheet controls, no hover-only affordance, the
+  frame following `visualViewport` while the keyboard is up, and the back
+  gesture closing the open overlay instead of the app.
 
 ### Implementation shape
 
@@ -84,7 +84,9 @@ No bottom tab bar with five sections.
 1. Mobile frame, drawer, conversation, composer. Landed.
 2. Overview chips, fullscreen panel sheet, terminal row hidden. Landed.
 3. PWA: manifest, icons, safe-area insets, `100dvh`, no pull-to-refresh. Landed.
-4. QR scanner, touch and keyboard polish. Pending.
+4. Touch and keyboard polish: back closes the open overlay, the frame follows
+   the visual viewport, larger chips and sheet controls. Landed.
+5. Camera scanner. Deferred, see [Decisions](#decisions).
 
 ## Alternatives considered
 
@@ -119,13 +121,10 @@ same API, and a store build adds a release channel with no security gain.
 
 - Two presentations can drift: a panel updated on desktop may not be audited for
   mobile. The per-panel opt-in flag is the guard.
-- The viewport-selected mode can surprise a desktop window resized narrow; `/m`
-  must stay an explicit override.
+- The viewport-selected mode can surprise a desktop window resized narrow;
+  `?view=desktop` must stay an explicit override.
 - A PWA without a service worker still caches via the HTTP layer; asset caching
   policy must not serve a stale bundle after an update.
-- The camera scanner depends on `BarcodeDetector` or a fallback decoder, and
-  camera permission can be denied; pairing must remain possible by pasting the
-  link.
 - Hiding the terminal is a product decision that some technical users will miss;
   the note records it as intentional.
 
@@ -137,3 +136,14 @@ same API, and a store build adds a release channel with no security gain.
   reachable from mobile.
 - Pairing stays desktop to phone. A second phone pairing a phone adds a trust
   chain with no origin to anchor it.
+- **No in-app scanner.** The one place a phone needs one is an unauthenticated
+  entry point: a device with no cookie gets a 401 and never loads the shell, so
+  an authenticated scanner could not reach it. That page would accept a login
+  token decoded from an arbitrary QR, which is a new anonymous surface guarding
+  the same origin the token grants, and it would work only where
+  `BarcodeDetector` exists — Android Chrome, not iOS Safari. The native camera
+  already performs the same exchange against the QR the desktop shows, so the
+  scanner is deferred until an origin that makes the trade worth it exists.
+- The back gesture closes the open overlay through one pushed history entry
+  rather than a router: the shell has no routes, and an installed window that
+  exits on back while a sheet is open loses the session it was showing.

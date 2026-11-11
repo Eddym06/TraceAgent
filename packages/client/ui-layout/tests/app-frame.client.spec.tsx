@@ -608,4 +608,52 @@ describe('AppFrame frame measurement lifecycle', () => {
     expect(frame.getAttribute('data-mobile')).toBeNull()
     expect(document.documentElement.dataset.presentation).toBe('desktop')
   })
+
+  it('gives the open drawer a history entry so back closes it', () => {
+    window.history.replaceState({}, '', '/?view=mobile')
+    const { frame } = mountFrame()
+    resize(390)
+    expect(window.history.state?.traceagentOverlay).toBeUndefined()
+
+    act(() => { (frame.querySelector('[aria-label="sessions"]') as HTMLElement).click() })
+    expect(frame.getAttribute('data-drawer-open')).toBe('true')
+    expect(window.history.state?.traceagentOverlay).toBe(true)
+
+    // The browser already left the pushed entry; only the dismissal is ours.
+    window.history.replaceState({}, '', '/?view=mobile')
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')) })
+    expect(frame.getAttribute('data-drawer-open')).toBeNull()
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('leaves the history alone on the desktop presentation', () => {
+    window.history.replaceState({}, '', '/')
+    const { frame } = mountFrame()
+    act(() => { (frame.querySelector('[aria-label="sessions"]') as HTMLElement | null)?.click() })
+    expect(window.history.state?.traceagentOverlay).toBeUndefined()
+  })
+
+  it('follows the visual viewport height while the mobile keyboard is up', () => {
+    window.history.replaceState({}, '', '/?view=mobile')
+    const listeners = new Set<() => void>()
+    const metrics = {
+      height: 844,
+      addEventListener: (_type: string, listener: () => void) => { listeners.add(listener) },
+      removeEventListener: (_type: string, listener: () => void) => { listeners.delete(listener) },
+    }
+    Object.defineProperty(window, 'visualViewport', { value: metrics, configurable: true })
+    const { unmount } = mountFrame()
+    resize(390)
+    expect(document.documentElement.style.getPropertyValue('--ta-visual-height')).toBe('844px')
+
+    metrics.height = 500
+    act(() => { listeners.forEach((listener) => { listener() }) })
+    expect(document.documentElement.style.getPropertyValue('--ta-visual-height')).toBe('500px')
+
+    unmount()
+    expect(document.documentElement.style.getPropertyValue('--ta-visual-height')).toBe('')
+    expect(listeners.size).toBe(0)
+    Reflect.deleteProperty(window, 'visualViewport')
+    window.history.replaceState({}, '', '/')
+  })
 })

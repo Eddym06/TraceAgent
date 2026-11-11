@@ -144,6 +144,28 @@ export function AppFrame({
     return () => { delete root.dataset.presentation }
   }, [mobile])
 
+  // Both mobile engines open the keyboard without resizing the layout viewport,
+  // so the frame follows the visual one; otherwise the composer sits behind the
+  // keys. The property is only written in the mobile presentation.
+  useEffect(() => {
+    if (!mobile) return
+    const viewportMetrics: VisualViewport | null | undefined = window.visualViewport
+    /* v8 ignore next -- jsdom and engines without visualViewport fall back to the layout viewport. */
+    if (viewportMetrics === null || viewportMetrics === undefined) return
+    const root = document.documentElement
+    const sync = (): void => {
+      root.style.setProperty('--ta-visual-height', `${viewportMetrics.height}px`)
+    }
+    sync()
+    viewportMetrics.addEventListener('resize', sync)
+    viewportMetrics.addEventListener('scroll', sync)
+    return () => {
+      viewportMetrics.removeEventListener('resize', sync)
+      viewportMetrics.removeEventListener('scroll', sync)
+      root.style.removeProperty('--ta-visual-height')
+    }
+  }, [mobile])
+
   // Track the frame's own box (not the window): rAF-throttled ResizeObserver.
   useLayoutEffect(() => {
     const el = frameRef.current
@@ -211,6 +233,31 @@ export function AppFrame({
     <MainPanel usePanelInfo={usePanelInfo} renderSlot={renderSlot} />
   ), [usePanelInfo, renderSlot])
   const overlays = useMemo(() => renderSlot('shell.overlay', {}), [renderSlot])
+
+  // Android's back gesture belongs to the overlay it would dismiss: with no
+  // history entry the installed window closes mid-session instead. The entry is
+  // pushed only while something is open, and dropped again when that overlay
+  // closes from the UI.
+  const drawerOpen = mobile && layoutInfo.narrowExpanded
+  const sheetOpen = mobile && layoutInfo.rightbarShown
+  const overlayOpen = drawerOpen || sheetOpen
+  const overlaysRef = useRef({ drawer: false, sheet: false })
+  overlaysRef.current = { drawer: drawerOpen, sheet: sheetOpen }
+  useEffect(() => {
+    if (!overlayOpen) return
+    window.history.pushState({ ...window.history.state, traceagentOverlay: true }, '')
+    const onPop = (): void => {
+      const current = overlaysRef.current
+      if (current.sheet) actions.closeRightbar()
+      if (current.drawer) actions.toggleSidebar()
+    }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      const state = window.history.state as { traceagentOverlay?: boolean } | null
+      if (state?.traceagentOverlay === true) window.history.back()
+    }
+  }, [overlayOpen, actions])
 
   return (
     <div

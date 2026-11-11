@@ -209,7 +209,7 @@
   padding: 4px 10px 6px;
 }
 
-:global(html[data-presentation='mobile']) .island {
+:global(html[data-presentation='mobile']) .rail .island {
   display: flex;
   flex-direction: row;
   gap: 6px;
@@ -228,7 +228,7 @@
   display: none;
 }
 
-:global(html[data-presentation='mobile']) .panel {
+:global(html[data-presentation='mobile']) .rail .panel {
   flex-direction: row;
   gap: 6px;
   min-width: 0;
@@ -239,7 +239,7 @@
   scrollbar-width: none;
 }
 
-:global(html[data-presentation='mobile']) .panel::-webkit-scrollbar {
+:global(html[data-presentation='mobile']) .rail .panel::-webkit-scrollbar {
   display: none;
 }
 
@@ -247,8 +247,8 @@
 :global(html[data-presentation='mobile']) .row {
   flex: none;
   width: auto;
-  min-height: 30px;
-  padding: 4px 10px;
+  min-height: 36px;
+  padding: 6px 12px;
   gap: 6px;
   font-size: 13px;
   line-height: 18px;

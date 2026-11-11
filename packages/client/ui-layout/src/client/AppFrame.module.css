@@ -134,9 +134,14 @@
 
 
 /* Mobile presentation: one full-width column, the sidebar as a drawer, and a
-   bar that opens it. No drag handles and no side tracks exist in this mode. */
+   bar that opens it. No drag handles and no side tracks exist in this mode.
+   The height follows the visual viewport so an open keyboard shortens the
+   column instead of covering the composer, and the bottom inset keeps it clear
+   of a home indicator. */
 .frame[data-mobile] {
   grid-template-rows: auto minmax(0, 1fr);
+  height: var(--ta-visual-height, 100%);
+  padding-bottom: env(safe-area-inset-bottom);
   transition: none;
 }
 
