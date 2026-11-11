@@ -591,13 +591,21 @@ describe('AppFrame frame measurement lifecycle', () => {
     expect(instance.getSnapshot().layoutInfo.viewportWidth).toBe(1920)
     expect(animationFrames.size).toBe(0)
   })
-  it('renders the mobile presentation with a drawer control and no right column', () => {
+  it('renders the mobile presentation with a drawer control and a sheet host', () => {
     window.history.replaceState({}, '', '/?view=mobile')
     const { frame } = mountFrame()
     expect(frame.getAttribute('data-mobile')).toBe('true')
     expect(frame.style.gridTemplateColumns).toBe('minmax(0, 1fr)')
     expect(frame.querySelector('[aria-label="sessions"]')).not.toBeNull()
-    expect(frame.querySelector('[data-testid="rightbar-content"]')).toBeNull()
+    // The panel keeps its slot: it is fixed to the viewport instead of a track.
+    expect(frame.querySelector('[data-rightbar-col] [data-testid="rightbar-content"]')).not.toBeNull()
+    expect(document.documentElement.dataset.presentation).toBe('mobile')
     window.history.replaceState({}, '', '/')
+  })
+
+  it('publishes the desktop presentation when the frame has room', () => {
+    const { frame } = mountFrame()
+    expect(frame.getAttribute('data-mobile')).toBeNull()
+    expect(document.documentElement.dataset.presentation).toBe('desktop')
   })
 })

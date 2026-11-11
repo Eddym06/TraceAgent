@@ -195,3 +195,84 @@
 @media (prefers-reduced-motion: reduce) {
   .chevron { transition: none; }
 }
+
+/*
+ * Mobile presentation: the island becomes one scrollable strip of chips above
+ * the transcript instead of a column beside it. The rows keep their own markup;
+ * only the frame around them changes, and the fold has nothing to fold.
+ */
+:global(html[data-presentation='mobile']) .rail {
+  order: -1;
+  flex-direction: row;
+  width: 100%;
+  height: auto;
+  padding: 4px 10px 6px;
+}
+
+:global(html[data-presentation='mobile']) .island {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  max-height: none;
+  overflow: visible;
+}
+
+:global(html[data-presentation='mobile']) .toggle {
+  display: none;
+}
+
+:global(html[data-presentation='mobile']) .panel {
+  flex-direction: row;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  visibility: visible;
+  scrollbar-width: none;
+}
+
+:global(html[data-presentation='mobile']) .panel::-webkit-scrollbar {
+  display: none;
+}
+
+:global(html[data-presentation='mobile']) .panel :global([data-overview-row]),
+:global(html[data-presentation='mobile']) .row {
+  flex: none;
+  width: auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--ta-glass-bg);
+}
+
+:global(html[data-presentation='mobile']) .panel :global([data-overview-row]) svg,
+:global(html[data-presentation='mobile']) .rowIcon {
+  width: 14px;
+  height: 14px;
+}
+
+:global(html[data-presentation='mobile']) .submenu {
+  flex-direction: row;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+:global(html[data-presentation='mobile']) .chevron {
+  display: none;
+}

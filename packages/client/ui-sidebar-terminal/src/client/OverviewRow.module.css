@@ -1,0 +1,8 @@
+/*
+ * The terminal has no mobile presentation: a phone has no room for a shell
+ * prompt, and typing one is a way to run the wrong command. The row is the only
+ * way into the tab, so hiding it keeps the terminal on the desktop.
+ */
+:global(html[data-presentation='mobile']) .row {
+  display: none;
+}

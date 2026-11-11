@@ -136,11 +136,13 @@ export function AppFrame({
   // `?view=mobile|desktop` pins it for tests and operators.
   const mobile = isMobilePresentation(viewport, typeof window === 'undefined' ? '' : window.location.search)
 
-  // The right panel is a desktop track; on a phone it would draw over the only
-  // column, so the mobile presentation keeps it closed until the sheet work.
+  // Panels outside this package declare their own mobile presentation, so the
+  // chosen one is published where their stylesheets can read it.
   useEffect(() => {
-    if (mobile && layoutInfo.rightbarShown) actions.closeRightbar()
-  }, [mobile, layoutInfo.rightbarShown, actions])
+    const root = document.documentElement
+    root.dataset.presentation = mobile ? 'mobile' : 'desktop'
+    return () => { delete root.dataset.presentation }
+  }, [mobile])
 
   // Track the frame's own box (not the window): rAF-throttled ResizeObserver.
   useLayoutEffect(() => {
@@ -274,6 +276,11 @@ export function AppFrame({
               </button>
             </div>
             <CenterColumn>{main}</CenterColumn>
+            {/* The sheet keeps the same slot: the panel is fixed to the
+                viewport here, so its column neither takes a track nor a row. */}
+            <RightbarColumn>
+              {renderSlot('rightbar', { width: normal.rightbar, viewportWidth: viewport, canShow: normal.rightbar > 0 })}
+            </RightbarColumn>
           </>
         )
         : (

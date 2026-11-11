@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { IconTerminalOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import type { PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
+import css from './OverviewRow.module.css'
 
 /** What the row asks of its plugin. */
 export interface TerminalOverviewRowInjected {
@@ -30,6 +31,7 @@ export function TerminalOverviewRow({ sessionId, dismiss, open, t }: TerminalOve
     <button
       type="button"
       role="menuitem"
+      className={css.row}
       data-overview-row
       data-overview-row-id="terminal"
       onClick={() => { open(sessionId); dismiss() }}

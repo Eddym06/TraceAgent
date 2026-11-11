@@ -60,6 +60,21 @@
   }
 }
 
+/*
+ * Mobile presentation: the panel already covers the phone, so the expand
+ * control has nothing left to expand. The collapse control stays and is the
+ * sheet's only way back to the transcript.
+ */
+:global(html[data-presentation='mobile']) :global([data-sidebar-right-mode]) {
+  display: none;
+}
+
+:global(html[data-presentation='mobile']) .iconButton {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+}
+
 /* The geometry of a message's action row button (ui-chat MessageIconActions),
    shared with the kit's split control beside it: a 28px circle around a 15px glyph. */
 .iconButton {

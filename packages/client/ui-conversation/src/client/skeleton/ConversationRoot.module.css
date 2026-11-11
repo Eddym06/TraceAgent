@@ -7,6 +7,41 @@
   min-width: 0;
 }
 
+/* Mobile presentation: the Overview strip sits above the transcript, so the
+   pair stacks and the transcript keeps the rest of the height. */
+:global(html[data-presentation='mobile']) .withOverview {
+  flex-direction: column;
+}
+
+:global(html[data-presentation='mobile']) .root {
+  height: auto;
+  min-height: 0;
+}
+
+/* A phone header wraps instead of truncating the session title to a stub. The
+   Overview chips open the panel, so the corner toggle has nothing to add. */
+:global(html[data-presentation='mobile']) .header {
+  min-height: 0;
+  padding: 8px 12px 0;
+}
+
+:global(html[data-presentation='mobile']) .titleRow {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+:global(html[data-presentation='mobile']) .crumb {
+  max-width: 44vw;
+}
+
+:global(html[data-presentation='mobile']) .headerUtilities {
+  margin-left: 0;
+}
+
+:global(html[data-presentation='mobile']) .headerCorner {
+  display: none;
+}
+
 .root {
   position: relative; /* positioning context for slot-owned absolute chrome */
   display: flex;

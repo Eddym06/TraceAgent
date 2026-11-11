@@ -134,18 +134,32 @@
 
 
 /* Mobile presentation: one full-width column, the sidebar as a drawer, and a
-   floating control that opens it. No drag handles exist in this mode. */
-.frame[data-mobile] [data-sidebar-right-overview] {
-  display: none;
-}
-
-.frame[data-mobile] [data-sidebar-right-open] {
-  display: none;
-}
-
+   bar that opens it. No drag handles and no side tracks exist in this mode. */
 .frame[data-mobile] {
   grid-template-rows: auto minmax(0, 1fr);
   transition: none;
+}
+
+/* The right panel keeps every tab, but it covers the phone instead of taking a
+   track: its inline pixel width loses to the sheet, which is the point. The
+   column that hosts it leaves the grid so it cannot add a row. */
+.frame[data-mobile] [data-rightbar-col] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.frame[data-mobile] [data-sidebar-right-open] {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: 100% !important;
+  max-width: 100%;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  border: none;
+  box-shadow: none;
+  pointer-events: auto;
 }
 
 .mobileDrawer {

@@ -24,19 +24,19 @@ panel without one does not mount in this mode.
 
 ### Screens
 
-1. **Sessions** — title, workspace, last activity, and a status badge
-   (running, waiting for approval). Search, new session.
+1. **Sessions** — the sidebar becomes a drawer: title, workspace, last activity,
+   search, new session.
 2. **Conversation** — messages full width, streaming replies, code blocks with
    horizontal scroll and copy, activity collapsed into one row. The overview is
    a compact chip row above the conversation (the same
    `conversation.session.overview` rows, rendered as chips); tapping one opens
-   its sheet. The composer is fixed at the bottom.
-3. **More** — Files (the document viewer, single tab, fullscreen), Activity (the
-   trajectory as a flat list), Settings (minimal), and this device with revoke.
-   The QR scanner lives here.
+   its tab in a fullscreen sheet. The composer stays at the bottom.
+3. **Sheets** — Files and Review (the document viewer, read-only), Context,
+   Background Tasks, and the MCP & Skills catalog all open over the phone from
+   their chip. Settings stays in the drawer's footer, where the desktop keeps it.
 
-Navigation is a stack: sessions → conversation, with a top bar (back, title,
-menu). No bottom tab bar with five sections.
+Navigation is a stack: sessions → conversation, with a top bar (menu, title).
+No bottom tab bar with five sections.
 
 ### Deliberately absent on mobile
 
@@ -53,9 +53,9 @@ menu). No bottom tab bar with five sections.
   answer them leaves the session stuck.
 - **The overview.** The user reads session counts and states from the phone.
 - **Files.** The document viewer is part of the flow, not a desktop extra.
-- **Subagents.** Presented as a strip of chips in the composer: one chip per
-  live child with its state; tapping opens that child session. The desktop
-  lineage header is not rendered; the read-only composer seat stays.
+- **Subagents.** The session header's lineage control already lists the direct
+  children with state, token counts, and elapsed time, and it opens a child
+  session; the phone keeps it instead of gaining a second composer surface.
 - **QR scanner.** Pairing is initiated on the desktop only. The phone gets a
   scanner that opens the camera, decodes the pairing URL, and navigates to it,
   so a phone can re-pair after clearing site data.
@@ -69,17 +69,21 @@ menu). No bottom tab bar with five sections.
 
 - `packages/client/ui-layout` gains a mobile frame beside the column frame;
   `computeColumns` and the drag handles stay desktop-only.
-- A panel declares a mobile presentation. The layout mounts only those panels in
-  this mode, which makes "not on mobile" explicit instead of accidental.
-- The web boot selects the mode from the viewport and the URL; `/m` forces it.
-- Tests gain a 390×844 viewport lane beside the desktop one.
+- The chosen presentation is published as `data-presentation="mobile|desktop"`
+  on the document element, so a panel outside the layout declares its own mobile
+  behaviour in its own stylesheet instead of the layout knowing about it.
+- The layout mounts every slot in both presentations: the right panel keeps its
+  slot and becomes a fixed fullscreen sheet, which is how Files, Review, Context
+  and Background Tasks stay one implementation.
+- `isMobilePresentation(viewport, search)` selects by frame width and accepts
+  `?view=mobile` and `?view=desktop` as explicit overrides.
+- Tests gain a 390×844 lane beside the desktop one.
 
 ### Phases
 
-1. Mobile frame, sessions list, conversation, composer. This is the slice that
-   makes the phone usable.
-2. More sheet: files, activity, overview chips, subagent chips.
-3. PWA, QR scanner, touch and keyboard polish.
+1. Mobile frame, drawer, conversation, composer. Landed.
+2. Overview chips, fullscreen panel sheet, terminal row hidden. Landed.
+3. PWA, QR scanner, touch and keyboard polish. Pending.
 
 ## Alternatives considered
 
@@ -124,9 +128,11 @@ same API, and a store build adds a release channel with no security gain.
 - Hiding the terminal is a product decision that some technical users will miss;
   the note records it as intentional.
 
-## Open questions
+## Decisions
 
-- Should the mode auto-select from the viewport, or only from `/m`?
-- Do mobile users need editable diffs, or is read-only enough?
-- Should the mobile scanner also let one phone pair another phone, or is pairing
-  always desktop to phone?
+- The mode selects by frame width with `?view=mobile|desktop` as an explicit
+  override, so a narrow desktop window can be pinned back to columns.
+- Diffs and file contents are read-only on the phone; no editing surface is
+  reachable from mobile.
+- Pairing stays desktop to phone. A second phone pairing a phone adds a trust
+  chain with no origin to anchor it.
