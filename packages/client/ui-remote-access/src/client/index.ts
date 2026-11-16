@@ -43,6 +43,16 @@ export function apply(ctx: ClientContext): void {
       if (!result.ok) throw new Error(`remoteAccess.revokeDevice failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },
+    async startTunnel() {
+      const result = await ctx.remote.remoteAccess.startTunnel()
+      if (!result.ok) throw new Error(`remoteAccess.startTunnel failed: ${result.error.code}: ${result.error.message}`)
+      return result.value
+    },
+    async stopTunnel() {
+      const result = await ctx.remote.remoteAccess.stopTunnel()
+      if (!result.ok) throw new Error(`remoteAccess.stopTunnel failed: ${result.error.code}: ${result.error.message}`)
+      return result.value
+    },
   }
 
   ctx.slots.inject('conversation.input.left', () => ctx.slots.register({

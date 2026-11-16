@@ -16,9 +16,11 @@ import { credentialKey } from '@eddym06/traceagent-credentials'
 import type { CredentialProvider, CredentialRecord } from '@eddym06/traceagent-credentials'
 import type {} from '@eddym06/traceagent-host-webserver'
 import type {} from '@eddym06/traceagent-client-connection'
+import type {} from '@eddym06/traceagent-subprocess'
+import { TunnelProcess, resolveTunnelSpec, type TunnelConfig } from './tunnel.ts'
 import type {
   RemoteAccessState, RemoteAccessStateInput, RemoteActionResult, RemoteDevice, RemoteDeviceInput,
-  RemotePairingResult, RemotePairingInput,
+  RemotePairingResult, RemotePairingInput, RemoteTunnelResult, RemoteTunnelState,
 } from './types.ts'
 
 /** Plugin configuration. */
@@ -30,6 +32,8 @@ export interface RemoteAccessConfig {
   publicUrl?: string
   /** Device label used when the caller names none. */
   defaultLabel?: string
+  /** The public tunnel this installation can open on request. */
+  tunnel?: TunnelConfig
 }
 
 const DEVICE_RECORD = credentialKey('remote-access', 'devices')
@@ -133,13 +137,35 @@ export class RemoteAccessGateway extends TypertRemoteService {
     // Existing phones keep working across a restart: their tokens are live
     // from the first request rather than from the first popup open.
     for (const device of this.devices) ctx.connection.registerDevice(device.id, device.secret)
+    // The subprocess provider terminates its managed ranges when it is
+    // disposed; withdrawing the fence grant and the public address here means
+    // no request is accepted for a tunnel that is already going away.
+    ctx.effect(() => () => { this.closeTunnel() }, 'remote-access: tunnel lifetime')
   }
 
   private readonly config: RemoteAccessConfig
 
+  private tunnel: TunnelProcess | undefined
+
+  private tunnelState: RemoteTunnelState = { status: 'off' }
+
+  /** Withdraws the Host/Origin grant for the running tunnel's hostname. */
+  private tunnelGrant: (() => void) | undefined
+
+  /** In-flight start, shared by callers that ask while one is running. */
+  private tunnelStart: Promise<RemoteTunnelResult> | undefined
+
+  /** Bumped by every start and stop, so a start that loses a race closes what it opened. */
+  private tunnelEpoch = 0
+
+  /** Public origin while the tunnel is up, which is what a pairing link should use. */
+  private get tunnelOrigin(): string | undefined {
+    return this.tunnelState.status === 'on' ? this.tunnelState.url : undefined
+  }
+
   /** Base URL a phone uses, and whether that reach is only this machine. */
   private reachability(): { base: string; reach: 'local' | 'network' } {
-    const configured = this.config.publicUrl?.trim().replace(/\/+$/u, '')
+    const configured = (this.tunnelOrigin ?? this.config.publicUrl)?.trim().replace(/\/+$/u, '')
     if (configured !== undefined && configured !== '') {
       let loopback = false
       try {
@@ -187,14 +213,114 @@ export class RemoteAccessGateway extends TypertRemoteService {
   }
 
   /**
-   * Report this installation's reachable address and paired devices.
+   * Report this installation's reachable address, paired devices, and tunnel.
    * @param input - the origin the caller browses through, when known.
-   * @returns the roster and the address a pairing link would use.
+   * @returns the roster, the address a pairing link would use, and the tunnel state.
    */
   @Remote('getState')
   getState(input: RemoteAccessStateInput): Promise<RemoteAccessState> {
     const { base, reach } = this.baseFor(input.baseUrl)
-    return Promise.resolve({ reach, baseUrl: base, devices: this.devices.map(publicDevice) })
+    return Promise.resolve({
+      reach,
+      baseUrl: base,
+      devices: this.devices.map(publicDevice),
+      tunnel: this.tunnelState,
+      tunnelAvailable: this.ctx.get('subprocess') !== undefined,
+    })
+  }
+
+  /**
+   * Open the public tunnel so a phone on another network reaches this
+   * installation. The tunnel's hostname joins the Host/Origin fence and the
+   * pairing links until it is stopped.
+   * @returns the tunnel state, or the reason it could not start.
+   */
+  @Remote('startTunnel')
+  async startTunnel(): Promise<RemoteTunnelResult> {
+    if (this.tunnelState.status === 'on') return { ok: true, tunnel: this.tunnelState }
+    const pending = this.tunnelStart ?? this.launchTunnel()
+    this.tunnelStart = pending
+    try {
+      return await pending
+    } finally {
+      if (this.tunnelStart === pending) this.tunnelStart = undefined
+    }
+  }
+
+  /**
+   * Close the public tunnel: the process ends, its hostname leaves the fence,
+   * and pairing links fall back to the configured or bound address.
+   * @returns the tunnel state after the stop.
+   */
+  @Remote('stopTunnel')
+  async stopTunnel(): Promise<RemoteTunnelResult> {
+    this.tunnelEpoch += 1
+    const tunnel = this.tunnel
+    this.tunnel = undefined
+    this.tunnelStart = undefined
+    this.withdrawTunnel()
+    if (tunnel !== undefined) await tunnel.stop()
+    return { ok: true, tunnel: this.tunnelState }
+  }
+
+  /** Start one tunnel and publish it once it names its origin. */
+  private async launchTunnel(): Promise<RemoteTunnelResult> {
+    const subprocess = this.ctx.get('subprocess')
+    if (subprocess === undefined) {
+      return { ok: false, error: 'this build has no subprocess provider, so it cannot open a tunnel' }
+    }
+    const epoch = (this.tunnelEpoch += 1)
+    this.tunnelState = { status: 'starting' }
+    try {
+      const tunnel = await TunnelProcess.start(
+        subprocess,
+        resolveTunnelSpec(this.config.tunnel ?? {}, this.ctx.webServer.port),
+      )
+      // A stop arrived while the child was starting: close it rather than
+      // leaving a public path the operator already turned off.
+      if (epoch !== this.tunnelEpoch) {
+        await tunnel.stop()
+        return { ok: true, tunnel: this.tunnelState }
+      }
+      this.tunnel = tunnel
+      this.tunnelGrant = this.ctx.connection.trustAuthority(new URL(tunnel.origin).host)
+      this.tunnelState = { status: 'on', url: tunnel.origin }
+      this.watchTunnel(tunnel)
+      return { ok: true, tunnel: this.tunnelState }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      this.tunnelState = { status: 'error', error: reason }
+      return { ok: false, error: reason }
+    }
+  }
+
+  /** Report a tunnel that dies on its own, so the popup stops claiming it is up. */
+  private watchTunnel(tunnel: TunnelProcess): void {
+    void tunnel.exited.then(() => {
+      if (this.tunnel !== tunnel) return
+      this.tunnel = undefined
+      this.withdrawTunnel()
+      const detail = tunnel.log
+      this.tunnelState = {
+        status: 'error',
+        error: detail === '' ? 'the tunnel process stopped' : `the tunnel process stopped: ${detail}`,
+      }
+    })
+  }
+
+  /** Drop the public address and the fence grant of a tunnel that is gone. */
+  private withdrawTunnel(): void {
+    this.tunnelGrant?.()
+    this.tunnelGrant = undefined
+    this.tunnelState = { status: 'off' }
+  }
+
+  /** Terminate a still-running tunnel during plugin disposal. */
+  private closeTunnel(): void {
+    const tunnel = this.tunnel
+    this.tunnel = undefined
+    this.withdrawTunnel()
+    if (tunnel !== undefined) void tunnel.stop()
   }
 
   /**

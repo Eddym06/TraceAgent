@@ -199,6 +199,16 @@ export interface HostConnectionHandle {
   unregisterDevice(deviceId: string): void
 
   /**
+   * Accept one more authority in the Host/Origin fence for as long as the
+   * returned disposer is uncalled. This is the runtime counterpart of the
+   * `trustedHosts` config, for an authority that only exists after the process
+   * serving it starts (a tunnel's hostname).
+   * @param authority - bare canonical `host` or `host:port`.
+   * @returns a disposer withdrawing this grant; it never withdraws a configured entry.
+   */
+  trustAuthority(authority: string): () => void
+
+  /**
    * Authenticate one frontend index request, owning a token redirect or 401.
    * @param request - root or configured-index HTTP request.
    * @param response - response owned when the result is false.

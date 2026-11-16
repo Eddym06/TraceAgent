@@ -52,6 +52,7 @@
     "@eddym06/traceagent-client-connection": "workspace:^",
     "@eddym06/traceagent-credentials": "workspace:^",
     "@eddym06/traceagent-host-webserver": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-typert-protocol": "workspace:^"
   },
   "devDependencies": {
@@ -60,6 +61,7 @@
     "@eddym06/traceagent-client-connection": "workspace:^",
     "@eddym06/traceagent-credentials": "workspace:^",
     "@eddym06/traceagent-host-webserver": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-typert-protocol": "workspace:^"
   }
 }

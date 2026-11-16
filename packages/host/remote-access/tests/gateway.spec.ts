@@ -1,10 +1,13 @@
 import { networkInterfaces } from 'node:os'
+import { PassThrough } from 'node:stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import { remoteMethods } from '@eddym06/traceagent-typert-protocol'
 import type { CredentialProvider, CredentialRecord } from '@eddym06/traceagent-credentials'
+import type { SubprocessHandle, SubprocessOutcome, SubprocessSpawnSpec } from '@eddym06/traceagent-subprocess'
 import { apply } from '../src/index.ts'
 import { RemoteAccessGateway, loadDevices } from '../src/gateway.ts'
+import type { TunnelConfig } from '../src/tunnel.ts'
 
 vi.mock('node:os', () => ({
   hostname: () => 'workstation',
@@ -29,6 +32,52 @@ interface BenchOptions {
   readonly defaultLabel?: string
   readonly record?: CredentialRecord
   readonly failWrites?: boolean
+  readonly tunnel?: TunnelConfig
+  readonly subprocess?: unknown
+}
+
+/** One child the fake provider spawned, with the controls a tunnel test needs. */
+interface FakeChild {
+  readonly spec: SubprocessSpawnSpec
+  readonly stdout: PassThrough
+  readonly stderr: PassThrough
+  readonly terminated: () => boolean
+  readonly finish: (exitCode: number) => void
+}
+
+/** A subprocess provider that spawns nothing: the test writes the child's output. */
+function fakeSubprocess() {
+  const children: FakeChild[] = []
+  const runtime = {
+    resolveExecutable: vi.fn((program: string) => Promise.resolve(`/usr/local/bin/${program}`)),
+    spawn: vi.fn((spec: SubprocessSpawnSpec): SubprocessHandle => {
+      const stdout = new PassThrough()
+      const stderr = new PassThrough()
+      let settle: (outcome: SubprocessOutcome) => void = () => {}
+      const done = new Promise<SubprocessOutcome>((resolve) => { settle = resolve })
+      let terminated = false
+      children.push({
+        spec,
+        stdout,
+        stderr,
+        terminated: () => terminated,
+        finish: (exitCode: number) => { settle({ exitCode, signal: null }) },
+      })
+      return {
+        stdin: undefined,
+        stdout,
+        stderr,
+        collected: {},
+        done,
+        terminate: () => {
+          terminated = true
+          settle({ exitCode: 0, signal: null })
+        },
+        waitForExit: () => Promise.resolve(true),
+      }
+    }),
+  }
+  return { runtime, children }
 }
 
 async function bench(options: BenchOptions = {}) {
@@ -46,27 +95,35 @@ async function bench(options: BenchOptions = {}) {
     },
   } as unknown as CredentialProvider
   const registered = new Map<string, string>()
+  const grants = new Map<string, () => void>()
   const connection = {
     registerDevice: vi.fn((id: string, token: string) => { registered.set(id, token) }),
     unregisterDevice: vi.fn((id: string) => { registered.delete(id) }),
+    trustAuthority: vi.fn((authority: string) => {
+      const withdraw = vi.fn(() => { grants.delete(authority) })
+      grants.set(authority, withdraw)
+      return withdraw
+    }),
   }
   ctx.provide('credentials', credentials)
   ctx.provide('webServer', { host: options.host ?? '127.0.0.1', port: 3080 })
   ctx.provide('connection', connection as never)
+  if (options.subprocess !== undefined) ctx.provide('subprocess', options.subprocess as never)
   apply(ctx, {
     ...(options.publicUrl === undefined ? {} : { publicUrl: options.publicUrl }),
     ...(options.defaultLabel === undefined ? {} : { defaultLabel: options.defaultLabel }),
+    ...(options.tunnel === undefined ? {} : { tunnel: options.tunnel }),
   })
   const gateway = await vi.waitFor(() => {
     const service = ctx.get('remoteAccess') as RemoteAccessGateway | undefined
     if (service === undefined) throw new Error('the gateway is not provided yet')
     return service
   })
-  return { gateway, registered, connection, stored: () => stored }
+  return { gateway, registered, connection, grants, stored: () => stored }
 }
 
 describe('loadDevices', () => {
-  const stored = (payload: unknown): CredentialRecord => ({ kind: 'grant', payload } as CredentialRecord)
+  const stored = (payload: unknown): CredentialRecord => ({ kind: 'grant', payload })
 
   it('reads an empty store as no devices', async () => {
     expect(await loadDevices({ readRecord: () => Promise.resolve(undefined) } as unknown as CredentialProvider))
@@ -96,15 +153,21 @@ describe('loadDevices', () => {
 })
 
 describe('RemoteAccessGateway', () => {
-  it('publishes the three device methods', async () => {
+  it('publishes the device and tunnel methods', async () => {
     const { gateway } = await bench()
     expect(remoteMethods(gateway).map(entry => entry.method).sort())
-      .toEqual(['getState', 'pairDevice', 'revokeDevice'])
+      .toEqual(['getState', 'pairDevice', 'revokeDevice', 'startTunnel', 'stopTunnel'])
   })
 
   it('reports the loopback address before anything is paired', async () => {
     const { gateway } = await bench()
-    expect(await gateway.getState({})).toEqual({ reach: 'local', baseUrl: 'http://127.0.0.1:3080', devices: [] })
+    expect(await gateway.getState({})).toEqual({
+      reach: 'local',
+      baseUrl: 'http://127.0.0.1:3080',
+      devices: [],
+      tunnel: { status: 'off' },
+      tunnelAvailable: false,
+    })
   })
 
   it('derives the LAN address when bound to every interface', async () => {
@@ -260,5 +323,156 @@ describe('RemoteAccessGateway', () => {
     apply(ctx)
     await vi.waitFor(() => { expect(logged).toHaveBeenCalled() })
     expect(ctx.get('remoteAccess')).toBeUndefined()
+  })
+})
+
+describe('RemoteAccessGateway tunnel', () => {
+  const ORIGIN = 'https://quiet-lab.trycloudflare.com'
+  const HOSTNAME = 'quiet-lab.trycloudflare.com'
+
+  it('reports the tunnel as unavailable without a subprocess provider', async () => {
+    const { gateway } = await bench()
+    expect(await gateway.getState({})).toMatchObject({ tunnel: { status: 'off' }, tunnelAvailable: false })
+    expect(await gateway.startTunnel()).toEqual({
+      ok: false,
+      error: 'this build has no subprocess provider, so it cannot open a tunnel',
+    })
+  })
+
+  it('opens the tunnel, trusts its hostname, and links to it', async () => {
+    const fake = fakeSubprocess()
+    const { gateway, connection, grants } = await bench({ subprocess: fake.runtime })
+    expect(await gateway.getState({})).toMatchObject({ tunnelAvailable: true })
+
+    const starting = gateway.startTunnel()
+    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
+    const child = fake.children[0]!
+    expect(child.spec.argv).toEqual([
+      '/usr/local/bin/cloudflared',
+      'tunnel',
+      '--url',
+      'http://127.0.0.1:3080',
+      '--no-autoupdate',
+    ])
+    child.stdout.write(`INF |  ${ORIGIN}  |\n`)
+    expect(await starting).toEqual({ ok: true, tunnel: { status: 'on', url: ORIGIN } })
+
+    expect(connection.trustAuthority).toHaveBeenCalledWith(HOSTNAME)
+    expect(grants.has(HOSTNAME)).toBe(true)
+    expect(await gateway.getState({})).toMatchObject({ reach: 'network', baseUrl: ORIGIN })
+    const pairing = await gateway.pairDevice({ label: 'phone' })
+    expect(pairing.ok && pairing.pairing.url).toMatch(/^https:\/\/quiet-lab\.trycloudflare\.com\/\?token=/u)
+  })
+
+  it('closes the tunnel, withdraws the grant, and falls back to the bound address', async () => {
+    const fake = fakeSubprocess()
+    const { gateway, grants } = await bench({ subprocess: fake.runtime })
+    const starting = gateway.startTunnel()
+    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
+    const child = fake.children[0]!
+    child.stdout.write(`${ORIGIN}\n`)
+    await starting
+
+    expect(await gateway.stopTunnel()).toEqual({ ok: true, tunnel: { status: 'off' } })
+    expect(child.terminated()).toBe(true)
+    expect(grants.size).toBe(0)
+    expect(await gateway.getState({})).toMatchObject({ baseUrl: 'http://127.0.0.1:3080' })
+    // A second stop is harmless: nothing is exposed and nothing is left to end.
+    expect(await gateway.stopTunnel()).toEqual({ ok: true, tunnel: { status: 'off' } })
+  })
+
+  it('closes a tunnel that finished starting after the operator turned it off', async () => {
+    const fake = fakeSubprocess()
+    const { gateway, grants } = await bench({ subprocess: fake.runtime })
+    const starting = gateway.startTunnel()
+    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
+    const child = fake.children[0]!
+    expect(await gateway.stopTunnel()).toEqual({ ok: true, tunnel: { status: 'off' } })
+    child.stdout.write(`${ORIGIN}\n`)
+    expect(await starting).toEqual({ ok: true, tunnel: { status: 'off' } })
+    expect(child.terminated()).toBe(true)
+    expect(grants.size).toBe(0)
+  })
+
+  it('fails a start that prints no origin in time and ends the child', async () => {
+    const fake = fakeSubprocess()
+    const { gateway } = await bench({ subprocess: fake.runtime, tunnel: { startTimeoutMs: 5 } })
+    expect(await gateway.startTunnel())
+      .toEqual({ ok: false, error: 'printed no public address within 5 ms' })
+    expect(fake.children[0]!.terminated()).toBe(true)
+    expect(await gateway.getState({})).toMatchObject({
+      tunnel: { status: 'error', error: 'printed no public address within 5 ms' },
+    })
+  })
+
+  it('reports a child that exits before printing an origin', async () => {
+    const fake = fakeSubprocess()
+    const { gateway } = await bench({ subprocess: fake.runtime })
+    const starting = gateway.startTunnel()
+    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
+    const child = fake.children[0]!
+    child.stderr.write('ERR failed to unmarshal quick Tunnel\n')
+    child.finish(1)
+    expect(await starting)
+      .toEqual({ ok: false, error: 'exited with code 1: ERR failed to unmarshal quick Tunnel' })
+  })
+
+  it('reports a tunnel that exits on its own and withdraws its grant', async () => {
+    const fake = fakeSubprocess()
+    const { gateway, grants } = await bench({ subprocess: fake.runtime })
+    const starting = gateway.startTunnel()
+    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
+    const child = fake.children[0]!
+    child.stdout.write(`${ORIGIN}\n`)
+    await starting
+    expect(grants.size).toBe(1)
+
+    child.stderr.write('ERR connection lost\n')
+    child.finish(2)
+    await vi.waitFor(() => { expect(grants.size).toBe(0) })
+    expect(await gateway.getState({})).toMatchObject({
+      tunnel: { status: 'error', error: 'the tunnel process stopped: ERR connection lost' },
+    })
+  })
+
+  it('shares one start among callers and reports it once', async () => {
+    const fake = fakeSubprocess()
+    const { gateway } = await bench({ subprocess: fake.runtime })
+    const first = gateway.startTunnel()
+    const second = gateway.startTunnel()
+    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
+    fake.children[0]!.stdout.write(`${ORIGIN}\n`)
+    expect(await first).toEqual({ ok: true, tunnel: { status: 'on', url: ORIGIN } })
+    expect(await second).toEqual({ ok: true, tunnel: { status: 'on', url: ORIGIN } })
+    expect(fake.runtime.spawn).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes the tunnel when the plugin is disposed', async () => {
+    const fake = fakeSubprocess()
+    const ctx = new Context()
+    contexts.push(ctx)
+    ctx.provide('credentials', { readRecord: () => Promise.resolve(undefined) } as unknown as CredentialProvider)
+    ctx.provide('webServer', { host: '127.0.0.1', port: 3080 })
+    const withdraw = vi.fn()
+    ctx.provide('connection', {
+      registerDevice: vi.fn(),
+      unregisterDevice: vi.fn(),
+      trustAuthority: () => withdraw,
+    } as never)
+    ctx.provide('subprocess', fake.runtime as never)
+    apply(ctx)
+    const gateway = await vi.waitFor(() => {
+      const service = ctx.get('remoteAccess') as RemoteAccessGateway | undefined
+      if (service === undefined) throw new Error('the gateway is not provided yet')
+      return service
+    })
+    const starting = gateway.startTunnel()
+    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
+    fake.children[0]!.stdout.write(`${ORIGIN}\n`)
+    await starting
+
+    await ctx.fiber.dispose()
+    expect(withdraw).toHaveBeenCalled()
+    expect(fake.children[0]!.terminated()).toBe(true)
   })
 })
