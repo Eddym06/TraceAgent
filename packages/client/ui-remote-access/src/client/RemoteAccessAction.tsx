@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import type {
-  RemoteAccessState, RemoteActionResult, RemotePairing, RemotePairingResult, RemoteTunnelResult,
-} from '@eddym06/traceagent-api-remotes/client'
+import type { RemoteAccessState, RemoteActionResult, RemotePairing, RemotePairingResult } from '@eddym06/traceagent-api-remotes/client'
 import {
   IconCheckOutline16, IconCloseOutline16, IconCopyOutline16, IconDeviceMobileOutline16, IconLinkOutline16,
   IconTrashOutline16, Modal, Tooltip, writeClipboard,
@@ -14,14 +12,10 @@ import css from './RemoteAccessAction.module.css'
 export interface RemoteAccessInjected {
   /** Read the paired devices, the address a link would use, and the tunnel. */
   state: () => Promise<RemoteAccessState>
-  /** Create one device with its own token. */
+  /** Create one device with its own token, opening the public tunnel it needs. */
   pair: (label: string) => Promise<RemotePairingResult>
-  /** Revoke one device. */
+  /** Revoke one device; revoking the last one closes the tunnel. */
   revoke: (id: string) => Promise<RemoteActionResult>
-  /** Open the public tunnel this installation can run. */
-  startTunnel: () => Promise<RemoteTunnelResult>
-  /** Close the public tunnel. */
-  stopTunnel: () => Promise<RemoteTunnelResult>
 }
 
 /** Full component props assembled by the slot renderer. */
@@ -63,7 +57,7 @@ function LinkRow({ link, t }: { link: string; t: Translate }): ReactNode {
  * @param props - see {@link RemoteAccessActionProps}.
  * @returns the trigger and its popup.
  */
-export function RemoteAccessAction({ state, pair, revoke, startTunnel, stopTunnel, t }: RemoteAccessActionProps): ReactNode {
+export function RemoteAccessAction({ state, pair, revoke, t }: RemoteAccessActionProps): ReactNode {
   const [shown, setShown] = useState(false)
   const [view, setView] = useState<RemoteAccessState | null>(null)
   const [failed, setFailed] = useState(false)
@@ -71,7 +65,6 @@ export function RemoteAccessAction({ state, pair, revoke, startTunnel, stopTunne
   const [label, setLabel] = useState('')
   const [pairing, setPairing] = useState<RemotePairing | null>(null)
   const [revoking, setRevoking] = useState<string | null>(null)
-  const [tunnelBusy, setTunnelBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -130,35 +123,9 @@ export function RemoteAccessAction({ state, pair, revoke, startTunnel, stopTunne
 
   const devices = view?.devices ?? []
   const tunnel = view?.tunnel ?? { status: 'off' as const }
-  const tunnelOn = tunnel.status === 'on'
   const tunnelAvailable = view?.tunnelAvailable ?? false
   const phase = devices.length > 0 ? 'paired' : 'off'
 
-  const toggleTunnel = async (): Promise<void> => {
-    setTunnelBusy(true)
-    setError(null)
-    try {
-      await (tunnelOn ? stopTunnel() : startTunnel())
-      // The public address decides the link's origin, so a stale pairing no
-      // longer describes the device it would sign in.
-      setPairing(null)
-      // A refused start is a state the host reports, and `load` renders it in
-      // the section's own line rather than as a second message.
-      await load()
-    } catch (failure) {
-      setError(t('tunnelFailed', { reason: failure instanceof Error ? failure.message : String(failure) }))
-    } finally {
-      setTunnelBusy(false)
-    }
-  }
-
-  const tunnelLine = tunnelOn
-    ? t('tunnelOn')
-    : tunnel.status === 'starting'
-      ? t('tunnelStarting')
-      : tunnel.status === 'error'
-        ? t('tunnelFailed', { reason: tunnel.error ?? '' })
-        : t('tunnelOff')
   return (
     <>
       <Tooltip label={t('trigger')} side="top" delayMs={500}>
@@ -194,27 +161,14 @@ export function RemoteAccessAction({ state, pair, revoke, startTunnel, stopTunne
           <p className={css.reach} data-reach={view?.reach ?? 'local'}>
             {view?.reach === 'network' ? t('reachNetwork') : t('reachLocal')}
           </p>
-
-          <section className={css.tunnel} aria-label={t('tunnelTitle')} data-status={tunnel.status}>
-            <div className={css.tunnelHead}>
-              <span className={css.tunnelName}>{t('tunnelTitle')}</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={tunnelOn}
-                aria-label={t('tunnelTitle')}
-                className={css.switch}
-                disabled={!tunnelAvailable || tunnelBusy || tunnel.status === 'starting'}
-                onClick={() => { void toggleTunnel() }}
-              >
-                <span className={css.knob} />
-              </button>
-            </div>
-            <p className={css.tunnelState}>{tunnelLine}</p>
-            {tunnel.url === undefined ? null : <LinkRow link={tunnel.url} t={t} />}
-            <p className={css.hint}>{tunnelAvailable ? t('tunnelHint') : t('tunnelUnavailable')}</p>
-            {tunnelOn ? <p className={css.hint}>{t('tunnelExposed')}</p> : null}
-          </section>
+          {tunnel.status !== 'on' || tunnel.url === undefined
+            ? null
+            : <p className={css.tunnelLine}>{t('tunnelActive', { url: tunnel.url })}</p>}
+          {tunnel.status === 'on' ? <p className={css.hint}>{t('tunnelHint')}</p> : null}
+          {tunnel.status === 'error'
+            ? <p className={css.tunnelLine} data-status="error">{t('tunnelError', { reason: tunnel.error ?? '' })}</p>
+            : null}
+          {tunnelAvailable ? null : <p className={css.hint}>{t('tunnelUnavailable')}</p>}
 
           <form
             className={css.field}

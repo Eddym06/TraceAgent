@@ -153,10 +153,10 @@ describe('loadDevices', () => {
 })
 
 describe('RemoteAccessGateway', () => {
-  it('publishes the device and tunnel methods', async () => {
+  it('publishes the three device methods', async () => {
     const { gateway } = await bench()
     expect(remoteMethods(gateway).map(entry => entry.method).sort())
-      .toEqual(['getState', 'pairDevice', 'revokeDevice', 'startTunnel', 'stopTunnel'])
+      .toEqual(['getState', 'pairDevice', 'revokeDevice'])
   })
 
   it('reports the loopback address before anything is paired', async () => {
@@ -330,22 +330,38 @@ describe('RemoteAccessGateway tunnel', () => {
   const ORIGIN = 'https://quiet-lab.trycloudflare.com'
   const HOSTNAME = 'quiet-lab.trycloudflare.com'
 
-  it('reports the tunnel as unavailable without a subprocess provider', async () => {
+  /**
+   * Create a link while answering the child the pairing opened with one origin.
+   * @param gateway - gateway under test.
+   * @param fake - the fake provider the child appears in.
+   * @param label - device name for the pairing.
+   * @returns the pairing result.
+   */
+  async function pairThroughTunnel(
+    gateway: RemoteAccessGateway,
+    fake: ReturnType<typeof fakeSubprocess>,
+    label = 'phone',
+  ) {
+    const pending = gateway.pairDevice({ label })
+    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
+    fake.children[0]!.stdout.write(`INF |  ${ORIGIN}  |\n`)
+    return pending
+  }
+
+  it('pairs without a tunnel when the build has no subprocess provider', async () => {
     const { gateway } = await bench()
     expect(await gateway.getState({})).toMatchObject({ tunnel: { status: 'off' }, tunnelAvailable: false })
-    expect(await gateway.startTunnel()).toEqual({
-      ok: false,
-      error: 'this build has no subprocess provider, so it cannot open a tunnel',
-    })
+    const pairing = await gateway.pairDevice({ label: 'phone' })
+    expect(pairing.ok && pairing.pairing.url).toMatch(/^http:\/\/127\.0\.0\.1:3080\/\?token=/u)
+    expect(await gateway.getState({})).toMatchObject({ tunnel: { status: 'off' } })
   })
 
-  it('opens the tunnel, trusts its hostname, and links to it', async () => {
+  it('opens the tunnel for the first link and prints the link on its origin', async () => {
     const fake = fakeSubprocess()
     const { gateway, connection, grants } = await bench({ subprocess: fake.runtime })
     expect(await gateway.getState({})).toMatchObject({ tunnelAvailable: true })
 
-    const starting = gateway.startTunnel()
-    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
+    const pairing = await pairThroughTunnel(gateway, fake)
     const child = fake.children[0]!
     expect(child.spec.argv).toEqual([
       '/usr/local/bin/cloudflared',
@@ -354,51 +370,42 @@ describe('RemoteAccessGateway tunnel', () => {
       'http://127.0.0.1:3080',
       '--no-autoupdate',
     ])
-    child.stdout.write(`INF |  ${ORIGIN}  |\n`)
-    expect(await starting).toEqual({ ok: true, tunnel: { status: 'on', url: ORIGIN } })
-
+    expect(pairing.ok && pairing.pairing.url)
+      .toMatch(/^https:\/\/quiet-lab\.trycloudflare\.com\/\?token=/u)
     expect(connection.trustAuthority).toHaveBeenCalledWith(HOSTNAME)
     expect(grants.has(HOSTNAME)).toBe(true)
-    expect(await gateway.getState({})).toMatchObject({ reach: 'network', baseUrl: ORIGIN })
-    const pairing = await gateway.pairDevice({ label: 'phone' })
-    expect(pairing.ok && pairing.pairing.url).toMatch(/^https:\/\/quiet-lab\.trycloudflare\.com\/\?token=/u)
+    expect(await gateway.getState({})).toMatchObject({
+      reach: 'network', baseUrl: ORIGIN, tunnel: { status: 'on', url: ORIGIN },
+    })
   })
 
-  it('closes the tunnel, withdraws the grant, and falls back to the bound address', async () => {
+  it('keeps the tunnel while a device is paired and closes it on the last revocation', async () => {
     const fake = fakeSubprocess()
     const { gateway, grants } = await bench({ subprocess: fake.runtime })
-    const starting = gateway.startTunnel()
-    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
-    const child = fake.children[0]!
-    child.stdout.write(`${ORIGIN}\n`)
-    await starting
+    const first = await pairThroughTunnel(gateway, fake, 'phone')
+    if (!first.ok) throw new Error('the first pairing failed')
+    const second = await gateway.pairDevice({ label: 'tablet' })
+    if (!second.ok) throw new Error('the second pairing failed')
+    // A second link reuses the running tunnel instead of spawning another child.
+    expect(fake.runtime.spawn).toHaveBeenCalledTimes(1)
 
-    expect(await gateway.stopTunnel()).toEqual({ ok: true, tunnel: { status: 'off' } })
-    expect(child.terminated()).toBe(true)
+    expect(await gateway.revokeDevice({ id: first.pairing.device.id })).toEqual({ ok: true })
+    expect(fake.children[0]!.terminated()).toBe(false)
+    expect(await gateway.getState({})).toMatchObject({ tunnel: { status: 'on', url: ORIGIN } })
+
+    expect(await gateway.revokeDevice({ id: second.pairing.device.id })).toEqual({ ok: true })
+    expect(fake.children[0]!.terminated()).toBe(true)
     expect(grants.size).toBe(0)
-    expect(await gateway.getState({})).toMatchObject({ baseUrl: 'http://127.0.0.1:3080' })
-    // A second stop is harmless: nothing is exposed and nothing is left to end.
-    expect(await gateway.stopTunnel()).toEqual({ ok: true, tunnel: { status: 'off' } })
+    expect(await gateway.getState({})).toMatchObject({
+      baseUrl: 'http://127.0.0.1:3080', tunnel: { status: 'off' },
+    })
   })
 
-  it('closes a tunnel that finished starting after the operator turned it off', async () => {
-    const fake = fakeSubprocess()
-    const { gateway, grants } = await bench({ subprocess: fake.runtime })
-    const starting = gateway.startTunnel()
-    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
-    const child = fake.children[0]!
-    expect(await gateway.stopTunnel()).toEqual({ ok: true, tunnel: { status: 'off' } })
-    child.stdout.write(`${ORIGIN}\n`)
-    expect(await starting).toEqual({ ok: true, tunnel: { status: 'off' } })
-    expect(child.terminated()).toBe(true)
-    expect(grants.size).toBe(0)
-  })
-
-  it('fails a start that prints no origin in time and ends the child', async () => {
+  it('hands out a link on the bound address when the tunnel prints no origin in time', async () => {
     const fake = fakeSubprocess()
     const { gateway } = await bench({ subprocess: fake.runtime, tunnel: { startTimeoutMs: 5 } })
-    expect(await gateway.startTunnel())
-      .toEqual({ ok: false, error: 'printed no public address within 5 ms' })
+    const pairing = await gateway.pairDevice({ label: 'phone' })
+    expect(pairing.ok && pairing.pairing.url).toMatch(/^http:\/\/127\.0\.0\.1:3080\/\?token=/u)
     expect(fake.children[0]!.terminated()).toBe(true)
     expect(await gateway.getState({})).toMatchObject({
       tunnel: { status: 'error', error: 'printed no public address within 5 ms' },
@@ -408,25 +415,24 @@ describe('RemoteAccessGateway tunnel', () => {
   it('reports a child that exits before printing an origin', async () => {
     const fake = fakeSubprocess()
     const { gateway } = await bench({ subprocess: fake.runtime })
-    const starting = gateway.startTunnel()
+    const pending = gateway.pairDevice({ label: 'phone' })
     await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
     const child = fake.children[0]!
     child.stderr.write('ERR failed to unmarshal quick Tunnel\n')
     child.finish(1)
-    expect(await starting)
-      .toEqual({ ok: false, error: 'exited with code 1: ERR failed to unmarshal quick Tunnel' })
+    expect(await pending).toMatchObject({ ok: true })
+    expect(await gateway.getState({})).toMatchObject({
+      tunnel: { status: 'error', error: 'exited with code 1: ERR failed to unmarshal quick Tunnel' },
+    })
   })
 
   it('reports a tunnel that exits on its own and withdraws its grant', async () => {
     const fake = fakeSubprocess()
     const { gateway, grants } = await bench({ subprocess: fake.runtime })
-    const starting = gateway.startTunnel()
-    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
-    const child = fake.children[0]!
-    child.stdout.write(`${ORIGIN}\n`)
-    await starting
+    await pairThroughTunnel(gateway, fake)
     expect(grants.size).toBe(1)
 
+    const child = fake.children[0]!
     child.stderr.write('ERR connection lost\n')
     child.finish(2)
     await vi.waitFor(() => { expect(grants.size).toBe(0) })
@@ -435,16 +441,34 @@ describe('RemoteAccessGateway tunnel', () => {
     })
   })
 
-  it('shares one start among callers and reports it once', async () => {
+  it('shares one start between two links created together', async () => {
     const fake = fakeSubprocess()
     const { gateway } = await bench({ subprocess: fake.runtime })
-    const first = gateway.startTunnel()
-    const second = gateway.startTunnel()
+    const first = gateway.pairDevice({ label: 'phone' })
+    const second = gateway.pairDevice({ label: 'tablet' })
     await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
     fake.children[0]!.stdout.write(`${ORIGIN}\n`)
-    expect(await first).toEqual({ ok: true, tunnel: { status: 'on', url: ORIGIN } })
-    expect(await second).toEqual({ ok: true, tunnel: { status: 'on', url: ORIGIN } })
+    for (const result of [await first, await second]) expect(result).toMatchObject({ ok: true })
     expect(fake.runtime.spawn).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses the configured public address instead of opening a tunnel', async () => {
+    const fake = fakeSubprocess()
+    const { gateway } = await bench({ subprocess: fake.runtime, publicUrl: 'https://pc.tailnet.ts.net' })
+    const pairing = await gateway.pairDevice({ label: 'phone' })
+    expect(pairing.ok && pairing.pairing.url)
+      .toMatch(/^https:\/\/pc\.tailnet\.ts\.net\/\?token=/u)
+    expect(fake.runtime.spawn).not.toHaveBeenCalled()
+    expect(await gateway.getState({})).toMatchObject({ tunnel: { status: 'off' } })
+  })
+
+  it('uses an origin the caller already reached from another network', async () => {
+    const fake = fakeSubprocess()
+    const { gateway } = await bench({ subprocess: fake.runtime })
+    const pairing = await gateway.pairDevice({ label: 'phone', baseUrl: 'https://pc.tailnet.ts.net' })
+    expect(pairing.ok && pairing.pairing.url)
+      .toMatch(/^https:\/\/pc\.tailnet\.ts\.net\/\?token=/u)
+    expect(fake.runtime.spawn).not.toHaveBeenCalled()
   })
 
   it('closes the tunnel when the plugin is disposed', async () => {
@@ -466,10 +490,7 @@ describe('RemoteAccessGateway tunnel', () => {
       if (service === undefined) throw new Error('the gateway is not provided yet')
       return service
     })
-    const starting = gateway.startTunnel()
-    await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
-    fake.children[0]!.stdout.write(`${ORIGIN}\n`)
-    await starting
+    await pairThroughTunnel(gateway, fake)
 
     await ctx.fiber.dispose()
     expect(withdraw).toHaveBeenCalled()

@@ -42,8 +42,6 @@ function bench(first: RemoteAccessState = EMPTY) {
     state: vi.fn().mockResolvedValue(first),
     pair: vi.fn().mockResolvedValue({ ok: true, pairing: PHONE }),
     revoke: vi.fn().mockResolvedValue({ ok: true }),
-    startTunnel: vi.fn().mockResolvedValue({ ok: true, tunnel: TUNNELED.tunnel }),
-    stopTunnel: vi.fn().mockResolvedValue({ ok: true, tunnel: { status: 'off' } }),
   }
   render(<RemoteAccessAction {...({ t, ...injected } as unknown as RemoteAccessActionProps)} />)
   return injected
@@ -188,48 +186,37 @@ describe('RemoteAccessAction', () => {
     expect(screen.getByRole('button', { name: en.copy })).toBeTruthy()
   })
 
-  it('turns the public tunnel on and off from the popup', async () => {
-    const injected = bench()
+  it('shows the public address of the tunnel the link created', async () => {
+    const injected = bench(PAIRED)
     fireEvent.click(screen.getByRole('button', { name: en.trigger }))
-    const toggle = await screen.findByRole('switch', { name: en.tunnelTitle })
-    expect(toggle.getAttribute('aria-checked')).toBe('false')
-    expect(screen.getByText(en.tunnelOff)).toBeTruthy()
-    expect(screen.getByText(en.tunnelHint)).toBeTruthy()
-
     injected.state.mockResolvedValue(TUNNELED)
-    fireEvent.click(toggle)
-    await waitFor(() => { expect(injected.startTunnel).toHaveBeenCalledTimes(1) })
-    expect(await screen.findByText(TUNNEL_URL)).toBeTruthy()
-    expect(screen.getByText(en.tunnelOn)).toBeTruthy()
-    expect(screen.getByText(en.tunnelExposed)).toBeTruthy()
-    expect(screen.getByRole('switch', { name: en.tunnelTitle }).getAttribute('aria-checked')).toBe('true')
-
-    injected.state.mockResolvedValue(EMPTY)
-    fireEvent.click(screen.getByRole('switch', { name: en.tunnelTitle }))
-    await waitFor(() => { expect(injected.stopTunnel).toHaveBeenCalledTimes(1) })
-    expect(await screen.findByText(en.tunnelOff)).toBeTruthy()
-    expect(screen.queryByText(TUNNEL_URL)).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: en.generate }))
+    expect(await screen.findByText(en.tunnelActive.replace('{url}', TUNNEL_URL))).toBeTruthy()
+    expect(screen.getByText(en.tunnelHint)).toBeTruthy()
+    expect(screen.queryByRole('switch')).toBeNull()
+    // No public address before a link opened the tunnel.
+    injected.state.mockResolvedValue(PAIRED)
+    fireEvent.click(screen.getByRole('button', { name: en.close }))
+    fireEvent.click(screen.getByRole('button', { name: en.trigger }))
+    await waitFor(() => { expect(screen.queryByText(en.tunnelActive.replace('{url}', TUNNEL_URL))).toBeNull() })
   })
 
   it('reports a tunnel that could not start in its own line', async () => {
-    const injected = bench()
-    fireEvent.click(screen.getByRole('button', { name: en.trigger }))
-    injected.startTunnel.mockRejectedValueOnce(new Error('cloudflared is not on PATH'))
-    injected.state.mockResolvedValue({
+    bench({
       ...EMPTY,
       tunnel: { status: 'error', error: 'cloudflared is not on PATH' },
     })
-    fireEvent.click(await screen.findByRole('switch', { name: en.tunnelTitle }))
-    expect(await screen.findByText(en.tunnelFailed.replace('{reason}', 'cloudflared is not on PATH'))).toBeTruthy()
-    expect(screen.getByRole('switch', { name: en.tunnelTitle }).getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: en.trigger }))
+    expect(await screen.findByText(en.tunnelError.replace('{reason}', 'cloudflared is not on PATH'))).toBeTruthy()
   })
 
-  it('disables the switch when the build cannot open a tunnel', async () => {
-    bench({ ...EMPTY, tunnelAvailable: false })
+  it('says a build without a tunnel still pairs', async () => {
+    const injected = bench({ ...EMPTY, tunnelAvailable: false })
     fireEvent.click(screen.getByRole('button', { name: en.trigger }))
-    const toggle = await screen.findByRole('switch', { name: en.tunnelTitle })
-    expect((toggle as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText(en.tunnelUnavailable)).toBeTruthy()
+    expect(await screen.findByText(en.tunnelUnavailable)).toBeTruthy()
+    injected.state.mockResolvedValue(PAIRED)
+    fireEvent.click(screen.getByRole('button', { name: en.generate }))
+    expect(await screen.findByText(LINK)).toBeTruthy()
   })
 })
 
@@ -253,8 +240,6 @@ describe('ui-remote-access plugin', () => {
       getState: vi.fn().mockResolvedValue({ ok: true, value: EMPTY }),
       pairDevice: vi.fn().mockResolvedValue({ ok: true, value: { ok: true, pairing: PHONE } }),
       revokeDevice: vi.fn().mockResolvedValue({ ok: true, value: { ok: true } }),
-      startTunnel: vi.fn().mockResolvedValue({ ok: true, value: { ok: true, tunnel: TUNNELED.tunnel } }),
-      stopTunnel: vi.fn().mockResolvedValue({ ok: true, value: { ok: true, tunnel: { status: 'off' } } }),
     }
     ctx.provide('remote.remoteAccess', remote)
     const slots = ctx.get('slots') as SlotRegistry
@@ -271,13 +256,9 @@ describe('ui-remote-access plugin', () => {
     await expect(injected.state()).resolves.toEqual(EMPTY)
     await expect(injected.pair('My phone')).resolves.toEqual({ ok: true, pairing: PHONE })
     await expect(injected.revoke('d1')).resolves.toEqual({ ok: true })
-    await expect(injected.startTunnel()).resolves.toEqual({ ok: true, tunnel: TUNNELED.tunnel })
-    await expect(injected.stopTunnel()).resolves.toEqual({ ok: true, tunnel: { status: 'off' } })
     expect(remote.getState).toHaveBeenCalledWith({ baseUrl: globalThis.location.origin })
     expect(remote.pairDevice).toHaveBeenCalledWith({ label: 'My phone', baseUrl: globalThis.location.origin })
     expect(remote.revokeDevice).toHaveBeenCalledWith({ id: 'd1' })
-    expect(remote.startTunnel).toHaveBeenCalledWith()
-    expect(remote.stopTunnel).toHaveBeenCalledWith()
 
     remote.getState.mockResolvedValueOnce({ ok: false, error: { code: 'REMOTE_ERROR', message: 'nope' } })
     await expect(injected.state()).rejects.toThrow('remoteAccess.getState failed: REMOTE_ERROR: nope')
@@ -285,10 +266,6 @@ describe('ui-remote-access plugin', () => {
     await expect(injected.pair('x')).rejects.toThrow('remoteAccess.pairDevice failed: REMOTE_ERROR: nope')
     remote.revokeDevice.mockResolvedValueOnce({ ok: false, error: { code: 'REMOTE_ERROR', message: 'nope' } })
     await expect(injected.revoke('x')).rejects.toThrow('remoteAccess.revokeDevice failed: REMOTE_ERROR: nope')
-    remote.startTunnel.mockResolvedValueOnce({ ok: false, error: { code: 'REMOTE_ERROR', message: 'nope' } })
-    await expect(injected.startTunnel()).rejects.toThrow('remoteAccess.startTunnel failed: REMOTE_ERROR: nope')
-    remote.stopTunnel.mockResolvedValueOnce({ ok: false, error: { code: 'REMOTE_ERROR', message: 'nope' } })
-    await expect(injected.stopTunnel()).rejects.toThrow('remoteAccess.stopTunnel failed: REMOTE_ERROR: nope')
     await ctx.fiber.dispose()
   })
 })

@@ -1,9 +1,10 @@
 /**
  * Remote service behind the phone-control popup: pairs a device with its own
- * login token, keeps the roster, and revokes one device without touching the
- * others. The token is the device's credential: `/` exchanges it for a cookie
- * whose payload names the device, so deleting the record ends that phone's
- * sessions at the next request.
+ * login token, keeps the roster, carries those phones through a public tunnel,
+ * and revokes one device without touching the others. The token is the
+ * device's credential: `/` exchanges it for a cookie whose payload names the
+ * device, so deleting the record ends that phone's sessions at the next
+ * request.
  * @module @eddym06/traceagent-host-remote-access
  */
 
@@ -20,7 +21,7 @@ import type {} from '@eddym06/traceagent-subprocess'
 import { TunnelProcess, resolveTunnelSpec, type TunnelConfig } from './tunnel.ts'
 import type {
   RemoteAccessState, RemoteAccessStateInput, RemoteActionResult, RemoteDevice, RemoteDeviceInput,
-  RemotePairingResult, RemotePairingInput, RemoteTunnelResult, RemoteTunnelState,
+  RemotePairingResult, RemotePairingInput, RemoteTunnelState,
 } from './types.ts'
 
 /** Plugin configuration. */
@@ -140,7 +141,7 @@ export class RemoteAccessGateway extends TypertRemoteService {
     // The subprocess provider terminates its managed ranges when it is
     // disposed; withdrawing the fence grant and the public address here means
     // no request is accepted for a tunnel that is already going away.
-    ctx.effect(() => () => { this.closeTunnel() }, 'remote-access: tunnel lifetime')
+    ctx.effect(() => () => { void this.closeTunnel() }, 'remote-access: tunnel lifetime')
   }
 
   private readonly config: RemoteAccessConfig
@@ -153,7 +154,7 @@ export class RemoteAccessGateway extends TypertRemoteService {
   private tunnelGrant: (() => void) | undefined
 
   /** In-flight start, shared by callers that ask while one is running. */
-  private tunnelStart: Promise<RemoteTunnelResult> | undefined
+  private tunnelStart: Promise<void> | undefined
 
   /** Bumped by every start and stop, so a start that loses a race closes what it opened. */
   private tunnelEpoch = 0
@@ -184,13 +185,17 @@ export class RemoteAccessGateway extends TypertRemoteService {
   }
 
   /**
-   * Resolve the address a phone should open: the origin the caller is browsing
-   * through when it is a valid http(s) URL, else the configured or bound one.
+   * Resolve the address a phone should open: the running tunnel, else the
+   * origin the caller is browsing through when it is a valid http(s) URL, else
+   * the configured or bound one.
    * @param baseUrl - origin reported by the caller.
    * @returns the base URL and how far it reaches.
    */
   private baseFor(baseUrl: string | undefined): { base: string; reach: 'local' | 'network' } {
     const configured = this.reachability()
+    // A running tunnel is the address a phone outside this network opens, so it
+    // outranks the origin the desktop happens to browse through.
+    if (this.tunnelOrigin !== undefined) return configured
     const candidate = baseUrl?.trim()
     if (candidate === undefined || candidate === '') return configured
     try {
@@ -230,18 +235,16 @@ export class RemoteAccessGateway extends TypertRemoteService {
   }
 
   /**
-   * Open the public tunnel so a phone on another network reaches this
-   * installation. The tunnel's hostname joins the Host/Origin fence and the
-   * pairing links until it is stopped.
-   * @returns the tunnel state, or the reason it could not start.
+   * Open the public tunnel unless it is already up. A failure is recorded in
+   * {@link tunnelState} rather than thrown, so a pairing still hands out the
+   * address this installation can be reached at.
    */
-  @Remote('startTunnel')
-  async startTunnel(): Promise<RemoteTunnelResult> {
-    if (this.tunnelState.status === 'on') return { ok: true, tunnel: this.tunnelState }
+  private async openTunnel(): Promise<void> {
+    if (this.tunnelState.status === 'on') return
     const pending = this.tunnelStart ?? this.launchTunnel()
     this.tunnelStart = pending
     try {
-      return await pending
+      await pending
     } finally {
       if (this.tunnelStart === pending) this.tunnelStart = undefined
     }
@@ -250,24 +253,22 @@ export class RemoteAccessGateway extends TypertRemoteService {
   /**
    * Close the public tunnel: the process ends, its hostname leaves the fence,
    * and pairing links fall back to the configured or bound address.
-   * @returns the tunnel state after the stop.
    */
-  @Remote('stopTunnel')
-  async stopTunnel(): Promise<RemoteTunnelResult> {
+  private async closeTunnel(): Promise<void> {
     this.tunnelEpoch += 1
     const tunnel = this.tunnel
     this.tunnel = undefined
     this.tunnelStart = undefined
     this.withdrawTunnel()
     if (tunnel !== undefined) await tunnel.stop()
-    return { ok: true, tunnel: this.tunnelState }
   }
 
   /** Start one tunnel and publish it once it names its origin. */
-  private async launchTunnel(): Promise<RemoteTunnelResult> {
+  private async launchTunnel(): Promise<void> {
     const subprocess = this.ctx.get('subprocess')
     if (subprocess === undefined) {
-      return { ok: false, error: 'this build has no subprocess provider, so it cannot open a tunnel' }
+      this.tunnelState = { status: 'error', error: 'this build has no subprocess provider, so it cannot open a tunnel' }
+      return
     }
     const epoch = (this.tunnelEpoch += 1)
     this.tunnelState = { status: 'starting' }
@@ -277,20 +278,20 @@ export class RemoteAccessGateway extends TypertRemoteService {
         resolveTunnelSpec(this.config.tunnel ?? {}, this.ctx.webServer.port),
       )
       // A stop arrived while the child was starting: close it rather than
-      // leaving a public path the operator already turned off.
+      // leaving a public path the roster no longer needs.
       if (epoch !== this.tunnelEpoch) {
         await tunnel.stop()
-        return { ok: true, tunnel: this.tunnelState }
+        return
       }
       this.tunnel = tunnel
       this.tunnelGrant = this.ctx.connection.trustAuthority(new URL(tunnel.origin).host)
       this.tunnelState = { status: 'on', url: tunnel.origin }
       this.watchTunnel(tunnel)
-      return { ok: true, tunnel: this.tunnelState }
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error)
-      this.tunnelState = { status: 'error', error: reason }
-      return { ok: false, error: reason }
+      this.tunnelState = {
+        status: 'error',
+        error: error instanceof Error ? error.message : String(error),
+      }
     }
   }
 
@@ -315,21 +316,35 @@ export class RemoteAccessGateway extends TypertRemoteService {
     this.tunnelState = { status: 'off' }
   }
 
-  /** Terminate a still-running tunnel during plugin disposal. */
-  private closeTunnel(): void {
-    const tunnel = this.tunnel
-    this.tunnel = undefined
-    this.withdrawTunnel()
-    if (tunnel !== undefined) void tunnel.stop()
+  /**
+   * Resolve the address a new link names, opening the public tunnel when the
+   * installation has no address a phone could already reach. A tunnel that
+   * cannot start is reported through `tunnelState`; the link then names
+   * whatever address the server is reachable at.
+   * @param baseUrl - origin the caller browses through.
+   * @returns the base URL for the link.
+   */
+  private async linkBase(baseUrl: string | undefined): Promise<string> {
+    const current = this.baseFor(baseUrl)
+    const configured = this.config.publicUrl?.trim()
+    // A configured public address or an origin the caller already reached from
+    // another network is that answer; a quick tunnel would replace a working
+    // address with a name that changes on every start.
+    const reachable = current.reach === 'network' || (configured !== undefined && configured !== '')
+    if (reachable || this.ctx.get('subprocess') === undefined) return current.base
+    await this.openTunnel()
+    return this.baseFor(baseUrl).base
   }
 
   /**
    * Create one device with its own token and return the link to open on it.
+   * Creating the link is what opens the public tunnel the phone reaches.
    * @param input - optional reader-facing label.
    * @returns the pairing, or the reason it could not be created.
    */
   @Remote('pairDevice')
   async pairDevice(input: RemotePairingInput): Promise<RemotePairingResult> {
+    const base = await this.linkBase(input.baseUrl)
     const previous = this.devices
     const device: StoredDevice = {
       id: randomUUID(),
@@ -345,7 +360,7 @@ export class RemoteAccessGateway extends TypertRemoteService {
     }
     this.devices = next
     this.ctx.connection.registerDevice(device.id, device.secret)
-    const url = new URL(this.baseFor(input.baseUrl).base)
+    const url = new URL(base)
     url.pathname = '/'
     url.search = ''
     url.hash = ''
@@ -354,7 +369,8 @@ export class RemoteAccessGateway extends TypertRemoteService {
   }
 
   /**
-   * Revoke one device: its token stops authenticating at the next request.
+   * Revoke one device: its token stops authenticating at the next request. The
+   * tunnel exists for the phones that use it, so the last revocation closes it.
    * @param input - the device to remove.
    * @returns whether it was removed.
    */
@@ -370,6 +386,7 @@ export class RemoteAccessGateway extends TypertRemoteService {
     }
     this.devices = next
     this.ctx.connection.unregisterDevice(input.id)
+    if (next.length === 0) await this.closeTunnel()
     return { ok: true }
   }
 }

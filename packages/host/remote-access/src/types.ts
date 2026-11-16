@@ -18,7 +18,7 @@ export type RemoteTunnelStatus = 'off' | 'starting' | 'on' | 'error'
 
 /** The public tunnel as this installation sees it right now. */
 export interface RemoteTunnelState {
-  /** `off` before a start, `starting` while the child runs without an origin, `on` once it has one. */
+  /** `off` with no device paired, `starting` while the child runs without an origin, `on` once it has one. */
   readonly status: RemoteTunnelStatus
   /** Public origin while `on`; absent otherwise. */
   readonly url?: string
@@ -41,7 +41,7 @@ export interface RemoteAccessState {
   readonly devices: readonly RemoteDevice[]
   /** The public tunnel, and whether this build can open one at all. */
   readonly tunnel: RemoteTunnelState
-  /** False when no subprocess provider is mounted, so the toggle cannot start anything. */
+  /** False when no subprocess provider is mounted, so a new link cannot open a tunnel. */
   readonly tunnelAvailable: boolean
 }
 
@@ -72,9 +72,4 @@ export type RemotePairingResult =
 /** Revocation outcome. */
 export type RemoteActionResult =
   | { readonly ok: true }
-  | { readonly ok: false; readonly error: string }
-
-/** Tunnel start or stop outcome; failures carry a reader-facing reason. */
-export type RemoteTunnelResult =
-  | { readonly ok: true; readonly tunnel: RemoteTunnelState }
   | { readonly ok: false; readonly error: string }

@@ -33,7 +33,7 @@ export const Config: z<RemoteAccessConfig> = z.object({
  */
 export function apply(ctx: Context, config?: RemoteAccessConfig): void {
   // A tunnel launch this deployment could never start fails the load instead of
-  // waiting for the moment someone turns the tunnel on.
+  // waiting for the moment a link is created.
   assertTunnelConfig(config?.tunnel ?? {})
   ctx.inject(['credentials', 'webServer', 'connection'], (ready) => {
     void loadDevices(ready.credentials).then(
