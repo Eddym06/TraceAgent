@@ -263,3 +263,9 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+@media (max-width: 600px) {
+  .scroll {
+    padding-inline: 16px;
+  }
+}

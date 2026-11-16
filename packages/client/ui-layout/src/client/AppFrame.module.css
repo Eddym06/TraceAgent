@@ -99,3 +99,23 @@
 .overlayLayer > * {
   pointer-events: auto;
 }
+
+/* On phones the navigation opens over the conversation instead of squeezing it. */
+@media (max-width: 600px) {
+  .frame {
+    grid-template-columns: 56px minmax(0, 1fr) 0px !important;
+    transition: none;
+  }
+
+  .sidebarCol { grid-column: 1; }
+  .centerCol { grid-column: 2; }
+  .rightbarCol { grid-column: 3; }
+
+  .frame:not([data-sidebar-collapsed]) .sidebarCol {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 12;
+    max-width: calc(100% - 56px);
+    box-shadow: var(--dsw-elevation-panel);
+  }
+}
