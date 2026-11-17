@@ -17,6 +17,7 @@ import * as Extras from '../src/index.ts'
 import {
   buildCommand,
   chooseFramework,
+  packageRunner,
   formatSummary,
   outputTail,
   parseGoJson,
@@ -80,6 +81,12 @@ describe('parseJestJson', () => {
       { name: '/p/broken.test.ts', file: '/p/broken.test.ts', message: 'SyntaxError: Unexpected token' },
       { name: '(unnamed suite)', message: '' },
     ])
+  })
+
+  it('names a failing test of an unnamed suite as itself', () => {
+    const report = JSON.stringify({ numTotalTestSuites: 1, testResults: [{ status: 'failed', assertionResults: [{ status: 'failed' }] }] })
+
+    expect(parseJestJson(report)?.failures).toEqual([{ name: '(unnamed test)', message: '' }])
   })
 
   it('counts missing numbers as zero and refuses text that is not a report', () => {
@@ -227,6 +234,20 @@ describe('framework choice and command', () => {
     expect(buildCommand({ framework: 'node', runner: [] }, 'x.test.js')).toEqual([process.execPath, '--test', '--test-reporter=tap', 'x.test.js'])
   })
 
+  it('adapts executables to the platform', () => {
+    const real = process.platform
+    try {
+      Object.defineProperty(process, 'platform', { value: 'win32' })
+      expect(packageRunner(new Set(['yarn.lock']))).toEqual(['yarn.cmd'])
+      expect(buildCommand({ framework: 'pytest', runner: [] })[0]).toBe('python')
+      Object.defineProperty(process, 'platform', { value: 'linux' })
+      expect(packageRunner(new Set(['yarn.lock']))).toEqual(['yarn'])
+      expect(buildCommand({ framework: 'pytest', runner: [] })[0]).toBe('python3')
+    } finally {
+      Object.defineProperty(process, 'platform', { value: real })
+    }
+  })
+
   it('routes output to the matching parser', () => {
     expect(parseOutput('vitest', jestReport)?.total).toBe(4)
     expect(parseOutput('jest', jestReport)?.total).toBe(4)
@@ -244,6 +265,10 @@ describe('rendering', () => {
 
   it('leads with counts and lists each failure with its file and message', () => {
     expect(formatSummary('vitest', failing, 15)).toBe('2 of 5 tests failed (vitest): 2 passed, 1 skipped in 2.5s\n\nFAIL a\n  in a.test.ts\n  red\n\nFAIL b')
+  })
+
+  it('mentions skipped tests of a clean run', () => {
+    expect(formatSummary('vitest', { total: 3, passed: 2, failed: 0, skipped: 1, failures: [] }, 15)).toBe('All tests passed (vitest): 2 passed, 1 skipped')
   })
 
   it('reports a clean run and says how many failures were left out', () => {
