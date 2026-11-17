@@ -165,8 +165,8 @@ const POSTCONDITIONS: readonly PostCondition[] = [
   // The preset ids in this table are product data, not package names.
   { file: 'packages/client/ui-agent-preset/tests/locales.client.spec.ts', text: '[\'agent\', \'presetAgentName\'', count: 1 },
   // The preset id the shipped composition documents to its own model.
-  { file: 'packages/preset/agent-presets/presets/creator/agent.cordis.yml', text: 'The `cordis` agent preset', count: 1 },
-  { file: 'packages/preset/agent-presets/presets/creator/agent.cordis.yml', text: 'corrupting the `cordis` preset', count: 1 },
+  { file: 'packages/preset/agent-presets/presets/creator/agent.cordis.yml', text: 'The `creator` agent preset', count: 1 },
+  { file: 'packages/preset/agent-presets/src/persona.ts', text: 'corrupting the \\`creator\\` preset', count: 1 },
 ]
 
 /**
