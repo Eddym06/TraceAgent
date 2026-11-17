@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest'
+import { Context } from '@eddym06/cordis'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import ToolRuntime from '@eddym06/traceagent-tools'
+import * as toolNextActions from '@eddym06/traceagent-tool-next-actions'
+import { readNextActions } from '../src/index.ts'
+
+const testToolSignal = new AbortController().signal
+
+async function setup() {
+  const ctx = new Context()
+  await ctx.plugin(SystemPrompt)
+  await ctx.plugin(ToolRuntime)
+  await ctx.plugin(toolNextActions)
+  return ctx
+}
+
+const OFFER = {
+  question: 'Should I create a DAC tone-test sketch as a separate environment?',
+  detail: 'It lives in firmware/experiments/dac_tone and sweeps 0–5 V; firmware/src stays untouched.',
+  actions: [
+    { label: 'Yes, create it', prompt: 'Create the DAC tone-test sketch in firmware/experiments/dac_tone.' },
+    { label: 'Not now', decline: true },
+  ],
+}
+
+describe('propose_next_actions tool', () => {
+  it('registers a model-facing tool schema', async () => {
+    const ctx = await setup()
+    const schema = ctx.tools.schemas().find(tool => tool.name === 'propose_next_actions')
+    expect(schema).toMatchObject({
+      name: 'propose_next_actions',
+      parameters: {
+        type: 'object',
+        properties: {
+          question: { type: 'string' },
+          detail: { type: 'string' },
+          actions: { type: 'array' },
+        },
+        required: ['question', 'actions'],
+      },
+    })
+    expect(schema?.description).toContain('Offer the user one optional next step')
+  })
+
+  it('records the offer and returns at once instead of waiting for an answer', async () => {
+    const ctx = await setup()
+    const result = await ctx.tools.execute({
+      signal: testToolSignal,
+      callId: ToolCallId('next-1'),
+      name: 'propose_next_actions',
+      arguments: OFFER,
+    })
+    expect(result).toMatchObject({ isError: false, content: [{ type: 'text', text: '{"shown":true}' }] })
+  })
+
+  it('accepts an offer without detail and a single choice', async () => {
+    const ctx = await setup()
+    const result = await ctx.tools.execute({
+      signal: testToolSignal,
+      callId: ToolCallId('next-2'),
+      name: 'propose_next_actions',
+      arguments: { question: 'Clean up the stale build output?', actions: [{ label: 'Clean', prompt: 'Clean the build output.' }] },
+    })
+    expect(result.isError).toBe(false)
+  })
+
+  it('rejects a fourth choice rather than truncating the offer', async () => {
+    const ctx = await setup()
+    const result = await ctx.tools.execute({
+      signal: testToolSignal,
+      callId: ToolCallId('next-3'),
+      name: 'propose_next_actions',
+      arguments: {
+        question: 'Pick one',
+        actions: [
+          { label: 'A', prompt: 'Do A' },
+          { label: 'B', prompt: 'Do B' },
+          { label: 'C', prompt: 'Do C' },
+          { label: 'D', prompt: 'Do D' },
+        ],
+      },
+    })
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('at most 3 actions')
+  })
+
+  it('rejects an empty question and an oversized prompt', async () => {
+    const ctx = await setup()
+    const empty = await ctx.tools.execute({
+      signal: testToolSignal,
+      callId: ToolCallId('next-4'),
+      name: 'propose_next_actions',
+      arguments: { question: '   ', actions: [{ label: 'Go', prompt: 'Go' }] },
+    })
+    expect(empty.isError).toBe(true)
+
+    const oversized = await ctx.tools.execute({
+      signal: testToolSignal,
+      callId: ToolCallId('next-5'),
+      name: 'propose_next_actions',
+      arguments: { question: 'Proceed?', actions: [{ label: 'Go', prompt: 'x'.repeat(1001) }] },
+    })
+    expect(oversized.isError).toBe(true)
+    expect(JSON.stringify(oversized.content)).toContain('the limit is 1000')
+  })
+
+  it('rejects a decline choice that also carries a prompt', async () => {
+    const ctx = await setup()
+    const result = await ctx.tools.execute({
+      signal: testToolSignal,
+      callId: ToolCallId('next-6'),
+      name: 'propose_next_actions',
+      arguments: { question: 'Proceed?', actions: [{ label: 'No', decline: true, prompt: 'Stop' }] },
+    })
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('not accepted on a decline action')
+  })
+
+  it('removes the tool when its plugin is disposed', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    const fiber = await ctx.plugin(toolNextActions)
+    expect(ctx.tools.get('propose_next_actions')).toBeDefined()
+    await fiber.dispose()
+    expect(ctx.tools.get('propose_next_actions')).toBeUndefined()
+    await ctx.fiber.dispose()
+  })
+})
+
+describe('readNextActions', () => {
+  it('trims the copy and keeps the recorded order', () => {
+    expect(readNextActions({ ...OFFER, question: ` ${OFFER.question} ` })).toEqual({
+      question: OFFER.question,
+      detail: OFFER.detail,
+      actions: [
+        { label: 'Yes, create it', prompt: 'Create the DAC tone-test sketch in firmware/experiments/dac_tone.' },
+        { label: 'Not now', decline: true },
+      ],
+    })
+  })
+
+  it('rejects a non-object payload and a missing choice list', () => {
+    expect(() => readNextActions('offer')).toThrow('arguments must be an object')
+    expect(() => readNextActions({ question: 'Proceed?' })).toThrow('actions must be a non-empty array')
+  })
+})

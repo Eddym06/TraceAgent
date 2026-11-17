@@ -1,0 +1,71 @@
+{
+  "name": "@eddym06/traceagent-client-ui-next-actions",
+  "description": "Web suggestion card for the propose_next_actions tool: one optional next step the user accepts or dismisses",
+  "version": "0.1.5-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/client/ui-next-actions"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@eddym06/traceagent-api-session-controller",
+        "@eddym06/traceagent-client-locale",
+        "@eddym06/traceagent-client-ui-chat",
+        "@eddym06/traceagent-client-ui-conversation",
+        "@eddym06/traceagent-client-ui-renderer",
+        "@eddym06/traceagent-client-ui-session"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@eddym06/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@eddym06/traceagent-api-session-controller": "workspace:^",
+    "@types/react": "~18.3.1",
+    "react": "^18.2.0",
+    "@eddym06/traceagent-client-locale": "workspace:^",
+    "@eddym06/traceagent-client-store": "workspace:^",
+    "@eddym06/traceagent-client-test-runtime": "workspace:^",
+    "@eddym06/traceagent-client-ui-chat": "workspace:^",
+    "@eddym06/traceagent-client-ui-conversation": "workspace:^",
+    "@eddym06/traceagent-client-ui-primitives": "workspace:^",
+    "@eddym06/traceagent-client-ui-slots": "workspace:^",
+    "@eddym06/traceagent-client-ui-renderer": "workspace:^",
+    "@eddym06/traceagent-client-ui-session": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-tool-next-actions": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
+  }
+}

@@ -404,6 +404,11 @@
     - id: ui-user-questions
       name: '@eddym06/traceagent-client-ui-user-questions'
 
+    # The suggest-a-next-step card: a Chat Node for the recorded
+    # propose_next_actions offer, plus the suppressed raw Tool row.
+    - id: ui-next-actions
+      name: '@eddym06/traceagent-client-ui-next-actions'
+
     - id: ui-trajectory
       name: '@eddym06/traceagent-client-ui-trajectory'
 

@@ -296,6 +296,9 @@ importers:
       '@eddym06/traceagent-tool-jobs':
         specifier: workspace:^
         version: link:../../packages/jobs/tool-jobs
+      '@eddym06/traceagent-tool-next-actions':
+        specifier: workspace:^
+        version: link:../../packages/interaction/tool-next-actions
       '@eddym06/traceagent-tool-present':
         specifier: workspace:^
         version: link:../../packages/fs/tool-present
@@ -2053,6 +2056,9 @@ importers:
       '@eddym06/traceagent-client-ui-model-selection':
         specifier: workspace:^
         version: link:../../client/ui-model-selection
+      '@eddym06/traceagent-client-ui-next-actions':
+        specifier: workspace:^
+        version: link:../../client/ui-next-actions
       '@eddym06/traceagent-client-ui-open-in-app':
         specifier: workspace:^
         version: link:../../client/ui-open-in-app
@@ -3444,6 +3450,54 @@ importers:
       react-dom:
         specifier: ^18.2.0
         version: 18.3.1(react@18.3.1)
+
+  packages/client/ui-next-actions:
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-api-session-controller':
+        specifier: workspace:^
+        version: link:../../api/session-controller
+      '@eddym06/traceagent-client-locale':
+        specifier: workspace:^
+        version: link:../locale
+      '@eddym06/traceagent-client-store':
+        specifier: workspace:^
+        version: link:../store
+      '@eddym06/traceagent-client-test-runtime':
+        specifier: workspace:^
+        version: link:../../test-support/client-runtime
+      '@eddym06/traceagent-client-ui-chat':
+        specifier: workspace:^
+        version: link:../ui-chat
+      '@eddym06/traceagent-client-ui-conversation':
+        specifier: workspace:^
+        version: link:../ui-conversation
+      '@eddym06/traceagent-client-ui-primitives':
+        specifier: workspace:^
+        version: link:../ui-primitives
+      '@eddym06/traceagent-client-ui-renderer':
+        specifier: workspace:^
+        version: link:../ui-renderer
+      '@eddym06/traceagent-client-ui-session':
+        specifier: workspace:^
+        version: link:../ui-session
+      '@eddym06/traceagent-client-ui-slots':
+        specifier: workspace:^
+        version: link:../ui-slots
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-tool-next-actions':
+        specifier: workspace:^
+        version: link:../../interaction/tool-next-actions
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
 
   packages/client/ui-open-in-app:
     devDependencies:
@@ -7935,6 +7989,21 @@ importers:
       '@eddym06/traceagent-user-questions':
         specifier: workspace:^
         version: link:../user-questions
+
+  packages/interaction/tool-next-actions:
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
 
   packages/interaction/user-approval:
     dependencies:

@@ -16,6 +16,7 @@ This table connects model-visible tool names to the plugin package and service s
 | Tool package | Model-visible names | Requires | Writes / affects | Shipped aliases | Deployment note |
 | --- | --- | --- | --- | --- | --- |
 | `@eddym06/traceagent-tool-ask-user` | `ask_user_question` | `ctx.tools`, `ctx.userQuestions` | `tool/call`, `tool/result after a UI/provider answers the question` | - | ask_user_question pauses the tool call until the active UI provider returns a human answer. |
+| `@eddym06/traceagent-tool-next-actions` | `propose_next_actions` | `ctx.tools` | `tool/call`, `tool/result` | - | propose_next_actions records one optional next step and returns at once; a chosen action reaches the model later as an ordinary user message carrying that action's prompt, and a declined offer sends nothing. |
 | `@eddym06/traceagent-tools` | `run_code` | `ctx.tools`, `ctx.codeRuntime (execution time)`, `ctx.systemPrompt` | `tool/call`, `one tool/ptc-dispatch-start + tool/ptc-dispatch pair per bridged sub-call`, `tool/result` | - | Owned by the tool registry as a reserved transport outside filterable capability layers under `mode: ptc` / `mode: both` (see the PTC mode Agent Note). Under `ptc` it is the registry's only wire contribution; the other visible capabilities are declared in a generated SDK section in the loaded runtime's language, and a program calls them through bindings scheduled under the native concurrency contract (submission-ordered starts and policy; concurrency-safe bodies overlap up to `maxParallelSubCalls`) that re-enter the complete guarded tool pipeline and link each nested execution to this outer result. |
 | `@eddym06/traceagent-plan-mode` | `exit_plan_mode` | `ctx.tools`, `ctx.systemPrompt`, `ctx.userQuestions (execution time, opportunistic)` | `tool/call`, `plan/mode inactive on an approved review`, `tool/result` | - | exit_plan_mode stays in the model-facing schema while planning is inactive so transitions add no tool-catalog churn on top of the plan-policy change. Its execute path rejects calls outside plan mode; in plan mode it presents the plan over the user-questions seam (approve / keep planning with feedback), and approval logs plan mode inactive at the step boundary. |
 | `@eddym06/traceagent-tool-bash` | `bash` | `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The bash tool is the model-facing consumer of the bash executor seam. A `run_in_background` run registers with the generic `ctx.jobs` runtime and is collected/stopped through the `job_*` tools from `@eddym06/traceagent-tool-jobs`; the `enableRunInBackground` config (default true) removes the parameter entirely when disabled. |
@@ -121,6 +122,63 @@ Ask the user a concise question when you need confirmation, a choice, or missing
 Source: [`packages/interaction/tool-ask-user/src/index.ts`](../packages/interaction/tool-ask-user/src/index.ts)
 
 ask_user_question pauses the tool call until the active UI provider returns a human answer.
+
+<a id="eddym06traceagent-tool-next-actions"></a>
+
+## `@eddym06/traceagent-tool-next-actions`
+
+### `propose_next_actions`
+
+Offer the user one optional next step and finish. Call it as the last call of a turn, once the work you were asked for is done or paused, when a concrete follow-up remains and only the user can choose it. Do not call it while you are still working, and do not use it to ask permission for a step you could take yourself. Each action's prompt is the message the user sends you by choosing that action: write a complete instruction, not a confirmation.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "question": {
+      "type": "string",
+      "description": "The next step you offer, phrased as the user's choice. One line, no restatement of finished work."
+    },
+    "detail": {
+      "type": "string",
+      "description": "Optional one or two sentences naming what the step changes: the paths it touches, or what it costs."
+    },
+    "actions": {
+      "type": "array",
+      "description": "One to three choices, recommended first. A decline choice only dismisses the offer.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Short choice text the user reads and picks, such as \"Yes, create it\"."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "The complete message the user sends by choosing this action. Omitted on a decline action."
+          },
+          "decline": {
+            "type": "boolean",
+            "description": "Whether choosing this action only dismisses the offer and sends nothing."
+          }
+        },
+        "required": [
+          "label"
+        ]
+      }
+    }
+  },
+  "required": [
+    "question",
+    "actions"
+  ]
+}
+```
+
+Source: [`packages/interaction/tool-next-actions/src/index.ts`](../packages/interaction/tool-next-actions/src/index.ts)
+
+propose_next_actions records one optional next step and returns at once; a chosen action reaches the model later as an ordinary user message carrying that action's prompt, and a declined offer sends nothing.
 
 <a id="eddym06traceagent-tools"></a>
 

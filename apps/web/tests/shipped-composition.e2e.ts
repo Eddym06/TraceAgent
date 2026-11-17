@@ -54,6 +54,7 @@ const EXPECTED_TOOLS = [
   'list_agents',
   'multi_file_edit',
   'present',
+  'propose_next_actions',
   'ralph',
   'read',
   'read_image',

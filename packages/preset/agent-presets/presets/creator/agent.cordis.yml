@@ -299,6 +299,12 @@
 - id: tool-ask-user
   name: '@eddym06/traceagent-tool-ask-user'
 
+# One optional next step offered at the end of a short or moderate task. The
+# model decides whether to offer it: while it still works autonomously there is
+# nothing for the user to choose, so it stays silent.
+- id: tool-next-actions
+  name: '@eddym06/traceagent-tool-next-actions'
+
 - id: tool-todo
   name: '@eddym06/traceagent-tool-todo'
   config:

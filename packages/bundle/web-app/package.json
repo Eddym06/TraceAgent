@@ -90,6 +90,7 @@
     "@eddym06/traceagent-client-ui-layout": "workspace:^",
     "@eddym06/traceagent-client-ui-message-feedback": "workspace:^",
     "@eddym06/traceagent-client-ui-model-selection": "workspace:^",
+    "@eddym06/traceagent-client-ui-next-actions": "workspace:^",
     "@eddym06/traceagent-client-ui-open-in-app": "workspace:^",
     "@eddym06/traceagent-client-ui-permission-presets": "workspace:^",
     "@eddym06/traceagent-client-ui-plan": "workspace:^",

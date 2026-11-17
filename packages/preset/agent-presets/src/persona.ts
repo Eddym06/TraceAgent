@@ -255,6 +255,9 @@ ${block([
     : false,
   remember.length > 0 ? `- Remember and schedule: ${remember.join('; ')}.` : false,
   has('present') ? '- Deliver: present for existing files the user should receive as final deliverables.' : false,
+  has('propose_next_actions')
+    ? '- Offer the next step: propose_next_actions closes a short or moderate task with up to three concrete choices. Offer it only when a real follow-up remains and the choice is the user\'s; while you still have work of your own to do, keep working instead. Each action\'s prompt is the complete message the user sends by picking it, so write an instruction rather than a confirmation, with the recommended action first.'
+    : false,
 ])}`
 }
 

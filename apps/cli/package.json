@@ -84,6 +84,7 @@
     "@eddym06/traceagent-tool-fs-search": "workspace:^",
     "@eddym06/traceagent-tool-goal": "workspace:^",
     "@eddym06/traceagent-tool-jobs": "workspace:^",
+    "@eddym06/traceagent-tool-next-actions": "workspace:^",
     "@eddym06/traceagent-tool-pwsh": "workspace:^",
     "@eddym06/traceagent-tool-pwsh-persistent": "workspace:^",
     "@eddym06/traceagent-tool-ralph": "workspace:^",

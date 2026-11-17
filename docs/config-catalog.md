@@ -1131,10 +1131,26 @@ export interface RemoteAccessConfig {
   publicUrl?: string
   /** Device label used when the caller names none. */
   defaultLabel?: string
+  /** The public tunnel this installation can open on request. */
+  tunnel?: TunnelConfig
+}
+
+/** Deployment-chosen tunnel launch, as it appears in cordis.yml. */
+export interface TunnelConfig {
+  /** Executable that opens the public path: a bare PATH name or an absolute path. Default: `cloudflared`. */
+  command?: string
+  /** Arguments after the command; `{port}` becomes the port this server is bound to. */
+  args?: string[]
+  /** Pattern of the public origin in the child's output; its first match is the origin. */
+  urlPattern?: string
+  /** Deadline in milliseconds for the child to print its origin. Default: 30000. */
+  startTimeoutMs?: number
+  /** Termination grace in milliseconds. Default: 5000. */
+  graceMs?: number
 }
 ```
 
-Source: [`packages/host/remote-access/src/gateway.ts:24`](../packages/host/remote-access/src/gateway.ts)
+Source: [`packages/host/remote-access/src/gateway.ts:28`](../packages/host/remote-access/src/gateway.ts)
 
 <a id="eddym06traceagent-host-skill-manager"></a>
 
@@ -2974,7 +2990,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:244`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:245`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3175,10 +3191,14 @@ export interface Config {
   readMaxBytes?: number
   /** Files at or above this size stream instead of loading whole into memory. */
   readStreamMinSize?: number
+  /** Largest single file `move_file` and `copy_file` read into memory, in bytes. */
+  pathOpsMaxFileBytes?: number
+  /** Largest number of files plus directories one `move_file` or `copy_file` tree operation may touch. */
+  pathOpsMaxEntries?: number
 }
 ```
 
-Source: [`packages/fs/tool-fs/src/index.ts:27`](../packages/fs/tool-fs/src/index.ts)
+Source: [`packages/fs/tool-fs/src/index.ts:28`](../packages/fs/tool-fs/src/index.ts)
 
 <a id="eddym06traceagent-tool-fs-search"></a>
 
@@ -3956,6 +3976,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-client-ui-layout` ([`packages/client/ui-layout/src/index.ts`](../packages/client/ui-layout/src/index.ts))
 - `@eddym06/traceagent-client-ui-message-feedback` ([`packages/client/ui-message-feedback/src/index.ts`](../packages/client/ui-message-feedback/src/index.ts))
 - `@eddym06/traceagent-client-ui-model-selection` ([`packages/client/ui-model-selection/src/index.ts`](../packages/client/ui-model-selection/src/index.ts))
+- `@eddym06/traceagent-client-ui-next-actions` ([`packages/client/ui-next-actions/src/index.ts`](../packages/client/ui-next-actions/src/index.ts))
 - `@eddym06/traceagent-client-ui-open-in-app` ([`packages/client/ui-open-in-app/src/index.ts`](../packages/client/ui-open-in-app/src/index.ts))
 - `@eddym06/traceagent-client-ui-permission-presets` ([`packages/client/ui-permission-presets/src/index.ts`](../packages/client/ui-permission-presets/src/index.ts))
 - `@eddym06/traceagent-client-ui-plan` ([`packages/client/ui-plan/src/index.ts`](../packages/client/ui-plan/src/index.ts))
@@ -4003,6 +4024,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-host-plugin-inventory` — requires `loader` ([`packages/host/plugin-inventory/src/index.ts`](../packages/host/plugin-inventory/src/index.ts))
 - `@eddym06/traceagent-llm` ([`packages/llm/llm/src/index.ts`](../packages/llm/llm/src/index.ts))
 - `@eddym06/traceagent-lsp` ([`packages/lsp/lsp/src/index.ts`](../packages/lsp/lsp/src/index.ts))
+- `@eddym06/traceagent-lsp-defaults` — requires `subprocess` ([`packages/lsp/lsp-defaults/src/index.ts`](../packages/lsp/lsp-defaults/src/index.ts))
 - `@eddym06/traceagent-schedule` — requires `agents` · `sessions` · `tools` · `sessionPersistence` ([`packages/schedule/schedule/src/index.ts`](../packages/schedule/schedule/src/index.ts))
 - `@eddym06/traceagent-session` ([`packages/core/session/src/index.ts`](../packages/core/session/src/index.ts))
 - `@eddym06/traceagent-session-projection` ([`packages/session/session-projection/src/index.ts`](../packages/session/session-projection/src/index.ts))
@@ -4018,6 +4040,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-tool-cordis` — requires `tools` · `systemPrompt` · `dynamicCordisRunner` · `cordisInspect` ([`packages/extensions/tool-cordis/src/index.ts`](../packages/extensions/tool-cordis/src/index.ts))
 - `@eddym06/traceagent-tool-extras` — requires `tools` · `subprocess` · `fs` ([`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts))
 - `@eddym06/traceagent-tool-multi-file-edit` — requires `tools` · `fs` · `executionSafety` · `systemPrompt` · `editValidation` ([`packages/fs/tool-multi-file-edit/src/index.ts`](../packages/fs/tool-multi-file-edit/src/index.ts))
+- `@eddym06/traceagent-tool-next-actions` — requires `tools` ([`packages/interaction/tool-next-actions/src/index.ts`](../packages/interaction/tool-next-actions/src/index.ts))
 - `@eddym06/traceagent-tool-subagent-control` — requires `tools` · `subagents` · `agents` ([`packages/subagent/tool-subagent-control/src/index.ts`](../packages/subagent/tool-subagent-control/src/index.ts))
 - `@eddym06/traceagent-user-questions` ([`packages/interaction/user-questions/src/index.ts`](../packages/interaction/user-questions/src/index.ts))
 - `@eddym06/traceagent-webhook` — requires `agents` · `agentDefaultModel` · `agentPresets` · `permissionPresets` · `sessionTitle` · `workspaceRegistry` ([`packages/webhook/webhook/src/index.ts`](../packages/webhook/webhook/src/index.ts))

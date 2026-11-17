@@ -42,6 +42,7 @@ import SkillRegistry from '@eddym06/traceagent-skill'
 import * as SkillFileSystem from '@eddym06/traceagent-skill-filesystem'
 import LocalJobRegistry from '@eddym06/traceagent-jobs-local'
 import * as ToolAskUser from '@eddym06/traceagent-tool-ask-user'
+import * as ToolNextActions from '@eddym06/traceagent-tool-next-actions'
 import * as ToolBash from '@eddym06/traceagent-tool-bash'
 import * as ToolPwsh from '@eddym06/traceagent-tool-pwsh'
 import * as ToolBashPersistent from '@eddym06/traceagent-tool-bash-persistent'
@@ -208,6 +209,18 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'ask_user_question pauses the tool call until the active UI provider returns a human answer.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-next-actions',
+    dir: 'tool-next-actions',
+    source: 'packages/interaction/tool-next-actions/src/index.ts',
+    requires: ['ctx.tools'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolNextActions)
+    },
+    note:
+      'propose_next_actions records one optional next step and returns at once; a chosen action reaches the model later as an ordinary user message carrying that action\'s prompt, and a declined offer sends nothing.',
   },
   {
     pkg: '@eddym06/traceagent-tools',
