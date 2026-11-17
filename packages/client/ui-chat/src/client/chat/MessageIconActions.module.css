@@ -99,3 +99,13 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Phones: icons, clock and usage wrap onto a second line instead of widening the chat scroller. */
+@media (max-width: 600px) {
+  .actions {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: calc(28px + var(--dsh-content-font-delta, 0px));
+    row-gap: 0;
+  }
+}

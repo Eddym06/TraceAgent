@@ -276,8 +276,9 @@ export function AppFrame({
       data-rightbar-instant={layoutInfo.rightbarInstant || undefined}
       data-dragging={dragging || undefined}
     >
-      <BackdropDrift />
-      <BackdropDots />
+      {/* Phones get the plain theme canvas: no animated dot grid, drift or contour lines. */}
+      {!mobile && <BackdropDrift />}
+      {!mobile && <BackdropDots />}
       <LiquidGlassDefs />
       <DocumentTitle
         productTitle={productTitle}

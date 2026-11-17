@@ -519,3 +519,25 @@
     transform: scale(0.55) rotate(-24deg);
   }
 }
+
+/* Phones: tighter control spacing so the mode chips, model and send fit in two short lines, and
+   no pointer-driven glow (there is no pointer). */
+@media (max-width: 600px) {
+  .row {
+    gap: 6px 8px;
+    padding: 2px 6px 6px;
+  }
+
+  .tools,
+  .modes {
+    gap: 6px;
+  }
+
+  .trailing {
+    gap: 8px;
+  }
+
+  .card::before {
+    display: none;
+  }
+}

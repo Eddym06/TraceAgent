@@ -383,3 +383,14 @@ body {
   background-color: var(--ta-canvas);
   color: var(--ta-ink);
 }
+
+/* Phones: flat canvas and opaque surfaces. The aurora and translucent glass cost paint time and
+   read as noise on a small screen, so the theme's own canvas and surface tokens apply unchanged. */
+@media (max-width: 600px) {
+  body,
+  body[data-ds-dark-theme] {
+    --ta-aurora: none;
+    --ta-glass-fill: var(--ta-surface-2);
+    --ta-glass-fill-strong: var(--ta-surface-1);
+  }
+}

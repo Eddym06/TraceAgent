@@ -328,3 +328,19 @@
     transform: none;
   }
 }
+
+/* Phones: a smaller headline and compact suggestion chips leave room for the composer and keyboard. */
+@media (max-width: 600px) {
+  .headline {
+    font-size: calc(var(--ta-text-display, 26px) * 1.05);
+  }
+
+  .suggestions {
+    gap: 6px;
+  }
+
+  .suggestion {
+    padding: 5px 12px;
+    font-size: 12.5px;
+  }
+}

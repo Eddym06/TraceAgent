@@ -538,3 +538,10 @@
 .root[data-phase='settling'] .composerSeat {
   visibility: hidden;
 }
+
+/* Phones: the composer already carries the Agent mode chip, so the hero row keeps only the workspace. */
+@media (max-width: 600px) {
+  .heroWorkspaceRow > :nth-child(n + 2) {
+    display: none;
+  }
+}

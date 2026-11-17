@@ -71,3 +71,16 @@ button.pill[aria-expanded='true'] {
   color: var(--dsw-alias-separator-primary);
   margin: 0 6px;
 }
+
+/* Phones: the metrics row sits under the composer and competes with the keyboard; only the live
+   turn clock stays. The detail pills remain on wider viewports. */
+@media (max-width: 600px) {
+  .anchor:not(:has([data-turn-clock])),
+  .root > .sep {
+    display: none;
+  }
+
+  .root {
+    padding-top: 2px;
+  }
+}
