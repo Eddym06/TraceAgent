@@ -12,7 +12,7 @@ import { Context } from '@eddym06/cordis'
 import { turnBoundaryProjectionDefinition } from '@eddym06/traceagent-agent-loop'
 import EditValidation from '@eddym06/traceagent-edit-validation'
 import ExecutionSafety from '@eddym06/traceagent-execution-safety'
-import type { FsTarget, FsVersion, FsWriteIntent, FsWriteOutcome } from '@eddym06/traceagent-fs'
+import type { FsBytesWriteOutcome, FsTarget, FsVersion, FsWriteIntent, FsWriteOutcome } from '@eddym06/traceagent-fs'
 import { FsError } from '@eddym06/traceagent-fs'
 import { LocalFileSystem } from '@eddym06/traceagent-fs-local'
 import * as FsPolicy from '@eddym06/traceagent-fs-observation-policy'
@@ -34,6 +34,10 @@ export interface RealFsOptions {
   sandbox?: SandboxMode
   /** Mount execution-safety and edit-validation with these checks. */
   checks?: readonly { name: string; argv: string[] }[]
+  /** Overrides `pathOpsMaxFileBytes` of the tool-fs config. */
+  pathOpsMaxFileBytes?: number
+  /** Overrides `pathOpsMaxEntries` of the tool-fs config. */
+  pathOpsMaxEntries?: number
 }
 
 /** A mounted tool stack and the temporary directory it works in. */
@@ -87,6 +91,27 @@ function confiningFileSystem(mode: SandboxMode) {
     ): Promise<FsWriteOutcome> {
       this.fence(policy)
       return super.writeText(target, content, expected, signal)
+    }
+
+    override async writeBytes(
+      target: FsTarget,
+      content: Uint8Array,
+      expected?: FsWriteIntent,
+      signal?: AbortSignal,
+      policy?: SandboxExecutionPolicy,
+    ): Promise<FsBytesWriteOutcome> {
+      this.fence(policy)
+      return super.writeBytes(target, content, expected, signal)
+    }
+
+    override async makeDir(target: FsTarget, signal?: AbortSignal, policy?: SandboxExecutionPolicy): Promise<boolean> {
+      this.fence(policy)
+      return super.makeDir(target, signal)
+    }
+
+    override async removeDir(target: FsTarget, signal?: AbortSignal, policy?: SandboxExecutionPolicy): Promise<void> {
+      this.fence(policy)
+      return super.removeDir(target, signal)
     }
 
     private fence(policy: SandboxExecutionPolicy | undefined): void {
@@ -149,7 +174,10 @@ export async function mountRealFs(options: RealFsOptions = {}): Promise<RealFs> 
     await ctx.plugin(ExecutionSafety, { root: dir })
     await ctx.plugin(EditValidation, { root: dir, commands: [...options.checks] })
   }
-  const fiber = await ctx.plugin(ToolFs)
+  const fiber = await ctx.plugin(ToolFs, {
+    ...options.pathOpsMaxFileBytes === undefined ? {} : { pathOpsMaxFileBytes: options.pathOpsMaxFileBytes },
+    ...options.pathOpsMaxEntries === undefined ? {} : { pathOpsMaxEntries: options.pathOpsMaxEntries },
+  })
   const signal = new AbortController().signal
   // One stable owner: the observation policy keys what was read by the calling agent.
   const agent = (options.sandbox === undefined ? { session: { header: {} } } : sandboxedAgent(dir)) as never

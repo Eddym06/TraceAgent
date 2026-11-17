@@ -179,9 +179,9 @@ describe('session cwd resolution', () => {
 })
 
 describe('registration', () => {
-  it('registers read, write, edit, replace_lines, and delete', async () => {
+  it('registers read, write, edit, replace_lines, delete, and the path tools', async () => {
     const { ctx } = await setup()
-    expect(ctx.tools.schemas().map(s => s.name).sort()).toEqual(['delete', 'edit', 'read', 'replace_lines', 'write'])
+    expect(ctx.tools.schemas().map(s => s.name).sort()).toEqual(['copy_file', 'delete', 'edit', 'file_info', 'make_dir', 'move_file', 'read', 'replace_lines', 'write'])
   })
 
   it('declares read parallel-safe while write/edit remain exclusive', async () => {
@@ -219,9 +219,9 @@ describe('registration', () => {
     const fiber = await ctx.plugin(ToolFs)
     // Each tool contributes BOTH a schema and a prompt section; disposal must
     // withdraw both, not just the schemas.
-    expect(ctx.tools.schemas()).toHaveLength(5)
+    expect(ctx.tools.schemas()).toHaveLength(9)
     const sectionNames = (a: { sections: { name: string }[] }) => a.sections.map(s => s.name).sort()
-    expect(sectionNames(await ctx.systemPrompt.assemble())).toEqual(['deployment:persona-prefix', 'deployment:persona-suffix', 'harness:identity', 'tool:delete', 'tool:edit', 'tool:read', 'tool:replace_lines', 'tool:write'])
+    expect(sectionNames(await ctx.systemPrompt.assemble())).toEqual(['deployment:persona-prefix', 'deployment:persona-suffix', 'harness:identity', 'tool:delete', 'tool:edit', 'tool:path-ops', 'tool:read', 'tool:replace_lines', 'tool:write'])
     await fiber.dispose()
     expect(ctx.tools.schemas()).toHaveLength(0)
     // Only the system-prompt plugin's own built-in sections remain.
@@ -1089,6 +1089,9 @@ const originalGuidance = {
   delete: 'Use the delete tool to remove one whole file instead of a shell command such as rm. It never deletes directories or symbolic links. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session.',
 }
 
+/** Guidance of the path tools, shown whenever move_file is visible. */
+const pathOpsGuidance = 'Use move_file to rename or move a file or a whole directory, copy_file to duplicate one, make_dir to create a directory, and file_info to check whether a path exists and what it is before acting on it; prefer them over shell commands such as mv, cp, mkdir, or ls, because they keep the change journal and undo accurate. They never follow symbolic links, never replace a directory, and move_file / copy_file refuse a destination that already exists unless overwrite is true for a file.'
+
 /** The oracle text of one tool's guidance when the listed tools are visible. */
 function guidanceFor(name: keyof typeof originalGuidance, visible: readonly string[]): string {
   if (name === 'write' && !visible.includes('edit')) return originalGuidance.write.replace(' and prefer edit for targeted changes', '')
@@ -1102,7 +1105,7 @@ describe('scope-aware filesystem guidance', () => {
     const { key, scope } = await guidanceScope(ctx)
     const names = ['read', 'write', 'edit', 'replace_lines', 'delete'] as const
     const allow = names.filter((_, index) => (mask & (1 << index)) !== 0)
-    const baseline = withPersona(...names.map(name => originalGuidance[name]))
+    const baseline = withPersona(...names.map(name => originalGuidance[name]), pathOpsGuidance)
     expect(renderPrompt(await ctx.systemPrompt.assemble())).toBe(baseline)
     const release = scope.ctx.tools.restrict({ allow })
     try {
@@ -1125,16 +1128,16 @@ describe('scope-aware filesystem guidance', () => {
     scope.ctx.tools.restrict({ deny: ['write', 'edit'] })
     try {
       expect(renderPrompt(await ctx.systemPrompt.assemble({ scope: key }))).toBe(withPersona(originalGuidance.read,
-        guidanceFor('replace_lines', ['read', 'replace_lines', 'delete']), originalGuidance.delete))
+        guidanceFor('replace_lines', ['read', 'replace_lines', 'delete']), originalGuidance.delete, pathOpsGuidance))
       const denied = await call(ctx, 'write', { file_path: '/blocked', content: 'blocked' }, key)
       expect(denied.isError).toBe(true)
       expect(text(denied)).toContain('unknown tool "write"')
       scope.ctx.tools.register(write)
       const assembly = await ctx.systemPrompt.assemble({ scope: key })
-      expect(assembly.tools.map(tool => tool.name)).toEqual(['delete', 'read', 'replace_lines', 'write'])
+      expect(assembly.tools.map(tool => tool.name)).toEqual(['copy_file', 'delete', 'file_info', 'make_dir', 'move_file', 'read', 'replace_lines', 'write'])
       expect(renderPrompt(assembly)).toBe(withPersona(originalGuidance.read,
         originalGuidance.write.replace(' and prefer edit for targeted changes', ''),
-        guidanceFor('replace_lines', ['read', 'write', 'replace_lines', 'delete']), originalGuidance.delete))
+        guidanceFor('replace_lines', ['read', 'write', 'replace_lines', 'delete']), originalGuidance.delete, pathOpsGuidance))
     } finally {
       await scope.dispose()
     }

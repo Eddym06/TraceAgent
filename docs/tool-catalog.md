@@ -25,7 +25,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-bash-persistent` | `bash` | `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent bash tool; deployment composition supplies the PTY backend and may override the model-facing environment description. |
 | `@eddym06/traceagent-tool-pwsh-persistent` | `pwsh` | `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent pwsh tool, the Windows counterpart of the persistent bash tool; deployment composition supplies a pwsh-dialect PTY backend and may override the model-facing environment description. |
 | `@eddym06/traceagent-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`, `ctx.fs` | `tool/call`, `fs/observed after view presence/absence, edit absence, or successful mutation`, `tool/result` | - | Standalone view/create/unique literal replace/line insert tool over the filesystem seam; it composes with any shell or terminal API. |
-| `@eddym06/traceagent-tool-fs` | `delete`, `edit`, `read`, `read_image`, `replace_lines`, `write` | `ctx.tools`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `fs/write-intent or fs/edit-intent for mutations`, `fs/observed after read presence/absence or successful file operation`, `durable attachment (read_image)`, `tool/result` | - | The read-before-write/edit policy is added by `@eddym06/traceagent-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); a deployment that loads these tools is expected to also load it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. |
+| `@eddym06/traceagent-tool-fs` | `copy_file`, `delete`, `edit`, `file_info`, `make_dir`, `move_file`, `read`, `read_image`, `replace_lines`, `write` | `ctx.tools`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `fs/write-intent or fs/edit-intent for mutations`, `fs/observed after read presence/absence or successful file operation`, `durable attachment (read_image)`, `tool/result` | - | The read-before-write/edit policy is added by `@eddym06/traceagent-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); a deployment that loads these tools is expected to also load it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. |
 | `@eddym06/traceagent-tool-fs-search` | `glob`, `grep` | `ctx.tools`, `ctx.subprocess`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments. |
 | `@eddym06/traceagent-tool-terminal` | `terminal_close`, `terminal_list`, `terminal_open`, `terminal_read`, `terminal_send`, `terminal_signal` | `ctx.tools`, `ctx.terminals`, `ctx.systemPrompt`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The six terminal tools are opt-in and complement one-shot shell/filesystem tools. `terminal_send(run_in_background: true)` registers with `ctx.jobs`; TUI, named key sequences, BEL, resize, auto-start, and cross-agent sharing are absent from the schema. |
 | `@eddym06/traceagent-tool-goal` | `create_goal`, `get_goal`, `update_goal` | `ctx.tools`, `ctx.agents`, `ctx.goals`, `ctx.systemPrompt`, `a calling Agent in an authorized open turn` | `tool/call`, `goal/change for mutations`, `tool/result` | - | create, edit, pause, and resume require direct-human root authority; complete and blocked also accept the exact current goal round. The default blocked lower bound is three admitted rounds. |
@@ -714,6 +714,36 @@ Standalone view/create/unique literal replace/line insert tool over the filesyst
 
 ## `@eddym06/traceagent-tool-fs`
 
+### `copy_file`
+
+Copy one file or one whole directory tree to a new path, leaving the original in place. Symbolic links are refused.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string",
+      "description": "Existing file or directory to copy."
+    },
+    "to": {
+      "type": "string",
+      "description": "Final path of the result, not its parent directory. Missing parent directories are created."
+    },
+    "overwrite": {
+      "type": "boolean",
+      "description": "Replace an existing destination FILE. A destination directory is never replaced. Defaults to false."
+    }
+  },
+  "required": [
+    "from",
+    "to"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-fs/src/index.ts`](../packages/fs/tool-fs/src/index.ts)
+
 ### `delete`
 
 Delete one existing file. Directories and symbolic links are refused.
@@ -764,6 +794,78 @@ Edit an existing UTF-8 text file by replacing literal text.
     "file_path",
     "old_string",
     "new_string"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-fs/src/index.ts`](../packages/fs/tool-fs/src/index.ts)
+
+### `file_info`
+
+Report whether a path exists and what it is: type (file, directory, symbolic link), size in bytes, and for a directory its number of files and subdirectories. Never reads file content.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Path to inspect."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-fs/src/index.ts`](../packages/fs/tool-fs/src/index.ts)
+
+### `make_dir`
+
+Create a directory and any missing parent directories. Succeeds without change when the directory already exists.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Directory to create."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-fs/src/index.ts`](../packages/fs/tool-fs/src/index.ts)
+
+### `move_file`
+
+Move or rename one file or one whole directory tree. Also use it to rename in place: give the new path. Symbolic links are refused.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string",
+      "description": "Existing file or directory to move or rename."
+    },
+    "to": {
+      "type": "string",
+      "description": "Final path of the result, not its parent directory. Missing parent directories are created."
+    },
+    "overwrite": {
+      "type": "boolean",
+      "description": "Replace an existing destination FILE. A destination directory is never replaced. Defaults to false."
+    }
+  },
+  "required": [
+    "from",
+    "to"
   ]
 }
 ```
@@ -3339,7 +3441,7 @@ Apply one exact literal replacement to several existing UTF-8 files atomically. 
   "properties": {
     "edits": {
       "type": "array",
-      "description": "One entry per file; paths must be unique and stay inside the workspace.",
+      "description": "One entry per edit. A file may appear in several entries: they apply in order and each sees the previous result. Paths stay inside the workspace.",
       "items": {
         "type": "object",
         "additionalProperties": false,

@@ -13,6 +13,7 @@ import { applyWriteTool } from './write.ts'
 import { applyEditTool } from './edit.ts'
 import { applyReplaceLinesTool } from './replace-lines.ts'
 import { applyDeleteTool } from './delete.ts'
+import { applyPathTools } from './path-ops.ts'
 import { applyReadImageTool } from './read-image.ts'
 import { READ_MAX_BYTES, READ_MAX_LINE_LENGTH } from './read-render.ts'
 import { FsSandboxController } from './sandbox.ts'
@@ -33,13 +34,24 @@ export interface Config {
   readMaxBytes?: number
   /** Files at or above this size stream instead of loading whole into memory. */
   readStreamMinSize?: number
+  /** Largest single file `move_file` and `copy_file` read into memory, in bytes. */
+  pathOpsMaxFileBytes?: number
+  /** Largest number of files plus directories one `move_file` or `copy_file` tree operation may touch. */
+  pathOpsMaxEntries?: number
 }
+
+/** Default bound on one file moved or copied through memory: 64 MiB. */
+const PATH_OPS_MAX_FILE_BYTES = 64 * 1024 * 1024
+/** Default bound on the entries of one directory move or copy. */
+const PATH_OPS_MAX_ENTRIES = 2000
 
 export const Config: z<Config> = z.object({
   readLimit: z.number().default(READ_LIMIT),
   readMaxLineLength: z.number().default(READ_MAX_LINE_LENGTH),
   readMaxBytes: z.number().default(READ_MAX_BYTES),
   readStreamMinSize: z.number().default(STREAM_MIN_SIZE),
+  pathOpsMaxFileBytes: z.number().default(PATH_OPS_MAX_FILE_BYTES),
+  pathOpsMaxEntries: z.number().default(PATH_OPS_MAX_ENTRIES),
 })
 
 /** The shape after schemastery applied the defaults. */
@@ -60,6 +72,8 @@ export function apply(ctx: Context, config: Config): void {
   assertPositiveInteger('readMaxLineLength', resolved.readMaxLineLength)
   assertPositiveInteger('readMaxBytes', resolved.readMaxBytes)
   assertPositiveInteger('readStreamMinSize', resolved.readStreamMinSize)
+  assertPositiveInteger('pathOpsMaxFileBytes', resolved.pathOpsMaxFileBytes)
+  assertPositiveInteger('pathOpsMaxEntries', resolved.pathOpsMaxEntries)
   applyReadTool(ctx, {
     limit: resolved.readLimit,
     maxLineLength: resolved.readMaxLineLength,
@@ -80,4 +94,5 @@ export function apply(ctx: Context, config: Config): void {
   applyEditTool(ctx, sandbox)
   applyReplaceLinesTool(ctx, sandbox)
   applyDeleteTool(ctx, sandbox)
+  applyPathTools(ctx, sandbox, { maxFileBytes: resolved.pathOpsMaxFileBytes, maxEntries: resolved.pathOpsMaxEntries })
 }

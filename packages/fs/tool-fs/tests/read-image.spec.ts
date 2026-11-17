@@ -763,16 +763,16 @@ describe('registration surface', () => {
     const attachmentsFiber = await ctx.plugin(LocalAttachmentStore, { dshHome: home })
     const toolFsFiber = await ctx.plugin(ToolFs)
     const names = () => ctx.tools.schemas().map(schema => schema.name).sort()
-    expect(names()).toEqual(['delete', 'edit', 'read', 'read_image', 'replace_lines', 'write'])
+    expect(names()).toEqual(['copy_file', 'delete', 'edit', 'file_info', 'make_dir', 'move_file', 'read', 'read_image', 'replace_lines', 'write'])
 
     // Disposing only the attachment store tears down the scoped inject fiber:
     // read_image withdraws while the unconditional tools stay registered.
     await attachmentsFiber.dispose()
-    expect(names()).toEqual(['delete', 'edit', 'read', 'replace_lines', 'write'])
+    expect(names()).toEqual(['copy_file', 'delete', 'edit', 'file_info', 'make_dir', 'move_file', 'read', 'replace_lines', 'write'])
 
     // Remounting the store restores the conditional registration.
     const remounted = await ctx.plugin(LocalAttachmentStore, { dshHome: home })
-    expect(names()).toEqual(['delete', 'edit', 'read', 'read_image', 'replace_lines', 'write'])
+    expect(names()).toEqual(['copy_file', 'delete', 'edit', 'file_info', 'make_dir', 'move_file', 'read', 'read_image', 'replace_lines', 'write'])
 
     // Disposing the whole plugin withdraws every tool, read_image included.
     await toolFsFiber.dispose()

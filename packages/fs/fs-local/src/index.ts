@@ -6,7 +6,7 @@
 
 import { Context } from '@eddym06/cordis'
 import { constants as bufferConstants } from 'node:buffer'
-import { unlink } from 'node:fs/promises'
+import { mkdir, rmdir, unlink } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import z from '@eddym06/schemastery'
@@ -302,6 +302,55 @@ export class LocalFileSystem extends FileSystem {
           { cause: error },
         )
         /* v8 ignore stop */
+      }
+    })
+  }
+
+  override async makeDir(target: FsTarget, signal?: AbortSignal): Promise<boolean> {
+    return this.withLock(target.targetKey, async () => {
+      if (signal?.aborted) throw new FsError('makeDir aborted', 'FS_ABORTED')
+      const existing = await probeNoFollow(target.targetKey)
+      if (existing?.type === 'directory') return false
+      if (existing !== null) {
+        throw new FsError(`cannot create "${target.displayPath}": a ${existing.type === 'file' ? 'file' : 'non-directory entry'} already exists there`, 'FS_EXISTS')
+      }
+      try {
+        await mkdir(target.targetKey, { recursive: true })
+      } catch (error: unknown) {
+        // A parent component that is a file, a permission refusal, or an OS fault: all typed.
+        const code = (error as NodeJS.ErrnoException).code
+        /* v8 ignore next -- a permission refusal needs a read-only parent, which Windows chmod cannot create. */
+        const kind = code === 'EACCES' || code === 'EPERM' ? 'FS_PERMISSION_DENIED' : 'FS_IO_ERROR'
+        throw new FsError(
+          `cannot create "${target.displayPath}": ${error instanceof Error ? error.message : String(error)}`,
+          kind,
+          { cause: error },
+        )
+      }
+      return true
+    })
+  }
+
+  override async removeDir(target: FsTarget, signal?: AbortSignal): Promise<void> {
+    return this.withLock(target.targetKey, async () => {
+      if (signal?.aborted) throw new FsError('removeDir aborted', 'FS_ABORTED')
+      // `lstat` semantics: a link is refused, so a removal never reaches through it.
+      const entry = await probeNoFollow(target.targetKey)
+      if (entry === null) {
+        throw new FsError(`cannot remove "${target.displayPath}": directory does not exist`, 'FS_NOT_FOUND')
+      }
+      if (entry.type !== 'directory') {
+        throw new FsError(`cannot remove "${target.displayPath}": not a directory`, 'FS_NOT_DIRECTORY')
+      }
+      try {
+        await rmdir(target.targetKey)
+      } catch (error: unknown) {
+        const code = (error as NodeJS.ErrnoException).code
+        if (code === 'ENOTEMPTY' || code === 'EEXIST') {
+          throw new FsError(`cannot remove "${target.displayPath}": directory is not empty`, 'FS_NOT_EMPTY', { cause: error })
+        }
+        /* v8 ignore next -- an OS fault other than a populated directory must land between the probe and the rmdir. */
+        throw new FsError(`cannot remove "${target.displayPath}": ${error instanceof Error ? error.message : String(error)}`, 'FS_IO_ERROR', { cause: error })
       }
     })
   }
