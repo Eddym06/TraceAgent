@@ -46,12 +46,15 @@ export const inject = ['tools', 'browser', 'fs']
 export interface Config {
   /** Register `browser_eval`, which runs script in the page. Off by default; every call asks for approval. */
   readonly allowEval?: boolean
+  /** Register `browser_cdp`, which runs read-only DevTools protocol methods. Defaults to false. */
+  readonly allowCdp?: boolean
   /** Largest file `browser_upload` will hand to a page, in bytes. Defaults to 25 MiB. */
   readonly maxUploadBytes?: number
 }
 
 export const Config: z<Config> = z.object({
   allowEval: z.boolean().default(false),
+  allowCdp: z.boolean().default(false),
   maxUploadBytes: z.number().default(25 * 1024 * 1024),
 })
 
@@ -70,7 +73,11 @@ function hostOfUrl(url: string | undefined): string | undefined {
  */
 export function apply(ctx: Context, config: Config): void {
   const { manager } = ctx.browser
-  registerBrowserTools(ctx, manager, { allowEval: config.allowEval === true, maxUploadBytes: config.maxUploadBytes ?? 25 * 1024 * 1024 })
+  registerBrowserTools(ctx, manager, {
+    allowEval: config.allowEval === true,
+    allowCdp: config.allowCdp === true,
+    maxUploadBytes: config.maxUploadBytes ?? 25 * 1024 * 1024,
+  })
   ctx.on('tools/pre-execute', async (exec, next) => {
     const verdict = await next()
     if (verdict.kind !== 'allow' || !exec.name.startsWith('browser_')) return verdict

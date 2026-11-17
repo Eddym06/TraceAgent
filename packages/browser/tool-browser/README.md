@@ -58,6 +58,7 @@ The service needs `webServer` for the viewer routes. The tools need `tools`, `br
 | `browser_console` | Console messages of the current page, by level, with `clear` to reproduce a problem |
 | `browser_network` | Requests with status, type, duration and size; filter, `failedOnly`, and `body` to read one response as text |
 | `browser_perf` | Load timings and stability: TTFB, DOMContentLoaded, load, FCP, LCP, CLS, total blocking time |
+| `browser_cdp` | One read-only DevTools protocol method (Performance, DOM, CSS, Network body, layout metrics); registered only with `allowCdp`, always asks for approval |
 | `browser_close` | Close the session's browser and forget its tabs and cookies |
 
 Actions that change the page return a delta: the elements and text that appeared, and a count of what disappeared. When more than half of a page's elements are new, or the URL changed, the full listing is returned instead. A result line distinguishes an updated page from no visible change; the model can then wait for a condition or choose another action. If a numbered element was replaced, the tool refreshes it only when one element with the same role, name, and context remains in the same frame; otherwise it returns an error and asks for a new observation.
@@ -69,6 +70,7 @@ The tool plugin takes two keys; the service takes the rest. All keys are optiona
 | Plugin | Key | Default | Meaning |
 |---|---|---|---|
 | `tool-browser` | `allowEval` | `false` | Register `browser_eval` |
+| `tool-browser` | `allowCdp` | `false` | Register `browser_cdp`, limited to read-only protocol methods |
 | `tool-browser` | `maxUploadBytes` | `26214400` | Largest file `browser_upload` hands to a page |
 | `tool-browser/service` | `headless` | `true` | Run Chromium without a window |
 | `tool-browser/service` | `executablePath` | auto | Chrome, Chromium, or Edge executable; `TRACEAGENT_BROWSER_EXECUTABLE` is read when unset |
@@ -215,7 +217,7 @@ Append-only; newly visible content follows the reusable request prefix and does 
 <a id="known-limitations-and-deferred-work"></a>
 - **Chromium only, from the host** — the package launches an installed Chrome, Chromium, or Edge (or `executablePath`); it does not download one. Firefox and WebKit are not supported.
 - **Per-process browser** — all sessions share one Chromium process, isolated by context; there is no sandboxed or remote browser provider.
-- **Live view is mirrored, not driven** — the user watches the page but cannot click in the viewer; taking over control is deferred.
+- **Live view can be driven, one holder at a time** - clicking in the viewer takes control for 20 seconds at a time and the agent's calls wait; the agent learns what the user did on its next call, but the record is a summary, not a replay of their keystrokes.
 - **Recording is DOM-only** — canvas, WebGL, and video content is not captured, so replay shows those areas blank; cross-origin iframes are recorded only where rrweb can reach them.
 - **Persistent profile is exclusive** — with `persistentProfile`, one agent session holds the profile at a time.
 - **Perception limits** - at most six iframes, three levels deep, are merged into the listing; closed shadow roots are invisible to the page script.

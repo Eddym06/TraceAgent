@@ -62,6 +62,7 @@ export function presentBrowserCall(tool: string, args: unknown): GenericCallView
       return { card: 'generic', title: join('Read network', detail), kind: 'fetch' }
     }
     case 'browser_perf': return { card: 'generic', title: 'Measure page load', kind: 'fetch' }
+    case 'browser_cdp': return { card: 'generic', title: join('Run protocol method', str(a.method)), kind: 'execute' }
     case 'browser_close': return { card: 'generic', title: 'Close the browser', kind: 'other' }
     default: return { card: 'generic', title: 'Browser action', kind: 'other' }
   }

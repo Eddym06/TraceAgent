@@ -43,7 +43,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-todo` | `todo_write` | `ctx.tools`, `owning Agent session` | `tool/call`, `todo/write`, `tool/result` | - | todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task. |
 | `@eddym06/traceagent-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@eddym06/traceagent-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
-| `@eddym06/traceagent-tool-browser` | `browser_click`, `browser_close`, `browser_console`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_navigate`, `browser_network`, `browser_observe`, `browser_perf`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, file upload, and browser_eval ask for approval, and browser_upload reads only files inside the workspace. |
+| `@eddym06/traceagent-tool-browser` | `browser_cdp`, `browser_click`, `browser_close`, `browser_console`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_navigate`, `browser_network`, `browser_observe`, `browser_perf`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval and browser_cdp only with allowCdp; navigation to a new host, form submission, file upload, browser_eval and browser_cdp ask for approval, browser_cdp accepts only read-only protocol methods, and browser_upload reads only files inside the workspace. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
 | `@eddym06/traceagent-tool-ast-grep` | `ast_replace`, `ast_search` | `ctx.tools`, `ctx.fs`, `ctx.subprocess`, `ctx.systemPrompt`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
@@ -2738,6 +2738,32 @@ web_search and web_fetch keep provider selection behind ctx.web so model-visible
 
 ## `@eddym06/traceagent-tool-browser`
 
+### `browser_cdp`
+
+Run one read-only DevTools protocol method against the current page and return its JSON result. Allowed: Performance.getMetrics, DOM reads (getDocument, describeNode, getOuterHTML, getBoxModel, querySelector, querySelectorAll, resolveNode), CSS.getComputedStyleForNode, CSS.getMatchedStylesForNode, Network.getResponseBody, Network.getRequestPostData and Page.getLayoutMetrics, with their enable/disable pairs. Every call asks the user for approval; anything outside that list is refused, so use browser_console, browser_network and browser_perf first.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "method": {
+      "type": "string",
+      "description": "Protocol method name, for example \"Performance.getMetrics\"."
+    },
+    "params": {
+      "type": "object",
+      "description": "Protocol parameters for that method, if it takes any.",
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "method"
+  ]
+}
+```
+
+Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
+
 ### `browser_click`
 
 Click, double-click, right-click or hover. Give id (the [n] from the listing or a marked screenshot) for a page element. Give cell (like "C4", optionally dx and dy from 0 to 1 inside the cell, default the middle) to click a spot by the screenshot grid, which works on canvases and elements without a number. Returns what changed on the page.
@@ -3314,7 +3340,7 @@ Wait for one page condition: time, text appearing/disappearing, URL containing t
 
 Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
 
-browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, file upload, and browser_eval ask for approval, and browser_upload reads only files inside the workspace.
+browser_eval exists only when the tool plugin sets allowEval and browser_cdp only with allowCdp; navigation to a new host, form submission, file upload, browser_eval and browser_cdp ask for approval, browser_cdp accepts only read-only protocol methods, and browser_upload reads only files inside the workspace.
 
 <a id="eddym06traceagent-tool-extras"></a>
 

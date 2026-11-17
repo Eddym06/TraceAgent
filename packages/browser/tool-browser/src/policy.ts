@@ -64,3 +64,31 @@ export function normalizeUrl(input: string): string {
   if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(url)) return `http://${url}`
   return `https://${url}`
 }
+
+/** DevTools-protocol methods `browser_cdp` accepts: inspection only, never mutation or navigation. */
+const CDP_METHODS = new Set([
+  'Performance.enable', 'Performance.disable', 'Performance.getMetrics',
+  'DOM.enable', 'DOM.disable', 'DOM.getDocument', 'DOM.describeNode', 'DOM.getOuterHTML',
+  'DOM.getBoxModel', 'DOM.querySelector', 'DOM.querySelectorAll', 'DOM.resolveNode',
+  'CSS.enable', 'CSS.disable', 'CSS.getComputedStyleForNode', 'CSS.getMatchedStylesForNode',
+  'Network.enable', 'Network.disable', 'Network.getResponseBody', 'Network.getRequestPostData',
+  'Page.getLayoutMetrics',
+])
+
+/**
+ * Whether `browser_cdp` may run one protocol method.
+ * @param method - protocol method name typed by the model.
+ * @returns true for the read-only allowlist above.
+ */
+export function cdpAllowed(method: string): boolean {
+  return CDP_METHODS.has(method)
+}
+
+/**
+ * The refusal shown for a method outside {@link cdpAllowed}.
+ * @param method - protocol method name typed by the model.
+ * @returns one line naming the method and the supported families.
+ */
+export function cdpRefusal(method: string): string {
+  return `browser_cdp does not allow ${method}. Read-only Performance, DOM, CSS, Network body and Page.getLayoutMetrics methods are supported; use browser_console, browser_network or browser_perf for everything else.`
+}

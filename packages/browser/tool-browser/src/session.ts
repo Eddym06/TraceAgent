@@ -18,6 +18,7 @@ import { checkUrl } from './policy.ts'
 import type { BrowserPolicy } from './policy.ts'
 import { METRICS_SCRIPT } from './metrics.ts'
 import { TabTraffic } from './traffic.ts'
+import type { HumanAction } from './human-actions.ts'
 import { makeGrid, pointIn, regionOf } from './grid.ts'
 import type { Grid } from './grid.ts'
 
@@ -493,6 +494,7 @@ export class BrowserSession {
   }
 
   private controlUntil = 0
+  private human: HumanAction[] = []
 
   /** Whether the user is driving this browser right now; the agent's tools wait until they hand it back. */
   get userControl(): boolean { return Date.now() < this.controlUntil }
@@ -541,7 +543,35 @@ export class BrowserSession {
       throw error
     }
     if (seq !== undefined) this.finishAction(seq, 'done', Date.now() - started, tab)
+    this.recordHuman(input, label, tab)
     return 'done'
+  }
+
+  /**
+   * Keep one interaction for the agent's next report.
+   * @param input - what the user did.
+   * @param label - one-line description already shown in the timeline.
+   * @param tab - tab the interaction landed on.
+   */
+  private recordHuman(input: UserInput, label: string, tab: Tab): void {
+    this.human.push({
+      kind: input.kind,
+      detail: label,
+      ...input.kind === 'type' ? { chars: input.text.length } : {},
+      ...input.kind === 'press' ? { key: input.key } : {},
+      url: tab.page.url(),
+    })
+    if (this.human.length > 50) this.human.splice(0, this.human.length - 50)
+  }
+
+  /**
+   * Take the interactions recorded since the last report.
+   * @returns interactions oldest first; the buffer starts empty again.
+   */
+  drainHuman(): readonly HumanAction[] {
+    const list = this.human
+    this.human = []
+    return list
   }
 
   /** Add an action as soon as it starts so the viewer can show work in progress. */

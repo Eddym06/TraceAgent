@@ -13,6 +13,7 @@ import * as BrowserPlugin from '../src/index.ts'
 import * as BrowserService from '../src/service.ts'
 import LocalFileSystem from '@eddym06/traceagent-fs-local'
 import { cellName, checkUrl, makeGrid, pointIn, regionOf } from '../src/index.ts'
+import { cdpAllowed, cdpRefusal } from '../src/policy.ts'
 import { startMockLlmServer } from '../../../test-support/llm-mock-server/src/index.ts'
 
 const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
@@ -131,6 +132,7 @@ interface SetupOptions {
   readonly workspace?: string
   readonly decision?: 'allowed-once' | 'rejected'
   readonly allowEval?: boolean
+  readonly allowCdp?: boolean
   readonly sandboxMode?: string
   readonly profileDir?: string
   readonly maxUploadBytes?: number
@@ -158,7 +160,11 @@ async function setup(options: SetupOptions = {}): Promise<Context> {
   await ctx.plugin(LocalFileSystem)
   const persistentProfile = options.profileDir === undefined ? {} : { persistentProfile: true }
   await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false, ...persistentProfile })
-  await ctx.plugin(BrowserPlugin, { allowEval: options.allowEval === true, maxUploadBytes: options.maxUploadBytes ?? 1024 * 1024 })
+  await ctx.plugin(BrowserPlugin, {
+    allowEval: options.allowEval === true,
+    allowCdp: options.allowCdp === true,
+    maxUploadBytes: options.maxUploadBytes ?? 1024 * 1024,
+  })
   return ctx
 }
 
@@ -257,6 +263,16 @@ describe('grid and policy (pure)', () => {
     expect(checkUrl('https://a.example.com', { allowedHosts: ['example.com'] })).toBeUndefined()
     expect(checkUrl('https://evil.test', { allowedHosts: ['example.com'] })).toMatch(/not in the allowed/)
     expect(checkUrl('chrome://settings', {})).toMatch(/not reachable/)
+  })
+
+  it('admits only the read-only protocol methods', () => {
+    expect(cdpAllowed('Performance.getMetrics')).toBe(true)
+    expect(cdpAllowed('DOM.getOuterHTML')).toBe(true)
+    expect(cdpAllowed('Page.getLayoutMetrics')).toBe(true)
+    expect(cdpAllowed('Page.navigate')).toBe(false)
+    expect(cdpAllowed('Runtime.evaluate')).toBe(false)
+    expect(cdpAllowed('Network.setCookie')).toBe(false)
+    expect(cdpRefusal('Page.navigate')).toContain('does not allow Page.navigate')
   })
 })
 
@@ -409,6 +425,46 @@ describe('agent browser (real Chromium)', () => {
       expect(refused.text).toContain('The user has taken control of the browser')
       session?.setUserControl(false)
       expect((await run(ctx, 'browser_observe')).isError).toBe(false)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 60_000)
+
+  it('tells the agent what the user did once it gets the browser back', async () => {
+    const ctx = await setup()
+    try {
+      await run(ctx, 'browser_navigate', { url: base })
+      const session = ctx.browser.manager.peek('sess-1')
+      expect(session).toBeDefined()
+      expect(await session?.userInput({ kind: 'click', x: 10, y: 10 })).toBe('done')
+      expect(await session?.userInput({ kind: 'type', text: 'hola' })).toBe('done')
+      session?.setUserControl(false)
+
+      const after = await run(ctx, 'browser_observe')
+      expect(after.text).toContain('The user used the browser while you were away:')
+      expect(after.text).toContain('- clicked at 10, 10')
+      expect(after.text).toContain('- typed 4 characters')
+      expect(after.text).toContain('Read it again before acting on what you saw earlier.')
+
+      const later = await run(ctx, 'browser_observe')
+      expect(later.text).not.toContain('while you were away')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 60_000)
+
+  it('runs only allowlisted protocol methods when cdp is enabled', async () => {
+    const ctx = await setup({ allowCdp: true })
+    try {
+      await run(ctx, 'browser_navigate', { url: base })
+      await run(ctx, 'browser_cdp', { method: 'Performance.enable' })
+      const metrics = await run(ctx, 'browser_cdp', { method: 'Performance.getMetrics' })
+      expect(metrics.isError).toBe(false)
+      expect(metrics.text).toContain('DomContentLoaded')
+
+      const denied = await run(ctx, 'browser_cdp', { method: 'Page.navigate', params: { url: 'https://example.com' } })
+      expect(denied.isError).toBe(true)
+      expect(denied.text).toContain('does not allow Page.navigate')
     } finally {
       await ctx.fiber.dispose()
     }

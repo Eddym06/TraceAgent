@@ -28,7 +28,7 @@ Entries leave the process only when a tool asks for them, so an idle page costs 
 
 **One `browser_diagnose` tool that returns everything.** Rejected: it would return console plus network plus timing on every call, paying for all three when the question is about one, and it hides the stable numbering that makes a body read possible.
 
-**Raw CDP behind a tool.** Deferred: it is the honest escape hatch for what these three cannot express, and it needs its own allowlist and approval decision rather than riding along with this change.
+**Raw CDP behind a tool.** Shipped separately as a closed allowlist rather than a general escape hatch: see [the handoff and CDP note](2026-11-17-browser-handoff-and-cdp.md).
 
 ## Known limits
 

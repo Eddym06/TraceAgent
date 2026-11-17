@@ -12,7 +12,7 @@ import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 import type { BrowserManager, BrowserSession, Tab } from './session.ts'
 import { UNTRUSTED_CLOSE, UNTRUSTED_OPEN, makeGrid, pointIn, regionOf, sleep } from './session.ts'
-import { checkUrl, normalizeUrl } from './policy.ts'
+import { cdpAllowed, cdpRefusal, checkUrl, normalizeUrl } from './policy.ts'
 import { presentBrowserCall, presentBrowserResult } from './presentation.ts'
 import { cellName } from './grid.ts'
 import { CHALLENGE_NOTE, looksLikeChallenge } from './challenge.ts'
@@ -20,6 +20,7 @@ import { elemLine, remember, renderHeader } from './observe.ts'
 import type { Scope } from './observe.ts'
 import { formatConsole, formatNetwork, readBody, redactHeaders } from './traffic.ts'
 import { READ_METRICS, formatMetrics, readMetrics } from './metrics.ts'
+import { formatHumanActions } from './human-actions.ts'
 
 const MAX_CHARS_DEFAULT = 14_000
 
@@ -119,6 +120,8 @@ function sessionKey(exec: ToolExecution): string {
 export interface BrowserToolOptions {
   /** Register `browser_eval`, which runs script in the page. Every call still asks for approval. */
   readonly allowEval: boolean
+  /** Register `browser_cdp`, which runs read-only DevTools protocol methods. Every call still asks for approval. */
+  readonly allowCdp: boolean
   /** Largest file `browser_upload` will hand to a page. */
   readonly maxUploadBytes: number
 }
@@ -215,6 +218,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     try {
       const value = await body(session, tab)
       const notes = tab.drainNotes()
+      const human = formatHumanActions(session.drainHuman())
       const active = session.active ?? tab
       if (options.needsTab !== false && tool !== 'browser_screenshot') {
         const challenge = await challengeNote(active)
@@ -224,7 +228,11 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
       const output: ToolValue = { text: value.text, ...value.image === undefined ? {} : { image: value.image } }
       if (state === 'waiting') tab.pendingAction = { seq, started }
       session.finishAction(seq, state, Date.now() - started, active, state === 'waiting' ? tab.pendingDialog?.message().slice(0, 160) : undefined)
-      return notes.length === 0 ? output : { ...output, text: `${output.text}\nNotices:\n${notes.map(n => `- ${n}`).join('\n')}` }
+      const sections = [
+        human,
+        notes.length === 0 ? '' : `Notices:\n${notes.map(n => `- ${n}`).join('\n')}`,
+      ].filter(section => section !== '')
+      return sections.length === 0 ? output : { ...output, text: `${output.text}\n${sections.join('\n')}` }
     } catch (error: unknown) {
       session.finishAction(seq, 'error', Date.now() - started, options.needsTab === false ? undefined : session.active ?? tab)
       throw new Error(friendly(error), { cause: error })
@@ -934,6 +942,35 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
         return await act('browser_eval', exec, args.expression.slice(0, 40), async (_session, tab) => {
           const result = await tab.page.evaluate(`(async () => (${args.expression}))()`)
           const rendered = serializedResult(result)
+          const clipped = rendered.length > MAX_CHARS_DEFAULT ? `${rendered.slice(0, MAX_CHARS_DEFAULT)}\n(truncated)` : rendered
+          return { text: `${UNTRUSTED_OPEN}\n${clipped}\n${UNTRUSTED_CLOSE}` }
+        })
+      },
+    }))
+  }
+
+  if (options.allowCdp) {
+    ctx.tools.register(defineTool({
+      name: 'browser_cdp',
+      presentCall: args => presentBrowserCall('browser_cdp', args),
+      presentResult: (args, result) => presentBrowserResult('browser_cdp', args, result),
+      description: 'Run one read-only DevTools protocol method against the current page and return its JSON result. '
+        + 'Allowed: Performance.getMetrics, DOM reads (getDocument, describeNode, getOuterHTML, getBoxModel, querySelector, querySelectorAll, resolveNode), '
+        + 'CSS.getComputedStyleForNode, CSS.getMatchedStylesForNode, Network.getResponseBody, Network.getRequestPostData and Page.getLayoutMetrics, with their enable/disable pairs. '
+        + 'Every call asks the user for approval; anything outside that list is refused, so use browser_console, browser_network and browser_perf first.',
+      parameters: {
+        method: { type: 'string', required: true, description: 'Protocol method name, for example "Performance.getMetrics".' },
+        params: { type: 'object', additionalProperties: true, description: 'Protocol parameters for that method, if it takes any.' },
+      },
+      output: OUTPUT,
+      async execute(args: { method: string; params?: Record<string, unknown> }, exec) {
+        return await act('browser_cdp', exec, args.method, async (_session, tab) => {
+          if (!cdpAllowed(args.method)) throw new Error(cdpRefusal(args.method))
+          const cdp = await tab.cdp()
+          // The protocol client types each method name; this surface takes the name from the model.
+          const send = cdp as unknown as { send(method: string, params: Record<string, unknown>): Promise<unknown> }
+          const result = await send.send(args.method, args.params ?? {})
+          const rendered = jsonText(result) ?? 'undefined'
           const clipped = rendered.length > MAX_CHARS_DEFAULT ? `${rendered.slice(0, MAX_CHARS_DEFAULT)}\n(truncated)` : rendered
           return { text: `${UNTRUSTED_OPEN}\n${clipped}\n${UNTRUSTED_CLOSE}` }
         })
