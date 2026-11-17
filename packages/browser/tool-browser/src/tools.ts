@@ -218,6 +218,10 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     try {
       const value = await body(session, tab)
       const notes = tab.drainNotes()
+      if (tool !== 'browser_console') {
+        const problems = tab.traffic.unreadProblems()
+        if (problems > 0) notes.push(`${String(problems)} console error(s) or warning(s) logged; browser_console lists them with their source lines.`)
+      }
       const human = formatHumanActions(session.drainHuman())
       const active = session.active ?? tab
       if (options.needsTab !== false && tool !== 'browser_screenshot') {
@@ -661,9 +665,10 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     name: 'browser_console',
     presentCall: args => presentBrowserCall('browser_console', args),
     presentResult: (args, result) => presentBrowserResult('browser_console', args, result),
-    description: 'Read the console messages of the current page, oldest first: log, info, warning, error and debug lines with the page that logged them. '
-      + 'Use it when the page misbehaves and does not say why: a failed script, a blocked request, a rejected promise. '
-      + 'The list keeps the last 200 messages; pass clear to empty it before reproducing a problem.',
+    description: 'Read what the current page logged: errors, warnings, log and debug lines, and uncaught exceptions with their source line, oldest first. '
+      + 'Recording starts when the tab opens, so the messages from the load and from your own actions are already there: read this before reproducing a failure. '
+      + 'It needs no approval and does not touch the page. The tab keeps the last 200 messages; pass clear before reloading to isolate one load. '
+      + 'A request that failed also shows up here; browser_network names it and reads its body.',
     parameters: {
       level: { type: 'string', enum: ['log', 'info', 'warning', 'error', 'debug'], description: 'Only this level.' },
       limit: { type: 'integer', description: 'How many of the newest messages to show. Defaults to 30, at most 100.' },
@@ -676,7 +681,8 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
         const filtered = args.level === undefined ? all : all.filter(entry => entry.value.level === args.level)
         const limit = Math.min(Math.max(args.limit ?? 30, 1), 100)
         const text = formatConsole(filtered, limit)
-        if (args.clear === true) tab.traffic.console.clear()
+        if (args.level === undefined || args.level === 'error') tab.traffic.consoleRead()
+        if (args.clear === true) tab.traffic.clearConsole()
         return Promise.resolve({ text })
       })
     },
@@ -687,10 +693,10 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     presentCall: args => presentBrowserCall('browser_network', args),
     presentResult: (args, result) => presentBrowserResult('browser_network', args, result),
     description: 'Read the requests the current page made, newest last: status, method, type, duration and size, with FAILED for a request that never got a response. '
-      + 'Filter by a substring of the address or by resource type, or pass failedOnly for failures and 4xx/5xx. '
-      + 'Pass body with a request number to read that response body as text, clipped to 8 kB; binary payloads are refused. '
-      + 'Pass headers with a request number to read its request and response headers, with credential values redacted. '
-      + 'Numbers are stable while the request stays among the last 200.',
+      + 'Recording starts when the tab opens, and credential values in addresses are replaced. '
+      + 'Start with failedOnly to find the request that broke, then pass body with its number to read the response as text, clipped to 8 kB, or headers to read both header maps with secret values redacted; binary bodies are refused. '
+      + 'filter narrows by address substring or by resource type. '
+      + 'The tab keeps the last 200; a number stays valid while its request is kept, so read the list again after a reload, and pass clear before reloading to isolate one load. It needs no approval.',
     parameters: {
       filter: { type: 'string', description: 'Only requests whose address contains this text, or whose type matches it exactly.' },
       failedOnly: { type: 'boolean', description: 'Only failures and 4xx/5xx responses.' },
@@ -750,8 +756,9 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     name: 'browser_perf',
     presentCall: args => presentBrowserCall('browser_perf', args),
     presentResult: (args, result) => presentBrowserResult('browser_perf', args, result),
-    description: 'Measure how the current document loaded: time to first byte, DOMContentLoaded, load, transfer size, first and largest contentful paint, cumulative layout shift, and total blocking time. '
-      + 'Read it after navigating or reloading and before interacting, and read it again after reloading a change. A client-side route change does not reset the numbers.',
+    description: 'Measure the document that is loaded now: time to first byte, DOMContentLoaded, load, transfer size, first and largest contentful paint, cumulative layout shift, total blocking time and long-task count. '
+      + 'Read it once the page settles: layout shift and long tasks keep accumulating while the page runs, and each read reports what has accumulated so far. Values the browser has not reported yet are left out. '
+      + 'For reference, a largest paint under 2.5 s and a layout shift under 0.1 are good. It needs no approval.',
     parameters: {},
     output: OUTPUT,
     async execute(_args: Record<string, never>, exec) {

@@ -106,6 +106,7 @@ beforeAll(async () => {
           console.error('diag boom');
           fetch('/diag/api?token=secret');
           fetch('http://127.0.0.1:1/nope').catch(() => {});
+          setTimeout(() => { throw new Error('diag threw'); }, 0);
         </script>`)
     } else if (req.url?.startsWith('/login-cookie')) { res.setHeader('set-cookie', 'ta_sid=abc123; Max-Age=3600; Path=/'); res.end('<title>Cookie set</title><h1>Cookie set</h1>') }
     else if (req.url?.startsWith('/whoami')) res.end(`<title>Whoami</title><h1>cookie:${req.headers.cookie ?? 'none'}</h1>`)
@@ -311,9 +312,15 @@ describe('agent browser (real Chromium)', () => {
       await run(ctx, 'browser_navigate', { url: `${base}/diag` })
       await new Promise(resolve => setTimeout(resolve, 400))
 
+      const notice = await run(ctx, 'browser_observe', {})
+      expect(notice.text).toContain('console error(s) or warning(s) logged; browser_console lists them')
+
       const consoleMessages = await run(ctx, 'browser_console', {})
       expect(consoleMessages.isError).toBe(false)
       expect(consoleMessages.text).toContain('[error] diag boom')
+      expect(consoleMessages.text).toMatch(/\[error\] Uncaught Error: diag threw \S*\/diag:\d+:\d+/)
+      expect(consoleMessages.text.match(/Uncaught Error: diag threw/g)).toHaveLength(1)
+      expect((await run(ctx, 'browser_observe', {})).text).not.toContain('console error(s) or warning(s) logged')
 
       const network = await run(ctx, 'browser_network', { filter: '/diag/api' })
       expect(network.text).toMatch(/\d+\. 200 GET (fetch|xhr) \d+ms \S+ .*\/diag\/api\?token=%3Credacted%3E/)

@@ -17,7 +17,7 @@ import type { Elem, FrameBases, Memory, Observation, Scope } from './observe.ts'
 import { checkUrl } from './policy.ts'
 import type { BrowserPolicy } from './policy.ts'
 import { METRICS_SCRIPT } from './metrics.ts'
-import { TabTraffic } from './traffic.ts'
+import { TabTraffic, pageErrorEntry } from './traffic.ts'
 import type { HumanAction } from './human-actions.ts'
 import { makeGrid, pointIn, regionOf } from './grid.ts'
 import type { Grid } from './grid.ts'
@@ -439,6 +439,8 @@ export class BrowserSession {
       }
     })
     page.on('pageerror', (error) => {
+      const entry = pageErrorEntry(error)
+      tab.traffic.log(entry.level, entry.text)
       if (tab.notes.length < 6) tab.notes.push(`Page error: ${error.message.slice(0, 160)}`)
     })
     page.on('console', (message) => {

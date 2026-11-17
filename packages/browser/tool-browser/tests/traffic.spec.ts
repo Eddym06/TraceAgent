@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Request, Response } from 'playwright-core'
 import {
   REDACTED, TabTraffic, TrafficRing, clip, formatBytes, formatConsole, formatNetwork, isTextual,
-  readBody, redactHeaders, redactUrl,
+  pageErrorEntry, readBody, redactHeaders, redactUrl,
 } from '../src/traffic.ts'
 import { METRICS_SCRIPT, READ_METRICS, formatMetrics, readMetrics } from '../src/metrics.ts'
 
@@ -88,6 +88,28 @@ describe('TabTraffic', () => {
     expect(traffic.console.entries()).toMatchObject([
       { value: { level: 'error', text: 'boom', url: 'https://example.com/app.js?token=%3Credacted%3E', line: 4 } },
     ])
+  })
+
+  it('counts errors and warnings as unread until the console is read or cleared', () => {
+    const traffic = new TabTraffic()
+    traffic.log('error', 'boom')
+    traffic.log('warning', 'stale')
+    traffic.log('info', 'ready')
+    expect(traffic.unreadProblems()).toBe(2)
+    traffic.consoleRead()
+    expect(traffic.unreadProblems()).toBe(0)
+    traffic.log('error', 'again')
+    traffic.clearConsole()
+    expect(traffic.unreadProblems()).toBe(0)
+    expect(traffic.console.entries()).toEqual([])
+  })
+
+  it('renders an uncaught exception with its first stack frame', () => {
+    const error = new Error('diag threw')
+    error.stack = 'Error: diag threw\n    at http://127.0.0.1:4173/checkout:12:9\n    at ignored:1:1'
+    expect(pageErrorEntry(error)).toEqual({ level: 'error', text: 'Uncaught Error: diag threw http://127.0.0.1:4173/checkout:12:9' })
+    const bare = Object.assign(new Error('no stack'), { stack: '' })
+    expect(pageErrorEntry(bare)).toEqual({ level: 'error', text: 'Uncaught Error: no stack' })
   })
 
   it('pairs a request with its response and size', () => {

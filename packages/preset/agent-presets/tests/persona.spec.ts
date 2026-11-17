@@ -109,6 +109,16 @@ describe('the shipped personas', () => {
     expect(Persona.personaText('plan', only('skill'))).not.toContain('subagent_explore')
   })
 
+  it('names browser diagnostics only when the browser records them', () => {
+    const withDiagnostics = Persona.personaText('agent', only('browser_navigate', 'browser_console', 'browser_network', 'browser_perf'))
+    expect(withDiagnostics).toContain('an explanation of what failed or feels slow')
+    expect(withDiagnostics).toContain('browser_console, browser_network and browser_perf need no approval')
+
+    const navigationOnly = Persona.personaText('agent', only('browser_navigate'))
+    expect(navigationOnly).toContain('browser_* when a page needs interaction or a visual check')
+    expect(navigationOnly).not.toContain('browser_console')
+  })
+
   it('offers delegation without fan-out guidance when only a subagent runs', () => {
     const text = Persona.personaText('agent', only('subagent_explore'))
     expect(text).toContain('- Delegate: subagent_explore')

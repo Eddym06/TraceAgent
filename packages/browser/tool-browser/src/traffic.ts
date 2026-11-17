@@ -115,6 +115,7 @@ export class TabTraffic {
   /** Requests, oldest first. */
   readonly network = new TrafficRing<NetworkEntry>(NETWORK_CAP)
   private readonly started = new Map<Request, { entry: NetworkEntry; at: number }>()
+  private unread = 0
 
   /**
    * Record one console message.
@@ -129,6 +130,23 @@ export class TabTraffic {
       ...location === undefined || location.url === '' ? {} : { url: redactUrl(location.url) },
       ...location === undefined ? {} : { line: location.line },
     })
+    if (level === 'error' || level === 'warning') this.unread += 1
+  }
+
+  /** @returns console errors and warnings recorded since the last read. */
+  unreadProblems(): number {
+    return this.unread
+  }
+
+  /** Mark the kept console entries as read, so a view stops pointing at them. */
+  consoleRead(): void {
+    this.unread = 0
+  }
+
+  /** Empty the console buffer and its unread count. */
+  clearConsole(): void {
+    this.console.clear()
+    this.unread = 0
   }
 
   /**
@@ -176,6 +194,21 @@ export class TabTraffic {
     pending.entry.failure = failure === '' ? 'request failed' : failure
     pending.entry.durationMs = Date.now() - pending.at
   }
+}
+
+/**
+ * Turn one uncaught page exception into a console entry.
+ *
+ * Chromium reports an exception through `pageerror`, not through
+ * `consoleAPICalled`, so this is the only way the exception reaches
+ * `browser_console`; the first stack frame names the script and line.
+ * @param error - error reported by the page.
+ * @returns the console level and text to keep.
+ */
+export function pageErrorEntry(error: Error): { level: string; text: string } {
+  const frame = (error.stack ?? '').split('\n').find(line => /^\s+at /u.test(line))
+  const where = frame === undefined ? '' : ` ${frame.trim().replace(/^at /u, '')}`
+  return { level: 'error', text: `Uncaught ${error.name}: ${error.message}${where}` }
 }
 
 /**

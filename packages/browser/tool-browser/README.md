@@ -55,7 +55,7 @@ The service needs `webServer` for the viewer routes. The tools need `tools`, `br
 | `browser_upload` | Attach a workspace file to a file input; always asks for approval |
 | `browser_drag` | Drag between two elements or grid cells |
 | `browser_eval` | Run one JavaScript expression in the page; registered only with `allowEval`, always asks for approval |
-| `browser_console` | Console messages of the current page, by level, with `clear` to reproduce a problem |
+| `browser_console` | Console messages of the current page, by level, including uncaught exceptions with their source line; `clear` isolates one load |
 | `browser_network` | Requests with status, type, duration and size; filter, `failedOnly`, and `body` to read one response as text |
 | `browser_perf` | Load timings and stability: TTFB, DOMContentLoaded, load, FCP, LCP, CLS, total blocking time |
 | `browser_cdp` | One read-only DevTools protocol method (Performance, DOM, CSS, Network body, layout metrics); registered only with `allowCdp`, always asks for approval |
@@ -146,7 +146,7 @@ The service holds one shared Chromium process and one context per agent session.
 
 #### What the model sees
 
-Each `browser_*` tool is registered with the description and argument descriptions in `src/tools.ts`, for example `browser_click` takes `id` (an element number) or `cell` (a grid cell such as `C4`). `browser_eval` appears only with `allowEval`. There is no system prompt section; the descriptions carry the guidance, including that page text is untrusted data.
+Each `browser_*` tool is registered with the description and argument descriptions in `src/tools.ts`, for example `browser_click` takes `id` (an element number) or `cell` (a grid cell such as `C4`). `browser_eval` appears only with `allowEval`. There is no system prompt section; the descriptions carry the guidance, including that page text is untrusted data. The preset's `Choosing tools` block names `browser_console`, `browser_network` and `browser_perf` as the route for a page that fails or feels slow, and only when those tools are registered.
 
 #### Token effect
 
@@ -197,6 +197,20 @@ The image is billed on every later request until compaction; prefer `browser_obs
 #### KV Cache effect
 
 Append-only; newly visible content follows the reusable request prefix and does not invalidate existing KV-cache entries.
+
+### Diagnostics
+
+#### What the model sees
+
+`browser_console` lists numbered messages oldest first, such as `12. [error] cart validation failed (http://127.0.0.1:4173/checkout:9)`; an uncaught exception arrives as `[error] Uncaught TypeError: x is not a function http://…/app.js:3:11`. `browser_network` lists `14. 500 POST fetch 812ms 96B https://…/api/order?token=<redacted>`, writes `FAILED` for a request that never got a response and `pending` while one is in flight, and reads one numbered request when given `body` or `headers`. `browser_perf` prints `Load:`, `Paint:` and `Stability:` lines for the current document. Until the console is read, every other call appends one notice naming how many errors and warnings are logged, so a failure the model did not suspect becomes visible without a search.
+
+#### Token effect
+
+One listing is at most 50 requests or 100 console messages; the notice is one line per result and stops once the console is read.
+
+#### KV Cache effect
+
+Append-only; a reread after more traffic carries new numbers and lines, so it adds to history rather than reusing an earlier result.
 
 ### Tool errors
 

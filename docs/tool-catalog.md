@@ -2826,7 +2826,7 @@ Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-
 
 ### `browser_console`
 
-Read the console messages of the current page, oldest first: log, info, warning, error and debug lines with the page that logged them. Use it when the page misbehaves and does not say why: a failed script, a blocked request, a rejected promise. The list keeps the last 200 messages; pass clear to empty it before reproducing a problem.
+Read what the current page logged: errors, warnings, log and debug lines, and uncaught exceptions with their source line, oldest first. Recording starts when the tab opens, so the messages from the load and from your own actions are already there: read this before reproducing a failure. It needs no approval and does not touch the page. The tab keeps the last 200 messages; pass clear before reloading to isolate one load. A request that failed also shows up here; browser_network names it and reads its body.
 
 ```json
 {
@@ -3002,7 +3002,7 @@ Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-
 
 ### `browser_network`
 
-Read the requests the current page made, newest last: status, method, type, duration and size, with FAILED for a request that never got a response. Filter by a substring of the address or by resource type, or pass failedOnly for failures and 4xx/5xx. Pass body with a request number to read that response body as text, clipped to 8 kB; binary payloads are refused. Pass headers with a request number to read its request and response headers, with credential values redacted. Numbers are stable while the request stays among the last 200.
+Read the requests the current page made, newest last: status, method, type, duration and size, with FAILED for a request that never got a response. Recording starts when the tab opens, and credential values in addresses are replaced. Start with failedOnly to find the request that broke, then pass body with its number to read the response as text, clipped to 8 kB, or headers to read both header maps with secret values redacted; binary bodies are refused. filter narrows by address substring or by resource type. The tab keeps the last 200; a number stays valid while its request is kept, so read the list again after a reload, and pass clear before reloading to isolate one load. It needs no approval.
 
 ```json
 {
@@ -3070,7 +3070,7 @@ Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-
 
 ### `browser_perf`
 
-Measure how the current document loaded: time to first byte, DOMContentLoaded, load, transfer size, first and largest contentful paint, cumulative layout shift, and total blocking time. Read it after navigating or reloading and before interacting, and read it again after reloading a change. A client-side route change does not reset the numbers.
+Measure the document that is loaded now: time to first byte, DOMContentLoaded, load, transfer size, first and largest contentful paint, cumulative layout shift, total blocking time and long-task count. Read it once the page settles: layout shift and long tasks keep accumulating while the page runs, and each read reports what has accumulated so far. Values the browser has not reported yet are left out. For reference, a largest paint under 2.5 s and a layout shift under 0.1 are good. It needs no approval.
 
 ```json
 {

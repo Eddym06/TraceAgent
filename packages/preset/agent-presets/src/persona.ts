@@ -270,7 +270,9 @@ function lookupChoices(has: ToolPresence): string | false {
   const lookups = [
     has('web_search') ? 'web_search to find sources' : false,
     has('web_fetch') ? 'web_fetch to read one' : false,
-    has('browser_navigate') ? 'browser_* when a page needs interaction or a visual check' : false,
+    has('browser_console')
+      ? 'browser_* when a page needs interaction, a visual check, or an explanation of what failed or feels slow; browser_console, browser_network and browser_perf need no approval'
+      : has('browser_navigate') ? 'browser_* when a page needs interaction or a visual check' : false,
     has('read_document') ? 'read_document for PDF, Office and HTML files' : false,
     has('read_image') ? 'read_image for images' : false,
   ].filter((item): item is string => item !== false)
