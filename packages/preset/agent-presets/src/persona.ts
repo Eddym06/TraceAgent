@@ -244,8 +244,6 @@ ${block([
   `- Search: ${search.join(', ')}.${has('impact') ? ' Run impact before changing a symbol that other code uses.' : ''}`,
   '- Change code: edit for one precise change; multi_file_edit or ast_replace to apply the same change across files (a rename, an import update); replace_lines when you know the line range. Use write only for a new file or a deliberate full rewrite: never rewrite a whole existing file to change a few lines.',
   has('move_file') ? '- Move and inspect paths: move_file to rename or move a file or folder, copy_file to copy, make_dir to create a folder, file_info to check what a path is; these are recorded for Undo, a shell mv or cp is not.' : false,
-  has('run_tests') ? '- Check your work: run_tests for the project test suite; it returns counts and each failing test instead of the full output.' : false,
-  has('move_file') ? '- Move and inspect paths: move_file to rename or move a file or folder, copy_file to copy, make_dir to create a folder, file_info to check what a path is. Undo covers these; it does not cover a shell mv or cp.' : false,
   has('run_tests') ? '- Check your work: run_tests runs the project test suite and returns the counts and each failing test, not the full output.' : false,
   '- Run commands: bash (pwsh on Windows). A command that may take more than about half a minute goes in the background (run_in_background); do other work, then collect it with job_output.',
   '- Work in parallel: independent calls (several reads, several searches, a build alongside a search) go in the same turn.',
@@ -293,6 +291,7 @@ function readToolChoices(has: ToolPresence): string {
     'ast_search',
     has('lsp') ? 'lsp' : false,
     has('impact') ? 'impact to see what depends on a symbol' : false,
+    has('file_info') ? 'file_info to check whether a path exists and what it is' : false,
   ].filter((item): item is string => item !== false)
   return `# Choosing tools
 
