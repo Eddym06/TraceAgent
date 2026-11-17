@@ -14,6 +14,17 @@ Status: implemented
 - `run_tests` derives the package runner from the lock file in one function, `packageRunner`, used for both detected and forced frameworks; the old fallback for a missing choice could not run.
 - Coverage tests inject faults into the mounted filesystem service (failed copy cleanup, partial removal, missing metadata) and replace `capture` and `node:fs/promises` calls where the state cannot be built on a real tree. Two `v8 ignore` comments in `fs-local` were removed because they did not suppress the branches they sat on.
 
-## Not changed
+## Alternatives considered
 
-`edit-diagnostics` still watches only content-editing tools, and the legacy checkpoint tree of `multi_file_edit` does not snapshot moves: the change journal records them. Snapshots that list tool schemas and system prompts (every session and SDK case with `tool-fs` mounted) need re-recording on a POSIX host.
+**Classify `run_tests` as `read-only`.** Rejected: the tool starts the project's own test command, which can write anywhere, so the journal must mark the turn partially tracked.
+
+**Count only shell commands as verification and keep `run_tests` out.** Rejected: the model then received a reminder to run a check right after running one, and the reminder text asks for a second step that cannot add information.
+
+**Hard-code `run_tests` in the guard.** Rejected: a deployment that renames or removes the tool needs the same override as `mutatingTools` and `shellTools`, so it is a config field.
+
+## Consequences
+
+- `edit-diagnostics` still watches only content-editing tools, and the legacy checkpoint tree of `multi_file_edit` does not snapshot moves: the change journal records them.
+- A turn that moves a file and ends without a check now receives the one verification reminder, which costs one model step.
+- Snapshots that list tool schemas and system prompts (every session and SDK case with `tool-fs` mounted) need re-recording on a POSIX host; they were not refreshed here.
+- `packages/fs/tool-multi-file-edit/src/checkpoint.ts` remains below the per-file gate and is outside this change.
