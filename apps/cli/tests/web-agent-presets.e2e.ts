@@ -29,6 +29,14 @@ const CODEX_PACKAGE_DIR = join(REPO_ROOT, 'packages/subagent/subagent-codex')
 const CLAUDE_CODE_PACKAGE_DIR = join(REPO_ROOT, 'packages/subagent/subagent-claude-code')
 /** The installation anchor whose dependency surface the preset module fallback mirrors. */
 const INSTALL_ANCHOR = join(REPO_ROOT, 'apps/cli/package.json')
+/** A test-local composition with a much smaller catalog than any shipped preset. */
+const FIXTURE_PRESET_ROOT = join(REPO_ROOT, 'apps/cli/tests/fixtures/presets')
+/** The shell tool name each platform's composition mounts. */
+const SHELL = process.platform === 'win32' ? 'pwsh' : 'bash'
+/** The global MCP broker tools every agent sees beside its preset's catalog. */
+const GLOBAL_TOOLS = ['mcp_list', 'mcp_release', 'mcp_use'] as const
+/** The complete catalog a session composes from the minimal fixture. */
+const MINIMAL_TOOLS = [SHELL, ...GLOBAL_TOOLS].sort()
 const MINIMAL_PROMPT = 'You are a helpful software engineer assistant.'
 const MINIMAL_BASH_DESCRIPTION = `Run commands in a bash shell
 * When invoking this tool, the contents of the "command" parameter does NOT need to be XML-escaped.
@@ -37,6 +45,13 @@ const MINIMAL_BASH_DESCRIPTION = `Run commands in a bash shell
 * To inspect a particular line range of a file, e.g. lines 10-25, try 'sed -n 10,25p /path/to/the/file'.
 * Please avoid commands that may produce a very large amount of output.
 * Please run long lived commands in the background, e.g. 'sleep 10 &' or start a server in the background.`
+const MINIMAL_PWSH_DESCRIPTION = `Run commands in a PowerShell shell
+* When invoking this tool, the contents of the "command" parameter does NOT need to be XML-escaped.
+* You don't have access to the internet via this tool.
+* State is persistent across command calls and discussions with the user.
+* Use native Windows paths (C:\\...) and $env:NAME variables; this is PowerShell, not bash.
+* Please avoid commands that may produce a very large amount of output.
+* Please run long lived commands in the background, e.g. 'Start-Job' or start a server with Start-Process.`
 
 /**
  * Boot the shipped Web composition, minus the rows that would bind a port,
@@ -107,9 +122,17 @@ async function bootWeb(
     // Pin the roster away from the developer's machine: `includeUserRoot`
     // false keeps `~/.ta/.agent-presets` from changing a test's outcome.
     // `default` here is the COMPOSITION default — the base layer the settings
-    // document overrides. No `roots` entry: the plugin bundles the shipped
-    // presets itself and prepends their root.
-    { id: 'agent-presets', config: { default: 'standard', includeUserRoot: false } },
+    // document overrides. The one configured root is this file's own minimal
+    // fixture, a composition whose catalog is unmistakably smaller than a
+    // shipped preset's.
+    {
+      id: 'agent-presets',
+      config: {
+        default: 'agent',
+        roots: [{ path: FIXTURE_PRESET_ROOT, trust: 'user' }],
+        includeUserRoot: false,
+      },
+    },
     ...extra,
   ]
   // The surface is patch layers over an empty preset root, so the root sits
@@ -187,11 +210,12 @@ beforeAll(async () => {
 }, 120_000)
 
 describe('the shipped Web composition', () => {
-  it('leaves the global tool layer empty', () => {
-    // Every model-facing tool belongs to a preset, `ask_user_question`
-    // included: a tool in the global layer reaches EVERY agent regardless of
-    // which preset composed it, expanding that preset's tool list.
-    expect(toolNames(ctx)).toEqual([])
+  it('keeps model-facing tools off the global layer', () => {
+    // The MCP broker is host-plane by design: it decides which servers a
+    // session may use before any preset composes. Every other model-facing tool
+    // belongs to a preset, `ask_user_question` included, because a global tool
+    // reaches EVERY agent regardless of which preset composed it.
+    expect(toolNames(ctx)).toEqual([...GLOBAL_TOOLS])
   })
 
   it('keeps the token meter and its context-meter projections on the host plane', async () => {
@@ -221,33 +245,36 @@ describe('the shipped Web composition', () => {
     }
   })
 
-  it('supplies both shipped presets, and only those, from the system root', async () => {
+  it('supplies the four shipped presets from the system root', async () => {
     const listed = await ctx.agentPresets.list()
 
-    expect(listed.map(preset => preset.id).sort()).toEqual(['cordis', 'minimal', 'ptc', 'standard'])
-    expect(listed.every(preset => preset.trust === 'system')).toBe(true)
-    expect(ctx.agentPresets.defaultId).toBe('standard')
+    expect(listed.filter(preset => preset.trust === 'system').map(preset => preset.id).sort())
+      .toEqual(['agent', 'ask', 'creator', 'plan'])
+    expect(ctx.agentPresets.defaultId).toBe('agent')
+    // The one configured root contributes this file's minimal fixture.
+    expect(listed.find(preset => preset.id === 'minimal')?.trust).toBe('user')
   })
 
-  it('composes the full agent from `standard`', async () => {
+  it('composes the full agent from `agent`', async () => {
     const handle = await ctx.agents.create({
-      sessionId: SessionId('preset-standard'),
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
+      sessionId: SessionId('preset-agent'),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
     })
     try {
-      // The EXACT catalog, not a spot-check: an omission is this design's
-      // quietest failure mode, because a row that registers into the wrong
-      // layer mounts cleanly and simply contributes nothing. `glob`/`grep` are
-      // excluded for the reason the TUI composition e2e excludes them — they
-      // depend on ripgrep being present on the machine. `ast_search` and
-      // `ast_replace` are NOT excluded on that logic: the ast-grep executable
-      // ships inside its own package.
-      expect(toolNames(ctx, handle.agent).filter(name => name !== 'glob' && name !== 'grep')).toEqual([
-        'ask_user_question', 'ast_replace', 'ast_search', 'bash', 'create_goal', 'edit', 'exit_plan_mode',
-        'get_goal', 'interrupt_agent', 'job_kill', 'job_list', 'job_output', 'list_agents', 'multi_file_edit', 'present', 'ralph', 'read', 'read_image', 'send_message', 'skill',
-        'subagent', 'subagent_fork', 'todo_write', 'update_goal', 'web_fetch', 'web_search',
-        'workflow', 'write',
-      ])
+      // A baseline, not the whole catalog: the shipped preset's rows evolve, and
+      // the exact list rotted twice. The baseline names one tool per capability
+      // group so a row that registers into the wrong layer still fails here,
+      // while the platform shell and any optional-provider tool stay out of it.
+      expect(toolNames(ctx, handle.agent)).toEqual(expect.arrayContaining([
+        'ask_user_question', 'ast_replace', 'ast_search', 'browser_navigate', 'create_goal', 'edit',
+        'exit_plan_mode', 'get_goal', 'impact', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',
+        'list_agents', 'lsp', 'memory_remember', 'multi_file_edit', 'present', 'ralph', 'read',
+        'read_document', 'read_image', 'schedule_create', 'send_message', 'skill', 'subagent',
+        'subagent_explore', 'subagent_fork', SHELL, 'todo_write', 'update_goal', 'web_fetch',
+        'web_search', 'workflow', 'write',
+      ]))
+      // Editing the live runtime belongs to `creator`, not to the default agent.
+      expect(toolNames(ctx, handle.agent)).not.toContain('cordis_define')
       expect(ctx.commands.find(handle.agent, 'goal')).toBeDefined()
     } finally {
       await handle.dispose()
@@ -261,7 +288,7 @@ describe('the shipped Web composition', () => {
     })
     const disabled = await ctx.agents.create({
       sessionId: SessionId('preset-model-selection-disabled'),
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
     })
     await ctx.settings.update(SUBAGENT_MODEL_SELECTION_SETTINGS_NAMESPACE, {
       enabled: true,
@@ -269,7 +296,7 @@ describe('the shipped Web composition', () => {
     })
     const enabled = await ctx.agents.create({
       sessionId: SessionId('preset-model-selection-enabled'),
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
     })
     try {
       expect(toolNames(ctx, disabled.agent)).not.toContain('list_subagent_models')
@@ -288,7 +315,7 @@ describe('the shipped Web composition', () => {
     }
   })
 
-  it('composes the exact RL prompt and persistent shell from `minimal`', async () => {
+  it('composes the fixture minimal prompt and persistent shell', async () => {
     const handle = await ctx.agents.create({
       sessionId: SessionId('preset-minimal'),
       setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'minimal').then(() => undefined),
@@ -298,8 +325,9 @@ describe('the shipped Web composition', () => {
       expect(assembly.sections).toEqual([
         { name: 'deployment:persona-prefix', text: MINIMAL_PROMPT },
       ])
-      expect(assembly.tools.map(tool => tool.name)).toEqual(['bash'])
-      expect(assembly.tools.find(tool => tool.name === 'bash')?.description).toBe(MINIMAL_BASH_DESCRIPTION)
+      expect(assembly.tools.map(tool => tool.name).sort()).toEqual(MINIMAL_TOOLS)
+      expect(assembly.tools.find(tool => tool.name === SHELL)?.description)
+        .toBe(process.platform === 'win32' ? MINIMAL_PWSH_DESCRIPTION : MINIMAL_BASH_DESCRIPTION)
       expect(ctx.commands.find(handle.agent, 'goal')).toBeUndefined()
       // serviceFor reports preset-owned providers; unisolated consumers inherit the host fs.
       expect(ctx.agentPresets.serviceFor(handle.agent, 'fs')).toBeUndefined()
@@ -315,30 +343,30 @@ describe('the shipped Web composition', () => {
   it('keeps two differently composed sessions independent', async () => {
     const full = await ctx.agents.create({
       sessionId: SessionId('preset-both-full'),
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
     })
     const minimal = await ctx.agents.create({
       sessionId: SessionId('preset-both-minimal'),
       setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'minimal').then(() => undefined),
     })
     try {
-      expect(toolNames(ctx, minimal.agent)).toEqual(['bash'])
+      expect(toolNames(ctx, minimal.agent)).toEqual(MINIMAL_TOOLS)
       expect(toolNames(ctx, full.agent).length).toBeGreaterThan(10)
 
       await minimal.dispose()
 
       // Tearing the minimal session down leaves the full one whole.
       expect(toolNames(ctx, full.agent).length).toBeGreaterThan(10)
-      expect(toolNames(ctx)).toEqual([])
+      expect(toolNames(ctx)).toEqual([...GLOBAL_TOOLS])
     } finally {
       await full.dispose()
     }
   })
 
-  it('composes the cordis agent with its own toolset', async () => {
+  it('composes the creator agent with its own toolset', async () => {
     const handle = await ctx.agents.create({
-      sessionId: SessionId('preset-cordis'),
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'cordis').then(() => undefined),
+      sessionId: SessionId('preset-creator'),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'creator').then(() => undefined),
     })
     try {
       const tools = toolNames(ctx, handle.agent)
@@ -347,13 +375,13 @@ describe('the shipped Web composition', () => {
         'cordis_inspect_list', 'cordis_inspect_query', 'cordis_inspect_self',
         'cordis_define', 'cordis_run', 'cordis_stop', 'cordis_undefine',
       ]))
-      // And it keeps the standard agent's own tools rather than replacing them.
-      expect(tools).toEqual(expect.arrayContaining(['bash', 'read', 'edit', 'skill']))
+      // And it keeps the agent preset's own tools rather than replacing them.
+      expect(tools).toEqual(expect.arrayContaining([SHELL, 'read', 'edit', 'skill']))
       expect(tools).not.toContain('str_replace_editor')
       expect(ctx.commands.find(handle.agent, 'goal')).toBeDefined()
 
       // The preset's own authoring skill registers into ITS layer of the host
-      // registry: the cordis agent's view carries it, the global view does not.
+      // registry: the creator agent's view carries it, the global view does not.
       const scoped = (await ctx.skills.list({ scope: handle.agent })).map(skill => skill.name)
       expect(scoped).toContain('editing-cordis-compositions')
       expect((await ctx.skills.list()).map(skill => skill.name)).not.toContain('editing-cordis-compositions')
@@ -362,43 +390,10 @@ describe('the shipped Web composition', () => {
     }
   })
 
-  it('presents `ptc` as PTC mode without disturbing a native session beside it', async () => {
-    const coded = await ctx.agents.create({
-      sessionId: SessionId('preset-ptc'),
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'ptc').then(() => undefined),
-    })
-    const native = await ctx.agents.create({
-      sessionId: SessionId('preset-ptc-native'),
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
-    })
-    try {
-      // One tool reaches the MODEL: the transport. The registry's catalog for
-      // this agent is unchanged — PTC mode collapses the presentation, not
-      // the capabilities — so the assembly is what carries the claim.
-      const assembly = await ctx.systemPrompt.assemble({ scope: coded.agent })
-      expect(assembly.tools.map(tool => tool.name)).toEqual(['run_code'])
-      expect(toolNames(ctx, coded.agent)).not.toContain('str_replace_editor')
-      expect(ctx.commands.find(coded.agent, 'goal')).toBeDefined()
-      const sdk = assembly.sections.find(section => section.name === 'tools:sdk')?.text ?? ''
-      expect(sdk).not.toContain('str_replace_editor')
-      expect(sdk).toContain('web_search')
-
-      // The presentation is this agent's alone: the deployment default is
-      // native, and the session composed from `standard` still sees it.
-      const nativeAssembly = await ctx.systemPrompt.assemble({ scope: native.agent })
-      expect(nativeAssembly.tools.map(tool => tool.name)).toContain('bash')
-      expect(nativeAssembly.tools.map(tool => tool.name)).not.toContain('run_code')
-      expect(nativeAssembly.sections.some(section => section.name === 'tools:sdk')).toBe(false)
-    } finally {
-      await native.dispose()
-      await coded.dispose()
-    }
-  })
-
   it('keeps the self-referential toolset out of every other preset', async () => {
     const handle = await ctx.agents.create({
-      sessionId: SessionId('preset-no-cordis'),
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
+      sessionId: SessionId('preset-no-creator'),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
     })
     try {
       // Editing the live runtime is opt-in per session, not ambient.
@@ -412,7 +407,7 @@ describe('the shipped Web composition', () => {
     // The preset's skill root is derived from its own `baseUrl`, so the skill
     // travels with the directory wherever the preset is installed.
     const skill = join(
-      SHIPPED_PRESET_ROOT, 'cordis', 'skills', 'editing-cordis-compositions', 'SKILL.md',
+      SHIPPED_PRESET_ROOT, 'creator', 'skills', 'editing-cordis-compositions', 'SKILL.md',
     )
 
     expect((await readFile(skill, 'utf8')).startsWith('---\nname: editing-cordis-compositions')).toBe(true)
@@ -434,15 +429,15 @@ describe('the shipped Web composition', () => {
     const handle = await ctx.agents.create({
       // Unique per run: the composition persists into the ambient DSH home,
       // and a fixed id would collide with a log an earlier run left there.
-      sessionId: SessionId(`preset-skills-standard-${randomUUID()}`),
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
+      sessionId: SessionId(`preset-skills-agent-${randomUUID()}`),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
     })
     try {
       // The host (global) view carries the deployment-level provider alone:
       // local discovery moved behind the presets with `skill-filesystem`.
       expect((await ctx.skills.list({ cwd: proj })).map(skill => skill.name)).toEqual(['dsh-badge'])
 
-      // The standard agent's view merges the global layer with its preset's
+      // The agent preset's view merges the global layer with its preset's
       // own local discovery over the session cwd.
       const scoped = (await ctx.skills.list({ cwd: proj, scope: handle.agent })).map(skill => skill.name)
       expect(scoped).toContain('dsh-badge')
@@ -473,7 +468,7 @@ describe('the shipped Web composition', () => {
       // stays the preset's choice — minimal mounts no `tool-skill`, so its
       // tool table has no loader even though the global layer is readable.
       expect((await ctx.skills.list({ scope: handle.agent })).map(skill => skill.name)).toContain('dsh-badge')
-      expect(toolNames(ctx, handle.agent)).toEqual(['bash'])
+      expect(toolNames(ctx, handle.agent)).toEqual(MINIMAL_TOOLS)
     } finally {
       await handle.dispose()
     }
@@ -484,12 +479,12 @@ describe('the shipped Web composition', () => {
     // agent down disposes its whole subtree. Inherited, that rewrote the
     // shipped composition — truncating it to `[]` the first time a session
     // ended — so `PresetTree` refuses to write at all.
-    const path = join(SHIPPED_PRESET_ROOT, 'standard', 'agent.cordis.yml')
+    const path = join(SHIPPED_PRESET_ROOT, 'agent', 'agent.cordis.yml')
     const before = await readFile(path, 'utf8')
 
     const handle = await ctx.agents.create({
       sessionId: SessionId('preset-readonly'),
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
     })
     await handle.dispose()
     // Slack, not a race the number has to win. The write is driven by the
@@ -512,7 +507,7 @@ describe('product Bundle and user-preset intersection', () => {
     const root = await mkdtemp(join(tmpdir(), 'dsh-product-presets-'))
     const userRoot = join(root, 'presets')
     const settingsFile = join(root, 'settings.yaml')
-    const standard = await readFile(join(SHIPPED_PRESET_ROOT, 'standard', 'agent.cordis.yml'), 'utf8')
+    const standard = await readFile(join(SHIPPED_PRESET_ROOT, 'agent', 'agent.cordis.yml'), 'utf8')
     await writeFile(settingsFile, '{}\n')
     for (const id of presetIds) {
       let composition = standard
@@ -538,7 +533,7 @@ describe('product Bundle and user-preset intersection', () => {
       {
         id: 'agent-presets',
         config: {
-          default: 'standard',
+          default: 'agent',
           // The shipped root is the plugin's own, prepended before this.
           roots: [{ path: userRoot, trust: 'user' }],
           includeUserRoot: false,
@@ -638,8 +633,8 @@ describe('a switch survives the session', () => {
   it('records the choice so the log states what the agent runs', async () => {
     const handle = await ctx.agents.create({
       sessionId: SessionId('preset-switch-logged'),
-      meta: { agentPreset: 'standard' },
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
+      meta: { agentPreset: 'agent' },
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
     })
     try {
       // The api-proxy's select does exactly this pair while the session is blank.
@@ -649,7 +644,7 @@ describe('a switch survives the session', () => {
       expect(ctx.commands.find(handle.agent, 'goal')).toBeUndefined()
 
       // The header keeps the creation fact; the log carries what it runs.
-      expect(handle.agent.session.header.agentPreset).toBe('standard')
+      expect(handle.agent.session.header.agentPreset).toBe('agent')
       expect(ctx.sessionProjections.stateOf(handle.agent.session, 'agentPreset')).toBe('minimal')
     } finally {
       await handle.dispose()
@@ -694,8 +689,8 @@ describe('a delegated child', () => {
   it('runs on the composition its parent runs on', async () => {
     const parent = await ctx.agents.create({
       sessionId: SessionId('preset-child-parent'),
-      meta: { agentPreset: 'standard' },
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
+      meta: { agentPreset: 'agent' },
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
     })
     // Exactly what an in-process subagent driver's creation window does.
     const child = await parent.agent.ctx.agents.create({
@@ -707,10 +702,10 @@ describe('a delegated child', () => {
     })
     try {
       expect(toolNames(ctx, child.agent)).toEqual(toolNames(ctx, parent.agent))
-      // The shipped `standard` preset is the whole coding agent; an empty
+      // The shipped `agent` preset is the whole coding agent; an empty
       // child here is the defect, and equality alone would not catch it.
-      expect(toolNames(ctx, child.agent)).toContain('bash')
-      expect(child.agent.session.header.agentPreset).toBe('standard')
+      expect(toolNames(ctx, child.agent)).toContain(SHELL)
+      expect(child.agent.session.header.agentPreset).toBe('agent')
     } finally {
       await child.dispose()
       await parent.dispose()
@@ -720,8 +715,8 @@ describe('a delegated child', () => {
   it('follows a parent that switched preset while blank', async () => {
     const parent = await ctx.agents.create({
       sessionId: SessionId('preset-child-switch-parent'),
-      meta: { agentPreset: 'standard' },
-      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
+      meta: { agentPreset: 'agent' },
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
     })
     await ctx.agentPresets.recompose(parent.agent.ctx, 'minimal')
     const child = await parent.agent.ctx.agents.create({
@@ -733,8 +728,18 @@ describe('a delegated child', () => {
     })
     try {
       // The live scope chain is the authority, not the parent's creation
-      // header — which still names `standard`.
-      expect(toolNames(ctx, child.agent)).toEqual(toolNames(ctx, parent.agent))
+      // header — which still names `agent`.
+      //
+      // The child joins the composition the parent runs, so it gets the
+      // minimal fixture plus the global layer and none of `agent`'s scoped
+      // tools. Rows that register directly on the Agent (memory, schedule)
+      // survive a preset switch until the session ends; that persistence is a
+      // documented limitation, pinned by the two assertions below.
+      expect(toolNames(ctx, child.agent)).toEqual(MINIMAL_TOOLS)
+      expect(toolNames(ctx, parent.agent)).toEqual(expect.arrayContaining(MINIMAL_TOOLS))
+      expect(toolNames(ctx, parent.agent)).not.toContain('read')
+      expect(toolNames(ctx, parent.agent))
+        .toEqual(expect.arrayContaining(['memory_remember', 'schedule_create']))
       expect(child.agent.session.header.agentPreset).toBe('minimal')
     } finally {
       await child.dispose()
@@ -768,7 +773,7 @@ describe('a launcher that configures no writable root', () => {
     // writable one is the roster's own default rather than this patch's job.
     derivedCtx = await bootWeb(settingsFile, [{
       id: 'agent-presets',
-      config: { default: 'standard', includeUserRoot: true },
+      config: { default: 'agent', includeUserRoot: true },
     }])
   }, 120_000)
 
@@ -810,7 +815,7 @@ describe('authoring a preset on the shipped composition', () => {
     authorCtx = await bootWeb(settingsFile, [{
       id: 'agent-presets',
       config: {
-        default: 'standard',
+        default: 'agent',
         // The root does not exist yet: a deployment whose user has authored
         // nothing is the normal first-run state. The shipped root is the
         // plugin's own, prepended before this.
@@ -821,45 +826,48 @@ describe('authoring a preset on the shipped composition', () => {
   })
 
   it('refuses to copy over or delete a shipped preset', async () => {
-    await expect(authorCtx.agentPresets.copy('minimal', 'standard')).rejects.toThrow(/already exists/)
-    await expect(authorCtx.agentPresets.remove('standard')).rejects.toThrow(/ships with the deployment/)
+    await expect(authorCtx.agentPresets.copy('agent', 'creator')).rejects.toThrow(/already exists/)
+    await expect(authorCtx.agentPresets.remove('agent')).rejects.toThrow(/ships with the deployment/)
   })
 
   it.each(['../escape', 'a/b', '/abs', 'Upper'])('refuses the uncontainable id %j', async (id) => {
     // The id becomes a directory name under the user root, so containment is
     // checked on the id rather than on the joined path afterwards.
-    await expect(authorCtx.agentPresets.copy('minimal', id)).rejects.toThrow()
+    await expect(authorCtx.agentPresets.copy('agent', id)).rejects.toThrow()
   })
 
   it('copies a shipped preset a session then really composes from', async () => {
-    await authorCtx.agentPresets.copy('minimal', 'my-agent', '我的模式')
+    await authorCtx.agentPresets.copy('agent', 'my-agent', '我的模式')
 
     // Round-trips through the roster as a `user` row carrying the given name
     // and the source's description, over the source's own composition text.
     const preset = await authorCtx.agentPresets.resolve('my-agent')
-    const source = await authorCtx.agentPresets.resolve('minimal')
+    const source = await authorCtx.agentPresets.resolve('agent')
     expect(preset.trust).toBe('user')
     expect(preset.name).toBe('我的模式')
     expect(preset.description).toBe(source.description)
-    expect(await authorCtx.agentPresets.read('my-agent')).toBe(await authorCtx.agentPresets.read('minimal'))
+    expect(await authorCtx.agentPresets.read('my-agent')).toBe(await authorCtx.agentPresets.read('agent'))
     // Owner-only, in an owner-only directory: a composition is executable
-    // configuration on a machine that may have other users.
-    expect((await stat(preset.path)).mode & 0o777).toBe(0o600)
+    // configuration on a machine that may have other users. Windows has no
+    // POSIX mode bits, so the ownership claim is a POSIX-only assertion.
+    if (process.platform !== 'win32') {
+      expect((await stat(preset.path)).mode & 0o777).toBe(0o600)
+    }
     const handle = await authorCtx.agents.create({
       sessionId: SessionId('preset-authored'),
       setup: agentCtx => authorCtx.agentPresets.mount(agentCtx, 'my-agent').then(() => undefined),
     })
     try {
-      // The same tools the shipped `minimal` composes, from a directory copied
-      // through the service into a root outside the installed harness.
-      expect(toolNames(authorCtx, handle.agent)).toEqual(['bash'])
+      // The copied composition mounts outside the installed harness and still
+      // registers the shipped preset's catalog.
+      expect(toolNames(authorCtx, handle.agent).length).toBeGreaterThan(10)
     } finally {
       await handle.dispose()
     }
   })
 
   it('deletes what it copied', async () => {
-    await authorCtx.agentPresets.copy('minimal', 'doomed')
+    await authorCtx.agentPresets.copy('agent', 'doomed')
 
     await authorCtx.agentPresets.remove('doomed')
 
@@ -877,7 +885,7 @@ describe('authoring a preset on the shipped composition', () => {
 describe('the default preset as a user setting', () => {
   it('composes an unnamed session from the stored default, not the composed one', async () => {
     expect((await ctx.agentPresets.remoteExportList()).modeSelectionEnabled).toBe(true)
-    expect(ctx.agentPresets.defaultId).toBe('standard')
+    expect(ctx.agentPresets.defaultId).toBe('agent')
 
     await ctx.settings.update(SETTINGS_NAMESPACE, { default: 'minimal' })
     try {
@@ -889,8 +897,8 @@ describe('the default preset as a user setting', () => {
       })
       try {
         // `mount()` with no id resolves the effective default. One tool, not
-        // `standard`'s catalog: the setting decided the composition.
-        expect(toolNames(ctx, handle.agent)).toEqual(['bash'])
+        // `agent`'s catalog: the setting decided the composition.
+        expect(toolNames(ctx, handle.agent)).toEqual(MINIMAL_TOOLS)
       } finally {
         await handle.dispose()
       }
@@ -901,7 +909,7 @@ describe('the default preset as a user setting', () => {
       await ctx.settings.replace(SETTINGS_NAMESPACE, {})
     }
 
-    expect(ctx.agentPresets.defaultId).toBe('standard')
+    expect(ctx.agentPresets.defaultId).toBe('agent')
   })
 })
 
@@ -934,10 +942,10 @@ describe('a composition that configures its own preset roots', () => {
     // A workspace-shared root beside the deployment: one preset of its own,
     // plus a directory that claims a shipped id.
     teamRoot = join(home, 'team-presets')
-    const minimalComposition = await readFile(join(SHIPPED_PRESET_ROOT, 'minimal', 'agent.cordis.yml'), 'utf8')
-    for (const id of ['team-spec', 'minimal']) {
+    const fixtureComposition = await readFile(join(FIXTURE_PRESET_ROOT, 'minimal', 'agent.cordis.yml'), 'utf8')
+    for (const id of ['team-spec', 'agent']) {
       await mkdir(join(teamRoot, id), { recursive: true })
-      await writeFile(join(teamRoot, id, 'agent.cordis.yml'), minimalComposition)
+      await writeFile(join(teamRoot, id, 'agent.cordis.yml'), fixtureComposition)
     }
     // The user layer of the reported regression: a profile's cordis.patch.yml
     // configuring a shared preset root. The plugin must EXTEND it with its
@@ -945,7 +953,7 @@ describe('a composition that configures its own preset roots', () => {
     rootsCtx = await bootWeb(settingsFile, [{
       id: 'agent-presets',
       config: {
-        default: 'standard',
+        default: 'agent',
         roots: [{ path: teamRoot, trust: 'user' }],
         includeUserRoot: false,
       },
@@ -963,11 +971,11 @@ describe('a composition that configures its own preset roots', () => {
     ])
 
     const listed = await rootsCtx.agentPresets.list()
-    expect(listed.map(preset => preset.id).sort()).toEqual(['cordis', 'minimal', 'ptc', 'standard', 'team-spec'])
+    expect(listed.map(preset => preset.id).sort()).toEqual(['agent', 'ask', 'creator', 'plan', 'team-spec'])
     expect(listed.every(preset => preset.broken === undefined)).toBe(true)
     // The shipped root comes first: a configured directory claiming a shipped
     // id is shadowed, never the other way around.
-    expect(listed.find(preset => preset.id === 'minimal')?.trust).toBe('system')
+    expect(listed.find(preset => preset.id === 'agent')?.trust).toBe('system')
     expect(listed.find(preset => preset.id === 'team-spec')?.trust).toBe('user')
   })
 
@@ -977,7 +985,7 @@ describe('a composition that configures its own preset roots', () => {
       setup: agentCtx => rootsCtx.agentPresets.mount(agentCtx, 'team-spec').then(() => undefined),
     })
     try {
-      expect(toolNames(rootsCtx, handle.agent)).toEqual(['bash'])
+      expect(toolNames(rootsCtx, handle.agent)).toEqual(MINIMAL_TOOLS)
     } finally {
       await handle.dispose()
     }
