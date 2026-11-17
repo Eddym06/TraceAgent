@@ -23,7 +23,7 @@ interface HarnessOptions {
   failing?: Record<string, string>
 }
 
-const TOOL_NAMES = ['write', 'edit', 'multi_file_edit', 'ast_replace', 'bash', 'pwsh', 'read', 'probe']
+const TOOL_NAMES = ['write', 'edit', 'multi_file_edit', 'ast_replace', 'move_file', 'copy_file', 'run_tests', 'bash', 'pwsh', 'read', 'probe']
 
 /** Boot the core spine and the gate with the file and shell tools the gate watches. */
 async function harness({ config = {}, failing = {} }: HarnessOptions = {}): Promise<Context> {
@@ -153,6 +153,18 @@ describe('when the gate reminds', () => {
     expect(reminders(agent)[0]!.text.endsWith('instead of repeating it. Checks here: pnpm run typecheck.')).toBe(true)
   })
 
+  it('treats a move or copy as a change at its destination', async () => {
+    const ctx = await harness()
+    const { agent } = await run(ctx, [
+      toolCallResponse('c1', 'move_file', { from: 'src/old.ts', to: 'src/new.ts' }),
+      toolCallResponse('c2', 'copy_file', { from: 'src/new.ts', to: 'src/copy.ts' }),
+      textResponse('done'),
+      textResponse('ok'),
+    ])
+
+    expect(reminders(agent)[0]!.text).toContain('you changed src/new.ts, src/copy.ts this turn')
+  })
+
   it('reads the paths of multi_file_edit, ast_replace and a call that names none', async () => {
     const ctx = await harness()
     const { agent } = await run(ctx, [
@@ -203,6 +215,21 @@ describe('when the gate stays silent', () => {
     // No exit-code marker, like a call the approval policy declined.
     const ctx = await harness({ failing: { bash: 'denied by policy' } })
     const { agent } = await run(ctx, [edit('c1'), shell('c2', 'npm test'), textResponse('done'), textResponse('ok')])
+
+    expect(reminders(agent)).toHaveLength(1)
+  })
+
+  it('counts a successful run_tests call, even one that reports failing tests', async () => {
+    const ctx = await harness()
+    const { agent, requests } = await run(ctx, [edit('c1'), toolCallResponse('c2', 'run_tests', {}), textResponse('done')])
+
+    expect(requests).toBe(3)
+    expect(reminders(agent)).toHaveLength(0)
+  })
+
+  it('does not count a run_tests call that returned an error', async () => {
+    const ctx = await harness({ failing: { run_tests: 'no supported test framework' } })
+    const { agent } = await run(ctx, [edit('c1'), toolCallResponse('c2', 'run_tests', {}), textResponse('done'), textResponse('ok')])
 
     expect(reminders(agent)).toHaveLength(1)
   })
@@ -289,6 +316,7 @@ describe('custom configuration', () => {
       config: {
         mutatingTools: ['probe'],
         shellTools: ['read'],
+        verificationTools: [],
         verificationPatterns: ['^verify-it$'],
         ignoredPaths: ['^generated/'],
       },

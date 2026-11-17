@@ -27,6 +27,8 @@ export interface Config {
   mutatingTools?: string[]
   /** Shell tools whose `command` argument can run a verification (default `bash`, `pwsh`). */
   shellTools?: string[]
+  /** Tools whose successful call is itself a verification run, such as the test runner (default `run_tests`; may be empty). */
+  verificationTools?: string[]
   /** Shell commands matching any of these count as a verification run (default: common test, type-check, lint and build commands). */
   verificationPatterns?: string[]
   /** Changed paths matching any of these need no verification (default: prose documents). */
@@ -39,7 +41,9 @@ export interface Config {
   hint?: string
 }
 
-const DEFAULT_MUTATING_TOOLS = ['write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'ast_replace']
+const DEFAULT_MUTATING_TOOLS = ['write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'ast_replace', 'move_file', 'copy_file']
+
+const DEFAULT_VERIFICATION_TOOLS = ['run_tests']
 
 const DEFAULT_VERIFICATION_PATTERNS = [
   String.raw`\b(npm|pnpm|yarn|bun)\s+(run\s+)?(test|tests|check|lint|typecheck|type-check|build|verify|ci)\b`,
@@ -59,6 +63,7 @@ const DEFAULT_IGNORED_PATHS = [String.raw`\.(md|mdx|markdown|txt|rst|adoc)$`]
 export const Config: z<Config> = z.object({
   mutatingTools: z.array(z.string()).default(DEFAULT_MUTATING_TOOLS),
   shellTools: z.array(z.string()).default(['bash', 'pwsh']),
+  verificationTools: z.array(z.string()).default(DEFAULT_VERIFICATION_TOOLS),
   verificationPatterns: z.array(z.string()).default(DEFAULT_VERIFICATION_PATTERNS),
   ignoredPaths: z.array(z.string()).default(DEFAULT_IGNORED_PATHS),
   maxReminders: z.number().default(1),
@@ -136,13 +141,15 @@ function stringProperty(args: unknown, key: string): string | undefined {
 
 /**
  * The paths a successful mutating call changed, read from the argument shapes of
- * the file tools: `file_path`, `edits[].file_path` and `paths[]`.
+ * the file tools: `file_path`, `to` (the destination of `move_file` and `copy_file`), `edits[].file_path` and `paths[]`.
  * @param args - parsed tool arguments.
  * @returns the named paths; empty when the arguments name none.
  */
 function mutatedPaths(args: unknown): string[] {
   const single = stringProperty(args, 'file_path')
   if (single !== undefined) return [single]
+  const destination = stringProperty(args, 'to')
+  if (destination !== undefined) return [destination]
   const record = args as Record<string, unknown>
   const found: string[] = []
   if (Array.isArray(record['edits'])) {
@@ -179,6 +186,7 @@ export function apply(ctx: Context, config: Config): void {
   // schemastery's .default() guarantees the fields are set after validation.
   const mutatingTools = toolSet('mutatingTools', config.mutatingTools as string[])
   const shellTools = toolSet('shellTools', config.shellTools as string[])
+  const verificationTools = new Set(config.verificationTools as string[])
   const verificationPatterns = compilePatterns('verificationPatterns', config.verificationPatterns as string[])
   const ignoredPaths = compilePatterns('ignoredPaths', config.ignoredPaths as string[])
   const maxReminders = positiveInteger('maxReminders', config.maxReminders as number)
@@ -226,6 +234,9 @@ export function apply(ctx: Context, config: Config): void {
       // A failing check still ran; only a denied or blocked call (an error with no exit code) did not.
       const ran = !result.isError || /\[exit code: -?\d+\]/.test(resultText(result.content))
       if (ran) recordShell(agent, exec.arguments)
+    } else if (verificationTools.has(exec.name) && !result.isError) {
+      // A test run that reports failing tests is still a result; only a call that errored did not run.
+      stateOf(agent).verified = true
     }
     return decision
   })
