@@ -5,7 +5,7 @@
 // Mounted on 'conversation.composer.dock' so it sticks with the composer in the
 // active conversation scrollport (see ConversationRoot data-conversation-scroll).
 
-import { memo, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { IconBranchOutline16, IconDatabaseOutline16, IconGaugeOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import type { UseProjection } from '@eddym06/traceagent-api-session-controller/client'
@@ -17,7 +17,7 @@ import type { ChatViewSlotProps } from '../contract/slots.ts'
 import type { ChatSnapshot } from '../contract/snapshot.ts'
 import { formatTokensPerSecond } from './message-chrome.ts'
 import { assistantStepReading } from '../contract/turn-metrics.ts'
-import { formatElapsed, useElapsed } from './use-elapsed.ts'
+import { formatElapsed } from './use-elapsed.ts'
 import { formatCacheHitPercent, formatExactTokens, formatTokens } from './token-format.ts'
 import { MEASURE_STYLE, useStatDialog } from './stat-dialog.ts'
 import { latestWorkspaceEntry, workspaceUndoState, type WorkspaceMode } from './workspace-mode.ts'
@@ -141,6 +141,47 @@ function exactCount(value: number, t: ChatViewSlotProps['t']): string {
 /** External open state one pill's dialog reads and writes (the row's exclusive slot). */
 type PillDialog = Pick<ReturnType<typeof useStatDialog>, 'open' | 'setOpen'>
 
+/**
+ * Milliseconds of work across every turn: each closed turn's own span plus the running one.
+ * @param turns - the timeline's turn order and records.
+ * @returns the summed duration and the latest turn's duration.
+ */
+function turnDurations(turns: ChatSnapshot['timeline'], now: number): { total: number; last: number; open: boolean } {
+  let total = 0
+  let last = 0
+  let open = false
+  for (const id of turns.turnOrder) {
+    const turn = turns.turns.get(id)
+    if (turn?.start?.time === undefined) continue
+    const running = turn.status === 'open'
+    const end = turn.end?.time ?? (running ? now : undefined)
+    // A turn that closed without recording its end contributes nothing: its span is unknown.
+    if (end === undefined) continue
+    open ||= running
+    const span = Math.max(0, end - turn.start.time)
+    total += span
+    last = span
+  }
+  return { total, last, open }
+}
+
+/**
+ * How long the session has worked in total, refreshed every second while a turn runs.
+ * @param turns - the timeline's turn order and records.
+ * @returns the summed milliseconds across turns.
+ */
+function useTotalElapsed(turns: ChatSnapshot['timeline']): { total: number; last: number } {
+  const running = turns.turnOrder.some(id => turns.turns.get(id)?.status === 'open')
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!running) return
+    setNow(Date.now())
+    const timer = setInterval(() => { setNow(Date.now()) }, 1_000)
+    return () => { clearInterval(timer) }
+  }, [running])
+  return turnDurations(turns, now)
+}
+
 /** A 14px clock face drawn in the pill's current colour. */
 function ClockGlyph() {
   return (
@@ -152,31 +193,60 @@ function ClockGlyph() {
 }
 
 /**
- * How long the latest turn has worked: it counts while the turn runs and holds the total once it ends.
- * Renders nothing when the turn's start is unknown or it ended without a recorded end.
+ * The session's worked time as a button: the pill reads the total across every turn and the dialog splits it
+ * into the total and the latest turn.
  */
-function ClockPill({ startedAt, endedAt, running, t }: {
-  startedAt: number | undefined
-  endedAt: number | undefined
-  running: boolean
+function ClockPill({ turns, t, dialog }: {
+  turns: ChatSnapshot['timeline']
   t: ChatViewSlotProps['t']
+  dialog: PillDialog
 }) {
-  const elapsed = useElapsed(startedAt, running ? undefined : endedAt)
-  if (elapsed === undefined || (!running && endedAt === undefined)) return null
-  const text = formatElapsed(elapsed)
+  const total = useTotalElapsed(turns)
+  const { last } = total
+  const { open, setOpen, rootRef, panelRef, pos } = useStatDialog(dialog)
+  const text = formatElapsed(total.total)
   return (
-    <span className={css.anchor}>
-      <span
+    <span ref={rootRef} className={css.anchor}>
+      <button
+        type="button"
         className={css.pill}
         data-turn-clock
-        data-running={running || undefined}
-        role="timer"
+        aria-haspopup="dialog"
+        aria-expanded={open}
         title={t('stats.clock')}
         aria-label={`${t('stats.clock')}: ${text}`}
+        onClick={() => { setOpen(!open) }}
       >
         <ClockGlyph />
         <span className={css.label}>{text}</span>
-      </span>
+      </button>
+      {open && createPortal(
+        <div
+          ref={panelRef}
+          className={dialogCss.panel}
+          role="dialog"
+          aria-label={t('stats.clock')}
+          style={pos ?? MEASURE_STYLE}
+        >
+          <div className={dialogCss.title}>
+            <span className={dialogCss.titleLabel}>
+              <ClockGlyph />
+              {t('stats.clock')}
+            </span>
+            <span className={dialogCss.titleValue}>{text}</span>
+          </div>
+          <div className={dialogCss.titleRule} aria-hidden />
+          <dl className={dialogCss.details} data-session-clock-details>
+            <dt>{t('stats.clock.total')}</dt>
+            <dd>{formatElapsed(total.total)}</dd>
+            <dt>{t('stats.clock.last')}</dt>
+            <dd>{formatElapsed(last)}</dd>
+            <dt>{t('stats.clock.turns')}</dt>
+            <dd>{String(turns.turnOrder.length)}</dd>
+          </dl>
+        </div>,
+        document.body,
+      )}
     </span>
   )
 }
@@ -417,7 +487,7 @@ export const StatsPills = memo(function StatsPills({ useChat, useProjection, ses
   const undone = workspace !== null && isUndone(sessionId, workspace.turn)
   const usage = useProjection('tokenUsage')
   // One exclusive slot for both dialogs: opening either pill closes the other.
-  const [openPill, setOpenPill] = useState<'time' | 'usage' | null>(null)
+  const [openPill, setOpenPill] = useState<'time' | 'usage' | 'clock' | null>(null)
   // Every figure rides the durable sessionStats projection, so paging and
   // compaction cannot change any of them; an assembly without the unit falls
   // back to the window-scoped fold wholesale (same field names), paid only
@@ -428,19 +498,25 @@ export const StatsPills = memo(function StatsPills({ useChat, useProjection, ses
   // billing (e.g. every request failed) shows its counts without a usage pill.
   const hasTokens = usage !== undefined
     && (billedInputTokens(usage) > 0 || usage.outputTokens > 0)
-  const latestTurn = timeline.turnOrder.length === 0
-    ? undefined
-    : timeline.turns.get(timeline.turnOrder[timeline.turnOrder.length - 1] as number)
-  const clockRunning = latestTurn?.status === 'open'
-  const clockStart = latestTurn?.start?.time
-  const clockEnd = latestTurn?.end?.time
-  const hasClock = clockStart !== undefined && (clockRunning || clockEnd !== undefined)
+  // A turn with a start but no known end (closed without one, or never started) yields no span, and the
+  // clock stays out of the row entirely rather than claiming zero.
+  const clockTotals = turnDurations(timeline, Date.now())
+  const hasClock = clockTotals.total > 0 || clockTotals.open
   if (stats.steps === 0 && !hasTokens && workspace === null && !hasClock) return null
   // data-composer-stats: InputBar's `.root:has([data-composer-stats])` rule
   // tightens the composer's bottom clearance only while this row renders.
   return (
     <div className={css.root} data-composer-stats>
-      {hasClock && <ClockPill startedAt={clockStart} endedAt={clockEnd} running={clockRunning} t={t} />}
+      {hasClock && (
+        <ClockPill
+          turns={timeline}
+          t={t}
+          dialog={{
+            open: openPill === 'clock',
+            setOpen: (open) => { setOpenPill(open ? 'clock' : null) },
+          }}
+        />
+      )}
       {stats.steps > 0 && (
         <TimePill
           stats={stats}

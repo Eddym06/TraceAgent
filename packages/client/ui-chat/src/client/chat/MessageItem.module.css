@@ -26,11 +26,22 @@
      keeps narrow windows sane. */
   max-width: 100%;
   /* The bubble has no coloured edge: its fill is the only colour. */
-  background: var(--dsw-specific-bubble);
+  /* Frosted glass: a milky fill, a light blur of what lies behind, and the edge lens with its soft
+     glow (glass-lens.ts builds the lens for this bubble's size). */
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, white 16%, transparent) 0%,
+      transparent 42%,
+      color-mix(in srgb, white 5%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--dsw-alias-bg-base) var(--ta-bubble-haze, 46%), transparent);
   border: 0.5px solid transparent;
   border-radius: 22px;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
-  box-shadow: 0 1px 3px oklch(0 0 0 / 0.05);
+  position: relative;
+  /* No edge lines: only a soft contact shadow. The glass edge is the lens in glass-lens.ts. */
+  box-shadow: 0 12px 28px -16px light-dark(rgb(30 50 90 / 35%), rgb(0 0 0 / 60%));
   /* 42px single-line bubble at the default size: 22 line + 10 vertical
      padding each side; the Settings font-size preference moves size and line
      height together through the body-published axis. */
@@ -42,6 +53,19 @@
      decorated single-line message stays one line. */
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* Chromium bends and frosts the backdrop through the lens (glass-lens.ts, 'frost'), so the bubble
+   reads as milky glass like the old composer card. */
+:global(body[data-ta-refract]) .bubble {
+  --ta-bubble-haze: 56%;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .bubble,
+  :global(body[data-ta-refract]) .bubble {
+    --ta-bubble-haze: 100%;
+  }
 }
 
 .referenceSummary {
@@ -409,30 +433,42 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
-/* While the agent works on this message, a neutral grey edge breathes around the bubble. There is
-   no colour in it. The border grows by one pixel and the padding shrinks by the same, so the
-   bubble keeps its size and its text does not move. */
-.bubble[data-processing] {
-  border-width: 1.5px;
-  padding: 9px 15px;
-  animation:
-    ta-rise-in var(--ta-dur-base) var(--ta-ease-out) both,
-    dsh-bubble-breathe 2.4s ease-in-out infinite;
+/* Only while the agent works on this message does the bubble get a coloured edge: a thin-film
+   ring (cyan, magenta, yellow, green, like a soap bubble) that turns slowly. At rest the bubble has
+   no edge. The ring is an overlay, so the bubble's size and text never move. */
+@property --ta-spin {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
 }
 
-@keyframes dsh-bubble-breathe {
-  0%,
-  100% {
-    border-color: var(--ta-line-1, rgb(128 128 128 / 12%));
-  }
+.bubble[data-processing]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--ta-spin),
+    oklch(0.84 0.13 205 / 85%),
+    oklch(0.8 0.16 335 / 80%),
+    oklch(0.9 0.14 95 / 82%),
+    oklch(0.84 0.14 150 / 80%),
+    oklch(0.84 0.13 205 / 85%)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: dsh-bubble-spin 5s linear infinite;
+}
 
-  50% {
-    border-color: var(--ta-line-4, rgb(128 128 128 / 40%));
-  }
+@keyframes dsh-bubble-spin {
+  to { --ta-spin: 360deg; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bubble[data-processing] {
+  .bubble[data-processing]::after {
     animation: none;
   }
 }

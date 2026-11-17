@@ -1,8 +1,45 @@
-/* The conversation column and the Overview rail beside it: the rail keeps its own width, the column takes the rest. */
+/* The conversation column. The Overview island floats over its top-right corner, so this is the
+   positioning context and the column keeps the full width. */
 .withOverview {
+  position: relative;
   display: flex;
   height: 100%;
   min-width: 0;
+}
+
+/* Mobile presentation: the Overview strip sits above the transcript, so the
+   pair stacks and the transcript keeps the rest of the height. */
+:global(html[data-presentation='mobile']) .withOverview {
+  flex-direction: column;
+}
+
+:global(html[data-presentation='mobile']) .root {
+  height: auto;
+  min-height: 0;
+}
+
+/* A phone header wraps instead of truncating the session title to a stub. The
+   Overview chips open the panel, so the corner toggle has nothing to add. */
+:global(html[data-presentation='mobile']) .header {
+  min-height: 0;
+  padding: 8px 12px 0;
+}
+
+:global(html[data-presentation='mobile']) .titleRow {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+:global(html[data-presentation='mobile']) .crumb {
+  max-width: 44vw;
+}
+
+:global(html[data-presentation='mobile']) .headerUtilities {
+  margin-left: 0;
+}
+
+:global(html[data-presentation='mobile']) .headerCorner {
+  display: none;
 }
 
 .root {
@@ -35,7 +72,7 @@
      by the width handles) replaces the adaptive term wholesale. */
   --dsh-chat-content-width: var(
     --dsh-chat-user-width,
-    clamp(680px, calc(var(--dsh-conversation-column-width, 0px) * 0.64), 920px)
+    clamp(720px, calc(var(--dsh-conversation-column-width, 0px) * 0.72), 1000px)
   );
   --dsh-composer-card-max-width: calc(var(--dsh-chat-content-width) + 32px);
   --dsh-composer-side-clearance: 16px;

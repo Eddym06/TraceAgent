@@ -26,7 +26,28 @@ export const RIGHTBAR_MIN = 300
 /** Maximum normal right panel width as a fraction of the frame. */
 export const RIGHTBAR_MAX_RATIO = 0.7
 /** First-open right panel preference as a fraction of the frame. */
-export const RIGHTBAR_DEFAULT_RATIO = 0.45
+export const RIGHTBAR_DEFAULT_RATIO = 0.32
+
+/**
+ * Frame width at or below which the shell renders its mobile presentation:
+ * one full-width column, the sidebar as a drawer, no drag handles.
+ */
+export const MOBILE_MAX = 768
+
+/**
+ * Whether the shell renders the mobile presentation. `?view=mobile` forces it
+ * and `?view=desktop` disables it, so tests and operators can pin a mode
+ * regardless of the window.
+ * @param viewport - frame width in px.
+ * @param search - the page's query string, including the leading `?` when present.
+ * @returns true for the single-column mobile presentation.
+ */
+export function isMobilePresentation(viewport: number, search: string): boolean {
+  const forced = new URLSearchParams(search).get('view')
+  if (forced === 'mobile') return true
+  if (forced === 'desktop') return false
+  return viewport > 0 && viewport <= MOBILE_MAX
+}
 
 /**
  * Clamp a panel width into its contract range.

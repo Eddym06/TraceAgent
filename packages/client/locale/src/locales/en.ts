@@ -29,6 +29,7 @@ export const en = {
   'expand': 'Expand',
   'back': 'Back',
   'brand.localBuild': 'TraceAgent',
+  'sessions': 'Sessions',
   'unknown': 'Unknown',
   'none': 'None',
   'truncated': 'Truncated',

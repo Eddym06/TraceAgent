@@ -278,6 +278,38 @@ describe('connection node half', () => {
     await dispose()
   })
 
+  it('grants a runtime authority until its disposer is called, never touching configured ones', async () => {
+    const { connection, dispose } = await mounted({ trustedHosts: ['harness.example'] })
+    const tunnel = fakeRequest({ host: 'quiet-lab.trycloudflare.com' })
+    expect(connection.requestRejection(tunnel)).toBe(403)
+
+    const withdraw = connection.trustAuthority('quiet-lab.trycloudflare.com')
+    // Trusted now, so the fence passes and only the missing session refuses.
+    expect(connection.requestRejection(tunnel)).toBe(401)
+    expect(connection.requestRejection(fakeRequest({
+      host: 'quiet-lab.trycloudflare.com',
+      cookie: browserCookie(connection, 'quiet-lab.trycloudflare.com'),
+    }))).toBeUndefined()
+
+    withdraw()
+    expect(connection.requestRejection(tunnel)).toBe(403)
+
+    // Two holders of the same grant: the first withdrawal leaves it trusted.
+    const first = connection.trustAuthority('other.trycloudflare.com')
+    const second = connection.trustAuthority('other.trycloudflare.com')
+    first()
+    expect(connection.requestRejection(fakeRequest({ host: 'other.trycloudflare.com' }))).toBe(401)
+    second()
+    expect(connection.requestRejection(fakeRequest({ host: 'other.trycloudflare.com' }))).toBe(403)
+
+    // A grant on a configured authority is withdrawn without removing the entry.
+    connection.trustAuthority('harness.example')()
+    expect(connection.requestRejection(fakeRequest({ host: 'harness.example' }))).toBe(401)
+
+    expect(() => connection.trustAuthority('harness.example/path')).toThrow(/not a bare host\[:port\] authority/)
+    await dispose()
+  })
+
   it('provides a disposable dedicated RPC channel', async () => {
     const ctx = new Context()
     const routes: WebRoute[] = []

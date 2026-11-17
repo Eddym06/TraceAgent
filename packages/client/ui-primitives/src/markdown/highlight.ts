@@ -16,6 +16,12 @@
  * grammar loads, then {@link onGrammarLoaded} notifies subscribers to re-render
  * with highlighting. An unknown or absent language falls back to plain text (no
  * highlighting, still monospace) — never an error.
+ *
+ * One-shot callers ({@link highlightToHtml}, {@link highlightLines}) tokenize
+ * synchronously and refuse a source past their ceilings, because they own no
+ * frame to yield to. A retained, line-numbered view instead uses
+ * {@link ProgressiveHighlightSession}, which tokenizes bounded slices across
+ * idle frames, so a large file still ends up coloured.
  */
 
 import { createHighlighterCoreSync, createCssVariablesTheme } from 'shiki/core'
@@ -40,6 +46,58 @@ type LangModule = { default: typeof langTs }
  * set loads lazily through {@link LAZY_GRAMMARS}.
  */
 const LANGS = [langTs, langBash, langJson]
+
+/**
+ * Sources longer than this stay plain. shiki's tokenizer is synchronous, so the
+ * ceiling is what keeps one large file (a saved HTML page, a generated bundle)
+ * from blocking the page while it renders its first frame.
+ */
+const MAX_HIGHLIGHT_CHARS = 60_000
+
+/**
+ * Longest line that still gets tokenized. The tokenizer's cost grows with the
+ * square of a line's token count, so a minified source — a bundle, a saved page
+ * with inline scripts — is one line that blocks the frame for seconds even
+ * under {@link MAX_HIGHLIGHT_CHARS}.
+ */
+const MAX_HIGHLIGHT_LINE = 1_000
+
+/**
+ * Largest source the progressive view tokenizes at all. Above it the source is
+ * a generated artifact (a saved page, a bundle) whose colours nobody reads,
+ * and the idle work of colouring it would outlast the visit.
+ */
+const MAX_PROGRESSIVE_CHARS = 1_000_000
+
+/** Lines one progressive step tokenizes before yielding to the next frame. */
+const PROGRESSIVE_STEP_LINES = 200
+
+/** Characters one progressive step tokenizes before yielding to the next frame. */
+const PROGRESSIVE_STEP_CHARS = 4_000
+
+/**
+ * First slice of a progressive view. Smaller than a full step so the frame that
+ * first paints tokens commits only what a reader can see, not a screenful more.
+ */
+const PROGRESSIVE_FIRST_LINES = 60
+const PROGRESSIVE_FIRST_CHARS = 1_500
+
+/**
+ * Whether a source is small enough to tokenize on the main thread in one go.
+ * @param code - the source text.
+ * @returns true when every line fits the character and line ceilings.
+ */
+export function highlightable(code: string): boolean {
+  if (code.length > MAX_HIGHLIGHT_CHARS) return false
+  let start = 0
+  while (start < code.length) {
+    const end = code.indexOf('\n', start)
+    if (end === -1) return code.length - start <= MAX_HIGHLIGHT_LINE
+    if (end - start > MAX_HIGHLIGHT_LINE) return false
+    start = end + 1
+  }
+  return true
+}
 
 /**
  * The read card's extension grammars, each behind a dynamic import so its
@@ -265,11 +323,17 @@ const warmupTimer = setTimeout(() => { highlighter() }, 0)
  * renders its plain fallback. A lazy grammar not yet loaded returns `undefined`
  * for this call and loads in the background; subscribe with
  * {@link onGrammarLoaded} to re-highlight once it registers.
+ *
+ * shiki tokenizes synchronously on the main thread, so a source past the
+ * ceilings stays plain: a big generated file (a saved HTML page, a bundled
+ * asset) or one minified line would otherwise block the page for seconds on the
+ * frame that first shows it. Plain still renders the full text, monospaced.
  * @param code - the source text.
  * @param lang - the language hint (a markdown fence info string or a fixed caller id).
- * @returns the highlighted HTML, or `undefined` for unknown or not-yet-loaded languages.
+ * @returns the highlighted HTML, or `undefined` for unknown, not-yet-loaded languages, or sources past the ceilings.
  */
 export function highlightToHtml(code: string, lang: string | undefined): string | undefined {
+  if (!highlightable(code)) return undefined
   const resolved = lang === undefined ? undefined : LANG_ALIASES.get(lang.toLowerCase())
   if (resolved === undefined) return undefined
   if (!ensureGrammar(resolved)) return undefined
@@ -364,6 +428,8 @@ export class StreamingHighlightSession {
   private lastResult: HighlightSpan[][] | undefined
   private generation = 0
   private lastFrame: StreamingHighlightFrame | undefined
+  /** Whether the current source is past the ceiling and renders plain until it shrinks. */
+  private capped = false
 
   private reset(resolved: string | undefined): void {
     this.resolved = resolved
@@ -396,6 +462,17 @@ export class StreamingHighlightSession {
     this.lastCode = code
     this.lastLang = lang
     this.lastResult = undefined
+    if (!highlightable(code)) {
+      // A retained renderer grows page by page, so this is the arm a large
+      // document actually takes: tokenizing it would block the frame exactly
+      // as the settled arm would, so it stays plain until the source shrinks.
+      if (!this.capped) {
+        this.capped = true
+        this.reset(undefined)
+      }
+      return undefined
+    }
+    this.capped = false
     const resolved = lang === undefined ? undefined : LANG_ALIASES.get(lang.toLowerCase())
     if (resolved === undefined || !ensureGrammar(resolved)) {
       this.reset(undefined)
@@ -454,6 +531,133 @@ export interface StreamingHighlightFrame {
 }
 
 /**
+ * One line of a progressive view: its highlighted runs, or `undefined` when the
+ * line stays plain (too long to tokenize, or not reached yet).
+ */
+export type ProgressiveLine = HighlightSpan[] | undefined
+
+/**
+ * Tokenizes a source too large for one synchronous pass, a bounded slice per
+ * call, so the caller can colour it across idle frames without blocking one.
+ *
+ * The session keeps the grammar state after its last complete line, so each
+ * step resumes rather than restarting: when the source grows (a document view
+ * reads page by page) the prefix it already coloured is kept and only the new
+ * lines are tokenized. A line past
+ * {@link MAX_HIGHLIGHT_LINE} stays plain and restarts the grammar from its
+ * initial state — approximate colours after it, but no quadratic tokenizing.
+ *
+ * Only complete lines are coloured: the unterminated last line is the caller's
+ * tail and renders plain until the next newline arrives.
+ */
+export class ProgressiveHighlightSession {
+  private code = ''
+  private lang: string | undefined
+  private resolved: string | undefined
+  private usable = false
+  private sourceLines: string[] = []
+  /** Highlighted complete lines, in source order. */
+  private lines: ProgressiveLine[] = []
+  private state: GrammarState | undefined
+  /** Complete lines in {@link code}: every line that ends with a newline. */
+  private complete = 0
+  private generation = 0
+
+  /** @returns the highlighted complete lines, in source order. */
+  get highlighted(): readonly ProgressiveLine[] {
+    return this.lines
+  }
+
+  /**
+   * @returns the generation; it changes whenever the previously highlighted
+   * lines must be discarded, so a renderer can drop its own caches.
+   */
+  get currentGeneration(): number {
+    return this.generation
+  }
+
+  /** @returns whether a step would still tokenize more lines. */
+  get pending(): boolean {
+    return this.usable && this.lines.length < this.complete
+  }
+
+  /**
+   * Point the session at the source to colour, keeping the prefix already
+   * highlighted when `code` only extends it under the same grammar.
+   * @param code - the source text, display-trimmed by the caller.
+   * @param lang - the language hint.
+   */
+  prepare(code: string, lang: string | undefined): void {
+    const resolved = lang === undefined ? undefined : LANG_ALIASES.get(lang.toLowerCase())
+    if (code === this.code && lang === this.lang) {
+      this.usable = this.mayUse(code, resolved)
+      return
+    }
+    const extendsSource = resolved !== undefined && resolved === this.resolved && code.startsWith(this.code)
+    this.code = code
+    this.lang = lang
+    this.sourceLines = code.split('\n')
+    this.complete = this.sourceLines.length - 1
+    if (extendsSource) {
+      // A growing source never invalidates a coloured line, and `state` already
+      // follows the last one; only the lines past it remain.
+      this.usable = this.mayUse(code, resolved)
+      return
+    }
+    this.generation += 1
+    this.resolved = resolved
+    this.lines = []
+    this.state = undefined
+    this.usable = this.mayUse(code, resolved)
+  }
+
+  /**
+   * Tokenize the next bounded slice.
+   * @returns whether more lines remain to tokenize.
+   */
+  step(): boolean {
+    const resolved = this.resolved
+    if (resolved === undefined) return false
+    if (!this.usable || this.lines.length >= this.complete) return false
+    const start = this.lines.length
+    const maxLines = start === 0 ? PROGRESSIVE_FIRST_LINES : PROGRESSIVE_STEP_LINES
+    const maxChars = start === 0 ? PROGRESSIVE_FIRST_CHARS : PROGRESSIVE_STEP_CHARS
+    let end = start
+    let chars = 0
+    while (end < this.complete && end - start < maxLines) {
+      const line = this.sourceLines[end]
+      /* v8 ignore next -- end < complete keeps the index inside the split. */
+      if (line === undefined) break
+      if (line.length > MAX_HIGHLIGHT_LINE) {
+        if (end === start) {
+          // A minified line: tokenizing it costs seconds, so it stays plain and
+          // the grammar restarts from its initial state on the next line.
+          this.lines.push(undefined)
+          this.state = undefined
+          return this.lines.length < this.complete
+        }
+        break
+      }
+      if (end > start && chars + line.length > maxChars) break
+      chars += line.length
+      end += 1
+    }
+    const tokens = highlighter().codeToTokensBase(this.sourceLines.slice(start, end).join('\n'), {
+      lang: resolved,
+      theme: 'css-variables',
+      ...(this.state === undefined ? {} : { grammarState: this.state }),
+    })
+    for (const line of tokens) this.lines.push(lineSpans(line))
+    this.state = highlighter().getLastGrammarState(tokens)
+    return this.lines.length < this.complete
+  }
+
+  private mayUse(code: string, resolved: string | undefined): boolean {
+    return resolved !== undefined && code.length <= MAX_PROGRESSIVE_CHARS && ensureGrammar(resolved)
+  }
+}
+
+/**
  * Tokenize `code` into per-line highlighted runs when `lang` maps to a
  * registered grammar; `undefined` means the caller renders its plain fallback.
  * A line-numbered view needs the token runs split per line (one gutter number
@@ -467,9 +671,11 @@ export interface StreamingHighlightFrame {
  * is dropped so the run count matches the caller's own line array.
  * @param code - the source text.
  * @param lang - the language hint (a file-extension-derived language id).
- * @returns one entry per source line (each an array of runs), or `undefined` for unknown or not-yet-loaded languages.
+ * @returns one entry per source line (each an array of runs), or `undefined` for
+ * unknown, not-yet-loaded languages, or sources past the ceilings.
  */
 export function highlightLines(code: string, lang: string | undefined): HighlightSpan[][] | undefined {
+  if (!highlightable(code)) return undefined
   const resolved = lang === undefined ? undefined : LANG_ALIASES.get(lang.toLowerCase())
   if (resolved === undefined) return undefined
   if (!ensureGrammar(resolved)) return undefined

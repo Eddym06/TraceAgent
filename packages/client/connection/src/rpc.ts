@@ -184,6 +184,31 @@ export interface HostConnectionHandle {
   requestRejection(request: ConnectionTrustRequest): ConnectionRequestRejection
 
   /**
+   * Accept `token` as one device's login credential. The root exchange turns it
+   * into a cookie whose payload names the device, so the device can be revoked
+   * on its own.
+   * @param deviceId - stable device identifier.
+   * @param token - the device's own random credential.
+   */
+  registerDevice(deviceId: string, token: string): void
+
+  /**
+   * Revoke a device: its token stops exchanging and its cookies stop verifying.
+   * @param deviceId - device to forget.
+   */
+  unregisterDevice(deviceId: string): void
+
+  /**
+   * Accept one more authority in the Host/Origin fence for as long as the
+   * returned disposer is uncalled. This is the runtime counterpart of the
+   * `trustedHosts` config, for an authority that only exists after the process
+   * serving it starts (a tunnel's hostname).
+   * @param authority - bare canonical `host` or `host:port`.
+   * @returns a disposer withdrawing this grant; it never withdraws a configured entry.
+   */
+  trustAuthority(authority: string): () => void
+
+  /**
    * Authenticate one frontend index request, owning a token redirect or 401.
    * @param request - root or configured-index HTTP request.
    * @param response - response owned when the result is false.

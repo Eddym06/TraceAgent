@@ -31,6 +31,7 @@ export const es: Record<CommonKey, string> = {
   'expand': 'Expandir',
   'back': 'Atrás',
   'brand.localBuild': 'TraceAgent',
+  'sessions': 'Sesiones',
   'unknown': 'Desconocido',
   'none': 'Ninguno',
   'truncated': 'Truncado',

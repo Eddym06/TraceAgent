@@ -9,7 +9,7 @@ import {
 } from './rpc.ts'
 import { clientRequestSchema } from './rpc-schema.ts'
 import { bridge } from './http-bridge.ts'
-import { isTrustedApiRequest } from './api-request-trust.ts'
+import { isTrustedApiRequest, assertTrustedAuthority } from './api-request-trust.ts'
 import { API_PATH } from './api-path.ts'
 import type { BrowserAuth } from './browser-auth.ts'
 import type {
@@ -60,16 +60,18 @@ declare module '@eddym06/cordis' {
 export class HostConnectionService extends Service implements HostConnectionHandle {
   private readonly interceptors = new Map<string, ConnectionRpcInterceptor>()
   private readonly fetchRoutes = new Map<string, RegisteredFetchRoute>()
+  /** Authorities granted after load, with the number of live grants each one holds. */
+  private readonly runtimeAuthorities = new Map<string, number>()
 
   /**
    * Provide the Host half over the active HTTP server.
    * @param ctx - owning Connection plugin context.
-   * @param trustedHosts - deployment authorities accepted by the Host/Origin fence.
+   * @param configuredAuthorities - deployment authorities accepted by the Host/Origin fence.
    * @param browserAuth - process token and persistent browser-session owner.
    */
   constructor(
     ctx: Context,
-    private readonly trustedHosts: readonly string[],
+    private readonly configuredAuthorities: readonly string[],
     private readonly browserAuth: BrowserAuth,
   ) {
     super(ctx, 'connection')
@@ -95,8 +97,36 @@ export class HostConnectionService extends Service implements HostConnectionHand
 
   /** Apply the configured Host/Origin fence, then browser authentication. */
   requestRejection(request: ConnectionTrustRequest): ConnectionRequestRejection {
-    if (!isTrustedApiRequest(request, this.trustedHosts)) return 403
+    if (!isTrustedApiRequest(request, this.trustedAuthorities())) return 403
     return this.browserAuth.isAuthenticated(request) ? undefined : 401
+  }
+
+  /** Accept one device token as a login credential. */
+  registerDevice(deviceId: string, token: string): void {
+    this.browserAuth.registerDevice(deviceId, token)
+  }
+
+  /** Revoke one device: its token and cookies stop authenticating. */
+  unregisterDevice(deviceId: string): void {
+    this.browserAuth.unregisterDevice(deviceId)
+  }
+
+  /** Accept one runtime authority until its grant is disposed. */
+  trustAuthority(authority: string): () => void {
+    assertTrustedAuthority(authority)
+    const held = this.runtimeAuthorities.get(authority) ?? 0
+    this.runtimeAuthorities.set(authority, held + 1)
+    return () => {
+      const remaining = (this.runtimeAuthorities.get(authority) ?? 0) - 1
+      if (remaining > 0) this.runtimeAuthorities.set(authority, remaining)
+      else this.runtimeAuthorities.delete(authority)
+    }
+  }
+
+  /** Configured authorities plus live grants; the configured array alone while nothing is granted. */
+  private trustedAuthorities(): readonly string[] {
+    if (this.runtimeAuthorities.size === 0) return this.configuredAuthorities
+    return [...this.configuredAuthorities, ...this.runtimeAuthorities.keys()]
   }
 
   /** Authenticate an index request through the process-token exchange or cookie. */

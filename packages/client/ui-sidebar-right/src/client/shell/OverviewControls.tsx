@@ -1,10 +1,10 @@
 /**
  * The header's corner control: the toggle that opens and collapses the right Sidebar panel.
  *
- * The Overview itself is a fixed rail beside the conversation (see `OverviewRail`), so the corner carries no
- * menu. The toggle opens a collapsed panel and collapses an expanded one, and reports which through
- * `aria-pressed`. It shares the panel's per-session store, which the slot runtime allows because both seats are
- * session-scoped.
+ * The Overview itself is a floating island in the conversation's top-right corner (see `OverviewRail`), so the
+ * corner carries no menu. The toggle opens a collapsed panel and collapses an expanded one, and reports which
+ * through `aria-pressed`. It shares the panel's per-session store, which the slot runtime allows because both
+ * seats are session-scoped.
  */
 import type { ReactNode } from 'react'
 import clsx from 'clsx'

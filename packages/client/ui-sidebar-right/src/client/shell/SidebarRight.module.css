@@ -31,9 +31,7 @@
   /* The same ground as the conversation: this is a column of the page, not a
      raised surface. The edge is the weight of the kit's split dividers inside
      (ui-dockkit `.divider`), so the panel's outline and its inner rules match. */
-  /* Translucent over the canvas aurora, like the sidebar. No backdrop-filter: it would trap the
-     fixed-position surfaces opened from inside this panel. */
-  background: var(--ta-glass-fill);
+  background: var(--dsw-alias-bg-base);
   border-left: 0.5px solid var(--dsw-alias-border-l4);
   transform: translateX(100%);
   visibility: hidden;
@@ -60,6 +58,21 @@
   .panel[data-sidebar-right-open] {
     transition: none;
   }
+}
+
+/*
+ * Mobile presentation: the panel already covers the phone, so the expand
+ * control has nothing left to expand. The collapse control stays and is the
+ * sheet's only way back to the transcript.
+ */
+:global(html[data-presentation='mobile']) :global([data-sidebar-right-mode]) {
+  display: none;
+}
+
+:global(html[data-presentation='mobile']) .iconButton {
+  width: 40px;
+  height: 40px;
+  padding: 10px;
 }
 
 /* The geometry of a message's action row button (ui-chat MessageIconActions),

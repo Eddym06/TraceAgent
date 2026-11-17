@@ -109,7 +109,7 @@ Uncommitted edits to tracked files were wiped once (2026-09-28). Every agent fol
 - Never discard the whole tree: no `git checkout -- .`, `git restore .`, `git reset --hard`, `git clean -fd`, `git stash` without an immediate `pop`, `git worktree remove --force`. Name the single file; read `git status` and `git diff --stat` first.
 - Do not delete or move tags `rescue/*` and `safe-before-*`, or branches `recovery/*` and `rebrand/*`, without the owner's word.
 - One checkout per task: check `git worktree list` and `git branch --show-current` before editing.
-- Never hand-edit `*.zh.md`, `*.i18n.yaml`, `THIRD_PARTY_NOTICES.md` (the pre-commit hook regenerates it), `lib/`, or `dist/`.
+- Never hand-edit `THIRD_PARTY_NOTICES.md` (the pre-commit hook regenerates it), `lib/`, or `dist/`.
 - A check you did not see run is not green: say which ran.
 - Undo and Keep/Undo run on the app checkpoint store (`workspace-checkpoint-store`). Git safety copies under `refs/traceagent/backup/*` are off unless `backupMinutes` is set above 0 in `workspace-git`; when present, list or restore them from the Files panel (Safety copies) before reaching for the reflog.
 
@@ -140,6 +140,7 @@ Real-API tests and demos read `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL`, 
 - **Keep compiler faces explicit.** A package with both Host and Client programs exposes face-specific leaf configs and a solution-only root; repo-wide programs seed a face config, never the root solution ([layout](docs/development.md#typescript-project-layout)).
 - **An empty `catch` names what it swallows** and why nothing else can reach it; keep the `try` to one statement.
 - **Keep comments local.** Do not restate code, explain distant behavior unless locally required, or expand unrelated comments ([rationale](.agents/notes/implemented/process/2026-08-09-concrete-prose-names-actors-and-recorded-facts.md)).
+- **No more Chinese.** Only English or Spanish; never write or edit Chinese. Existing `*.zh.md` and `*.i18n.yaml` files are frozen ([policy](docs/i18n/README.md)).
 - **Prefer symmetry for parallel values**; unexplained asymmetry usually signals a missed extraction.
 - **Tests describe behavior, not correctness.** Change obsolete behavior with its tests; explain why in the PR.
 - **Non-trivial changes MUST include an Agent Note in the same PR;** only mechanical/local edits are exempt ([scope](.agents/notes/README.md#when-to-write-one)). Archived notes are frozen: never edit or treat them as current authority ([archive policy](.agents/notes/README.md#archiving-and-deletion)).
@@ -163,7 +164,7 @@ Everything compiles under `strict: true` with `noImplicitAny`; every remaining `
 
 Comments and docs state complete contracts and context, not reasoning transcripts. Use direct, concrete terms. Do not use metaphors. Before writing `contract`, `boundary`, or `shape`, ask whether a more exact term names the subject: write `response fields`, `JSON validation`, or `ESM exports` instead of `response shape`, `validation boundary`, or `module shape`. Keep `contract` for preconditions, postconditions, invariants, compatibility promises, and other obligations that callers, callees, implementers, providers, producers, or consumers rely on. Keep a literal process, wire, security, transaction, or lifecycle boundary. Do not narrate control flow or tests, preserve review history, or restate code. Keep behavior, failure, timing, ownership, and safe-use facts; link the rationale. Use [dsh-prose-standard](.agents/skills/dsh-prose-standard/SKILL.md) for decisions. Wire mechanically checkable invariants into an executed top-level gate and prove each changed acceptance path rejects an invalid case. Use narrow, justified exceptions instead of disabling a rule globally.
 
-Docs accompany every code change: update affected README and JSDoc contracts together. Write documentation, comments, prompts, and diagnostics in English or Spanish; existing Simplified Chinese counterparts are frozen. Current-state prose, one physical line per paragraph, and word budgets live in [docs/AGENTS.md](docs/AGENTS.md).
+Docs accompany every code change: update affected README and JSDoc contracts together. Current-state prose, one physical line per paragraph, and word budgets live in [docs/AGENTS.md](docs/AGENTS.md).
 
 ## Editing these instructions
 

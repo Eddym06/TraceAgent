@@ -139,6 +139,8 @@ function drag(handle: Element, fromX: number, toX: number): void {
 
 beforeEach(() => {
   originalTitle = document.title
+  // These cases exercise the desktop frame; the mobile presentation has its own case.
+  window.history.replaceState({}, '', '/?view=desktop')
   frameWidth = 1920
   selectedSession = 's-test' as SessionId
   selectedSessionTitle = undefined
@@ -201,7 +203,7 @@ describe('AppFrame', () => {
     const { frame, rightOwner, sidebarOwner, slotCalls } = mountFrame()
     expect(tracks(frame)).toEqual([280, 0])
     expect(sidebarOwner()).toEqual({ collapsed: false, width: 280 })
-    expect(rightOwner()).toEqual({ width: 864, viewportWidth: 1920, canShow: true })
+    expect(rightOwner()).toEqual({ width: 614, viewportWidth: 1920, canShow: true })
     expect(slotCalls.find(c => c.key === 'main')).toEqual({ key: 'main', props: {}, options: { entryKey: 'conversation' } })
   })
 
@@ -254,11 +256,11 @@ describe('AppFrame normal width concessions', () => {
     frameWidth = 1000
     const { instance, rightOwner } = mountFrame(1920)
     expect(instance.getSnapshot().layoutInfo.viewportWidth).toBe(1000)
-    expect(rightOwner()).toEqual({ width: 450, viewportWidth: 1000, canShow: true })
+    expect(rightOwner()).toEqual({ width: 320, viewportWidth: 1000, canShow: true })
     act(() => { instance.actions.openRightbar(true, false) })
-    expect(instance.getSnapshot().layoutInfo.rightbar).toBe(450)
+    expect(instance.getSnapshot().layoutInfo.rightbar).toBe(320)
     resize(1920)
-    expect(rightOwner().width).toBe(450)
+    expect(rightOwner().width).toBe(320)
   })
 
   it('shrinks the right panel to 300px, drops its track, and only then squeezes center', () => {
@@ -273,7 +275,7 @@ describe('AppFrame normal width concessions', () => {
     expect(tracks(frame)).toEqual([420, 0])
     expect(rightOwner()).toEqual({ width: 0, viewportWidth: 1119, canShow: false })
     expect(frame.querySelector('[data-side="rightbar"]')).toBeNull()
-    expect(instance.getSnapshot().layoutInfo).toMatchObject({ rightbarShown: true, rightbar: 864 })
+    expect(instance.getSnapshot().layoutInfo).toMatchObject({ rightbarShown: true, rightbar: 614 })
     act(() => { instance.actions.closeRightbar() })
     resize(455)
     expect(tracks(frame)).toEqual([56, 0])
@@ -286,10 +288,10 @@ describe('AppFrame normal width concessions', () => {
     const { frame, instance, rightOwner } = mountFrame()
     act(() => { instance.actions.toggleSidebar() })
     expect(tracks(frame)).toEqual([280, 0])
-    expect(rightOwner()).toEqual({ width: 344, viewportWidth: 800, canShow: true })
+    expect(rightOwner()).toEqual({ width: 300, viewportWidth: 800, canShow: true })
     act(() => { instance.actions.openRightbar(true, false) })
-    expect(tracks(frame)).toEqual([56, 344])
-    expect(instance.getSnapshot().layoutInfo).toMatchObject({ narrowExpanded: false, rightbar: 360 })
+    expect(tracks(frame)).toEqual([56, 300])
+    expect(instance.getSnapshot().layoutInfo).toMatchObject({ narrowExpanded: false, rightbar: 300 })
     expect(rightOwner().canShow).toBe(true)
   })
 
@@ -338,7 +340,7 @@ describe('AppFrame right panel presentation', () => {
   it('releases the fullscreen track with the instant marker while clearing fullscreen', () => {
     const { frame, instance } = mountFrame()
     act(() => { instance.actions.openRightbar(true, true) })
-    expect(tracks(frame)).toEqual([280, 864])
+    expect(tracks(frame)).toEqual([280, 614])
     act(() => { instance.actions.closeRightbar() })
     expect(tracks(frame)).toEqual([280, 0])
     expect(frame.dataset.rightbarFullscreen).toBeUndefined()
@@ -352,7 +354,7 @@ describe('AppFrame right panel presentation', () => {
     const { frame, instance } = mountFrame()
     act(() => { instance.actions.openRightbar(true, true) })
     act(() => { instance.actions.openRightbar(true, false) })
-    expect(tracks(frame)).toEqual([280, 864])
+    expect(tracks(frame)).toEqual([280, 614])
     expect(frame.dataset.rightbarFullscreen).toBeUndefined()
     expect(frame.dataset.rightbarInstant).toBe('true')
     act(() => { instance.actions.closeRightbar() })
@@ -386,16 +388,16 @@ describe('AppFrame right panel presentation', () => {
   it('preserves normal tracks through fullscreen and hides the outer resize handle', () => {
     const { frame, instance, rightOwner } = mountFrame()
     act(() => { instance.actions.openRightbar(true, false) })
-    expect(tracks(frame)).toEqual([280, 864])
-    expect(handleFor(frame, 'rightbar').style.left).toBe('1056px')
+    expect(tracks(frame)).toEqual([280, 614])
+    expect(handleFor(frame, 'rightbar').style.left).toBe('1306px')
     act(() => { instance.actions.openRightbar(true, true) })
-    expect(tracks(frame)).toEqual([280, 864])
-    expect(rightOwner().width).toBe(864)
+    expect(tracks(frame)).toEqual([280, 614])
+    expect(rightOwner().width).toBe(614)
     expect(frame.dataset.rightbarFullscreen).toBe('true')
     expect(frame.querySelector('[data-side="rightbar"]')).toBeNull()
     act(() => { instance.actions.openRightbar(true, false) })
-    expect(tracks(frame)).toEqual([280, 864])
-    expect(handleFor(frame, 'rightbar').style.left).toBe('1056px')
+    expect(tracks(frame)).toEqual([280, 614])
+    expect(handleFor(frame, 'rightbar').style.left).toBe('1306px')
     expect(frame.dataset.rightbarFullscreen).toBeUndefined()
     act(() => { instance.actions.closeRightbar() })
     expect(tracks(frame)).toEqual([280, 0])
@@ -408,11 +410,11 @@ describe('AppFrame right panel presentation', () => {
     expect(tracks(frame)).toEqual([280, 0])
     expect(frame.dataset.rightbarFullscreen).toBeUndefined()
     act(() => { instance.actions.openRightbar(true, true) })
-    expect(tracks(frame)).toEqual([280, 864])
+    expect(tracks(frame)).toEqual([280, 614])
     expect(frame.dataset.rightbarFullscreen).toBe('true')
     expect(frame.querySelector('[data-side="rightbar"]')).toBeNull()
     act(() => { instance.actions.openRightbar(true, false) })
-    expect(tracks(frame)).toEqual([280, 864])
+    expect(tracks(frame)).toEqual([280, 614])
     expect(frame.dataset.rightbarFullscreen).toBeUndefined()
   })
 
@@ -544,7 +546,7 @@ describe('AppFrame pointer resizing', () => {
     const settled = instance.getSnapshot()
     act(flushFrames)
     expect(instance.getSnapshot()).toBe(settled)
-    expect(instance.getSnapshot().layoutInfo.rightbar).toBe(864)
+    expect(instance.getSnapshot().layoutInfo.rightbar).toBe(614)
     expect(animationFrames.size).toBe(0)
     expect(handle.hasPointerCapture(1)).toBe(false)
     if (change !== 'unmount') expect(frame.dataset.dragging).toBeUndefined()
@@ -588,5 +590,70 @@ describe('AppFrame frame measurement lifecycle', () => {
     act(() => { observer.fire(); flushFrames() })
     expect(instance.getSnapshot().layoutInfo.viewportWidth).toBe(1920)
     expect(animationFrames.size).toBe(0)
+  })
+  it('renders the mobile presentation with a drawer control and a sheet host', () => {
+    window.history.replaceState({}, '', '/?view=mobile')
+    const { frame } = mountFrame()
+    expect(frame.getAttribute('data-mobile')).toBe('true')
+    expect(frame.style.gridTemplateColumns).toBe('minmax(0, 1fr)')
+    expect(frame.querySelector('[aria-label="sessions"]')).not.toBeNull()
+    // The panel keeps its slot: it is fixed to the viewport instead of a track.
+    expect(frame.querySelector('[data-rightbar-col] [data-testid="rightbar-content"]')).not.toBeNull()
+    expect(document.documentElement.dataset.presentation).toBe('mobile')
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('publishes the desktop presentation when the frame has room', () => {
+    const { frame } = mountFrame()
+    expect(frame.getAttribute('data-mobile')).toBeNull()
+    expect(document.documentElement.dataset.presentation).toBe('desktop')
+  })
+
+  it('gives the open drawer a history entry so back closes it', () => {
+    window.history.replaceState({}, '', '/?view=mobile')
+    const { frame } = mountFrame()
+    resize(390)
+    expect(window.history.state?.traceagentOverlay).toBeUndefined()
+
+    act(() => { (frame.querySelector('[aria-label="sessions"]') as HTMLElement).click() })
+    expect(frame.getAttribute('data-drawer-open')).toBe('true')
+    expect(window.history.state?.traceagentOverlay).toBe(true)
+
+    // The browser already left the pushed entry; only the dismissal is ours.
+    window.history.replaceState({}, '', '/?view=mobile')
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')) })
+    expect(frame.getAttribute('data-drawer-open')).toBeNull()
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('leaves the history alone on the desktop presentation', () => {
+    window.history.replaceState({}, '', '/')
+    const { frame } = mountFrame()
+    act(() => { (frame.querySelector('[aria-label="sessions"]') as HTMLElement | null)?.click() })
+    expect(window.history.state?.traceagentOverlay).toBeUndefined()
+  })
+
+  it('follows the visual viewport height while the mobile keyboard is up', () => {
+    window.history.replaceState({}, '', '/?view=mobile')
+    const listeners = new Set<() => void>()
+    const metrics = {
+      height: 844,
+      addEventListener: (_type: string, listener: () => void) => { listeners.add(listener) },
+      removeEventListener: (_type: string, listener: () => void) => { listeners.delete(listener) },
+    }
+    Object.defineProperty(window, 'visualViewport', { value: metrics, configurable: true })
+    const { unmount } = mountFrame()
+    resize(390)
+    expect(document.documentElement.style.getPropertyValue('--ta-visual-height')).toBe('844px')
+
+    metrics.height = 500
+    act(() => { listeners.forEach((listener) => { listener() }) })
+    expect(document.documentElement.style.getPropertyValue('--ta-visual-height')).toBe('500px')
+
+    unmount()
+    expect(document.documentElement.style.getPropertyValue('--ta-visual-height')).toBe('')
+    expect(listeners.size).toBe(0)
+    Reflect.deleteProperty(window, 'visualViewport')
+    window.history.replaceState({}, '', '/')
   })
 })

@@ -22,8 +22,10 @@
   );
   border: 0.5px solid var(--ta-line-1, var(--dsw-alias-border-l1));
   border-radius: 14px;
-  background: var(--ta-glass-fill-strong);
-  box-shadow: var(--ta-shadow-glass-edge), 0 4px 14px -10px oklch(0.2 0.03 265 / 0.18);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ta-accent, currentcolor) 5%, transparent), transparent 75%),
+    var(--dsw-specific-tip);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 4%) inset;
   animation: todo-strip-in 260ms var(--ta-ease-out, ease-out) both;
   /* Elevated surface: `--dsw-specific-tip` is the same dark rung as the menu
      surface, and `.list` scrolls inside this card, so the thumb takes the l2

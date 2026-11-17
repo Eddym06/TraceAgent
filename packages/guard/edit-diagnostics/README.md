@@ -18,6 +18,7 @@ This package checks the files a model edited when the model is about to stop. Wh
 - [Further Exploration](#further-exploration)
 - [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 -----
 
@@ -35,6 +36,10 @@ The `dsh` base bundle mounts the guard, so there is nothing to wire. Tune it whe
     maxFileBytes: 1000000
     lspBudgetMs: 4000
     maxContinuations: 2
+    crossFile: true
+    maxImporters: 6
+    maxScanFiles: 2000
+    scanBudgetMs: 1500
 ```
 
 | Field | Default | Meaning |
@@ -45,13 +50,22 @@ The `dsh` base bundle mounts the guard, so there is nothing to wire. Tune it whe
 | `maxFileBytes` | `1000000` | A larger file is not read or checked |
 | `lspBudgetMs` | `4000` | Total time the language-server queries of one check may take |
 | `maxContinuations` | `2` | Consecutive messages one session receives before it may stop with errors unresolved |
+| `crossFile` | `true` | Also check the edited module's imports and the files that import it |
+| `maxImporters` | `6` | Most importing files whose language-server errors are read per edited module |
+| `maxScanFiles` | `2000` | Most script files listed when looking for importers |
+| `scanBudgetMs` | `1500` | Total time the importer search of one check may take |
 
 A limit that is not a positive integer fails at startup.
 
 ### What it checks
 
-- **Syntax**, always, in process: scripts (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`) use the TypeScript parser; `.json` uses `JSON.parse`. `tsconfig*.json`, `jsconfig*.json`, `.jsonc`, and files under `.vscode` allow comments and are skipped. Other file types have no parser.
-- **Types**, only when a language server is mounted (`ctx.lsp`): error-severity diagnostics for files that parse. A missing, failing, or slow server adds nothing.
+- **Syntax**, always, with fast parsers:
+  - In process: scripts (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`) use the TypeScript parser; `.json` is parsed strictly; `tsconfig*.json`, `jsconfig*.json`, `.jsonc`, and files under `.vscode` are parsed with comments allowed; `.yaml`/`.yml`, `.toml`, and `.css` have their own parsers. A YAML custom tag such as `!!js` is not an error.
+  - With the interpreter when it is installed: `.py` through Python's `ast`, and `.sh`/`.bash` through `bash -n` (not on Windows). A missing interpreter adds nothing.
+- **Imports and importers**, for scripts, without a language server (`crossFile`):
+  - A relative import the edit added that resolves to no file.
+  - An export the edit removed (named, default, or used through `import * as ns`) that another file in the same package still imports or uses. The package is the nearest folder with a `package.json` or `tsconfig.json`; `node_modules` and build folders are skipped.
+- **Types**, only when a language server is mounted (`ctx.lsp`): error-severity diagnostics for files that parse, and for importers on the lines that use an export whose signature changed. A missing, failing, or slow server adds nothing.
 
 -----
 
@@ -61,13 +75,15 @@ A limit that is not a positive integer fails at startup.
 `tools/pre-execute` snapshots a watched file's text before its first edit of the turn. `agent/turn-stopping` reads each touched file again and compares:
 
 - A syntax error is new when its message is absent from the snapshot's errors.
-- A type error is new when it lies within three lines of the changed span (the first check of a file has no earlier result), or, on later checks, when its code and message were not reported at the previous check.
+- An import or export problem is new when the edit created it: the import was not there before, or the export existed before and is gone now.
+- A type error in the edited file is new when it lies within three lines of the changed span (the first check of a file has no earlier result), or, on later checks, when its code and message were not reported at the previous check.
+- A type error in an importer counts when its line uses a name whose export signature changed.
 
 New errors go to the model with `agent.steer`, which the session log records as a plugin message. `check.ts` holds the pure helpers and `index.ts` the plugin; the specs drive a real agent loop with a scripted adapter and a fake language-server provider. After `maxContinuations` consecutive messages the guard lets the session stop, and the count resets when a check is clean or no watched file was edited.
 
 ## Further Exploration
 
-- [Agent Note](../../../.agents/notes/implemented/feature/2026-11-04-post-edit-guards-bounded-ports-and-glass-surfaces.md) records the rejected baseline and rollback designs.
+- [Agent Note](../../../.agents/notes/implemented/feature/2026-11-04-post-edit-guards-bounded-ports-and-motion-scale.md) records the rejected baseline and rollback designs.
 - [`edit-validation`](../edit-validation/README.md) rolls an edit back when a configured command fails; this guard only reports.
 
 ## Model Experience
@@ -97,5 +113,12 @@ Append-only; newly visible content follows the reusable request prefix and does 
 ## Known Limitations and Deferred Work
 
 - Only files named by the watched tools are checked. `ast_replace` and shell commands that write files are not.
-- The first type check of a file cannot tell an old error near the edit from a new one, and misses a new error far from it, for example in a file that imports the edited one.
-- Python, YAML, and other languages have no in-process parser; they depend on a mounted language server.
+- Without a language server, a type error in an importer is not found; only removed exports and unresolved imports are. A signature change that keeps the name is visible only through the language server.
+- The first type check of an edited file cannot tell an old error near the edit from a new one, and misses a new error far from it.
+- Importers are found by relative specifier inside one package. Package-name imports, `require` calls, and dynamic `import()` are not followed.
+- Rust, Go, Java, and other languages have no parser here; they depend on a mounted language server.
+
+<a id="dev-note"></a>
+### Dev Note
+
+The guard compares a file's diagnostics before and after the turn instead of trusting the language server's current output, because a server reports the whole file and the model is only responsible for what it changed. `maxContinuations` bounds the fix-and-recheck loop so a model that keeps reintroducing errors cannot hold the turn open.

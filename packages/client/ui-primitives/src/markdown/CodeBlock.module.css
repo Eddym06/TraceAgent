@@ -161,6 +161,11 @@
   padding-inline-start: calc(var(--dsl-code-block-line-number-width) + 12px);
   counter-increment: source-line;
   white-space: var(--dsl-code-block-line-white-space, pre-wrap);
+  /* A large file mounts thousands of lines at once; skipping layout for the
+     off-screen ones keeps the switch into the code view from blocking the
+     frame. The remembered size keeps the scrollbar honest once a line paints. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1lh;
 }
 
 .numbered :where(pre) code > :global(.line)::before {

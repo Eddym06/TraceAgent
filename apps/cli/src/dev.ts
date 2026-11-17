@@ -27,6 +27,8 @@ export interface DevOptions {
   readonly rebuild: boolean
   /** Do not build anything first; fail later if a build is missing. */
   readonly skipBuild: boolean
+  /** Client watcher memory ceiling, as the `--max-rss=<mb>` flag it came from. */
+  readonly maxRss?: string
   /** Arguments for the web app (`--port`, ...). */
   readonly webArgs: readonly string[]
 }
@@ -40,12 +42,19 @@ export function parseDevArgs(args: readonly string[]): DevOptions {
   const webArgs: string[] = []
   let rebuild = false
   let skipBuild = false
+  let maxRss: string | undefined
   for (const arg of args) {
     if (arg === '--rebuild') rebuild = true
     else if (arg === '--no-build') skipBuild = true
+    else if (arg.startsWith('--max-rss=')) maxRss = arg
     else webArgs.push(arg)
   }
-  return { rebuild, skipBuild, webArgs }
+  return {
+    rebuild,
+    skipBuild,
+    ...(maxRss === undefined ? {} : { maxRss }),
+    webArgs,
+  }
 }
 
 /**
@@ -129,7 +138,11 @@ export function editedSince(file: string, since: number, seen: Map<string, numbe
   return true
 }
 
-/** Everything `dev` has started, so one interrupt ends all of it. */
+/** Exit code the client watcher uses to ask for a restart with a clean heap. */
+const CLIENT_MEMORY_RESTART_CODE = 75
+
+/** How many times one session may restart the client watchers on that signal. */
+const CLIENT_RESTART_LIMIT = 3
 const children = new Set<ChildProcess>()
 
 function stopTree(child: ChildProcess): void {
@@ -216,7 +229,11 @@ export async function runDev(args: readonly string[]): Promise<number> {
   process.once('SIGTERM', () => { stopAll(); process.exit(0) })
 
   // The browser half: rebuilt on every edit; the web server tells the open page.
-  const client = run('client', 'pnpm', ['exec', 'tsx', 'scripts/dev-web.ts'], root)
+  const clientArgs = [
+    'exec', 'tsx', 'scripts/dev-web.ts',
+    ...(options.maxRss === undefined ? [] : [options.maxRss]),
+  ]
+  let client = run('client', 'pnpm', clientArgs, root)
 
   let server: ChildProcess | undefined
   let opened = false
@@ -281,10 +298,21 @@ export async function runDev(args: readonly string[]): Promise<number> {
     '[dev] watching: browser plugins and libraries (reload on change), server packages (rebuild and restart). Ctrl+C stops everything.',
     '[dev] vigilando: plugins y librerías del navegador (la página se recarga sola) y paquetes del servidor (se reconstruyen y reinician). Ctrl+C detiene todo.',
   ))
-  // The loop ends when the client watchers do: they exit only on failure, which leaves the artifacts stale.
-  const code = await finished(client)
+  // The loop ends when the client watchers do: they exit on failure, which leaves the artifacts stale.
+  // A memory-ceiling exit is the one exception: restart them with a clean heap a few times before giving up.
+  let restarts = 0
+  let clientCode = await finished(client)
+  while (clientCode === CLIENT_MEMORY_RESTART_CODE && restarts < CLIENT_RESTART_LIMIT) {
+    restarts += 1
+    console.error(say(
+      '[dev] the client watchers reached their memory ceiling; restarting them…',
+      '[dev] los vigilantes del cliente alcanzaron su tope de memoria; reiniciándolos…',
+    ))
+    client = run('client', 'pnpm', clientArgs, root)
+    clientCode = await finished(client)
+  }
   watcher.close()
   stopAll()
   console.error(say('[dev] the client watchers stopped; ending', '[dev] los vigilantes del cliente se detuvieron; terminando'))
-  return code === 0 ? 1 : code
+  return clientCode === 0 ? 1 : clientCode
 }

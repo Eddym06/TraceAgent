@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { clampWidth, computeColumns } from '../src/client/columns.ts'
+import { clampWidth, computeColumns, isMobilePresentation, MOBILE_MAX } from '../src/client/columns.ts'
+
+describe('isMobilePresentation', () => {
+  it('selects one column by width, with query overrides', () => {
+    expect(isMobilePresentation(390, '')).toBe(true)
+    expect(isMobilePresentation(MOBILE_MAX, '')).toBe(true)
+    expect(isMobilePresentation(MOBILE_MAX + 1, '')).toBe(false)
+    expect(isMobilePresentation(1440, '?view=mobile')).toBe(true)
+    expect(isMobilePresentation(390, '?view=desktop')).toBe(false)
+    expect(isMobilePresentation(0, '')).toBe(false)
+  })
+})
 
 describe('clampWidth', () => {
   it('clamps into the range and rounds', () => {

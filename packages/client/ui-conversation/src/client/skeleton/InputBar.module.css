@@ -55,11 +55,15 @@
   border: 0;
   --dsw-elevation-stroke-color: transparent;
   border-radius: 22px;
-  /* Liquid glass: milky fill over the canvas aurora, lit rim, two-layer lift. */
-  background: var(--ta-glass-fill-strong);
-  /* No backdrop-filter or transform on the card: either would make it the containing block of
-     its menus and popups, which position themselves with fixed coordinates. */
-  box-shadow: var(--ta-shadow-glass-edge), var(--ta-shadow-glass-lift);
+  background: color-mix(in srgb, var(--dsw-specific-input-major) var(--ta-lg-mix-strong, 100%), transparent);
+  /* Light theme only: a layered, soft cast shadow and a faint hairline so the clear glass reads as a pane
+     on a pale page (dark keeps its rim); it also keeps the card visible if the lens is not applied. */
+  --ta-card-halo:
+    0 0 0 1px light-dark(rgb(20 30 60 / 7%), transparent),
+    0 2px 6px -2px light-dark(rgb(20 30 60 / 10%), transparent),
+    0 12px 28px -10px light-dark(rgb(20 30 60 / 16%), transparent),
+    0 30px 64px -28px light-dark(rgb(20 30 60 / 18%), transparent);
+  box-shadow: var(--ta-lg-rim), var(--ta-lg-lift), var(--ta-card-halo);
   /* The draft text follows the Settings font-size preference (the textarea,
      mirror, and backdrop all inherit from here, so the three layers stay in
      step); the line height keeps the default 10px leading via the shared px
@@ -82,31 +86,25 @@
     transform var(--ta-dur-base) var(--ta-ease-spring-snappy);
 }
 
-.card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 22px;
-  background: radial-gradient(
-    360px circle at var(--dsh-mouse-x, 50%) var(--dsh-mouse-y, 50%),
-    color-mix(in srgb, var(--ta-ink) 5%, transparent),
-    transparent 70%
-  );
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms var(--ta-ease-out);
-  z-index: 0;
+/* Chromium: the card is clear glass. Its fill is light and the backdrop is not blurred, so the
+   edge lens (glass-lens.ts) shows; text scrolling beneath stays faintly visible. */
+:global(body[data-ta-refract]) .card {
+  --ta-lg-mix-strong: 14%;
 }
 
-.card:hover::before {
-  opacity: 1;
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :global(body[data-ta-refract]) .card {
+    --ta-lg-mix-strong: 100%;
+  }
 }
 
 .card:focus-within {
   box-shadow:
-    var(--ta-shadow-glass-edge),
-    var(--ta-shadow-glass-lift),
-    0 14px 36px -12px oklch(0.2 0.03 265 / 0.16);
+    var(--ta-lg-rim),
+    var(--ta-lg-lift),
+    var(--ta-card-halo),
+    0 8px 32px -8px color-mix(in srgb, var(--ta-ink-c) 35%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--ta-ink-b) 8%, transparent);
 }
 
 /* No-workspace trigger state: dashed l4 stroke marks the card as a pick-a-

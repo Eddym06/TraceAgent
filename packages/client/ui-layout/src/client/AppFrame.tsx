@@ -19,7 +19,10 @@ import type { ReactNode } from 'react'
 import type {
   PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@eddym06/traceagent-client-ui-slots'
-import { computeColumns, RIGHTBAR_DEFAULT_RATIO, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT } from './columns.ts'
+import { computeColumns, isMobilePresentation, RIGHTBAR_DEFAULT_RATIO, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT } from './columns.ts'
+import { BackdropDrift } from './BackdropDrift.tsx'
+import { BackdropDots } from './BackdropDots.tsx'
+import { LiquidGlassDefs } from './LiquidGlassDefs.tsx'
 import { DocumentTitle } from './DocumentTitle.tsx'
 import type { createLayoutStore } from './stores.ts'
 import css from './AppFrame.module.css'
@@ -129,6 +132,39 @@ export function AppFrame({
   const layoutInfo = useStore(state => state.layoutInfo)
   const frameRef = useRef<HTMLDivElement | null>(null)
   const viewport = layoutInfo.viewportWidth
+  // Phones get the single-column presentation: width decides by default, and
+  // `?view=mobile|desktop` pins it for tests and operators.
+  const mobile = isMobilePresentation(viewport, typeof window === 'undefined' ? '' : window.location.search)
+
+  // Panels outside this package declare their own mobile presentation, so the
+  // chosen one is published where their stylesheets can read it.
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.presentation = mobile ? 'mobile' : 'desktop'
+    return () => { delete root.dataset.presentation }
+  }, [mobile])
+
+  // Both mobile engines open the keyboard without resizing the layout viewport,
+  // so the frame follows the visual one; otherwise the composer sits behind the
+  // keys. The property is only written in the mobile presentation.
+  useEffect(() => {
+    if (!mobile) return
+    const viewportMetrics: VisualViewport | null | undefined = window.visualViewport
+    /* v8 ignore next -- jsdom and engines without visualViewport fall back to the layout viewport. */
+    if (viewportMetrics === null || viewportMetrics === undefined) return
+    const root = document.documentElement
+    const sync = (): void => {
+      root.style.setProperty('--ta-visual-height', `${viewportMetrics.height}px`)
+    }
+    sync()
+    viewportMetrics.addEventListener('resize', sync)
+    viewportMetrics.addEventListener('scroll', sync)
+    return () => {
+      viewportMetrics.removeEventListener('resize', sync)
+      viewportMetrics.removeEventListener('scroll', sync)
+      root.style.removeProperty('--ta-visual-height')
+    }
+  }, [mobile])
 
   // Track the frame's own box (not the window): rAF-throttled ResizeObserver.
   useLayoutEffect(() => {
@@ -190,51 +226,131 @@ export function AppFrame({
     actions.setRightbar(rightbarBase.current - dx)
   }, [actions])
   const productTitle = process.env.DSH_CLIENT_TITLE ?? t('brand.localBuild')
-  const sidebar = useMemo(() => renderSlot('sidebar', {
-    collapsed: sidebarCollapsed,
-    width: cols.sidebar,
-  }), [renderSlot, sidebarCollapsed, cols.sidebar])
+  const sidebar = useMemo(() => renderSlot('sidebar', mobile
+    ? { collapsed: false, width: 340 }
+    : { collapsed: sidebarCollapsed, width: cols.sidebar }), [renderSlot, mobile, sidebarCollapsed, cols.sidebar])
   const main = useMemo(() => (
     <MainPanel usePanelInfo={usePanelInfo} renderSlot={renderSlot} />
   ), [usePanelInfo, renderSlot])
   const overlays = useMemo(() => renderSlot('shell.overlay', {}), [renderSlot])
+
+  // Android's back gesture belongs to the overlay it would dismiss: with no
+  // history entry the installed window closes mid-session instead. The entry is
+  // pushed only while something is open, and dropped again when that overlay
+  // closes from the UI.
+  const drawerOpen = mobile && layoutInfo.narrowExpanded
+  const sheetOpen = mobile && layoutInfo.rightbarShown
+  const overlayOpen = drawerOpen || sheetOpen
+  const overlaysRef = useRef({ drawer: false, sheet: false })
+  overlaysRef.current = { drawer: drawerOpen, sheet: sheetOpen }
+  useEffect(() => {
+    if (!overlayOpen) return
+    window.history.pushState({ ...window.history.state, traceagentOverlay: true }, '')
+    const onPop = (): void => {
+      const current = overlaysRef.current
+      if (current.sheet) actions.closeRightbar()
+      if (current.drawer) actions.toggleSidebar()
+    }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      const state = window.history.state as { traceagentOverlay?: boolean } | null
+      if (state?.traceagentOverlay === true) window.history.back()
+    }
+  }, [overlayOpen, actions])
 
   return (
     <div
       ref={frameRef}
       className={css.frame}
       style={{
-        gridTemplateColumns:
-          `${cols.sidebar}px minmax(0, 1fr) ${cols.rightbar}px`,
+        gridTemplateColumns: mobile
+          ? 'minmax(0, 1fr)'
+          : `${cols.sidebar}px minmax(0, 1fr) ${cols.rightbar}px`,
       }}
+      data-mobile={mobile || undefined}
+      data-drawer-open={mobile && layoutInfo.narrowExpanded || undefined}
       data-sidebar-collapsed={sidebarCollapsed || undefined}
       data-rightbar-collapsed={cols.rightbar === 0 || undefined}
       data-rightbar-fullscreen={layoutInfo.rightbarFullscreen || undefined}
       data-rightbar-instant={layoutInfo.rightbarInstant || undefined}
       data-dragging={dragging || undefined}
     >
+      <BackdropDrift />
+      <BackdropDots />
+      <LiquidGlassDefs />
       <DocumentTitle
         productTitle={productTitle}
         useSessions={useSessions}
         usePanelInfo={usePanelInfo}
       />
-      <div className={css.sidebarCol}>
-        {sidebar}
-      </div>
-      <>
-        <CenterColumn>{main}</CenterColumn>
-        <RightbarColumn>
-          {renderSlot('rightbar', { width: normal.rightbar, viewportWidth: viewport, canShow: normal.rightbar > 0 })}
-        </RightbarColumn>
-      </>
+      {mobile
+        ? (
+          <>
+            {layoutInfo.narrowExpanded && (
+              <button
+                type="button"
+                className={css.mobileScrim}
+                aria-label={t('close')}
+                onClick={() => { actions.toggleSidebar() }}
+              />
+            )}
+            <div
+              className={css.mobileDrawer}
+              onClick={(event) => {
+                const target = event.target as HTMLElement
+                if (target.closest('button, [role="treeitem"], a') !== null) actions.toggleSidebar()
+              }}
+            >
+              {sidebar}
+            </div>
+            <div className={css.mobileBar}>
+              <button
+                type="button"
+                className={css.mobileBarButton}
+                aria-label={t('sessions')}
+                onClick={() => { actions.toggleSidebar() }}
+              >
+                <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+                  <path
+                    d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            </div>
+            <CenterColumn>{main}</CenterColumn>
+            {/* The sheet keeps the same slot: the panel is fixed to the
+                viewport here, so its column neither takes a track nor a row. */}
+            <RightbarColumn>
+              {renderSlot('rightbar', { width: normal.rightbar, viewportWidth: viewport, canShow: normal.rightbar > 0 })}
+            </RightbarColumn>
+          </>
+        )
+        : (
+          <>
+            <div className={css.sidebarCol}>
+              {sidebar}
+            </div>
+            <>
+              <CenterColumn>{main}</CenterColumn>
+              <RightbarColumn>
+                {renderSlot('rightbar', { width: normal.rightbar, viewportWidth: viewport, canShow: normal.rightbar > 0 })}
+              </RightbarColumn>
+            </>
+            {/* The collapsed rail is fixed-width: no resize handle while closed. */}
+            {!sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
+            {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
+              <DragHandle side="rightbar" left={viewport - normal.rightbar} onStart={onRightbarStart} onDrag={onRightbarDrag} onEnd={onDragEnd} />
+            )}
+          </>
+        )}
       <div className={css.overlayLayer} data-shell-overlay>
         {overlays}
       </div>
-      {/* The collapsed rail is fixed-width: no resize handle while closed. */}
-      {!sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
-      {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
-        <DragHandle side="rightbar" left={viewport - normal.rightbar} onStart={onRightbarStart} onDrag={onRightbarDrag} onEnd={onDragEnd} />
-      )}
     </div>
   )
 }

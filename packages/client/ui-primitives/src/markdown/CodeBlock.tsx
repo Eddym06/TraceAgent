@@ -1,13 +1,14 @@
-import { Fragment, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import clsx from 'clsx'
 import { writeClipboard } from '../clipboard.ts'
 import { HtmlPreview, type HtmlPreviewLabels } from './HtmlPreview.tsx'
 import { isHtmlSource } from './html-source.ts'
 import {
-  StreamingHighlightSession, grammarLoadCount, highlightToHtml, subscribeGrammarLoaded,
+  ProgressiveHighlightSession, StreamingHighlightSession, grammarLoadCount, highlightToHtml, highlightable,
+  subscribeGrammarLoaded,
 } from './highlight.ts'
-import type { HighlightSpan, StreamingHighlightFrame } from './highlight.ts'
+import type { HighlightSpan, ProgressiveLine, StreamingHighlightFrame } from './highlight.ts'
 import { useViewportHighlighting } from './useViewportHighlighting.ts'
 import css from './CodeBlock.module.css'
 
@@ -72,13 +73,67 @@ function renderLine(line: readonly HighlightSpan[], index: number): ReactNode {
   )
 }
 
+/** One source line of the progressive view: coloured runs, or its plain text. */
+function renderProgressiveLine(spans: ProgressiveLine, text: string, index: number): ReactNode {
+  if (spans === undefined) {
+    return (
+      <Fragment key={index}>
+        {index > 0 && '\n'}
+        <span className="line">{text}</span>
+      </Fragment>
+    )
+  }
+  return renderLine(spans, index)
+}
+
+/** Group one line range of the progressive view; the group's start is its stable key. */
+function progressiveGroup(
+  from: number, lines: readonly string[], highlighted: readonly ProgressiveLine[],
+): ReactNode {
+  const slice = lines.slice(from, Math.min(from + STREAMING_LINE_GROUP_SIZE, lines.length))
+  const nodes = slice.map((text, offset) => renderProgressiveLine(highlighted[from + offset], text, from + offset))
+  return <Fragment key={from}>{nodes}</Fragment>
+}
+
+/** Run `callback` when the browser is idle, falling back to the next task. */
+function scheduleIdle(callback: () => void): () => void {
+  const idle = (globalThis as {
+    requestIdleCallback?: (run: () => void, options?: { timeout: number }) => number
+  }).requestIdleCallback
+  if (idle === undefined) {
+    const timer = window.setTimeout(callback, 0)
+    return () => { window.clearTimeout(timer) }
+  }
+  const handle = idle(callback, { timeout: 250 })
+  const cancel = (globalThis as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback
+  return () => { cancel?.(handle) }
+}
+
+/** Line groups the progressive view has assembled, and what they reflect. */
+interface ProgressiveCache {
+  generation: number
+  groups: ReactNode[]
+  /** Source line count the groups cover. */
+  lines: number
+  /** Highlighted line count the groups reflect. */
+  highlighted: number
+}
+
 export function CodeBlock({
   code, lang, streaming, className, contentRef, lineNumbers = false, copyLabel, copiedLabel, htmlPreview,
 }: CodeBlockProps) {
   const trimmed = code.endsWith('\n') ? code.slice(0, -1) : code
-  const sourceLines = lineNumbers ? trimmed.split('\n') : undefined
+  const sourceLines = useMemo(() => trimmed.split('\n'), [trimmed])
   const rootRef = useRef<HTMLDivElement>(null)
   const highlighting = useViewportHighlighting(rootRef, lang)
+  // A numbered view past the synchronous ceilings is coloured across idle
+  // frames instead of left plain: the whole file still gets its tokens, but no
+  // single frame pays for more than one bounded slice.
+  const synchronous = useMemo(() => highlightable(trimmed), [trimmed])
+  const progressive = lineNumbers && highlighting && !synchronous
+  const progressiveRef = useRef<ProgressiveHighlightSession | null>(null)
+  const progressiveCacheRef = useRef<ProgressiveCache | null>(null)
+  const [highlightTick, setHighlightTick] = useState(0)
   // Re-render when a lazy grammar finishes loading, so a fence that showed plain
   // text while its language's grammar imported picks up highlighting. The
   // snapshot value is opaque; only its change across renders drives the memo.
@@ -98,7 +153,30 @@ export function CodeBlock({
     body: ReactNode
   } | null>(null)
   const settledRef = useRef(false)
+  // Colour a large numbered source one bounded slice at a time, always
+  // resuming from the session's grammar state, so no idle callback blocks a
+  // frame and an appended page keeps the prefix it already coloured.
+  useEffect(() => {
+    if (!progressive) return
+    const session = progressiveRef.current ??= new ProgressiveHighlightSession()
+    session.prepare(trimmed, lang)
+    let cancelled = false
+    let cancel: (() => void) | undefined
+    const run = (): void => {
+      cancel = undefined
+      if (cancelled) return
+      const more = session.step()
+      setHighlightTick(tick => tick + 1)
+      if (more) cancel = scheduleIdle(run)
+    }
+    cancel = scheduleIdle(run)
+    return () => {
+      cancelled = true
+      cancel?.()
+    }
+  }, [progressive, trimmed, lang, loaded])
   const streamedBody = useMemo(() => {
+    if (progressive) return undefined
     if (!highlighting) {
       sessionRef.current = null
       lineCacheRef.current = null
@@ -151,11 +229,45 @@ export function CodeBlock({
     }
     return body
   }, [streaming, highlighting, trimmed, lang, loaded])
+  const progressiveBody = useMemo(() => {
+    if (!progressive) return undefined
+    const session = progressiveRef.current
+    if (session === null) return undefined
+    const highlighted = session.highlighted
+    const generation = session.currentGeneration
+    const previous = progressiveCacheRef.current
+    const cache: ProgressiveCache = previous !== null && previous.generation === generation
+      ? previous
+      : { generation, groups: [], lines: 0, highlighted: 0 }
+    progressiveCacheRef.current = cache
+    const lineCount = sourceLines.length
+    const groupCount = Math.ceil(lineCount / STREAMING_LINE_GROUP_SIZE)
+    if (cache.lines !== lineCount) {
+      // A new page: keep the groups that still describe their lines and rebuild
+      // from the one holding the old tail, so an append costs only new lines.
+      for (let group = Math.floor(cache.lines / STREAMING_LINE_GROUP_SIZE); group < groupCount; group++) {
+        cache.groups[group] = progressiveGroup(group * STREAMING_LINE_GROUP_SIZE, sourceLines, highlighted)
+      }
+      cache.groups.length = groupCount
+      cache.lines = lineCount
+    }
+    if (cache.highlighted !== highlighted.length) {
+      // Only the groups whose lines just gained tokens are rebuilt; every other
+      // group keeps its element identity, so React skips its subtree.
+      const first = Math.floor(cache.highlighted / STREAMING_LINE_GROUP_SIZE)
+      const last = Math.ceil(highlighted.length / STREAMING_LINE_GROUP_SIZE) - 1
+      for (let group = first; group <= last && group < groupCount; group++) {
+        cache.groups[group] = progressiveGroup(group * STREAMING_LINE_GROUP_SIZE, sourceLines, highlighted)
+      }
+      cache.highlighted = highlighted.length
+    }
+    return <pre {...SHIKI_PRE_PROPS}><code>{[...cache.groups]}</code></pre>
+  }, [progressive, sourceLines, highlightTick, trimmed, lang])
   const html = useMemo(
-    () => (highlighting && streaming !== true && streamedBody === undefined
+    () => (highlighting && !progressive && streaming !== true && streamedBody === undefined
       ? highlightToHtml(trimmed, lang)
       : undefined),
-    [streaming, highlighting, streamedBody, trimmed, lang, loaded],
+    [streaming, highlighting, progressive, streamedBody, trimmed, lang, loaded],
   )
   const [copied, setCopied] = useState(false)
   const [previewing, setPreviewing] = useState(false)
@@ -180,24 +292,26 @@ export function CodeBlock({
   // shiki's HTML output is a static span tree it generated from `code` (no
   // user HTML passes through), the sanctioned innerHTML consumption path per
   // shiki's own docs.
-  const body = streamedBody !== undefined
-    ? streamedBody
-    : html === undefined
-      ? (
-        <pre className={css.plain}><code>{sourceLines === undefined ? trimmed : sourceLines.map((line, index) => (
-          <Fragment key={index}>{index > 0 && '\n'}<span className="line">{line}</span></Fragment>
-        ))}</code></pre>
-      )
-      : (
-        <div dangerouslySetInnerHTML={{ __html: html }} />
-      )
+  const body = progressiveBody !== undefined
+    ? progressiveBody
+    : streamedBody !== undefined
+      ? streamedBody
+      : html === undefined
+        ? (
+          <pre className={css.plain}><code>{lineNumbers ? sourceLines.map((line, index) => (
+            <Fragment key={index}>{index > 0 && '\n'}<span className="line">{line}</span></Fragment>
+          )) : trimmed}</code></pre>
+        )
+        : (
+          <div dangerouslySetInnerHTML={{ __html: html }} />
+        )
 
   return (
     <div ref={rootRef} className={clsx(css.block, 'md-code-block', lineNumbers && css.numbered, className)}
       data-line-numbers={lineNumbers || undefined}
-      style={sourceLines === undefined ? undefined : {
+      style={lineNumbers ? {
         '--dsl-code-block-line-number-width': `${Math.max(2, String(sourceLines.length).length)}ch`,
-      } as CSSProperties}>
+      } as CSSProperties : undefined}>
       {/* These paired attributes are stable semantic hooks for owner styling and DOM tests. */}
       <div className={css.bannerWrap}>
         <div className={css.banner} data-code-block-banner>

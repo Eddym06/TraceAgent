@@ -234,26 +234,6 @@
       }
     },
     {
-      "name": "checkpoint",
-      "description": "Save the current content of the named files as a checkpoint you can return to. Checkpoints form a tree: each one is a child of where you are now. Omit `files` to re-save every file earlier checkpoints already track.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string",
-            "description": "Short note on what state this is, for example \"tests pass\"."
-          },
-          "files": {
-            "type": "array",
-            "description": "Files to capture, relative to the workspace or absolute. Files that do not exist yet are recorded as absent.",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      }
-    },
-    {
       "name": "checkpoint_diff",
       "description": "Compare the files of a checkpoint (default: the current one) with their present content. Reports which files changed and how many lines were added or removed.",
       "parameters": {

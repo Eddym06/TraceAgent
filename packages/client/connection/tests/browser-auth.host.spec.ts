@@ -248,3 +248,78 @@ describe('BrowserAuth', () => {
       .rejects.toThrow(/safe timestamp range/u)
   })
 })
+
+describe('BrowserAuth devices', () => {
+  it('exchanges a registered device token for a cookie that revocation ends', async () => {
+    const store = new RecordCredentials()
+    const auth = await createAuth(store)
+    auth.registerDevice('phone', 'device-token')
+
+    const granted = response()
+    expect(auth.authorizeIndex(request('/?token=device-token'), granted.value)).toBe(false)
+    expect(granted.state.status).toBe(303)
+    const cookie = granted.state.headers?.['set-cookie']?.split(';', 1)[0] ?? ''
+    expect(auth.isAuthenticated(request('/', '127.0.0.1:3080', { cookie }))).toBe(true)
+
+    auth.unregisterDevice('phone')
+    // The signed cookie survives, but the device it names is gone.
+    expect(auth.isAuthenticated(request('/', '127.0.0.1:3080', { cookie }))).toBe(false)
+    const refused = response()
+    auth.authorizeIndex(request('/?token=device-token'), refused.value)
+    expect(refused.state.status).toBe(401)
+  })
+
+  it('finds one device among several', async () => {
+    const auth = await createAuth(new RecordCredentials())
+    auth.registerDevice('phone', 'phone-token')
+    auth.registerDevice('tablet', 'tablet-token')
+    const res = response()
+    auth.authorizeIndex(request('/?token=tablet-token'), res.value)
+    expect(res.state.status).toBe(303)
+    const cookie = res.state.headers?.['set-cookie']?.split(';', 1)[0] ?? ''
+    expect(auth.isAuthenticated(request('/', '127.0.0.1:3080', { cookie }))).toBe(true)
+  })
+
+  it('refuses a repeated token parameter for a device', async () => {
+    const auth = await createAuth(new RecordCredentials())
+    auth.registerDevice('phone', 'device-token')
+    const res = response()
+    auth.authorizeIndex(request('/?token=device-token&token=device-token'), res.value)
+    expect(res.state.status).toBe(401)
+  })
+
+  it('marks the cookie Secure when a trusted proxy reports HTTPS', async () => {
+    const auth = await BrowserAuth.create({}, credentials(new RecordCredentials()), 30, 'auto')
+    auth.registerDevice('phone', 'device-token')
+    const plain = response()
+    auth.authorizeIndex({
+      method: 'GET',
+      url: '/?token=device-token',
+      headers: { host: 'pc.example:443', 'x-forwarded-proto': 'http' },
+    }, plain.value)
+    expect(plain.state.headers?.['set-cookie']).not.toContain('; Secure')
+
+    const res = response()
+    auth.authorizeIndex({
+      method: 'GET',
+      url: '/?token=device-token',
+      headers: { host: 'pc.example:443', 'x-forwarded-proto': 'https, http' },
+    }, res.value)
+    expect(res.state.headers?.['set-cookie']).toContain('; Secure')
+  })
+
+  it('honours the always and never modes regardless of the proxy header', async () => {
+    const always = await BrowserAuth.create({}, credentials(new RecordCredentials()), 30, 'always')
+    expect(exchange(always).state.headers?.['set-cookie']).toContain('; Secure')
+
+    const never = await BrowserAuth.create({}, credentials(new RecordCredentials()), 30, 'never')
+    never.registerDevice('phone', 'device-token')
+    const neverRes = response()
+    never.authorizeIndex({
+      method: 'GET',
+      url: '/?token=device-token',
+      headers: { host: 'pc.example:443', 'x-forwarded-proto': 'https' },
+    }, neverRes.value)
+    expect(neverRes.state.headers?.['set-cookie']).not.toContain('; Secure')
+  })
+})

@@ -28,7 +28,7 @@
  * `watch` through API-level inline config (tsdown workspace mode fills inline
  * keys under each package's file config, and no package config defines it).
  */
-import { globSync, readFileSync } from 'node:fs'
+import { globSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execa } from 'execa'
@@ -47,6 +47,18 @@ const CLIENT_TYPE_PROGRAM = 'tsconfig.client.json'
 
 /** Compile-shell workspace whose dist `traceagent web` serves. */
 const SHELL_PACKAGE = '@eddym06/traceagent-web-frontend'
+
+/**
+ * Exit code a client watcher uses when it hits its memory ceiling. The parent
+ * `traceagent dev` restarts the watcher on this code instead of ending the loop.
+ */
+export const WATCH_MEMORY_RESTART_CODE = 75
+
+/** Default ceiling for the client watcher process, in megabytes. */
+export const DEFAULT_WATCH_MAX_RSS_MB = 2048
+
+/** Source files whose change rebuilds the package that owns them. */
+const SOURCE_EXTENSIONS = /\.(?:ts|tsx|mts|cts|css|json|ya?ml)$/u
 
 /**
  * Test infrastructure builds through the client preset but never enters the
@@ -113,44 +125,114 @@ export function discoverLibraryDirs(root = repoRoot): string[] {
 }
 
 /**
- * Start the tsdown watch build used by `pnpm run dev:web`.
+ * Newest source modification under one package, used as its rebuild trigger.
+ * `lib` is skipped: it is build output, not an input.
+ * @param root - repository root.
+ * @param dir - workspace-relative package directory.
+ * @returns Unix milliseconds of the newest tracked file, or 0 when none exist.
+ */
+export function newestSourceChange(root: string, dir: string): number {
+  let newest = 0
+  const walk = (relative: string): void => {
+    let entries
+    try {
+      entries = readdirSync(join(root, relative), { withFileTypes: true })
+    } catch {
+      // A package without a source folder has nothing to watch.
+      return
+    }
+    for (const entry of entries) {
+      const child = `${relative}/${entry.name}`
+      if (entry.isDirectory()) {
+        if (entry.name !== 'node_modules' && entry.name !== 'lib' && entry.name !== 'dist' && entry.name !== '.git') {
+          walk(child)
+        }
+        continue
+      }
+      if (!SOURCE_EXTENSIONS.test(entry.name)) continue
+      try {
+        newest = Math.max(newest, statSync(join(root, child)).mtimeMs)
+      } catch {
+        // The file vanished between listing and stat; the next poll sees the write.
+      }
+    }
+  }
+  walk(dir)
+  return newest
+}
+
+/**
+ * Rebuild only the packages whose sources changed.
+ *
+ * The previous implementation kept one tsdown watcher alive per package — 64
+ * bundler contexts living in this process held every module graph and cache
+ * for the whole session, which reached several gigabytes. Here the initial
+ * build is one-shot and each later edit rebuilds only the packages that
+ * changed, in one batch, so a build's memory is released between edits.
  * @param root - repository or fixture root passed to tsdown.
- * @param pluginDirs - workspace-relative package directories to watch.
- * @param pollInterval - optional source-watcher polling interval in milliseconds.
- * @returns live bundles after every watcher has completed its initial build.
+ * @param dirs - workspace-relative package directories to watch.
+ * @param pollInterval - how often to look for source changes, in milliseconds.
+ * @returns the bundles produced by the initial build.
  */
 export async function watchClientPlugins(
   root: string,
-  pluginDirs: readonly string[],
-  pollInterval?: number,
+  dirs: readonly string[],
+  pollInterval = 500,
 ): Promise<TsdownBundle[]> {
-  let resolveInitialBuilds: (() => void) | undefined
-  const initialBuilds = new Promise<void>((resolve) => { resolveInitialBuilds = resolve })
-  const initialized = new WeakSet<object>()
-  const readiness: { expectedBuilds?: number; initializedBuilds: number } = { initializedBuilds: 0 }
-  const bundles = await build({
-    cwd: root,
-    workspace: [...pluginDirs],
-    watch: true,
-    hooks: {
-      'build:done': ({ options }) => {
-        if (initialized.has(options)) return
-        initialized.add(options)
-        readiness.initializedBuilds += 1
-        if (
-          readiness.expectedBuilds !== undefined
-          && readiness.initializedBuilds >= readiness.expectedBuilds
-        ) resolveInitialBuilds?.()
-      },
-    },
-    ...pollInterval !== undefined
-      ? { inputOptions: { watch: { watcher: { usePolling: true, pollInterval } } } }
-      : {},
-  })
-  readiness.expectedBuilds = bundles.length
-  if (readiness.initializedBuilds >= readiness.expectedBuilds) resolveInitialBuilds?.()
-  await initialBuilds
+  const bundles = await build({ cwd: root, workspace: [...dirs] })
+  const seen = new Map(dirs.map(dir => [dir, newestSourceChange(root, dir)]))
+  let building = false
+  const timer = setInterval(() => {
+    if (building) return
+    const changed = dirs.filter(dir => newestSourceChange(root, dir) > (seen.get(dir) ?? 0))
+    if (changed.length === 0) return
+    building = true
+    for (const dir of changed) seen.set(dir, newestSourceChange(root, dir))
+    void build({ cwd: root, workspace: changed })
+      .catch((error: unknown) => { console.error('dev-web: scoped rebuild failed', error) })
+      .finally(() => { building = false })
+  }, pollInterval)
+  timer.unref?.()
   return bundles
+}
+
+/**
+ * Resolve the watcher memory ceiling.
+ * @param env - process environment carrying `DSH_DEV_MAX_RSS_MB`.
+ * @param override - value named by `--max-rss`, when present.
+ * @returns the ceiling in megabytes.
+ */
+export function watchMemoryLimitMb(env: NodeJS.ProcessEnv = process.env, override?: number): number {
+  if (override !== undefined) return override
+  const raw = env.DSH_DEV_MAX_RSS_MB
+  const parsed = raw === undefined ? Number.NaN : Number(raw)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_WATCH_MAX_RSS_MB
+}
+
+/**
+ * Stop the watcher before it exhausts the machine, so the supervisor can start
+ * a fresh one instead of the operating system killing the whole session.
+ * @param limitMb - ceiling in megabytes.
+ * @param sample - reads resident set size in bytes; injectable for tests.
+ * @param stop - tears down the child stages.
+ * @returns the sampling interval.
+ */
+export function startMemoryGuard(
+  limitMb: number,
+  sample: () => number = () => process.memoryUsage.rss(),
+  stop: () => void = () => {},
+): NodeJS.Timeout {
+  const timer = setInterval(() => {
+    const usedMb = sample() / (1024 * 1024)
+    if (usedMb < limitMb) return
+    console.error(
+      `dev-web: ${usedMb.toFixed(0)} MB is above the ${String(limitMb)} MB ceiling; restarting the client watchers`,
+    )
+    stop()
+    process.exit(WATCH_MEMORY_RESTART_CODE)
+  }, 5_000)
+  timer.unref?.()
+  return timer
 }
 
 /**
@@ -216,13 +298,19 @@ if (isMain) {
 
   const args = process.argv.slice(2)
   const pollArg = args.find(a => a === '--poll' || a.startsWith('--poll='))
-  if (args.some(a => a !== pollArg)) {
-    console.error('dev-web: usage: tsx scripts/dev-web.ts [--poll[=ms]]')
+  const rssArg = args.find(a => a.startsWith('--max-rss='))
+  if (args.some(a => a !== pollArg && a !== rssArg)) {
+    console.error('dev-web: usage: tsx scripts/dev-web.ts [--poll[=ms]] [--max-rss=<mb>]')
     process.exit(1)
   }
   const pollInterval = pollArg === undefined ? undefined : Number(pollArg.split('=')[1] ?? '500')
   if (pollInterval !== undefined && (!Number.isInteger(pollInterval) || pollInterval <= 0)) {
     console.error(`dev-web: invalid --poll interval "${pollArg ?? ''}"`)
+    process.exit(1)
+  }
+  const rssOverride = rssArg === undefined ? undefined : Number(rssArg.split('=')[1])
+  if (rssOverride !== undefined && (!Number.isInteger(rssOverride) || rssOverride <= 0)) {
+    console.error(`dev-web: invalid --max-rss "${rssArg ?? ''}"`)
     process.exit(1)
   }
 
@@ -255,6 +343,10 @@ if (isMain) {
   // running vite from anywhere but apps/web silently switches which react copy
   // the bundle gets.
   spawnStage('vite build --watch', 'pnpm', ['--filter', SHELL_PACKAGE, 'run', 'watch'], false)
+
+  // A long editing session used to grow until the OS killed the whole loop.
+  // Stop before that: the supervisor restarts this watcher with a clean heap.
+  startMemoryGuard(watchMemoryLimitMb(process.env, rssOverride), undefined, stop)
 
   console.log(
     `dev-web: watching ${String(pluginDirs.length)} dsh.client plugin packages`

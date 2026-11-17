@@ -28,18 +28,22 @@
   "license": "MIT",
   "dependencies": {
     "@eddym06/schemastery": "workspace:^",
+    "js-yaml": "^4.2.0",
+    "smol-toml": "^1.7.1",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
+    "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-agent": "workspace:^",
     "@eddym06/traceagent-fs": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-lsp": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
-    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
-    "@eddym06/cordis": "workspace:^"
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^"
   },
   "devDependencies": {
+    "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-agent": "workspace:^",
     "@eddym06/traceagent-agent-loop": "workspace:^",
     "@eddym06/traceagent-agent-loop-testkit": "workspace:^",
@@ -48,9 +52,10 @@
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-lsp": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/traceagent-workspace-branch-view": "workspace:^",
-    "@eddym06/cordis": "workspace:^",
-    "@eddym06/traceagent-session-projection": "workspace:^"
+    "@types/js-yaml": "^4.0.9"
   }
 }

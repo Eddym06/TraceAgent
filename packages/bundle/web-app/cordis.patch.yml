@@ -169,8 +169,13 @@
     - id: skill-manager
       name: '@eddym06/traceagent-host-skill-manager'
 
-    - id: inter-agent-link
-      name: '@eddym06/traceagent-host-inter-agent-link'
+    - id: remote-access
+      name: '@eddym06/traceagent-host-remote-access'
+      inject: [webStartup]
+      config:
+        # --public-url when given: a pairing link names the tunnel or tailnet
+        # address even when the desktop was opened on loopback.
+        publicUrl: !!js ctx.webStartup.publicUrl
 
     # Web glue owned by this bundle: resolves the built frontend dist (an
     # assembly fact of dsh-web-app, never user config), mounts the
@@ -389,8 +394,8 @@
     - id: ui-settings-memory
       name: '@eddym06/traceagent-client-ui-settings-memory'
 
-    - id: ui-inter-agent
-      name: '@eddym06/traceagent-client-ui-inter-agent'
+    - id: ui-remote-access
+      name: '@eddym06/traceagent-client-ui-remote-access'
 
     # Plan control: the composer plan seat over the plan projection + /plan channel.
     - id: ui-plan

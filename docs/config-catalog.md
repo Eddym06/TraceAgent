@@ -411,6 +411,13 @@ export interface ConnectionConfig {
   trustedHosts?: string[]
   /** Absolute browser-session lifetime in days. Default: 30. */
   cookieMaxAgeDays?: number
+  /**
+   * When the session cookie carries `Secure`. `auto` marks it when a trusted
+   * proxy reports HTTPS through `x-forwarded-proto`; `always` covers a
+   * deployment that terminates TLS in another process; `never` keeps the
+   * loopback default. Default: `auto`.
+   */
+  secureCookies?: 'auto' | 'always' | 'never'
   /** Maximum buffered JSON body for every `/api` request. Default: 300 MiB. */
   maxRequestBodyBytes?: number
 }
@@ -433,7 +440,7 @@ export interface ConnectionRecoveryConfig {
 }
 ```
 
-Source: [`packages/client/connection/src/index.ts:72`](../packages/client/connection/src/index.ts)
+Source: [`packages/client/connection/src/index.ts:73`](../packages/client/connection/src/index.ts)
 
 <a id="eddym06traceagent-client-hmr"></a>
 
@@ -629,10 +636,18 @@ export interface Config {
   lspBudgetMs?: number
   /** Most consecutive steers one agent receives before it may stop with errors unresolved. */
   maxContinuations?: number
+  /** Check the files that import an edited module, and the edited module's own imports. */
+  crossFile?: boolean
+  /** Most importing files whose language-server diagnostics are read per edited module. */
+  maxImporters?: number
+  /** Most script files listed when looking for the importers of an edited module. */
+  maxScanFiles?: number
+  /** Total time the importer search of one check may take, in milliseconds. */
+  scanBudgetMs?: number
 }
 ```
 
-Source: [`packages/guard/edit-diagnostics/src/index.ts:28`](../packages/guard/edit-diagnostics/src/index.ts)
+Source: [`packages/guard/edit-diagnostics/src/index.ts:48`](../packages/guard/edit-diagnostics/src/index.ts)
 
 <a id="eddym06traceagent-edit-validation"></a>
 
@@ -1051,27 +1066,6 @@ export interface Config {
 
 Source: [`packages/host/frontend-static/src/index.ts:30`](../packages/host/frontend-static/src/index.ts)
 
-<a id="eddym06traceagent-host-inter-agent-link"></a>
-
-## `@eddym06/traceagent-host-inter-agent-link`
-
-Requires: `webServer`
-
-```ts config-catalog
-/** Plugin configuration. */
-export interface Config {
-  /**
-   * Base URL other platforms reach this one at (for example a tunnel or a
-   * public address). Omission derives it from the web server's own address.
-   */
-  publicUrl?: string
-  /** Label shown to the other platforms; defaults to this machine's host name. */
-  label?: string
-}
-```
-
-Source: [`packages/host/inter-agent-link/src/index.ts:23`](../packages/host/inter-agent-link/src/index.ts)
-
 <a id="eddym06traceagent-host-mcp-manager"></a>
 
 ## `@eddym06/traceagent-host-mcp-manager`
@@ -1122,6 +1116,25 @@ export interface Config {
 ```
 
 Source: [`packages/host/open-in-app/src/index.ts:53`](../packages/host/open-in-app/src/index.ts)
+
+<a id="eddym06traceagent-host-remote-access"></a>
+
+## `@eddym06/traceagent-host-remote-access`
+
+```ts config-catalog
+/** Plugin configuration. */
+export interface RemoteAccessConfig {
+  /**
+   * Base URL a phone reaches this installation at (a tunnel or tailnet host).
+   * Omission derives it from the web server's own bind and port.
+   */
+  publicUrl?: string
+  /** Device label used when the caller names none. */
+  defaultLabel?: string
+}
+```
+
+Source: [`packages/host/remote-access/src/gateway.ts:24`](../packages/host/remote-access/src/gateway.ts)
 
 <a id="eddym06traceagent-host-skill-manager"></a>
 
@@ -3939,7 +3952,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-client-ui-directory-picker-native` ([`packages/client/ui-directory-picker-native/src/index.ts`](../packages/client/ui-directory-picker-native/src/index.ts))
 - `@eddym06/traceagent-client-ui-goal` ([`packages/client/ui-goal/src/index.ts`](../packages/client/ui-goal/src/index.ts))
 - `@eddym06/traceagent-client-ui-input-trigger` ([`packages/client/ui-input-trigger/src/index.ts`](../packages/client/ui-input-trigger/src/index.ts))
-- `@eddym06/traceagent-client-ui-inter-agent` ([`packages/client/ui-inter-agent/src/index.ts`](../packages/client/ui-inter-agent/src/index.ts))
 - `@eddym06/traceagent-client-ui-jobs` ([`packages/client/ui-jobs/src/index.ts`](../packages/client/ui-jobs/src/index.ts))
 - `@eddym06/traceagent-client-ui-layout` ([`packages/client/ui-layout/src/index.ts`](../packages/client/ui-layout/src/index.ts))
 - `@eddym06/traceagent-client-ui-message-feedback` ([`packages/client/ui-message-feedback/src/index.ts`](../packages/client/ui-message-feedback/src/index.ts))
@@ -3948,6 +3960,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-client-ui-permission-presets` ([`packages/client/ui-permission-presets/src/index.ts`](../packages/client/ui-permission-presets/src/index.ts))
 - `@eddym06/traceagent-client-ui-plan` ([`packages/client/ui-plan/src/index.ts`](../packages/client/ui-plan/src/index.ts))
 - `@eddym06/traceagent-client-ui-reference` ([`packages/client/ui-reference/src/index.ts`](../packages/client/ui-reference/src/index.ts))
+- `@eddym06/traceagent-client-ui-remote-access` ([`packages/client/ui-remote-access/src/index.ts`](../packages/client/ui-remote-access/src/index.ts))
 - `@eddym06/traceagent-client-ui-renderer` ([`packages/client/ui-renderer/src/index.ts`](../packages/client/ui-renderer/src/index.ts))
 - `@eddym06/traceagent-client-ui-schedule` ([`packages/client/ui-schedule/src/index.ts`](../packages/client/ui-schedule/src/index.ts))
 - `@eddym06/traceagent-client-ui-session` ([`packages/client/ui-session/src/index.ts`](../packages/client/ui-session/src/index.ts))
@@ -4052,7 +4065,6 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@eddym06/traceagent-deque` ([`packages/util/deque/src/index.ts`](../packages/util/deque/src/index.ts))
 - `@eddym06/traceagent-experimental-agent-team-profile` ([`packages/experimental/agent-team-profile/src/index.ts`](../packages/experimental/agent-team-profile/src/index.ts))
 - `@eddym06/traceagent-experimental-agent-team-web-profile` ([`packages/experimental/agent-team-web-profile/src/index.ts`](../packages/experimental/agent-team-web-profile/src/index.ts))
-- `@eddym06/traceagent-experimental-inter-agent` ([`packages/experimental/inter-agent/src/index.ts`](../packages/experimental/inter-agent/src/index.ts))
 - `@eddym06/traceagent-experimental-webworker-packer` ([`packages/experimental/webworker-packer/src/index.ts`](../packages/experimental/webworker-packer/src/index.ts))
 - `@eddym06/traceagent-experimental-webworker-runtime` ([`packages/experimental/webworker-runtime/src/index.ts`](../packages/experimental/webworker-runtime/src/index.ts))
 - `@eddym06/traceagent-home-paths` ([`packages/util/home-paths/src/index.ts`](../packages/util/home-paths/src/index.ts))

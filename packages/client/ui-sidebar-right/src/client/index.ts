@@ -178,10 +178,12 @@ export function apply(ctx: ClientContext): void {
       locale: NS,
       store,
     }, OverviewControls))
-    // The Overview is a fixed rail beside the conversation; the rows are contributed through its child seats.
+    // The Overview is the top of its own column; the rows are contributed through its child seats. It
+    // reads the panel's store so it can step aside while that panel is expanded.
     const disposeRail = ctx.slots.inject('conversation.session.overview', () => ctx.slots.register({
       name: 'conversation.session.overview',
       locale: NS,
+      store,
       children: {
         'sidebar.right.overview.nav': { kind: 'list', scope: 'session' },
         'sidebar.right.overview.more': { kind: 'list', scope: 'session' },

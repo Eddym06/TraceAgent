@@ -4,13 +4,45 @@
   grid-template-rows: 100%;
   height: 100%;
   overflow: hidden;
-  /* Transparent: the canvas aurora painted on body shows through the panes. */
-  background: transparent;
+  background: var(--dsw-alias-bg-base);
   /* Collapse/expand animates the tracks on the deepsuite sider curve
      (--ds-ease-in-out / --ds-transition-duration-slow, ui-theme base.css). */
   transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+  /* The backdrop layers below sit at z-index -1 inside this stacking context. */
+  isolation: isolate;
 }
 
+/* Backdrop artwork: two soft colour pools (the dot grid is BackdropDots.tsx, the motion is
+   BackdropDrift.tsx). The layer sits behind every column (z-index -1 inside the frame's own
+   stacking context) and takes no pointer events; no ancestor of fixed-position surfaces gets a
+   backdrop-filter. It overhangs the frame by 2 %, so the drift never exposes an edge and the
+   driver can translate the layer without also scaling it on every step. */
+.driftLayer {
+  position: absolute;
+  inset: -2%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 88% -8%, color-mix(in srgb, var(--ta-signal) 13%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 4% 108%, color-mix(in srgb, var(--ta-ink-c, var(--ta-signal)) 10%, transparent), transparent 70%);
+}
+
+/* Flowing contour lines and soft organic shapes: one static layer (no animation, no repaint),
+   tinted by the brand colours through a mask so it follows light and dark themes. */
+.frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    light-dark(color-mix(in srgb, var(--ta-signal) 70%, transparent), color-mix(in srgb, var(--ta-signal) 24%, transparent)),
+    light-dark(color-mix(in srgb, var(--ta-ink-c, var(--ta-signal)) 60%, transparent), color-mix(in srgb, var(--ta-ink-c, var(--ta-signal)) 20%, transparent))
+  );
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='xMidYMid slice'><g fill='none' stroke='black' stroke-width='2'><path d='M-50 620 C 200 520 380 760 620 640 S 1000 470 1260 560'/><path d='M-50 660 C 200 560 380 800 620 680 S 1000 510 1260 600'/><path d='M-50 700 C 200 600 380 840 620 720 S 1000 550 1260 640'/><path d='M-50 740 C 200 640 380 880 620 760 S 1000 590 1260 680'/><path d='M-50 150 C 220 60 420 260 680 140 S 1020 30 1260 110'/><path d='M-50 190 C 220 100 420 300 680 180 S 1020 70 1260 150'/><path d='M-50 230 C 220 140 420 340 680 220 S 1020 110 1260 190'/></g><path d='M900 560 C 1020 520 1160 600 1130 720 C 1100 820 940 830 880 740 C 840 680 820 590 900 560Z' fill='black' fill-opacity='0.55'/><path d='M60 90 C 160 40 300 80 290 180 C 280 270 140 300 70 230 C 20 180 10 120 60 90Z' fill='black' fill-opacity='0.5'/></svg>") center / cover no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='xMidYMid slice'><g fill='none' stroke='black' stroke-width='2'><path d='M-50 620 C 200 520 380 760 620 640 S 1000 470 1260 560'/><path d='M-50 660 C 200 560 380 800 620 680 S 1000 510 1260 600'/><path d='M-50 700 C 200 600 380 840 620 720 S 1000 550 1260 640'/><path d='M-50 740 C 200 640 380 880 620 760 S 1000 590 1260 680'/><path d='M-50 150 C 220 60 420 260 680 140 S 1020 30 1260 110'/><path d='M-50 190 C 220 100 420 300 680 180 S 1020 70 1260 150'/><path d='M-50 230 C 220 140 420 340 680 220 S 1020 110 1260 190'/></g><path d='M900 560 C 1020 520 1160 600 1130 720 C 1100 820 940 830 880 740 C 840 680 820 590 900 560Z' fill='black' fill-opacity='0.55'/><path d='M60 90 C 160 40 300 80 290 180 C 280 270 140 300 70 230 C 20 180 10 120 60 90Z' fill='black' fill-opacity='0.5'/></svg>") center / cover no-repeat;
+}
 /* Dragging writes widths at pointer cadence; easing them would detach the
    column from the handle. */
 .frame[data-dragging] {
@@ -26,7 +58,7 @@
 .sidebarCol {
   min-width: 0;
   overflow: hidden;
-  background: var(--dsw-specific-sidebar-fill);
+  background: color-mix(in srgb, var(--dsw-specific-sidebar-fill) var(--ta-lg-mix, 100%), transparent);
   border-right: 0.5px solid var(--dsw-alias-border-l3);
   box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ta-signal) 6%, transparent);
 }
@@ -98,4 +130,95 @@
 
 .overlayLayer > * {
   pointer-events: auto;
+}
+
+
+/* Mobile presentation: one full-width column, the sidebar as a drawer, and a
+   bar that opens it. No drag handles and no side tracks exist in this mode.
+   The height follows the visual viewport so an open keyboard shortens the
+   column instead of covering the composer, and the bottom inset keeps it clear
+   of a home indicator. */
+.frame[data-mobile] {
+  grid-template-rows: auto minmax(0, 1fr);
+  height: var(--ta-visual-height, 100%);
+  padding-bottom: env(safe-area-inset-bottom);
+  transition: none;
+}
+
+/* The right panel keeps every tab, but it covers the phone instead of taking a
+   track: its inline pixel width loses to the sheet, which is the point. The
+   column that hosts it leaves the grid so it cannot add a row. */
+.frame[data-mobile] [data-rightbar-col] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.frame[data-mobile] [data-sidebar-right-open] {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: 100% !important;
+  max-width: 100%;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  border: none;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+.mobileDrawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  width: min(86vw, 360px);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base);
+  border-right: 0.5px solid var(--dsw-alias-border-l3);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+  transform: translateX(-104%);
+  transition: transform var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+}
+
+.frame[data-drawer-open] .mobileDrawer {
+  transform: none;
+}
+
+.mobileScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  padding: 0;
+  border: 0;
+  background: rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.mobileBar {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 92%, transparent);
+}
+
+.mobileBarButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 36px;
+  padding: 0;
+  color: var(--dsw-alias-label-primary);
+  background: transparent;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobileDrawer {
+    transition: none;
+  }
 }

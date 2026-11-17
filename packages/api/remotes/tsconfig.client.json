@@ -48,7 +48,7 @@
       "path": "../../host/agent-memory-manager"
     },
     {
-      "path": "../../host/inter-agent-link"
+      "path": "../../host/remote-access"
     },
     {
       "path": "../../host/skill-manager"
@@ -105,7 +105,7 @@
       "path": "../../host/skill-manager"
     },
     {
-      "path": "../../host/inter-agent-link"
+      "path": "../../host/remote-access"
     },
     {
       "path": "../../typert/protocol"

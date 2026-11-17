@@ -954,15 +954,15 @@ importers:
       '@eddym06/traceagent-host-agent-memory-manager':
         specifier: workspace:^
         version: link:../../host/agent-memory-manager
-      '@eddym06/traceagent-host-inter-agent-link':
-        specifier: workspace:^
-        version: link:../../host/inter-agent-link
       '@eddym06/traceagent-host-mcp-manager':
         specifier: workspace:^
         version: link:../../host/mcp-manager
       '@eddym06/traceagent-host-plugin-inventory':
         specifier: workspace:^
         version: link:../../host/plugin-inventory
+      '@eddym06/traceagent-host-remote-access':
+        specifier: workspace:^
+        version: link:../../host/remote-access
       '@eddym06/traceagent-host-skill-manager':
         specifier: workspace:^
         version: link:../../host/skill-manager
@@ -2038,9 +2038,6 @@ importers:
       '@eddym06/traceagent-client-ui-input-trigger':
         specifier: workspace:^
         version: link:../../client/ui-input-trigger
-      '@eddym06/traceagent-client-ui-inter-agent':
-        specifier: workspace:^
-        version: link:../../client/ui-inter-agent
       '@eddym06/traceagent-client-ui-jobs':
         specifier: workspace:^
         version: link:../../client/ui-jobs
@@ -2065,6 +2062,9 @@ importers:
       '@eddym06/traceagent-client-ui-reference':
         specifier: workspace:^
         version: link:../../client/ui-reference
+      '@eddym06/traceagent-client-ui-remote-access':
+        specifier: workspace:^
+        version: link:../../client/ui-remote-access
       '@eddym06/traceagent-client-ui-renderer':
         specifier: workspace:^
         version: link:../../client/ui-renderer
@@ -2176,9 +2176,6 @@ importers:
       '@eddym06/traceagent-host-frontend-static':
         specifier: workspace:^
         version: link:../../host/frontend-static
-      '@eddym06/traceagent-host-inter-agent-link':
-        specifier: workspace:^
-        version: link:../../host/inter-agent-link
       '@eddym06/traceagent-host-mcp-manager':
         specifier: workspace:^
         version: link:../../host/mcp-manager
@@ -2188,6 +2185,9 @@ importers:
       '@eddym06/traceagent-host-plugin-inventory':
         specifier: workspace:^
         version: link:../../host/plugin-inventory
+      '@eddym06/traceagent-host-remote-access':
+        specifier: workspace:^
+        version: link:../../host/remote-access
       '@eddym06/traceagent-host-skill-manager':
         specifier: workspace:^
         version: link:../../host/skill-manager
@@ -3232,45 +3232,6 @@ importers:
         specifier: ^18.2.0
         version: 18.3.1
 
-  packages/client/ui-inter-agent:
-    devDependencies:
-      '@eddym06/cordis':
-        specifier: workspace:^
-        version: link:../../../vendor/cordis
-      '@eddym06/traceagent-api-remotes':
-        specifier: workspace:^
-        version: link:../../api/remotes
-      '@eddym06/traceagent-client-locale':
-        specifier: workspace:^
-        version: link:../locale
-      '@eddym06/traceagent-client-test-runtime':
-        specifier: workspace:^
-        version: link:../../test-support/client-runtime
-      '@eddym06/traceagent-client-ui-conversation':
-        specifier: workspace:^
-        version: link:../ui-conversation
-      '@eddym06/traceagent-client-ui-primitives':
-        specifier: workspace:^
-        version: link:../ui-primitives
-      '@eddym06/traceagent-client-ui-renderer':
-        specifier: workspace:^
-        version: link:../ui-renderer
-      '@eddym06/traceagent-client-ui-slots':
-        specifier: workspace:^
-        version: link:../ui-slots
-      '@testing-library/react':
-        specifier: ^16.1.0
-        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@types/react':
-        specifier: ~18.3.1
-        version: 18.3.31
-      react:
-        specifier: ^18.2.0
-        version: 18.3.1
-      react-dom:
-        specifier: ^18.2.0
-        version: 18.3.1(react@18.3.1)
-
   packages/client/ui-jobs:
     devDependencies:
       '@eddym06/cordis':
@@ -3741,6 +3702,49 @@ importers:
       '@eddym06/traceagent-util-workspace-path':
         specifier: workspace:^
         version: link:../../util/workspace-path
+
+  packages/client/ui-remote-access:
+    dependencies:
+      qrcode-generator:
+        specifier: ^2.0.4
+        version: 2.0.4
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-api-remotes':
+        specifier: workspace:^
+        version: link:../../api/remotes
+      '@eddym06/traceagent-client-locale':
+        specifier: workspace:^
+        version: link:../locale
+      '@eddym06/traceagent-client-test-runtime':
+        specifier: workspace:^
+        version: link:../../test-support/client-runtime
+      '@eddym06/traceagent-client-ui-conversation':
+        specifier: workspace:^
+        version: link:../ui-conversation
+      '@eddym06/traceagent-client-ui-primitives':
+        specifier: workspace:^
+        version: link:../ui-primitives
+      '@eddym06/traceagent-client-ui-renderer':
+        specifier: workspace:^
+        version: link:../ui-renderer
+      '@eddym06/traceagent-client-ui-slots':
+        specifier: workspace:^
+        version: link:../ui-slots
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
 
   packages/client/ui-renderer:
     devDependencies:
@@ -6198,16 +6202,6 @@ importers:
         specifier: ^4.19.2
         version: 4.22.4
 
-  packages/experimental/inter-agent:
-    dependencies:
-      '@eddym06/traceagent-brand':
-        specifier: workspace:^
-        version: link:../../util/brand
-    devDependencies:
-      '@eddym06/cordis':
-        specifier: workspace:^
-        version: link:../../../vendor/cordis
-
   packages/experimental/tool-agent-team:
     dependencies:
       '@eddym06/schemastery':
@@ -7222,6 +7216,12 @@ importers:
       '@eddym06/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      js-yaml:
+        specifier: ^4.2.0
+        version: 4.3.1
+      smol-toml:
+        specifier: ^1.7.1
+        version: 1.7.1
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -7256,12 +7256,18 @@ importers:
       '@eddym06/traceagent-session-projection':
         specifier: workspace:^
         version: link:../../session/session-projection
+      '@eddym06/traceagent-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../../session/workspace-branch-view
+      '@types/js-yaml':
+        specifier: ^4.0.9
+        version: 4.0.9
 
   packages/guard/edit-validation:
     dependencies:
@@ -7643,28 +7649,6 @@ importers:
         specifier: workspace:^
         version: link:../webserver
 
-  packages/host/inter-agent-link:
-    dependencies:
-      '@eddym06/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-      zod:
-        specifier: ^4.4.3
-        version: 4.4.3
-    devDependencies:
-      '@eddym06/cordis':
-        specifier: workspace:^
-        version: link:../../../vendor/cordis
-      '@eddym06/cordis-plugin-loader':
-        specifier: workspace:^
-        version: link:../../../vendor/loader
-      '@eddym06/traceagent-host-webserver':
-        specifier: workspace:^
-        version: link:../webserver
-      '@eddym06/traceagent-typert-protocol':
-        specifier: workspace:^
-        version: link:../../typert/protocol
-
   packages/host/mcp-manager:
     dependencies:
       '@eddym06/schemastery':
@@ -7748,6 +7732,37 @@ importers:
       '@eddym06/traceagent-brand':
         specifier: workspace:^
         version: link:../../util/brand
+      '@eddym06/traceagent-typert-protocol':
+        specifier: workspace:^
+        version: link:../../typert/protocol
+
+  packages/host/remote-access:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/cordis-plugin-loader':
+        specifier: workspace:^
+        version: link:../../../vendor/loader
+      '@eddym06/traceagent-client-connection':
+        specifier: workspace:^
+        version: link:../../client/connection
+      '@eddym06/traceagent-credentials':
+        specifier: workspace:^
+        version: link:../../credentials/credentials
+      '@eddym06/traceagent-host-webserver':
+        specifier: workspace:^
+        version: link:../webserver
+      '@eddym06/traceagent-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
@@ -18476,6 +18491,9 @@ packages:
     resolution: {integrity: sha512-BbubeCEyTuQjVMakvJQ/Sxbc93F2pwmbsxONT/ZRrwU7Ua38d8unYTwXpTVLAKJ4BDuH9IGztCjQcd/N/39Dvg==}
     engines: {node: '>=16.0.0'}
 
+  qrcode-generator@2.0.4:
+    resolution: {integrity: sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g==}
+
   qs@6.15.3:
     resolution: {integrity: sha512-O9gl3zCl5h5blw1KGUzQKhA5oUXSl8rwUIM5o0S3nCXMliSvy5Dzx7/DJcI+SwgICv+IneSZwhBh1oSyEHA71A==}
     engines: {node: '>=0.6'}
@@ -25567,6 +25585,8 @@ snapshots:
       tslib: 2.8.1
 
   pvutils@1.2.0: {}
+
+  qrcode-generator@2.0.4: {}
 
   qs@6.15.3:
     dependencies:

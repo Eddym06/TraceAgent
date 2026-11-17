@@ -30,6 +30,11 @@ function gutters(container: HTMLElement): string[] {
 }
 
 describe('highlightLines', () => {
+  it('leaves a source past the ceiling plain, so a large read card cannot block the frame', () => {
+    expect(highlightLines('x'.repeat(60_001), 'ts')).toBeUndefined()
+    expect(highlightLines('x'.repeat(1_001), 'ts')).toBeUndefined()
+  })
+
   it('tokenizes a registered grammar into per-line css-variables runs', () => {
     const result = highlightLines('const x = 1\n// c', 'ts')
     expect(result).not.toBeUndefined()
