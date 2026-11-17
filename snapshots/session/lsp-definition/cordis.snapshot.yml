@@ -1,4 +1,12 @@
 # Keyless replay keeps the LSP composition intact and replaces only the model adapter.
+# The host composition mounts TraceAgent's default LSP stack; this scenario owns the
+# seam and the server instead, so the defaults step aside.
+- id: lsp-seam
+  disabled: true
+
+- id: lsp-defaults
+  disabled: true
+
 - id: llm-deepseek
   name: '@eddym06/traceagent-llm-deepseek'
   disabled: true

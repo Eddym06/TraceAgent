@@ -1,0 +1,44 @@
+{
+  "name": "@eddym06/traceagent-lsp-defaults",
+  "description": "The local language servers TraceAgent mounts by default: a packaged TypeScript server plus PATH-detected providers, each omitted when it cannot start",
+  "version": "0.1.5-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/lsp/lsp-defaults"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^"
+  },
+  "dependencies": {
+    "@eddym06/traceagent-lsp-stdio": "workspace:^",
+    "typescript-language-server": "^5.0.0"
+  },
+  "devDependencies": {
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-fs-local": "workspace:^",
+    "@eddym06/traceagent-lsp": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-subprocess-local": "workspace:^"
+  }
+}

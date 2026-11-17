@@ -1581,6 +1581,9 @@ importers:
       '@eddym06/traceagent-lsp':
         specifier: workspace:^
         version: link:../../lsp/lsp
+      '@eddym06/traceagent-lsp-defaults':
+        specifier: workspace:^
+        version: link:../../lsp/lsp-defaults
       '@eddym06/traceagent-lsp-stdio':
         specifier: workspace:^
         version: link:../../lsp/lsp-stdio
@@ -8371,6 +8374,31 @@ importers:
         specifier: workspace:^
         version: link:../../llm/llm
 
+  packages/lsp/lsp-defaults:
+    dependencies:
+      '@eddym06/traceagent-lsp-stdio':
+        specifier: workspace:^
+        version: link:../lsp-stdio
+      typescript-language-server:
+        specifier: ^5.0.0
+        version: 5.3.0
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../../fs/fs-local
+      '@eddym06/traceagent-lsp':
+        specifier: workspace:^
+        version: link:../lsp
+      '@eddym06/traceagent-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+
   packages/lsp/lsp-stdio:
     dependencies:
       '@eddym06/schemastery':
@@ -12186,6 +12214,9 @@ importers:
       '@eddym06/traceagent-agent-memory':
         specifier: workspace:^
         version: link:../../packages/memory/agent-memory
+      '@eddym06/traceagent-agent-presets':
+        specifier: workspace:^
+        version: link:../../packages/preset/agent-presets
       '@eddym06/traceagent-agent-tool-presentation':
         specifier: workspace:^
         version: link:../../packages/core/agent-tool-presentation
@@ -12321,6 +12352,9 @@ importers:
       '@eddym06/traceagent-lsp':
         specifier: workspace:^
         version: link:../../packages/lsp/lsp
+      '@eddym06/traceagent-lsp-defaults':
+        specifier: workspace:^
+        version: link:../../packages/lsp/lsp-defaults
       '@eddym06/traceagent-mcp-client':
         specifier: workspace:^
         version: link:../../packages/mcp/mcp-client

@@ -376,6 +376,7 @@
       "@eddym06/traceagent-loader-smoke": ["./packages/test-support/loader-smoke/src"],
       "@eddym06/traceagent-lsp": ["./packages/lsp/lsp/src"],
       "@eddym06/traceagent-lsp-stdio": ["./packages/lsp/lsp-stdio/src"],
+      "@eddym06/traceagent-lsp-defaults": ["./packages/lsp/lsp-defaults/src"],
       "@eddym06/traceagent-mcp-client": ["./packages/mcp/mcp-client/src"],
       "@eddym06/traceagent-message-feedback": ["./packages/feedback/message-feedback/src"],
       "@eddym06/traceagent-native-command": ["./packages/util/native-command/src"],

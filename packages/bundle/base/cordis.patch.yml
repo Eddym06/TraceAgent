@@ -199,6 +199,16 @@
     - id: subprocess
       name: '@eddym06/traceagent-subprocess-local'
 
+    # Local code navigation out of the box: the seam plus the servers this
+    # installation can actually run (a packaged TypeScript server and any
+    # PATH-detected optional ones). A deployment that supplies its own
+    # providers disables both rows and mounts its `lsp-stdio` rows instead.
+    - id: lsp-seam
+      name: '@eddym06/traceagent-lsp'
+
+    - id: lsp-defaults
+      name: '@eddym06/traceagent-lsp-defaults'
+
     - id: execution-safety
       name: '@eddym06/traceagent-execution-safety'
       config:

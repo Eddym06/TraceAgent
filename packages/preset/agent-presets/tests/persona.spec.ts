@@ -103,6 +103,27 @@ describe('the shipped personas', () => {
     expect(Persona.personaText('plan', only('skill'))).not.toContain('subagent_explore')
   })
 
+  it('offers delegation without fan-out guidance when only a subagent runs', () => {
+    const text = Persona.personaText('agent', only('subagent_explore'))
+    expect(text).toContain('- Delegate: subagent_explore')
+    expect(text).not.toContain('Use workflow when')
+  })
+
+  it('contributes no suffix when the config omits one', () => {
+    const sections: Array<{ text: unknown }> = []
+    const fake = {
+      effect: (run: () => unknown) => run(),
+      systemPrompt: {
+        section: (section: { text: unknown }) => { sections.push(section) },
+        getSectionOrder: () => 0,
+      },
+    }
+    Persona.apply(fake as never, { mode: 'agent' })
+    expect(sections).toHaveLength(2)
+    expect(typeof sections[0]?.text).toBe('function')
+    expect(sections[1]?.text).toBe('')
+  })
+
   it('drops the citation clause when neither web tool is visible', () => {
     const ask = Persona.personaText('ask', only('read_document'))
     expect(ask).toContain('read_document for PDF, Office and HTML')
