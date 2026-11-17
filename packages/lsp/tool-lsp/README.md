@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-tool-lsp` exposes two read-only tools. The `lsp` tool has six operations: definition, references, implementations, and hover answer about a cursor; `getDiagnostics` and `getFileOutline` answer about a whole file. Cursor requests use one-based UTF-16 positions, and navigation results are bounded and labeled when locations are omitted. The `impact` tool walks references outward from a cursor and names the symbols a change reaches, nearest first. Both need a configured LSP provider and a session workspace root. Choose them when textual search is ambiguous or symbol relationships matter.
+`dsh-tool-lsp` exposes two read-only tools. The `lsp` tool has six operations: definition, references, implementations, and hover answer about a cursor; `getDiagnostics` and `getFileOutline` answer about a whole file. Cursor requests use one-based UTF-16 positions, and navigation results are bounded and labeled when locations are omitted. The `impact` tool walks references outward from a cursor and names the symbols a change reaches, nearest first. Both need a session workspace root and a provider for the file's extension; the shipped base composition mounts [dsh-lsp-defaults](../lsp-defaults/README.md) for TypeScript, and a deployment can replace it with its own `dsh-lsp-stdio` servers. Choose them when textual search is ambiguous or symbol relationships matter.
 
 ## Table of Contents
 
@@ -128,6 +128,7 @@ Read these pages when the package-level contract is not enough. They move from t
 - [LSP navigation subsystem](../../../docs/subsystems/lsp.md) — operations, coordinates, requests and results, and `LspError` codes.
 - [dsh-lsp](../lsp/README.md) — the seam this tool queries.
 - [dsh-lsp-stdio](../lsp-stdio/README.md) — the stdio provider that answers these queries.
+- [dsh-lsp-defaults](../lsp-defaults/README.md) — the servers TraceAgent mounts when a deployment configures none.
 - [lsp group map](../README.md) — the three-package family and its related documentation.
 
 -----
