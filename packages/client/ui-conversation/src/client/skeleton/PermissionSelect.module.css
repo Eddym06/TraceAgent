@@ -217,3 +217,17 @@
     display: none;
   }
 }
+
+/* Phones: the access chip keeps its glyph only, as a 44px-wide target beside the mode icon. */
+:global(html[data-presentation='mobile']) .trigger {
+  justify-content: center;
+  min-width: 44px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 18px;
+}
+
+:global(html[data-presentation='mobile']) .trigger:has(.triggerIcon) .triggerLabel,
+:global(html[data-presentation='mobile']) .trigger:has(.triggerIcon) .chevron {
+  display: none;
+}

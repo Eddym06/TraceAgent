@@ -130,6 +130,7 @@ export function AppFrame({
   t,
 }: AppFrameProps) {
   const layoutInfo = useStore(state => state.layoutInfo)
+  const activePanelId = usePanelInfo(info => info.activePanelId)
   const frameRef = useRef<HTMLDivElement | null>(null)
   const viewport = layoutInfo.viewportWidth
   // Phones get the single-column presentation: width decides by default, and
@@ -269,6 +270,7 @@ export function AppFrame({
           : `${cols.sidebar}px minmax(0, 1fr) ${cols.rightbar}px`,
       }}
       data-mobile={mobile || undefined}
+      data-bar-overlay={mobile && (activePanelId ?? 'conversation') === 'conversation' || undefined}
       data-drawer-open={mobile && layoutInfo.narrowExpanded || undefined}
       data-sidebar-collapsed={sidebarCollapsed || undefined}
       data-rightbar-collapsed={cols.rightbar === 0 || undefined}

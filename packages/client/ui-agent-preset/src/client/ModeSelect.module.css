@@ -85,3 +85,28 @@
   color: var(--dsw-alias-label-danger, #e5484d);
   font-size: 12px;
 }
+
+/* Phones: the trigger is the current mode's glyph alone, a 44px target in the composer's second line. */
+:global(html[data-presentation='mobile']) .trigger {
+  justify-content: center;
+  width: 44px;
+  height: 36px;
+  padding: 0;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
+  color: var(--dsw-alias-state-business-primary);
+}
+
+:global(html[data-presentation='mobile']) .trigger .icon {
+  opacity: 1;
+}
+
+:global(html[data-presentation='mobile']) .trigger .icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+:global(html[data-presentation='mobile']) .trigger .text,
+:global(html[data-presentation='mobile']) .trigger .chevron {
+  display: none;
+}

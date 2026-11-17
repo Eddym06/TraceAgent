@@ -214,13 +214,40 @@
   display: grid;
   place-items: center;
   width: 44px;
-  height: 36px;
+  height: 44px;
   padding: 0;
   color: var(--dsw-alias-label-primary);
   background: transparent;
   border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: 12px;
 }
+/* On the conversation the session header carries the title, so the bar shrinks to the menu button floating over the
+   header's left edge instead of costing a row. */
+.frame[data-mobile][data-bar-overlay] {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.frame[data-mobile][data-bar-overlay] .mobileBar {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 4px);
+  left: 6px;
+  z-index: 12;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.frame[data-mobile][data-bar-overlay] .mobileBarButton {
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.frame[data-mobile][data-bar-overlay] .mobileBarButton:active {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mobileDrawer {
     transition: none;

@@ -541,3 +541,130 @@
     display: none;
   }
 }
+
+/* Seat wrappers are transparent to the desktop row; the phone grid below places them. */
+.seatLeft,
+.seatRight,
+.seatModel {
+  display: contents;
+}
+
+.mic {
+  display: none;
+}
+
+/*
+ * Phone composer: one line holding "+", the draft, and the mic (or Send once there is text). The model chip, the
+ * access chip and the mode icon sit on a second line that unfolds while the card has focus, a draft, or an open
+ * menu. The row wrappers vanish (display: contents) so every control is a grid item of the card.
+ */
+:global(html[data-presentation='mobile']) .card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  grid-template-rows: [attach] auto [line] auto [foot] auto;
+  align-items: center;
+  gap: 0;
+  padding: 4px 6px;
+}
+
+:global(html[data-presentation='mobile']) .card > * {
+  grid-column: 1 / -1;
+  grid-row: attach;
+}
+
+:global(html[data-presentation='mobile']) .row,
+:global(html[data-presentation='mobile']) .tools,
+:global(html[data-presentation='mobile']) .trailing {
+  display: contents;
+}
+
+:global(html[data-presentation='mobile']) .add {
+  grid-area: line / 1;
+  justify-self: center;
+  width: 40px;
+  height: 40px;
+}
+
+:global(html[data-presentation='mobile']) .scroll {
+  grid-area: line / 2;
+  margin: 0;
+  min-width: 0;
+}
+
+:global(html[data-presentation='mobile']) .input {
+  min-height: 44px;
+  padding: 10px 4px 0;
+}
+
+:global(html[data-presentation='mobile']) .placeholder {
+  inset: 10px 4px auto;
+}
+
+:global(html[data-presentation='mobile']) .mic {
+  display: grid;
+  grid-area: line / 3;
+}
+
+:global(html[data-presentation='mobile']) .card[data-has-draft] .mic {
+  display: none;
+}
+
+:global(html[data-presentation='mobile']) .primary {
+  grid-area: line / 4;
+  width: 40px;
+  height: 40px;
+  transform: none;
+}
+
+:global(html[data-presentation='mobile']) .primary[data-idle] {
+  display: none;
+}
+
+/* Second line: folded to nothing until the card is in use. */
+:global(html[data-presentation='mobile']) .seatModel,
+:global(html[data-presentation='mobile']) .modes,
+:global(html[data-presentation='mobile']) .seatLeft {
+  display: flex;
+  align-items: center;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: max-height 240ms ease, opacity 180ms ease;
+}
+
+:global(html[data-presentation='mobile']) .card:is(:focus-within, [data-has-draft], :has([aria-expanded='true'])) :is(.seatModel, .modes, .seatLeft) {
+  max-height: 48px;
+  overflow: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+:global(html[data-presentation='mobile']) .seatModel {
+  grid-area: foot / 1 / foot / 3;
+  justify-self: start;
+  max-width: 100%;
+  padding: 0 0 4px 4px;
+}
+
+:global(html[data-presentation='mobile']) .modes {
+  grid-area: foot / 3;
+  padding-bottom: 4px;
+}
+
+:global(html[data-presentation='mobile']) .seatLeft {
+  grid-area: foot / 4;
+  justify-self: end;
+  padding-bottom: 4px;
+}
+
+:global(html[data-presentation='mobile']) .seatRight,
+:global(html[data-presentation='mobile']) [data-desktop-only] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-presentation='mobile']) :is(.seatModel, .modes, .seatLeft) {
+    transition: none;
+  }
+}

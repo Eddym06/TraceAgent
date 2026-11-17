@@ -144,6 +144,14 @@ declare module '@eddym06/traceagent-client-ui-slots' {
       owner: ConversationHeaderActionOwnerProps
     }
     /**
+     * Phone-only controls at the right edge of the mobile session bar (the Background chip). The list is not
+     * rendered in the desktop presentation, so entries must not hold state the desktop needs.
+     */
+    'conversation.session.header.mobile': {
+      kind: 'list'
+      scope: 'session'
+    }
+    /**
      * The header's far-right corner, past the utilities' edge and into the
      * header's own padding, for one control. The corner is laid out only while
      * its occupant renders something; an occupant with nothing to show renders
@@ -280,7 +288,13 @@ export interface ConversationSessionInjected {
 /** Business callbacks injected into the strict Session header. */
 export interface ConversationSessionHeaderInjected {
   /** Package-owned View roster source bound only for the Conversation header. */
-  readonly hooks: { readonly conversationViews: ObservableSnapshot<readonly ViewTab[]> }
+  readonly hooks: {
+    readonly conversationViews: ObservableSnapshot<readonly ViewTab[]>
+    /** Connection lifecycle named under the phone title; absent service or no outcome yet reads undefined. */
+    readonly connectionState: ObservableSnapshot<'connected' | 'connecting' | 'disconnected' | undefined>
+  }
+  /** Stop the Session's running turn; failures publish through the Session's promptError. */
+  stop: () => void
   /** Select a Session through the Session Controller. */
   open: (sessionId: SessionId) => void
   /** Select and activate one registered Conversation View. */
@@ -396,6 +410,7 @@ export type ConversationSessionHeaderSlotProps =
     'conversation.session.header.lineage'
     | 'conversation.session.header.actions'
     | 'conversation.session.header.utilities'
+    | 'conversation.session.header.mobile'
     | 'conversation.session.header.corner'
   >
   & PropsStore<ConversationStore>

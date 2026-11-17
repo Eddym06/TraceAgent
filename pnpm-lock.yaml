@@ -3246,6 +3246,9 @@ importers:
       '@eddym06/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
+      '@eddym06/traceagent-api-remotes':
+        specifier: workspace:^
+        version: link:../../api/remotes
       '@eddym06/traceagent-api-session-controller':
         specifier: workspace:^
         version: link:../../api/session-controller

@@ -1,6 +1,6 @@
 /** Strict per-session header/body content inserted into the resident conversation layout. */
 
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import clsx from 'clsx'
 import type { SessionListState, SessionSummary } from '@eddym06/traceagent-api-session-controller/client'
 import type { SessionId } from '@eddym06/traceagent-session/types'
@@ -9,6 +9,10 @@ import type {
 } from '../contract/slots.ts'
 import { conversationPhase } from '../contract/snapshot.ts'
 import { resolveActiveView } from '../view-selection.ts'
+import { useMobilePresentation } from '@eddym06/traceagent-client-ui-primitives'
+import { MobileHeader } from '../mobile/MobileHeader.tsx'
+import { StatusStrip } from '../mobile/StatusStrip.tsx'
+import { statusView } from '../mobile/status.ts'
 import css from './ConversationRoot.module.css'
 
 /** Full props composed from the strict session body contract. */
@@ -43,6 +47,13 @@ function deriveAncestry(list: SessionListState, id: SessionId): readonly Breadcr
   return chain
 }
 
+/** Epoch milliseconds the current run was first observed, kept across renders; undefined while idle. */
+function useRunningSince(running: boolean): number | undefined {
+  const [since, setSince] = useState<number | undefined>(undefined)
+  useEffect(() => { setSince(running ? Date.now() : undefined) }, [running])
+  return since
+}
+
 function equalBreadcrumbs(left: readonly Breadcrumb[], right: readonly Breadcrumb[]): boolean {
   return left.length === right.length
     && left.every((item, index) => {
@@ -57,9 +68,15 @@ function equalBreadcrumbs(left: readonly Breadcrumb[], right: readonly Breadcrum
  * @returns the hidden blank-session header or visible title and tabs.
  */
 export function ConversationSessionHeader({
-  sessionId, useSession, useSessions, useConversation, useConversationViews, useStore,
-  renderSlot, open, selectView, t,
+  sessionId, useSession, useSessions, useConversation, useConversationViews, useStore, useConnectionState,
+  useSessionPendingInteraction, useProjection, renderSlot, open, selectView, stop, t,
 }: ConversationSessionHeaderProps) {
+  const mobile = useMobilePresentation()
+  const connection = useConnectionState(state => state)
+  const running = useSession(s => s.running) ?? false
+  const pending = useSessionPendingInteraction(snapshot => snapshot.get(sessionId) !== undefined)
+  const todos = useProjection('todos')
+  const runningSince = useRunningSince(running)
   const tabs = useConversationViews(value => value)
   const selectedId = useStore(s => s.view)
   const active = resolveActiveView(tabs, selectedId)
@@ -67,6 +84,31 @@ export function ConversationSessionHeader({
   const session = useSession(s => s)
   const conversation = useConversation(s => s)
   const hideChrome = session.blank && conversationPhase(session, conversation) === 'blank'
+
+  if (mobile && !hideChrome) {
+    const status = statusView(running, pending, todos ?? undefined)
+    const headline = 'key' in status.headline ? t(status.headline.key) : status.headline.text
+    return (
+      <header className={css.header} data-mobile-supervisor>
+        <MobileHeader
+          title={ancestry.at(-1)?.displayTitle ?? sessionId}
+          connection={connection}
+          running={running}
+          trailing={renderSlot('conversation.session.header.mobile', {})}
+          t={t}
+        />
+        <StatusStrip
+          state={status.state}
+          headline={headline}
+          detail={status.step === undefined ? '' : t('mobile.status.step', status.step)}
+          progress={status.progress}
+          startedAt={runningSince}
+          stopLabel={t('mobile.status.stop')}
+          onStop={stop}
+        />
+      </header>
+    )
+  }
 
   return (
     <header

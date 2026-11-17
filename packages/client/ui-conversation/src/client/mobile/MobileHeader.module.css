@@ -1,0 +1,66 @@
+/* Phone session bar: [menu button from the frame] glyph + title/connection ... trailing controls. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  /* The 56px left pad clears the frame's menu button, which sits over this edge. */
+  padding: calc(6px + env(safe-area-inset-top)) 12px 6px 56px;
+}
+
+.brand {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.glyph {
+  flex: none;
+}
+
+.names {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.title {
+  display: block;
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-success-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-success-primary) 22%, transparent);
+}
+
+.sub[data-connection='connecting'] .dot {
+  background: var(--dsw-alias-state-warning-primary, #d9a21b);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-warning-primary, #d9a21b) 22%, transparent);
+}
+
+.sub[data-connection='disconnected'] .dot {
+  background: var(--dsw-alias-state-error-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-error-primary) 22%, transparent);
+}

@@ -38,6 +38,7 @@ import { resolveSubmitMode } from '../input/submission-policy.ts'
 import { attachmentErrorText, imageSizeText } from '../image-labels.ts'
 import { ComposerBorder } from './ComposerBorder.tsx'
 import { PermissionSelect } from './PermissionSelect.tsx'
+import { VoiceButton } from '../mobile/VoiceButton.tsx'
 import css from './InputBar.module.css'
 
 export type InputBarProps = ComposerBarProps
@@ -333,6 +334,14 @@ export const InputBar = memo(function InputBar({
     editor?.getRootElement()?.focus({ preventScroll: true })
   }
 
+  // Dictated phrases land at the caret like pasted text; focus returns to the editor first because the mic
+  // button is outside it, and a space separates the phrase from the words before it.
+  const onDictated = (text: string): void => {
+    if (keyboard === undefined || text === '') return
+    editor?.getRootElement()?.focus({ preventScroll: true })
+    keyboard.paste(draft === '' || /\s$/.test(draft) ? text : ` ${text}`)
+  }
+
   const onToggleCommandMenu = (): void => {
     if (keyboard !== undefined) toggleCommandMenu?.(keyboard.caretSpan())
   }
@@ -448,6 +457,7 @@ export const InputBar = memo(function InputBar({
         ref={cardRef}
         className={clsx(css.card, workspaceTrigger && css.cardWorkspaceTrigger)}
         data-composer-card
+        data-has-draft={!empty || undefined}
         data-ta-glass=""
         onClick={workspaceTrigger ? onRequestWorkspace : undefined}
         onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
@@ -530,13 +540,21 @@ export const InputBar = memo(function InputBar({
             </div>
             {input === undefined || sessionId === undefined
               ? null
-              : renderSlot('conversation.input.left', {})}
+              : <div className={css.seatLeft}>{renderSlot('conversation.input.left', {})}</div>}
           </div>
           <div className={css.trailing}>
             {input === undefined || sessionId === undefined
               ? null
-              : renderSlot('conversation.input.right', {})}
-            {sessionId === undefined ? null : renderSlot('conversation.input.model', { locked: modelSeatLocked })}
+              : <div className={css.seatRight}>{renderSlot('conversation.input.right', {})}</div>}
+            {sessionId === undefined ? null : <div className={css.seatModel}>{renderSlot('conversation.input.model', { locked: modelSeatLocked })}</div>}
+            <VoiceButton
+              className={css.mic}
+              startLabel={t('mobile.voice.start')}
+              stopLabel={t('mobile.voice.stop')}
+              disabled={locked || machineBusy}
+              onText={onDictated}
+              onNotice={(kind) => { showToast(t(`mobile.voice.${kind}`)) }}
+            />
             {interruptible && (
               <Tooltip label={t('input.stop')} side="top" delayMs={500} disabled={stop === undefined}>
                 <button
@@ -557,6 +575,7 @@ export const InputBar = memo(function InputBar({
               <button
                 type="button"
                 className={css.primary}
+                data-idle={(empty && !primaryStops) || undefined}
                 aria-label={primaryLabel}
                 disabled={primaryDisabled}
                 onMouseDown={keepFocus}

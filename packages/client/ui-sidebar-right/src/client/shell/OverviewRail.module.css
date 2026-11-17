@@ -201,7 +201,10 @@
  * the transcript instead of a column beside it. The rows keep their own markup;
  * only the frame around them changes, and the fold has nothing to fold.
  */
+/* Phones are a supervisor surface: the session header owns the Background chip and the edited-files dock owns
+   Review, so the desktop chip rail stays off the phone. */
 :global(html[data-presentation='mobile']) .rail {
+  display: none;
   order: -1;
   flex-direction: row;
   width: 100%;
