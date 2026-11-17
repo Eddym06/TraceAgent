@@ -43,10 +43,10 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@eddym06/traceagent-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
 | `@eddym06/traceagent-tool-browser` | `browser_click`, `browser_close`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_navigate`, `browser_observe`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, file upload, and browser_eval ask for approval, and browser_upload reads only files inside the workspace. |
-| `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
+| `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
 | `@eddym06/traceagent-tool-ast-grep` | `ast_replace`, `ast_search` | `ctx.tools`, `ctx.fs`, `ctx.subprocess`, `ctx.systemPrompt`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
-| `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
+| `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
 <a id="eddym06traceagent-tool-ask-user"></a>
 
@@ -3244,6 +3244,47 @@ Read a PDF, Word, Excel, PowerPoint, HTML, CSV, JSON, image (text and metadata),
 
 Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts)
 
+### `run_tests`
+
+Run the project tests and report only the failures: counts, then each failing test with its file and error text. Detects vitest, jest, pytest, go test or node:test from the project files. Prefer it to running the test command in a shell, which prints every passing test too.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "framework": {
+      "type": "string",
+      "description": "Force one framework instead of detecting it.",
+      "enum": [
+        "vitest",
+        "jest",
+        "pytest",
+        "go",
+        "node"
+      ]
+    },
+    "filter": {
+      "type": "string",
+      "description": "A test file, a directory, or (for go) a name pattern; omit to run every test."
+    },
+    "directory": {
+      "type": "string",
+      "description": "Project directory, relative to the workspace. Defaults to the workspace root."
+    },
+    "timeout_seconds": {
+      "type": "number",
+      "description": "Stop the run after this many seconds. Defaults to 300, at most 1800."
+    },
+    "max_failures": {
+      "type": "number",
+      "description": "Failing tests to list in full. Defaults to 15, at most 100."
+    }
+  }
+}
+```
+
+Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts)
+
 ### `trace_prepare`
 
 Prepare a runtime trace of a Node.js or Python program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what code really ran — which functions, how often, in what order, and how it ended — instead of guessing from the source. Supports `node <script> [args]` and `python <script.py> [args]`.
@@ -3550,6 +3591,47 @@ Read a PDF, Word, Excel, PowerPoint, HTML, CSV, JSON, image (text and metadata),
   "required": [
     "path"
   ]
+}
+```
+
+Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts)
+
+### `run_tests`
+
+Run the project tests and report only the failures: counts, then each failing test with its file and error text. Detects vitest, jest, pytest, go test or node:test from the project files. Prefer it to running the test command in a shell, which prints every passing test too.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "framework": {
+      "type": "string",
+      "description": "Force one framework instead of detecting it.",
+      "enum": [
+        "vitest",
+        "jest",
+        "pytest",
+        "go",
+        "node"
+      ]
+    },
+    "filter": {
+      "type": "string",
+      "description": "A test file, a directory, or (for go) a name pattern; omit to run every test."
+    },
+    "directory": {
+      "type": "string",
+      "description": "Project directory, relative to the workspace. Defaults to the workspace root."
+    },
+    "timeout_seconds": {
+      "type": "number",
+      "description": "Stop the run after this many seconds. Defaults to 300, at most 1800."
+    },
+    "max_failures": {
+      "type": "number",
+      "description": "Failing tests to list in full. Defaults to 15, at most 100."
+    }
+  }
 }
 ```
 
