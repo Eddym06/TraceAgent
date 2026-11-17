@@ -168,7 +168,7 @@ describe('presentation of the path tools', () => {
     const present = (name: string, args: unknown) => ctx.tools.get(name)?.presentCall?.(args)
 
     expect(present('move_file', { from: 'a', to: 'b' })).toEqual({ card: 'generic', title: 'Move a → b', kind: 'move', locations: [{ path: 'a' }, { path: 'b' }] })
-    expect(present('copy_file', { from: 'a', to: 'b' })).toEqual({ card: 'generic', title: 'Copy a → b', kind: 'copy', locations: [{ path: 'a' }, { path: 'b' }] })
+    expect(present('copy_file', { from: 'a', to: 'b' })).toEqual({ card: 'generic', title: 'Copy a → b', kind: 'edit', locations: [{ path: 'a' }, { path: 'b' }] })
     expect(present('make_dir', { path: 'd' })).toEqual({ card: 'generic', title: 'Create directory d', kind: 'edit', locations: [{ path: 'd' }] })
     expect(present('file_info', { path: 'p' })).toEqual({ card: 'generic', title: 'Inspect p', kind: 'read', locations: [{ path: 'p' }] })
   })

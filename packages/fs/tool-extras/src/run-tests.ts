@@ -374,7 +374,7 @@ function readFacts(directory: string): ProjectFacts {
   const manifest = join(directory, 'package.json')
   if (!existsSync(manifest)) return { files }
   try {
-    return { files, packageJson: JSON.parse(readFileSync(manifest, 'utf8')) as ProjectFacts['packageJson'] }
+    return { files, packageJson: JSON.parse(readFileSync(manifest, 'utf8')) as NonNullable<ProjectFacts['packageJson']> }
   } catch {
     // A package.json that does not parse: the project is treated as having none.
     return { files }
