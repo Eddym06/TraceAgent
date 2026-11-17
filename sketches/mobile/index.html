@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0f">
+<title>TraceAgent móvil · boceto</title>
+<style>
+:root {
+  --bg: #0b0c0f; --s1: #14161b; --s2: #1b1e25; --s3: #242831;
+  --line: #ffffff14; --ink: #eef0f4; --ink2: #a4a9b5; --ink3: #6f7684;
+  --accent: #2dd4bf; --accent-ink: #04201c; --ok: #34d399; --warn: #fbbf24; --bad: #f87171;
+  --add: #0f2e22; --add-ink: #6ee7b7; --del: #35161a; --del-ink: #fca5a5;
+  --r: 16px; --sab: env(safe-area-inset-bottom, 0px); --sat: env(safe-area-inset-top, 0px);
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --bg: #f6f7f9; --s1: #ffffff; --s2: #eef0f4; --s3: #e3e6ec;
+  --line: #00000014; --ink: #14171c; --ink2: #4b5260; --ink3: #7b8392;
+  --accent: #0d9488; --accent-ink: #ffffff; --ok: #059669; --warn: #b45309; --bad: #dc2626;
+  --add: #dcfce7; --add-ink: #166534; --del: #fee2e2; --del-ink: #991b1b;
+  color-scheme: light;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; overscroll-behavior: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; background: var(--bg); }
+svg { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* header */
+.top { display: flex; align-items: center; gap: 10px; padding: 4px 12px 8px; }
+.icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--ink2); }
+.icon:active { background: var(--s2); }
+.title { flex: 1; min-width: 0; }
+.title b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink3); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.pc { color: var(--ink3); }
+
+/* status strip */
+.status { margin: 0 12px; padding: 8px 8px 8px 12px; display: flex; align-items: center; gap: 10px; background: var(--s1); border: 1px solid var(--line); border-radius: var(--r); }
+.pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; flex: none; }
+.status[data-state='idle'] .pulse { background: var(--ink3); animation: none; }
+.status[data-state='wait'] .pulse { background: var(--warn); }
+@keyframes pulse { 50% { opacity: .35; transform: scale(.8); } }
+.status .what { flex: 1; min-width: 0; }
+.status .what b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status .what span { font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.stop { height: 40px; padding: 0 14px; border-radius: 12px; background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; }
+.stop svg { width: 14px; height: 14px; fill: currentColor; }
+.status[data-state='idle'] .stop { display: none; }
+
+/* segmented */
+.seg { display: flex; margin: 10px 12px 0; padding: 3px; background: var(--s1); border: 1px solid var(--line); border-radius: 12px; }
+.seg button { flex: 1; height: 34px; border-radius: 9px; color: var(--ink2); font-weight: 600; font-size: 13.5px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.seg button[aria-selected='true'] { background: var(--s3); color: var(--ink); }
+.badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; display: grid; place-items: center; }
+
+/* views */
+.views { flex: 1; min-height: 0; position: relative; }
+.view { position: absolute; inset: 0; overflow-y: auto; padding: 14px 12px 24px; display: none; scroll-behavior: smooth; }
+.view[data-on] { display: block; }
+
+/* chat */
+.me { margin: 4px 0 14px auto; max-width: 86%; padding: 10px 14px; background: var(--s3); border-radius: 18px 18px 4px 18px; width: fit-content; }
+.ai { margin: 0 0 12px; }
+.ai p { margin: 0 0 10px; }
+code { font: 12.5px ui-monospace, 'Cascadia Code', Consolas, monospace; background: var(--s2); padding: 1px 6px; border-radius: 6px; }
+.steps { margin: 0 0 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--s1); overflow: hidden; }
+.step { display: flex; align-items: center; gap: 10px; padding: 11px 12px; font-size: 13.5px; color: var(--ink2); }
+.step + .step { border-top: 1px solid var(--line); }
+.step svg { width: 16px; height: 16px; color: var(--ink3); }
+.step .ok { margin-left: auto; color: var(--ok); width: 16px; height: 16px; }
+.step em { font-style: normal; color: var(--ink); }
+.filecard { margin: 0 0 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--s1); overflow: hidden; }
+.fhead { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px; text-align: left; }
+.fhead .name { flex: 1; min-width: 0; font: 13px ui-monospace, Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm { font: 12px ui-monospace, Consolas, monospace; }
+.pm i { font-style: normal; color: var(--add-ink); } .pm u { text-decoration: none; color: var(--del-ink); margin-left: 6px; }
+.chev { transition: transform .2s; color: var(--ink3); }
+.filecard[data-open] .chev { transform: rotate(90deg); }
+.diff { display: none; border-top: 1px solid var(--line); font: 12px/1.6 ui-monospace, Consolas, monospace; overflow-x: auto; }
+.filecard[data-open] .diff, .rev[data-open] .diff { display: block; }
+.ln { display: flex; min-width: max-content; }
+.ln s { text-decoration: none; width: 34px; text-align: right; padding-right: 8px; color: var(--ink3); flex: none; user-select: none; }
+.ln span { padding: 0 12px 0 6px; white-space: pre; }
+.ln.a { background: var(--add); color: var(--add-ink); } .ln.d { background: var(--del); color: var(--del-ink); }
+.ln.h { color: var(--ink3); background: var(--s2); }
+
+/* approval */
+.approve { margin: 0 12px 10px; padding: 14px; border-radius: 20px; background: var(--s1); border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); box-shadow: 0 10px 30px #0006; animation: rise .3s ease; }
+@keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+.approve h4 { margin: 0 0 2px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.approve h4 svg { color: var(--warn); }
+.approve small { color: var(--ink3); }
+.cmd { margin: 10px 0 12px; padding: 10px 12px; background: var(--bg); border-radius: 12px; font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-x: auto; white-space: pre; }
+.cmd b { color: var(--accent); font-weight: 600; }
+.arow { display: flex; gap: 10px; }
+.btn { flex: 1; height: 52px; border-radius: 14px; font-weight: 700; font-size: 15.5px; }
+.btn.no { background: var(--s3); color: var(--ink); }
+.btn.yes { background: var(--accent); color: var(--accent-ink); }
+.btn:active { transform: scale(.98); }
+.always { display: block; margin: 10px auto 0; color: var(--ink2); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* composer */
+.composer { padding: 8px 12px calc(10px + var(--sab)); display: flex; align-items: flex-end; gap: 8px; background: linear-gradient(transparent, var(--bg) 22%); }
+.field { flex: 1; min-height: 46px; max-height: 120px; display: flex; align-items: center; background: var(--s1); border: 1px solid var(--line); border-radius: 23px; padding: 0 6px 0 16px; }
+.field textarea { flex: 1; border: 0; outline: 0; resize: none; background: none; color: var(--ink); font: inherit; height: 24px; max-height: 100px; padding: 0; }
+.field textarea::placeholder { color: var(--ink3); }
+.round { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--s1); border: 1px solid var(--line); color: var(--ink2); flex: none; }
+.round.go { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+.round.mic.rec { background: var(--bad); color: #fff; border-color: transparent; }
+
+/* changes view */
+.sumline { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 12px; color: var(--ink2); font-size: 13px; }
+.hint { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--s2); color: var(--ink2); font-size: 12.5px; }
+.rev { position: relative; margin: 0 0 12px; border-radius: var(--r); overflow: hidden; touch-action: pan-y; }
+.rev .under { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-weight: 700; }
+.rev .keep { color: var(--ok); } .rev .undo { color: var(--bad); }
+.rev .card { position: relative; background: var(--s1); border: 1px solid var(--line); border-radius: var(--r); transition: transform .25s; }
+.rev[data-dir='r'] .under { background: color-mix(in srgb, var(--ok) 22%, var(--bg)); }
+.rev[data-dir='l'] .under { background: color-mix(in srgb, var(--bad) 22%, var(--bg)); }
+.rev.gone { height: 0 !important; margin: 0; opacity: 0; transition: all .3s; }
+.bulk { position: sticky; bottom: 0; display: flex; gap: 10px; padding: 10px 0 0; background: linear-gradient(transparent, var(--bg) 30%); }
+.bulk .btn { height: 48px; font-size: 14.5px; }
+.empty { text-align: center; color: var(--ink3); padding: 60px 20px; }
+
+/* sheets */
+.scrim { position: fixed; inset: 0; background: #0009; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+.scrim[data-on] { opacity: 1; pointer-events: auto; }
+.sheet { position: fixed; left: 50%; bottom: 0; width: 100%; max-width: 560px; transform: translate(-50%, 105%); transition: transform .28s cubic-bezier(.2, .8, .2, 1); background: var(--s1); border-radius: 24px 24px 0 0; padding: 8px 16px calc(18px + var(--sab)); z-index: 21; max-height: 86%; overflow-y: auto; border: 1px solid var(--line); border-bottom: 0; }
+.sheet[data-on] { transform: translate(-50%, 0); }
+.grab { width: 38px; height: 4px; border-radius: 2px; background: var(--s3); margin: 4px auto 14px; }
+.sheet h5 { margin: 16px 0 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 14px; background: var(--s2); text-align: left; border: 1.5px solid transparent; }
+.opt[aria-checked='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--s2)); }
+.opt b { display: block; font-size: 14.5px; } .opt span { font-size: 12.5px; color: var(--ink3); }
+.opt .t { flex: 1; }
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.chipb { padding: 14px 8px; border-radius: 14px; background: var(--s2); display: grid; justify-items: center; gap: 6px; font-size: 12.5px; color: var(--ink2); }
+
+.drawer { position: fixed; inset: 0 auto 0 0; width: min(84%, 340px); transform: translateX(-102%); transition: transform .28s cubic-bezier(.2, .8, .2, 1); background: var(--s1); z-index: 21; padding: calc(16px + var(--sat)) 12px 16px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.drawer[data-on] { transform: none; }
+.drawer h5 { margin: 12px 8px 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
+.srow { display: flex; align-items: center; gap: 10px; padding: 11px 10px; border-radius: 12px; text-align: left; width: 100%; }
+.srow[aria-current] { background: var(--s3); }
+.srow span { margin-left: auto; font-size: 12px; color: var(--ink3); }
+.pcstat { margin-top: auto; padding: 12px; border-radius: 14px; background: var(--s2); font-size: 13px; color: var(--ink2); display: flex; gap: 10px; align-items: center; }
+
+/* voice */
+.voice { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 94%, transparent); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 30px; text-align: center; }
+.voice[data-on] { display: flex; }
+.wave { display: flex; align-items: center; gap: 5px; height: 70px; }
+.wave i { width: 5px; border-radius: 3px; background: var(--accent); animation: wv 1s ease-in-out infinite; }
+@keyframes wv { 0%, 100% { height: 10px; } 50% { height: 60px; } }
+.voice p { font-size: 19px; margin: 0; min-height: 56px; max-width: 320px; }
+.voice .arow { width: 100%; max-width: 320px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(100px + var(--sab)); transform: translate(-50%, 20px); opacity: 0; background: var(--s3); color: var(--ink); padding: 11px 16px; border-radius: 14px; font-size: 13.5px; z-index: 40; transition: all .25s; pointer-events: none; display: flex; gap: 12px; align-items: center; box-shadow: 0 8px 24px #0008; }
+.toast[data-on] { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast button { color: var(--accent); font-weight: 700; }
+.note { text-align: center; font-size: 10.5px; color: var(--ink3); padding: calc(4px + var(--sat)) 0 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2-3 2M13 15h4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+    <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></symbol>
+    <symbol id="i-cmd" viewBox="0 0 24 24"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M14 5l-4 14"/></symbol>
+    <symbol id="i-pc" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <div class="note">BOCETO · datos de ejemplo, nada es real</div>
+  <header class="top">
+    <button class="icon" id="bMenu" aria-label="Sesiones"><svg><use href="#i-menu"/></svg></button>
+    <div class="title"><b>Mejoras al simulador</b><span><i class="dot"></i><span class="pc">PC de Eddy · en línea · AutoNex</span></span></div>
+    <button class="icon" id="bTheme" aria-label="Tema"><svg><use href="#i-sun"/></svg></button>
+  </header>
+
+  <section class="status" id="status" data-state="run">
+    <i class="pulse"></i>
+    <div class="what"><b id="stWhat">Editando InputBar.module.css</b><span id="stMeta">1:24 · paso 7 · 142k tokens</span></div>
+    <button class="stop" id="bStop"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Parar</button>
+  </section>
+
+  <nav class="seg" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="chat">Chat</button>
+    <button role="tab" aria-selected="false" data-tab="changes">Cambios <i class="badge" id="nChanges">3</i></button>
+  </nav>
+
+  <main class="views">
+    <section class="view" id="vChat" data-on>
+      <div class="me">Haz que el composer quede en una sola línea en el celular y corre los tests.</div>
+      <div class="ai"><p>Voy a simplificar la fila de controles y mover acceso, modo y modelo a una hoja inferior. Empiezo leyendo los estilos actuales.</p></div>
+      <div class="steps">
+        <div class="step"><svg><use href="#i-file"/></svg>Leyó <em>InputBar.tsx</em><svg class="ok"><use href="#i-check"/></svg></div>
+        <div class="step"><svg><use href="#i-file"/></svg>Leyó <em>InputBar.module.css</em><svg class="ok"><use href="#i-check"/></svg></div>
+        <div class="step"><svg><use href="#i-edit"/></svg>Editó <em>2 archivos</em><svg class="ok"><use href="#i-check"/></svg></div>
+      </div>
+      <div class="filecard" data-open id="fc1">
+        <button class="fhead"><svg><use href="#i-file"/></svg><span class="name">InputBar.module.css</span><span class="pm"><i>+14</i><u>−3</u></span><svg class="chev"><use href="#i-chev"/></svg></button>
+        <div class="diff" data-diff="css"></div>
+      </div>
+      <div class="ai"><p>Listo el CSS. Ahora necesito correr <code>pnpm run test</code> para confirmar que nada se rompió.</p></div>
+    </section>
+
+    <section class="view" id="vChanges">
+      <div class="sumline"><span id="sumTxt">3 archivos · <b style="color:var(--add-ink)">+61</b> <b style="color:var(--del-ink)">−9</b></span></div>
+      <div class="hint"><svg style="width:16px;height:16px"><use href="#i-chev"/></svg>Desliza a la derecha para mantener, a la izquierda para deshacer. Toca para ver el diff.</div>
+      <div id="revList"></div>
+      <div class="bulk" id="bulk"><button class="btn no" id="undoAll">Deshacer todo</button><button class="btn yes" id="keepAll">Mantener todo</button></div>
+      <div class="empty" id="emptyRev" hidden>Todo revisado ✓</div>
+    </section>
+  </main>
+
+  <div id="approveSlot"></div>
+
+  <footer class="composer">
+    <button class="round" id="bPlus" aria-label="Más"><svg><use href="#i-plus"/></svg></button>
+    <div class="field"><textarea id="txt" rows="1" placeholder="Mensaje o tarea…"></textarea></div>
+    <button class="round mic" id="bMic" aria-label="Voz"><svg><use href="#i-mic"/></svg></button>
+  </footer>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<aside class="drawer" id="drawer">
+  <h5>AutoNex</h5>
+  <button class="srow" aria-current><span style="margin:0;color:var(--accent)">●</span>Mejoras al simulador<span>ahora</span></button>
+  <button class="srow">de quién son los procesos<span>7 d</span></button>
+  <h5>SlydeCode</h5>
+  <button class="srow">Revisar plantillas<span>2 d</span></button>
+  <div class="pcstat"><svg><use href="#i-pc"/></svg><div><b style="color:var(--ink)">PC de Eddy</b><br>En línea · 3 agentes</div></div>
+</aside>
+
+<div class="sheet" id="sheetPlus">
+  <div class="grab"></div>
+  <div class="chips">
+    <button class="chipb"><svg><use href="#i-img"/></svg>Foto</button>
+    <button class="chipb"><svg><use href="#i-file"/></svg>Archivo</button>
+    <button class="chipb"><svg><use href="#i-cmd"/></svg>Comando /</button>
+  </div>
+  <h5>Acceso</h5>
+  <div class="opts" role="radiogroup" data-group="acceso">
+    <button class="opt" role="radio" aria-checked="true"><div class="t"><b>Acceso completo</b><span>Lee y escribe en el disco</span></div></button>
+    <button class="opt" role="radio" aria-checked="false"><div class="t"><b>Pedir aprobación</b><span>Pregunta antes de cada acción</span></div></button>
+    <button class="opt" role="radio" aria-checked="false"><div class="t"><b>Solo lectura</b><span>No modifica nada</span></div></button>
+  </div>
+  <h5>Modo</h5>
+  <div class="opts" role="radiogroup">
+    <button class="opt" role="radio" aria-checked="true"><div class="t"><b>Agent</b><span>Hace los cambios</span></div></button>
+    <button class="opt" role="radio" aria-checked="false"><div class="t"><b>Plan</b><span>Propone antes de actuar</span></div></button>
+  </div>
+  <h5>Modelo</h5>
+  <div class="opts" role="radiogroup">
+    <button class="opt" role="radio" aria-checked="true"><div class="t"><b>DeepSeek V4.1 Flash</b><span>Rápido · 1M de contexto</span></div></button>
+    <button class="opt" role="radio" aria-checked="false"><div class="t"><b>DeepSeek V4.1 Pro</b><span>Más cuidadoso</span></div></button>
+  </div>
+</div>
+
+<div class="voice" id="voice">
+  <div class="wave"><i style="animation-delay:0s"></i><i style="animation-delay:.1s"></i><i style="animation-delay:.2s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.15s"></i><i style="animation-delay:.25s"></i><i style="animation-delay:.05s"></i></div>
+  <p id="voiceTxt">Escuchando…</p>
+  <div class="arow"><button class="btn no" id="vCancel">Cancelar</button><button class="btn yes" id="vSend">Usar texto</button></div>
+</div>
+
+<div class="toast" id="toast"><span id="toastTxt"></span><button id="toastUndo">Deshacer</button></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const FILES = [
+  { name: 'InputBar.module.css', add: 14, del: 3, diff: [['h', '@@ .row'], ['d', '  gap: 12px;', 289], ['a', '  gap: 6px 8px;', 289], ['a', '  padding: 2px 6px 6px;', 295], ['n', '  min-width: 0;', 296], ['d', '  flex-wrap: wrap;', 291], ['a', '  flex-wrap: nowrap;', 291]] },
+  { name: 'ConversationRoot.tsx', add: 38, del: 6, diff: [['h', '@@ composerBar'], ['n', '  const inputBar = renderSlot(', 345], ['d', "    variant: hero ? 'hero' : 'composer',", 346], ['a', "    variant: hero ? 'hero' : 'composer',", 346], ['a', '    sheet: true,', 347], ['n', '  )', 348]] },
+  { name: 'MobileSheet.tsx', add: 9, del: 0, diff: [['h', '@@ nuevo archivo'], ['a', 'export function MobileSheet({ open, onClose, children }) {', 1], ['a', '  return <div data-sheet={open || undefined}>{children}</div>', 2], ['a', '}', 3]] },
+]
+const state = { revs: FILES.map((f, i) => ({ ...f, id: i, done: false })), running: true, awaiting: false, sec: 84 }
+
+function diffHtml(rows) {
+  return rows.map(([k, t, n]) => `<div class="ln ${k === 'n' ? '' : k}"><s>${n ?? ''}</s><span>${k === 'a' ? '+' : k === 'd' ? '−' : ' '} ${t.replace(/</g, '&lt;')}</span></div>`).join('')
+}
+$('[data-diff=css]').innerHTML = diffHtml(FILES[0].diff)
+$('#fc1 .fhead').onclick = () => $('#fc1').toggleAttribute('data-open')
+
+/* tabs */
+function tab(name) {
+  $$('.seg button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)))
+  $('#vChat').toggleAttribute('data-on', name === 'chat'); $('#vChanges').toggleAttribute('data-on', name === 'changes')
+}
+$$('.seg button').forEach(b => b.onclick = () => tab(b.dataset.tab))
+
+/* sheets */
+const scrim = $('#scrim')
+function open(el) { $$('.sheet,.drawer').forEach(x => x.removeAttribute('data-on')); el.setAttribute('data-on', ''); scrim.setAttribute('data-on', '') }
+function closeAll() { $$('.sheet,.drawer').forEach(x => x.removeAttribute('data-on')); scrim.removeAttribute('data-on') }
+scrim.onclick = closeAll
+$('#bMenu').onclick = () => open($('#drawer')); $('#bPlus').onclick = () => open($('#sheetPlus'))
+$$('.opts').forEach(g => $$('.opt', g).forEach(o => o.onclick = () => { $$('.opt', g).forEach(x => x.setAttribute('aria-checked', 'false')); o.setAttribute('aria-checked', 'true') }))
+$('#bTheme').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light' }
+if (matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light'
+
+/* toast */
+let tT, undoFn
+function toast(msg, undo) { $('#toastTxt').textContent = msg; undoFn = undo; $('#toastUndo').hidden = !undo; $('#toast').setAttribute('data-on', ''); clearTimeout(tT); tT = setTimeout(() => $('#toast').removeAttribute('data-on'), 3500) }
+$('#toastUndo').onclick = () => { undoFn?.(); $('#toast').removeAttribute('data-on') }
+
+/* approval */
+function showApproval() {
+  state.awaiting = true; setStatus('wait', 'Esperando tu aprobación', 'pnpm run test')
+  $('#approveSlot').innerHTML = `<div class="approve" id="ap">
+    <h4><svg><use href="#i-warn"/></svg>El agente quiere ejecutar un comando</h4><small>AutoNex · carpeta del proyecto</small>
+    <div class="cmd"><b>$</b> pnpm run test -- InputBar</div>
+    <div class="arow"><button class="btn no" id="apNo">Denegar</button><button class="btn yes" id="apYes">Aprobar</button></div>
+    <button class="always">Aprobar siempre «pnpm run test»</button></div>`
+  navigator.vibrate?.(30)
+  $('#apNo').onclick = () => decide(false); $('#apYes').onclick = () => decide(true)
+  $('#vChat').scrollTo({ top: 99999 })
+}
+function decide(ok) {
+  $('#approveSlot').innerHTML = ''; state.awaiting = false
+  toast(ok ? 'Aprobado · ejecutando tests' : 'Denegado · el agente buscará otra vía')
+  setStatus(ok ? 'run' : 'run', ok ? 'Ejecutando pnpm run test' : 'Replanteando sin ejecutar', '')
+  $('#vChat').insertAdjacentHTML('beforeend', ok
+    ? `<div class="steps"><div class="step"><svg><use href="#i-term"/></svg>Ejecutó <em>pnpm run test</em><svg class="ok"><use href="#i-check"/></svg></div></div><div class="ai"><p>Pasaron <b>1 242</b> tests, 0 fallos.</p></div>`
+    : `<div class="ai"><p>De acuerdo, no ejecuto el comando. Reviso los tipos con otra herramienta.</p></div>`)
+  $('#vChat').scrollTo({ top: 99999 })
+}
+setTimeout(showApproval, 2500)
+
+/* status */
+function setStatus(st, what, meta) { $('#status').dataset.state = st; $('#stWhat').textContent = what; if (meta !== undefined) $('#stMeta').dataset.extra = meta }
+setInterval(() => {
+  if (!state.running) return
+  state.sec++; const m = Math.floor(state.sec / 60), s = String(state.sec % 60).padStart(2, '0')
+  $('#stMeta').textContent = `${m}:${s} · paso 7 · 142k tokens${$('#stMeta').dataset.extra ? ' · ' + $('#stMeta').dataset.extra : ''}`
+}, 1000)
+$('#bStop').onclick = () => { state.running = false; $('#approveSlot').innerHTML = ''; setStatus('idle', 'Detenido', ''); $('#stMeta').textContent = 'Listo para una nueva instrucción'; toast('Agente detenido') }
+
+/* composer */
+const txt = $('#txt'), mic = $('#bMic')
+txt.oninput = () => {
+  txt.style.height = '24px'; txt.style.height = Math.min(txt.scrollHeight, 100) + 'px'
+  const has = txt.value.trim() !== ''
+  mic.classList.toggle('go', has); mic.innerHTML = `<svg><use href="#i-${has ? 'send' : 'mic'}"/></svg>`
+}
+mic.onclick = () => {
+  if (txt.value.trim()) { $('#vChat').insertAdjacentHTML('beforeend', `<div class="me">${txt.value.replace(/</g, '&lt;')}</div>`); txt.value = ''; txt.oninput(); $('#vChat').scrollTo({ top: 99999 }) }
+  else startVoice()
+}
+let vT
+function startVoice() {
+  $('#voice').setAttribute('data-on', ''); const words = 'agrega también una prueba para el nuevo componente de la hoja inferior'.split(' '); let i = 0; $('#voiceTxt').textContent = 'Escuchando…'
+  clearInterval(vT); vT = setInterval(() => { i++; $('#voiceTxt').textContent = words.slice(0, i).join(' '); if (i >= words.length) clearInterval(vT) }, 380)
+}
+$('#vCancel').onclick = () => { clearInterval(vT); $('#voice').removeAttribute('data-on') }
+$('#vSend').onclick = () => { clearInterval(vT); const t = $('#voiceTxt').textContent; $('#voice').removeAttribute('data-on'); if (t !== 'Escuchando…') { txt.value = t; txt.oninput() } }
+
+/* changes review with swipe */
+function renderRevs() {
+  const left = state.revs.filter(r => !r.done)
+  $('#nChanges').textContent = left.length; $('#nChanges').hidden = !left.length
+  $('#revList').innerHTML = ''
+  left.forEach(r => {
+    const el = document.createElement('div'); el.className = 'rev'; el.dataset.id = r.id
+    el.innerHTML = `<div class="under"><span class="keep">✓ Mantener</span><span class="undo">Deshacer ↶</span></div>
+      <div class="card"><button class="fhead"><svg><use href="#i-file"/></svg><span class="name">${r.name}</span><span class="pm"><i>+${r.add}</i><u>−${r.del}</u></span><svg class="chev"><use href="#i-chev"/></svg></button><div class="diff">${diffHtml(r.diff)}</div></div>`
+    $('#revList').append(el); bindSwipe(el, r)
+    $('.fhead', el).onclick = () => { if (!el.dataset.moved) el.toggleAttribute('data-open') }
+  })
+  $('#bulk').hidden = !left.length; $('#emptyRev').hidden = !!left.length; $('#sumTxt').hidden = !left.length
+}
+function resolve(r, keep, el) {
+  el.classList.add('gone'); r.done = true
+  setTimeout(renderRevs, 280)
+  toast(keep ? `Mantenido · ${r.name}` : `Deshecho · ${r.name}`, () => { r.done = false; renderRevs() })
+}
+function bindSwipe(el, r) {
+  const card = $('.card', el); let x0 = 0, dx = 0, drag = false
+  card.addEventListener('pointerdown', e => { x0 = e.clientX; dx = 0; drag = true; el.dataset.moved = ''; card.style.transition = 'none' })
+  addEventListener('pointermove', e => {
+    if (!drag || !card.isConnected) return
+    dx = e.clientX - x0; if (Math.abs(dx) > 6) { el.dataset.moved = '1'; el.dataset.dir = dx > 0 ? 'r' : 'l' }
+    card.style.transform = `translateX(${dx}px)`
+  })
+  addEventListener('pointerup', () => {
+    if (!drag) return; drag = false; card.style.transition = ''
+    if (Math.abs(dx) > 90) { card.style.transform = `translateX(${dx > 0 ? 110 : -110}%)`; resolve(r, dx > 0, el); navigator.vibrate?.(15) }
+    else card.style.transform = ''
+    setTimeout(() => delete el.dataset.moved, 50)
+  })
+}
+$('#keepAll').onclick = () => { state.revs.forEach(r => r.done = true); renderRevs(); toast('Todo mantenido') }
+$('#undoAll').onclick = () => { state.revs.forEach(r => r.done = true); renderRevs(); toast('Todo deshecho') }
+renderRevs()
+</script>
+</body>
+</html>
