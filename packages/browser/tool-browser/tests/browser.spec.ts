@@ -96,7 +96,17 @@ beforeAll(async () => {
         <input id="password" name="password" type="password"><button>Sign in</button></form>`)
     } else if (req.url?.startsWith('/upload')) res.end('<title>Upload</title><h1>Upload</h1><label for="f">Resume</label><input id="f" type="file"><div id="picked" aria-live="polite"></div><script>document.getElementById("f").addEventListener("change",e=>{document.getElementById("picked").textContent="picked:"+e.target.files[0].name+":"+e.target.files[0].size})</script>')
     else if (req.url?.startsWith('/drag')) res.end('<title>Drag</title><style>#src{width:60px;height:40px;background:#9cf;display:inline-block}#zone{width:160px;height:80px;border:2px dashed #333;display:inline-block;margin-left:120px}</style><h1>Drag</h1><div id="src" draggable="true" role="button" tabindex="0">drag me</div><div id="zone" role="button" tabindex="0">drop here</div><div id="out" aria-live="polite"></div><script>const z=document.getElementById("zone");document.getElementById("src").addEventListener("dragstart",e=>e.dataTransfer.setData("text","x"));z.addEventListener("dragover",e=>e.preventDefault());z.addEventListener("drop",e=>{e.preventDefault();document.getElementById("out").textContent="dropped"})</script>')
-    else if (req.url?.startsWith('/login-cookie')) { res.setHeader('set-cookie', 'ta_sid=abc123; Max-Age=3600; Path=/'); res.end('<title>Cookie set</title><h1>Cookie set</h1>') }
+    else if (req.url?.startsWith('/diag/api')) {
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify({ ok: true, note: 'seen' }))
+    } else if (req.url?.startsWith('/diag')) {
+      res.end(`<title>Diagnostics</title><h1>Diagnostics</h1>
+        <script>
+          console.error('diag boom');
+          fetch('/diag/api?token=secret');
+          fetch('http://127.0.0.1:1/nope').catch(() => {});
+        </script>`)
+    } else if (req.url?.startsWith('/login-cookie')) { res.setHeader('set-cookie', 'ta_sid=abc123; Max-Age=3600; Path=/'); res.end('<title>Cookie set</title><h1>Cookie set</h1>') }
     else if (req.url?.startsWith('/whoami')) res.end(`<title>Whoami</title><h1>cookie:${req.headers.cookie ?? 'none'}</h1>`)
     else if (req.url?.startsWith('/other')) res.end('<title>Other</title><h1>Other page</h1><a href="/">Home</a>')
     else if (req.url?.startsWith('/submitted')) res.end(`<title>Submitted</title><h1>Submitted</h1><p>${req.url}</p>`)
@@ -274,6 +284,42 @@ describe('agent browser (real Chromium)', () => {
       expect(text).not.toContain('Covered button')
       expect(text).toMatch(/scrollable/)
       expect(text).toMatch(/↓ \d+ more interactive elements below; headings: "Pricing"/)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 60_000)
+
+  it('reads console messages, request details and load metrics from the same page', async () => {
+    const ctx = await setup()
+    try {
+      await run(ctx, 'browser_navigate', { url: `${base}/diag` })
+      await new Promise(resolve => setTimeout(resolve, 400))
+
+      const consoleMessages = await run(ctx, 'browser_console', {})
+      expect(consoleMessages.isError).toBe(false)
+      expect(consoleMessages.text).toContain('[error] diag boom')
+
+      const network = await run(ctx, 'browser_network', { filter: '/diag/api' })
+      expect(network.text).toMatch(/\d+\. 200 GET (fetch|xhr) \d+ms \S+ .*\/diag\/api\?token=%3Credacted%3E/)
+      const apiNumber = idOf(network.text, /^(\d+)\. 200 GET/m)
+
+      const body = await run(ctx, 'browser_network', { body: apiNumber })
+      expect(body.text).toContain('"ok":true')
+
+      const headers = await run(ctx, 'browser_network', { headers: apiNumber })
+      expect(headers.text).toContain('Response headers:')
+
+      const failed = await run(ctx, 'browser_network', { failedOnly: true })
+      expect(failed.text).toContain('FAILED')
+
+      const perf = await run(ctx, 'browser_perf', {})
+      expect(perf.isError).toBe(false)
+      expect(perf.text).toContain('Load: TTFB')
+      expect(perf.text).toContain('Stability: CLS')
+
+      const cleared = await run(ctx, 'browser_console', { clear: true })
+      expect(cleared.text).toContain('diag boom')
+      expect((await run(ctx, 'browser_console', {})).text).toContain('console is empty')
     } finally {
       await ctx.fiber.dispose()
     }

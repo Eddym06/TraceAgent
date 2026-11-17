@@ -55,6 +55,9 @@ The service needs `webServer` for the viewer routes. The tools need `tools`, `br
 | `browser_upload` | Attach a workspace file to a file input; always asks for approval |
 | `browser_drag` | Drag between two elements or grid cells |
 | `browser_eval` | Run one JavaScript expression in the page; registered only with `allowEval`, always asks for approval |
+| `browser_console` | Console messages of the current page, by level, with `clear` to reproduce a problem |
+| `browser_network` | Requests with status, type, duration and size; filter, `failedOnly`, and `body` to read one response as text |
+| `browser_perf` | Load timings and stability: TTFB, DOMContentLoaded, load, FCP, LCP, CLS, total blocking time |
 | `browser_close` | Close the session's browser and forget its tabs and cookies |
 
 Actions that change the page return a delta: the elements and text that appeared, and a count of what disappeared. When more than half of a page's elements are new, or the URL changed, the full listing is returned instead. A result line distinguishes an updated page from no visible change; the model can then wait for a condition or choose another action. If a numbered element was replaced, the tool refreshes it only when one element with the same role, name, and context remains in the same frame; otherwise it returns an error and asks for a new observation.
@@ -145,7 +148,7 @@ Each `browser_*` tool is registered with the description and argument descriptio
 
 #### Token effect
 
-The definitions are a fixed cost on every request in the tool view; sixteen tools cost more than one, so a preset that never browses should omit the plugin.
+The definitions are a fixed cost on every request in the tool view; nineteen tools cost more than one, so a preset that never browses should omit the plugin.
 
 #### KV Cache effect
 
@@ -215,7 +218,10 @@ Append-only; newly visible content follows the reusable request prefix and does 
 - **Live view is mirrored, not driven** — the user watches the page but cannot click in the viewer; taking over control is deferred.
 - **Recording is DOM-only** — canvas, WebGL, and video content is not captured, so replay shows those areas blank; cross-origin iframes are recorded only where rrweb can reach them.
 - **Persistent profile is exclusive** — with `persistentProfile`, one agent session holds the profile at a time.
-- **Perception limits** — at most six iframes, three levels deep, are merged into the listing; closed shadow roots are invisible to the page script.
+- **Perception limits** - at most six iframes, three levels deep, are merged into the listing; closed shadow roots are invisible to the page script.
+- **Diagnostics keep the last 200 entries per tab** - console messages and requests drop their oldest entries, and a request number that was dropped no longer resolves.
+- **A body read is text-only and short-lived** - only textual content types are returned, clipped to 8 kB, and only while the response is still reachable; navigating away loses it. Binary payloads point at `browser_screenshot` and `browser_eval`.
+- **Metrics are per document** - paint and stability numbers cover the current document since it started loading; a client-side route change does not reset them, and a page loaded before this plugin reported no navigation entry.
 
 <a id="dev-note"></a>
 ### Dev Note

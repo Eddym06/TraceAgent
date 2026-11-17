@@ -18,6 +18,8 @@ import { cellName } from './grid.ts'
 import { CHALLENGE_NOTE, looksLikeChallenge } from './challenge.ts'
 import { elemLine, remember, renderHeader } from './observe.ts'
 import type { Scope } from './observe.ts'
+import { formatConsole, formatNetwork, readBody, redactHeaders } from './traffic.ts'
+import { READ_METRICS, formatMetrics, readMetrics } from './metrics.ts'
 
 const MAX_CHARS_DEFAULT = 14_000
 
@@ -643,6 +645,111 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
         const max = Math.min(120_000, Math.max(1000, Math.floor(args.max_chars ?? 30_000)))
         const result = await frame.evaluate(`window.__ta.markdown(${String(uid)},${args.full === true ? 'true' : 'false'},${String(max)})`) as { title: string; url: string; text: string }
         return { text: `Title: ${result.title}\nURL: ${result.url}\n${UNTRUSTED_OPEN}\n${result.text === '' ? '(no readable text)' : result.text}\n${UNTRUSTED_CLOSE}` }
+      })
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'browser_console',
+    presentCall: args => presentBrowserCall('browser_console', args),
+    presentResult: (args, result) => presentBrowserResult('browser_console', args, result),
+    description: 'Read the console messages of the current page, oldest first: log, info, warning, error and debug lines with the page that logged them. '
+      + 'Use it when the page misbehaves and does not say why: a failed script, a blocked request, a rejected promise. '
+      + 'The list keeps the last 200 messages; pass clear to empty it before reproducing a problem.',
+    parameters: {
+      level: { type: 'string', enum: ['log', 'info', 'warning', 'error', 'debug'], description: 'Only this level.' },
+      limit: { type: 'integer', description: 'How many of the newest messages to show. Defaults to 30, at most 100.' },
+      clear: { type: 'boolean', description: 'Empty the list after reading it.' },
+    },
+    output: OUTPUT,
+    async execute(args: { level?: string; limit?: number; clear?: boolean }, exec) {
+      return await act('browser_console', exec, 'read console', (_session, tab) => {
+        const all = tab.traffic.console.entries()
+        const filtered = args.level === undefined ? all : all.filter(entry => entry.value.level === args.level)
+        const limit = Math.min(Math.max(args.limit ?? 30, 1), 100)
+        const text = formatConsole(filtered, limit)
+        if (args.clear === true) tab.traffic.console.clear()
+        return Promise.resolve({ text })
+      })
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'browser_network',
+    presentCall: args => presentBrowserCall('browser_network', args),
+    presentResult: (args, result) => presentBrowserResult('browser_network', args, result),
+    description: 'Read the requests the current page made, newest last: status, method, type, duration and size, with FAILED for a request that never got a response. '
+      + 'Filter by a substring of the address or by resource type, or pass failedOnly for failures and 4xx/5xx. '
+      + 'Pass body with a request number to read that response body as text, clipped to 8 kB; binary payloads are refused. '
+      + 'Pass headers with a request number to read its request and response headers, with credential values redacted. '
+      + 'Numbers are stable while the request stays among the last 200.',
+    parameters: {
+      filter: { type: 'string', description: 'Only requests whose address contains this text, or whose type matches it exactly.' },
+      failedOnly: { type: 'boolean', description: 'Only failures and 4xx/5xx responses.' },
+      limit: { type: 'integer', description: 'How many of the newest requests to show. Defaults to 20, at most 50.' },
+      body: { type: 'integer', description: 'Request number to read the response body of, instead of listing.' },
+      headers: { type: 'integer', description: 'Request number to read its request and response headers of, instead of listing.' },
+      clear: { type: 'boolean', description: 'Empty the list after reading it.' },
+    },
+    output: OUTPUT,
+    async execute(
+      args: { filter?: string; failedOnly?: boolean; limit?: number; body?: number; headers?: number; clear?: boolean },
+      exec,
+    ) {
+      return await act('browser_network', exec, args.body !== undefined
+        ? `read body of request ${String(args.body)}`
+        : args.headers !== undefined ? `read headers of request ${String(args.headers)}` : 'read network', async (_session, tab) => {
+        if (args.body !== undefined) {
+          const entry = tab.traffic.network.at(args.body)
+          if (entry === undefined) {
+            const kept = tab.traffic.network.entries().length
+            return { text: `There is no request ${String(args.body)} in this tab; it keeps the last ${String(kept)}. Read the list again for current numbers.` }
+          }
+          return { text: `Request ${String(args.body)}: ${entry.method} ${entry.url}\n\n${await readBody(entry)}` }
+        }
+        if (args.headers !== undefined) {
+          const entry = tab.traffic.network.at(args.headers)
+          const response = entry?.response
+          if (entry === undefined || response === undefined) {
+            return { text: `There are no headers for request ${String(args.headers)}: it is unknown, dropped, still in flight, or it never got a response.` }
+          }
+          const request = response.request()
+          return {
+            text: [
+              `Request ${String(args.headers)}: ${entry.method} ${entry.url}`,
+              'Request headers:',
+              JSON.stringify(redactHeaders(request.headers()), null, 2),
+              'Response headers:',
+              JSON.stringify(redactHeaders(response.headers()), null, 2),
+            ].join('\n'),
+          }
+        }
+        const all = tab.traffic.network.entries()
+        const filtered = all.filter((entry) => {
+          if (args.failedOnly === true && entry.value.failure === undefined && (entry.value.status ?? 0) < 400) return false
+          if (args.filter === undefined || args.filter === '') return true
+          return entry.value.url.includes(args.filter) || entry.value.type === args.filter
+        })
+        const limit = Math.min(Math.max(args.limit ?? 20, 1), 50)
+        const text = formatNetwork(filtered, limit)
+        if (args.clear === true) tab.traffic.network.clear()
+        return { text }
+      })
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'browser_perf',
+    presentCall: args => presentBrowserCall('browser_perf', args),
+    presentResult: (args, result) => presentBrowserResult('browser_perf', args, result),
+    description: 'Measure how the current document loaded: time to first byte, DOMContentLoaded, load, transfer size, first and largest contentful paint, cumulative layout shift, and total blocking time. '
+      + 'Read it after navigating or reloading and before interacting, and read it again after reloading a change. A client-side route change does not reset the numbers.',
+    parameters: {},
+    output: OUTPUT,
+    async execute(_args: Record<string, never>, exec) {
+      return await act('browser_perf', exec, 'measure page load', async (_session, tab) => {
+        const raw = await tab.main.evaluate(READ_METRICS)
+        return { text: formatMetrics(readMetrics(raw), tab.page.url()) }
       })
     },
   }))

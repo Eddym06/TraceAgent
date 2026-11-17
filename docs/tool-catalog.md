@@ -43,7 +43,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-todo` | `todo_write` | `ctx.tools`, `owning Agent session` | `tool/call`, `todo/write`, `tool/result` | - | todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task. |
 | `@eddym06/traceagent-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@eddym06/traceagent-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
-| `@eddym06/traceagent-tool-browser` | `browser_click`, `browser_close`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_navigate`, `browser_observe`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, file upload, and browser_eval ask for approval, and browser_upload reads only files inside the workspace. |
+| `@eddym06/traceagent-tool-browser` | `browser_click`, `browser_close`, `browser_console`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_navigate`, `browser_network`, `browser_observe`, `browser_perf`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, file upload, and browser_eval ask for approval, and browser_upload reads only files inside the workspace. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
 | `@eddym06/traceagent-tool-ast-grep` | `ast_replace`, `ast_search` | `ctx.tools`, `ctx.fs`, `ctx.subprocess`, `ctx.systemPrompt`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
@@ -2798,6 +2798,39 @@ Close the agent browser and forget its tabs and cookies. Call it when the browsi
 
 Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
 
+### `browser_console`
+
+Read the console messages of the current page, oldest first: log, info, warning, error and debug lines with the page that logged them. Use it when the page misbehaves and does not say why: a failed script, a blocked request, a rejected promise. The list keeps the last 200 messages; pass clear to empty it before reproducing a problem.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string",
+      "description": "Only this level.",
+      "enum": [
+        "log",
+        "info",
+        "warning",
+        "error",
+        "debug"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "description": "How many of the newest messages to show. Defaults to 30, at most 100."
+    },
+    "clear": {
+      "type": "boolean",
+      "description": "Empty the list after reading it."
+    }
+  }
+}
+```
+
+Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
+
 ### `browser_dialog`
 
 Resolve a JavaScript alert, confirm, or prompt opened by the page. The dialog message appears in the previous tool result; the agent chooses accept or dismiss.
@@ -2941,6 +2974,44 @@ Open a web page in the agent browser, or go back, forward or reload. Returns the
 
 Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
 
+### `browser_network`
+
+Read the requests the current page made, newest last: status, method, type, duration and size, with FAILED for a request that never got a response. Filter by a substring of the address or by resource type, or pass failedOnly for failures and 4xx/5xx. Pass body with a request number to read that response body as text, clipped to 8 kB; binary payloads are refused. Pass headers with a request number to read its request and response headers, with credential values redacted. Numbers are stable while the request stays among the last 200.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "filter": {
+      "type": "string",
+      "description": "Only requests whose address contains this text, or whose type matches it exactly."
+    },
+    "failedOnly": {
+      "type": "boolean",
+      "description": "Only failures and 4xx/5xx responses."
+    },
+    "limit": {
+      "type": "integer",
+      "description": "How many of the newest requests to show. Defaults to 20, at most 50."
+    },
+    "body": {
+      "type": "integer",
+      "description": "Request number to read the response body of, instead of listing."
+    },
+    "headers": {
+      "type": "integer",
+      "description": "Request number to read its request and response headers of, instead of listing."
+    },
+    "clear": {
+      "type": "boolean",
+      "description": "Empty the list after reading it."
+    }
+  }
+}
+```
+
+Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
+
 ### `browser_observe`
 
 Read the current page again. scope "viewport" (default) lists what is on screen plus counts of what is above and below; "page" lists everything. query finds actionable elements by visible name, hint, role or value. Element numbers stay the same while the element stays on the page, so a number from an earlier view still works. Follow with browser_screenshot when layout or a canvas matters.
@@ -2966,6 +3037,19 @@ Read the current page again. scope "viewport" (default) lists what is on screen 
       "description": "Find actionable elements whose name or hint contains this text, instead of returning the full listing."
     }
   }
+}
+```
+
+Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
+
+### `browser_perf`
+
+Measure how the current document loaded: time to first byte, DOMContentLoaded, load, transfer size, first and largest contentful paint, cumulative layout shift, and total blocking time. Read it after navigating or reloading and before interacting, and read it again after reloading a change. A client-side route change does not reset the numbers.
+
+```json
+{
+  "type": "object",
+  "properties": {}
 }
 ```
 

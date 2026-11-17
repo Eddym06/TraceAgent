@@ -16,6 +16,8 @@ import { collect, diff, elemLine, remember, renderBody, renderDelta, renderHeade
 import type { Elem, FrameBases, Memory, Observation, Scope } from './observe.ts'
 import { checkUrl } from './policy.ts'
 import type { BrowserPolicy } from './policy.ts'
+import { METRICS_SCRIPT } from './metrics.ts'
+import { TabTraffic } from './traffic.ts'
 import { makeGrid, pointIn, regionOf } from './grid.ts'
 import type { Grid } from './grid.ts'
 
@@ -181,6 +183,8 @@ export class Tab {
   readonly frameCounter: { next: number } = { next: 1 }
   /** One-line notices (dialogs, downloads, console errors) to show with the next result. */
   readonly notes: string[] = []
+  /** Bounded console and request records for this tab. */
+  readonly traffic = new TabTraffic()
   lastObservation: Observation | undefined
   title: string = ''
   pendingDialog: Dialog | undefined
@@ -392,6 +396,7 @@ export class BrowserSession {
     })
     await this.context.addInitScript(AGENT_SCRIPT)
     await this.context.addInitScript(recorderInitScript({ maskAllInputs: this.config.maskAllInputs === true }))
+    await this.context.addInitScript(METRICS_SCRIPT)
     await this.context.route('**/*', async (route) => {
       const request = route.request()
       const reason = checkUrl(request.url(), this.config, { subresource: !request.isNavigationRequest() })
@@ -435,6 +440,13 @@ export class BrowserSession {
     page.on('pageerror', (error) => {
       if (tab.notes.length < 6) tab.notes.push(`Page error: ${error.message.slice(0, 160)}`)
     })
+    page.on('console', (message) => {
+      const location = message.location()
+      tab.traffic.log(message.type(), message.text(), { url: location.url, line: location.lineNumber })
+    })
+    page.on('request', (request) => { tab.traffic.begin(request) })
+    page.on('response', (response) => { tab.traffic.settle(response) })
+    page.on('requestfailed', (request) => { tab.traffic.fail(request, request.failure()?.errorText ?? '') })
     page.on('framenavigated', (frame) => {
       if (frame !== page.mainFrame()) return
       tab.log.annotate('ta:nav', { url: frame.url() })
