@@ -30,6 +30,10 @@
       "types": "./lib/types/display.d.ts",
       "default": "./lib/types/display.js"
     },
+    "./persona": {
+      "types": "./lib/types/persona.d.ts",
+      "default": "./lib/types/persona.js"
+    },
     "./typert": {
       "types": "./lib/typert.host.d.ts",
       "default": "./lib/typert.host.js"

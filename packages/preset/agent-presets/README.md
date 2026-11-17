@@ -29,16 +29,18 @@ Mount this package in a composition that should give each agent session its own 
 
 ### The shipped presets
 
-Four presets ship in this package. Three are code presets — `standard` plus one mode surface each — and the fourth is deliberately not one.
+Four presets ship in this package. `plan` and `ask` run the same tool catalog as `agent` with a different persona and access default; `creator` adds the self-referential toolset.
 
 | Preset | Contains |
 |---|---|
-| `standard` | The full coding agent: file tools, search, structural search and rewrite (`ast_search`, `ast_replace`), atomic multi-file edit (`multi_file_edit`), shell, background jobs, skills, goals, plan mode, compaction, delegation, workflows, web tools, and [explicit file delivery](../../client/ui-deliverables/README.md#explicit-deliveries) |
-| `ptc` | `standard` plus the tool-presentation row that turns the registry into a generated SDK, so the model composes a sequence in one `run_code` round trip |
-| `cordis` | `standard` plus the Cordis plugin-authoring toolset and its two skills |
-| `minimal` | A fixed persona with one persistent shell tool. Its prompt is complete, runtime context is suppressed, and compaction is absent — a training configuration, not a general agent |
+| `agent` | The autonomous lead agent: file tools, search, structural search and rewrite (`ast_search`, `ast_replace`), atomic multi-file edit (`multi_file_edit`), shell, background jobs, skills, goals, plan mode, compaction, delegation, workflows, web tools, and [explicit file delivery](../../client/ui-deliverables/README.md#explicit-deliveries) |
+| `plan` | `agent`'s catalog with a planning-only persona: explores, decides, and presents a decision-complete plan through `exit_plan_mode` |
+| `ask` | `agent`'s catalog with an evidence-first answering persona; the access selector starts read-only |
+| `creator` | `agent` plus the Cordis plugin-authoring toolset and the composition-editing skill |
 
-`ptc` and `cordis` are `standard` plus their own surface, never a trimmed `standard`. `verify-cordis-config` enforces both halves of that: a row `standard` declares must appear in the other two, and no preset row may also be active on the host plane.
+The personas themselves live in one module, [`src/persona.ts`](src/persona.ts), exported as the `./persona` row: a preset names its mode and supplies the trailing sentence instead of copying the shared prose. That row also omits guidance for a tool the assembling scope cannot call.
+
+`creator` is `agent` plus its own surface, never a trimmed `agent`. `verify-cordis-config` enforces both halves of that: a row `agent` declares must appear in the other modes (except the acting-mode rows the read-only modes omit), and no preset row may also be active on the host plane.
 
 ### How the planes divide
 
@@ -59,7 +61,7 @@ The plugin needs a `default` preset id and scans `roots` for presets:
 ```yaml
 - name: '@eddym06/traceagent-agent-presets'
   config:
-    default: standard
+    default: agent
     roots:
       - path: ~/company-presets
         trust: system
@@ -83,7 +85,7 @@ The required `default` config sets the deployment default. When a settings provi
 ```yaml
 agent-presets:
   modeSelectionEnabled: true
-  default: minimal
+  default: agent
 ```
 
 A client shows or hides selection by writing only `modeSelectionEnabled`; the [Web GUI settings switch](../../client/ui-agent-preset/README.md) does exactly that. The deployment default governs while selection is hidden; re-enabling it restores the saved user `default`, or keeps the deployment default when none has been saved. While mode selection stays enabled, choosing a default writes a user override for sessions created later. Because the Host owns the policy, it applies to every subsequently created session whose caller omits a preset, including Web, CLI, SDK, and headless callers; an explicitly named preset and every existing session remain unchanged.
@@ -128,6 +130,7 @@ This section explains the design behind the roster and the standing mount; obser
 | [`src/composition-inventory.ts`](src/composition-inventory.ts) | Flattened composition rows for plugin-listing surfaces: file reads with evaluated disabled gates, mount reads with fiber states |
 | [`src/preset.ts`](src/preset.ts) | Vocabulary: preset id rule, `AgentPreset` and `PresetRoot`, error types |
 | [`src/mount.ts`](src/mount.ts) | Subtree mounting, host base-URL handling, mount audit, `write()` suppression |
+| [`src/persona.ts`](src/persona.ts) | The shipped personas: one shared body, per-mode deltas, tool choices filtered by the assembling scope |
 | [`src/authoring.ts`](src/authoring.ts) | Copy/delete/read of locally authored presets, permission tightening |
 | [`src/metadata.ts`](src/metadata.ts) | `preset.yml` display metadata |
 | [`src/session.ts`](src/session.ts) | `agent-preset/selected` event and the `agentPreset` Session projection |
@@ -194,7 +197,7 @@ These limits define when the roster is a poor fit or needs special operational c
 - **A superseded generation is never reclaimed** — sessions already joined keep the generation they run on, and the roster holds no join count that could tell when the last one left, so the whole subtree stays mounted until the process ends. The cost is per generation rather than per session, but it is not free: `dsh-skill-filesystem` watches its roots by default, so each edit-then-create cycle adds a live watcher set.
 - **A copy is never mounted to validate** — it is byte-identical to its source, so a source broken on disk yields a copy exactly as broken as the source; discovery's health check marks both rows on the next roster read rather than deferring the failure to a session start.
 - **Health asks what is installed, not what would import** — discovery proves the composition parses in the loader dialect, holds named rows, and that each row it can prove will start names a package present above the harness base or a file that exists; it never imports one, so a package whose own entry file is missing, a plugin that throws on apply, and one waiting forever for a service all still fail at the first session. `disabled` is the one entry field the Loader interpolates, so a row carrying an expression there is left unchecked rather than judged from the file.
-- **A copy is a snapshot that drifts** — upgrading the deployment does not update copies of shipped presets, and there is no patch semantics at this layer to express "standard plus one change"; the shipped set itself accepts the same cost — `cordis` and `code` each duplicate `standard`'s full assembly and then edit it — so the whole assembly stays readable in one file.
+- **A copy is a snapshot that drifts** — upgrading the deployment does not update copies of shipped presets, and there is no patch semantics at this layer to express "`agent` plus one change"; the shipped set itself accepts the same cost — `creator` duplicates `agent`'s rows and then edits them — so the whole assembly stays readable in one file.
 - **Root scans are not watched** — every read hits the filesystem instead, which keeps the roster fresh but puts one `readdir` per root on each `list()`.
 
 <a id="dev-note"></a>

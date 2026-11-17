@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest'
+import { Context } from '@eddym06/cordis'
+import { createScope, scopeOf } from '@eddym06/traceagent-scope'
+import type { Scope, ScopeKey } from '@eddym06/traceagent-scope'
+import SystemPrompt, { renderPrompt } from '@eddym06/traceagent-system-prompt'
+import * as Persona from '../src/persona.ts'
+
+const MODES: readonly Persona.PersonaMode[] = ['agent', 'plan', 'ask', 'creator']
+
+/**
+ * Mint a scope whose holders can reach the prompt registry and the tool registry.
+ * @param ctx - the owning context.
+ * @returns the minted scope.
+ */
+async function mintScope(ctx: Context): Promise<Scope> {
+  let scope!: Scope
+  await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, { name: 'persona' }) },
+    { inject: ['systemPrompt', 'tools'] }))
+  return scope
+}
+
+/**
+ * The key a test scope was minted with.
+ * @param scope - a scope minted by {@link mintScope}.
+ * @returns its scope key.
+ */
+function scopeKey(scope: Scope): ScopeKey {
+  return scopeOf(scope.ctx)!
+}
+
+/** A presence predicate that answers the same value for every name. */
+const everyTool = (present: boolean) => () => present
+
+/**
+ * A presence predicate that reports exactly the named tools as visible.
+ * @param names - visible tool names.
+ * @returns the predicate.
+ */
+function only(...names: string[]): Persona.ToolPresence {
+  const visible = new Set(names)
+  return name => visible.has(name)
+}
+
+describe('the shipped personas', () => {
+  it('states one authority ladder in every mode', () => {
+    for (const mode of MODES) {
+      const text = Persona.personaText(mode, everyTool(true))
+      expect(text).toContain('In order of authority:')
+      expect(text).toContain('1. This system prompt and the runtime context')
+      expect(text).toContain('never the rules in 1.')
+      expect(text).not.toContain('overrides these defaults')
+      expect(text).toContain('{{model}}')
+    }
+  })
+
+  it('describes Ask mode from the access the session actually has', () => {
+    const text = Persona.personaText('ask', everyTool(true))
+    expect(text).toContain('The runtime context reports the access this session actually has')
+    expect(text).not.toContain('Ask mode is read-only')
+  })
+
+  it('names a tool only when the scope can call it', () => {
+    const withTools = Persona.personaText('agent', everyTool(true))
+    expect(withTools).toContain('lsp for precise definitions')
+    expect(withTools).toContain('Run impact before changing a symbol')
+    expect(withTools).toContain('browser_*')
+    expect(withTools).toContain('present for existing files')
+    expect(withTools).toContain('subagent_explore')
+    expect(withTools).toContain('workflow')
+    expect(withTools).toContain('schedule_create')
+
+    const withoutTools = Persona.personaText('agent', everyTool(false))
+    expect(withoutTools).not.toContain('lsp')
+    expect(withoutTools).not.toContain('impact')
+    expect(withoutTools).not.toContain('browser_')
+    expect(withoutTools).not.toContain('- Deliver: present')
+    expect(withoutTools).not.toContain('subagent_explore')
+    expect(withoutTools).not.toContain('subagent_fork')
+    expect(withoutTools).not.toContain('Use workflow when')
+    expect(withoutTools).not.toContain('schedule_create')
+    // Guidance that needs no tool survives.
+    expect(withoutTools).toContain('grep for text')
+    expect(withoutTools).toContain('Run commands: bash')
+  })
+
+  it('keeps the shared body to one home per mode', () => {
+    for (const mode of MODES) {
+      const text = Persona.personaText(mode, everyTool(true))
+      expect(text.match(/In order of authority:/g)).toHaveLength(1)
+      expect(text.match(/Formatting: you may use Mermaid/g)).toHaveLength(1)
+    }
+  })
+
+  it('omits a look-up line when the mode has no look-up tool', () => {
+    const plan = Persona.personaText('plan', only('lsp'))
+    expect(plan).toContain('Search and read: grep, glob, read (offset and limit for large files), ast_search, lsp.')
+    expect(plan).not.toContain('Look things up:')
+    expect(plan).not.toContain('Outside the repository')
+  })
+
+  it('names the skill loader in a read-only mode when it is visible', () => {
+    expect(Persona.personaText('plan', only('skill'))).toContain('skill to load a named procedure')
+    expect(Persona.personaText('plan', only('skill'))).not.toContain('subagent_explore')
+  })
+
+  it('drops the citation clause when neither web tool is visible', () => {
+    const ask = Persona.personaText('ask', only('read_document'))
+    expect(ask).toContain('read_document for PDF, Office and HTML')
+    expect(ask).not.toContain('Cite the URL')
+  })
+
+  it('points the Creator mode at the current harness home', () => {
+    const text = Persona.personaText('creator', everyTool(true))
+    expect(text).toContain('${TA_HOME:-${DSH_HOME:-$HOME/.ta}}/.agent-presets/<id>/')
+    expect(text).not.toContain('.dsh')
+  })
+
+  it('registers a scoped prefix and suffix, and resolves tool visibility per assembly', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt, { personaPrefix: 'Deployment persona.' })
+    ctx.systemPrompt.variable('model', () => 'test-model')
+    ctx.provide('tools', { get: () => undefined } as never)
+    const scope = await mintScope(ctx)
+
+    const fiber = await scope.ctx.plugin(Persona, { mode: 'ask', suffix: 'Trailing sentence.' })
+    const prompt = renderPrompt(await ctx.systemPrompt.assemble({ scope: scopeKey(scope) }))
+    expect(prompt).toContain('You are TraceAgent in Ask mode, powered by the test-model model.')
+    expect(prompt).toContain('Trailing sentence.')
+    expect(prompt).not.toContain('Deployment persona.')
+    expect(prompt).not.toContain('lsp for')
+
+    await fiber.dispose()
+    const after = renderPrompt(await ctx.systemPrompt.assemble({ scope: scopeKey(scope) }))
+    expect(after).toContain('Deployment persona.')
+    expect(after).not.toContain('You are TraceAgent in Ask mode')
+  })
+
+  it('reports tool visibility through the assembling scope', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt, { personaPrefix: '' })
+    ctx.systemPrompt.variable('model', () => 'test-model')
+    const seen: unknown[] = []
+    let visible = false
+    ctx.provide('tools', {
+      get: (name: string, scope: unknown) => {
+        seen.push([name, scope])
+        return visible && name === 'lsp' ? {} : undefined
+      },
+    } as never)
+    const scope = await mintScope(ctx)
+    await scope.ctx.plugin(Persona, { mode: 'agent' })
+    expect(renderPrompt(await ctx.systemPrompt.assemble({ scope: scopeKey(scope) }))).not.toContain('lsp for precise definitions')
+    visible = true
+    expect(renderPrompt(await ctx.systemPrompt.assemble({ scope: scopeKey(scope) }))).toContain('lsp for precise definitions')
+    expect(seen.length).toBeGreaterThan(0)
+  })
+})

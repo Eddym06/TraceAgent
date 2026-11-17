@@ -88,6 +88,7 @@
       "@eddym06/traceagent-plan-mode/client": ["./packages/plan/plan-mode/src/client.ts"],
       "@eddym06/traceagent-agent-presets/types": ["./packages/preset/agent-presets/src/types.ts"],
       "@eddym06/traceagent-agent-presets/display": ["./packages/preset/agent-presets/src/display.ts"],
+      "@eddym06/traceagent-agent-presets/persona": ["./packages/preset/agent-presets/src/persona.ts"],
       "@eddym06/traceagent-pwsh-local": ["./packages/shell/pwsh-local/src/index.ts"],
       "@eddym06/traceagent-tool-pwsh": ["./packages/shell/tool-pwsh/src/index.ts"],
       "@eddym06/traceagent-shell-env": ["./packages/shell/shell-env/src/index.ts"],
