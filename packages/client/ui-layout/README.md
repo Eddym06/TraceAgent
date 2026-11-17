@@ -35,6 +35,8 @@ The presenter consumes resolved theme snapshots and projects them onto the docum
 
 -----
 
+On phones the frame draws the sessions-menu button over the left edge of the conversation header, so the conversation costs no extra bar row; other global panels keep a bar row. The button subscribes to the active panel itself, so a panel change re-renders only that button.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 

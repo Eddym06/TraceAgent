@@ -58,6 +58,8 @@ Disabled Send and Stop buttons suppress their tooltips, including a Stop button 
 
 File chips and editable skill references share a whole-reference hover background and follow the composer's line height and text baseline. The first click delegates preview opening to the registered reference source immediately, including the first click of a double-click sequence. Subsequent clicks retain native text selection; an existing noncollapsed selection suppresses pointer preview activation. Previewing does not change the draft, its clipboard projection, or submission.
 
+In the phone presentation (`html[data-presentation="mobile"]`) the session header becomes a supervisor bar: the brand glyph, the session title with the connection state from `ctx.connection`, the `conversation.session.header.mobile` list (the Background chip), and a status strip showing the live agent state, the active plan task, and an always-reachable Stop while a turn runs, or the pending approval it waits for. The composer is one line with `+`, the draft, and a microphone inside the pill; the model chip, the access chip and the current mode glyph appear on a second line only while the card has focus, a draft, or an open menu. The microphone dictates through the Web Speech API when the browser has it and reports a toast when it does not; each finalized phrase is inserted like pasted text.
+
 <a id="temporary-composer-entries"></a>
 ## Temporary composer entries
 

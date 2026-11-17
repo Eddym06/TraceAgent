@@ -27,6 +27,9 @@ This package renders the background-job surface of the Web GUI: the Background T
 
 Mount this plugin alongside the runtime; the Background Tasks block then appears in the Overview menu whenever the session has at least one job. Live rows come first by start time, then settled rows by finish time, each showing a status glyph, the label, and an elapsed duration that ticks once per second while live and freezes at completion. A click opens the row in place to show the full command, the state with the producer's detail, and the kind.
 
+On phones the conversation header renders its `conversation.session.header.mobile` list, where this plugin registers a **Background** chip: a pill with a spinner and the live count that opens a bottom sheet listing the same jobs plus the running subagents of the session, each with an elapsed clock and a Stop button. Jobs stop through `jobKill`; a subagent stops through its own conversation cancel. Subagents carry no start time on the wire, so their clock counts from the moment the chip first saw them.
+
+
 ### Dismissal and limits
 
 Escape closes the list and returns focus to the trigger, as does a pointer press outside it. The list shows what one session can see through the wire view, so a job owned by another session never appears here; a process restart empties the list while the transcript keeps the `run_in_background` cards that started those jobs.
