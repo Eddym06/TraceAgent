@@ -501,36 +501,3 @@
 .root[data-phase='settling'] .composerSeat {
   visibility: hidden;
 }
-
-@media (max-width: 600px) {
-  .root {
-    --dsh-composer-side-clearance: 8px;
-  }
-
-  .header {
-    padding-right: 16px;
-    padding-left: 12px;
-  }
-
-  .headerUtilities {
-    gap: 4px;
-    margin-left: 8px;
-  }
-
-  .tabs {
-    max-width: 100%;
-    margin-left: 0;
-  }
-
-  .tab {
-    padding-inline: 12px;
-  }
-
-  .widthHandle {
-    display: none;
-  }
-
-  .composerStack {
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
-  }
-}
