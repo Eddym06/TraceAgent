@@ -1,8 +1,8 @@
-# The `cordis` agent preset: the standard coding agent, plus the ability to
+# The `creator` agent preset: the `agent` preset, plus the ability to
 # read and write the runtime it is running in.
 #
 # It exists so a person can ask an agent to author another agent. Everything in
-# `standard` is here unchanged; what is added is the self-referential Cordis
+# `agent` is here unchanged; what is added is the self-referential Cordis
 # toolset, a skill that teaches composition authoring, and a persona that says
 # which of the two planes an edit belongs to.
 #
