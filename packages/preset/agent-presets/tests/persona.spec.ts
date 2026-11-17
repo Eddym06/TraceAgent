@@ -68,6 +68,8 @@ describe('the shipped personas', () => {
     expect(withTools).toContain('subagent_explore')
     expect(withTools).toContain('workflow')
     expect(withTools).toContain('schedule_create')
+    expect(withTools).toContain('move_file to rename or move')
+    expect(withTools).toContain('run_tests runs the project test suite')
 
     const withoutTools = Persona.personaText('agent', everyTool(false))
     expect(withoutTools).not.toContain('lsp')
@@ -78,6 +80,8 @@ describe('the shipped personas', () => {
     expect(withoutTools).not.toContain('subagent_fork')
     expect(withoutTools).not.toContain('Use workflow when')
     expect(withoutTools).not.toContain('schedule_create')
+    expect(withoutTools).not.toContain('move_file')
+    expect(withoutTools).not.toContain('run_tests')
     // Guidance that needs no tool survives.
     expect(withoutTools).toContain('grep for text')
     expect(withoutTools).toContain('Run commands: bash')
