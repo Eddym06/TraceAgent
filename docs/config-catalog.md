@@ -3702,6 +3702,8 @@ export interface Config {
   mutatingTools?: string[]
   /** Shell tools whose `command` argument can run a verification (default `bash`, `pwsh`). */
   shellTools?: string[]
+  /** Tools whose successful call is itself a verification run, such as the test runner (default `run_tests`; may be empty). */
+  verificationTools?: string[]
   /** Shell commands matching any of these count as a verification run (default: common test, type-check, lint and build commands). */
   verificationPatterns?: string[]
   /** Changed paths matching any of these need no verification (default: prose documents). */
