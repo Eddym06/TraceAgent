@@ -275,3 +275,24 @@
     transition: none;
   }
 }
+
+/* Phone: the sketch's timeline — an accent-tinted rail, taller rows, and a row that never runs past the column. */
+:global(html[data-presentation='mobile']) .root {
+  max-width: 100%;
+  padding-left: 24px;
+}
+
+:global(html[data-presentation='mobile']) .root::before {
+  left: 7px;
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(var(--dsw-alias-state-business-primary), var(--dsw-alias-border-l3));
+  opacity: 0.7;
+}
+
+:global(html[data-presentation='mobile']) .row {
+  height: 36px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13.5px;
+}

@@ -221,7 +221,7 @@ describe('MobileHeader', () => {
   it('shows the title, the connection caption and the trailing controls', () => {
     render(<MobileHeader title="Fix the build" connection="connected" running={false} trailing={<button type="button">Background</button>} t={t} />)
     expect(screen.getByText('Fix the build')).toBeTruthy()
-    expect(screen.getByText('Connected to your PC')).toBeTruthy()
+    expect(screen.getByText('Connected')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Background' })).toBeTruthy()
   })
 

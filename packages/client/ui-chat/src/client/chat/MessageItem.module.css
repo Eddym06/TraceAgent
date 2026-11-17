@@ -472,3 +472,16 @@
     animation: none;
   }
 }
+/* Phone: the user bubble is a solid layer with the sketch's tail corner instead of frosted glass. */
+:global(html[data-presentation='mobile']) .bubble {
+  background: var(--dsw-alias-bg-layer-3, var(--dsw-alias-bg-layer-1));
+  border-radius: 18px 18px 5px 18px;
+  box-shadow: none;
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+:global(html[data-presentation='mobile']) .userStack {
+  max-width: 86%;
+}

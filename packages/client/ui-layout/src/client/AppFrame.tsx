@@ -303,7 +303,8 @@ export function AppFrame({
       {/* Phones get the plain theme canvas: no animated dot grid, drift or contour lines. */}
       {!mobile && <BackdropDrift />}
       {!mobile && <BackdropDots />}
-      <LiquidGlassDefs />
+      {/* The refraction filter needs a blurred backdrop every frame; phones draw flat surfaces instead. */}
+      {!mobile && <LiquidGlassDefs />}
       <DocumentTitle
         productTitle={productTitle}
         useSessions={useSessions}

@@ -344,3 +344,22 @@
     font-size: 12.5px;
   }
 }
+
+/* Phone hero: the mark leads on its own line with a soft accent glow, the headline centred under it. */
+:global(html[data-presentation='mobile']) .headline {
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+:global(html[data-presentation='mobile']) .brandMark {
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, transparent));
+}
+
+:global(html[data-presentation='mobile']) .titleGroup {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}

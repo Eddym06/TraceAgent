@@ -22,6 +22,8 @@ The phone becomes a supervisor surface assembled from the existing plugins, with
 
 **Drawer and cards.** `ui-sidebar` registers a light/dark toggle in `sidebar.footer.action`, rendered only on phones. The `propose_next_actions` card stacks its choices as full-width 48px buttons whose labels wrap.
 
+**Flat surfaces and no overflow.** Phones draw flat surfaces: the liquid-glass refraction filter is not mounted, the user bubble and composer are solid layers, and the chat rail is an accent-tinted timeline. A phone-only block in the conversation stylesheet lets every flex child shrink, breaks long paths anywhere, and scrolls code blocks and tables inside their own box, so the page never scrolls sideways. The hero shows the glowing mark over the headline, the workspace chip, and the same one-line composer; the hero Agent chip is hidden because the composer carries the mode glyph.
+
 ## Alternatives considered
 
 **A separate mobile client package.** Rejected: every piece would have duplicated state the existing plugins already own (jobs, checkpoints, modes, models), and the two presentations would drift.

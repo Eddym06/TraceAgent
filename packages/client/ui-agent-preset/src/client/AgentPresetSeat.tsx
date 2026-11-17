@@ -200,6 +200,7 @@ export function AgentPresetSeat({ load, select, introduced, useAgentPresetSeat, 
           <button
             type="button"
             className={css.seat}
+            data-desktop-only=""
             aria-haspopup="menu"
             aria-expanded={open}
             title={state.error ?? t('seatHint')}
