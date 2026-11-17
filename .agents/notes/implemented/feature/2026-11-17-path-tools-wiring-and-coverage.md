@@ -27,4 +27,4 @@ Status: implemented
 - `edit-diagnostics` still watches only content-editing tools, and the legacy checkpoint tree of `multi_file_edit` does not snapshot moves: the change journal records them.
 - A turn that moves a file and ends without a check now receives the one verification reminder, which costs one model step.
 - Snapshots that list tool schemas and system prompts (every session and SDK case with `tool-fs` mounted) need re-recording on a POSIX host; they were not refreshed here.
-- `packages/fs/tool-multi-file-edit/src/checkpoint.ts` remains below the per-file gate and is outside this change.
+- `checkpoint.ts` of `multi_file_edit` reached the per-file gate in the same change: its optional label and `auto` flag had one caller that always passed both, so `captureCheckpoint` now takes a required label and always marks the node automatic.
