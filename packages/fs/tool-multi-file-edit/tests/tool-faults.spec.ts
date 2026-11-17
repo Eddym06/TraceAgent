@@ -76,15 +76,15 @@ const entry = { file_path: 'a.ts', old_string: 'one', new_string: 'two' }
 
 describe('validateArgs', () => {
   it('rejects a missing or oversized edit list', () => {
-    expect(() => validateArgs({ edits: 'nope' as never })).toThrow('at least one')
-    expect(() => validateArgs({ edits: [] })).toThrow('at least one')
-    expect(() => validateArgs({ edits: Array.from({ length: MAX_FILES + 1 }, () => entry) })).toThrow('more than')
+    expect(() => { validateArgs({ edits: 'nope' as never }) }).toThrow('at least one')
+    expect(() => { validateArgs({ edits: [] }) }).toThrow('at least one')
+    expect(() => { validateArgs({ edits: Array.from({ length: MAX_FILES + 1 }, () => entry) }) }).toThrow('more than')
   })
 
   it('rejects a blank path, an empty old string, and a no-op pair', () => {
-    expect(() => validateArgs({ edits: [{ ...entry, file_path: ' ' }] })).toThrow('file_path must be a non-empty string')
-    expect(() => validateArgs({ edits: [{ ...entry, old_string: '' }] })).toThrow('old_string must be a non-empty string for a.ts')
-    expect(() => validateArgs({ edits: [{ ...entry, new_string: 'one' }] })).toThrow('must differ')
+    expect(() => { validateArgs({ edits: [{ ...entry, file_path: ' ' }] }) }).toThrow('file_path must be a non-empty string')
+    expect(() => { validateArgs({ edits: [{ ...entry, old_string: '' }] }) }).toThrow('old_string must be a non-empty string for a.ts')
+    expect(() => { validateArgs({ edits: [{ ...entry, new_string: 'one' }] }) }).toThrow('must differ')
   })
 })
 

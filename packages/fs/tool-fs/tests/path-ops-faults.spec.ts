@@ -40,7 +40,7 @@ describe('move_file on a file when the source cannot be removed', () => {
     const remove = ctx.fs.remove.bind(ctx.fs)
     vi.spyOn(ctx.fs, 'remove').mockImplementation(async (target, expected, signal, policy) => {
       if (target.displayPath === join(dir, 'a.txt')) throw new FsError('source is locked', 'FS_IO_ERROR')
-      return await remove(target, expected, signal, policy)
+      await remove(target, expected, signal, policy)
     })
 
     const result = await call('move_file', { from: 'a.txt', to: 'b.txt' })
