@@ -41,6 +41,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--dsw-alias-state-business-primary);
   box-shadow: 0 0 12px var(--dsw-alias-state-business-primary);
   animation: strip-pulse 1.6s ease-in-out infinite;

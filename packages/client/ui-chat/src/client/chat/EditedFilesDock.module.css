@@ -178,3 +178,42 @@
     transition: none;
   }
 }
+
+/* Phones: a two-line summary ("N files edited" over the +/- counts) with 44px Undo and Keep; tapping opens the review sheet. */
+:global(html[data-presentation='mobile']) .bar {
+  padding: 6px 6px 6px 8px;
+}
+
+:global(html[data-presentation='mobile']) .summary {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'chevron title' 'chevron delta';
+  align-items: center;
+  column-gap: 8px;
+  min-height: 44px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+}
+
+:global(html[data-presentation='mobile']) .summary .chevron {
+  grid-area: chevron;
+  transform: rotate(-90deg);
+}
+
+:global(html[data-presentation='mobile']) .summary > span:nth-of-type(1) {
+  grid-area: title;
+}
+
+:global(html[data-presentation='mobile']) .summary .delta {
+  grid-area: delta;
+  font-weight: 500;
+}
+
+:global(html[data-presentation='mobile']) .actions button {
+  min-width: 72px;
+  min-height: 44px;
+  border-radius: 12px;
+}

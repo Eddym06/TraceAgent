@@ -34,6 +34,7 @@ async function bench(declare = true) {
   const uiWorkspace = { startSession: vi.fn() }
   ctx.provide('layout', layout)
   ctx.provide('uiWorkspace', uiWorkspace as never)
+  ctx.provide('theme', { setTheme: vi.fn(), getTheme: () => ({ active: { colorScheme: 'dark' } }) } as never)
   ctx.provide('locale', new LocaleRuntime(ctx))
   const slots = ctx.get('slots') as SlotRegistry
   if (declare) {
@@ -54,7 +55,7 @@ describe('ui-sidebar apply', () => {
   })
 
   it('declares only the services it uses', () => {
-    expect(inject).toEqual(['slots', 'layout', 'uiWorkspace', 'locale'])
+    expect(inject).toEqual(['slots', 'layout', 'uiWorkspace', 'locale', 'theme'])
   })
 
   it('registers the shell and declares its child seats', async () => {
@@ -98,6 +99,25 @@ describe('ui-sidebar apply', () => {
     expect(b.slots.entries('sidebar')).toHaveLength(1)
     disposeRoot()
     await fiber.dispose()
+  })
+
+  it('registers the drawer theme toggle over the theme service', async () => {
+    const b = await bench()
+    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    const [entry] = b.slots.entriesOfSlot('sidebar.footer.action')
+    expect(entry!.options.id).toBe('theme-toggle')
+    type Face = { setTheme: (id: string) => void; isDark: () => boolean; subscribe: (l: () => void) => () => void }
+    const face = (entry!.inject as () => Face)()
+    expect(face.isDark()).toBe(true)
+    face.setTheme('light')
+    expect((b.ctx.get('theme') as unknown as { setTheme: ReturnType<typeof vi.fn> }).setTheme).toHaveBeenCalledWith('light')
+    const listener = vi.fn()
+    const unsubscribe = face.subscribe(listener)
+    b.ctx.emit('theme/change', {} as never)
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe()
+    b.ctx.emit('theme/change', {} as never)
+    expect(listener).toHaveBeenCalledTimes(1)
   })
 
   it('projects plugin-owned panel entries and removes them with their owner', async () => {

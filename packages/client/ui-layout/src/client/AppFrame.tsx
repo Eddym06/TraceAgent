@@ -39,6 +39,30 @@ function CenterColumn(props: { children?: ReactNode }) {
   return <div className={css.centerCol}>{props.children}</div>
 }
 
+/**
+ * The phone's top bar with the sessions-menu button. On the conversation the session header carries the title, so
+ * the bar floats over the header's left edge (`data-overlay`) instead of taking a row; other panels keep the row.
+ * It owns the active-panel subscription so a panel change re-renders only this bar.
+ */
+function MobileBar({ usePanelInfo, label, onMenu }: Pick<PropsRuntime<'root'>, 'usePanelInfo'> & { label: string; onMenu: () => void }) {
+  const overConversation = usePanelInfo(info => (info.activePanelId ?? 'conversation') === 'conversation')
+  return (
+    <div className={css.mobileBar} data-overlay={overConversation || undefined}>
+      <button type="button" className={css.mobileBarButton} aria-label={label} onClick={onMenu}>
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+          <path
+            d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+  )
+}
+
 /** Subscribe to the main key without subscribing the column frame to each panel id. */
 function MainPanel({ usePanelInfo, renderSlot }: Pick<PropsRuntime<'root'>, 'usePanelInfo'> & PropsRenderSlots<'main'>) {
   const panelId = usePanelInfo(info => info.activePanelId)
@@ -130,7 +154,6 @@ export function AppFrame({
   t,
 }: AppFrameProps) {
   const layoutInfo = useStore(state => state.layoutInfo)
-  const activePanelId = usePanelInfo(info => info.activePanelId)
   const frameRef = useRef<HTMLDivElement | null>(null)
   const viewport = layoutInfo.viewportWidth
   // Phones get the single-column presentation: width decides by default, and
@@ -270,7 +293,6 @@ export function AppFrame({
           : `${cols.sidebar}px minmax(0, 1fr) ${cols.rightbar}px`,
       }}
       data-mobile={mobile || undefined}
-      data-bar-overlay={mobile && (activePanelId ?? 'conversation') === 'conversation' || undefined}
       data-drawer-open={mobile && layoutInfo.narrowExpanded || undefined}
       data-sidebar-collapsed={sidebarCollapsed || undefined}
       data-rightbar-collapsed={cols.rightbar === 0 || undefined}
@@ -307,24 +329,7 @@ export function AppFrame({
             >
               {sidebar}
             </div>
-            <div className={css.mobileBar}>
-              <button
-                type="button"
-                className={css.mobileBarButton}
-                aria-label={t('sessions')}
-                onClick={() => { actions.toggleSidebar() }}
-              >
-                <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
-                  <path
-                    d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            </div>
+            <MobileBar usePanelInfo={usePanelInfo} label={t('sessions')} onMenu={() => { actions.toggleSidebar() }} />
             <CenterColumn>{main}</CenterColumn>
             {/* The sheet keeps the same slot: the panel is fixed to the
                 viewport here, so its column neither takes a track nor a row. */}

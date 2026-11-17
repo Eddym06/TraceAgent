@@ -603,6 +603,18 @@ describe('AppFrame frame measurement lifecycle', () => {
     window.history.replaceState({}, '', '/')
   })
 
+  it('floats the menu button over the conversation header and gives other panels their own bar row', () => {
+    window.history.replaceState({}, '', '/?view=mobile')
+    const { frame, instance } = mountFrame()
+    const bar = (): HTMLElement => frame.querySelector('[aria-label="sessions"]')!.parentElement as HTMLElement
+    expect(bar().getAttribute('data-overlay')).toBe('true')
+    act(() => { instance.actions.selectPanel('panel-a' as MainPanelId) })
+    expect(bar().getAttribute('data-overlay')).toBeNull()
+    act(() => { instance.actions.selectPanel(null) })
+    expect(bar().getAttribute('data-overlay')).toBe('true')
+    window.history.replaceState({}, '', '/')
+  })
+
   it('publishes the desktop presentation when the frame has room', () => {
     const { frame } = mountFrame()
     expect(frame.getAttribute('data-mobile')).toBeNull()

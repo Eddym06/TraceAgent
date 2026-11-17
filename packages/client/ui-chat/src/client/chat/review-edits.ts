@@ -1,5 +1,6 @@
 /** Folds one Turn's tool results into per-file edit totals and tracks the user's keep/undo decisions. */
 
+import type { DiffHunk } from '@eddym06/traceagent-client-ui-primitives'
 import type { ActivityNodeLike } from './activity-groups.ts'
 
 /** Net line change of one file across a Turn's successful mutations. */
@@ -8,6 +9,22 @@ export interface EditedFile {
   readonly path: string
   readonly linesAdded: number
   readonly linesRemoved: number
+  /** Applied hunks the tools reported for this path, for the phone review sheet; absent when none were recorded. */
+  readonly hunks?: readonly DiffHunk[]
+}
+
+/** Hunks of one result's `diffs` metadata that belong to `path`; malformed entries are ignored. */
+function hunksFor(meta: Record<string, unknown> | undefined, path: string): DiffHunk[] {
+  const diffs = meta?.diffs
+  if (!Array.isArray(diffs)) return []
+  const hunks: DiffHunk[] = []
+  for (const value of diffs) {
+    const hunk = record(value)
+    if (hunk?.path !== path || typeof hunk.newText !== 'string') continue
+    if (hunk.oldText !== null && typeof hunk.oldText !== 'string') continue
+    hunks.push({ path, oldText: hunk.oldText, newText: hunk.newText })
+  }
+  return hunks
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -20,24 +37,31 @@ function record(value: unknown): Record<string, unknown> | undefined {
  * @returns one entry per path, in first-touched order.
  */
 export function collectEdits(nodes: readonly ActivityNodeLike[]): EditedFile[] {
-  const totals = new Map<string, { added: number; removed: number }>()
+  const totals = new Map<string, { added: number; removed: number; hunks: DiffHunk[] }>()
   for (const node of nodes) {
     if (node.kind !== 'tool-call') continue
     const root = record(record(node.data)?.root)
     if (root?.kind !== 'tool-result' || root.isError === true) continue
-    const deltas = record(root.meta)?.fileDeltas
+    const meta = record(root.meta)
+    const deltas = meta?.fileDeltas
     if (!Array.isArray(deltas)) continue
     for (const value of deltas) {
       const row = record(value)
       if (typeof row?.path !== 'string' || row.path === '') continue
-      const total = totals.get(row.path) ?? { added: 0, removed: 0 }
+      const total = totals.get(row.path) ?? { added: 0, removed: 0, hunks: [] }
       totals.set(row.path, {
         added: total.added + (typeof row.linesAdded === 'number' ? row.linesAdded : 0),
         removed: total.removed + (typeof row.linesRemoved === 'number' ? row.linesRemoved : 0),
+        hunks: [...total.hunks, ...hunksFor(meta, row.path)],
       })
     }
   }
-  return [...totals].map(([path, total]) => ({ path, linesAdded: total.added, linesRemoved: total.removed }))
+  return [...totals].map(([path, total]) => ({
+    path,
+    linesAdded: total.added,
+    linesRemoved: total.removed,
+    ...total.hunks.length === 0 ? {} : { hunks: total.hunks },
+  }))
 }
 
 /** Files of one Turn the user has settled. */

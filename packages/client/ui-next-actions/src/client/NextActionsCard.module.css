@@ -163,3 +163,33 @@
     transition: none;
   }
 }
+
+/* Phones: choices stack as full-width 48px buttons whose labels wrap, so a long suggestion never overflows. */
+:global(html[data-presentation='mobile']) .actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px 14px 0;
+}
+
+:global(html[data-presentation='mobile']) .action {
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-presentation='mobile']) .status {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 12px 16px 0;
+}
+
+:global(html[data-presentation='mobile']) .statusText {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

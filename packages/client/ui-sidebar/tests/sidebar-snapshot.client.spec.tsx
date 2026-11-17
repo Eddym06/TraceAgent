@@ -41,6 +41,7 @@ async function bench(options: { locale?: 'en' } = {}) {
   const runtime = await SlotTestRuntime.create()
   runtime.ctx.provide('layout', { toggleSidebar: vi.fn() })
   runtime.ctx.provide('uiWorkspace', { startSession: vi.fn() } as never)
+  runtime.ctx.provide('theme', { setTheme: vi.fn(), getTheme: () => ({ active: { colorScheme: 'dark' } }) } as never)
   const locale = new LocaleRuntime(runtime.ctx)
   locale.register('common', { es: commonEs, en: commonEn })
   if (options.locale === 'en') locale.setLocale('en')

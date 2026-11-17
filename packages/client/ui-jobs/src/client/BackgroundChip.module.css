@@ -48,6 +48,7 @@
   border: 2px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 25%, transparent);
   border-top-color: var(--dsw-alias-state-business-primary);
   border-radius: 50%;
+  corner-shape: round;
   animation: bg-spin 0.9s linear infinite;
 }
 

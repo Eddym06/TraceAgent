@@ -157,9 +157,8 @@ function mount(
   const useSession = bindSnapshotSelector(session)
   const conversation = createSnapshotStore<ConversationSnapshot>(EMPTY_CONVERSATION_SNAPSHOT)
   const useConversation = bindSnapshotSelector(conversation)
-  const useSessionPendingInteraction = bindSnapshotSelector(
-    createSnapshotStore<SessionPendingInteractionSnapshot>(new Map()),
-  )
+  const pendingStore = createSnapshotStore<SessionPendingInteractionSnapshot>(new Map())
+  const useSessionPendingInteraction = bindSnapshotSelector(pendingStore)
   const store = createConversationStore().create()
   store.actions.setDraft('ordinary draft')
   const { wiring, sink } = fakeWiring()
@@ -209,6 +208,8 @@ function mount(
           actions={store.actions}
           renderSlot={renderSlot as never}
           open={open}
+          useConnectionState={bindSnapshotSelector(createSnapshotStore<'connected' | undefined>(undefined))}
+          stop={stop}
           selectView={(view) => { store.actions.setView(view) }}
           t={t}
         />
@@ -317,11 +318,88 @@ function mount(
   }
   const view = render(<ConversationRoot {...props} />)
   return {
-    view, store, wiring, sink, retargetWorkspace, session, conversation, slotCalls, lineageOwners, seatOwners, open,
+    view, store, wiring, sink, stop, pendingStore, retargetWorkspace, session, conversation, slotCalls, lineageOwners, seatOwners, open,
     pickerOwner: () => pickerOwner,
     rerender: () => { view.rerender(<ConversationRoot {...props} />) },
   }
 }
+
+describe('phone presentation', () => {
+  beforeEach(() => { document.documentElement.dataset.presentation = 'mobile' })
+  afterEach(() => { delete document.documentElement.dataset.presentation })
+
+  it('replaces the title row and view tabs with the supervisor bar', () => {
+    const b = mount(sessionSnapshotOf())
+    const header = b.view.container.querySelector('header')!
+    expect(header.hasAttribute('data-mobile-supervisor')).toBe(true)
+    expect(header.textContent).toContain('Child')
+    expect(header.querySelector('[role="tablist"]')).toBeNull()
+    expect(b.slotCalls).toContain('conversation.session.header.mobile')
+    expect(b.slotCalls).not.toContain('conversation.session.header.actions')
+  })
+
+  it('shows a status strip with Stop while the turn runs and drops it when the turn ends', () => {
+    const b = mount(sessionSnapshotOf({ running: true }))
+    expect(b.view.getByRole('status').textContent).toContain('Working')
+    fireEvent.click(b.view.getByRole('button', { name: 'Stop' }))
+    expect(b.stop).toHaveBeenCalledOnce()
+    act(() => { b.session.set({ ...b.session.getSnapshot(), running: false }) })
+    expect(b.view.queryByRole('status')).toBeNull()
+  })
+
+  it('says it waits for the user while an approval is pending', () => {
+    const b = mount(sessionSnapshotOf({ running: true }))
+    act(() => { b.pendingStore.set(new Map([[SID, {}]]) as never) })
+    expect(b.view.getByRole('status').textContent).toContain('Waiting for your approval')
+    expect(b.view.queryByRole('button', { name: 'Stop' })).toBeNull()
+  })
+
+  it('keeps the desktop title row outside the phone presentation', () => {
+    delete document.documentElement.dataset.presentation
+    const b = mount(sessionSnapshotOf())
+    expect(b.view.container.querySelector('header')!.hasAttribute('data-mobile-supervisor')).toBe(false)
+  })
+
+  it('inserts dictated text through the composer paste with a separating space', () => {
+    const b = mount(sessionSnapshotOf())
+    const paste = vi.spyOn(b.wiring, 'paste').mockImplementation(() => {})
+    class Engine {
+      onresult: ((event: unknown) => void) | null = null
+      onerror: unknown = null
+      onend: (() => void) | null = null
+      lang = ''
+      continuous = false
+      interimResults = false
+      constructor() { engines.push(this) }
+      start() {}
+      stop() { this.onend?.() }
+      abort() {}
+    }
+    const engines: Engine[] = []
+    vi.stubGlobal('SpeechRecognition', Engine)
+    fireEvent.click(b.view.getByRole('button', { name: 'Dictate' }))
+    const say = (text: string): void => {
+      const result = Object.assign([{ transcript: text }], { isFinal: true })
+      act(() => { engines[0]!.onresult!({ resultIndex: 0, results: Object.assign([result], { length: 1 }) }) })
+    }
+    say('hello')
+    expect(paste).toHaveBeenLastCalledWith(' hello')
+    act(() => { b.wiring.setDraft('done ') })
+    say('world')
+    expect(paste).toHaveBeenLastCalledWith('world')
+    act(() => { b.wiring.setDraft('') })
+    say('first')
+    expect(paste).toHaveBeenLastCalledWith('first')
+    say('')
+    expect(paste).toHaveBeenCalledTimes(3)
+  })
+
+  it('toasts when the browser cannot dictate', () => {
+    const b = mount(sessionSnapshotOf())
+    fireEvent.click(b.view.getByRole('button', { name: 'Dictate' }))
+    expect(document.body.textContent).toContain('Voice input is not available in this browser')
+  })
+})
 
 describe('Hero chrome', () => {
   it('renders the English preview badge through the hero locale seat', () => {

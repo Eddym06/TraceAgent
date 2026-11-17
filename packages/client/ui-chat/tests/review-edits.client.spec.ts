@@ -33,6 +33,30 @@ describe('collectEdits', () => {
   })
 })
 
+describe('collectEdits hunks', () => {
+  const result = (meta: Record<string, unknown>) => toolNode({ kind: 'tool-result', isError: false, meta })
+
+  it('attaches the applied hunks of each path and accumulates them across calls', () => {
+    const [edit] = collectEdits([
+      result({ fileDeltas: [{ path: 'a', linesAdded: 1, linesRemoved: 1 }], diffs: [{ path: 'a', oldText: 'x', newText: 'y' }, { path: 'other', oldText: null, newText: 'z' }] }),
+      result({ fileDeltas: [{ path: 'a', linesAdded: 1, linesRemoved: 0 }], diffs: [{ path: 'a', oldText: null, newText: 'w' }] }),
+    ])
+    expect(edit!.hunks).toEqual([
+      { path: 'a', oldText: 'x', newText: 'y' },
+      { path: 'a', oldText: null, newText: 'w' },
+    ])
+  })
+
+  it('omits hunks when the result has none or only malformed ones', () => {
+    expect(collectEdits([result({ fileDeltas: [{ path: 'a' }] })])[0]).not.toHaveProperty('hunks')
+    expect(collectEdits([result({ fileDeltas: [{ path: 'a' }], diffs: 'nope' })])[0]).not.toHaveProperty('hunks')
+    expect(collectEdits([result({
+      fileDeltas: [{ path: 'a' }],
+      diffs: [null, { path: 'a', newText: 3 }, { path: 'a', oldText: 5, newText: 'x' }, { path: 'b', oldText: null, newText: 'x' }],
+    })])[0]).not.toHaveProperty('hunks')
+  })
+})
+
 function memoryStorage(initial?: string): DecisionStorage & { value: string | null } {
   const box = { value: initial ?? null }
   return Object.assign(box, {
