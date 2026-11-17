@@ -64,19 +64,40 @@ interface MultiFileEditValue {
 /**
  * Validate the model arguments the schema cannot express.
  * @param args - the schema-validated raw arguments.
- * @throws Error when the edit list is empty, oversized, duplicated, blank, or a no-op pair.
+ * @throws Error when the edit list is empty, oversized, blank, or holds a no-op pair. The same file
+ *   may appear in several entries: they apply in list order, each seeing the previous result.
  */
 export function validateArgs(args: MultiFileEditArgs): void {
   if (!Array.isArray(args.edits) || args.edits.length === 0) throw new Error('edits must contain at least one file edit')
-  if (args.edits.length > MAX_FILES) throw new Error(`edits cannot contain more than ${String(MAX_FILES)} files`)
-  const paths = new Set<string>()
+  if (args.edits.length > MAX_FILES) throw new Error(`edits cannot contain more than ${String(MAX_FILES)} entries`)
   for (const edit of args.edits) {
     if (edit.file_path.trim().length === 0) throw new Error('file_path must be a non-empty string')
-    if (paths.has(edit.file_path)) throw new Error(`duplicate file_path: ${edit.file_path}`)
-    paths.add(edit.file_path)
     if (edit.old_string.length === 0) throw new Error(`old_string must be a non-empty string for ${edit.file_path}`)
     if (edit.old_string === edit.new_string) throw new Error(`old_string and new_string must differ for ${edit.file_path}`)
   }
+}
+
+/**
+ * Fold the per-entry outcomes into one row per file, keeping first-seen order. A file edited by
+ * several entries reports the summed match and line counts, so `changedFiles` counts files, not entries.
+ * @param outcomes - one outcome per applied entry, in application order.
+ * @returns one outcome per distinct file path.
+ */
+export function mergeOutcomes(outcomes: readonly FileOutcome[]): FileOutcome[] {
+  const merged = new Map<string, FileOutcome>()
+  for (const outcome of outcomes) {
+    const prior = merged.get(outcome.path)
+    merged.set(outcome.path, prior === undefined
+      ? outcome
+      : {
+        path: outcome.path,
+        matches: prior.matches + outcome.matches,
+        lineDelta: prior.lineDelta + outcome.lineDelta,
+        linesAdded: prior.linesAdded + outcome.linesAdded,
+        linesRemoved: prior.linesRemoved + outcome.linesRemoved,
+      })
+  }
+  return [...merged.values()]
 }
 
 /**
@@ -209,7 +230,7 @@ export function apply(ctx: Context): void {
   ctx.systemPrompt.section({
     name: 'tool:multi-file-edit',
     order: ctx.systemPrompt.getSectionOrder('TOOL_EDIT'),
-    text: 'Use multi_file_edit only when one exact literal change must be applied to several explicitly named files. It is atomic: if any file is stale, missing, or does not match, every file is restored. Use ast_search or lsp first when symbol identity or syntax matters.',
+    text: 'Use multi_file_edit only when one exact literal change must be applied to several explicitly named files. It is atomic: if any file is stale, missing, or does not match, every file is restored and the error names the failing entry; one file may have several entries, applied in order. Use ast_search or lsp first when symbol identity or syntax matters.',
   })
 
   ctx.tools.register(defineTool({
@@ -228,7 +249,7 @@ export function apply(ctx: Context): void {
             new_string: { type: 'string', required: true, description: 'Literal replacement text.' },
           },
         },
-        description: 'One entry per file; paths must be unique and stay inside the workspace.',
+        description: 'One entry per edit. A file may appear in several entries: they apply in order and each sees the previous result. Paths stay inside the workspace.',
       },
       replace_all: { type: 'boolean', description: 'Replace every match in each file. Defaults to false.' },
       preview: { type: 'boolean', description: 'Validate and summarize the complete operation without publishing any file changes.' },
@@ -277,18 +298,27 @@ export function apply(ctx: Context): void {
       const outcomes: FileOutcome[] = []
       const observed = new Map<string, { target: FsTarget; version: FsVersion }>()
       try {
-        for (const edit of planned) {
+        for (const [index, edit] of planned.entries()) {
           const info = await ctx.fs.stat(edit.target, exec.signal)
           if (info?.type !== 'file') {
             throw new Error(`multi_file_edit: target is not a regular file: ${edit.target.displayPath}`)
           }
-          const outcome = await ctx.fs.editText(
-            edit.target,
-            { oldString: edit.oldString, newString: edit.newString, replaceAll: edit.replaceAll },
-            { version: info.version },
-            exec.signal,
-            sandboxPolicy,
-          )
+          let outcome: Awaited<ReturnType<typeof ctx.fs.editText>>
+          try {
+            outcome = await ctx.fs.editText(
+              edit.target,
+              { oldString: edit.oldString, newString: edit.newString, replaceAll: edit.replaceAll },
+              { version: info.version },
+              exec.signal,
+              sandboxPolicy,
+            )
+          } catch (error: unknown) {
+            // Name the failing entry so the model fixes that one instead of re-checking all of them.
+            throw new Error(
+              `edit ${String(index + 1)} of ${String(planned.length)} (${edit.target.displayPath}) failed, so every file was left unchanged: ${error instanceof Error ? error.message : String(error)}`,
+              { cause: error },
+            )
+          }
           const delta = lineDelta(outcome.before, outcome.after)
           outcomes.push({
             path: edit.target.displayPath,
@@ -299,9 +329,11 @@ export function apply(ctx: Context): void {
           })
           // A preview leaves the pre-edit version in place, so that is what the
           // observation policy must record; an applied edit records its own result.
-          observed.set(String(edit.target.targetKey), {
+          // Several entries may edit one file: a preview keeps the version seen before the FIRST entry.
+          const key = String(edit.target.targetKey)
+          observed.set(key, {
             target: edit.target,
-            version: args.preview === true ? info.version : outcome.version,
+            version: args.preview === true ? observed.get(key)?.version ?? info.version : outcome.version,
           })
         }
         // Validation runs with every write already landed and the transaction still
@@ -328,11 +360,12 @@ export function apply(ctx: Context): void {
         ctx.emit('fs/observed', entry.target, { kind: 'present', version: entry.version }, exec)
       }
       const mode: 'preview' | 'apply' = args.preview === true ? 'preview' : 'apply'
+      const files = mergeOutcomes(outcomes)
       return {
         mode,
         atomic: true as const,
-        changedFiles: outcomes.length,
-        files: outcomes,
+        changedFiles: files.length,
+        files,
       }
     },
   }))

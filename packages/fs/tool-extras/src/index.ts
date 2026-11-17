@@ -16,6 +16,7 @@ import { prepareTrace, readTrace } from './trace.ts'
 import { dshHomePath } from '@eddym06/traceagent-home-paths'
 import { capture } from './capture.ts'
 import { registerPortsTool } from './ports.ts'
+import { registerRunTestsTool } from './run-tests.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-extras'
@@ -64,6 +65,7 @@ export async function convertDocument(ctx: Context, exec: ToolExecution, file: s
 /** Register the tools. */
 export function apply(ctx: Context): void {
   registerPortsTool(ctx)
+  registerRunTestsTool(ctx)
 
   ctx.tools.register(defineTool({
     name: 'read_document',

@@ -149,6 +149,32 @@ export class SandboxedFileSystem extends LocalFileSystem {
   }
 
   /**
+   * Fence the directory creation by the per-call policy, then delegate to the
+   * inherited creation. See {@link checkedTarget}.
+   * @param target - the resolved directory to create.
+   * @param signal - aborts before the directory is created.
+   * @param sandboxPolicy - the per-call mode and workspace root; omit to use
+   *   the deployment fallback.
+   * @returns whether this call created the directory.
+   */
+  override async makeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<boolean> {
+    return super.makeDir(await this.checkedTarget(target, sandboxPolicy), signal)
+  }
+
+  /**
+   * Fence the empty-directory removal by the per-call policy, then delegate to
+   * the inherited removal. See {@link checkedTarget}.
+   * @param target - the resolved directory to remove.
+   * @param signal - aborts before the directory is removed.
+   * @param sandboxPolicy - the per-call mode and workspace root; omit to use
+   *   the deployment fallback.
+   * @returns nothing.
+   */
+  override async removeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<void> {
+    return super.removeDir(await this.checkedTarget(target, sandboxPolicy), signal)
+  }
+
+  /**
    * Enforce the per-call policy against `target` and return the EXACT target the
    * mutation must use, so the checked identity is the mutated one (no
    * check-here-write-there TOCTOU). `read-only` denies; `workspace-write`

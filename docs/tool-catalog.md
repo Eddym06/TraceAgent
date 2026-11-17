@@ -25,7 +25,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-bash-persistent` | `bash` | `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent bash tool; deployment composition supplies the PTY backend and may override the model-facing environment description. |
 | `@eddym06/traceagent-tool-pwsh-persistent` | `pwsh` | `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent pwsh tool, the Windows counterpart of the persistent bash tool; deployment composition supplies a pwsh-dialect PTY backend and may override the model-facing environment description. |
 | `@eddym06/traceagent-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`, `ctx.fs` | `tool/call`, `fs/observed after view presence/absence, edit absence, or successful mutation`, `tool/result` | - | Standalone view/create/unique literal replace/line insert tool over the filesystem seam; it composes with any shell or terminal API. |
-| `@eddym06/traceagent-tool-fs` | `delete`, `edit`, `read`, `read_image`, `replace_lines`, `write` | `ctx.tools`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `fs/write-intent or fs/edit-intent for mutations`, `fs/observed after read presence/absence or successful file operation`, `durable attachment (read_image)`, `tool/result` | - | The read-before-write/edit policy is added by `@eddym06/traceagent-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); a deployment that loads these tools is expected to also load it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. |
+| `@eddym06/traceagent-tool-fs` | `copy_file`, `delete`, `edit`, `file_info`, `make_dir`, `move_file`, `read`, `read_image`, `replace_lines`, `write` | `ctx.tools`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `fs/write-intent or fs/edit-intent for mutations`, `fs/observed after read presence/absence or successful file operation`, `durable attachment (read_image)`, `tool/result` | - | The read-before-write/edit policy is added by `@eddym06/traceagent-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); a deployment that loads these tools is expected to also load it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. |
 | `@eddym06/traceagent-tool-fs-search` | `glob`, `grep` | `ctx.tools`, `ctx.subprocess`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments. |
 | `@eddym06/traceagent-tool-terminal` | `terminal_close`, `terminal_list`, `terminal_open`, `terminal_read`, `terminal_send`, `terminal_signal` | `ctx.tools`, `ctx.terminals`, `ctx.systemPrompt`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The six terminal tools are opt-in and complement one-shot shell/filesystem tools. `terminal_send(run_in_background: true)` registers with `ctx.jobs`; TUI, named key sequences, BEL, resize, auto-start, and cross-agent sharing are absent from the schema. |
 | `@eddym06/traceagent-tool-goal` | `create_goal`, `get_goal`, `update_goal` | `ctx.tools`, `ctx.agents`, `ctx.goals`, `ctx.systemPrompt`, `a calling Agent in an authorized open turn` | `tool/call`, `goal/change for mutations`, `tool/result` | - | create, edit, pause, and resume require direct-human root authority; complete and blocked also accept the exact current goal round. The default blocked lower bound is three admitted rounds. |
@@ -43,10 +43,10 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@eddym06/traceagent-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
 | `@eddym06/traceagent-tool-browser` | `browser_click`, `browser_close`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_navigate`, `browser_observe`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, file upload, and browser_eval ask for approval, and browser_upload reads only files inside the workspace. |
-| `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
+| `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
 | `@eddym06/traceagent-tool-ast-grep` | `ast_replace`, `ast_search` | `ctx.tools`, `ctx.fs`, `ctx.subprocess`, `ctx.systemPrompt`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
-| `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
+| `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
 <a id="eddym06traceagent-tool-ask-user"></a>
 
@@ -714,6 +714,36 @@ Standalone view/create/unique literal replace/line insert tool over the filesyst
 
 ## `@eddym06/traceagent-tool-fs`
 
+### `copy_file`
+
+Copy one file or one whole directory tree to a new path, leaving the original in place. Symbolic links are refused.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string",
+      "description": "Existing file or directory to copy."
+    },
+    "to": {
+      "type": "string",
+      "description": "Final path of the result, not its parent directory. Missing parent directories are created."
+    },
+    "overwrite": {
+      "type": "boolean",
+      "description": "Replace an existing destination FILE. A destination directory is never replaced. Defaults to false."
+    }
+  },
+  "required": [
+    "from",
+    "to"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-fs/src/index.ts`](../packages/fs/tool-fs/src/index.ts)
+
 ### `delete`
 
 Delete one existing file. Directories and symbolic links are refused.
@@ -764,6 +794,78 @@ Edit an existing UTF-8 text file by replacing literal text.
     "file_path",
     "old_string",
     "new_string"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-fs/src/index.ts`](../packages/fs/tool-fs/src/index.ts)
+
+### `file_info`
+
+Report whether a path exists and what it is: type (file, directory, symbolic link), size in bytes, and for a directory its number of files and subdirectories. Never reads file content.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Path to inspect."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-fs/src/index.ts`](../packages/fs/tool-fs/src/index.ts)
+
+### `make_dir`
+
+Create a directory and any missing parent directories. Succeeds without change when the directory already exists.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Directory to create."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-fs/src/index.ts`](../packages/fs/tool-fs/src/index.ts)
+
+### `move_file`
+
+Move or rename one file or one whole directory tree. Also use it to rename in place: give the new path. Symbolic links are refused.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string",
+      "description": "Existing file or directory to move or rename."
+    },
+    "to": {
+      "type": "string",
+      "description": "Final path of the result, not its parent directory. Missing parent directories are created."
+    },
+    "overwrite": {
+      "type": "boolean",
+      "description": "Replace an existing destination FILE. A destination directory is never replaced. Defaults to false."
+    }
+  },
+  "required": [
+    "from",
+    "to"
   ]
 }
 ```
@@ -3142,6 +3244,47 @@ Read a PDF, Word, Excel, PowerPoint, HTML, CSV, JSON, image (text and metadata),
 
 Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts)
 
+### `run_tests`
+
+Run the project tests and report only the failures: counts, then each failing test with its file and error text. Detects vitest, jest, pytest, go test or node:test from the project files. Prefer it to running the test command in a shell, which prints every passing test too.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "framework": {
+      "type": "string",
+      "description": "Force one framework instead of detecting it.",
+      "enum": [
+        "vitest",
+        "jest",
+        "pytest",
+        "go",
+        "node"
+      ]
+    },
+    "filter": {
+      "type": "string",
+      "description": "A test file, a directory, or (for go) a name pattern; omit to run every test."
+    },
+    "directory": {
+      "type": "string",
+      "description": "Project directory, relative to the workspace. Defaults to the workspace root."
+    },
+    "timeout_seconds": {
+      "type": "number",
+      "description": "Stop the run after this many seconds. Defaults to 300, at most 1800."
+    },
+    "max_failures": {
+      "type": "number",
+      "description": "Failing tests to list in full. Defaults to 15, at most 100."
+    }
+  }
+}
+```
+
+Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts)
+
 ### `trace_prepare`
 
 Prepare a runtime trace of a Node.js or Python program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what code really ran — which functions, how often, in what order, and how it ended — instead of guessing from the source. Supports `node <script> [args]` and `python <script.py> [args]`.
@@ -3339,7 +3482,7 @@ Apply one exact literal replacement to several existing UTF-8 files atomically. 
   "properties": {
     "edits": {
       "type": "array",
-      "description": "One entry per file; paths must be unique and stay inside the workspace.",
+      "description": "One entry per edit. A file may appear in several entries: they apply in order and each sees the previous result. Paths stay inside the workspace.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -3448,6 +3591,47 @@ Read a PDF, Word, Excel, PowerPoint, HTML, CSV, JSON, image (text and metadata),
   "required": [
     "path"
   ]
+}
+```
+
+Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts)
+
+### `run_tests`
+
+Run the project tests and report only the failures: counts, then each failing test with its file and error text. Detects vitest, jest, pytest, go test or node:test from the project files. Prefer it to running the test command in a shell, which prints every passing test too.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "framework": {
+      "type": "string",
+      "description": "Force one framework instead of detecting it.",
+      "enum": [
+        "vitest",
+        "jest",
+        "pytest",
+        "go",
+        "node"
+      ]
+    },
+    "filter": {
+      "type": "string",
+      "description": "A test file, a directory, or (for go) a name pattern; omit to run every test."
+    },
+    "directory": {
+      "type": "string",
+      "description": "Project directory, relative to the workspace. Defaults to the workspace root."
+    },
+    "timeout_seconds": {
+      "type": "number",
+      "description": "Stop the run after this many seconds. Defaults to 300, at most 1800."
+    },
+    "max_failures": {
+      "type": "number",
+      "description": "Failing tests to list in full. Defaults to 15, at most 100."
+    }
+  }
 }
 ```
 

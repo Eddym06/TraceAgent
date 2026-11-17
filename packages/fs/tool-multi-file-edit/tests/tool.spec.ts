@@ -150,7 +150,7 @@ describe('multi_file_edit', () => {
     await expect(readFile(join(outside, 'other.ts'), 'utf8')).resolves.toBe('value = 1\n')
   })
 
-  it('rejects an absent path and a duplicate path', async () => {
+  it('rejects an absent path', async () => {
     const root = await tempRoot('dsh-multi-file-edit-')
     await writeFile(join(root, 'here.ts'), 'value = 1\n')
     const ctx = await setup(root)
@@ -160,15 +160,63 @@ describe('multi_file_edit', () => {
     })
     expect(missing.isError).toBe(true)
     expect(missing.error?.message).toMatch(/does not exist/)
+  })
 
-    const duplicated = await run(ctx, {
+  it('applies several entries for one file in order and reports one row for it', async () => {
+    const root = await tempRoot('dsh-multi-file-edit-')
+    await writeFile(join(root, 'here.ts'), 'value = 1\nother = 1\n')
+    await writeFile(join(root, 'there.ts'), 'x = 1\n')
+    const ctx = await setup(root)
+
+    const result = await run(ctx, {
+      edits: [
+        { file_path: 'here.ts', old_string: 'value = 1', new_string: 'value = 2' },
+        { file_path: 'there.ts', old_string: 'x = 1', new_string: 'x = 2' },
+        { file_path: 'here.ts', old_string: 'value = 2', new_string: 'value = 3' },
+        { file_path: 'here.ts', old_string: 'other = 1', new_string: 'other = 9' },
+      ],
+    })
+
+    expect(result.isError).toBe(false)
+    expect(result.value).toMatchObject({ changedFiles: 2, files: [{ path: join(root, 'here.ts'), matches: 3 }, { path: join(root, 'there.ts'), matches: 1 }] })
+    await expect(readFile(join(root, 'here.ts'), 'utf8')).resolves.toBe('value = 3\nother = 9\n')
+    await expect(readFile(join(root, 'there.ts'), 'utf8')).resolves.toBe('x = 2\n')
+  })
+
+  it('names the failing entry and leaves every file unchanged', async () => {
+    const root = await tempRoot('dsh-multi-file-edit-')
+    await writeFile(join(root, 'here.ts'), 'value = 1\n')
+    await writeFile(join(root, 'there.ts'), 'x = 1\n')
+    const ctx = await setup(root)
+
+    const result = await run(ctx, {
+      edits: [
+        { file_path: 'here.ts', old_string: 'value = 1', new_string: 'value = 2' },
+        { file_path: 'there.ts', old_string: 'does not appear', new_string: 'y' },
+      ],
+    })
+
+    expect(result.isError).toBe(true)
+    expect(result.error?.message).toMatch(/edit 2 of 2 \(.*there\.ts\) failed, so every file was left unchanged/)
+    await expect(readFile(join(root, 'here.ts'), 'utf8')).resolves.toBe('value = 1\n')
+    await expect(readFile(join(root, 'there.ts'), 'utf8')).resolves.toBe('x = 1\n')
+  })
+
+  it('previews several entries for one file without changing it', async () => {
+    const root = await tempRoot('dsh-multi-file-edit-')
+    await writeFile(join(root, 'here.ts'), 'value = 1\n')
+    const ctx = await setup(root)
+
+    const result = await run(ctx, {
       edits: [
         { file_path: 'here.ts', old_string: 'value = 1', new_string: 'value = 2' },
         { file_path: 'here.ts', old_string: 'value = 2', new_string: 'value = 3' },
       ],
+      preview: true,
     })
-    expect(duplicated.isError).toBe(true)
-    expect(duplicated.error?.message).toMatch(/duplicate file_path/)
+
+    expect(result.value).toMatchObject({ mode: 'preview', changedFiles: 1 })
+    await expect(readFile(join(root, 'here.ts'), 'utf8')).resolves.toBe('value = 1\n')
   })
 
   it('restores every file when a configured check fails', async () => {

@@ -356,6 +356,40 @@ export abstract class FileSystem extends Service {
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<void>
+
+  /**
+   * Create one directory and any missing parents. An existing directory is a
+   * success: the call is idempotent, so a retry after a timeout cannot fail on
+   * its own earlier effect. A path that exists as anything but a directory is
+   * refused. Backends that cannot create directories keep this default.
+   * @param target - the resolved directory path to create.
+   * @param signal - aborts before the directory is created.
+   * @param sandboxPolicy - the per-call mode and workspace root a sandboxing
+   *   backend fences the creation by; the bare backend ignores it.
+   * @returns whether this call created the directory (`false` when it already existed).
+   * @throws an `FsError` with `FS_UNSUPPORTED` on a backend without directory creation.
+   */
+  async makeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<boolean> {
+    void signal
+    void sandboxPolicy
+    throw new FsError(`cannot create "${target.displayPath}": this filesystem backend does not support creating directories`, 'FS_UNSUPPORTED')
+  }
+
+  /**
+   * Remove one EMPTY directory, never a populated one and never through a
+   * symbolic link. Backends that cannot remove directories keep this default.
+   * @param target - the resolved directory to remove.
+   * @param signal - aborts before the directory is removed.
+   * @param sandboxPolicy - the per-call mode and workspace root a sandboxing
+   *   backend fences the removal by; the bare backend ignores it.
+   * @returns nothing; an absent target rejects with `FS_NOT_FOUND`, a populated one with `FS_NOT_EMPTY`.
+   * @throws an `FsError` with `FS_UNSUPPORTED` on a backend without directory removal.
+   */
+  async removeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<void> {
+    void signal
+    void sandboxPolicy
+    throw new FsError(`cannot remove "${target.displayPath}": this filesystem backend does not support removing directories`, 'FS_UNSUPPORTED')
+  }
 }
 
 export default FileSystem
