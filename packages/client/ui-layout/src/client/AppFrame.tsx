@@ -20,8 +20,6 @@ import type {
   PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@eddym06/traceagent-client-ui-slots'
 import { computeColumns, isMobilePresentation, RIGHTBAR_DEFAULT_RATIO, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT } from './columns.ts'
-import { BackdropDrift } from './BackdropDrift.tsx'
-import { BackdropDots } from './BackdropDots.tsx'
 import { LiquidGlassDefs } from './LiquidGlassDefs.tsx'
 import { DocumentTitle } from './DocumentTitle.tsx'
 import type { createLayoutStore } from './stores.ts'
@@ -300,9 +298,6 @@ export function AppFrame({
       data-rightbar-instant={layoutInfo.rightbarInstant || undefined}
       data-dragging={dragging || undefined}
     >
-      {/* Phones get the plain theme canvas: no animated dot grid, drift or contour lines. */}
-      {!mobile && <BackdropDrift />}
-      {!mobile && <BackdropDots />}
       {/* The refraction filter needs a blurred backdrop every frame; phones draw flat surfaces instead. */}
       {!mobile && <LiquidGlassDefs />}
       <DocumentTitle
