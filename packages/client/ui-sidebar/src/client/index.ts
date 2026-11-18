@@ -10,7 +10,9 @@ import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 // Type-only: pulls the Session root standard-props merge.
 import type {} from '@eddym06/traceagent-client-ui-session/client'
 import type { SidebarPanelMetadata, SidebarRootInjected } from './contract/slots.ts'
+import type {} from '@eddym06/traceagent-client-ui-theme/client'
 import { SidebarRoot } from './SidebarRoot.tsx'
+import { ThemeToggle, type ThemeToggleInjected } from './ThemeToggle.tsx'
 import { en, es, type SidebarKey } from './locales.ts'
 
 export type {
@@ -35,7 +37,7 @@ interface WorkspaceNavigation {
 }
 
 /** Services required by the sidebar plugin. */
-export const inject = ['slots', 'layout', 'uiWorkspace', 'locale']
+export const inject = ['slots', 'layout', 'uiWorkspace', 'locale', 'theme']
 
 /** Registers the sidebar shell and its service callbacks.
  * @param ctx - Client root context.
@@ -81,5 +83,17 @@ export function apply(ctx: ClientContext): void {
     },
     inject: injectProps,
   }, SidebarRoot))
+  // Phones reach the theme from the drawer; ThemeToggle renders nothing in the desktop presentation.
+  ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
+    name: 'sidebar.footer.action',
+    id: 'theme-toggle',
+    order: 90,
+    locale: NS,
+    inject: (): ThemeToggleInjected => ({
+      setTheme: (id) => { ctx.theme.setTheme(id) },
+      isDark: () => ctx.theme.getTheme().active.colorScheme === 'dark',
+      subscribe: listener => ctx.on('theme/change', listener),
+    }),
+  }, ThemeToggle))
   syncPanels()
 }

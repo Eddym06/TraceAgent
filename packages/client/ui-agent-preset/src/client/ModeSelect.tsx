@@ -11,10 +11,11 @@ import { useEffect, useState } from 'react'
 import type { SnapshotStore } from '@eddym06/traceagent-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
 import {
-  Button, IconAgentPresetOutline16, IconChevronDownOutline14, Menu, Modal, RiskConfirmation, type MenuEntry,
+  Button, IconAgentPresetOutline16, IconChevronDownOutline14, Menu, Modal, RiskConfirmation, useMobilePresentation, type MenuEntry,
 } from '@eddym06/traceagent-client-ui-primitives'
 // Type-only: pulls the ui-conversation SlotMap merge (the composer's left row).
 import type {} from '@eddym06/traceagent-client-ui-conversation/client'
+import { ModeIcon } from './ModeIcon.tsx'
 import { modeOptions, type AgentPresetSettingsState } from './settings-store.ts'
 import { presetDisplayText } from './locales.ts'
 import css from './ModeSelect.module.css'
@@ -67,6 +68,7 @@ export function ModeSelect({
   const stored = useAgentPresets(state => state.instructions)
   const rank = (id: string): number => { const i = ORDER.indexOf(id); return i < 0 ? ORDER.length : i }
   const options = modeOptions(roster).sort((a, b) => rank(a.id) - rank(b.id))
+  const mobile = useMobilePresentation()
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<string | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
@@ -102,7 +104,10 @@ export function ModeSelect({
 
   const items: MenuEntry[] = options
     .filter(option => selectable(option.id) || option.id === current)
-    .map((option): MenuEntry => ({ id: option.id, label: label(option.id) }))
+    .map((option): MenuEntry => {
+      const icon = ModeIcon({ id: option.id, size: 16 })
+      return { id: option.id, label: label(option.id), ...icon === null ? {} : { icon } }
+    })
   items.push({ type: 'separator', id: '__sep__' }, { id: CUSTOMIZE, label: t('customizeMenu') })
 
   const openCustomize = (): void => {
@@ -155,6 +160,7 @@ export function ModeSelect({
         onSelect={choose}
         onClose={() => { setOpen(false) }}
         side="top"
+        portal={mobile}
         anchor={
           <button
             type="button"
@@ -162,10 +168,15 @@ export function ModeSelect({
             data-error={error === null ? undefined : true}
             aria-label={t('modeAria', { name: label(current) })}
             title={hint}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            data-mode={current}
             disabled={busy}
             onClick={() => { setOpen(!open) }}
           >
-            <span className={css.icon} aria-hidden><IconAgentPresetOutline16 size={14} /></span>
+            <span className={css.icon} aria-hidden>
+              {ModeIcon({ id: current, size: 14 }) ?? <IconAgentPresetOutline16 size={14} />}
+            </span>
             <span className={css.text}>{label(current)}</span>
             <span className={css.chevron} aria-hidden><IconChevronDownOutline14 /></span>
           </button>

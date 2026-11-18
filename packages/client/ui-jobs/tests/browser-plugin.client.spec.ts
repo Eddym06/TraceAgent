@@ -20,7 +20,7 @@ function headerEntryIds(ctx: Context): (string | undefined)[] {
 }
 
 /** Boot the browser half over a real slot tree that declares the header list. */
-async function bench(sessions: object = {}): Promise<{ ctx: Context; fiber: ReturnType<Context['plugin']> }> {
+async function bench(sessions: object = {}): Promise<{ ctx: Context; fiber: ReturnType<Context['plugin']>; jobKill: ReturnType<typeof vi.fn> }> {
   const ctx = new Context()
   const openTabIn = vi.fn()
   await ctx.plugin(SlotRegistry).await()
@@ -28,6 +28,7 @@ async function bench(sessions: object = {}): Promise<{ ctx: Context; fiber: Retu
     name: 'root',
     children: {
       'sidebar.right.overview.tasks': { kind: 'list', scope: 'session' },
+      'conversation.session.header.mobile': { kind: 'list', scope: 'session' },
     },
   } as never, () => null)
   ctx.provide('sessions', {
@@ -37,7 +38,9 @@ async function bench(sessions: object = {}): Promise<{ ctx: Context; fiber: Retu
   // The locale plugin binds a settings scope, which reads the connection handle
   // and the forwarded-event port.
   ctx.provide('connection', { api: { settings: {} }, isLoopback: false } as never)
-  ctx.provide('remote', { $on: () => () => {} } as never)
+  const jobKill = vi.fn(async () => ({ ok: true }))
+  ctx.provide('remote', { $on: () => () => {}, session: { jobKill } } as never)
+  ctx.provide('remote.session', {} as never)
   // The block only needs the Overview menu's owner to exist; the sidebar's own face is never called.
   ctx.provide('sidebarRight', { openTabIn } as never)
   ctx.provide('settingsScope', { bind: () => stubSettingsScope().scope } as never)
@@ -48,12 +51,12 @@ async function bench(sessions: object = {}): Promise<{ ctx: Context; fiber: Retu
   ctx.locale.setLocale('en')
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
-  return { ctx, fiber }
+  return { ctx, fiber, jobKill }
 }
 
 describe('ui-job browser half', () => {
   it('declares the services it binds', () => {
-    expect(inject).toEqual(['sessions', 'slots', 'locale', 'sidebarRight'])
+    expect(inject).toEqual(['sessions', 'slots', 'locale', 'sidebarRight', 'remote', 'remote.session'])
   })
 
   it('registers the Overview tasks block, and fiber teardown removes it (HMR safety)', async () => {
@@ -61,6 +64,22 @@ describe('ui-job browser half', () => {
     expect(headerEntryIds(ctx)).toContain('job-list')
     await fiber.dispose()
     expect(headerEntryIds(ctx)).not.toContain('job-list')
+  })
+
+  it('registers the phone Background chip, and its face stops jobs and cancels subagents', async () => {
+    const cancel = vi.fn(async () => undefined)
+    const scope = vi.fn(() => ({ get: () => ({ cancel }) }))
+    const { ctx, fiber, jobKill } = await bench({ scope })
+    const [entry] = ctx.slots.entries('conversation.session.header.mobile')
+    expect(entry!.options.id).toBe('background-chip')
+    const face = (entry!.inject as () => { stopJob: (s: string, j: string) => void; stopSubagent: (id: string) => void })()
+    face.stopJob('s1', 'job-1')
+    expect(jobKill).toHaveBeenCalledWith({ sessionId: 's1', jobId: 'job-1' })
+    face.stopSubagent('child')
+    expect(scope).toHaveBeenCalledWith('child')
+    expect(cancel).toHaveBeenCalled()
+    await fiber.dispose()
+    expect(ctx.slots.entries('conversation.session.header.mobile')).toHaveLength(0)
   })
 
   it('registers both dictionaries under its own namespace and releases them with the fiber', async () => {

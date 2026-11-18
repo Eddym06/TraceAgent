@@ -10,6 +10,9 @@
  */
 import type { Context as ClientContext } from '@eddym06/cordis'
 import { TasksSection, type TasksSectionInjected } from './TasksSection.tsx'
+import { BackgroundChip, type BackgroundChipInjected } from './BackgroundChip.tsx'
+import type {} from '@eddym06/traceagent-api-remotes/client'
+import type {} from '@eddym06/traceagent-client-ui-conversation/client'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-terminal/client'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import type {} from '@eddym06/traceagent-client-locale/client'
@@ -25,9 +28,10 @@ declare module '@eddym06/traceagent-client-ui-slots' {
 }
 
 export type { TasksSectionInjected, TasksSectionProps } from './TasksSection.tsx'
+export type { BackgroundChipInjected, BackgroundChipProps } from './BackgroundChip.tsx'
 
 /** Required services for locale registration and header-slot contribution. */
-export const inject = ['sessions', 'slots', 'locale', 'sidebarRight']
+export const inject = ['sessions', 'slots', 'locale', 'sidebarRight', 'remote', 'remote.session']
 
 /** Terminal statuses: transitions into these fire a browser notification. */
 const SETTLED: ReadonlySet<string> = new Set(['completed', 'killed', 'failed'])
@@ -79,6 +83,25 @@ export function apply(ctx: ClientContext): void {
       }),
     }, TasksSection),
   ), 'ui-job: overview tasks block')
+
+  // The phone header's Background chip: the same jobs, plus running subagents, with Stop.
+  ctx.effect(() => ctx.slots.inject(
+    'conversation.session.header.mobile',
+    () => ctx.slots.register({
+      name: 'conversation.session.header.mobile',
+      id: 'background-chip',
+      order: 10,
+      locale: NS,
+      inject: (): BackgroundChipInjected => ({
+        stopJob: (sessionId, jobId) => {
+          void ctx.remote.session.jobKill({ sessionId, jobId: jobId as never })
+        },
+        stopSubagent: (subagentId) => {
+          void ctx.sessions.scope(subagentId)?.get('conversation')?.cancel()
+        },
+      }),
+    }, BackgroundChip),
+  ), 'ui-job: phone background chip')
 
   // Browser notifications for settled jobs.
   // Track the last-seen status per job id so we fire exactly once per transition.

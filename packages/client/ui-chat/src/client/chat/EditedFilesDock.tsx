@@ -3,14 +3,15 @@
  * file edits, lets the user keep them or undo them, and confirms every undo in
  * an island that lists the files one by one.
  */
-import { memo, useMemo, useState, useSyncExternalStore } from 'react'
+import { memo, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
-  Button, IconCheckOutline14, IconChevronDownOutline14, MaterialFileIcon, Modal,
+  Button, IconCheckOutline14, IconChevronDownOutline14, MaterialFileIcon, Modal, useMobilePresentation,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
 import { baseName } from './activity-labels.ts'
 import { collectEdits, type EditedFile, type ReviewDecisionStore } from './review-edits.ts'
 import { useActivityNodes } from './use-activity-nodes.ts'
+import { ReviewSheet } from './ReviewSheet.tsx'
 import css from './EditedFilesDock.module.css'
 
 /** Outcome of one undo request, as the dock reports it to the user. */
@@ -124,8 +125,10 @@ function UndoIsland({ files, restored, busy, errors, onUndo, onClose, t }: UndoI
  * @returns the bar, or null while the session runs, the latest turn is unfinished, or nothing is pending.
  */
 export const EditedFilesDock = memo(function EditedFilesDock({
-  useChat, useSession, decisions, revert, t,
+  useChat, useSession, useSessionPendingInteraction, sessionId, decisions, revert, t,
 }: EditedFilesDockProps) {
+  const mobile = useMobilePresentation()
+  const awaitingUser = useSessionPendingInteraction(snapshot => snapshot.get(sessionId) !== undefined)
   const running = useSession(session => session.running)
   const turn = useChat(snapshot => snapshot.timeline.turnOrder.at(-1))
   const ended = useChat(snapshot => turn !== undefined && snapshot.legacy.turnEnds.has(turn))
@@ -139,6 +142,7 @@ export const EditedFilesDock = memo(function EditedFilesDock({
     () => decisions.snapshot(turn ?? 0),
   )
   const [expanded, setExpanded] = useState(false)
+  const [sheet, setSheet] = useState(false)
   const [island, setIsland] = useState<readonly string[] | undefined>()
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const [errors, setErrors] = useState<ReadonlyMap<string, string>>(new Map())
@@ -158,12 +162,18 @@ export const EditedFilesDock = memo(function EditedFilesDock({
     }).finally(() => { setBusy(new Set()) })
   }
 
+  // A decided last file leaves nothing to review, so the next turn's edits must not reopen the sheet.
+  useEffect(() => {
+    if (pending.length === 0) setSheet(false)
+  }, [pending.length])
+
   const closeIsland = (): void => {
     setIsland(undefined)
     setErrors(new Map())
   }
 
-  if (turn === undefined || running || !ended) return null
+  // On a phone the approval card owns the dock's space.
+  if (turn === undefined || running || !ended || (mobile && awaitingUser)) return null
   const added = pending.reduce((sum, file) => sum + file.linesAdded, 0)
   const removed = pending.reduce((sum, file) => sum + file.linesRemoved, 0)
   const showIsland = island !== undefined && islandFiles.length > 0
@@ -178,7 +188,7 @@ export const EditedFilesDock = memo(function EditedFilesDock({
               className={css.summary}
               aria-expanded={expanded}
               aria-label={t('review.toggle')}
-              onClick={() => { setExpanded(value => !value) }}
+              onClick={() => { if (mobile) setSheet(true); else setExpanded(value => !value) }}
             >
               <IconChevronDownOutline14 className={css.chevron} />
               <span>{t('review.summary', { count: pending.length })}</span>
@@ -210,6 +220,18 @@ export const EditedFilesDock = memo(function EditedFilesDock({
             </ul>
           )}
         </div>
+      )}
+      {mobile && (
+        <ReviewSheet
+          open={sheet}
+          onClose={() => { setSheet(false) }}
+          files={pending}
+          busy={busy}
+          errors={errors}
+          onKeep={(paths) => { decisions.keep(turn, paths) }}
+          onUndo={undo}
+          t={t}
+        />
       )}
       {showIsland && (
         <UndoIsland

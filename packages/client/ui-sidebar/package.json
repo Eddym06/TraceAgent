@@ -32,6 +32,7 @@
         "@eddym06/traceagent-client-ui-renderer",
         "@eddym06/traceagent-client-ui-layout",
         "@eddym06/traceagent-client-ui-session",
+        "@eddym06/traceagent-client-ui-theme",
         "@eddym06/traceagent-client-ui-workspace",
         "@eddym06/traceagent-client-locale"
       ],
@@ -55,6 +56,7 @@
     "@eddym06/traceagent-client-ui-primitives": "workspace:^",
     "@eddym06/traceagent-client-ui-renderer": "workspace:^",
     "@eddym06/traceagent-client-ui-slots": "workspace:^",
+    "@eddym06/traceagent-client-ui-theme": "workspace:^",
     "@eddym06/traceagent-client-ui-session": "workspace:^",
     "@eddym06/traceagent-client-ui-workspace": "workspace:^",
     "@types/react": "~18.3.1",

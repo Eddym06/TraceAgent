@@ -167,6 +167,27 @@ describe('Conversation inject API', () => {
     await b.runtime.dispose()
   })
 
+  it('gives the phone header the connection state when the service exists and a stable absent source when not', async () => {
+    const b = await bench()
+    onTestFinished(() => b.runtime.dispose())
+    const absent = b.headerApi(ROOT).injected.hooks.connectionState
+    expect(absent.getSnapshot()).toBeUndefined()
+    expect(absent.subscribe(() => {})).toBeTypeOf('function')
+    const state = { getSnapshot: () => 'connected' as const, subscribe: () => () => {} }
+    b.runtime.ctx.provide('connection', { state } as never)
+    expect(b.headerApi(ROOT).injected.hooks.connectionState).toBe(state)
+  })
+
+  it('stops the running turn from the phone header through the session cancel', async () => {
+    const b = await bench()
+    onTestFinished(() => b.runtime.dispose())
+    b.headerApi(ROOT).injected.stop()
+    expect(b.sessionFake.cancel).toHaveBeenCalledOnce()
+    b.sessionFake.cancel.mockRejectedValueOnce(new Error('offline'))
+    expect(() => { b.headerApi(ROOT).injected.stop() }).not.toThrow()
+    await Promise.resolve()
+  })
+
   it('activates a target before committing an explicit View selection', async () => {
     const b = await bench()
     const binding = b.runtime.ctx.uiConversation.binding(ROOT)

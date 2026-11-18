@@ -603,6 +603,18 @@ describe('AppFrame frame measurement lifecycle', () => {
     window.history.replaceState({}, '', '/')
   })
 
+  it('floats the menu button over the conversation header and gives other panels their own bar row', () => {
+    window.history.replaceState({}, '', '/?view=mobile')
+    const { frame, instance } = mountFrame()
+    const bar = (): HTMLElement => frame.querySelector('[aria-label="sessions"]')!.parentElement as HTMLElement
+    expect(bar().getAttribute('data-overlay')).toBe('true')
+    act(() => { instance.actions.selectPanel('panel-a' as MainPanelId) })
+    expect(bar().getAttribute('data-overlay')).toBeNull()
+    act(() => { instance.actions.selectPanel(null) })
+    expect(bar().getAttribute('data-overlay')).toBe('true')
+    window.history.replaceState({}, '', '/')
+  })
+
   it('publishes the desktop presentation when the frame has room', () => {
     const { frame } = mountFrame()
     expect(frame.getAttribute('data-mobile')).toBeNull()
@@ -613,11 +625,13 @@ describe('AppFrame frame measurement lifecycle', () => {
     window.history.replaceState({}, '', '/?view=mobile')
     const { frame } = mountFrame()
     resize(390)
-    expect(window.history.state?.traceagentOverlay).toBeUndefined()
+    const historyState = (): { traceagentOverlay?: boolean } | null =>
+      window.history.state as { traceagentOverlay?: boolean } | null
+    expect(historyState()?.traceagentOverlay).toBeUndefined()
 
     act(() => { (frame.querySelector('[aria-label="sessions"]') as HTMLElement).click() })
     expect(frame.getAttribute('data-drawer-open')).toBe('true')
-    expect(window.history.state?.traceagentOverlay).toBe(true)
+    expect(historyState()?.traceagentOverlay).toBe(true)
 
     // The browser already left the pushed entry; only the dismissal is ours.
     window.history.replaceState({}, '', '/?view=mobile')
@@ -629,8 +643,8 @@ describe('AppFrame frame measurement lifecycle', () => {
   it('leaves the history alone on the desktop presentation', () => {
     window.history.replaceState({}, '', '/')
     const { frame } = mountFrame()
-    act(() => { (frame.querySelector('[aria-label="sessions"]') as HTMLElement | null)?.click() })
-    expect(window.history.state?.traceagentOverlay).toBeUndefined()
+    act(() => { frame.querySelector<HTMLElement>('[aria-label="sessions"]')?.click() })
+    expect((window.history.state as { traceagentOverlay?: boolean } | null)?.traceagentOverlay).toBeUndefined()
   })
 
   it('follows the visual viewport height while the mobile keyboard is up', () => {

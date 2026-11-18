@@ -275,3 +275,42 @@
     transition: none;
   }
 }
+
+/* Phone: a continuous 1px timeline rail (accent-tinted while running), centered lead glyph, and visible disclosure chevron. */
+:global(html[data-presentation='mobile']) .root {
+  max-width: 100%;
+  padding-left: 24px;
+}
+
+:global(html[data-presentation='mobile']) .root::before {
+  left: 7px;
+  width: 1px;
+  background: var(--dsw-alias-border-l2);
+}
+
+:global(html[data-presentation='mobile']) .root[data-status='running']::before {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, var(--dsw-alias-border-l2));
+}
+
+:global(html[data-presentation='mobile']) .lead {
+  top: 18px;
+}
+
+:global(html[data-presentation='mobile']) .row {
+  height: 36px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13.5px;
+}
+
+:global(html[data-presentation='mobile']) .row:active {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+:global(html[data-presentation='mobile']) .chevron {
+  opacity: 0.55;
+}
+
+:global(html[data-presentation='mobile']) .root[data-open] .chevron {
+  opacity: 1;
+}

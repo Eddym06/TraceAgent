@@ -85,3 +85,42 @@
   color: var(--dsw-alias-label-danger, #e5484d);
   font-size: 12px;
 }
+
+/* Phones: a compact tinted pill showing the current mode's glyph and name in the composer toolbar, with a 44px hit height. */
+:global(html[data-presentation='mobile']) .trigger {
+  position: relative;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 11%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-state-business-primary) 24%, transparent);
+  color: var(--dsw-alias-state-business-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+:global(html[data-presentation='mobile']) .trigger::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
+:global(html[data-presentation='mobile']) .trigger:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+:global(html[data-presentation='mobile']) .trigger .icon {
+  opacity: 1;
+}
+
+:global(html[data-presentation='mobile']) .trigger .icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+:global(html[data-presentation='mobile']) .trigger .chevron {
+  display: none;
+}

@@ -405,6 +405,8 @@ function mount(fixture: Awaited<ReturnType<typeof bench>>) {
         actions={conversation.actions}
         renderSlot={() => null}
         open={vi.fn()}
+        useConnectionState={bindSnapshotSelector(createSnapshotStore<'connected' | undefined>(undefined))}
+        stop={vi.fn()}
         selectView={conversation.actions.setView}
         t={tConversation}
       />

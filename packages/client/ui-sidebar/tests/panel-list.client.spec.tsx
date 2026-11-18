@@ -48,6 +48,7 @@ async function bench(collapsed = false) {
     apply(ctx: Context) {
       ctx.provide('layout', layout)
       ctx.provide('uiWorkspace', { startSession: vi.fn() } as never)
+      ctx.provide('theme', { setTheme: vi.fn(), getTheme: () => ({ active: { colorScheme: 'dark' } }) } as never)
       ctx.provide('locale', locale)
       ctx.effect(() => locale.register('common', { es: commonEs, en: commonEn }), 'panel test: common locale')
       ctx.effect(() => locale.register('sidebar-panel-test', {

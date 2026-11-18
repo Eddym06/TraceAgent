@@ -472,3 +472,33 @@
     animation: none;
   }
 }
+/* Phone: the user bubble wears a subtle elevated tint and specular border with mobile-safe inline edit and file cards. */
+:global(html[data-presentation='mobile']) .bubble {
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--ta-signal, #3964fe) 6%, var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1))) 0%,
+      var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1)) 100%
+    );
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 20px 20px 6px 20px;
+  box-shadow: 0 2px 8px -2px light-dark(rgb(15 23 42 / 8%), rgb(0 0 0 / 35%));
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+:global(html[data-presentation='mobile']) .userStack {
+  max-width: 88%;
+}
+
+:global(html[data-presentation='mobile']) .editBox {
+  min-width: 0;
+  font-size: 16px;
+}
+
+:global(html[data-presentation='mobile']) .fileCard {
+  flex: 1 1 200px;
+  width: auto;
+  max-width: 100%;
+}

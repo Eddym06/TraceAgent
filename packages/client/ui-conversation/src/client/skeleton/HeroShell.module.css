@@ -344,3 +344,36 @@
     font-size: 12.5px;
   }
 }
+
+/* Phone hero: the mark leads on its own line with a soft accent glow, the headline centred under it. */
+:global(html[data-presentation='mobile']) .headline {
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+  font-size: 23px;
+  letter-spacing: -0.02em;
+}
+
+:global(html[data-presentation='mobile']) .brandMark {
+  filter: drop-shadow(0 4px 24px color-mix(in srgb, var(--ta-signal, var(--dsw-alias-state-business-primary)) 34%, transparent));
+}
+
+:global(html[data-presentation='mobile']) .titleGroup {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:global(html[data-presentation='mobile']) .workspace {
+  min-height: 34px;
+  padding: 0 13px;
+  border-color: var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  corner-shape: round;
+  box-shadow: 0 2px 8px oklch(0 0 0 / 0.05);
+}
+
+:global(html[data-presentation='mobile']) .suggestion {
+  min-height: 34px;
+  padding: 6px 13px;
+}

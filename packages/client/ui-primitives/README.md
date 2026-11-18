@@ -88,6 +88,9 @@ The atoms cannot read the application locale, so every piece of user-facing copy
 
 The package enforces one separation: presentational React atoms with zero Cordis and zero slot knowledge, styled only through `--dsw-*` tokens, while every feature-specific concern (locale, session data, composition) stays in the composing plugin.
 
+`BottomSheet` is the phone sheet (scrim, rising surface, safe-area padding, Escape and scrim dismissal), `useMobilePresentation` reads the frame's `html[data-presentation]` for components that render a different tree on phones, and `formatClock` formats elapsed time as `m:ss`.
+
+
 ### Source map
 
 | File | Role |

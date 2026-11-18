@@ -79,6 +79,10 @@ const ABSENT_MENU_LAUNCHER = {
   getSnapshot: (): string | null => null,
   subscribe: () => () => {},
 }
+const ABSENT_CONNECTION = {
+  getSnapshot: (): 'connected' | 'connecting' | 'disconnected' | undefined => undefined,
+  subscribe: () => () => {},
+}
 const EMPTY_FILE_UPLOADS: DraftFileUploads = {}
 const ABSENT_FILE_UPLOADS = {
   getSnapshot: () => EMPTY_FILE_UPLOADS,
@@ -152,6 +156,11 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     }),
   }, EnterBehaviorRow))
 
+  const stopSession = (sessionId: SessionId): void => {
+    scopedConversation(sessions, sessionId).cancel().catch(() => {
+      // Stop failure is published through Session promptError.
+    })
+  }
   const viewTabs = (): ViewTab[] => {
     const tabs: ViewTab[] = []
     for (const entry of slots.entries('conversation.view')) {
@@ -304,11 +313,17 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       'conversation.session.header.lineage': { kind: 'single', scope: 'session' },
       'conversation.session.header.actions': { kind: 'list', scope: 'session' },
       'conversation.session.header.utilities': { kind: 'list', scope: 'session' },
+      'conversation.session.header.mobile': { kind: 'list', scope: 'session' },
       'conversation.session.header.corner': { kind: 'single', scope: 'session' },
     },
     store: conversationStore,
     inject: (sessionId: SessionId, actions: BoundActions<typeof conversationStore>): ConversationSessionHeaderInjected => ({
-      hooks: { conversationViews },
+      hooks: {
+        conversationViews,
+        // Optional service: the connection plugin is outside this package's inject list.
+        connectionState: (ctx.get('connection') as { state: typeof ABSENT_CONNECTION } | undefined)?.state ?? ABSENT_CONNECTION,
+      },
+      stop: () => { stopSession(sessionId) },
       open: (id) => { workspaceNavigation.openSession(id) },
       selectView: (view) => {
         activateView(sessionId, view)
@@ -387,11 +402,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
               span: { ...selection, draftRev: snapshot.draftRev },
             })
           },
-        stop: () => {
-          scopedConversation(sessions, sessionId).cancel().catch(() => {
-            // Stop failure is published through Session promptError.
-          })
-        },
+        stop: () => { stopSession(sessionId) },
         command: async (line) => {
           const session = sessions.binding(sessionId)?.session
           if (session === undefined) return false

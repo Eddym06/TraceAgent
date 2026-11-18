@@ -1,0 +1,58 @@
+/* Mic inside the composer pill: a quiet 32px circle (44px hit target) that turns into a live recording pill while listening. */
+.mic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--dsw-specific-selector, transparent);
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 100ms ease;
+}
+
+.mic::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.mic:active:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+  transform: scale(0.92);
+}
+
+.mic:disabled {
+  opacity: 0.45;
+}
+
+.mic[data-listening] {
+  background: var(--dsw-alias-state-error-primary);
+  color: #fff;
+}
+
+.mic[data-listening]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--dsw-alias-state-error-primary);
+  animation: mic-ring 1.3s ease-out infinite;
+}
+
+@keyframes mic-ring {
+  from { opacity: 0.7; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic[data-listening]::after {
+    animation: none;
+    opacity: 0.45;
+  }
+}

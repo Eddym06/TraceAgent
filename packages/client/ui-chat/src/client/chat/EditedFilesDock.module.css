@@ -178,3 +178,47 @@
     transition: none;
   }
 }
+
+/* Phones: a compact dock card above the composer with 36px action pills (44px hit height); tapping opens the review sheet. */
+:global(html[data-presentation='mobile']) .root {
+  max-width: calc(100% - 2 * var(--dsh-composer-side-clearance, 10px));
+  border-radius: 16px;
+}
+
+:global(html[data-presentation='mobile']) .bar {
+  padding: 5px 6px 5px 10px;
+}
+
+:global(html[data-presentation='mobile']) .summary {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'chevron title' 'chevron delta';
+  align-items: center;
+  column-gap: 8px;
+  min-height: 40px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+:global(html[data-presentation='mobile']) .summary .chevron {
+  grid-area: chevron;
+  transform: rotate(-90deg);
+}
+
+:global(html[data-presentation='mobile']) .summary > span:nth-of-type(1) {
+  grid-area: title;
+}
+
+:global(html[data-presentation='mobile']) .summary .delta {
+  grid-area: delta;
+  font-weight: 500;
+}
+
+:global(html[data-presentation='mobile']) .actions button {
+  min-width: 64px;
+  min-height: 36px;
+  border-radius: 10px;
+}

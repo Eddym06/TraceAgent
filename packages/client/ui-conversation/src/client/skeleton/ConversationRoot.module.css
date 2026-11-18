@@ -16,6 +16,11 @@
 :global(html[data-presentation='mobile']) .root {
   height: auto;
   min-height: 0;
+  --dsh-composer-side-clearance: 10px;
+}
+
+:global(html[data-presentation='mobile']) .widthHandle {
+  display: none;
 }
 
 /* A phone header wraps instead of truncating the session title to a stub. The
@@ -23,6 +28,10 @@
 :global(html[data-presentation='mobile']) .header {
   min-height: 0;
   padding: 8px 12px 0;
+}
+
+:global(html[data-presentation='mobile']) .header[data-mobile-supervisor] {
+  padding: 0;
 }
 
 :global(html[data-presentation='mobile']) .titleRow {
@@ -544,4 +553,57 @@
   .heroWorkspaceRow > :nth-child(n + 2) {
     display: none;
   }
+}
+
+/*
+ * Phone: nothing may be wider than the screen. Every flex child may shrink, long paths and URLs break anywhere,
+ * code and tables scroll inside their own block instead of widening the column.
+ */
+:global(html[data-presentation='mobile']) .withOverview,
+:global(html[data-presentation='mobile']) .root,
+:global(html[data-presentation='mobile']) .body,
+:global(html[data-presentation='mobile']) .scrollBody {
+  min-width: 0;
+  max-width: 100vw;
+}
+
+:global(html[data-presentation='mobile']) .scrollBody {
+  overflow-x: hidden;
+}
+
+:global(html[data-presentation='mobile']) .scrollBody :is(p, li, h1, h2, h3, h4, a, code, span, summary, td, th) {
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-presentation='mobile']) .scrollBody pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+:global(html[data-presentation='mobile']) .scrollBody table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+:global(html[data-presentation='mobile']) .scrollBody :is(img, video, svg, canvas) {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Phone hero: an identity block (glowing mark, headline) over a flat one-line composer; the mode lives in the composer. */
+:global(html[data-presentation='mobile']) .composerHero {
+  gap: 14px;
+  padding-bottom: 12vh;
+  width: 100%;
+}
+
+:global(html[data-presentation='mobile']) .heroWorkspaceRow {
+  justify-content: center;
+  padding: 0 12px;
+  margin-top: 0;
+}
+
+:global(html[data-presentation='mobile']) .heroWorkspaceRow > :first-child {
+  max-width: 100%;
 }

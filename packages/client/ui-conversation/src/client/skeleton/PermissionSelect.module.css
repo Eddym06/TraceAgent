@@ -217,3 +217,29 @@
     display: none;
   }
 }
+
+/* Phones: the access chip is a compact 32px pill (44px hit height) beside the mode pill. */
+:global(html[data-presentation='mobile']) .trigger {
+  position: relative;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+:global(html[data-presentation='mobile']) .trigger::before {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+
+:global(html[data-presentation='mobile']) .trigger:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+:global(html[data-presentation='mobile']) .trigger:has(.triggerIcon) .triggerLabel,
+:global(html[data-presentation='mobile']) .trigger:has(.triggerIcon) .chevron {
+  display: none;
+}

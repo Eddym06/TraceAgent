@@ -541,3 +541,139 @@
     display: none;
   }
 }
+
+/* Seat wrappers are transparent to the desktop row; the phone grid below places them. */
+.seatLeft,
+.seatRight,
+.seatModel {
+  display: contents;
+}
+
+.mic {
+  display: none;
+}
+
+/*
+ * Phone composer: a two-tier sculpted capsule. Tier 1 gives the text draft the full width of the card at 16px
+ * (preventing iOS Safari auto-zoom); Tier 2 keeps the action and context controls (+, access shield, mode pill,
+ * model pill, and mic/send/stop) visible on one compact row with 44px touch targets and zero layout jump on focus.
+ */
+:global(html[data-presentation='mobile']) .card {
+  gap: 6px;
+  padding: 6px 0 0;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--dsw-specific-input-major) 96%, var(--dsw-alias-bg-layer-1));
+  backdrop-filter: none;
+  box-shadow:
+    0 2px 6px -1px light-dark(rgb(15 23 42 / 7%), rgb(0 0 0 / 28%)),
+    0 10px 26px -8px light-dark(rgb(15 23 42 / 12%), rgb(0 0 0 / 45%));
+  font-size: 16px;
+  line-height: 22px;
+}
+
+:global(html[data-presentation='mobile']) .card:focus-within {
+  box-shadow:
+    0 2px 8px -1px light-dark(rgb(15 23 42 / 10%), rgb(0 0 0 / 34%)),
+    0 12px 28px -8px color-mix(in srgb, var(--dsw-alias-state-business-primary) 22%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent);
+}
+
+:global(html[data-presentation='mobile']) .input {
+  min-height: 36px;
+  padding: 4px 10px 2px 14px;
+}
+
+:global(html[data-presentation='mobile']) .placeholder {
+  inset: 4px 10px auto 14px;
+}
+
+:global(html[data-presentation='mobile']) .hero .input {
+  min-height: 44px;
+}
+
+:global(html[data-presentation='mobile']) .hero .placeholder {
+  display: block;
+  white-space: nowrap;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+:global(html[data-presentation='mobile']) .row {
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 0 8px 6px;
+}
+
+:global(html[data-presentation='mobile']) .tools {
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+}
+
+:global(html[data-presentation='mobile']) .modes {
+  gap: 6px;
+  flex: none;
+}
+
+:global(html[data-presentation='mobile']) .seatLeft {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+:global(html[data-presentation='mobile']) .trailing {
+  flex: 0 1 auto;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+:global(html[data-presentation='mobile']) .seatModel {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+:global(html[data-presentation='mobile']) .add {
+  width: 32px;
+  height: 32px;
+}
+
+:global(html[data-presentation='mobile']) .add::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+:global(html[data-presentation='mobile']) .mic {
+  display: grid;
+  width: 32px;
+  height: 32px;
+}
+
+:global(html[data-presentation='mobile']) .card[data-has-draft] .mic:not([data-listening]) {
+  display: none;
+}
+
+:global(html[data-presentation='mobile']) .primary {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  transform: none;
+}
+
+:global(html[data-presentation='mobile']) .primary::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+:global(html[data-presentation='mobile']) .primary[data-idle] {
+  display: none;
+}
+
+:global(html[data-presentation='mobile']) .seatRight,
+:global(html[data-presentation='mobile']) [data-desktop-only] {
+  display: none;
+}

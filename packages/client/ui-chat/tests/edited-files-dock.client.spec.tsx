@@ -10,15 +10,27 @@ import { en } from '../src/client/locale.ts'
 
 const t = makeTranslate(en, commonEn)
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  delete document.documentElement.dataset.presentation
+})
 
-function toolNode(key: string, rows: { path: string; linesAdded: number; linesRemoved: number }[]) {
-  return { key, kind: 'tool-call', data: { root: { kind: 'tool-result', isError: false, meta: { fileDeltas: rows } } } }
+function toolNode(
+  key: string,
+  rows: { path: string; linesAdded: number; linesRemoved: number }[],
+  diffs?: { path: string; oldText: string | null; newText: string }[],
+) {
+  return {
+    key,
+    kind: 'tool-call',
+    data: { root: { kind: 'tool-result', isError: false, meta: { fileDeltas: rows, ...diffs === undefined ? {} : { diffs } } } },
+  }
 }
 
 interface Options {
   running?: boolean
   ended?: boolean
+  pending?: boolean
   turns?: number[]
   nodes?: ReturnType<typeof toolNode>[]
   revert?: (turn: number, paths: readonly string[]) => Promise<RevertOutcome>
@@ -46,6 +58,9 @@ function mount(options: Options = {}) {
   const props = {
     useChat: (selector: (value: typeof snapshot) => unknown) => selector(snapshot),
     useSession: (selector: (value: { running: boolean }) => unknown) => selector({ running: options.running ?? false }),
+    useSessionPendingInteraction: (selector: (value: Map<string, unknown>) => unknown) =>
+      selector(new Map(options.pending === true ? [['s1', {}]] : [])),
+    sessionId: 's1',
     decisions,
     revert,
     t,
@@ -125,5 +140,105 @@ describe('EditedFilesDock', () => {
     await act(async () => { fireEvent.click(within(rows[1]!).getByRole('button', { name: 'Undo' })) })
     await waitFor(() => { expect(within(rows[1]!).getByRole('alert').textContent).toBe('Undo is not available for this turn') })
     expect(view.decisions.snapshot(1).reverted.size).toBe(0)
+  })
+})
+
+describe('EditedFilesDock on a phone', () => {
+  const swipe = (card: HTMLElement, travel: number): void => {
+    const surface = card.querySelector('[class*="_card_"]') as HTMLElement
+    const move = (type: string, x: number): void => {
+      fireEvent(surface, new MouseEvent(type, { clientX: x, bubbles: true }))
+    }
+    move('pointerdown', 100)
+    move('pointermove', 100 + travel)
+    move('pointerup', 100 + travel)
+  }
+  const nodes = [
+    toolNode('k1', [{ path: '/w/src/a.ts', linesAdded: 1, linesRemoved: 1 }], [{ path: '/w/src/a.ts', oldText: 'old', newText: 'new' }]),
+    toolNode('k2', [{ path: '/w/b.ts', linesAdded: 10, linesRemoved: 0 }]),
+    toolNode('k3', [{ path: '/w/c.ts', linesAdded: 1, linesRemoved: 0 }]),
+  ]
+
+  const open = (options: Options = {}) => {
+    document.documentElement.dataset.presentation = 'mobile'
+    HTMLElement.prototype.setPointerCapture = vi.fn()
+    const view = mount({ nodes, ...options })
+    fireEvent.click(screen.getByRole('button', { name: 'Show edited files' }))
+    return { ...view, sheet: screen.getByRole('dialog', { name: 'Changes' }) }
+  }
+
+  it('opens the review sheet from the summary instead of the dropdown', () => {
+    const { sheet, container } = open()
+    expect(within(sheet).getAllByRole('listitem')).toHaveLength(3)
+    expect(container.querySelectorAll('[data-edited-files] li')).toHaveLength(0)
+  })
+
+  it('hides the dock while an approval waits for the user', () => {
+    document.documentElement.dataset.presentation = 'mobile'
+    expect(mount({ nodes, pending: true }).container.querySelector('[data-edited-files]')).toBeNull()
+  })
+
+  it('keeps a file swiped right and undoes one swiped left', async () => {
+    const { sheet, decisions, revert } = open()
+    swipe(sheet.querySelector('[data-review-card="/w/b.ts"]') as HTMLElement, 140)
+    expect([...decisions.snapshot(1).kept]).toEqual(['/w/b.ts'])
+    swipe(sheet.querySelector('[data-review-card="/w/c.ts"]') as HTMLElement, -140)
+    await waitFor(() => { expect(revert).toHaveBeenCalledWith(1, ['/w/c.ts']) })
+  })
+
+  it('springs back a short drag and ignores a cancelled one', () => {
+    const { sheet, decisions, revert } = open()
+    const card = sheet.querySelector('[data-review-card="/w/b.ts"]') as HTMLElement
+    swipe(card, 30)
+    const surface = card.querySelector('[class*="_card_"]') as HTMLElement
+    fireEvent(surface, new MouseEvent('pointerdown', { clientX: 0, bubbles: true }))
+    fireEvent(surface, new MouseEvent('pointermove', { clientX: 200, bubbles: true }))
+    fireEvent(surface, new MouseEvent('pointercancel', { clientX: 200, bubbles: true }))
+    // A move or end without a drag in progress is ignored.
+    fireEvent(surface, new MouseEvent('pointermove', { clientX: 300, bubbles: true }))
+    fireEvent(surface, new MouseEvent('pointerup', { clientX: 300, bubbles: true }))
+    expect(decisions.snapshot(1).kept.size).toBe(0)
+    expect(revert).not.toHaveBeenCalled()
+  })
+
+  it('opens a compact diff on tap, folds long sides, and does not open after a drag', async () => {
+    const { sheet, decisions, revert } = open()
+    const card = sheet.querySelector('[data-review-card="/w/src/a.ts"]') as HTMLElement
+    fireEvent.click(within(card).getByRole('button', { expanded: false }))
+    const diff = card.querySelector('[data-review-diff]') as HTMLElement
+    expect(diff.textContent).toContain('old')
+    expect(diff.textContent).toContain('new')
+    // Horizontal scrolling inside the diff or tapping action buttons must not start a card swipe.
+    fireEvent(diff, new MouseEvent('pointerdown', { clientX: 100, bubbles: true }))
+    fireEvent(diff, new MouseEvent('pointermove', { clientX: 260, bubbles: true }))
+    fireEvent(diff, new MouseEvent('pointerup', { clientX: 260, bubbles: true }))
+    expect(decisions.snapshot(1).kept.size).toBe(0)
+    fireEvent.click(within(card).getByRole('button', { name: 'Keep' }))
+    expect([...decisions.snapshot(1).kept]).toEqual(['/w/src/a.ts'])
+    const bare = sheet.querySelector('[data-review-card="/w/b.ts"]') as HTMLElement
+    fireEvent.click(within(bare).getByRole('button', { expanded: false }))
+    expect(bare.textContent).toContain('No diff is available for this file.')
+    swipe(bare, 20)
+    fireEvent.click(within(bare).getByRole('button', { expanded: true }))
+    expect(bare.querySelector('[data-review-diff]')).not.toBeNull()
+    fireEvent.click(within(bare).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => { expect(revert).toHaveBeenCalledWith(1, ['/w/b.ts']) })
+  })
+
+  it('shows an undo failure on the card and closes itself once nothing is left to review', async () => {
+    const revert = async (_turn: number, paths: readonly string[]): Promise<RevertOutcome> => ({
+      reverted: [], failed: paths.map(path => ({ path, reason: 'failed' as const })),
+    })
+    const { sheet, decisions } = open({ revert })
+    swipe(sheet.querySelector('[data-review-card="/w/b.ts"]') as HTMLElement, -140)
+    await waitFor(() => { expect(within(sheet).getByRole('alert').textContent).toBe('Could not undo this file') })
+    decisions.keep(1, ['/w/src/a.ts', '/w/b.ts', '/w/c.ts'])
+    await waitFor(() => { expect(screen.queryByRole('dialog', { name: 'Changes' })).toBeNull() })
+  })
+
+  it('dismisses the sheet from Escape', () => {
+    open()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Changes' })).toBeNull()
   })
 })

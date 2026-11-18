@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import type { PermissionSelect as PermissionSelectValue } from '@eddym06/traceagent-permission-presets/client'
 import {
   IconChevronDownOutline14, IconFolderOpenOutline16, IconTrashOutline16, Menu, RiskConfirmation,
-  SHIELD_OUTLINE_PATH, SHIELD_OUTLINE_STROKE,
+  SHIELD_OUTLINE_PATH, SHIELD_OUTLINE_STROKE, useMobilePresentation,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { MenuEntry } from '@eddym06/traceagent-client-ui-primitives'
 import type { ComposerBarProps } from '../contract/slots.ts'
@@ -92,6 +92,7 @@ export interface PermissionSelectProps {
 }
 
 export function PermissionSelect({ value, grants, locked, command, t }: PermissionSelectProps) {
+  const mobile = useMobilePresentation()
   const [pick, setPick] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [grantsOpen, setGrantsOpen] = useState(false)
@@ -252,6 +253,7 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
         onSelect={(id) => { if (id === SANDBOX_ROW) toggleSandbox(); else choose(id) }}
         onClose={() => { setOpen(false) }}
         side="top"
+        portal={mobile}
         autoFocus
         anchor={
           <button

@@ -134,6 +134,7 @@ export function RemoteAccessAction({ state, pair, revoke, t }: RemoteAccessActio
           className={css.trigger}
           aria-label={t('trigger')}
           data-phase={phase}
+          data-desktop-only=""
           onClick={() => { setShown(true) }}
         >
           <IconDeviceMobileOutline16 size={14} />
