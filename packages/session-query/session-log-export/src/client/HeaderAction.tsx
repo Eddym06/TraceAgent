@@ -1,11 +1,10 @@
-import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { IconDownloadOutline16, IconEllipsisOutline16, Menu } from '@eddym06/traceagent-client-ui-primitives'
+import { IconDownloadOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import { SessionLogDownloadDialog, type SessionLogDownloadDialogProps } from './Dialog.tsx'
 import css from './HeaderAction.module.css'
 
 /**
- * Render the Session Header more-actions icon button, its download menu, and the shared result dialog.
+ * Render the Session Header download-session-log icon button and the shared result dialog.
  * @param props - Session runtime, download controller, and localized copy.
  * @returns the persistent Header action and Session-scoped dialog.
  */
@@ -13,34 +12,20 @@ export function SessionLogDownloadHeaderAction(props: SessionLogDownloadDialogPr
   const { sessionId, useSessionLogDownload, request, t } = props
   const entry = useSessionLogDownload(state => state.bySession[String(sessionId)])
   const busy = entry?.status === 'downloading'
-  const [open, setOpen] = useState(false)
 
   return (
     <>
-      <Menu
-        open={open}
-        align="end"
-        dense
-        onClose={() => { setOpen(false) }}
-        items={[{ id: 'download', label: t('menu.download'), icon: <IconDownloadOutline16 />, disabled: busy }]}
-        onSelect={() => {
-          setOpen(false)
-          void request(sessionId)
-        }}
-        anchor={(
-          <button
-            type="button"
-            className={css.moreButton}
-            aria-label={t('header.more')}
-            aria-haspopup="menu"
-            aria-expanded={open}
-            aria-busy={busy}
-            onClick={() => { setOpen(value => !value) }}
-          >
-            <IconEllipsisOutline16 />
-          </button>
-        )}
-      />
+      <button
+        type="button"
+        className={css.moreButton}
+        aria-label={t('menu.download')}
+        title={t('menu.download')}
+        disabled={busy}
+        aria-busy={busy}
+        onClick={() => { void request(sessionId) }}
+      >
+        <IconDownloadOutline16 />
+      </button>
       <SessionLogDownloadDialog {...props} />
     </>
   )

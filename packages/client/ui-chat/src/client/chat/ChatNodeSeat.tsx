@@ -183,7 +183,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
   // A running Turn lists its groups as rows between the agent's messages; each row
   // opens by itself. A settled Turn shows them only once its pill is open.
   const groupsListed = live || processOpen
-  const processHidden = controllerInactive || earlyContext
+  const processHidden = controllerInactive || earlyContext || routedNode?.kind === 'context'
     || (foldable && processMember && !(groupsListed && groupOpen))
   const showGroupHeader = foldable && processMember && groupsListed && groupSeat?.first === true
   const revealProcess = useCallback(() => {

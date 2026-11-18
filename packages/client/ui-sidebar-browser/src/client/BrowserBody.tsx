@@ -26,6 +26,19 @@ export interface BrowserThemeFace {
   subscribe(listener: (theme: BrowserTheme) => void): () => void
 }
 
+/** Element summary and user comment sent from the viewer's element selector. */
+export interface ElementComment {
+  readonly url: string
+  readonly comment: string
+  readonly element: {
+    readonly tag: string
+    readonly id?: string
+    readonly selector: string
+    readonly text?: string
+    readonly html?: string
+  }
+}
+
 /** The body's composed props: the tab it draws and its copy. */
 export type BrowserBodyProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<'sidebarBrowser'>
 
@@ -43,9 +56,14 @@ export function viewerUrl(sessionId: string, theme: BrowserTheme): string {
  * Bind the body to a theme face.
  * @param theme - the resolved scheme and its change subscription.
  * @param links - addresses the user asked to see in the agent browser.
+ * @param onElementComment - optional handler delivering a picked-element comment to the session's agent.
  * @returns the body component: it frames the session's live browser viewer.
  */
-export function createBrowserBody(theme: BrowserThemeFace, links: LinkRequests): (props: BrowserBodyProps) => ReactNode {
+export function createBrowserBody(
+  theme: BrowserThemeFace,
+  links: LinkRequests,
+  onElementComment?: (sessionId: string, payload: ElementComment) => void,
+): (props: BrowserBodyProps) => ReactNode {
   return function BrowserBody({ sessionId, t }: BrowserBodyProps): ReactNode {
     const [scheme, setScheme] = useState<BrowserTheme>(() => theme.current())
     const frame = useRef<HTMLIFrameElement>(null)
@@ -68,16 +86,29 @@ export function createBrowserBody(theme: BrowserThemeFace, links: LinkRequests):
     }, [])
     useEffect(() => links.subscribe(sendLink), [sendLink])
     useEffect(() => {
-      // The agent browser could not take the address; the user still asked to see it.
       const onMessage = (event: MessageEvent<unknown>): void => {
         if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return
-        const data = event.data as { type?: unknown; url?: unknown } | null
-        if (data?.type !== 'ta-open-failed' || typeof data.url !== 'string') return
-        window.open(data.url, '_blank', 'noopener,noreferrer')
+        const data = event.data as { type?: unknown; url?: unknown; comment?: unknown; element?: unknown } | null
+        if (data?.type === 'ta-open-failed' && typeof data.url === 'string') {
+          window.open(data.url, '_blank', 'noopener,noreferrer')
+          return
+        }
+        if (
+          data?.type === 'ta-element-comment'
+          && typeof data.comment === 'string'
+          && typeof data.element === 'object'
+          && data.element !== null
+        ) {
+          onElementComment?.(sessionId, {
+            url: typeof data.url === 'string' ? data.url : '',
+            comment: data.comment,
+            element: data.element as ElementComment['element'],
+          })
+        }
       }
       window.addEventListener('message', onMessage)
       return () => { window.removeEventListener('message', onMessage) }
-    }, [])
+    }, [sessionId])
     return (
       <div className={css.root}>
         <iframe

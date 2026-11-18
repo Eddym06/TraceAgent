@@ -13,7 +13,7 @@ import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import type {} from '@eddym06/traceagent-client-ui-theme/client'
 import type {} from '@eddym06/traceagent-client-ui-tool/client'
 import { BROWSER_ID, BROWSER_KIND, browserDefinition } from './definition.tsx'
-import { createBrowserBody, type BrowserTheme } from './BrowserBody.tsx'
+import { createBrowserBody, type BrowserTheme, type ElementComment } from './BrowserBody.tsx'
 import { BROWSER_TOOLS, createBrowserRow } from './BrowserRow.tsx'
 import { BrowserEngineRow } from './BrowserEngineRow.tsx'
 import { BrowserProfileRow, type BrowserProfileRowInjected } from './BrowserProfileRow.tsx'
@@ -22,7 +22,7 @@ import { agentBrowserLink, createLinkRequests } from './link-requests.ts'
 import { en, NS, es } from './locales.ts'
 
 export type { SidebarBrowserKey } from './locales.ts'
-export type { BrowserBodyProps, BrowserTheme, BrowserThemeFace } from './BrowserBody.tsx'
+export type { BrowserBodyProps, BrowserTheme, BrowserThemeFace, ElementComment } from './BrowserBody.tsx'
 export type { CallDescription } from './BrowserRow.tsx'
 export { viewerUrl } from './BrowserBody.tsx'
 export { describeCall } from './BrowserRow.tsx'
@@ -41,10 +41,29 @@ export function apply(ctx: ClientContext): void {
 
   const scheme = (): BrowserTheme => ctx.theme.getTheme().active.colorScheme
   const links = createLinkRequests()
+  const sendElementComment = (sessionId: string, payload: ElementComment): void => {
+    const reader = ctx as unknown as {
+      get: (name: string) => {
+        scope?: (id: string) => { get: (name: string) => { send?: (text: string) => Promise<void> } | undefined } | undefined
+      } | undefined
+    }
+    const sessions = reader.get('sessions')
+    const conversation = sessions?.scope?.(sessionId)?.get('conversation')
+    if (conversation?.send === undefined) return
+    const lines = [
+      payload.url ? `[Browser element @ ${payload.url}]` : '[Browser element]',
+      `Selector: \`${payload.element.selector}\``,
+      ...payload.element.text ? [`Text: "${payload.element.text}"`] : [],
+      ...payload.element.html ? [`HTML: \`${payload.element.html}\``] : [],
+      '',
+      payload.comment,
+    ]
+    void conversation.send(lines.join('\n'))
+  }
   const BrowserBody = createBrowserBody({
     current: scheme,
     subscribe: listener => ctx.on('theme/change', () => { listener(scheme()) }),
-  }, links)
+  }, links, sendElementComment)
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab', key: BROWSER_ID, locale: NS },
     BrowserBody,

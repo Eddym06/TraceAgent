@@ -1428,10 +1428,10 @@ describe('ChatView', () => {
     expect(contextRow).not.toBeNull()
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
     fireEvent(contextRow!, new Event('beforematch'))
-    // The context injection rides with the thinking row after it, so one group opens both.
-    expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null, 'until-found'])
+    // Context rows remain hidden in the transcript; the thinking row beside it still expands.
+    expect(members.map(member => member.getAttribute('hidden'))).toEqual(['until-found', null, 'until-found'])
     expandGroups(view.container)
-    expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null, null])
+    expect(members.map(member => member.getAttribute('hidden'))).toEqual(['until-found', null, null])
   })
 
   it('keeps a process-independent node outside compact Turn folding', () => {
@@ -1525,7 +1525,7 @@ describe('ChatView', () => {
       'system-prompt', 'user', 'turn-process', 'context', 'assistant-step', 'assistant-step', 'turn-tail',
     ])
     expect(promptRow.getAttribute('hidden')).toBeNull()
-    expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null])
+    expect(members.map(member => member.getAttribute('hidden'))).toEqual(['until-found', null])
   })
 
   it('folds Context under the fallback title when every summary count is zero', () => {
@@ -1544,7 +1544,7 @@ describe('ChatView', () => {
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
     fireEvent.click(toggle)
     expandGroups(view.container)
-    expect(contextRow?.getAttribute('hidden')).toBeNull()
+    expect(contextRow?.getAttribute('hidden')).toBe('until-found')
   })
 
   it('keeps ordinary spacing when steering separates the process control from its answer', () => {
@@ -1755,7 +1755,7 @@ describe('ChatView', () => {
 
     fireEvent.click(processToggle)
     expandGroups(view.container)
-    expect(contextRow?.getAttribute('hidden')).toBeNull()
+    expect(contextRow?.getAttribute('hidden')).toBe('until-found')
   })
 
   it('keeps a foldable closed Turn fully visible while history is partial', () => {
@@ -1773,7 +1773,7 @@ describe('ChatView', () => {
     const contextRow = view.container.querySelector<HTMLElement>('[data-chat-flow-kind="context"]')
 
     expect(turnProcessControl(view.container)).toBeNull()
-    expect(contextRow?.getAttribute('hidden')).toBeNull()
+    expect(contextRow?.getAttribute('hidden')).toBe('until-found')
     expect(contextRow?.hasAttribute('data-turn-process-member')).toBe(false)
 
     act(() => { h.set({ hasMore: false }) })

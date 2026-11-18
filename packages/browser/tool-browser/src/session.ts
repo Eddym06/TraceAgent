@@ -550,6 +550,82 @@ export class BrowserSession {
   }
 
   /**
+   * Run browser history navigation or reload on behalf of the viewer toolbar.
+   * @param action - `'back'`, `'forward'`, or `'reload'`.
+   * @returns `'busy'` without acting while one of the agent's own actions is running.
+   */
+  async navigateAction(action: 'back' | 'forward' | 'reload'): Promise<'busy' | 'done'> {
+    if (this.actions.some(item => item.state === 'running')) return 'busy'
+    const tab = await this.tab()
+    const { page } = tab
+    const started = Date.now()
+    const seq = this.beginAction('user_nav', action, tab)
+    try {
+      if (action === 'back') await page.goBack({ waitUntil: 'domcontentloaded' })
+      else if (action === 'forward') await page.goForward({ waitUntil: 'domcontentloaded' })
+      else await page.reload({ waitUntil: 'domcontentloaded' })
+    } catch (error) {
+      this.finishAction(seq, 'error', Date.now() - started, tab, error instanceof Error ? error.message : String(error))
+      throw error
+    }
+    this.finishAction(seq, 'done', Date.now() - started, tab)
+    return 'done'
+  }
+
+  /**
+   * Inspect the DOM element at page coordinates `(x, y)` for viewer element selection.
+   * @param x - horizontal coordinate in page CSS pixels.
+   * @param y - vertical coordinate in page CSS pixels.
+   * @returns `'busy'` while an agent action is running, or the inspected element summary.
+   */
+  async inspectAt(x: number, y: number): Promise<'busy' | { readonly element: InspectedElement | null }> {
+    if (this.actions.some(item => item.state === 'running')) return 'busy'
+    const tab = await this.tab()
+    const element = await tab.page.evaluate(({ px, py }) => {
+      const target = document.elementFromPoint(px, py)
+      if (target === null) return null
+      const rect = target.getBoundingClientRect()
+      const tag = target.tagName.toLowerCase()
+      const id = target.id || ''
+      const classes = Array.from(target.classList).slice(0, 4)
+      const buildSelector = (el: Element): string => {
+        if (el.id) return `#${CSS.escape(el.id)}`
+        const parts: string[] = []
+        let cur: Element | null = el
+        for (let depth = 0; cur !== null && depth < 4 && cur.tagName !== 'HTML'; depth += 1) {
+          const current: Element = cur
+          if (current.id) { parts.unshift(`#${CSS.escape(current.id)}`); break }
+          let part = current.tagName.toLowerCase()
+          const cls = Array.from(current.classList).slice(0, 2)
+          if (cls.length > 0) part += cls.map(c => `.${CSS.escape(c)}`).join('')
+          const parent: Element | null = current.parentElement
+          if (parent !== null) {
+            const siblings = Array.from(parent.children).filter(child => child.tagName === current.tagName)
+            if (siblings.length > 1) part += `:nth-of-type(${siblings.indexOf(current) + 1})`
+          }
+          parts.unshift(part)
+          cur = parent
+        }
+        return parts.join(' > ')
+      }
+      const rawText = target.textContent.replace(/\s+/g, ' ').trim()
+      const text = rawText.length > 120 ? `${rawText.slice(0, 120)}…` : rawText
+      const rawHtml = target.outerHTML
+      const html = rawHtml.length > 320 ? `${rawHtml.slice(0, 320)}…` : rawHtml
+      return {
+        tag,
+        id,
+        classes,
+        selector: buildSelector(target),
+        text,
+        html,
+        rect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
+      }
+    }, { px: x, py: y })
+    return { element }
+  }
+
+  /**
    * Keep one interaction for the agent's next report.
    * @param input - what the user did.
    * @param label - one-line description already shown in the timeline.
@@ -646,6 +722,17 @@ export type UserInput =
   | { readonly kind: 'scroll'; readonly x: number; readonly y: number; readonly dx: number; readonly dy: number }
   | { readonly kind: 'type'; readonly text: string }
   | { readonly kind: 'press'; readonly key: string }
+
+/** Summary of a DOM element picked by the user inside the live viewer. */
+export interface InspectedElement {
+  readonly tag: string
+  readonly id: string
+  readonly classes: readonly string[]
+  readonly selector: string
+  readonly text: string
+  readonly html: string
+  readonly rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+}
 
 /** The timeline line for a user input: what was done, never the text typed (it may be a password). */
 function describeUserInput(input: UserInput): string {
@@ -772,6 +859,27 @@ export class BrowserManager {
    */
   async userInput(sessionId: string, input: UserInput): Promise<'none' | 'busy' | 'done'> {
     return await this.sessions.get(sessionId)?.userInput(input) ?? 'none'
+  }
+
+  /**
+   * Run history navigation (`back`, `forward`, `reload`) in a session's browser.
+   * @param sessionId - the agent session id.
+   * @param action - navigation command.
+   * @returns `'none'` when the session has no browser open, `'busy'` while the agent is mid-action.
+   */
+  async navigateAction(sessionId: string, action: 'back' | 'forward' | 'reload'): Promise<'none' | 'busy' | 'done'> {
+    return await this.sessions.get(sessionId)?.navigateAction(action) ?? 'none'
+  }
+
+  /**
+   * Inspect the element at `(x, y)` in a session's active browser tab.
+   * @param sessionId - the agent session id.
+   * @param x - horizontal page coordinate.
+   * @param y - vertical page coordinate.
+   * @returns `'none'` when no browser is open, `'busy'` when busy, or the element summary.
+   */
+  async inspectAt(sessionId: string, x: number, y: number): Promise<'none' | 'busy' | { readonly element: InspectedElement | null }> {
+    return await this.sessions.get(sessionId)?.inspectAt(x, y) ?? 'none'
   }
 
   /**

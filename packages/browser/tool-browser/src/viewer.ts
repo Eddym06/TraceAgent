@@ -158,6 +158,42 @@ async function driveForUser(manager: BrowserManager, sessionId: string, what: 'i
   }
 }
 
+async function navForUser(manager: BrowserManager, sessionId: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const reply = replyJson(res)
+  if (!sameOrigin(req)) { reply(403, { error: 'cross-site request' }); return }
+  const action = (await readJson(req))?.action
+  if (action !== 'back' && action !== 'forward' && action !== 'reload') {
+    reply(400, { error: 'action must be back, forward, or reload' })
+    return
+  }
+  try {
+    const outcome = await manager.navigateAction(sessionId, action)
+    if (outcome === 'none') reply(404, { error: 'no browser is open for this session' })
+    else if (outcome === 'busy') reply(409, { error: 'the agent is using the browser' })
+    else reply(200, { ok: true })
+  } catch (error) {
+    reply(502, { error: error instanceof Error ? error.message : String(error) })
+  }
+}
+
+async function inspectForUser(manager: BrowserManager, sessionId: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const reply = replyJson(res)
+  if (!sameOrigin(req)) { reply(403, { error: 'cross-site request' }); return }
+  const body = await readJson(req)
+  if (body === undefined || !finite(body.x, 20_000) || !finite(body.y, 20_000)) {
+    reply(400, { error: 'finite x and y coordinates are required' })
+    return
+  }
+  try {
+    const outcome = await manager.inspectAt(sessionId, body.x, body.y)
+    if (outcome === 'none') reply(404, { error: 'no browser is open for this session' })
+    else if (outcome === 'busy') reply(409, { error: 'the agent is using the browser' })
+    else reply(200, outcome)
+  } catch (error) {
+    reply(502, { error: error instanceof Error ? error.message : String(error) })
+  }
+}
+
 /**
  * Build the route handler for {@link VIEWER_PREFIX}.
  * @param manager - the browser engine whose sessions are shown.
@@ -179,6 +215,14 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
     }
     if (req.method === 'POST' && rest[0] === 's' && rest[1] !== undefined && (rest[2] === 'input' || rest[2] === 'control')) {
       await driveForUser(manager, decodeURIComponent(rest[1]), rest[2], req, res)
+      return
+    }
+    if (req.method === 'POST' && rest[0] === 's' && rest[1] !== undefined && rest[2] === 'nav') {
+      await navForUser(manager, decodeURIComponent(rest[1]), req, res)
+      return
+    }
+    if (req.method === 'POST' && rest[0] === 's' && rest[1] !== undefined && rest[2] === 'inspect') {
+      await inspectForUser(manager, decodeURIComponent(rest[1]), req, res)
       return
     }
     if (req.method !== 'GET') { res.statusCode = 405; res.setHeader('allow', 'GET'); res.end(); return }

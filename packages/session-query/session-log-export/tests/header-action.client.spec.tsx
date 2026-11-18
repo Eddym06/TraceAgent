@@ -38,29 +38,16 @@ function bench() {
 afterEach(cleanup)
 
 describe('Session export Header action', () => {
-  it('opens the more-actions menu and downloads through the shared controller', async () => {
+  it('downloads directly from the header download icon button through the shared controller', async () => {
     const b = bench()
-    const button = b.view.getByRole('button', { name: 'More actions' })
+    const button = b.view.getByRole('button', { name: 'Download session log' })
     expect(button.querySelector('svg')).not.toBeNull()
-    expect(button.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(button)
-    expect(button.getAttribute('aria-expanded')).toBe('true')
-    fireEvent.click(b.view.getByRole('menuitem', { name: 'Download session log' }))
     await waitFor(() => { expect(b.request).toHaveBeenCalledWith(SID) })
-    expect(b.view.queryByRole('menuitem', { name: 'Download session log' })).toBeNull()
     expect(await b.view.findByRole('dialog', { name: 'Session download started' })).toBeTruthy()
   })
 
-  it('closes the menu on Escape without downloading', () => {
-    const b = bench()
-    fireEvent.click(b.view.getByRole('button', { name: 'More actions' }))
-    expect(b.view.getByRole('menuitem', { name: 'Download session log' })).toBeTruthy()
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(b.view.queryByRole('menuitem', { name: 'Download session log' })).toBeNull()
-    expect(b.request).not.toHaveBeenCalled()
-  })
-
-  it('disables the download row while either entry path downloads this Session', async () => {
+  it('disables the download button while either entry path downloads this Session', async () => {
     const b = bench()
     let release!: (response: Response) => void
     const pending = new Promise<Response>((resolve) => { release = resolve })
@@ -75,14 +62,12 @@ describe('Session export Header action', () => {
     } as unknown as SessionLogDownloadDialogProps)} />)
 
     const download = controller.download(SID)
-    const button = b.view.getByRole('button', { name: 'More actions' })
+    const button = b.view.getByRole('button', { name: 'Download session log' }) as HTMLButtonElement
     await waitFor(() => { expect(button.getAttribute('aria-busy')).toBe('true') })
-    fireEvent.click(button)
-    const item = b.view.getByRole('menuitem', { name: 'Download session log' })
-    expect((item as HTMLButtonElement).disabled).toBe(true)
+    expect(button.disabled).toBe(true)
     release(new Response('zip'))
     await download
     await waitFor(() => { expect(button.getAttribute('aria-busy')).toBe('false') })
-    expect((item as HTMLButtonElement).disabled).toBe(false)
+    expect(button.disabled).toBe(false)
   })
 })

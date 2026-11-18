@@ -433,45 +433,6 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
-/* Only while the agent works on this message does the bubble get a coloured edge: a thin-film
-   ring (cyan, magenta, yellow, green, like a soap bubble) that turns slowly. At rest the bubble has
-   no edge. The ring is an overlay, so the bubble's size and text never move. */
-@property --ta-spin {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
-.bubble[data-processing]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1.5px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: conic-gradient(
-    from var(--ta-spin),
-    oklch(0.84 0.13 205 / 85%),
-    oklch(0.8 0.16 335 / 80%),
-    oklch(0.9 0.14 95 / 82%),
-    oklch(0.84 0.14 150 / 80%),
-    oklch(0.84 0.13 205 / 85%)
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: dsh-bubble-spin 5s linear infinite;
-}
-
-@keyframes dsh-bubble-spin {
-  to { --ta-spin: 360deg; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bubble[data-processing]::after {
-    animation: none;
-  }
-}
 /* Phone: the user bubble wears a subtle elevated tint and specular border with mobile-safe inline edit and file cards. */
 :global(html[data-presentation='mobile']) .bubble {
   background:

@@ -33,6 +33,10 @@ const EN = {
   empty: 'The agent browser is idle. Pages the agent opens appear here, live.',
   working: 'Working', needsChoice: 'Needs a choice', noChange: 'No change', failed: 'Failed', done: 'Done',
   replayAfter: 'Replay is available after the first page loads', replayFailed: 'Replay could not load. Try again.',
+  back: 'Back', forward: 'Forward', reload: 'Reload', pickElement: 'Select element',
+  pickHint: 'Click any element on the page to explain or ask for a change.',
+  commentPlaceholder: 'What should the agent change or explain about this element?',
+  sendComment: 'Send to agent', cancel: 'Cancel', elementEmpty: 'No element found at that spot.',
 }
 
 /** The page's text per language; every language lists every key. */
@@ -48,6 +52,10 @@ export const VIEWER_STRINGS: Record<ViewerLang, typeof EN> = {
     empty: 'El navegador del agente está inactivo. Las páginas que abra aparecen aquí, en vivo.',
     working: 'Trabajando', needsChoice: 'Requiere una decisión', noChange: 'Sin cambios', failed: 'Falló', done: 'Hecho',
     replayAfter: 'La repetición está disponible tras cargar la primera página', replayFailed: 'No se pudo cargar la repetición. Inténtalo de nuevo.',
+    back: 'Atrás', forward: 'Adelante', reload: 'Recargar', pickElement: 'Seleccionar elemento',
+    pickHint: 'Haz clic en cualquier elemento de la página para comentarlo o pedir un cambio.',
+    commentPlaceholder: '¿Qué quieres que el agente modifique o explique de este elemento?',
+    sendComment: 'Enviar al agente', cancel: 'Cancelar', elementEmpty: 'No se encontró ningún elemento ahí.',
   },
   zh: {
     live: '实时', replay: '回放', closed: '已关闭', reconnecting: '重新连接中', backToLive: '回到实时',
@@ -59,6 +67,10 @@ export const VIEWER_STRINGS: Record<ViewerLang, typeof EN> = {
     empty: '智能体浏览器空闲。智能体打开的页面会实时显示在这里。',
     working: '进行中', needsChoice: '需要选择', noChange: '无变化', failed: '失败', done: '完成',
     replayAfter: '首个页面加载后即可回放', replayFailed: '无法加载回放，请重试。',
+    back: '后退', forward: '前进', reload: '刷新', pickElement: '选择元素',
+    pickHint: '点击页面上的任意元素以向智能体提问或请求修改。',
+    commentPlaceholder: '希望智能体修改或解释这个元素的什么内容？',
+    sendComment: '发送给智能体', cancel: '取消', elementEmpty: '该位置未找到元素。',
   },
 }
 
@@ -109,15 +121,33 @@ body{background:var(--bg);color:var(--text);font:13px/1.4 ui-sans-serif,system-u
 .tab[aria-selected=true] b{background:var(--accent)}
 .mode{flex:none;height:24px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:600;font-size:12px;cursor:pointer}
 .mode:hover{border-color:var(--line2)}
-.bar{display:flex;align-items:center;gap:8px;margin:8px 10px 0;height:30px;padding:0 12px;border-radius:9px;background:var(--panel);border:1px solid var(--line);min-width:0}
-.bar svg{flex:none;color:var(--faint)}
+.bar{display:flex;align-items:center;gap:6px;margin:8px 10px 0;height:34px;padding:0 6px;border-radius:10px;background:var(--panel);border:1px solid var(--line);min-width:0;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.nav-group{display:flex;align-items:center;gap:2px;flex:none}
+.nav-btn{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:var(--dim);cursor:pointer;padding:0;transition:background .15s ease,color .15s ease}
+.nav-btn:hover:not(:disabled){background:var(--raised);color:var(--text)}
+.nav-btn:active:not(:disabled){transform:scale(.94)}
+.nav-btn[aria-pressed=true]{background:rgba(37,99,235,.14);color:var(--accent)}
+:root[data-theme=dark] .nav-btn[aria-pressed=true]{background:rgba(96,165,250,.18)}
+.url-pill{flex:1;min-width:0;display:flex;align-items:center;gap:7px;height:26px;padding:0 9px;border-radius:7px;background:var(--raised);border:1px solid var(--line)}
+.url-pill svg{flex:none;color:var(--faint)}
 .url{flex:1;min-width:0;font:12px ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .url em{font-style:normal;color:var(--text)}
 .spin{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--accent);opacity:0;animation:spin .7s linear infinite}
 .bar[data-busy=true] .spin{opacity:1}
 @keyframes spin{to{transform:rotate(360deg)}}
-.stagewrap{margin:8px 10px 0;position:relative;border-radius:11px;background:var(--stage);border:1px solid var(--line);box-shadow:var(--shadow);overflow:auto;flex:none;width:calc(100% - 20px);scrollbar-color:var(--line2) transparent}
+.stagewrap{margin:8px 10px 0;position:relative;border-radius:12px;background:var(--stage);border:1px solid var(--line);box-shadow:var(--shadow);overflow:auto;flex:1 1 auto;min-height:0;width:calc(100% - 20px);scrollbar-color:var(--line2) transparent}
 .canvas{position:relative;min-width:100%;min-height:100%}
+.pick-box{position:absolute;z-index:8;pointer-events:none;border:2px solid var(--accent);border-radius:4px;background:rgba(37,99,235,.12);box-shadow:0 0 0 1px rgba(255,255,255,.5);display:none}
+.pick-popover{position:fixed;left:16px;right:16px;bottom:48px;z-index:20;display:none;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);box-shadow:0 16px 40px rgba(0,0,0,.28)}
+.pick-popover[data-open=true]{display:flex}
+.pick-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pick-tag{font:600 11.5px ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--accent);background:rgba(37,99,235,.1);padding:2px 8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.pick-input{width:100%;min-height:60px;resize:vertical;padding:8px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--raised);color:var(--text);font:inherit;font-size:12.5px;line-height:1.45;outline:none}
+.pick-input:focus{border-color:var(--accent)}
+.pick-actions{display:flex;justify-content:flex-end;gap:8px}
+.pick-cancel{height:28px;padding:0 11px;border-radius:7px;border:1px solid var(--line2);background:transparent;color:var(--dim);font:600 12px inherit;cursor:pointer}
+.pick-send{height:28px;padding:0 12px;border-radius:7px;border:0;background:var(--accent);color:#fff;font:600 12px inherit;cursor:pointer}
+.pick-send:disabled{opacity:.45;cursor:default}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0}
 .stage .replayer-wrapper{box-shadow:none}
 .stage iframe{border:0;background:#fff}
@@ -187,9 +217,9 @@ body[data-mode=replay] .ctl{display:flex}
 .tab[aria-selected=true]{box-shadow:0 -2px 0 var(--accent) inset,0 2px 8px rgba(0,0,0,.05)}
 .tab[data-agent=true]:not([aria-selected=true]) b{background:var(--ok)}
 .bar{box-shadow:0 2px 10px rgba(0,0,0,.025)}
-.stagewrap{border-radius:12px;transition:box-shadow .3s ease;border-color:var(--line2);max-height:50vh}
-.stagewrap[data-active=true]{box-shadow:var(--shadow),0 0 0 1px rgba(37,99,235,.12),0 0 28px rgba(37,99,235,.08)}
-.toolbar{display:flex;align-items:center;gap:6px;margin:7px 10px 0;min-height:25px;color:var(--faint);font-size:11px}
+.stagewrap{border-radius:12px;transition:box-shadow .3s ease;border-color:var(--line2)}
+.stagewrap[data-active=true]{box-shadow:var(--shadow),0 0 0 1px rgba(37,99,235,.14),0 0 28px rgba(37,99,235,.09)}
+.toolbar{display:flex;align-items:center;gap:8px;margin:6px 10px 8px;min-height:28px;color:var(--faint);font-size:11.5px;flex:none}
 .toolbar .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .follow{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--accent);
   font-size:11px;font-weight:600;font-family:inherit;padding:3px 8px;cursor:pointer}
@@ -197,6 +227,8 @@ body[data-mode=replay] .ctl{display:flex}
 .touch{position:absolute;inset:0;z-index:6;display:none;cursor:default;touch-action:none;outline:none}
 body[data-drive=true] .touch{display:block}
 body[data-control=true] .touch{outline:2px solid var(--accent);outline-offset:-2px;cursor:crosshair}
+body[data-pick=true] .touch{display:block;cursor:crosshair;outline:2px dashed var(--accent);outline-offset:-2px}
+.list{display:none}
 .banner{display:none;align-items:center;gap:10px;margin:6px 10px 0;padding:6px 6px 6px 12px;border-radius:8px;
   background:var(--accent);color:#fff;font-weight:600;font-size:12px}
 .banner span{flex:1;min-width:0}
@@ -292,15 +324,16 @@ const SCRIPT = String.raw`
 
   function fit() {
     var w = stageWrap.clientWidth - 2
+    var h = stageWrap.clientHeight - 2
     var base = Math.min(1, w / st.vp.width)
     var k = base * st.zoom
-    stageWrap.style.height = Math.round(st.vp.height * base) + 'px'
-    canvasEl.style.width = Math.round(st.vp.width * k) + 'px'
-    canvasEl.style.height = Math.round(st.vp.height * k) + 'px'
+    canvasEl.style.width = Math.max(w, Math.round(st.vp.width * k)) + 'px'
+    canvasEl.style.height = Math.max(h, Math.round(st.vp.height * k)) + 'px'
     stageEl.style.width = st.vp.width + 'px'
     stageEl.style.height = st.vp.height + 'px'
     stageEl.style.transform = 'scale(' + k + ')'
     $('#zoom-value').textContent = Math.round(k * 100) + '%'
+    if (st.picked && st.picked.rect) drawPickBox(st.picked.rect, k)
   }
   new ResizeObserver(fit).observe(stageWrap)
 
@@ -333,9 +366,57 @@ const SCRIPT = String.raw`
 
   function renderFollow() {
     $('#follow').hidden = st.follow || !st.active || st.tab === st.active
-    $('#view-hint').textContent = st.control ? V.t.takenTitle : st.mode === 'replay' ? V.t.watching : !st.active || st.ended ? V.t.following : st.follow ? V.t.clickToControl : V.t.inspecting
+    $('#view-hint').textContent = st.pick ? V.t.pickHint : st.control ? V.t.takenTitle : st.mode === 'replay' ? V.t.watching : !st.active || st.ended ? V.t.following : st.follow ? V.t.clickToControl : V.t.inspecting
     renderControl()
   }
+
+  function drawPickBox(rect, k) {
+    var box = $('#pick-box')
+    if (!rect) { box.style.display = 'none'; return }
+    box.style.display = 'block'
+    box.style.left = Math.round(rect.x * k) + 'px'
+    box.style.top = Math.round(rect.y * k) + 'px'
+    box.style.width = Math.max(4, Math.round(rect.width * k)) + 'px'
+    box.style.height = Math.max(4, Math.round(rect.height * k)) + 'px'
+  }
+  function closePicker() {
+    st.pick = false
+    st.picked = null
+    document.body.setAttribute('data-pick', 'false')
+    $('#pick-btn').setAttribute('aria-pressed', 'false')
+    $('#pick-box').style.display = 'none'
+    $('#pick-popover').setAttribute('data-open', 'false')
+    $('#pick-input').value = ''
+    renderFollow()
+  }
+  $('#pick-btn').addEventListener('click', function () {
+    if (st.pick) { closePicker(); return }
+    st.pick = true
+    st.picked = null
+    setControl(false)
+    document.body.setAttribute('data-pick', 'true')
+    $('#pick-btn').setAttribute('aria-pressed', 'true')
+    $('#pick-box').style.display = 'none'
+    $('#pick-popover').setAttribute('data-open', 'false')
+    renderFollow()
+  })
+  $('#pick-cancel').addEventListener('click', closePicker)
+  $('#pick-input').addEventListener('input', function () {
+    $('#pick-send').disabled = !this.value.trim()
+  })
+  $('#pick-send').addEventListener('click', function () {
+    var comment = $('#pick-input').value.trim()
+    if (!comment || !st.picked) return
+    parent.postMessage({ type: 'ta-element-comment', element: st.picked, comment: comment, url: st.url }, location.origin)
+    closePicker()
+  })
+  function navCmd(action) {
+    $('#bar').setAttribute('data-busy', 'true')
+    post('/nav', { action: action }).finally(function () { $('#bar').setAttribute('data-busy', 'false') })
+  }
+  $('#nav-back').addEventListener('click', function () { navCmd('back') })
+  $('#nav-fwd').addEventListener('click', function () { navCmd('forward') })
+  $('#nav-reload').addEventListener('click', function () { navCmd('reload') })
 
   // Using the page: the viewer is a live browser, so the first click, scroll or key over it takes control
   // and what the user does goes to the agent's browser, in the page's own coordinates. The agent's tools
@@ -379,9 +460,28 @@ const SCRIPT = String.raw`
     var k = r.width / st.vp.width
     return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }
   }
-  ctl.addEventListener('mousedown', function (e) { e.preventDefault(); setControl(true); ctl.focus() })
+  ctl.addEventListener('mousedown', function (e) { e.preventDefault(); if (st.pick) return; setControl(true); ctl.focus() })
   ctl.addEventListener('click', function (e) {
     var p = pagePoint(e)
+    if (st.pick) {
+      $('#bar').setAttribute('data-busy', 'true')
+      post('/inspect', { x: p.x, y: p.y })
+        .then(function (r) { return r.json() })
+        .then(function (d) {
+          if (!d || !d.element) { $('#view-hint').textContent = V.t.elementEmpty; return }
+          st.picked = d.element
+          var k = Math.min(1, (stageWrap.clientWidth - 2) / st.vp.width) * st.zoom
+          drawPickBox(d.element.rect, k)
+          var tagLabel = '<' + d.element.tag + (d.element.id ? '#' + d.element.id : '') + (d.element.classes && d.element.classes.length ? '.' + d.element.classes.slice(0, 2).join('.') : '') + '>'
+          $('#pick-tag').textContent = tagLabel + '  ' + d.element.selector
+          $('#pick-send').disabled = true
+          $('#pick-popover').setAttribute('data-open', 'true')
+          $('#pick-input').focus()
+        })
+        .catch(function () {})
+        .finally(function () { $('#bar').setAttribute('data-busy', 'false') })
+      return
+    }
     sendInput({ kind: 'click', x: p.x, y: p.y, button: 'left', clicks: e.detail > 1 ? 2 : 1 })
   })
   ctl.addEventListener('contextmenu', function (e) {
@@ -652,12 +752,28 @@ export function viewerPage(config: ViewerConfig): string {
     <button class="mode" id="mode" type="button">${e(t.replay)}</button>
   </div>
   <div class="bar" id="bar" data-busy="false">
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-    <div class="url" id="url">about:blank</div><i class="spin"></i>
+    <div class="nav-group">
+      <button class="nav-btn" id="nav-back" type="button" title="${e(t.back)}" aria-label="${e(t.back)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button class="nav-btn" id="nav-fwd" type="button" title="${e(t.forward)}" aria-label="${e(t.forward)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+      <button class="nav-btn" id="nav-reload" type="button" title="${e(t.reload)}" aria-label="${e(t.reload)}"><svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+    </div>
+    <div class="url-pill">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <div class="url" id="url">about:blank</div><i class="spin"></i>
+    </div>
+    <button class="nav-btn" id="pick-btn" type="button" aria-pressed="false" title="${e(t.pickElement)}" aria-label="${e(t.pickElement)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="M13 13l6 6"/></svg></button>
   </div>
-  <div class="stagewrap" id="stagewrap" style="height:220px">
-    <div class="canvas" id="canvas"><div class="stage" id="stage"></div><div class="touch" id="touch" tabindex="0" aria-label="${e(t.takenTitle)}"></div></div>
+  <div class="stagewrap" id="stagewrap">
+    <div class="canvas" id="canvas"><div class="stage" id="stage"></div><div class="pick-box" id="pick-box"></div><div class="touch" id="touch" tabindex="0" aria-label="${e(t.takenTitle)}"></div></div>
     <div class="empty" id="empty"><div class="orbit"><i></i><i></i><i></i><b></b></div><p>${e(t.empty)}</p></div>
+  </div>
+  <div class="pick-popover" id="pick-popover" data-open="false">
+    <div class="pick-head"><span class="pick-tag" id="pick-tag"></span></div>
+    <textarea class="pick-input" id="pick-input" placeholder="${e(t.commentPlaceholder)}"></textarea>
+    <div class="pick-actions">
+      <button class="pick-cancel" id="pick-cancel" type="button">${e(t.cancel)}</button>
+      <button class="pick-send" id="pick-send" type="button" disabled>${e(t.sendComment)}</button>
+    </div>
   </div>
   <div class="banner" id="banner" role="status"><span>${e(t.takenTitle)}</span><button id="release" type="button">${e(t.giveBack)}</button></div>
   <div class="toolbar"><span class="hint" id="view-hint">${e(t.following)}</span><button class="follow" id="follow" type="button" hidden>${e(t.followAgent)}</button><div class="zoom" aria-label="Page zoom"><button id="zoom-out" type="button" aria-label="Zoom out">−</button><span class="value" id="zoom-value">100%</span><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-fit" type="button" aria-label="Fit page">Fit</button></div></div>
@@ -670,8 +786,8 @@ export function viewerPage(config: ViewerConfig): string {
     <button class="speed" data-s="4" aria-pressed="false" type="button">4x</button>
     <button class="golive" id="golive" type="button">${e(t.live)}</button>
   </div>
-  <div class="pill" id="pill" data-run="false" data-ok=""><span class="dot"></span><span class="txt" id="pill-txt">${e(t.waiting)}</span><span class="ms" id="pill-ms"></span><span id="pill-ico"></span></div>
-  <div class="list" id="list"><h4>${e(t.activity)}</h4><div class="none">${e(t.none)}</div></div>
+  <div class="pill" id="pill" data-run="false" data-ok="" style="display:none"><span class="dot"></span><span class="txt" id="pill-txt">${e(t.waiting)}</span><span class="ms" id="pill-ms"></span><span id="pill-ico"></span></div>
+  <div class="list" id="list" aria-hidden="true"><h4>${e(t.activity)}</h4><div class="none">${e(t.none)}</div></div>
 </div>
 <script>window.__V=${cfg}</script>
 <script src="${config.assets}/${config.playerScript}"></script>
