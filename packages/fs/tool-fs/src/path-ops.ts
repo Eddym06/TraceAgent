@@ -307,7 +307,7 @@ export function applyPathTools(ctx: Context, sandbox: FsSandboxController, limit
     output: transferOutput,
     async execute(args: TransferArgs, exec) { return await transfer('copy', args, exec) },
     presentCall(args): GenericCallView {
-      return { card: 'generic', title: `Copy ${args.from} → ${args.to}`, kind: 'copy', locations: [{ path: args.from }, { path: args.to }] }
+      return { card: 'generic', title: `Copy ${args.from} → ${args.to}`, kind: 'edit', locations: [{ path: args.from }, { path: args.to }] }
     },
   }))
 

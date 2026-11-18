@@ -169,18 +169,18 @@ export type StoreResolver = (exec: ToolExecution) => CheckpointStore | undefined
 export const MAX_AUTO_CHECKPOINTS = 100
 
 /**
- * Append a checkpoint of `names` under the current head and persist the tree.
+ * Append an automatic checkpoint of `names` under the current head and persist the tree.
  * @param ctx - plugin context carrying `ctx.fs`.
  * @param exec - the call on whose behalf the files are read.
  * @param store - the session's store.
  * @param tree - the loaded tree; mutated and saved.
  * @param names - files to capture.
- * @param label - optional label.
+ * @param label - the node label.
  * @returns the new node.
  */
 async function captureCheckpoint(
   ctx: Context, exec: ToolExecution, store: CheckpointStore, tree: CheckpointTree,
-  names: readonly string[], label: string | undefined, auto = false,
+  names: readonly string[], label: string,
 ): Promise<CheckpointNode> {
   const root = await workspaceRoot(ctx, exec)
   const files: CheckpointFile[] = []
@@ -190,14 +190,13 @@ async function captureCheckpoint(
     const bytes = await readCurrent(ctx, exec, target)
     files.push(bytes === undefined ? { path, existed: false } : { path, existed: true, hash: await putBlob(store, bytes) })
   }
-  const trimmed = label?.trim()
   const node: CheckpointNode = {
     id: `cp-${String(tree.next)}`,
     parent: tree.head,
-    label: trimmed === undefined || trimmed === '' ? 'checkpoint' : trimmed,
+    label,
     createdAt: new Date().toISOString(),
     files,
-    ...auto ? { auto: true } : {},
+    auto: true,
   }
   tree.nodes.push(node)
   tree.head = node.id
@@ -245,7 +244,7 @@ async function autoCheckpointUnlocked(ctx: Context, exec: ToolExecution, store: 
     if (held === undefined || (held.existed ? held.hash : undefined) !== now) same = false
   }
   if (same) return undefined
-  const node = await captureCheckpoint(ctx, exec, store, tree, names, `before ${exec.name}: ${names.join(', ')}`.slice(0, 200), true)
+  const node = await captureCheckpoint(ctx, exec, store, tree, names, `before ${exec.name}: ${names.join(', ')}`.slice(0, 200))
   const autos = tree.nodes.filter(entry => entry.auto === true)
   if (autos.length > MAX_AUTO_CHECKPOINTS) {
     // Only leaf automatic nodes are dropped, so no child is orphaned.

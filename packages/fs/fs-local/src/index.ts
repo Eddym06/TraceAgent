@@ -319,7 +319,6 @@ export class LocalFileSystem extends FileSystem {
       } catch (error: unknown) {
         // A parent component that is a file, a permission refusal, or an OS fault: all typed.
         const code = (error as NodeJS.ErrnoException).code
-        /* v8 ignore next -- a permission refusal needs a read-only parent, which Windows chmod cannot create. */
         const kind = code === 'EACCES' || code === 'EPERM' ? 'FS_PERMISSION_DENIED' : 'FS_IO_ERROR'
         throw new FsError(
           `cannot create "${target.displayPath}": ${error instanceof Error ? error.message : String(error)}`,
@@ -349,7 +348,6 @@ export class LocalFileSystem extends FileSystem {
         if (code === 'ENOTEMPTY' || code === 'EEXIST') {
           throw new FsError(`cannot remove "${target.displayPath}": directory is not empty`, 'FS_NOT_EMPTY', { cause: error })
         }
-        /* v8 ignore next -- an OS fault other than a populated directory must land between the probe and the rmdir. */
         throw new FsError(`cannot remove "${target.displayPath}": ${error instanceof Error ? error.message : String(error)}`, 'FS_IO_ERROR', { cause: error })
       }
     })

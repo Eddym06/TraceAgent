@@ -104,6 +104,19 @@ describe('the shipped personas', () => {
     expect(plan).not.toContain('Outside the repository')
   })
 
+  it('states each path and test guideline once and offers file_info to the read-only modes', () => {
+    const agent = Persona.personaText('agent', everyTool(true))
+    expect(agent.match(/- Move and inspect paths:/g)).toHaveLength(1)
+    expect(agent.match(/- Check your work:/g)).toHaveLength(1)
+
+    for (const mode of ['plan', 'ask'] as const) {
+      const text = Persona.personaText(mode, only('file_info'))
+      expect(text).toContain('file_info to check whether a path exists and what it is')
+      expect(text).not.toContain('move_file')
+      expect(Persona.personaText(mode, everyTool(false))).not.toContain('file_info')
+    }
+  })
+
   it('names the skill loader in a read-only mode when it is visible', () => {
     expect(Persona.personaText('plan', only('skill'))).toContain('skill to load a named procedure')
     expect(Persona.personaText('plan', only('skill'))).not.toContain('subagent_explore')

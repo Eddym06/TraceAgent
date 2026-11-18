@@ -44,8 +44,9 @@ When your repository needs different rules, mount the plugin with configuration:
 
 | Field | Default | Meaning |
 |---|---|---|
-| `mutatingTools` | `write`, `edit`, `replace_lines`, `delete`, `multi_file_edit`, `ast_replace` | Tools whose successful calls change files |
+| `mutatingTools` | `write`, `edit`, `replace_lines`, `delete`, `multi_file_edit`, `ast_replace`, `move_file`, `copy_file` | Tools whose successful calls change files |
 | `shellTools` | `bash`, `pwsh` | Shell tools whose `command` argument can run a check |
+| `verificationTools` | `run_tests` | Tools whose successful call is itself a check; may be empty |
 | `verificationPatterns` | common test, type-check, lint and build commands | Regular expressions, tested case-insensitively; a command matching one counts as a check |
 | `ignoredPaths` | prose documents (`.md`, `.mdx`, `.markdown`, `.txt`, `.rst`, `.adoc`) | Changed paths that need no verification |
 | `maxReminders` | `1` | Reminders per user turn |
@@ -76,7 +77,8 @@ A model that edits a file and then answers without running a check receives one 
 
 Each agent has one record, kept in a `WeakMap` and cleared by a new user message (`agent/pre-step`):
 
-- A successful call to a `mutatingTools` tool adds its paths to the record and marks it unverified. Paths come from `file_path`, `edits[].file_path` or `paths[]`; a call that names none counts as an unknown path. A call with `preview: true`, a failed call, and a path matching `ignoredPaths` change nothing.
+- A successful call to a `mutatingTools` tool adds its paths to the record and marks it unverified. Paths come from `file_path`, `to` (the destination of `move_file` and `copy_file`), `edits[].file_path` or `paths[]`; a call that names none counts as an unknown path. A call with `preview: true`, a failed call, and a path matching `ignoredPaths` change nothing.
+- A successful `verificationTools` call (by default `run_tests`) marks the record verified. A run that reports failing tests still counts, because the model saw the failures; a call that returned an error did not run.
 - A `shellTools` call whose `command` matches a `verificationPatterns` entry marks the record verified. A call that failed with an `[exit code: N]` marker still counts, because it ran; a call that failed without one, such as a call the approval policy declined, does not.
 - Verification applies to changes made before it. A later change marks the record unverified again.
 

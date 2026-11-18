@@ -264,20 +264,26 @@ export interface Choice {
 }
 
 /**
+ * Choose the package runner a JavaScript project's lock file implies.
+ * @param files - names of the files in the project root.
+ * @returns the runner prefix: pnpm, yarn, bunx, or npx without installing.
+ */
+export function packageRunner(files: ReadonlySet<string>): readonly string[] {
+  const windows = process.platform === 'win32' ? '.cmd' : ''
+  if (files.has('pnpm-lock.yaml')) return [`pnpm${windows}`, 'exec']
+  if (files.has('yarn.lock')) return [`yarn${windows}`]
+  if (files.has('bun.lock') || files.has('bun.lockb')) return [`bunx${windows}`]
+  return [`npx${windows}`, '--no']
+}
+
+/**
  * Choose the framework and, for JavaScript projects, the package runner.
  * @param facts - what the project root contains.
  * @returns the choice, or undefined when no supported framework is found.
  */
 export function chooseFramework(facts: ProjectFacts): Choice | undefined {
   const dependencies = { ...facts.packageJson?.dependencies, ...facts.packageJson?.devDependencies }
-  const windows = process.platform === 'win32' ? '.cmd' : ''
-  const runner = facts.files.has('pnpm-lock.yaml')
-    ? [`pnpm${windows}`, 'exec']
-    : facts.files.has('yarn.lock')
-      ? [`yarn${windows}`]
-      : facts.files.has('bun.lock') || facts.files.has('bun.lockb')
-        ? [`bunx${windows}`]
-        : [`npx${windows}`, '--no']
+  const runner = packageRunner(facts.files)
   if ('vitest' in dependencies) return { framework: 'vitest', runner }
   if ('jest' in dependencies) return { framework: 'jest', runner }
   if (facts.files.has('pytest.ini') || facts.files.has('pyproject.toml') || facts.files.has('conftest.py')) return { framework: 'pytest', runner: [] }
@@ -368,7 +374,7 @@ function readFacts(directory: string): ProjectFacts {
   const manifest = join(directory, 'package.json')
   if (!existsSync(manifest)) return { files }
   try {
-    return { files, packageJson: JSON.parse(readFileSync(manifest, 'utf8')) as ProjectFacts['packageJson'] }
+    return { files, packageJson: JSON.parse(readFileSync(manifest, 'utf8')) as NonNullable<ProjectFacts['packageJson']> }
   } catch {
     // A package.json that does not parse: the project is treated as having none.
     return { files }
@@ -425,7 +431,7 @@ export function registerRunTestsTool(ctx: Context): void {
       if (!existsSync(directory)) throw new Error(`run_tests: directory does not exist: ${directory}`)
       const choice = args.framework === undefined
         ? chooseFramework(readFacts(directory))
-        : { framework: args.framework, runner: chooseFramework({ ...readFacts(directory), packageJson: { devDependencies: { [args.framework]: '*' } } })?.runner ?? [] }
+        : { framework: args.framework, runner: packageRunner(readFacts(directory).files) }
       if (choice === undefined) {
         throw new Error('run_tests: no supported test framework found (vitest, jest, pytest, go, node:test); pass framework to choose one')
       }

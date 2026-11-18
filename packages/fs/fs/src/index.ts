@@ -369,10 +369,10 @@ export abstract class FileSystem extends Service {
    * @returns whether this call created the directory (`false` when it already existed).
    * @throws an `FsError` with `FS_UNSUPPORTED` on a backend without directory creation.
    */
-  async makeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<boolean> {
+  makeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<boolean> {
     void signal
     void sandboxPolicy
-    throw new FsError(`cannot create "${target.displayPath}": this filesystem backend does not support creating directories`, 'FS_UNSUPPORTED')
+    return Promise.reject(new FsError(`cannot create "${target.displayPath}": this filesystem backend does not support creating directories`, 'FS_UNSUPPORTED'))
   }
 
   /**
@@ -385,10 +385,10 @@ export abstract class FileSystem extends Service {
    * @returns nothing; an absent target rejects with `FS_NOT_FOUND`, a populated one with `FS_NOT_EMPTY`.
    * @throws an `FsError` with `FS_UNSUPPORTED` on a backend without directory removal.
    */
-  async removeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<void> {
+  removeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<void> {
     void signal
     void sandboxPolicy
-    throw new FsError(`cannot remove "${target.displayPath}": this filesystem backend does not support removing directories`, 'FS_UNSUPPORTED')
+    return Promise.reject(new FsError(`cannot remove "${target.displayPath}": this filesystem backend does not support removing directories`, 'FS_UNSUPPORTED'))
   }
 }
 

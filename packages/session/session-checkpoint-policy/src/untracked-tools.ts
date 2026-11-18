@@ -62,6 +62,11 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   str_replace_editor: 'fs-tracked',
   multi_file_edit: 'fs-tracked',
   ast_replace: 'fs-tracked',
+  // Path tools move content with readBytes, writeBytes, and remove, so a move is one removal plus one creation.
+  move_file: 'fs-tracked',
+  copy_file: 'fs-tracked',
+  make_dir: 'fs-tracked',
+  file_info: 'read-only',
   read: 'read-only',
   read_image: 'read-only',
   glob: 'read-only',
@@ -73,6 +78,8 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   bash: SHELL_NOT_TRACKED,
   pwsh: SHELL_NOT_TRACKED,
   run_code: CODE_EXEC_NOT_TRACKED,
+  // The test suite is project code that may write anywhere.
+  run_tests: CODE_EXEC_NOT_TRACKED,
   terminal_open: SHELL_NOT_TRACKED,
   terminal_send: SHELL_NOT_TRACKED,
   terminal_signal: SHELL_NOT_TRACKED,
@@ -131,6 +138,7 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   team_task_update: 'read-only',
   // Tools that only read or record session-side state.
   ask_user_question: 'read-only',
+  propose_next_actions: 'read-only',
   exit_plan_mode: 'read-only',
   todo_write: 'read-only',
   create_goal: 'read-only',

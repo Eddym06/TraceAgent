@@ -105,10 +105,10 @@ Only `ctx.fs` mutations are journaled, so every tool is classified before it run
 
 | Classification | Reason recorded | Tools |
 |---|---|---|
-| `fs-tracked` | none | `write`, `edit`, `replace_lines`, `delete`, `str_replace_editor`, `multi_file_edit`, `ast_replace` |
-| `read-only` | none | Readers and session-side state: `read`, `glob`, `grep`, `lsp`, web, todo, goals, schedules, memory, session queries |
+| `fs-tracked` | none | `write`, `edit`, `replace_lines`, `delete`, `str_replace_editor`, `multi_file_edit`, `ast_replace`, `move_file`, `copy_file`, `make_dir` |
+| `read-only` | none | Readers and session-side state: `read`, `glob`, `grep`, `file_info`, `lsp`, web, todo, goals, schedules, memory, `propose_next_actions`, session queries |
 | `shell-not-tracked` | `shell-not-tracked` | `bash`, `pwsh`, terminal control, `job_kill` |
-| `code-exec-not-tracked` | `code-exec-not-tracked` | `run_code`, `cordis_*` execution, every `browser_*` tool |
+| `code-exec-not-tracked` | `code-exec-not-tracked` | `run_code`, `run_tests`, `cordis_*` execution, every `browser_*` tool |
 | `subagent-not-tracked` | `subagent-not-tracked` | `subagent`, `workflow`, `ralph`, team messaging |
 | `mcp-not-tracked` | `mcp-not-tracked` | every `mcp__<server>__<tool>` name |
 | `tool-not-tracked` | `tool-not-tracked` | `trace_prepare`, `checkpoint_restore`, and any name this deployment does not classify |
