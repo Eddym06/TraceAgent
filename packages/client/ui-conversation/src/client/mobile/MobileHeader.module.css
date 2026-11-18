@@ -3,65 +3,82 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 52px;
-  /* The 56px left pad clears the frame's menu button, which sits over this edge. */
-  padding: calc(6px + env(safe-area-inset-top)) 12px 6px 56px;
+  min-height: 48px;
+  /* The 50px left pad clears the frame's 40px menu button at left: 6px, keeping a 4px gap before the brand cluster. */
+  padding: calc(4px + env(safe-area-inset-top)) 12px 4px 50px;
 }
 
 .brand {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
 .glyph {
   flex: none;
+  opacity: 0.92;
 }
 
 .names {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-width: 0;
-  line-height: 1.2;
+  gap: 1px;
 }
 
 .title {
   display: block;
   overflow: hidden;
   color: var(--dsw-alias-label-primary);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  line-height: 19px;
+  letter-spacing: -0.015em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .sub {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 11.5px;
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
   white-space: nowrap;
 }
 
 .dot {
   flex: none;
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   corner-shape: round;
   background: var(--dsw-alias-state-success-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-success-primary) 22%, transparent);
+  opacity: 0.85;
+}
+
+.sub[data-connection='connecting'] {
+  color: var(--dsw-alias-state-warning-primary, #d9a21b);
 }
 
 .sub[data-connection='connecting'] .dot {
   background: var(--dsw-alias-state-warning-primary, #d9a21b);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-warning-primary, #d9a21b) 22%, transparent);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--dsw-alias-state-warning-primary, #d9a21b) 22%, transparent);
+  opacity: 1;
+}
+
+.sub[data-connection='disconnected'] {
+  color: var(--dsw-alias-state-error-primary);
 }
 
 .sub[data-connection='disconnected'] .dot {
   background: var(--dsw-alias-state-error-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-error-primary) 22%, transparent);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 22%, transparent);
+  opacity: 1;
 }

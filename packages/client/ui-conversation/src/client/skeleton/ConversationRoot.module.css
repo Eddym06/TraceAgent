@@ -16,6 +16,11 @@
 :global(html[data-presentation='mobile']) .root {
   height: auto;
   min-height: 0;
+  --dsh-composer-side-clearance: 10px;
+}
+
+:global(html[data-presentation='mobile']) .widthHandle {
+  display: none;
 }
 
 /* A phone header wraps instead of truncating the session title to a stub. The

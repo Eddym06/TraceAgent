@@ -37,7 +37,7 @@ function SwipeCard({ file, busy, error, onVerdict, t }: SwipeCardProps) {
   const rows = reviewRows(file.hunks ?? [], DIFF_ROW_LIMIT)
 
   const onDown = (event: PointerEvent<HTMLDivElement>): void => {
-    if (busy) return
+    if (busy || (event.target as HTMLElement).closest('[data-review-diff], [data-review-actions]') !== null) return
     drag.current = { x: event.clientX, id: event.pointerId }
     moved.current = false
     setDragging(true)
@@ -95,17 +95,27 @@ function SwipeCard({ file, busy, error, onVerdict, t }: SwipeCardProps) {
         </button>
         {error !== undefined && <p className={css.error} role="alert">{error}</p>}
         {open && (
-          <div className={css.diff} data-review-diff>
-            {rows.length === 0 && <p className={css.noDiff}>{t('review.noDiff')}</p>}
-            {rows.map((row, index) => row.kind === 'gap'
-              ? <div key={index} className={css.gap}>{t('review.hiddenLines', { count: row.hidden ?? 0 })}</div>
-              : (
-                <div key={index} className={row.kind === 'add' ? css.add : css.del}>
-                  <span className={css.sign} aria-hidden="true">{row.kind === 'add' ? '+' : '−'}</span>
-                  <span className={css.code}>{row.text}</span>
-                </div>
-              ))}
-          </div>
+          <>
+            <div className={css.diff} data-review-diff>
+              {rows.length === 0 && <p className={css.noDiff}>{t('review.noDiff')}</p>}
+              {rows.map((row, index) => row.kind === 'gap'
+                ? <div key={index} className={css.gap}>{t('review.hiddenLines', { count: row.hidden ?? 0 })}</div>
+                : (
+                  <div key={index} className={row.kind === 'add' ? css.add : css.del}>
+                    <span className={css.sign} aria-hidden="true">{row.kind === 'add' ? '+' : '−'}</span>
+                    <span className={css.code}>{row.text}</span>
+                  </div>
+                ))}
+            </div>
+            <div className={css.actions} data-review-actions>
+              <button type="button" className={css.undoAction} disabled={busy} onClick={() => { onVerdict('undo') }}>
+                {t('review.undo')}
+              </button>
+              <button type="button" className={css.keepAction} disabled={busy} onClick={() => { onVerdict('keep') }}>
+                {t('review.keep')}
+              </button>
+            </div>
+          </>
         )}
       </div>
     </li>

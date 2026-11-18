@@ -73,7 +73,7 @@ export function ConversationSessionHeader({
 }: ConversationSessionHeaderProps) {
   const mobile = useMobilePresentation()
   const connection = useConnectionState(state => state)
-  const running = useSession(s => s.running) ?? false
+  const running = useSession(s => s.running)
   const pending = useSessionPendingInteraction(snapshot => snapshot.get(sessionId) !== undefined)
   const todos = useProjection('todos')
   const runningSince = useRunningSince(running)

@@ -164,23 +164,28 @@
   }
 }
 
-/* Phones: choices stack as full-width 48px buttons whose labels wrap, so a long suggestion never overflows. */
+/* Phones: choices stack as full-width tactile buttons whose labels wrap, so a long suggestion never overflows. */
 :global(html[data-presentation='mobile']) .actions {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
-  padding: 14px 14px 0;
+  padding: 12px 14px 0;
 }
 
 :global(html[data-presentation='mobile']) .action {
-  min-height: 48px;
-  padding: 10px 16px;
-  border-radius: 14px;
-  font-size: 14px;
-  line-height: 20px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 19px;
   text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
+  transition: transform 100ms ease, background-color 120ms ease, opacity 120ms ease;
+}
+
+:global(html[data-presentation='mobile']) .action:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 :global(html[data-presentation='mobile']) .status {

@@ -263,3 +263,19 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Phones: tighter horizontal gutters give the transcript, code blocks and tool cards 36px more width,
+   and expanded process member rows match the 1px mobile activity rail. */
+:global(html[data-presentation='mobile']) .scroll {
+  padding: 12px 14px 20px;
+}
+
+:global(html[data-presentation='mobile']) .flowItem[data-turn-process-member]:not([hidden]) {
+  padding-left: 24px;
+}
+
+:global(html[data-presentation='mobile']) .flowItem[data-turn-process-member]:not([hidden])::before {
+  left: 7px;
+  width: 1px;
+  background: var(--dsw-alias-border-l2);
+}

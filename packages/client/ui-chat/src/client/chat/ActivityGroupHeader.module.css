@@ -276,7 +276,7 @@
   }
 }
 
-/* Phone: the sketch's timeline — an accent-tinted rail, taller rows, and a row that never runs past the column. */
+/* Phone: a continuous 1px timeline rail (accent-tinted while running), centered lead glyph, and visible disclosure chevron. */
 :global(html[data-presentation='mobile']) .root {
   max-width: 100%;
   padding-left: 24px;
@@ -284,10 +284,16 @@
 
 :global(html[data-presentation='mobile']) .root::before {
   left: 7px;
-  width: 2px;
-  border-radius: 1px;
-  background: linear-gradient(var(--dsw-alias-state-business-primary), var(--dsw-alias-border-l3));
-  opacity: 0.7;
+  width: 1px;
+  background: var(--dsw-alias-border-l2);
+}
+
+:global(html[data-presentation='mobile']) .root[data-status='running']::before {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, var(--dsw-alias-border-l2));
+}
+
+:global(html[data-presentation='mobile']) .lead {
+  top: 18px;
 }
 
 :global(html[data-presentation='mobile']) .row {
@@ -295,4 +301,16 @@
   max-width: 100%;
   overflow: hidden;
   font-size: 13.5px;
+}
+
+:global(html[data-presentation='mobile']) .row:active {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+:global(html[data-presentation='mobile']) .chevron {
+  opacity: 0.55;
+}
+
+:global(html[data-presentation='mobile']) .root[data-open] .chevron {
+  opacity: 1;
 }

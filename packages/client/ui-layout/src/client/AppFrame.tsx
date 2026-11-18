@@ -173,9 +173,9 @@ export function AppFrame({
   // keys. The property is only written in the mobile presentation.
   useEffect(() => {
     if (!mobile) return
-    const viewportMetrics: VisualViewport | null | undefined = window.visualViewport
+    const viewportMetrics = window.visualViewport
     /* v8 ignore next -- jsdom and engines without visualViewport fall back to the layout viewport. */
-    if (viewportMetrics === null || viewportMetrics === undefined) return
+    if (!viewportMetrics) return
     const root = document.documentElement
     const sync = (): void => {
       root.style.setProperty('--ta-visual-height', `${viewportMetrics.height}px`)

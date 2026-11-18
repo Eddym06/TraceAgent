@@ -70,7 +70,7 @@ describe('speech', () => {
   it('skips holes in the result list', () => {
     const onFinal = vi.fn()
     startDictation(FakeRecognizer, 'en', { onFinal, onInterim: () => {}, onEnd: () => {} })
-    FakeRecognizer.last!.onresult!({ resultIndex: 0, results: { length: 1 } as never })
+    FakeRecognizer.last!.onresult!({ resultIndex: 0, results: { length: 1 } })
     expect(onFinal).not.toHaveBeenCalled()
   })
 

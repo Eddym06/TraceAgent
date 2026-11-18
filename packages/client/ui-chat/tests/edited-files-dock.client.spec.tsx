@@ -201,19 +201,28 @@ describe('EditedFilesDock on a phone', () => {
     expect(revert).not.toHaveBeenCalled()
   })
 
-  it('opens a compact diff on tap, folds long sides, and does not open after a drag', () => {
-    const { sheet } = open()
+  it('opens a compact diff on tap, folds long sides, and does not open after a drag', async () => {
+    const { sheet, decisions, revert } = open()
     const card = sheet.querySelector('[data-review-card="/w/src/a.ts"]') as HTMLElement
     fireEvent.click(within(card).getByRole('button', { expanded: false }))
     const diff = card.querySelector('[data-review-diff]') as HTMLElement
     expect(diff.textContent).toContain('old')
     expect(diff.textContent).toContain('new')
+    // Horizontal scrolling inside the diff or tapping action buttons must not start a card swipe.
+    fireEvent(diff, new MouseEvent('pointerdown', { clientX: 100, bubbles: true }))
+    fireEvent(diff, new MouseEvent('pointermove', { clientX: 260, bubbles: true }))
+    fireEvent(diff, new MouseEvent('pointerup', { clientX: 260, bubbles: true }))
+    expect(decisions.snapshot(1).kept.size).toBe(0)
+    fireEvent.click(within(card).getByRole('button', { name: 'Keep' }))
+    expect([...decisions.snapshot(1).kept]).toEqual(['/w/src/a.ts'])
     const bare = sheet.querySelector('[data-review-card="/w/b.ts"]') as HTMLElement
     fireEvent.click(within(bare).getByRole('button', { expanded: false }))
     expect(bare.textContent).toContain('No diff is available for this file.')
     swipe(bare, 20)
     fireEvent.click(within(bare).getByRole('button', { expanded: true }))
     expect(bare.querySelector('[data-review-diff]')).not.toBeNull()
+    fireEvent.click(within(bare).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => { expect(revert).toHaveBeenCalledWith(1, ['/w/b.ts']) })
   })
 
   it('shows an undo failure on the card and closes itself once nothing is left to review', async () => {

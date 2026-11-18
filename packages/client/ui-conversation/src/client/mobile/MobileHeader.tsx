@@ -29,7 +29,7 @@ export function MobileHeader({ title, connection, running, trailing, t }: Mobile
   return (
     <div className={css.bar} data-mobile-header>
       <div className={css.brand}>
-        <TraceGlyph {...running ? { mode: 'loader' as const } : {}} size={34} className={css.glyph} />
+        <TraceGlyph {...running ? { mode: 'loader' as const } : {}} size={22} className={css.glyph} />
         <div className={css.names}>
           <b className={css.title}>{title}</b>
           {connection !== undefined && (

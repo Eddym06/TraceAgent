@@ -625,11 +625,13 @@ describe('AppFrame frame measurement lifecycle', () => {
     window.history.replaceState({}, '', '/?view=mobile')
     const { frame } = mountFrame()
     resize(390)
-    expect(window.history.state?.traceagentOverlay).toBeUndefined()
+    const historyState = (): { traceagentOverlay?: boolean } | null =>
+      window.history.state as { traceagentOverlay?: boolean } | null
+    expect(historyState()?.traceagentOverlay).toBeUndefined()
 
     act(() => { (frame.querySelector('[aria-label="sessions"]') as HTMLElement).click() })
     expect(frame.getAttribute('data-drawer-open')).toBe('true')
-    expect(window.history.state?.traceagentOverlay).toBe(true)
+    expect(historyState()?.traceagentOverlay).toBe(true)
 
     // The browser already left the pushed entry; only the dismissal is ours.
     window.history.replaceState({}, '', '/?view=mobile')
@@ -641,8 +643,8 @@ describe('AppFrame frame measurement lifecycle', () => {
   it('leaves the history alone on the desktop presentation', () => {
     window.history.replaceState({}, '', '/')
     const { frame } = mountFrame()
-    act(() => { (frame.querySelector('[aria-label="sessions"]') as HTMLElement | null)?.click() })
-    expect(window.history.state?.traceagentOverlay).toBeUndefined()
+    act(() => { frame.querySelector<HTMLElement>('[aria-label="sessions"]')?.click() })
+    expect((window.history.state as { traceagentOverlay?: boolean } | null)?.traceagentOverlay).toBeUndefined()
   })
 
   it('follows the visual viewport height while the mobile keyboard is up', () => {
