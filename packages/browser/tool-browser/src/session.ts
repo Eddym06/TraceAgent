@@ -16,6 +16,9 @@ import { collect, diff, elemLine, remember, renderBody, renderDelta, renderHeade
 import type { Elem, FrameBases, Memory, Observation, Scope } from './observe.ts'
 import { checkUrl } from './policy.ts'
 import type { BrowserPolicy } from './policy.ts'
+import { METRICS_SCRIPT } from './metrics.ts'
+import { TabTraffic, pageErrorEntry } from './traffic.ts'
+import type { HumanAction } from './human-actions.ts'
 import { makeGrid, pointIn, regionOf } from './grid.ts'
 import type { Grid } from './grid.ts'
 
@@ -181,6 +184,8 @@ export class Tab {
   readonly frameCounter: { next: number } = { next: 1 }
   /** One-line notices (dialogs, downloads, console errors) to show with the next result. */
   readonly notes: string[] = []
+  /** Bounded console and request records for this tab. */
+  readonly traffic = new TabTraffic()
   lastObservation: Observation | undefined
   title: string = ''
   pendingDialog: Dialog | undefined
@@ -392,6 +397,7 @@ export class BrowserSession {
     })
     await this.context.addInitScript(AGENT_SCRIPT)
     await this.context.addInitScript(recorderInitScript({ maskAllInputs: this.config.maskAllInputs === true }))
+    await this.context.addInitScript(METRICS_SCRIPT)
     await this.context.route('**/*', async (route) => {
       const request = route.request()
       const reason = checkUrl(request.url(), this.config, { subresource: !request.isNavigationRequest() })
@@ -433,8 +439,17 @@ export class BrowserSession {
       }
     })
     page.on('pageerror', (error) => {
+      const entry = pageErrorEntry(error)
+      tab.traffic.log(entry.level, entry.text)
       if (tab.notes.length < 6) tab.notes.push(`Page error: ${error.message.slice(0, 160)}`)
     })
+    page.on('console', (message) => {
+      const location = message.location()
+      tab.traffic.log(message.type(), message.text(), { url: location.url, line: location.lineNumber })
+    })
+    page.on('request', (request) => { tab.traffic.begin(request) })
+    page.on('response', (response) => { tab.traffic.settle(response) })
+    page.on('requestfailed', (request) => { tab.traffic.fail(request, request.failure()?.errorText ?? '') })
     page.on('framenavigated', (frame) => {
       if (frame !== page.mainFrame()) return
       tab.log.annotate('ta:nav', { url: frame.url() })
@@ -481,6 +496,7 @@ export class BrowserSession {
   }
 
   private controlUntil = 0
+  private human: HumanAction[] = []
 
   /** Whether the user is driving this browser right now; the agent's tools wait until they hand it back. */
   get userControl(): boolean { return Date.now() < this.controlUntil }
@@ -529,7 +545,35 @@ export class BrowserSession {
       throw error
     }
     if (seq !== undefined) this.finishAction(seq, 'done', Date.now() - started, tab)
+    this.recordHuman(input, label, tab)
     return 'done'
+  }
+
+  /**
+   * Keep one interaction for the agent's next report.
+   * @param input - what the user did.
+   * @param label - one-line description already shown in the timeline.
+   * @param tab - tab the interaction landed on.
+   */
+  private recordHuman(input: UserInput, label: string, tab: Tab): void {
+    this.human.push({
+      kind: input.kind,
+      detail: label,
+      ...input.kind === 'type' ? { chars: input.text.length } : {},
+      ...input.kind === 'press' ? { key: input.key } : {},
+      url: tab.page.url(),
+    })
+    if (this.human.length > 50) this.human.splice(0, this.human.length - 50)
+  }
+
+  /**
+   * Take the interactions recorded since the last report.
+   * @returns interactions oldest first; the buffer starts empty again.
+   */
+  drainHuman(): readonly HumanAction[] {
+    const list = this.human
+    this.human = []
+    return list
   }
 
   /** Add an action as soon as it starts so the viewer can show work in progress. */

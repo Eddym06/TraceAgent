@@ -13,6 +13,7 @@ import * as BrowserPlugin from '../src/index.ts'
 import * as BrowserService from '../src/service.ts'
 import LocalFileSystem from '@eddym06/traceagent-fs-local'
 import { cellName, checkUrl, makeGrid, pointIn, regionOf } from '../src/index.ts'
+import { cdpAllowed, cdpRefusal } from '../src/policy.ts'
 import { startMockLlmServer } from '../../../test-support/llm-mock-server/src/index.ts'
 
 const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
@@ -96,7 +97,18 @@ beforeAll(async () => {
         <input id="password" name="password" type="password"><button>Sign in</button></form>`)
     } else if (req.url?.startsWith('/upload')) res.end('<title>Upload</title><h1>Upload</h1><label for="f">Resume</label><input id="f" type="file"><div id="picked" aria-live="polite"></div><script>document.getElementById("f").addEventListener("change",e=>{document.getElementById("picked").textContent="picked:"+e.target.files[0].name+":"+e.target.files[0].size})</script>')
     else if (req.url?.startsWith('/drag')) res.end('<title>Drag</title><style>#src{width:60px;height:40px;background:#9cf;display:inline-block}#zone{width:160px;height:80px;border:2px dashed #333;display:inline-block;margin-left:120px}</style><h1>Drag</h1><div id="src" draggable="true" role="button" tabindex="0">drag me</div><div id="zone" role="button" tabindex="0">drop here</div><div id="out" aria-live="polite"></div><script>const z=document.getElementById("zone");document.getElementById("src").addEventListener("dragstart",e=>e.dataTransfer.setData("text","x"));z.addEventListener("dragover",e=>e.preventDefault());z.addEventListener("drop",e=>{e.preventDefault();document.getElementById("out").textContent="dropped"})</script>')
-    else if (req.url?.startsWith('/login-cookie')) { res.setHeader('set-cookie', 'ta_sid=abc123; Max-Age=3600; Path=/'); res.end('<title>Cookie set</title><h1>Cookie set</h1>') }
+    else if (req.url?.startsWith('/diag/api')) {
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify({ ok: true, note: 'seen' }))
+    } else if (req.url?.startsWith('/diag')) {
+      res.end(`<title>Diagnostics</title><h1>Diagnostics</h1>
+        <script>
+          console.error('diag boom');
+          fetch('/diag/api?token=secret');
+          fetch('http://127.0.0.1:1/nope').catch(() => {});
+          setTimeout(() => { throw new Error('diag threw'); }, 0);
+        </script>`)
+    } else if (req.url?.startsWith('/login-cookie')) { res.setHeader('set-cookie', 'ta_sid=abc123; Max-Age=3600; Path=/'); res.end('<title>Cookie set</title><h1>Cookie set</h1>') }
     else if (req.url?.startsWith('/whoami')) res.end(`<title>Whoami</title><h1>cookie:${req.headers.cookie ?? 'none'}</h1>`)
     else if (req.url?.startsWith('/other')) res.end('<title>Other</title><h1>Other page</h1><a href="/">Home</a>')
     else if (req.url?.startsWith('/submitted')) res.end(`<title>Submitted</title><h1>Submitted</h1><p>${req.url}</p>`)
@@ -121,6 +133,7 @@ interface SetupOptions {
   readonly workspace?: string
   readonly decision?: 'allowed-once' | 'rejected'
   readonly allowEval?: boolean
+  readonly allowCdp?: boolean
   readonly sandboxMode?: string
   readonly profileDir?: string
   readonly maxUploadBytes?: number
@@ -148,7 +161,11 @@ async function setup(options: SetupOptions = {}): Promise<Context> {
   await ctx.plugin(LocalFileSystem)
   const persistentProfile = options.profileDir === undefined ? {} : { persistentProfile: true }
   await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false, ...persistentProfile })
-  await ctx.plugin(BrowserPlugin, { allowEval: options.allowEval === true, maxUploadBytes: options.maxUploadBytes ?? 1024 * 1024 })
+  await ctx.plugin(BrowserPlugin, {
+    allowEval: options.allowEval === true,
+    allowCdp: options.allowCdp === true,
+    maxUploadBytes: options.maxUploadBytes ?? 1024 * 1024,
+  })
   return ctx
 }
 
@@ -248,6 +265,16 @@ describe('grid and policy (pure)', () => {
     expect(checkUrl('https://evil.test', { allowedHosts: ['example.com'] })).toMatch(/not in the allowed/)
     expect(checkUrl('chrome://settings', {})).toMatch(/not reachable/)
   })
+
+  it('admits only the read-only protocol methods', () => {
+    expect(cdpAllowed('Performance.getMetrics')).toBe(true)
+    expect(cdpAllowed('DOM.getOuterHTML')).toBe(true)
+    expect(cdpAllowed('Page.getLayoutMetrics')).toBe(true)
+    expect(cdpAllowed('Page.navigate')).toBe(false)
+    expect(cdpAllowed('Runtime.evaluate')).toBe(false)
+    expect(cdpAllowed('Network.setCookie')).toBe(false)
+    expect(cdpRefusal('Page.navigate')).toContain('does not allow Page.navigate')
+  })
 })
 
 describe('agent browser (real Chromium)', () => {
@@ -274,6 +301,48 @@ describe('agent browser (real Chromium)', () => {
       expect(text).not.toContain('Covered button')
       expect(text).toMatch(/scrollable/)
       expect(text).toMatch(/↓ \d+ more interactive elements below; headings: "Pricing"/)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 60_000)
+
+  it('reads console messages, request details and load metrics from the same page', async () => {
+    const ctx = await setup()
+    try {
+      await run(ctx, 'browser_navigate', { url: `${base}/diag` })
+      await new Promise(resolve => setTimeout(resolve, 400))
+
+      const notice = await run(ctx, 'browser_observe', {})
+      expect(notice.text).toContain('console error(s) or warning(s) logged; browser_console lists them')
+
+      const consoleMessages = await run(ctx, 'browser_console', {})
+      expect(consoleMessages.isError).toBe(false)
+      expect(consoleMessages.text).toContain('[error] diag boom')
+      expect(consoleMessages.text).toMatch(/\[error\] Uncaught Error: diag threw \S*\/diag:\d+:\d+/)
+      expect(consoleMessages.text.match(/Uncaught Error: diag threw/g)).toHaveLength(1)
+      expect((await run(ctx, 'browser_observe', {})).text).not.toContain('console error(s) or warning(s) logged')
+
+      const network = await run(ctx, 'browser_network', { filter: '/diag/api' })
+      expect(network.text).toMatch(/\d+\. 200 GET (fetch|xhr) \d+ms \S+ .*\/diag\/api\?token=%3Credacted%3E/)
+      const apiNumber = idOf(network.text, /^(\d+)\. 200 GET/m)
+
+      const body = await run(ctx, 'browser_network', { body: apiNumber })
+      expect(body.text).toContain('"ok":true')
+
+      const headers = await run(ctx, 'browser_network', { headers: apiNumber })
+      expect(headers.text).toContain('Response headers:')
+
+      const failed = await run(ctx, 'browser_network', { failedOnly: true })
+      expect(failed.text).toContain('FAILED')
+
+      const perf = await run(ctx, 'browser_perf', {})
+      expect(perf.isError).toBe(false)
+      expect(perf.text).toContain('Load: TTFB')
+      expect(perf.text).toContain('Stability: CLS')
+
+      const cleared = await run(ctx, 'browser_console', { clear: true })
+      expect(cleared.text).toContain('diag boom')
+      expect((await run(ctx, 'browser_console', {})).text).toContain('console is empty')
     } finally {
       await ctx.fiber.dispose()
     }
@@ -363,6 +432,46 @@ describe('agent browser (real Chromium)', () => {
       expect(refused.text).toContain('The user has taken control of the browser')
       session?.setUserControl(false)
       expect((await run(ctx, 'browser_observe')).isError).toBe(false)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 60_000)
+
+  it('tells the agent what the user did once it gets the browser back', async () => {
+    const ctx = await setup()
+    try {
+      await run(ctx, 'browser_navigate', { url: base })
+      const session = ctx.browser.manager.peek('sess-1')
+      expect(session).toBeDefined()
+      expect(await session?.userInput({ kind: 'click', x: 10, y: 10 })).toBe('done')
+      expect(await session?.userInput({ kind: 'type', text: 'hola' })).toBe('done')
+      session?.setUserControl(false)
+
+      const after = await run(ctx, 'browser_observe')
+      expect(after.text).toContain('The user used the browser while you were away:')
+      expect(after.text).toContain('- clicked at 10, 10')
+      expect(after.text).toContain('- typed 4 characters')
+      expect(after.text).toContain('Read it again before acting on what you saw earlier.')
+
+      const later = await run(ctx, 'browser_observe')
+      expect(later.text).not.toContain('while you were away')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 60_000)
+
+  it('runs only allowlisted protocol methods when cdp is enabled', async () => {
+    const ctx = await setup({ allowCdp: true })
+    try {
+      await run(ctx, 'browser_navigate', { url: base })
+      await run(ctx, 'browser_cdp', { method: 'Performance.enable' })
+      const metrics = await run(ctx, 'browser_cdp', { method: 'Performance.getMetrics' })
+      expect(metrics.isError).toBe(false)
+      expect(metrics.text).toContain('DomContentLoaded')
+
+      const denied = await run(ctx, 'browser_cdp', { method: 'Page.navigate', params: { url: 'https://example.com' } })
+      expect(denied.isError).toBe(true)
+      expect(denied.text).toContain('does not allow Page.navigate')
     } finally {
       await ctx.fiber.dispose()
     }

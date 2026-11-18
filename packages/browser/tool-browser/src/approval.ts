@@ -78,6 +78,7 @@ export function reviewBrowserCall(tool: string, args: Readonly<Record<string, un
       return { kind: 'ask', reason: `Upload "${file}" to ${env.currentHost() ?? 'the current page'}` }
     }
     case 'browser_eval': return { kind: 'ask', reason: 'Run script inside the page of the agent browser' }
+    case 'browser_cdp': return { kind: 'ask', reason: 'Run a DevTools protocol command inside the agent browser' }
     case 'browser_type':
       return args.submit === true && id !== undefined
         ? { kind: 'ask', reason: `Submit the form from field ${describe(env, id)}` }

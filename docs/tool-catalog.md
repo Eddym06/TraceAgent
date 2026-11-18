@@ -43,7 +43,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-todo` | `todo_write` | `ctx.tools`, `owning Agent session` | `tool/call`, `todo/write`, `tool/result` | - | todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task. |
 | `@eddym06/traceagent-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@eddym06/traceagent-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
-| `@eddym06/traceagent-tool-browser` | `browser_click`, `browser_close`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_navigate`, `browser_observe`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, file upload, and browser_eval ask for approval, and browser_upload reads only files inside the workspace. |
+| `@eddym06/traceagent-tool-browser` | `browser_cdp`, `browser_click`, `browser_close`, `browser_console`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_navigate`, `browser_network`, `browser_observe`, `browser_perf`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval and browser_cdp only with allowCdp; navigation to a new host, form submission, file upload, browser_eval and browser_cdp ask for approval, browser_cdp accepts only read-only protocol methods, and browser_upload reads only files inside the workspace. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
 | `@eddym06/traceagent-tool-ast-grep` | `ast_replace`, `ast_search` | `ctx.tools`, `ctx.fs`, `ctx.subprocess`, `ctx.systemPrompt`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
@@ -2738,6 +2738,32 @@ web_search and web_fetch keep provider selection behind ctx.web so model-visible
 
 ## `@eddym06/traceagent-tool-browser`
 
+### `browser_cdp`
+
+Run one read-only DevTools protocol method against the current page and return its JSON result. Allowed: Performance.getMetrics, DOM reads (getDocument, describeNode, getOuterHTML, getBoxModel, querySelector, querySelectorAll, resolveNode), CSS.getComputedStyleForNode, CSS.getMatchedStylesForNode, Network.getResponseBody, Network.getRequestPostData and Page.getLayoutMetrics, with their enable/disable pairs. Every call asks the user for approval; anything outside that list is refused, so use browser_console, browser_network and browser_perf first.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "method": {
+      "type": "string",
+      "description": "Protocol method name, for example \"Performance.getMetrics\"."
+    },
+    "params": {
+      "type": "object",
+      "description": "Protocol parameters for that method, if it takes any.",
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "method"
+  ]
+}
+```
+
+Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
+
 ### `browser_click`
 
 Click, double-click, right-click or hover. Give id (the [n] from the listing or a marked screenshot) for a page element. Give cell (like "C4", optionally dx and dy from 0 to 1 inside the cell, default the middle) to click a spot by the screenshot grid, which works on canvases and elements without a number. Returns what changed on the page.
@@ -2793,6 +2819,39 @@ Close the agent browser and forget its tabs and cookies. Call it when the browsi
 {
   "type": "object",
   "properties": {}
+}
+```
+
+Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
+
+### `browser_console`
+
+Read what the current page logged: errors, warnings, log and debug lines, and uncaught exceptions with their source line, oldest first. Recording starts when the tab opens, so the messages from the load and from your own actions are already there: read this before reproducing a failure. It needs no approval and does not touch the page. The tab keeps the last 200 messages; pass clear before reloading to isolate one load. A request that failed also shows up here; browser_network names it and reads its body.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string",
+      "description": "Only this level.",
+      "enum": [
+        "log",
+        "info",
+        "warning",
+        "error",
+        "debug"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "description": "How many of the newest messages to show. Defaults to 30, at most 100."
+    },
+    "clear": {
+      "type": "boolean",
+      "description": "Empty the list after reading it."
+    }
+  }
 }
 ```
 
@@ -2941,6 +3000,44 @@ Open a web page in the agent browser, or go back, forward or reload. Returns the
 
 Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
 
+### `browser_network`
+
+Read the requests the current page made, newest last: status, method, type, duration and size, with FAILED for a request that never got a response. Recording starts when the tab opens, and credential values in addresses are replaced. Start with failedOnly to find the request that broke, then pass body with its number to read the response as text, clipped to 8 kB, or headers to read both header maps with secret values redacted; binary bodies are refused. filter narrows by address substring or by resource type. The tab keeps the last 200; a number stays valid while its request is kept, so read the list again after a reload, and pass clear before reloading to isolate one load. It needs no approval.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "filter": {
+      "type": "string",
+      "description": "Only requests whose address contains this text, or whose type matches it exactly."
+    },
+    "failedOnly": {
+      "type": "boolean",
+      "description": "Only failures and 4xx/5xx responses."
+    },
+    "limit": {
+      "type": "integer",
+      "description": "How many of the newest requests to show. Defaults to 20, at most 50."
+    },
+    "body": {
+      "type": "integer",
+      "description": "Request number to read the response body of, instead of listing."
+    },
+    "headers": {
+      "type": "integer",
+      "description": "Request number to read its request and response headers of, instead of listing."
+    },
+    "clear": {
+      "type": "boolean",
+      "description": "Empty the list after reading it."
+    }
+  }
+}
+```
+
+Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
+
 ### `browser_observe`
 
 Read the current page again. scope "viewport" (default) lists what is on screen plus counts of what is above and below; "page" lists everything. query finds actionable elements by visible name, hint, role or value. Element numbers stay the same while the element stays on the page, so a number from an earlier view still works. Follow with browser_screenshot when layout or a canvas matters.
@@ -2966,6 +3063,19 @@ Read the current page again. scope "viewport" (default) lists what is on screen 
       "description": "Find actionable elements whose name or hint contains this text, instead of returning the full listing."
     }
   }
+}
+```
+
+Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
+
+### `browser_perf`
+
+Measure the document that is loaded now: time to first byte, DOMContentLoaded, load, transfer size, first and largest contentful paint, cumulative layout shift, total blocking time and long-task count. Read it once the page settles: layout shift and long tasks keep accumulating while the page runs, and each read reports what has accumulated so far. Values the browser has not reported yet are left out. For reference, a largest paint under 2.5 s and a layout shift under 0.1 are good. It needs no approval.
+
+```json
+{
+  "type": "object",
+  "properties": {}
 }
 ```
 
@@ -3230,7 +3340,7 @@ Wait for one page condition: time, text appearing/disappearing, URL containing t
 
 Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
 
-browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, file upload, and browser_eval ask for approval, and browser_upload reads only files inside the workspace.
+browser_eval exists only when the tool plugin sets allowEval and browser_cdp only with allowCdp; navigation to a new host, form submission, file upload, browser_eval and browser_cdp ask for approval, browser_cdp accepts only read-only protocol methods, and browser_upload reads only files inside the workspace.
 
 <a id="eddym06traceagent-tool-extras"></a>
 

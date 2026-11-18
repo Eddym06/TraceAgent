@@ -3167,6 +3167,8 @@ Requires: `tools` · `browser` · `fs`
 export interface Config {
   /** Register `browser_eval`, which runs script in the page. Off by default; every call asks for approval. */
   readonly allowEval?: boolean
+  /** Register `browser_cdp`, which runs read-only DevTools protocol methods. Defaults to false. */
+  readonly allowCdp?: boolean
   /** Largest file `browser_upload` will hand to a page, in bytes. Defaults to 25 MiB. */
   readonly maxUploadBytes?: number
 }

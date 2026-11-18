@@ -657,10 +657,10 @@ const TOOL_PACKAGES: ToolPackage[] = [
       // The shared browser service only launches Chromium on first use, so mounting it harvests schemas without a browser.
       await ctx.plugin(LocalFileSystem)
       await ctx.plugin(BrowserService, { recordToDisk: false })
-      await ctx.plugin(ToolBrowser, { allowEval: true })
+      await ctx.plugin(ToolBrowser, { allowEval: true, allowCdp: true })
     },
     note:
-      'browser_eval exists only when the tool plugin sets allowEval; navigation to a new host, form submission, file upload, and browser_eval ask for approval, and browser_upload reads only files inside the workspace.',
+      'browser_eval exists only when the tool plugin sets allowEval and browser_cdp only with allowCdp; navigation to a new host, form submission, file upload, browser_eval and browser_cdp ask for approval, browser_cdp accepts only read-only protocol methods, and browser_upload reads only files inside the workspace.',
   },
   {
     pkg: '@eddym06/traceagent-tool-extras',

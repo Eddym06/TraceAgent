@@ -12,12 +12,15 @@ import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 import type { BrowserManager, BrowserSession, Tab } from './session.ts'
 import { UNTRUSTED_CLOSE, UNTRUSTED_OPEN, makeGrid, pointIn, regionOf, sleep } from './session.ts'
-import { checkUrl, normalizeUrl } from './policy.ts'
+import { cdpAllowed, cdpRefusal, checkUrl, normalizeUrl } from './policy.ts'
 import { presentBrowserCall, presentBrowserResult } from './presentation.ts'
 import { cellName } from './grid.ts'
 import { CHALLENGE_NOTE, looksLikeChallenge } from './challenge.ts'
 import { elemLine, remember, renderHeader } from './observe.ts'
 import type { Scope } from './observe.ts'
+import { formatConsole, formatNetwork, readBody, redactHeaders } from './traffic.ts'
+import { READ_METRICS, formatMetrics, readMetrics } from './metrics.ts'
+import { formatHumanActions } from './human-actions.ts'
 
 const MAX_CHARS_DEFAULT = 14_000
 
@@ -117,6 +120,8 @@ function sessionKey(exec: ToolExecution): string {
 export interface BrowserToolOptions {
   /** Register `browser_eval`, which runs script in the page. Every call still asks for approval. */
   readonly allowEval: boolean
+  /** Register `browser_cdp`, which runs read-only DevTools protocol methods. Every call still asks for approval. */
+  readonly allowCdp: boolean
   /** Largest file `browser_upload` will hand to a page. */
   readonly maxUploadBytes: number
 }
@@ -213,6 +218,11 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     try {
       const value = await body(session, tab)
       const notes = tab.drainNotes()
+      if (tool !== 'browser_console') {
+        const problems = tab.traffic.unreadProblems()
+        if (problems > 0) notes.push(`${String(problems)} console error(s) or warning(s) logged; browser_console lists them with their source lines.`)
+      }
+      const human = formatHumanActions(session.drainHuman())
       const active = session.active ?? tab
       if (options.needsTab !== false && tool !== 'browser_screenshot') {
         const challenge = await challengeNote(active)
@@ -222,7 +232,11 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
       const output: ToolValue = { text: value.text, ...value.image === undefined ? {} : { image: value.image } }
       if (state === 'waiting') tab.pendingAction = { seq, started }
       session.finishAction(seq, state, Date.now() - started, active, state === 'waiting' ? tab.pendingDialog?.message().slice(0, 160) : undefined)
-      return notes.length === 0 ? output : { ...output, text: `${output.text}\nNotices:\n${notes.map(n => `- ${n}`).join('\n')}` }
+      const sections = [
+        human,
+        notes.length === 0 ? '' : `Notices:\n${notes.map(n => `- ${n}`).join('\n')}`,
+      ].filter(section => section !== '')
+      return sections.length === 0 ? output : { ...output, text: `${output.text}\n${sections.join('\n')}` }
     } catch (error: unknown) {
       session.finishAction(seq, 'error', Date.now() - started, options.needsTab === false ? undefined : session.active ?? tab)
       throw new Error(friendly(error), { cause: error })
@@ -648,6 +662,114 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
   }))
 
   ctx.tools.register(defineTool({
+    name: 'browser_console',
+    presentCall: args => presentBrowserCall('browser_console', args),
+    presentResult: (args, result) => presentBrowserResult('browser_console', args, result),
+    description: 'Read what the current page logged: errors, warnings, log and debug lines, and uncaught exceptions with their source line, oldest first. '
+      + 'Recording starts when the tab opens, so the messages from the load and from your own actions are already there: read this before reproducing a failure. '
+      + 'It needs no approval and does not touch the page. The tab keeps the last 200 messages; pass clear before reloading to isolate one load. '
+      + 'A request that failed also shows up here; browser_network names it and reads its body.',
+    parameters: {
+      level: { type: 'string', enum: ['log', 'info', 'warning', 'error', 'debug'], description: 'Only this level.' },
+      limit: { type: 'integer', description: 'How many of the newest messages to show. Defaults to 30, at most 100.' },
+      clear: { type: 'boolean', description: 'Empty the list after reading it.' },
+    },
+    output: OUTPUT,
+    async execute(args: { level?: string; limit?: number; clear?: boolean }, exec) {
+      return await act('browser_console', exec, 'read console', (_session, tab) => {
+        const all = tab.traffic.console.entries()
+        const filtered = args.level === undefined ? all : all.filter(entry => entry.value.level === args.level)
+        const limit = Math.min(Math.max(args.limit ?? 30, 1), 100)
+        const text = formatConsole(filtered, limit)
+        if (args.level === undefined || args.level === 'error') tab.traffic.consoleRead()
+        if (args.clear === true) tab.traffic.clearConsole()
+        return Promise.resolve({ text })
+      })
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'browser_network',
+    presentCall: args => presentBrowserCall('browser_network', args),
+    presentResult: (args, result) => presentBrowserResult('browser_network', args, result),
+    description: 'Read the requests the current page made, newest last: status, method, type, duration and size, with FAILED for a request that never got a response. '
+      + 'Recording starts when the tab opens, and credential values in addresses are replaced. '
+      + 'Start with failedOnly to find the request that broke, then pass body with its number to read the response as text, clipped to 8 kB, or headers to read both header maps with secret values redacted; binary bodies are refused. '
+      + 'filter narrows by address substring or by resource type. '
+      + 'The tab keeps the last 200; a number stays valid while its request is kept, so read the list again after a reload, and pass clear before reloading to isolate one load. It needs no approval.',
+    parameters: {
+      filter: { type: 'string', description: 'Only requests whose address contains this text, or whose type matches it exactly.' },
+      failedOnly: { type: 'boolean', description: 'Only failures and 4xx/5xx responses.' },
+      limit: { type: 'integer', description: 'How many of the newest requests to show. Defaults to 20, at most 50.' },
+      body: { type: 'integer', description: 'Request number to read the response body of, instead of listing.' },
+      headers: { type: 'integer', description: 'Request number to read its request and response headers of, instead of listing.' },
+      clear: { type: 'boolean', description: 'Empty the list after reading it.' },
+    },
+    output: OUTPUT,
+    async execute(
+      args: { filter?: string; failedOnly?: boolean; limit?: number; body?: number; headers?: number; clear?: boolean },
+      exec,
+    ) {
+      return await act('browser_network', exec, args.body !== undefined
+        ? `read body of request ${String(args.body)}`
+        : args.headers !== undefined ? `read headers of request ${String(args.headers)}` : 'read network', async (_session, tab) => {
+        if (args.body !== undefined) {
+          const entry = tab.traffic.network.at(args.body)
+          if (entry === undefined) {
+            const kept = tab.traffic.network.entries().length
+            return { text: `There is no request ${String(args.body)} in this tab; it keeps the last ${String(kept)}. Read the list again for current numbers.` }
+          }
+          return { text: `Request ${String(args.body)}: ${entry.method} ${entry.url}\n\n${await readBody(entry)}` }
+        }
+        if (args.headers !== undefined) {
+          const entry = tab.traffic.network.at(args.headers)
+          const response = entry?.response
+          if (entry === undefined || response === undefined) {
+            return { text: `There are no headers for request ${String(args.headers)}: it is unknown, dropped, still in flight, or it never got a response.` }
+          }
+          const request = response.request()
+          return {
+            text: [
+              `Request ${String(args.headers)}: ${entry.method} ${entry.url}`,
+              'Request headers:',
+              JSON.stringify(redactHeaders(request.headers()), null, 2),
+              'Response headers:',
+              JSON.stringify(redactHeaders(response.headers()), null, 2),
+            ].join('\n'),
+          }
+        }
+        const all = tab.traffic.network.entries()
+        const filtered = all.filter((entry) => {
+          if (args.failedOnly === true && entry.value.failure === undefined && (entry.value.status ?? 0) < 400) return false
+          if (args.filter === undefined || args.filter === '') return true
+          return entry.value.url.includes(args.filter) || entry.value.type === args.filter
+        })
+        const limit = Math.min(Math.max(args.limit ?? 20, 1), 50)
+        const text = formatNetwork(filtered, limit)
+        if (args.clear === true) tab.traffic.network.clear()
+        return { text }
+      })
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'browser_perf',
+    presentCall: args => presentBrowserCall('browser_perf', args),
+    presentResult: (args, result) => presentBrowserResult('browser_perf', args, result),
+    description: 'Measure the document that is loaded now: time to first byte, DOMContentLoaded, load, transfer size, first and largest contentful paint, cumulative layout shift, total blocking time and long-task count. '
+      + 'Read it once the page settles: layout shift and long tasks keep accumulating while the page runs, and each read reports what has accumulated so far. Values the browser has not reported yet are left out. '
+      + 'For reference, a largest paint under 2.5 s and a layout shift under 0.1 are good. It needs no approval.',
+    parameters: {},
+    output: OUTPUT,
+    async execute(_args: Record<string, never>, exec) {
+      return await act('browser_perf', exec, 'measure page load', async (_session, tab) => {
+        const raw = await tab.main.evaluate(READ_METRICS)
+        return { text: formatMetrics(readMetrics(raw), tab.page.url()) }
+      })
+    },
+  }))
+
+  ctx.tools.register(defineTool({
     name: 'browser_tabs',
     presentCall: args => presentBrowserCall('browser_tabs', args),
     presentResult: (args, result) => presentBrowserResult('browser_tabs', args, result),
@@ -827,6 +949,35 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
         return await act('browser_eval', exec, args.expression.slice(0, 40), async (_session, tab) => {
           const result = await tab.page.evaluate(`(async () => (${args.expression}))()`)
           const rendered = serializedResult(result)
+          const clipped = rendered.length > MAX_CHARS_DEFAULT ? `${rendered.slice(0, MAX_CHARS_DEFAULT)}\n(truncated)` : rendered
+          return { text: `${UNTRUSTED_OPEN}\n${clipped}\n${UNTRUSTED_CLOSE}` }
+        })
+      },
+    }))
+  }
+
+  if (options.allowCdp) {
+    ctx.tools.register(defineTool({
+      name: 'browser_cdp',
+      presentCall: args => presentBrowserCall('browser_cdp', args),
+      presentResult: (args, result) => presentBrowserResult('browser_cdp', args, result),
+      description: 'Run one read-only DevTools protocol method against the current page and return its JSON result. '
+        + 'Allowed: Performance.getMetrics, DOM reads (getDocument, describeNode, getOuterHTML, getBoxModel, querySelector, querySelectorAll, resolveNode), '
+        + 'CSS.getComputedStyleForNode, CSS.getMatchedStylesForNode, Network.getResponseBody, Network.getRequestPostData and Page.getLayoutMetrics, with their enable/disable pairs. '
+        + 'Every call asks the user for approval; anything outside that list is refused, so use browser_console, browser_network and browser_perf first.',
+      parameters: {
+        method: { type: 'string', required: true, description: 'Protocol method name, for example "Performance.getMetrics".' },
+        params: { type: 'object', additionalProperties: true, description: 'Protocol parameters for that method, if it takes any.' },
+      },
+      output: OUTPUT,
+      async execute(args: { method: string; params?: Record<string, unknown> }, exec) {
+        return await act('browser_cdp', exec, args.method, async (_session, tab) => {
+          if (!cdpAllowed(args.method)) throw new Error(cdpRefusal(args.method))
+          const cdp = await tab.cdp()
+          // The protocol client types each method name; this surface takes the name from the model.
+          const send = cdp as unknown as { send(method: string, params: Record<string, unknown>): Promise<unknown> }
+          const result = await send.send(args.method, args.params ?? {})
+          const rendered = jsonText(result) ?? 'undefined'
           const clipped = rendered.length > MAX_CHARS_DEFAULT ? `${rendered.slice(0, MAX_CHARS_DEFAULT)}\n(truncated)` : rendered
           return { text: `${UNTRUSTED_OPEN}\n${clipped}\n${UNTRUSTED_CLOSE}` }
         })

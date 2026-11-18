@@ -27,8 +27,8 @@ describe('gen-tool-catalog collectToolCatalog', () => {
     const names = catalog.flatMap(entry => entry.schemas.map(s => s.name)).sort()
     expect(names).toEqual([
       'agent_delete', 'agent_restrict', 'agent_status', 'ask_user_question', 'ast_replace', 'ast_search', 'bash', 'bash',
-      'browser_click', 'browser_close', 'browser_dialog', 'browser_drag', 'browser_eval', 'browser_extract',
-      'browser_navigate', 'browser_observe', 'browser_press', 'browser_screenshot', 'browser_scroll',
+      'browser_cdp', 'browser_click', 'browser_close', 'browser_console', 'browser_dialog', 'browser_drag', 'browser_eval', 'browser_extract',
+      'browser_navigate', 'browser_network', 'browser_observe', 'browser_perf', 'browser_press', 'browser_screenshot', 'browser_scroll',
       'browser_select', 'browser_tabs', 'browser_type', 'browser_upload', 'browser_wait',
       'checkpoint_diff', 'checkpoint_list', 'checkpoint_restore', 'copy_file', 'cordis_define', 'cordis_inspect_list',
       'cordis_inspect_query', 'cordis_inspect_self', 'cordis_run', 'cordis_stop',

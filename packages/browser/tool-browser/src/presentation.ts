@@ -54,6 +54,15 @@ export function presentBrowserCall(tool: string, args: unknown): GenericCallView
     case 'browser_drag': return { card: 'generic', title: join('Drag', `${str(a.from)} to ${str(a.to)}`), kind: 'other' }
     case 'browser_eval': return { card: 'generic', title: 'Run script in the page', kind: 'execute', rawInput: str(a.expression) }
     case 'browser_dialog': return { card: 'generic', title: join('Resolve dialog', str(a.action)), kind: 'other' }
+    case 'browser_console': return { card: 'generic', title: join('Read console', str(a.level)), kind: 'fetch' }
+    case 'browser_network': {
+      const detail = typeof a.body === 'number'
+        ? `body of ${String(a.body)}`
+        : typeof a.headers === 'number' ? `headers of ${String(a.headers)}` : str(a.filter)
+      return { card: 'generic', title: join('Read network', detail), kind: 'fetch' }
+    }
+    case 'browser_perf': return { card: 'generic', title: 'Measure page load', kind: 'fetch' }
+    case 'browser_cdp': return { card: 'generic', title: join('Run protocol method', str(a.method)), kind: 'execute' }
     case 'browser_close': return { card: 'generic', title: 'Close the browser', kind: 'other' }
     default: return { card: 'generic', title: 'Browser action', kind: 'other' }
   }
