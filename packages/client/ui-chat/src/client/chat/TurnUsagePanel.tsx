@@ -8,6 +8,8 @@ import { IconClockOutline16, IconDatabaseOutline16 } from '@eddym06/traceagent-c
 import type { TurnTokenUsage } from '../contract/chat-nodes.ts'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import { formatLatencySeconds, formatRunDuration, formatTokensPerSecond } from './message-chrome.ts'
+import { estimateTurnCostUsd, formatUsd } from './cost.ts'
+import { useModelPricing } from './pricing-store.ts'
 import { formatCacheHitPercent, formatExactTokens, formatTokens } from './token-format.ts'
 import { MEASURE_STYLE, useStatDialog } from './stat-dialog.ts'
 import css from './TurnUsagePanel.module.css'
@@ -45,6 +47,7 @@ function formatExactCount(value: number, t: ChatViewSlotProps['t']): string {
  */
 export function TurnUsagePanel({ usage, t }: TurnUsagePanelProps) {
   const { open, setOpen, rootRef, panelRef, pos } = useStatDialog()
+  const costUsd = estimateTurnCostUsd(usage, useModelPricing())
 
   const cacheHit = usage.cacheReadTokens === undefined
     ? null
@@ -85,6 +88,12 @@ export function TurnUsagePanel({ usage, t }: TurnUsagePanelProps) {
               <>
                 <dt>{t('message.turnUsage.model')}</dt>
                 <dd className={dialogCss.route}>{routes}</dd>
+              </>
+            )}
+            {costUsd !== undefined && (
+              <>
+                <dt>{t('message.turnUsage.cost')}</dt>
+                <dd>{t('message.turnUsage.costValue', { usd: formatUsd(costUsd) })}</dd>
               </>
             )}
             {cacheHit !== null && (

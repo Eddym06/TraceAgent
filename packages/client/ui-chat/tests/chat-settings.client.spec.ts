@@ -21,10 +21,15 @@ describe('ui-chat Host settings', () => {
     await fiber.await()
     const ns = CHAT_SETTINGS_NAMESPACE
 
-    expect(ctx.settings.get(ns)).toEqual({ transcriptView: DEFAULT_TRANSCRIPT_VIEW_MODE })
+    expect(ctx.settings.get(ns)).toEqual({ transcriptView: DEFAULT_TRANSCRIPT_VIEW_MODE, modelPricing: {} })
     await ctx.settings.update(ns, { transcriptView: 'normal' })
-    expect(ctx.settings.get(ns)).toEqual({ transcriptView: 'normal' })
+    expect(ctx.settings.get(ns)).toEqual({ transcriptView: 'normal', modelPricing: {} })
     await expect(ctx.settings.update(ns, { transcriptView: 'dense' })).rejects.toThrow()
+    const price = { 'deepseek/flash': { inputPerMTok: 0.27, outputPerMTok: 1.1, cacheReadPerMTok: 0.07 } }
+    await ctx.settings.update(ns, { modelPricing: price })
+    expect(ctx.settings.get(ns)).toMatchObject({ modelPricing: price })
+    await expect(ctx.settings.update(ns, { modelPricing: { m: { inputPerMTok: -1, outputPerMTok: 1 } } })).rejects.toThrow()
+    await expect(ctx.settings.update(ns, { modelPricing: { m: { inputPerMTok: 1 } } })).rejects.toThrow()
 
     await fiber.dispose()
     expect(ctx.settings.describe().map(row => row.ns)).not.toContain(ns)

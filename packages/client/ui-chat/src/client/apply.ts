@@ -39,6 +39,8 @@ import { CheckpointStorageRow } from './settings/CheckpointStorageRow.tsx'
 import { MergeBranchAction } from './settings/MergeBranchAction.tsx'
 import { createChatStore } from './stores.ts'
 import { TranscriptViewPolicy } from './transcript-view.ts'
+import { ModelPricingPolicy } from './model-pricing.ts'
+import { bindModelPricing } from './chat/pricing-store.ts'
 import { CHAT_SETTINGS_NAMESPACE, type ChatSettings } from '../chat-settings.ts'
 import { useTurnDataValue } from './chat/use-turn-data.ts'
 
@@ -117,6 +119,8 @@ export function apply(ctx: Context): void {
   const transcriptView = new TranscriptViewPolicy(
     ctx.settingsScope.bind<ChatSettings>({ namespace: CHAT_SETTINGS_NAMESPACE }),
   )
+  const modelPricing = new ModelPricingPolicy(ctx.settingsScope.bind<ChatSettings>({ namespace: CHAT_SETTINGS_NAMESPACE }))
+  ctx.effect(() => bindModelPricing(modelPricing.table), 'ui-chat: model pricing')
 
   ctx.slots.inject('settings.general.item', () => ctx.slots.register({
     name: 'settings.general.item',
