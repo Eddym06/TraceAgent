@@ -331,9 +331,16 @@ export class SessionCommandController {
     // the conversation may be rewound to it once every journaled turn from there on has been undone.
     const inPlaceRewind = request.rewindTurn !== undefined && rewindStart?.type === 'turn/start'
       && rewindStart.data.rewindable !== true && rewindStart.data.undo !== undefined
+    // A text-only session without a workspace has no files to restore. Require
+    // a completed suffix and no tool calls; a tool may have external effects.
+    const textOnlyRewind = !inPlaceRewind && rewindStart?.type === 'turn/start'
+      && source.header.cwd === undefined && rewindEnd?.type === 'turn/end'
+      && source.events.every(event => event.seq < rewindStart.seq || event.type !== 'tool/call')
+      && source.events.findLast(event => event.type === 'turn/start')?.data.turn
+        === source.events.findLast(event => event.type === 'turn/end')?.data.turn
     if (inPlaceRewind) {
       await this.requireJournalUndone(request.sessionId, rewindStart.data.undo?.journalTurn ?? 1)
-    } else if (request.rewindTurn !== undefined && (rewindStart === undefined || rewindStart.type !== 'turn/start'
+    } else if (!textOnlyRewind && request.rewindTurn !== undefined && (rewindStart === undefined || rewindStart.type !== 'turn/start'
       || rewindStart.data.rewindable !== true || rewindManifestId === undefined
       || (rewindEnd?.type === 'turn/end' && (rewindEnd.data.nonRewindableReasons?.length ?? 0) > 0))) {
       throw new RemoteError('session/fork-unavailable', 'turn has no rewindable workspace checkpoint', { sessionId: request.sessionId })

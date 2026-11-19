@@ -40,6 +40,8 @@ export interface UndoDialogProps {
   readonly onClose: () => void
   /** Called once with the restored range after a successful undo. */
   readonly onUndone?: (range: { readonly from: number; readonly through: number }) => void
+  /** Finish an empty, fully covered undo automatically when resending a message. */
+  readonly autoEmpty?: boolean
 }
 
 type View =
@@ -219,7 +221,7 @@ export function sumLineCounts(
  * Render the workspace undo dialog.
  * @param props - session, turns, busy flag, undo call, copy, and handlers.
  */
-export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUndone }: UndoDialogProps) {
+export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUndone, autoEmpty = false }: UndoDialogProps) {
   const first = turns[0]?.turn ?? 1
   const last = turns.at(-1)?.turn ?? first
   const [view, setView] = useState<View>({ kind: 'loading' })
@@ -229,6 +231,8 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set())
   const dialogRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const onUndoneRef = useRef(onUndone)
+  onUndoneRef.current = onUndone
 
   // The dialog names each measured count in its own words; the pair itself is
   // composed by the shared ChangeCounts primitive.
@@ -257,6 +261,18 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
     void (async () => {
       try {
         const report = await undoTurns({ sessionId, fromTurn: first, dryRun: true })
+        if (alive.current && autoEmpty && !coverage.partial && coverage.untracked.length === 0
+          && report.applied.length === 0 && report.conflicts.length === 0 && report.skipped === 0
+          && (report.untracked?.length ?? 0) === 0 && report.recovered === undefined) {
+          const result = await undoTurns({ sessionId, fromTurn: first })
+          if (alive.current && result.conflicts.length === 0 && result.skipped === 0
+            && (result.untracked?.length ?? 0) === 0 && result.recovered === undefined) {
+            onUndoneRef.current?.({ from: first, through: last })
+            return
+          }
+          if (alive.current) setView({ kind: 'plan', report: result, retry: false })
+          return
+        }
         if (alive.current) {
           setKept(new Set())
           setView({ kind: 'plan', report, retry: false })
@@ -283,7 +299,7 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
       }
     })()
     return () => { alive.current = false }
-  }, [failure, first, sessionId, undoTurns])
+  }, [autoEmpty, coverage.partial, coverage.untracked.length, failure, first, last, sessionId, undoTurns])
 
   const run = useCallback(async (request: Omit<UndoRequest, 'sessionId' | 'fromTurn'>): Promise<void> => {
     setWorking(true)

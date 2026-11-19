@@ -12,6 +12,8 @@ Use this package to render a browser chat from recorded Session conversations, i
 
 File-mention providers receive the viewed Session ID with the closing-turn owner, so links into inherited history can address the fork itself.
 
+Editing or re-running a message starts a fork before that turn. A fully tracked in-place suffix with no files to restore is consumed automatically; other in-place changes require the undo review, and conflicts remain protected. The source conversation is retained.
+
 ## Table of Contents
 
 - [Reference previews](#reference-previews)

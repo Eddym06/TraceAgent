@@ -28,6 +28,8 @@ History pages and follow opening snapshots carry one `{ type: 'event', event: Se
 
 `session.testPrompt` is a headless Typert Remote for exercising one ordinary Session: it queues a text prompt, correlates the durable user message by `rpcId`, and waits for that turn's `turn/end`. Its response includes assistant text, turn number, and the checkpoint manifest and rewindability recorded at turn start. The timeout defaults to 30 seconds and accepts values from 1 to 300,000 milliseconds.
 
+Rewinding a completed session without a workspace does not require a file checkpoint when the selected turn and every later turn made no tool calls. The fork still retains the source session; tool calls or an open turn prevent this text-only exception.
+
 The same operation is available to authenticated HTTP clients as `POST /api/sessions/test-prompt` with JSON `{ "sessionId": "...", "prompt": "...", "timeoutMs": 30000 }`. It returns the Remote result, with `404` for an unknown session, `408` when the turn times out, and `400` for invalid input. The shared Connection route applies its normal browser/API authentication; callers need the same authenticated API context as other TraceAgent endpoints.
 
 The Client journal validates exact V3 event envelopes before publishing follow snapshots, live entries, or history pages. It reuses the browser-safe Session validators for required surface markers, exact replacement endpoints, earlier unique source seqs, embedded Assistant provenance, request-header omissions, and tool-error consistency. Invalid records fail without field stripping or normalization; range membership and source existence remain durable-log checks on the Host.

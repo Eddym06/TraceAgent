@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { Context } from '@eddym06/cordis'
 import AgentRegistry, { agentEvents } from '@eddym06/traceagent-agent'
 import type { Agent, AgentHandle, CreateAgentOptions } from '@eddym06/traceagent-agent'
-import { createUserMessage, ReasoningEffortId } from '@eddym06/traceagent-llm'
+import { createUserMessage, ReasoningEffortId, ToolCallId } from '@eddym06/traceagent-llm'
 import type { LlmCallConfig } from '@eddym06/traceagent-llm'
 import SessionStore, { SESSION_FORMAT_VERSION, SessionLogOffset, SessionSeq } from '@eddym06/traceagent-session'
 import type { Session, SessionEvent, SessionHeader, SessionId } from '@eddym06/traceagent-session'
@@ -93,6 +93,37 @@ const remote = (ctx: Context) => createSessionTestRemote(ctx, {
 })
 
 describe('sessions.fork', () => {
+  it('replays a completed text-only conversation without a workspace checkpoint', async () => {
+    const ctx = await composed()
+    try {
+      const source = ctx.sessions.create(sid('text-only-rewind'))
+      source.append('turn/start', { turn: 1, rewindable: false, nonRewindableReasons: ['workspace-not-configured'] })
+      source.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'old' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
+      source.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+      ctx.agents.register({ id: source.id, session: source, status: 'idle', ctx } as Agent)
+      const result = await remote(ctx).fork({ sessionId: source.id, rewindTurn: 1 })
+      expect(result.ok).toBe(true)
+      if (result.ok) expect(ctx.sessions.get(result.value.sessionId)?.snapshotEvents().map(event => event.type)).toEqual(['session/end-seed'])
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('does not bypass the checkpoint for a workspace-less turn that ran a tool', async () => {
+    const ctx = await composed()
+    try {
+      const source = ctx.sessions.create(sid('tool-rewind'))
+      source.append('turn/start', { turn: 1, rewindable: false, nonRewindableReasons: ['workspace-not-configured'] })
+      source.append('tool/call', { turn: 1, step: 1, callId: ToolCallId('call'), name: 'bash', arguments: '{}' })
+      source.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+      ctx.agents.register({ id: source.id, session: source, status: 'idle', ctx } as Agent)
+      await expect(remote(ctx).fork({ sessionId: source.id, rewindTurn: 1 }))
+        .resolves.toMatchObject({ ok: false, error: { code: 'session/fork-unavailable' } })
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
   it('materializes an actual child workspace at the pre-turn state', async () => {
     const root = await mkdtemp(join(tmpdir(), 'ta-resubmit-fork-'))
     const ctx = await composed()

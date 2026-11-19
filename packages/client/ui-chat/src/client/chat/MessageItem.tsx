@@ -333,6 +333,7 @@ function ResendUndoDialog({
       turns={rows.filter(row => row.turn >= fromTurn)}
       busy={false}
       undoTurns={undoTurns}
+      autoEmpty
       t={t}
       onClose={onClose}
       {...onUndone === undefined ? {} : { onUndone }}
@@ -365,15 +366,16 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
     && startData?.rewindable === true && startData.checkpointManifestId !== undefined
     && !endReasons?.length
     ? undefined
-    : firstReason === 'workspace-not-configured' ? t('rewind.reason.workspaceNotConfigured')
-      : firstReason === 'workspace-unstable' ? t('rewind.reason.workspaceUnstable')
-        : firstReason === 'lease-unavailable' ? t('rewind.reason.leaseUnavailable')
-          : firstReason === 'node-modules-excluded' ? t('rewind.reason.nodeModulesExcluded')
-            : firstReason === 'workspace-symlink-outside-root' ? t('rewind.reason.symlinkOutsideRoot')
-              : firstReason === 'capture-failed' ? t('rewind.reason.captureFailed')
-                : firstReason === 'workspace-too-large' ? t('rewind.reason.workspaceTooLarge')
-                  : firstReason === 'isolation-disabled' ? t('rewind.reason.isolationDisabled')
-                    : t('rewind.notAvailable')
+    : firstReason === 'workspace-not-configured' && end?.type === 'turn/end' ? undefined
+      : firstReason === 'workspace-not-configured' ? t('rewind.reason.workspaceNotConfigured')
+        : firstReason === 'workspace-unstable' ? t('rewind.reason.workspaceUnstable')
+          : firstReason === 'lease-unavailable' ? t('rewind.reason.leaseUnavailable')
+            : firstReason === 'node-modules-excluded' ? t('rewind.reason.nodeModulesExcluded')
+              : firstReason === 'workspace-symlink-outside-root' ? t('rewind.reason.symlinkOutsideRoot')
+                : firstReason === 'capture-failed' ? t('rewind.reason.captureFailed')
+                  : firstReason === 'workspace-too-large' ? t('rewind.reason.workspaceTooLarge')
+                    : firstReason === 'isolation-disabled' ? t('rewind.reason.isolationDisabled')
+                      : t('rewind.notAvailable')
   // An in-place turn has no copy to branch from, but its file changes are journaled: editing or resending it
   // first offers to undo them, then branches the conversation from there.
   const inPlaceReason = firstReason === 'isolation-disabled' || firstReason === 'workspace-too-large'

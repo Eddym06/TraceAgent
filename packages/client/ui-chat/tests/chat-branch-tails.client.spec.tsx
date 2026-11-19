@@ -142,6 +142,17 @@ describe('MessageItem arms', () => {
       await vi.waitFor(() => { expect(resubmit).toHaveBeenCalledWith(1, 'hello') })
     })
 
+    it('re-runs a fully tracked text-only turn without asking for a file undo', async () => {
+      const resubmit = vi.fn()
+      const undoTurns = vi.fn(async () => ({ applied: [], conflicts: [], skipped: 0, modeRestored: false, dryRun: false }))
+      const props = { ...inPlaceNode('tracking', resubmit), undoTurns }
+      render(<UserMessageNodeView {...(props as unknown as ChatNodeViewProps<'user' | 'steering'>)} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
+      await vi.waitFor(() => { expect(resubmit).toHaveBeenCalledWith(1, 'hello') })
+      expect(undoTurns).toHaveBeenCalledWith(expect.objectContaining({ fromTurn: 1, dryRun: true }))
+      expect(undoTurns).toHaveBeenCalledWith(expect.objectContaining({ fromTurn: 1 }))
+    })
+
     it('opens the editor after the undo when editing, and skips the dialog once the turn is already undone', async () => {
       const resubmit = vi.fn()
       const undoTurns = vi.fn(async (request: { dryRun?: boolean }) => ({ ...planned, dryRun: request.dryRun === true }))
@@ -197,6 +208,22 @@ describe('MessageItem arms', () => {
 
     render(<UserMessageNodeView {...nodeFor(true)} />)
     expect(screen.getByRole('button', { name: 'Edit message' }).getAttribute('aria-disabled')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
+    expect(resubmit).toHaveBeenCalledWith(1, 'hello')
+  })
+
+  it('allows a completed message without a workspace to be rerun', () => {
+    const resubmit = vi.fn()
+    const location = { kind: 'turn', turn: {
+      turn: 1,
+      start: { type: 'turn/start', seq: 0, time: 1, data: { turn: 1, rewindable: false, nonRewindableReasons: ['workspace-not-configured'] } },
+      end: { type: 'turn/end', seq: 2, time: 2, data: { turn: 1, reason: { kind: 'completed' } } },
+    } }
+    const props = {
+      node: { key: 'text-only', kind: 'user', id: 'message', target: 'chat', anchorSeq: 1, location, visibility: 'visible', data: { kind: 'user', seq: 1, time: 1, content: [{ type: 'text', text: 'hello' }], source: null } },
+      t, resubmit, renderMessageImages, openFile: vi.fn(), openSkill: vi.fn(), useChat: useDetachedChat,
+    } as unknown as ChatNodeViewProps<'user' | 'steering'>
+    render(<UserMessageNodeView {...props} />)
     fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
     expect(resubmit).toHaveBeenCalledWith(1, 'hello')
   })
