@@ -2,6 +2,7 @@ import { chmod, copyFile, lstat, mkdir, readdir, readlink, rm, stat, symlink, ut
 import type { Dirent, Stats } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import type { IoLimiter } from './types.ts'
+import { isExcludedAsset } from './asset-policy.ts'
 
 export interface WorkspaceCopyOperations {
   lstat(path: string): Promise<Stats>
@@ -123,6 +124,7 @@ async function scanTree(source: string, files: WorkspaceCopyOperations, limiter:
     for (const child of children) {
       if (VCS_METADATA.has(child.name)) continue
       if (child.name === 'node_modules' && child.isDirectory()) continue
+      if (isExcludedAsset(child.name)) continue
       const from = join(directory, child.name)
       const path = slash(relativeDirectory, child.name)
       if (child.isDirectory()) {
@@ -277,6 +279,21 @@ function removedPaths(previous: WorkspaceTreeEntry[], current: Map<string, Works
   return removed
 }
 
+/** Never recursively remove a directory that contains excluded assets or dependencies. */
+async function hasProtectedDescendant(path: string, files: WorkspaceSyncOperations): Promise<boolean> {
+  let info: Stats
+  try { info = await files.lstat(path) } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    throw error
+  }
+  if (!info.isDirectory() || info.isSymbolicLink()) return false
+  for (const child of await files.readdir(path, { withFileTypes: true })) {
+    if (VCS_METADATA.has(child.name) || isExcludedAsset(child.name) || child.name === 'node_modules') return true
+    if (child.isDirectory() && await hasProtectedDescendant(join(path, child.name), files)) return true
+  }
+  return false
+}
+
 /**
  * Bring a previously copied tree up to date with its source by touching only
  * what changed since `previous` was recorded: new and changed files are
@@ -311,8 +328,15 @@ export async function syncWorkspaceTree(
   await runAll(limiter, previous.entries.filter(entry => entry.kind === 'dir' && now.get(entry.path)?.kind === 'dir').map(entry => async () => {
     await files.chmod(absolute(destination, entry.path), 0o700)
   }))
-  await runAll(limiter, removedPaths(previous.entries, now).map(path => async () => {
-    await files.rm(absolute(destination, path), { recursive: true, force: true })
+  // Older spare records can contain assets now excluded from new scans. Do not
+  // treat them, or their ancestors, as disposable merely because they are absent.
+  const removals = removedPaths(previous.entries.filter(entry => !entry.path.split('/').some(isExcludedAsset)), now)
+  await runAll(limiter, removals.map(path => async () => {
+    const target = absolute(destination, path)
+    if (await hasProtectedDescendant(target, files)) {
+      throw new Error(`cannot sync workspace view without removing protected assets: ${path}`)
+    }
+    await files.rm(target, { recursive: true, force: true })
   }))
   const createdDirectories = entries.filter(entry => entry.kind === 'dir' && before.get(entry.path)?.kind !== 'dir')
   await runAll(limiter, createdDirectories.map(entry => async () => {

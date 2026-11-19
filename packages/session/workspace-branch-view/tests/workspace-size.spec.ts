@@ -26,6 +26,9 @@ afterEach(async () => {
 
 it('counts files and bytes with the copy exclusions and reports a workspace within its limits', async () => {
   const root = await workspace()
+  await writeFile(join(root, 'weights.pt'), Buffer.alloc(4096))
+  await mkdir(join(root, '.venv'))
+  await writeFile(join(root, '.venv', 'library.py'), Buffer.alloc(4096))
   await expect(measureWorkspace(root, { maxBytes: 1000, maxFiles: 10 })).resolves.toEqual({ exceeded: false, files: 3, bytes: 600 })
 })
 

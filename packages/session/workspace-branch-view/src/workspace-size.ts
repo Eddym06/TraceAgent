@@ -3,6 +3,7 @@ import type { Dirent, Stats } from 'node:fs'
 import { join } from 'node:path'
 import { VCS_METADATA } from './tree-copy.ts'
 import type { IoLimiter } from './types.ts'
+import { isExcludedAsset } from './asset-policy.ts'
 
 /** How large a workspace may be before copying it becomes the slowest part of starting a session. */
 export interface WorkspaceSizeLimits {
@@ -55,6 +56,7 @@ export async function measureWorkspace(
     for (const child of children) {
       if (total.exceeded) break
       if (VCS_METADATA.has(child.name) || (child.name === 'node_modules' && child.isDirectory())) continue
+      if (isExcludedAsset(child.name)) continue
       const path = join(directory, child.name)
       if (child.isDirectory()) {
         work.push(visit(path))

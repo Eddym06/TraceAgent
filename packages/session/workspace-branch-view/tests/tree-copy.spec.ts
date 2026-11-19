@@ -49,6 +49,19 @@ afterEach(async () => {
   await Promise.all(temporaryPaths.splice(0).map(path => rm(path, { recursive: true, force: true })))
 })
 
+it('omits model assets and refuses to delete protected assets in a legacy spare', async () => {
+  const { source, destination } = await pair()
+  await mkdir(join(source, 'nested'))
+  await writeFile(join(source, 'nested', 'code.ts'), 'code')
+  await writeFile(join(source, 'nested', 'weights.pt'), 'model')
+  const record = await copyWorkspaceTree(source, destination)
+  expect(await listing(destination)).toEqual(['nested/', 'nested/code.ts'])
+  await writeFile(join(destination, 'nested', 'weights.pt'), 'legacy model')
+  await rm(join(source, 'nested'), { recursive: true })
+  await expect(syncWorkspaceTree(source, destination, record)).rejects.toThrow(/protected assets/)
+  expect(await readFile(join(destination, 'nested', 'weights.pt'), 'utf8')).toBe('legacy model')
+})
+
 it('copies files, nested directories, and skipped names through a bounded limiter', async () => {
   const { source, destination } = await pair()
   await mkdir(join(source, 'a', 'b'), { recursive: true })

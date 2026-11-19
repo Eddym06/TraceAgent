@@ -6,6 +6,7 @@ import { claimSpare, noteWorkspaceUsed, prepareSpare, recentWorkspaces } from '.
 import { copyWorkspaceTree, HOST_COPY_FILES } from './tree-copy.ts'
 import type { SparePoolContext } from './spare-pool.ts'
 import type { BranchView, BranchViewConfig } from './types.ts'
+import { isExcludedAsset } from './asset-policy.ts'
 
 export interface WorkspaceSymlinkAuditOperations {
   readdir(path: string, options: { withFileTypes: true }): Promise<Dirent[]>
@@ -76,6 +77,7 @@ export async function assertWorkspaceSymlinksContained(
   async function visit(directory: string): Promise<void> {
     for (const entry of await files.readdir(directory, { withFileTypes: true })) {
       if (entry.name === '.git' || entry.name === '.hg' || entry.name === '.svn') continue
+      if (isExcludedAsset(entry.name)) continue
       const path = join(directory, entry.name)
       if (entry.isSymbolicLink()) {
         const target = await files.readlink(path)
