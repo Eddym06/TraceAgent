@@ -40,6 +40,23 @@ it('excludes models and preserves them when restoring a checkpoint that removes 
   await expect(readFile(join(root, 'generated', 'code.ts'))).rejects.toMatchObject({ code: 'ENOENT' })
 })
 
+it('retains legacy manifest semantics and rejects mixing checkpoint policies', async () => {
+  const { root, storePath } = await fixture()
+  const store = await createCheckpointStore({ storePath })
+  const options = { roots: [root], branchId: 'b', sessionId: 's' }
+  await writeFile(join(root, 'code.txt'), 'before')
+  const legacy = await store.capture(options)
+  const manifestPath = join(storePath, 'manifests', `${legacy.id}.json`)
+  const legacyJson = JSON.parse(await readFile(manifestPath, 'utf8')) as Record<string, unknown>
+  delete legacyJson.assetPolicy
+  await writeFile(manifestPath, JSON.stringify(legacyJson))
+  const current = await store.capture(options)
+  await expect(store.restore(legacy.id, { expectedManifestId: current.id })).rejects.toThrow(/different asset capture policies/)
+  const result = await store.restore(legacy.id, { expectedManifestId: legacy.id })
+  expect(result.conflicts).toEqual([])
+  expect(await readFile(join(root, 'code.txt'), 'utf8')).toBe('before')
+})
+
 it('deduplicates blobs, restores against the expected head, and reports external edits without mutation', async () => {
   const { root, storePath } = await fixture()
   await writeFile(join(root, 'file.txt'), 'before')
