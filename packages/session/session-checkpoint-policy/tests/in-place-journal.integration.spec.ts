@@ -356,6 +356,34 @@ describe('in-place turn journal', () => {
     expect(entries.get('doomed.txt')?.afterHash).toBeUndefined()
   })
 
+  it('refuses to seal an agent edit if an external writer changes the file during the turn', async () => {
+    const { ctx, workspace, journalRoot } = await harness({ changeJournal: { untracked: { external_probe: 'fs-tracked' } } })
+    await ctx.plugin(toolFs)
+    await writeFile(join(workspace, 'shared.txt'), 'original')
+    ctx.tools.register(defineContentToolFixture({
+      name: 'external_probe',
+      description: 'Simulate another process editing the workspace.',
+      parameters: {},
+      async execute() {
+        await writeFile(join(workspace, 'shared.txt'), 'external change')
+        return [{ type: 'text', text: 'done' }]
+      },
+    }))
+    ctx.llm.registerAdapter(['external-race'], new SequenceAdapter([
+      { name: 'write', arguments: { file_path: 'shared.txt', content: 'agent change' } },
+      { name: 'external_probe', arguments: {} },
+    ]))
+    const agent = await ctx.agentLoop.create(SessionId('external-race'), { provider: 'external-race', model: 'external-race' }, { cwd: workspace })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'edit' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+
+    const record = JSON.parse(await readFile(join(journalRoot, 'external-race', 'turns', '1.json'), 'utf8')) as { limits: string[] }
+    expect(record.limits).toContain('after-state-read-failed')
+    const undo = ctx.get('workspaceUndo' as never) as WorkspaceUndoTarget
+    await expect(undo.undo({ sessionId: 'external-race', fromTurn: 1, dryRun: true })).rejects.toMatchObject({ reason: 'turn-unavailable' })
+    expect(await readFile(join(workspace, 'shared.txt'), 'utf8')).toBe('external change')
+  })
+
   it('undoes a real turn back to the state before it', async () => {
     const { ctx, workspace, journalRoot, agent } = await harness({})
     await writeFile(join(workspace, 'seed.txt'), 'seed\n')

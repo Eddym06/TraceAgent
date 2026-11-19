@@ -597,7 +597,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       journal,
       exclusions: journalExclusions,
       readPrior: async target => await reader.prior(target),
-      readAfter: async (root, path) => await reader.after(root, path),
+      readAfter: async (root, path, expected) => await reader.after(root, path, expected),
       whenReady: async () => { await undo.ready() },
       claimTurn: async sessionId => await undo.claimTurn(sessionId),
       warn: (message) => { ctx.logger.warn('%s', message) },
@@ -644,6 +644,9 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   })
   ctx.on('fs/before-mutate', async (target, kind, actor) => {
     if (inPlaceChangeJournal !== undefined) await inPlaceChangeJournal.capture(actor, target, kind)
+  })
+  ctx.on('fs/observed', (target, observation, actor) => {
+    inPlaceChangeJournal?.observe(actor, target, observation)
   })
   if (config.warmNewSessions ?? true) {
     // A user still typing the first message is time to build the session's view.

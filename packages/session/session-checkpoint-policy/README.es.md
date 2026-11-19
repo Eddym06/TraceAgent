@@ -98,6 +98,7 @@ Para llamadas locales síncronas a `bash` y `pwsh`, una comparación acotada lee
 
 Dentro de un turno, las comparaciones posteriores reutilizan bytes sin cambios mediante el token de versión del sistema de archivos; la caché se libera al terminar el turno o descargar el plugin.
 Las rutas capturadas del shell también emiten una observación para que la vista de archivos pueda actualizarse tras el comando.
+Cuando una herramienta de archivos registrada informa la versión resultante de una modificación, el sellado comprueba esa versión antes y después de la lectura. Si otro escritor cambió la ruta entretanto, el turno queda sin undo disponible en lugar de atribuir esa edición al agente. Esta comprobación requiere una observación de la modificación y no identifica al escritor externo.
 Como máximo se ejecutan `maxConcurrent` comparaciones y se conservan las bases de ese número de sesiones. Una llamada al shell que supere el límite se ejecuta sin comparación y queda marcada sin cobertura completa.
 Las llamadas al shell que se solapan en el mismo workspace invalidan sus comparaciones; si el solapamiento comienza mientras se guardan entradas, las anteriores pueden permanecer con la etiqueta de origen no verificado.
 

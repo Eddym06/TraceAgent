@@ -7,7 +7,7 @@
 
 import { relative, resolve } from 'node:path'
 import { FsError, fsMutationsSuppressed } from '@eddym06/traceagent-fs'
-import type { FileSystem, FsMutationKind, FsTarget } from '@eddym06/traceagent-fs'
+import type { FileSystem, FsMutationKind, FsObservation, FsTarget } from '@eddym06/traceagent-fs'
 import type { SessionId, TurnUndoState } from '@eddym06/traceagent-session'
 import {
   CHANGE_JOURNAL_CORRUPT,
@@ -143,7 +143,7 @@ export interface FileSystemStateReader {
   /** Read the state of a resolved target immediately before its mutation. */
   prior(target: FsTarget): Promise<PriorFileState>
   /** Read one journal-relative path at seal time. */
-  after(root: string, path: string): Promise<PriorFileState>
+  after(root: string, path: string, expected?: FsObservation): Promise<PriorFileState>
 }
 
 /**
@@ -163,9 +163,15 @@ export function createFileSystemStateReader(
   }
   return {
     prior: async target => await readFileState(required(), target, maxBytes),
-    after: async (root, path) => {
+    after: async (root, path, expected) => {
       const files = required()
-      return await readFileState(files, await files.resolve(path, { cwd: root }), maxBytes)
+      const target = await files.resolve(path, { cwd: root })
+      const matches = (info: Awaited<ReturnType<FileSystem['stat']>>): boolean => expected === undefined
+        || (expected.kind === 'absent' ? info === undefined : info?.version === expected.version)
+      if (!matches(await files.stat(target))) throw new Error('file changed after the agent mutation')
+      const state = await readFileState(files, target, maxBytes)
+      if (!matches(await files.stat(target))) throw new Error('file changed while sealing the agent mutation')
+      return state
     },
   }
 }
@@ -178,6 +184,7 @@ interface OpenTurn {
   readonly handle: ChangeJournalTurn | undefined
   readonly reasons: Set<string>
   readonly untrackedTools: string[]
+  readonly observed: Map<string, FsObservation>
   readonly onState: ((state: TurnUndoState) => void) | undefined
   state: TurnUndoState
 }
@@ -186,6 +193,7 @@ interface OpenTurn {
 interface ActorEntry {
   readonly sessionId: SessionId
   readonly inPlace: boolean
+  readonly pending: Set<string>
 }
 
 /** Inputs for {@link createInPlaceChangeJournal}. */
@@ -197,7 +205,7 @@ export interface InPlaceChangeJournalOptions {
   /** Read a target's state immediately before its mutation. */
   readPrior(target: FsTarget): Promise<PriorFileState>
   /** Read a journal-relative path at seal time. */
-  readAfter(root: string, path: string): Promise<PriorFileState>
+  readAfter(root: string, path: string, expected?: FsObservation): Promise<PriorFileState>
   /** Diagnostic sink for unattributable events and failed journal operations. */
   warn?(message: string): void
   /** Resolves once a startup undo recovery finished; never rejects. */
@@ -269,6 +277,8 @@ export interface InPlaceChangeJournal {
    * @returns after the prior state is durable.
    */
   capture(actor: object | undefined, target: FsTarget, kind: FsMutationKind): Promise<void>
+  /** Record the version returned by a tracked mutation, when available. */
+  observe(actor: object | undefined, target: FsTarget, observation: FsObservation): void
   /** Drop every attribution and open turn without performing I/O. */
   close(): void
 }
@@ -361,6 +371,7 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
           handle,
           reasons,
           untrackedTools: [],
+          observed: new Map(),
           onState,
           state,
         })
@@ -375,7 +386,7 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
       turns.delete(sessionId)
       if (open.handle === undefined) return open.state
       try {
-        const record = await open.handle.seal({ read: async path => await options.readAfter(open.root, path) })
+        const record = await open.handle.seal({ read: async path => await options.readAfter(open.root, path, open.observed.get(path)) })
         const state = turnUndoState(turn, [...record.limits, ...open.reasons], record.untrackedTools ?? open.untrackedTools)
         open.state = state
         open.onState?.(state)
@@ -389,7 +400,7 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
       }
     },
     registerActor(actor, sessionId, inPlace) {
-      actors.set(actor, { sessionId, inPlace })
+      actors.set(actor, { sessionId, inPlace, pending: new Set() })
     },
     unregisterActor(actor) {
       actors.delete(actor)
@@ -434,7 +445,16 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
       await open.handle.capture(path, isExcludedJournalPath(path, options.exclusions)
         ? { kind: 'too-large', size: 0 }
         : () => options.readPrior(target))
+      owner?.pending.add(path)
       if (open.handle.limited) mark(open, CHANGE_JOURNAL_LIMIT)
+    },
+    observe(actor, target, observation) {
+      const owner = actor === undefined ? undefined : actors.get(actor)
+      const open = owner === undefined ? undefined : turns.get(owner.sessionId)
+      if (owner === undefined || open === undefined) return
+      const path = relativeJournalPath(open.root, target)
+      if (path === undefined || !owner.pending.delete(path)) return
+      open.observed.set(path, observation)
     },
     close() {
       turns.clear()

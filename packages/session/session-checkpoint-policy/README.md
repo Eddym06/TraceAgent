@@ -113,6 +113,7 @@ For local synchronous `bash` and `pwsh` calls, a bounded comparison reads eligib
 
 Within one turn, later comparisons reuse unchanged bytes by the filesystem's version token; the cache is released when the turn ends or the plugin is disposed.
 Captured shell paths also emit a filesystem observation so the Files view can refresh after the command.
+When a tracked filesystem tool reports the version produced by a mutation, sealing verifies that version before and after reading. If another writer changed that path in the meantime, the turn becomes unavailable for undo instead of treating the external edit as the agent's final state. This check requires a mutation observation and does not identify the external writer.
 At most `maxConcurrent` comparisons run at once and at most that many session baselines are cached. A shell call that exceeds the concurrency bound runs without comparison and stays marked untracked.
 Overlapping shell calls in the same workspace invalidate their comparisons; if an overlap starts while entries are being saved, earlier entries can remain and still carry the unverified origin label.
 
