@@ -184,3 +184,264 @@ Sin hilo, sin barra de coste, sin L0: no hubo pasos.
 3. ¿Nombre "Hilo" público o interno? *Suposición: interno; público sigue siendo TraceAgent.*
 4. ¿Se retira el vidrio de `OverviewRail`? *Suposición: sí, en fase posterior (fuera de Fase 1).*
 5. ¿Renombrar la pestaña `Trajectory` a "Traza"? *Suposición: sí, junto con el glosario, en fase posterior.*
+
+---
+
+# Ampliación: funciones agénticas, narración, sistema Hilo, modos y hoja de ruta
+
+Solo diseño. No se implementa nada de las secciones 10 a 15. Etiquetas: **VERIFICADO** (código o app, 2026-11-19) e **INFERIDO**. Lo que toca `agent-loop` o ambos SDK (regla de `AGENTS.md`: "Both SDKs project the loop") requiere un diseño aparte y se marca **[LOOP/SDK]**.
+
+Valores aplicados en la Fase 1 (rama `ta/fase1-fundamentos`) que difieren de la tabla de la sección 3: acento claro `oklch(0.50 0.125 200)` (la tabla decía `0.52 … 195`: `0.52` cumple sobre canvas y superficie 1, pero queda en 4.4 sobre `surface-3`/`accent-soft`, y el spec del repo exige 4.5 en las cuatro superficies); `--ta-ink-4` claro `0.53` y oscuro `0.645` (la tabla lo trataba como solo-decoración; el repo lo usa como texto de pie y por eso se subió a 4.5:1). El tono `195` se pospone: es un cambio de marca, no de contraste.
+
+## 2.1 Qué cambié y por qué (secciones 10–15)
+
+| Punto del encargo | Decisión | Motivo |
+| --- | --- | --- |
+| Modo misión como función nueva | **Descartado como concepto**; se amplía `GoalBar` | Ya existen Goal (`ui-goal/src/client/GoalBar.tsx`, pausa en `ui-goal/src/client/index.ts:112`) y modo Plan. Un tercer término agrava la colisión de vocabulario. "Misión" queda como Goal con criterios de éxito y presupuesto. |
+| Dial de 3 niveles por riesgo | Se conserva, pero **extiende `PermissionSelect`**, no añade un control | El compositor ya tiene `Full access` y un interruptor de sandbox (VERIFICADO en la app). Dos controles de autonomía serían contradictorios. |
+| Límites con aviso al 80 % | Se conserva; aviso **una vez**, sin modal | Evita la fatiga de alertas. El corte duro vive en `packages/guard` (plugin), no en el bucle. |
+| Pausar/reanudar turno | Se conserva, marcado **[LOOP/SDK]** | Solo existe pausa de Goal (VERIFICADO). Pausar un turno exige un punto de suspensión en `agent-loop`. |
+| Bandeja de decisiones | **Reducida a dos etapas**: primero aprobaciones simultáneas (solo UI), luego preguntas no bloqueantes **[LOOP/SDK]** | Hoy `QuestionComposer` y `ApprovalPanel` son bloqueantes. Agrupar sin cambiar el bucle solo sirve para aprobaciones paralelas (subagentes). |
+| Digest | Se conserva; se calcula **en el cliente** desde el log de sesión | La regla "model-visible ⟺ logged" garantiza que el log contiene todo; no hace falta backend. |
+| Autoverificación visible | Se conserva con **etiqueta "inferida"** hasta que haya evento propio | Detectar `test`/`lint`/`build` por el comando es heurística; mostrarla como verde violaría el principio 2. |
+| Aprobación móvil en 3 toques | Se conserva; la hoja es solo UI, el push es backend | Hoy solo hay `Notification` del navegador (`ui-jobs/src/client/index.ts:40,130,154`), sin service worker (VERIFICADO). |
+| Costes en USD | Se conserva como **estimado** | Existe `packages/llm/token-meter` con precios por ruta (VERIFICADO en sus tests); falta confirmar que el precio de texto llega al cliente (INFERIDO). |
+| Checkpoints y reversión | **No es función nueva**: se unifica lo existente | Existen `EditedFilesDock` (Keep/Undo), `CheckpointTree`, el pill `No rewind` (captura) y el almacén de checkpoints de la app. |
+| Lista jerárquica de subagentes | Se reduce a un **panel plano con indentación** en el Overview | `SubagentHeaderLineage.tsx` ya resuelve el linaje en la cabecera. |
+| "Agentes que leen los tokens" | Se convierte en un entregable concreto (§12.8) | Es barato y evita que un agente invente colores. |
+
+## 10. Funciones agénticas de vanguardia
+
+Columnas: **V**alor · **R**iesgo · **C**omplejidad. Valores: A(lto) M(edio) B(ajo).
+
+### 10.1 Resumen
+
+| # | Función | V | R | C | Cambia loop/SDK |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Goal ampliado ("misión") | A | B | M | Contrato de Goal: probable SDK |
+| 2 | Dial de autonomía por riesgo | A | M | M | No (política en `interaction/permission`) |
+| 3 | Límites tiempo/pasos/coste + aviso 80 % | A | B | M | No (plugin en `guard`) |
+| 4 | Pausar/reanudar turno | A | M | A | **Sí** |
+| 5 | Bandeja de decisiones | A | M | M → A | Etapa 1 no; etapa 2 **sí** |
+| 6 | Digest | A | B | M | No |
+| 7 | Autoverificación visible | A | B | M | No (heurística); evento propio **SDK** |
+| 8 | Aprobación móvil en 3 toques | A | B | B (UI) / A (push) | Push: backend nuevo |
+| 9 | Costes en USD | M | B | B | No |
+| 10 | Checkpoints y reversión unificados | A | B | B | No |
+| 11 | Subagentes en panel jerárquico | M | B | B | No |
+
+### 10.2 Detalle por función
+
+Para cada una: dónde encaja (archivos reales), backend/eventos y estado en la trayectoria.
+
+**1. Goal ampliado.** Un objetivo con criterios de éxito comprobables y presupuesto reutiliza lo que el usuario ya conoce. Riesgo: criterios ambiguos producen un falso "hecho"; cada criterio se marca *verificado* solo con evidencia (§10.7). Encaja en `ui-goal/src/client/GoalBar.tsx` (`phase.paused` y `action.pause` ya existen en `ui-goal/src/client/locales.ts:10,16`). Backend: `ctx.remote.goals.*` existe; añadir `criteria` y `budget` cambia el contrato de Goal (probable **SDK**, INFERIDO). Trayectoria: el Goal es un nodo de decisión al fijarse y una verificación al cerrarse.
+
+**2. Dial de autonomía.** Tres niveles: *Paso a paso* (pregunta antes de escribir o ejecutar), *Guiada* (pregunta riesgo medio y alto), *Autónoma* (solo riesgo alto). Riesgo alto siempre pasa por `ApprovalGate`. Encaja en `ui-conversation/src/client/skeleton/PermissionSelect.tsx` y `ui-approval/src/client/ApprovalPanel.tsx`. Backend: la decisión se aplica en la operación que la toma (`packages/AGENTS.md`: "Enforce a decision in the operation that makes it"), en `packages/interaction`; nunca solo ocultando botones. Trayectoria: cada aprobación omitida por el dial se registra como "auto-aprobada · nivel Guiada" para que la traza no mienta.
+
+**3. Límites con aviso al 80 %.** Tres contadores (tiempo, pasos, coste). Al 80 %, una línea ámbar única en la barra de estado ("Coste 4,00 $ de 5 $"); al 100 %, el turno se detiene en un punto seguro. Encaja en `ui-chat/src/client/chat/StatsPills.tsx` y `GoalBar.tsx`. Backend: plugin en `packages/guard` (aloja `loop-hygiene` y `tool-timeout`). Detenerse reutiliza el abort existente (`packages/core/agent-loop/src/tool-calls.ts` maneja `aborted`), por lo que el límite duro no exige pausar, solo abortar con motivo; evento nuevo aditivo con `ignorable: true`.
+
+**4. Pausar/reanudar turno [LOOP/SDK].** Hoy: Stop (abort) y steering (`pendingSteering`, `ChatView.tsx` ~861, VERIFICADO). Pausar es distinto: suspende entre herramientas, conserva contexto y permite editar antes de reanudar. Requiere un estado `paused` en el turno, eventos de pausa y reanudación (no `ignorable`, porque cambian lo que el cliente debe mostrar, con posible bump de `SESSION_FORMAT_VERSION` según el mecanismo de versión) y proyección en los SDK de TypeScript y Python. **Diseño aparte obligatorio**; hasta entonces el botón *Pausar* no se muestra (no se finge).
+
+**5. Bandeja de decisiones.** Etapa 1 (solo UI): agrupar aprobaciones simultáneas de subagentes paralelos con recomendación por defecto. Etapa 2 **[LOOP/SDK]**: preguntas no bloqueantes; el agente sigue con la rama independiente. Encaja en un `DecisionTray` sobre el compositor, en el hueco que hoy comparten `ui-conversation/src/client/skeleton/TodoPanel.tsx`, `queue/QueueDock.tsx` y `ui-chat/src/client/chat/EditedFilesDock.tsx` (presupuesto vertical único). Riesgo: decisiones acumuladas pueden dejar al agente esperando horas; mitigación: contador visible y recordatorio por notificación.
+
+**6. Digest.** Al volver (inactividad >5 min o pestaña oculta), una tarjeta con hecho, verificado, esperando, falló, reversible y coste. Backend: ninguno; se proyecta desde el log y guarda `lastSeenSeq` por cliente en almacenamiento local. Encaja en la cabecera de sesión y en `ui-jobs`. Trayectoria: enlaza a nodos L1 por número de turno.
+
+**7. Autoverificación visible.** Estado *sin verificar* por defecto; pasa a ✓/✗ cuando un comando reconocido (`test`, `lint`, `build`, `typecheck`) termina con su código de salida; etiqueta "inferida del comando" hasta que exista un evento `verification` **[SDK]**. Encaja en `ui-chat/src/client/chat/TurnTailNodeView.tsx`.
+
+**8. Aprobación móvil en 3 toques.** Pantalla en §8.2. La hoja es UI; el push requiere service worker y Web Push (VAPID) en backend: no existe hoy (VERIFICADO).
+
+**9. Costes en USD.** Siempre "estimado"; tabla de precios por modelo desde `Config` (regla "no hardcoded tunables"), mostrada en `StatsPills.tsx` y `TurnUsagePanel.tsx`. Backend: `packages/llm/token-meter` modela precios; falta verificar que el evento de uso lleve modelo y tokens por tipo (INFERIDO).
+
+**10. Checkpoints y reversión.** Una sola gramática: cada paso editor lleva `↺` (checkpoint) o `irreversible`. Unifica `EditedFilesDock`, `ui-trajectory/src/client/CheckpointTree.tsx` (confirmación inline en lugar de `window.confirm`) y el pill `No rewind`.
+
+**11. Subagentes jerárquicos.** Panel plano con indentación y estado (`running/waiting/done/failed`) en el Overview; reutiliza el linaje de `ui-subagent/src/client/SubagentHeaderLineage.tsx`.
+
+### 10.3 Wireframes
+
+**Dial de autonomía (extiende el selector de acceso)**
+```
+[ ◐ Guiada ▾ ]  Tiempo 12/60 min · Pasos 41/200 · Coste 1,94 $ / 5 $
+   ┌───────────────────────────────────────────────────────────────┐
+   │ ○ Paso a paso   Pregunta antes de escribir o ejecutar         │
+   │ ● Guiada        Pregunta riesgo medio y alto                  │
+   │ ○ Autónoma      Solo se detiene ante riesgo alto              │
+   │ ───────────────────────────────────────────────────────────── │
+   │ Límites   Tiempo [60 min]  Pasos [200]  Coste [5,00 $]        │
+   │ Avisar al [80 %]   Al llegar al límite: [Parar ▾]             │
+   │ Riesgo alto (borrar, red, fuera del proyecto): siempre pregunta│
+   └───────────────────────────────────────────────────────────────┘
+```
+**Bandeja de decisiones**
+```
+┌ 3 decisiones esperan · el agente sigue con el resto ─── [Decidir todas] ┐
+│ ◇ Instalar zod@3 (+1 dependencia)      recomendado: Sí       riesgo bajo│
+│    ( Sí )  ( No )  ( Más tarde )                                        │
+│ ◇ Migrar users.age a integer           recomendado: Sí  ↺ checkpoint    │
+│ ◇ Borrar legacy/ (14 archivos)         sin recomendación    riesgo alto │
+│    [ Ver archivos ]  ( Borrar con checkpoint )  ( Mantener )            │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+**Digest**
+```
+┌ Mientras no estabas · 47 min ───────────────────────────────────────────┐
+│ ● Hecho         Refactor de auth · 9 archivos · +212 −88                │
+│ ✓ Verificado    tests 142/142 · lint ok          (inferido del comando) │
+│ ◇ Esperan       2 decisiones                        [Abrir bandeja]     │
+│ ✕ Falló         1 intento (npm install), reintentado                    │
+│ ↺ Reversible    6 checkpoints · coste 1,94 $ de 5 $                     │
+│ [ Revisar cambios ]   [ Continuar ]   [ Deshacer todo ]                 │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+**Barra de pausa y redirección (solo cuando exista pausa [LOOP/SDK])**
+```
+● Trabajando · Editando src/auth.ts · 2:14     [ ⏸ Pausar ] [ ↳ Redirigir ] [ ■ Parar ]
+↓ al pausar
+⏸ Pausado tras el paso 7 · nada en curso        [ ▶ Reanudar ] [ ✎ Editar instrucción ]
+```
+
+## 11. Narración de avance
+
+**Objetivo.** El usuario entiende el progreso sin leer pasos y sin que la pantalla se mueva. El avance es un nodo de **una línea**, no un mensaje.
+
+**Nodo `Avance`.** Texto de hasta 90 caracteres, un verbo en pasado y un dato medible: `Autenticación migrada · 9 archivos`, `Pruebas en verde · 142/142`, `Cambio de enfoque: sesiones en lugar de JWT`, `Bloqueado: falta DATABASE_URL`.
+
+**Hitos que lo generan (solo cuatro).** Fase del plan completada (`todo_write`), verificación cerrada (§10.7), cambio de enfoque (el agente reintenta con otra estrategia) y bloqueo.
+
+**Verbosidad** (Ajustes, `packages/settings`): *Callado* (solo bloqueo y fin), *Normal* (los cuatro hitos), *Detallado* (añade avances por subtarea). Por defecto *Normal*.
+
+**Reglas anti-ruido.**
+1. Máximo un avance cada 20 s por turno; los que llegan antes se **fusionan** en el último (`Pruebas en verde · 142/142` reemplaza a `Ejecutando pruebas`).
+2. Un avance idéntico al anterior no se emite.
+3. Nunca por token ni por herramienta.
+4. En L0 se pliega: el turno cerrado muestra solo el último avance como subtítulo.
+
+**Accesibilidad.** Una única región `aria-live="polite"` por sesión, actualizada **solo al cambiar de fase**, nunca por token ni por subtarea; no se duplica con `ConnectionIndicator` (que hoy anuncia dos veces, auditoría parte 1). Con `prefers-reduced-motion` el avance cambia sin transición.
+
+**Móvil.** Una línea bajo la tira viva, con elipsis; tocar abre el texto completo; no se apila.
+
+**Digest.** Los avances forman la lista cronológica del digest (`Hecho`, `Verificado`, `Bloqueo`) sin leer pasos.
+
+**¿Exige cambios en el prompt o en los eventos?** Dos opciones.
+- *A (primero; sin prompt ni evento nuevo)*: derivar los avances de eventos existentes (`todo_write` completado, resultado de un comando de verificación, reintento tras error). Costo en tokens: cero.
+- *B*: herramienta `report_progress` que el modelo llama en los hitos. Cambia el prompt y las herramientas, el resultado queda en el log (cumple "model-visible ⟺ logged") y toca el contrato de herramientas **[SDK]**; añade tokens por turno (se documentan con el formato "Model Experience" de los README de paquete) y puede afectar la caché del prefijo.
+Decisión: empezar con A; B solo si A resulta pobre en tareas sin plan.
+
+## 12. Sistema de diseño Hilo
+
+### 12.1 Tres capas de tokens
+
+| Capa | Prefijo | Quién la usa | Ejemplo |
+| --- | --- | --- | --- |
+| Globales (valores) | `--ta-ref-*` | solo el sistema | `--ta-ref-teal-500: oklch(.5 .125 200)` |
+| Semánticos (públicos para plugins) | `--ta-*` | plugins y componentes | `--ta-ink`, `--ta-accent`, `--ta-line-control`, `--ta-focus-ring`, `--ta-on-accent` |
+| De componente | `--ta-<comp>-*` | privados; pueden romperse sin aviso | `--ta-approval-gate-edge` |
+
+La capa semántica `--ta-*` ya existe en `packages/client/ui-theme/src/styles/traceagent-tokens.css` y la heredada `--dsw-*` se redefine a partir de ella (VERIFICADO, y su spec lo comprueba). Faltan la capa de referencia y los tokens de componente.
+
+### 12.2 Contrato para plugins
+
+1. Un plugin usa solo tokens semánticos públicos (lista generada en `docs/design/TOKENS.md`).
+2. No define colores literales; un gate de lint lo comprueba.
+3. No fija `outline` de foco ni tamaños de fuente menores de 11 px.
+4. Usa las primitivas de `@eddym06/traceagent-client-ui-primitives` para los controles.
+5. Cada plugin con UI aporta una captura de referencia en las cuatro paletas.
+
+### 12.3 Versionado y deprecación (semver de tokens)
+
+- *Patch*: cambia un valor sin cambiar su rol (por ejemplo `--ta-accent` de `.58` a `.50` para cumplir AA).
+- *Minor*: añade un token o alias.
+- *Major*: elimina o renombra un token público.
+- Un token se declara `deprecated` con fecha; vive **dos versiones menores** como alias y emite una advertencia de consola en desarrollo; se retira en la siguiente mayor. La capa `--dsw-*` nunca se elimina en una menor.
+
+### 12.4 Migración `--dsw-*`/`--ds-*` a `--ta-*`
+
+Medido: 2 507 usos de `var(--dsw-*)`, 96 de `var(--ds-*)` y 308 de `var(--ta-*)` en `packages/client` (VERIFICADO con `tgrep`, antes de la Fase 1). La capa de compatibilidad **ya contiene el mapa** (bloque `--dsw-alias-*: var(--ta-*)` de `traceagent-tokens.css`), así que el codemod se genera leyendo ese bloque.
+
+1. **Codemod** (`docs/design/scripts/migrate-dsw-tokens.mjs`, solo Node, sin dependencias): reescribe `var(--dsw-alias-X)` a `var(--ta-Y)` cuando el alias mapea a un único `--ta-Y`; lista los alias sin mapa único para decisión manual. Los alias que no están definidos en ninguna hoja (hallados en la Fase 1: `--dsw-alias-label-danger`, `--dsw-alias-surface-overlay`, `--dsw-alias-state-warning-primary`) se marcan como errores, no se migran.
+2. **Por paquete**, un commit por paquete, con el test del paquete como red.
+3. **Gate de trinquete**: el recuento de `--dsw-*` solo puede bajar.
+4. **Retirada**: la capa de compatibilidad se mantiene hasta que el recuento sea 0 y los plugins externos conocidos migren; propuesta: dos versiones menores después (SUPOSICIÓN, a fijar con el dueño).
+
+### 12.5 DTCG + Style Dictionary (después de consolidar)
+
+Orden obligatorio: consolidar y luego generar; generar antes congelaría 2 500 usos heredados. Entonces: `tokens/*.json` en DTCG (`$value`, `$type`, alias) como fuente; Style Dictionary emite `traceagent-tokens.css` y un módulo JS. Costo: una dependencia de desarrollo nueva (requiere aprobación; `AGENTS.md` pide preferir dependencias mantenidas solo si borran código propio) y un gate que compare la salida con el CSS comprobado. Alternativa sin dependencia: un generador propio de unas 100 líneas sobre el mismo JSON, que se valora tras la consolidación.
+
+### 12.6 Catálogo, lint y regresión visual
+
+- **Catálogo ligero**: ruta interna `?catalog` en `apps/web` que renderiza cada primitiva con todos sus estados en las cuatro paletas, sin Storybook (VERIFICADO: no hay `.storybook` ni Playwright en la raíz). Se alimenta de un manifiesto por primitiva.
+- **Lint**: stylelint (color literal, `border-radius` fuera de la escala, `outline` fijo), tipado de CSS Modules y el gate `verify-client-ui-i18n` existente. Toda dependencia nueva requiere aprobación.
+- **Regresión visual**: capturas de 6 pantallas ancla en 4 paletas y 2 anchos (1440 y 390) comparadas por píxel con tolerancia. Hoy no hay herramienta (VERIFICADO); depende de aprobar una. Mientras tanto `pnpm run test:snapshot` cubre el contenido, no el aspecto.
+
+### 12.7 Componentes insignia (API y estados)
+
+```ts
+type Risk = 'low' | 'medium' | 'high'
+type StepState = 'running' | 'waiting' | 'blocked' | 'done' | 'failed'
+
+// TraceThread: el hilo. Dibuja solo los nodos clave por defecto.
+interface TraceThreadProps { turnId: TurnId; level: 0 | 1 | 2 | 3; onLevelChange(level: 0 | 1 | 2 | 3): void }
+//   estados: collapsed (L0) · key-nodes (L1) · all-steps (L2) · raw (L3) · live
+
+// ApprovalGate: aprobación.
+interface ApprovalGateProps {
+  tool: string; target: string; risk: Risk; reversible: boolean
+  recommendation?: 'allow' | 'deny'
+  onDecide(decision: 'allow-once' | 'allow-session' | 'deny'): void
+}
+//   estados: pending · deciding · allowed · denied · auto (permitida por el dial)
+
+// AutonomyDial: extiende PermissionSelect.
+interface AutonomyDialProps {
+  level: 'stepwise' | 'guided' | 'autonomous'
+  limits: { minutes?: number; steps?: number; usd?: number }
+  warnAt: number
+}
+
+// También: DecisionTray, Digest, ProgressNote (Avance), CheckpointMark, AgentMap, DiffReview.
+```
+Cada componente documenta sus estados (default, hover, focus-visible, active, disabled, loading, error, empty, selected), su tamaño mínimo (24 px; 44 px en móvil) y los tokens públicos que consume.
+
+### 12.8 Cómo un agente de IA lee los tokens al generar UI
+
+1. `tokens/` en DTCG como fuente legible por máquina.
+2. `docs/design/TOKENS.md` generado, de no más de 200 líneas: roles, valores, ratios y "usa X, no Y".
+3. Una skill del repo (`.agents/skills/dsh-ui-tokens`, siguiendo las skills existentes) que ordena leer `TOKENS.md` antes de escribir CSS.
+4. El lint cierra el bucle: un color literal falla con el nombre del token sugerido.
+5. Verificación: `docs/design/scripts/contrast.mjs` ya calcula ratios entre tokens y sale con código 1 si un par no cumple.
+
+## 13. Modo conversación frente a misión: sin salto de layout
+
+**Problema.** Si la regla "2 pasos o menos = conversación" se evalúa mientras el turno corre, el turno puede cruzar el umbral a mitad y la interfaz cambia de forma.
+
+**Decisión.** El modo **no se evalúa durante el turno**. Es una propiedad de la presentación **al cerrar**; la presentación viva es la misma para todos los turnos.
+
+1. **Una sola línea viva de altura fija (24 px) existe desde el primer token** en todos los turnos: `● Pensando`, `● Editando src/auth.ts`, `● Escribiendo`.
+2. **La línea viva es la línea L0.** Al cerrarse el turno, la misma fila cambia de texto (`Editó 4 archivos · tests ✓ · 12 min`) sin cambiar de posición ni de alto; no aparece ni desaparece ningún nodo.
+3. Los nodos del hilo (L1 en adelante) se montan **debajo** de la línea, en un contenedor plegado (`height: 0`, `overflow: hidden`, `contain: layout`); abrirlo es una acción del usuario (280 ms, `--ta-ease-out`).
+4. Un turno de conversación (0 pasos) **no tiene contenedor L1**: nunca hubo nada que plegar, así que no hay transición.
+5. Un turno que pasa de conversación a "con herramientas" a mitad: la línea viva ya existía; solo aparece un contador (`3 pasos`) **dentro de esa misma línea**. No se inserta ninguna fila.
+6. `overflow-anchor: auto` en el contenedor del transcript y la altura fija de la línea evitan el desplazamiento de lectura.
+7. Con `prefers-reduced-motion`, abrir L1 es instantáneo.
+
+**Hoy.** `chat-snapshot-builder.ts:379` hace que `turn-process` salte al cerrarse el turno (`Number.MAX_SAFE_INTEGER`, VERIFICADO); este diseño elimina el salto como efecto y la Fase 4 lo corrige en el origen. Aceptación: `CLS = 0` en la transición abierto a cerrado de un turno con herramientas.
+
+## 14. Hoja de ruta actualizada (fases 2 a 6)
+
+Los plazos son estimaciones (SUPOSICIÓN) para una persona. Las fases con **[LOOP/SDK]** incluyen diseño, nota de agente, ambos SDK y snapshots, y son las menos predecibles. La Fase 1 está en la rama `ta/fase1-fundamentos`.
+
+| Fase | Contenido | Paquetes | Riesgo | Plugins | Aceptación | Backend |
+| --- | --- | --- | --- | --- | --- | --- |
+| **2. Visible sin backend** (1–2 semanas) | Línea L0 para turno cerrado, etiqueta "sin verificar", coste USD estimado, digest local, registro de atajos y paleta de acciones, deep link `#/s/<id>/t/<n>` | `ui-chat`, `ui-conversation`, `ui-commands`, `ui-layout` | Bajo | Sin cambio de API | Snapshot actualizado; `CLS = 0`; atajos documentados | Ninguno (INFERIDO: el precio del modelo llega al cliente) |
+| **3. Sistema de tokens** (2–3 semanas, por paquete) | Capa `--ta-ref-*`, codemod `--dsw` a `--ta`, 4 radios, escala tipográfica sin fraccionarios, retirar vidrio y fondos animados, gate de trinquete | `ui-theme` y los `ui-*` | Medio (cambio visual transversal) | Capa de compatibilidad intacta | Recuento `--dsw-*` baja de forma monótona; script de contraste en verde | Ninguno |
+| **4. El hilo y el modo** (3–4 semanas) | `TraceThread` L0–L3, ancla estable de `turn-process` (`chat-snapshot-builder.ts:379`), `Avance` derivado (opción A), modo sin salto, glifo único | `ui-chat`, `ui-trajectory`, `ui-primitives` | Medio-alto (toca la proyección del chat) | `register-node-renderers` sin cambio de contrato | Snapshots de sesión; `Trajectory` sigue siendo L3 | Ninguno |
+| **5. Control con backend ligero** (3–4 semanas) | Dial sobre `PermissionSelect`, límites y aviso 80 % en `guard`, bandeja de aprobaciones simultáneas, verificación inferida | `ui-conversation`, `ui-approval`, `guard`, `interaction` | Medio (la política se aplica en la operación) | Evento aditivo con `ignorable: true` | Prueba de denegación vía el ejecutor; ambos SDK en esperado | Plugin `guard`; **sin** cambio del bucle |
+| **6. Toca el bucle [LOOP/SDK]** (6–10 semanas, incierto) | Pausar/reanudar turno, preguntas no bloqueantes, `report_progress` (opción B), evento `verification`, Web Push y service worker | `core/agent-loop`, `core/session`, `sdk`, SDK Python, notificaciones | **Alto** | Cambio de contrato de eventos; posible bump de formato de sesión | Diseño aprobado antes de codificar; ambos SDK y snapshots; migración adyacente según la política de versión | **Sí** |
+
+Dependencias: la 3 antecede a la 4 (el hilo usa tokens nuevos); 2 y 3 pueden solaparse por paquete; la 5 requiere la 2 (digest y coste ya visibles); la 6 requiere diseño aparte tras la 5 y no debe empezar sin aprobación.
+
+## 15. Riesgos y preguntas añadidas
+
+1. ¿Se aprueba una dependencia de desarrollo para regresión visual (Playwright) y otra para tokens (Style Dictionary)? *Suposición: Playwright sí; Style Dictionary se pospone y se evalúa un generador propio.*
+2. ¿El Goal puede ganar `criteria` y `budget` sin versionar el SDK? *Suposición: no; se trata como cambio de SDK y entra en la Fase 6.*
+3. ¿Se acepta que *Pausar* no se muestre hasta la Fase 6? *Suposición: sí, no se finge una función.*
+4. ¿La fecha de retirada de `--dsw-*` se fija con el dueño? *Suposición: dos versiones menores tras llegar a 0 usos.*
