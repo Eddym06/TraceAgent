@@ -379,7 +379,7 @@ describe('in-place turn journal', () => {
 
     const record = JSON.parse(await readFile(join(journalRoot, 'external-race', 'turns', '1.json'), 'utf8')) as { limits: string[] }
     expect(record.limits).toContain('after-state-read-failed')
-    const undo = ctx.get('workspaceUndo' as never) as WorkspaceUndoTarget
+    const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
     await expect(undo.undo({ sessionId: 'external-race', fromTurn: 1, dryRun: true })).rejects.toMatchObject({ reason: 'turn-unavailable' })
     expect(await readFile(join(workspace, 'shared.txt'), 'utf8')).toBe('external change')
   })
