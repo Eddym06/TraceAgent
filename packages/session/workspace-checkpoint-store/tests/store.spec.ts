@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 // Real filesystem and process work: a loaded host can outrun the default 5 s budget.
 vi.setConfig({ testTimeout: 30_000 })
 import { createCheckpointStore } from '../src/index.ts'
+import { captureRoot } from '../src/capture.ts'
 import { canonicalPotentialStorePath, ensureCheckpointBlob, secureStoreDirectory, withCheckpointMutationLeases, withRestoreRollback, writeCheckpointAtomic, type AtomicWriteOperations, type BlobFileOperations } from '../src/store.ts'
 import type { MutationLease } from '../src/lease.ts'
 
@@ -31,12 +32,14 @@ it('excludes models and preserves them when restoring a checkpoint that removes 
   await mkdir(join(root, 'generated'))
   await writeFile(join(root, 'generated', 'code.ts'), 'new code')
   await writeFile(join(root, 'generated', 'weights.pt'), 'model bytes')
+  await writeFile(join(root, 'generated', 'data.npy'), 'data bytes')
   const head = await store.capture(options)
-  expect(head.assetPolicy).toBe('standard-v1')
+  expect(head.assetPolicy).toBe('standard-v2')
   expect(head.roots[0]?.entries.map(entry => entry.path)).toEqual(['generated', 'generated/code.ts'])
   const result = await store.restore(base.id, { expectedManifestId: head.id })
   expect(result.conflicts).toEqual([])
   expect(await readFile(join(root, 'generated', 'weights.pt'), 'utf8')).toBe('model bytes')
+  expect(await readFile(join(root, 'generated', 'data.npy'), 'utf8')).toBe('data bytes')
   await expect(readFile(join(root, 'generated', 'code.ts'))).rejects.toMatchObject({ code: 'ENOENT' })
 })
 
@@ -55,6 +58,16 @@ it('retains legacy manifest semantics and rejects mixing checkpoint policies', a
   const result = await store.restore(legacy.id, { expectedManifestId: legacy.id })
   expect(result.conflicts).toEqual([])
   expect(await readFile(join(root, 'code.txt'), 'utf8')).toBe('before')
+})
+
+it('keeps v1 asset matching stable when v2 adds dataset exclusions', async () => {
+  const { root } = await fixture()
+  await writeFile(join(root, 'weights.pt'), 'weights')
+  await writeFile(join(root, 'data.npy'), 'data')
+  const v1 = await captureRoot(root, false, undefined, undefined, undefined, { assetPolicy: 'standard-v1' })
+  const v2 = await captureRoot(root, false, undefined, undefined, undefined, { assetPolicy: 'standard-v2' })
+  expect(v1.manifest.entries.map(entry => entry.path)).toEqual(['data.npy'])
+  expect(v2.manifest.entries).toEqual([])
 })
 
 it('deduplicates blobs, restores against the expected head, and reports external edits without mutation', async () => {

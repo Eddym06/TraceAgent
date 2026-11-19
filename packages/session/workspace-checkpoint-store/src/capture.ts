@@ -3,6 +3,7 @@ import { lstat, readlink, readdir, readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { CheckpointInstabilityError, type CheckpointManifest, type IoLimiter, type ManifestEntry, type RootManifest } from './types.ts'
 import { isExcludedAsset } from './asset-policy.ts'
+import type { AssetPolicy } from './asset-policy.ts'
 
 export interface CapturedRoot {
   manifest: RootManifest
@@ -34,7 +35,7 @@ export interface HashIndex {
 export interface CaptureTuning {
   limiter?: IoLimiter
   hashIndex?: HashIndex
-  excludeAssets?: boolean
+  assetPolicy?: AssetPolicy
   /** Receives the bytes of each file that had to be read, instead of the scan retaining them. */
   sink?: (hash: string, bytes: Buffer) => Promise<void>
 }
@@ -139,7 +140,7 @@ async function walk(
     children.sort((a, b) => a.name.localeCompare(b.name, 'en'))
     await Promise.all(children.map(async (child) => {
       if (child.name === '.git' || child.name === '.hg' || child.name === '.svn') return
-      if (tuning.excludeAssets && isExcludedAsset(child.name)) return
+      if (tuning.assetPolicy !== undefined && isExcludedAsset(child.name, tuning.assetPolicy)) return
       const fullPath = resolve(directory, child.name)
       const stat = await limiter.run(() => fs.lstat(fullPath))
       if (child.name === 'node_modules' && !captureNodeModules && stat.isDirectory() && !stat.isSymbolicLink()) return
@@ -216,7 +217,7 @@ export async function verifyScan(
   captureNodeModules: boolean,
   fs: CaptureFileSystem = HOST_FILE_SYSTEM,
   limiter: IoLimiter = createBoundedLimiter(),
-  excludeAssets = false,
+  assetPolicy?: AssetPolicy,
 ): Promise<boolean> {
   const { root, entries } = scanned.manifest
   const stamps = scanned.dirStamps as ReadonlyMap<string, number>
@@ -232,7 +233,7 @@ export async function verifyScan(
   }
   const ignored = (name: string): boolean => name === '.git' || name === '.hg' || name === '.svn'
     || (name === 'node_modules' && !captureNodeModules)
-    || (excludeAssets && isExcludedAsset(name))
+    || (assetPolicy !== undefined && isExcludedAsset(name, assetPolicy))
   async function sameDirectory(path: string, mtimeMs: number): Promise<boolean> {
     const full = path === '' ? root : resolve(root, path)
     const stat = await limiter.run(() => fs.lstat(full))
@@ -316,7 +317,7 @@ export async function captureVerifiedRoot(
       const previousRoot = previousManifest?.roots.find(candidate => candidate.root === root)
       const first = await scan(root, captureNodeModules, fs, previousManifest, undefined, tuning)
       if (inspect === inspectRoot && first.dirStamps !== undefined && first.startedAt !== undefined) {
-        if (await verifyScan(first, captureNodeModules, fs, tuning?.limiter, tuning?.excludeAssets)) return first
+        if (await verifyScan(first, captureNodeModules, fs, tuning?.limiter, tuning?.assetPolicy)) return first
         continue
       }
       const previousEntries = new Map((previousRoot?.entries ?? []).map(entry => [entry.path, entry]))

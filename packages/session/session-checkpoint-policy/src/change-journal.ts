@@ -38,7 +38,9 @@ export const CHANGE_JOURNAL_DISABLED = 'change-journal-disabled'
 
 /** Directories and model formats omitted from automatic prior-content capture. */
 export const DEFAULT_EXCLUDED_DIRECTORIES = ['node_modules', '.venv', 'venv', '__pycache__', '.git', '.hg', '.svn'] as const
-export const DEFAULT_EXCLUDED_EXTENSIONS = ['.pt', '.pth', '.safetensors', '.gguf', '.ckpt', '.trama', '.onnx'] as const
+export const DEFAULT_EXCLUDED_EXTENSIONS = [
+  '.pt', '.pth', '.safetensors', '.gguf', '.ckpt', '.trama', '.onnx', '.npy', '.npz', '.pkl', '.pickle', '.parquet',
+] as const
 
 /** Configuration for paths whose contents should not be retained in the journal. */
 export interface JournalExclusions {
