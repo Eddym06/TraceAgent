@@ -211,7 +211,8 @@ export async function claimSpare(
   } catch {
     return false
   }
-  await rm(location.directory, { recursive: true, force: true })
+  // A competing claimant may still have the metadata open on Windows.
+  await rm(location.directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
   try {
     await syncWorkspaceTree(
       logicalRoot, destination, spare.record, context.files ?? HOST_COPY_FILES,

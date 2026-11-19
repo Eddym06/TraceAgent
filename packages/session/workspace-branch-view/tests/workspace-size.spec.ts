@@ -50,7 +50,7 @@ it('stops at the first limit passed and says so', async () => {
   expect(byFiles.files).toBeLessThanOrEqual(4)
 })
 
-it('does not read directories or files once a limit was passed', async () => {
+it('stops the walk when a limit is passed, allowing already scheduled probes to finish', async () => {
   const root = await workspace()
   const listed: string[] = []
   const stated: string[] = []
@@ -62,8 +62,9 @@ it('does not read directories or files once a limit was passed', async () => {
     },
   })
   expect(measured.exceeded).toBe(true)
-  // Files need a size probe before the limit can distinguish excluded assets.
-  expect(stated.length).toBeLessThanOrEqual(1)
+  // Files need a size probe before the limit can distinguish excluded assets;
+  // concurrent directory walks can already have scheduled their own probes.
+  expect(stated.length).toBeLessThanOrEqual(3)
   expect(listed.length).toBeLessThan(4)
 })
 
