@@ -2,7 +2,9 @@ import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { WorkspaceId, WorkspaceView } from '@eddym06/traceagent-api-workspace-controller/client'
 import type { SessionListState } from '@eddym06/traceagent-api-session-controller/client'
+import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { ConversationSlotProps } from '../contract/slots.ts'
+import { GLOBAL_SHORTCUTS } from './global-shortcuts.ts'
 import css from './CommandPalette.module.css'
 
 type SelectFn<T> = <R>(selector: (state: T) => R) => R
@@ -12,19 +14,18 @@ interface CommandPaletteProps {
   useSessions: SelectFn<SessionListState>
   useWorkspaces: SelectFn<{ readonly items: readonly WorkspaceView[] }>
   selectWorkspace: (workspaceId: WorkspaceId) => Promise<void>
+  /** Open an existing Session. */
+  openSession: (sessionId: SessionId) => void
+  /** Open a blank Session in the current Workspace; absent when the Session belongs to none. */
+  onNewSession: (() => void) | undefined
   onClose: () => void
   /** Conversation translator, so the palette reads like the rest of the conversation. */
   t: ConversationSlotProps['t']
 }
 
-/** Static keyboard shortcut items shown in the palette. */
+/** Keyboard shortcut items shown in the palette, from the shell's shortcut table. */
 function shortcuts(t: ConversationSlotProps['t']): readonly { readonly keys: string; readonly label: string }[] {
-  return [
-    { keys: 'Ctrl+F', label: t('palette.shortcut.searchHistory') },
-    { keys: 'Ctrl+K', label: t('palette.shortcut.openPalette') },
-    { keys: 'Ctrl+Enter', label: t('palette.shortcut.sendMessage') },
-    { keys: 'Esc', label: t('palette.shortcut.closeOverlay') },
-  ]
+  return GLOBAL_SHORTCUTS.map(shortcut => ({ keys: shortcut.keys, label: t(shortcut.labelKey) }))
 }
 
 /**
@@ -32,7 +33,7 @@ function shortcuts(t: ConversationSlotProps['t']): readonly { readonly keys: str
  * Supports workspace switching and a keyboard shortcut reference.
  */
 export function CommandPalette({
-  sessionId, useSessions, useWorkspaces, selectWorkspace, onClose, t,
+  sessionId, useSessions, useWorkspaces, selectWorkspace, openSession, onNewSession, onClose, t,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement | null>(null)
@@ -89,7 +90,10 @@ export function CommandPalette({
     return items.filter(s => s.label.toLowerCase().includes(q) || s.keys.toLowerCase().includes(q))
   }, [q, t])
 
-  const hasResults = filteredWorkspaces.length > 0 || currentWorkspaceSessions.length > 0 || filteredShortcuts.length > 0
+  const newSessionLabel = t('palette.action.newSession')
+  const showNewSession = onNewSession !== undefined && (q === '' || newSessionLabel.toLowerCase().includes(q))
+  const hasResults = showNewSession || filteredWorkspaces.length > 0 || currentWorkspaceSessions.length > 0
+    || filteredShortcuts.length > 0
 
   const content = (
     <div
@@ -121,6 +125,21 @@ export function CommandPalette({
             <div className={css.empty}>{t('palette.noResults', { query })}</div>
           )}
 
+          {showNewSession && (
+            <div className={css.section}>
+              <div className={css.sectionLabel}>{t('palette.actions')}</div>
+              <button
+                type="button"
+                className={css.item}
+                onClick={() => { onNewSession(); onClose() }}
+              >
+                <span className={css.itemIcon}>+</span>
+                <span className={css.itemLabel}>{newSessionLabel}</span>
+                <kbd className={css.kbd}>Alt+N</kbd>
+              </button>
+            </div>
+          )}
+
           {currentWorkspaceSessions.length > 0 && (
             <div className={css.section}>
               <div className={css.sectionLabel}>{t('palette.sessions')}</div>
@@ -131,7 +150,8 @@ export function CommandPalette({
                   role="option"
                   aria-selected={session.id === sessionId}
                   tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onClose() }}
+                  onClick={() => { openSession(session.id); onClose() }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { openSession(session.id); onClose() } }}
                 >
                   <span className={css.dot} data-status={session.running ? 'active' : 'idle'} />
                   <span className={css.itemLabel}>{session.displayTitle}</span>
@@ -178,7 +198,7 @@ export function CommandPalette({
             <div className={css.section}>
               <div className={css.sectionLabel}>{t('palette.shortcuts')}</div>
               {filteredShortcuts.map(s => (
-                <div key={s.keys} className={css.item} role="option" tabIndex={-1}>
+                <div key={s.label} className={css.item} role="option" tabIndex={-1}>
                   <span className={css.itemLabel}>{s.label}</span>
                   <kbd className={css.kbd}>{s.keys}</kbd>
                 </div>

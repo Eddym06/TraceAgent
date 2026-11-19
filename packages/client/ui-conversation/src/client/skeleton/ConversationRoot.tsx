@@ -10,6 +10,7 @@ import type { ConversationSlotProps, InputZone } from '../contract/slots.ts'
 import { conversationPhase } from '../contract/snapshot.ts'
 import { HeroShell, HeroSuggestions, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
 import { CommandPalette } from './CommandPalette.tsx'
+import { matchGlobalShortcut } from './global-shortcuts.ts'
 import { useComposerGlide } from './use-composer-glide.ts'
 import css from './ConversationRoot.module.css'
 
@@ -134,7 +135,7 @@ function WidthHandle(props: {
 export function ConversationRoot({
   sessionId, useSession, useSessions, useSessionPendingInteraction,
   useWorkspaces, useConversation, useInput, useComposerBlock,
-  renderSlot, renderSlotChain, selectWorkspace, inputActions, t,
+  renderSlot, renderSlotChain, selectWorkspace, openSession, inputActions, t,
 }: ConversationRootProps) {
   const session = useSession(s => s)
   const pendingInteraction = useSessionPendingInteraction(snapshot =>
@@ -158,12 +159,29 @@ export function ConversationRoot({
 
   const [paletteOpen, setPaletteOpen] = useState(false)
 
-  // Ctrl+K / Cmd+K opens the global command palette.
+  // A blank Session in the Workspace that holds the open Session, for the palette action and Alt+N.
+  const currentWorkspaceId = sessionId === undefined
+    ? undefined
+    : workspaces.items.find(item => item.sessionIds.includes(sessionId as never))?.workspaceId
+  const newSessionHere = currentWorkspaceId === undefined
+    ? undefined
+    : (): void => { void selectWorkspace(currentWorkspaceId).catch(() => { /* the picker path already reports a failed connect */ }) }
+  const newSessionRef = useRef(newSessionHere)
+  newSessionRef.current = newSessionHere
+
+  // The shell's global shortcuts (see global-shortcuts.ts): Ctrl+K palette, Alt+N new Session, ? shortcut list.
   useEffect(() => {
     const handler = (e: KeyboardEvent): void => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      const id = matchGlobalShortcut(e)
+      if (id === 'palette') {
         e.preventDefault()
         setPaletteOpen(open => !open)
+      } else if (id === 'help') {
+        e.preventDefault()
+        setPaletteOpen(true)
+      } else if (id === 'newSession' && newSessionRef.current !== undefined) {
+        e.preventDefault()
+        newSessionRef.current()
       }
     }
     window.addEventListener('keydown', handler)
@@ -408,6 +426,8 @@ export function ConversationRoot({
             useSessions={useSessions}
             useWorkspaces={useWorkspaces}
             selectWorkspace={selectWorkspace}
+            openSession={openSession}
+            onNewSession={newSessionHere}
             onClose={() => { setPaletteOpen(false) }}
             t={t}
           />
