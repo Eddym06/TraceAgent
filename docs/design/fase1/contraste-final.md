@@ -1,0 +1,74 @@
+# Contraste final de los pares tocados en la Fase 1
+
+Salida de `node docs/design/scripts/contrast.mjs current` sobre `traceagent-tokens.css` tras los commits de la Fase 1. `--ta-line-4` es un borde decorativo (no de control) y queda fuera de alcance.
+
+| set | mode | fg | bg | min | ratio | ok | note |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| current | light | --ta-ink | --ta-canvas | 4.5 | 17.36 | ok |  |
+| current | light | --ta-ink-2 | --ta-canvas | 4.5 | 8.83 | ok |  |
+| current | light | --ta-ink-3 | --ta-canvas | 4.5 | 5.75 | ok |  |
+| current | light | --ta-ink-4 | --ta-canvas | 4.5 | 5.06 | ok |  |
+| current | light | --ta-accent | --ta-canvas | 4.5 | 5.11 | ok |  |
+| current | light | --ta-accent | --ta-surface-1 | 4.5 | 5.34 | ok |  |
+| current | light | --ta-link | --ta-canvas | 4.5 | 6.02 | ok |  |
+| current | light | --ta-ok | --ta-canvas | 4.5 | 4.86 | ok |  |
+| current | light | --ta-warn-label | --ta-canvas | 4.5 | 4.78 | ok |  |
+| current | light | --ta-err | --ta-canvas | 4.5 | 4.94 | ok |  |
+| current | light | --ta-focus | --ta-canvas | 3 | 4.1 | ok |  |
+| current | light | --ta-focus | --ta-surface-1 | 3 | 4.28 | ok |  |
+| current | light | --ta-line-4 | --ta-canvas | 3 | 1.5 | FALLA |  |
+| current | light | --ta-line-control | --ta-canvas | 3 | 3.41 | ok |  |
+| current | light | --ta-line-control | --ta-surface-1 | 3 | 3.44 | ok |  |
+| current | light | --ta-line-control | --ta-surface-2 | 3 | 3.38 | ok |  |
+| current | light | --ta-line-control | --ta-surface-3 | 3 | 3.33 | ok |  |
+| current | dark | --ta-ink | --ta-canvas | 4.5 | 17.16 | ok |  |
+| current | dark | --ta-ink-2 | --ta-canvas | 4.5 | 10.31 | ok |  |
+| current | dark | --ta-ink-3 | --ta-canvas | 4.5 | 6.69 | ok |  |
+| current | dark | --ta-ink-4 | --ta-canvas | 4.5 | 5.84 | ok |  |
+| current | dark | --ta-accent | --ta-canvas | 4.5 | 10.08 | ok |  |
+| current | dark | --ta-accent | --ta-surface-1 | 4.5 | 9.47 | ok |  |
+| current | dark | --ta-link | --ta-canvas | 4.5 | 10.09 | ok |  |
+| current | dark | --ta-ok | --ta-canvas | 4.5 | 9.23 | ok |  |
+| current | dark | --ta-warn-label | --ta-canvas | 4.5 | 10.9 | ok |  |
+| current | dark | --ta-err | --ta-canvas | 4.5 | 6.62 | ok |  |
+| current | dark | --ta-focus | --ta-canvas | 3 | 11.54 | ok |  |
+| current | dark | --ta-focus | --ta-surface-1 | 3 | 10.84 | ok |  |
+| current | dark | --ta-line-4 | --ta-canvas | 3 | 1.81 | FALLA |  |
+| current | dark | --ta-line-control | --ta-canvas | 3 | 3.3 | ok |  |
+| current | dark | --ta-line-control | --ta-surface-1 | 3 | 3.34 | ok |  |
+| current | dark | --ta-line-control | --ta-surface-2 | 3 | 3.32 | ok |  |
+| current | dark | --ta-line-control | --ta-surface-3 | 3 | 3.24 | ok |  |
+| current | highContrastLight | --ta-ink | --ta-canvas | 4.5 | 19.73 | ok |  |
+| current | highContrastLight | --ta-ink-2 | --ta-canvas | 4.5 | 16.59 | ok |  |
+| current | highContrastLight | --ta-ink-3 | --ta-canvas | 4.5 | 13.07 | ok |  |
+| current | highContrastLight | --ta-ink-4 | --ta-canvas | 4.5 | 9.6 | ok |  |
+| current | highContrastLight | --ta-accent | --ta-canvas | 4.5 | 6.95 | ok |  |
+| current | highContrastLight | --ta-accent | --ta-surface-1 | 4.5 | 7.26 | ok |  |
+| current | highContrastLight | --ta-link | --ta-canvas | 4.5 | 11.04 | ok |  |
+| current | highContrastLight | --ta-ok | --ta-canvas | 4.5 | 4.86 | ok |  |
+| current | highContrastLight | --ta-warn-label | --ta-canvas | 4.5 | 4.78 | ok |  |
+| current | highContrastLight | --ta-err | --ta-canvas | 4.5 | 4.94 | ok |  |
+| current | highContrastLight | --ta-focus | --ta-canvas | 3 | 9.62 | ok |  |
+| current | highContrastLight | --ta-focus | --ta-surface-1 | 3 | 10.04 | ok |  |
+| current | highContrastLight | --ta-line-4 | --ta-canvas | 3 | 13.29 | ok |  |
+| current | highContrastLight | --ta-line-control | --ta-canvas | 3 | 13.29 | ok |  |
+| current | highContrastLight | --ta-line-control | --ta-surface-1 | 3 | 13.78 | ok |  |
+| current | highContrastLight | --ta-line-control | --ta-surface-2 | 3 | 12.94 | ok |  |
+| current | highContrastLight | --ta-line-control | --ta-surface-3 | 3 | 12.25 | ok |  |
+| current | highContrastDark | --ta-ink | --ta-canvas | 4.5 | 19.27 | ok |  |
+| current | highContrastDark | --ta-ink-2 | --ta-canvas | 4.5 | 15.68 | ok |  |
+| current | highContrastDark | --ta-ink-3 | --ta-canvas | 4.5 | 12.59 | ok |  |
+| current | highContrastDark | --ta-ink-4 | --ta-canvas | 4.5 | 8.97 | ok |  |
+| current | highContrastDark | --ta-accent | --ta-canvas | 4.5 | 14.01 | ok |  |
+| current | highContrastDark | --ta-accent | --ta-surface-1 | 4.5 | 13.16 | ok |  |
+| current | highContrastDark | --ta-link | --ta-canvas | 4.5 | 12.92 | ok |  |
+| current | highContrastDark | --ta-ok | --ta-canvas | 4.5 | 9.23 | ok |  |
+| current | highContrastDark | --ta-warn-label | --ta-canvas | 4.5 | 10.9 | ok |  |
+| current | highContrastDark | --ta-err | --ta-canvas | 4.5 | 6.62 | ok |  |
+| current | highContrastDark | --ta-focus | --ta-canvas | 3 | 14.41 | ok |  |
+| current | highContrastDark | --ta-focus | --ta-surface-1 | 3 | 13.54 | ok |  |
+| current | highContrastDark | --ta-line-4 | --ta-canvas | 3 | 12.96 | ok |  |
+| current | highContrastDark | --ta-line-control | --ta-canvas | 3 | 12.96 | ok |  |
+| current | highContrastDark | --ta-line-control | --ta-surface-1 | 3 | 12.34 | ok |  |
+| current | highContrastDark | --ta-line-control | --ta-surface-2 | 3 | 11.53 | ok |  |
+| current | highContrastDark | --ta-line-control | --ta-surface-3 | 3 | 10.57 | ok |  |
