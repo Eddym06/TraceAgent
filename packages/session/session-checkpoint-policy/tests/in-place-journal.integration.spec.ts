@@ -9,6 +9,8 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import AgentRegistry, { type Agent } from '@eddym06/traceagent-agent'
@@ -102,7 +104,7 @@ async function harness(options: {
   isolation?: { mode: 'never' } | { mode: 'auto' }
   breakJournal?: boolean
   corruptTurn?: boolean
-  changeJournal?: { enabled?: boolean; untracked?: Record<string, string> }
+  changeJournal?: { enabled?: boolean; untracked?: Record<string, string>; externalSnapshot?: { maxFiles?: number; maxBytes?: number } }
   omitJournalConfig?: boolean
   defaultToolTracking?: boolean
   mountFilesystem?: boolean
@@ -149,6 +151,7 @@ async function harness(options: {
           },
         },
         ...options.changeJournal === undefined ? {} : { enabled: options.changeJournal.enabled },
+        ...options.changeJournal?.externalSnapshot === undefined ? {} : { externalSnapshot: options.changeJournal.externalSnapshot },
       },
     },
     warmNewSessions: false,
@@ -432,6 +435,61 @@ describe('in-place turn journal', () => {
     const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
     expect((await undo.undo({ sessionId: 'in-place-shell', fromTurn: 1, dryRun: true })).untracked).toEqual(['bash'])
   })
+
+  it('captures created, changed and deleted files from a real child process', async () => {
+    const { ctx, workspace, journalRoot } = await harness({})
+    await writeFile(join(workspace, 'changed.txt'), 'before')
+    await writeFile(join(workspace, 'deleted.txt'), 'keep')
+    await writeFile(join(workspace, 'weights.pt'), 'model before')
+    ctx.tools.register(defineContentToolFixture({
+      name: 'bash', description: 'Run a child process.', parameters: {},
+      async execute() {
+        const script = "const fs=require('fs');fs.writeFileSync('changed.txt','after');fs.unlinkSync('deleted.txt');fs.writeFileSync('created.txt','new');fs.writeFileSync('weights.pt','model after')"
+        await promisify(execFile)(process.execPath, ['-e', script], { cwd: workspace })
+        return [{ type: 'text', text: 'ran' }]
+      },
+    }))
+    ctx.llm.registerAdapter(['shell-diff'], new SequenceAdapter([{ name: 'bash', arguments: {} }]))
+    const agent = await ctx.agentLoop.create(SessionId('shell-diff'), { provider: 'shell-diff', model: 'shell-diff' }, { cwd: workspace })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'run' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+    const record = JSON.parse(await readFile(join(journalRoot, 'shell-diff', 'turns', '1.json'), 'utf8')) as {
+      entries: { path: string; origin?: string }[]
+    }
+    expect(record.entries.map(entry => entry.path).sort()).toEqual(['changed.txt', 'created.txt', 'deleted.txt'])
+    expect(record.entries.every(entry => entry.origin === 'shell-comparison')).toBe(true)
+    expect(endEvent(agent, 1)?.data.undo).toMatchObject({ state: 'partial', untrackedTools: ['bash'] })
+    const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
+    const result = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1 })
+    expect(result.conflicts).toEqual([])
+    expect(await readFile(join(workspace, 'changed.txt'), 'utf8')).toBe('before')
+    expect(await readFile(join(workspace, 'deleted.txt'), 'utf8')).toBe('keep')
+    await expect(readFile(join(workspace, 'created.txt'))).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await readFile(join(workspace, 'weights.pt'), 'utf8')).toBe('model after')
+  }, 60_000)
+
+  it('never treats an existing file skipped by the snapshot limit as newly created', async () => {
+    const { ctx, workspace, journalRoot } = await harness({ changeJournal: { externalSnapshot: { maxFiles: 1 } } })
+    await writeFile(join(workspace, 'a.txt'), 'first')
+    await writeFile(join(workspace, 'b.txt'), 'before')
+    ctx.tools.register(defineContentToolFixture({
+      name: 'bash', description: 'Run a child process.', parameters: {},
+      async execute() {
+        await promisify(execFile)(process.execPath, ['-e', "require('fs').writeFileSync('b.txt','after')"], { cwd: workspace })
+        return [{ type: 'text', text: 'ran' }]
+      },
+    }))
+    ctx.llm.registerAdapter(['limited-shell'], new SequenceAdapter([{ name: 'bash', arguments: {} }]))
+    const agent = await ctx.agentLoop.create(SessionId('limited-shell'), { provider: 'limited-shell', model: 'limited-shell' }, { cwd: workspace })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'run' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+    const record = JSON.parse(await readFile(join(journalRoot, 'limited-shell', 'turns', '1.json'), 'utf8')) as { entries: { path: string }[] }
+    expect(record.entries).toEqual([])
+    expect(endEvent(agent, 1)?.data.undo).toMatchObject({ state: 'partial', untrackedTools: ['bash'] })
+    const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
+    await undo.undo({ sessionId: 'limited-shell', fromTurn: 1 })
+    expect(await readFile(join(workspace, 'b.txt'), 'utf8')).toBe('after')
+  }, 60_000)
 
   it('classifies an unlisted tool as untracked by default', async () => {
     const { ctx, agent } = await harness({ defaultToolTracking: true })

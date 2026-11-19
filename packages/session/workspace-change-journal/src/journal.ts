@@ -144,6 +144,7 @@ function isJournalEntry(value: unknown): value is JournalEntry {
   if (typeof value !== 'object' || value === null) return false
   const entry = value as Partial<JournalEntry>
   if (typeof entry.path !== 'string' || !isSafeJournalPath(entry.path)) return false
+  if (entry.origin !== undefined && entry.origin !== 'shell-comparison') return false
   if (typeof entry.existedBefore !== 'boolean' || typeof entry.size !== 'number' || !Number.isFinite(entry.size) || entry.size < 0) return false
   if (entry.beforeHash !== undefined && (typeof entry.beforeHash !== 'string' || !HASH.test(entry.beforeHash))) return false
   if (entry.afterHash !== undefined && (typeof entry.afterHash !== 'string' || !HASH.test(entry.afterHash))) return false
@@ -318,13 +319,13 @@ class ChangeJournalTurnHandle implements ChangeJournalTurn {
     return this.limits.length > 0
   }
 
-  async capture(path: string, prior: PriorFileState | (() => Promise<PriorFileState>)): Promise<CaptureResult> {
+  async capture(path: string, prior: PriorFileState | (() => Promise<PriorFileState>), options?: { origin?: 'shell-comparison' }): Promise<CaptureResult> {
     if (this.sealed) throw new Error(`change journal turn ${this.turn} is sealed`)
     if (this.sealing) throw new Error(`change journal turn ${this.turn} is sealing`)
     const normalized = normalizeJournalPath(path)
     // The first capture owns the path: a parallel or repeated capture records nothing and never reads.
     if (this.entries.has(normalized) || this.inFlight.has(normalized)) return { recorded: false }
-    const task = this.record(normalized, prior)
+    const task = this.record(normalized, prior, options?.origin)
     this.inFlight.set(normalized, task)
     try {
       return await task
@@ -352,14 +353,14 @@ class ChangeJournalTurnHandle implements ChangeJournalTurn {
     }
   }
 
-  private async record(path: string, prior: PriorFileState | (() => Promise<PriorFileState>)): Promise<CaptureResult> {
+  private async record(path: string, prior: PriorFileState | (() => Promise<PriorFileState>), origin?: 'shell-comparison'): Promise<CaptureResult> {
     if (this.entries.size >= this.journal.limits.maxFilesPerTurn) {
       this.addLimit(CHANGE_JOURNAL_LIMIT)
       await this.persist()
       return { recorded: false }
     }
     const state = typeof prior === 'function' ? await prior() : prior
-    this.entries.set(path, await this.entryFor(path, state))
+    this.entries.set(path, { ...await this.entryFor(path, state), ...origin === undefined ? {} : { origin } })
     await this.persist()
     return { recorded: true }
   }

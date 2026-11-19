@@ -28,6 +28,7 @@ import { createWorkspaceUndo } from './undo.ts'
 import { resolveToolTracking, untrackedToolReason } from './untracked-tools.ts'
 import type { ToolTracking } from './untracked-tools.ts'
 import type { WorkspaceUndoTarget } from '@eddym06/traceagent-workspace-change-journal'
+import { captureExternalSnapshot, externalPathSkipped } from './external-snapshot.ts'
 
 export * from './resource-governor.ts'
 export * from './change-journal.ts'
@@ -99,6 +100,8 @@ export interface ChangeJournalConfig {
   limits?: ChangeJournalLimits
   /** Directory names and model extensions excluded from journal content capture. */
   exclusions?: JournalExclusions
+  /** Bounds for temporary before/after snapshots around synchronous shell tools. */
+  externalSnapshot?: { enabled?: boolean; maxBytes?: number; maxFiles?: number }
   /**
    * Tool coverage overrides keyed by model-facing tool name. Shipped defaults
    * classify every tool this repository registers; an unlisted tool counts as
@@ -537,6 +540,20 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     'session-checkpoint-policy.changeJournal.limits',
   )
   const journalExclusions = resolveJournalExclusions(config.changeJournal?.exclusions)
+  const externalSnapshot = {
+    enabled: config.changeJournal?.externalSnapshot?.enabled ?? true,
+    maxBytes: config.changeJournal?.externalSnapshot?.maxBytes ?? 128 * 1024 ** 2,
+    maxFiles: config.changeJournal?.externalSnapshot?.maxFiles ?? 2000,
+  }
+  if (typeof externalSnapshot.enabled !== 'boolean') {
+    throw new Error('changeJournal.externalSnapshot.enabled must be a boolean')
+  }
+  if (!Number.isSafeInteger(externalSnapshot.maxBytes) || externalSnapshot.maxBytes < 1) {
+    throw new Error('changeJournal.externalSnapshot.maxBytes must be a positive integer')
+  }
+  if (!Number.isSafeInteger(externalSnapshot.maxFiles) || externalSnapshot.maxFiles < 1) {
+    throw new Error('changeJournal.externalSnapshot.maxFiles must be a positive integer')
+  }
   const toolTracking = resolveToolTracking(
     config.changeJournal?.untracked,
     'session-checkpoint-policy.changeJournal.untracked',
@@ -640,9 +657,36 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     // partial even if it then fails.
     const untrackedReason = untrackedToolReason(exec.name, toolTracking)
     if (untrackedReason !== undefined) inPlaceChangeJournal.noteUntrackedTool(sessionId, exec.name, untrackedReason)
+    const files = ctx.get('fs')
+    const root = exec.agent.session.header.cwd
+    const compareShell = externalSnapshot.enabled && (exec.name === 'bash' || exec.name === 'pwsh')
+      && root !== undefined && files !== undefined && files.processPathFromHostPath(root) !== undefined
+      && inPlaceChangeJournal.isInPlace(sessionId)
+    const limits = { ...externalSnapshot, maxFileBytes: journalLimits.maxFileBytes }
+    let before: Awaited<ReturnType<typeof captureExternalSnapshot>> | undefined
+    if (compareShell && files !== undefined && root !== undefined) {
+      try { before = await captureExternalSnapshot(files, root, limits, journalExclusions, exec.signal) } catch (error) {
+        ctx.logger.warn('external snapshot before shell failed: %s', String(error))
+      }
+    }
     try {
       return await runWithFsMutationActor(exec, () => next())
     } finally {
+      if (before !== undefined && files !== undefined && root !== undefined) {
+        try {
+          const after = await captureExternalSnapshot(files, root, limits, journalExclusions)
+          for (const path of new Set([...before.entries.keys(), ...after.entries.keys()])) {
+            if (externalPathSkipped(path, before.skipped) || externalPathSkipped(path, after.skipped)) continue
+            const old = before.entries.get(path)
+            if (old?.hash === after.entries.get(path)?.hash) continue
+            await inPlaceChangeJournal.captureExternal(sessionId, path, old === undefined
+              ? { kind: 'absent' }
+              : { kind: 'file', bytes: old.bytes })
+          }
+        } catch (error) {
+          ctx.logger.warn('external snapshot after shell failed: %s', String(error))
+        }
+      }
       inPlaceChangeJournal.unregisterActor(exec)
     }
   })

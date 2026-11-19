@@ -30,6 +30,8 @@ At the end of the turn call `seal({ read })`. The reader returns the current sta
 
 `turns/<n>.json` holds `{ version, sessionId, root, turn, startedAt, sealedAt?, sealed, limits, entries }`. Each entry is `{ path, existedBefore, beforeHash?, mode?, afterHash?, size }`, with `/` separators relative to `root`. Blobs live in `blobs/<sha256>` and are reused when two turns store the same prior content. `list` and `read` return a synthetic record with `limits: ["change-journal-corrupt"]` for a malformed or unreadable turn file instead of throwing. An open (`sealed: false`) turn is never undoable.
 
+An entry may carry `origin: 'shell-comparison'` when a caller detected the path by comparing states around a shell call. This label does not identify the writer; concurrent external changes can appear in the same comparison.
+
 ## Restoration timeline
 
 `restorations/<id>.json` holds `{ version, id, sessionId, root, at, ofTurn, kind, mode, entries }`, one append-only record per undo (`kind: "undo"`) or redo (`kind: "redo"`). `id` is `<kind>-<turn>-<ordinal>`, so recording the same restoration twice — a retry after a crash between the restore and the turn marker — returns the stored record instead of appending a second one. Each entry names the state the undone turn left: `{ path, afterHash }`, with `afterHash: null` when the turn left the path absent. The bytes behind `afterHash` are the ones an undo already stored for its rollback, so a redo re-applies them without a second copy of every changed file.

@@ -70,7 +70,7 @@ describe('undo dialog plan', () => {
     expect(screen.getByText('src/')).toBeDefined()
     // Journal coverage warning and the tool the journal does not see.
     expect(screen.getByText('Some changes in these turns were not recorded, so a few files may stay as they are.')).toBeDefined()
-    expect(screen.getByText('Changes made by bash are not recorded and stay as they are.')).toBeDefined()
+    expect(screen.getByText('Changes involving bash may not be fully recorded; some may remain after undo.')).toBeDefined()
     expect(screen.getByRole('dialog').getAttribute('data-undo-state')).toBe('partial')
   })
 

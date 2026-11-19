@@ -56,6 +56,7 @@ Every field is optional; the plugin is a single load beside one persistence back
 | `changeJournal.enabled` / `changeJournal.root` | `true` / `change-journal` under the data home | Journal in-place turns so they can be undone; disabling removes undo for this deployment |
 | `changeJournal.limits.maxFileBytes` / `.maxFilesPerTurn` / `.maxBytesPerSession` | 32 MiB / 2000 / 1 GiB | Capture caps; a file or turn past one proceeds unrecorded and reports the turn as limited |
 | `changeJournal.exclusions.directories` / `.extensions` | dependency directories / model formats | Replace the respective default exclusion list; excluded mutations are not read or retained and make the turn unavailable for complete undo |
+| `changeJournal.externalSnapshot.enabled` / `.maxBytes` / `.maxFiles` | `true` / 128 MiB / 2000 | Bound temporary before/after comparisons around synchronous `bash` and `pwsh` tools; the journal's per-file byte limit also applies |
 | `changeJournal.untracked` | shipped classification | Override the coverage class of one tool by name; see [Tool coverage](#tool-coverage) |
 
 Invalid values fail when the plugin loads, naming the field.
@@ -106,7 +107,9 @@ A mutation that reaches the filesystem without an owning open in-place turn — 
 
 ### Tool coverage
 
-Only `ctx.fs` mutations are journaled, so every tool is classified before it runs and a turn records the tools that may write elsewhere. The name lands in the turn record (`untrackedTools`, at most 20) and in its logged `undo` state, and an undo report repeats it in `untracked`.
+Direct mutation hooks cover `ctx.fs`; every tool is classified before it runs and a turn records the tools that may write elsewhere. The name lands in the turn record (`untrackedTools`, at most 20) and in its logged `undo` state, and an undo report repeats it in `untracked`.
+
+For local synchronous `bash` and `pwsh` calls, a bounded comparison reads eligible files before and after the call and journals prior bytes only for changed paths. Entries carry `origin: 'shell-comparison'`: the comparison cannot distinguish the shell from concurrent writers, and the turn remains partial with `shell-not-tracked`. Excluded, oversized, over-budget, symbolic-link, or unreadable paths are not reliably captured; persistent terminals, background processes, external editors, and writes outside the workspace are not covered. If a snapshot fails, the shell still runs and remains marked untracked. The two in-memory snapshots can each use up to the configured byte cap. Never infer full coverage or a verified writer from a comparison.
 
 | Classification | Reason recorded | Tools |
 |---|---|---|

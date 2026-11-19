@@ -1,0 +1,80 @@
+/** Bounded, best-effort comparison around a completed shell call. */
+import { createHash } from 'node:crypto'
+import { join } from 'node:path'
+import type { FileSystem, FsTarget } from '@eddym06/traceagent-fs'
+import type { JournalExclusions } from './change-journal.ts'
+import { isExcludedJournalPath } from './change-journal.ts'
+
+export interface ExternalSnapshotLimits {
+  readonly maxFiles: number
+  readonly maxBytes: number
+  readonly maxFileBytes: number
+}
+
+export interface ExternalSnapshotEntry {
+  readonly bytes: Uint8Array
+  readonly hash: string
+}
+
+export interface ExternalSnapshot {
+  readonly entries: ReadonlyMap<string, ExternalSnapshotEntry>
+  /** Paths observed but not read, which must never be mistaken for new or deleted files. */
+  readonly skipped: ReadonlySet<string>
+}
+
+/** A skipped file or ancestor makes the state of this path unknown. */
+export function externalPathSkipped(path: string, skipped: ReadonlySet<string>): boolean {
+  const parts = path.split('/')
+  for (let length = 1; length <= parts.length; length += 1) {
+    if (skipped.has(parts.slice(0, length).join('/'))) return true
+  }
+  return false
+}
+
+/** Read a stable, bounded file baseline without retaining excluded paths. */
+export async function captureExternalSnapshot(
+  fs: FileSystem,
+  root: string,
+  limits: ExternalSnapshotLimits,
+  exclusions: JournalExclusions,
+  signal?: AbortSignal,
+): Promise<ExternalSnapshot> {
+  const base = await fs.resolve(root, signal === undefined ? {} : { signal })
+  const result = new Map<string, ExternalSnapshotEntry>()
+  const skipped = new Set<string>()
+  let bytes = 0
+  async function visit(directory: FsTarget, prefix: string): Promise<void> {
+    const directoryBefore = await fs.stat(directory, signal)
+    if (directoryBefore?.type !== 'directory') throw new Error('workspace directory unavailable during external snapshot')
+    for (const entry of await fs.listDir(directory, signal)) {
+      const path = prefix === '' ? entry.name : `${prefix}/${entry.name}`
+      // Check a directory name as a parent too, before entering it.
+      if (isExcludedJournalPath(entry.type === 'directory' ? `${path}/placeholder` : path, exclusions)) continue
+      const info = await fs.lstat(join(root, ...path.split('/')), undefined, signal)
+      if (info === undefined) throw new Error('workspace changed during external snapshot')
+      if (info?.type === 'directory') {
+        await visit(entry.target, path)
+      } else if (info?.type === 'file') {
+        if (result.size >= limits.maxFiles || info.size === undefined || info.size > limits.maxFileBytes
+          || bytes + info.size > limits.maxBytes) {
+          skipped.add(path)
+          continue
+        }
+        const content = await fs.readBytes(entry.target, signal, limits.maxFileBytes)
+        const after = await fs.lstat(join(root, ...path.split('/')), undefined, signal)
+        if (after?.type !== 'file' || after.version !== info.version) throw new Error('workspace changed during external snapshot')
+        bytes += content.byteLength
+        if (bytes > limits.maxBytes) throw new Error('external snapshot byte limit exceeded')
+        result.set(path, { bytes: content, hash: createHash('sha256').update(content).digest('hex') })
+      } else {
+        skipped.add(path)
+      }
+    }
+    const directoryAfter = await fs.stat(directory, signal)
+    if (directoryAfter?.type !== 'directory' || directoryAfter.version !== directoryBefore.version) {
+      throw new Error('workspace changed during external snapshot')
+    }
+  }
+  await visit(base, '')
+  return { entries: result, skipped }
+}

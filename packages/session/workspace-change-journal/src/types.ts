@@ -91,6 +91,8 @@ export type PriorFileState =
 export interface JournalEntry {
   /** Path relative to the turn's logical root, with `/` separators. */
   readonly path: string
+  /** A comparison observed this change around a shell call; its writer is not verified. */
+  readonly origin?: 'shell-comparison'
   /** Whether the file existed when the turn first touched it. */
   readonly existedBefore: boolean
   /** SHA-256 of the prior bytes; absent when the file was absent or the capture hit a limit. */
@@ -217,7 +219,7 @@ export interface ChangeJournalTurn {
    * @param prior - the prior state, or a reader invoked while this path holds the capture slot.
    * @returns whether the path was recorded by this call.
    */
-  capture(path: string, prior: PriorFileState | (() => Promise<PriorFileState>)): Promise<CaptureResult>
+  capture(path: string, prior: PriorFileState | (() => Promise<PriorFileState>), options?: { origin?: 'shell-comparison' }): Promise<CaptureResult>
   /**
    * Record that a tool that may change files outside the journal ran during this
    * turn, so a later undo can name what the turn did not cover.

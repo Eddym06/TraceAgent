@@ -259,6 +259,8 @@ export interface InPlaceChangeJournal {
    * @param reason - coverage reason the tool's classification assigns.
    */
   noteUntrackedTool(sessionId: SessionId, name: string, reason: string): void
+  /** Record a pre-command state detected by a bounded external comparison. */
+  captureExternal(sessionId: SessionId, path: string, prior: PriorFileState): Promise<void>
   /**
    * Capture one mutation for the actor's session.
    * @param actor - the ambient mutation actor, or `undefined`.
@@ -403,6 +405,12 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
       void open.handle.noteUntracked(name).catch((error: unknown) => {
         options.warn?.(`change journal turn ${open.turn} could not record tool ${name}: ${messageOf(error)}`)
       })
+    },
+    async captureExternal(sessionId, path, prior) {
+      const open = turns.get(sessionId)
+      if (open?.handle === undefined) return
+      await open.handle.capture(normalizeJournalPath(path), prior, { origin: 'shell-comparison' })
+      if (open.handle.limited) mark(open, CHANGE_JOURNAL_LIMIT)
     },
     async capture(actor, target, _kind) {
       // Restoring a journaled turn writes files no turn owns; capturing that would
