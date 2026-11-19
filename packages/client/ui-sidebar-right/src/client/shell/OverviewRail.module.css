@@ -19,6 +19,13 @@
   width: auto;
 }
 
+/* The folded rows are hidden but still size the column; once the fold animation ends they stop contributing width. */
+.rail:not([data-open]) .panel {
+  width: 0;
+  overflow: hidden;
+  transition: visibility 220ms, width 0s 220ms;
+}
+
 .island {
   display: grid;
   grid-template-rows: auto 0fr;
