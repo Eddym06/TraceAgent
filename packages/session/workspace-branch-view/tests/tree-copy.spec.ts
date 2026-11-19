@@ -46,7 +46,7 @@ function measuringLimiter(width: number): IoLimiter & { peak: () => number } {
 }
 
 afterEach(async () => {
-  await Promise.all(temporaryPaths.splice(0).map(path => rm(path, { recursive: true, force: true })))
+  await Promise.all(temporaryPaths.splice(0).map(path => rm(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })))
 })
 
 it('omits model assets and refuses to delete protected assets in a legacy spare', async () => {

@@ -38,7 +38,7 @@ async function spareNames(viewsRoot: string): Promise<string[]> {
 }
 
 afterEach(async () => {
-  await Promise.all(temporaryPaths.splice(0).map(path => rm(path, { recursive: true, force: true })))
+  await Promise.all(temporaryPaths.splice(0).map(path => rm(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })))
 })
 
 it('claims a prepared spare, keeps unchanged files, and applies only the delta', async () => {
