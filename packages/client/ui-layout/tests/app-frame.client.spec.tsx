@@ -621,6 +621,23 @@ describe('AppFrame frame measurement lifecycle', () => {
     expect(document.documentElement.dataset.presentation).toBe('desktop')
   })
 
+  it('keeps the closed drawer inert and makes it interactive while open', () => {
+    window.history.replaceState({}, '', '/?view=mobile')
+    const { frame } = mountFrame()
+    resize(390)
+    const drawer = (): HTMLElement => frame.querySelector('[class*="mobileDrawer"]') as HTMLElement
+    expect(drawer().hasAttribute('inert')).toBe(true)
+
+    act(() => { (frame.querySelector('[aria-label="sessions"]') as HTMLElement).click() })
+    expect(frame.getAttribute('data-drawer-open')).toBe('true')
+    expect(drawer().hasAttribute('inert')).toBe(false)
+
+    window.history.replaceState({}, '', '/?view=mobile')
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')) })
+    expect(drawer().hasAttribute('inert')).toBe(true)
+    window.history.replaceState({}, '', '/')
+  })
+
   it('gives the open drawer a history entry so back closes it', () => {
     window.history.replaceState({}, '', '/?view=mobile')
     const { frame } = mountFrame()

@@ -316,8 +316,10 @@ export function AppFrame({
                 onClick={() => { actions.toggleSidebar() }}
               />
             )}
+            {/* Closed, the drawer is only translated off screen; `inert` keeps its buttons out of the tab order and screen readers. */}
             <div
               className={css.mobileDrawer}
+              {...(drawerOpen ? {} : { inert: '' })}
               onClick={(event) => {
                 const target = event.target as HTMLElement
                 if (target.closest('button, [role="treeitem"], a') !== null) actions.toggleSidebar()
