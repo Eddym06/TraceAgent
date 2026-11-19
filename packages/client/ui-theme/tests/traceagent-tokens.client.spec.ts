@@ -33,7 +33,8 @@ function block(css: string, selector: string): Vars {
 const light = block(tokens, 'body')
 const dark = { ...light, ...block(tokens, 'body[data-ds-dark-theme]') }
 const highLight = { ...light, ...block(tokens, "body[data-ta-contrast='high']") }
-const highDark = { ...dark, ...block(tokens, "body[data-ds-dark-theme][data-ta-contrast='high']") }
+// Same cascade as the browser: the light high-contrast block also matches the dark body, then the dark one overrides it.
+const highDark = { ...dark, ...block(tokens, "body[data-ta-contrast='high']"), ...block(tokens, "body[data-ds-dark-theme][data-ta-contrast='high']") }
 const palettes = { light, dark, 'high contrast light': highLight, 'high contrast dark': highDark }
 
 type Rgba = [number, number, number, number]
@@ -118,17 +119,17 @@ describe('contrast', () => {
     }
   })
 
-  it.each(Object.entries(palettes))('keeps captions and interface accents at 3:1 or better (%s)', (_name, vars) => {
+  it.each(Object.entries(palettes))('keeps captions and the accent at 4.5:1 and the focus ring at 3:1 (%s)', (_name, vars) => {
     for (const surface of surfaces) {
-      expect(contrast('var(--ta-ink-4)', `var(${surface})`, vars), `caption on ${surface}`).toBeGreaterThanOrEqual(3)
-      expect(contrast('var(--ta-accent)', `var(${surface})`, vars), `accent on ${surface}`).toBeGreaterThanOrEqual(3)
+      expect(contrast('var(--ta-ink-4)', `var(${surface})`, vars), `caption on ${surface}`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast('var(--ta-accent)', `var(${surface})`, vars), `accent on ${surface}`).toBeGreaterThanOrEqual(4.5)
       expect(contrast('var(--ta-focus)', `var(${surface})`, vars), `focus ring on ${surface}`).toBeGreaterThanOrEqual(3)
     }
   })
 
   it.each(Object.entries(palettes))('keeps links and status text at 4.5:1 on the base surfaces (%s)', (_name, vars) => {
     for (const surface of ['--ta-canvas', '--ta-surface-1']) {
-      for (const text of ['--ta-accent-strong', '--ta-err', '--ta-warn-label']) {
+      for (const text of ['--ta-accent-strong', '--ta-err', '--ta-warn-label', '--ta-ok', '--ta-link']) {
         expect(contrast(`var(${text})`, `var(${surface})`, vars), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5)
       }
     }
