@@ -46,7 +46,7 @@ Todos los campos son opcionales; el plugin es una sola carga junto a un backend 
 | Campo | Defecto | Significado |
 |---|---|---|
 | `storePath` / `viewsRoot` / `performanceLogPath` | bajo el home de datos | Ubicación del store de checkpoints, de las vistas de rama y del log de tiempos |
-| `isolation.mode` / `isolation.maxBytes` / `isolation.maxFiles` | `auto` / 256 MiB / 20.000 | `auto` aísla un workspace en una copia solo mientras cabe en ambos límites; `never` no aísla ninguno. Un workspace no aislado se ejecuta en el lugar: sin copia, sin checkpoint, y cada turno se marca como no rebobinable |
+| `isolation.mode` / `isolation.maxBytes` / `isolation.maxFiles` | `never` / 256 MiB / 20.000 | `never` ejecuta en la carpeta original; `auto` aísla un workspace en una copia solo si cabe en ambos límites; `always` siempre lo aísla. Los turnos no aislados usan el diario para undo si está disponible |
 | `warmNewSessions` | `true` | Construye la vista del workspace al crear la sesión, para que el primer turno la encuentre lista |
 | `spares.enabled` / `spares.max` / `spares.maxBytes` / `spares.root` | `true` / `2` / 2 GiB / `viewsRoot/.spares` | Copias en espera: cuántas, el workspace más grande que cabe en una y dónde viven |
 | `prewarmDelayMs` | `2000` | Espera tras el arranque antes de preparar copias en espera |
@@ -55,6 +55,7 @@ Todos los campos son opcionales; el plugin es una sola carga junto a un backend 
 | `resources.sampleMs` / `resources.backgroundYieldMs` | `500` / `25` | Periodo de muestreo y pausa entre tareas de fondo en modo suave |
 | `changeJournal.enabled` / `changeJournal.root` | `true` / `change-journal` bajo el home de datos | Registra los turnos en el lugar para poder deshacerlos; desactivarlo elimina el undo en este despliegue |
 | `changeJournal.limits.maxFileBytes` / `.maxFilesPerTurn` / `.maxBytesPerSession` | 32 MiB / 2000 / 1 GiB | Topes de captura; lo que los supera sigue sin registrarse y el turno se informa como limitado |
+| `changeJournal.exclusions.directories` / `.extensions` | directorios de dependencias / formatos de modelos | Sustituyen la lista predeterminada correspondiente; una mutación excluida no se lee ni guarda y el turno no admite undo completo |
 | `changeJournal.untracked` | clasificación incluida | Sustituye la clase de cobertura de una herramienta por nombre; ver [Cobertura de herramientas](#cobertura-de-herramientas) |
 
 Los valores inválidos fallan al cargar el plugin, nombrando el campo.
@@ -66,6 +67,8 @@ Se checkpointan tres barreras. La petición al modelo se vacía antes de constru
 ### Diario de cambios y undo en el lugar
 
 Una sesión cuyo workspace no está aislado no tiene copia a la que volver, así que sus turnos se registran. Cada turno en el lugar guarda los bytes y el hash de cada archivo que una herramienta muta inmediatamente antes de la mutación, y el hash de esas rutas al terminar el turno; el campo `undo` registrado en el turno dice si su cobertura es completa, parcial o no disponible. Después, `workspaceUndo.undo({ sessionId, fromTurn })` restaura ese turno y todos los posteriores desde esos bytes.
+
+Por defecto, el diario excluye `node_modules`, `.venv`, `venv`, `__pycache__` y directorios de control de versiones, además de archivos `.pt`, `.pth`, `.safetensors`, `.gguf`, `.ckpt`, `.trama` y `.onnx`, sin distinguir mayúsculas. Una mutación excluida registra un límite durable sin leer el archivo y esa entrada no se puede restaurar. Cada lista configurada sustituye a la predeterminada; una lista vacía incluye todos los nombres de esa categoría. Estas exclusiones solo se aplican al diario, no a las copias aisladas ni a los checkpoints.
 
 | Conmutador | Defecto | Significado |
 |---|---|---|

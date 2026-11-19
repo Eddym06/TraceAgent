@@ -55,6 +55,7 @@ Every field is optional; the plugin is a single load beside one persistence back
 | `resources.sampleMs` / `resources.backgroundYieldMs` | `500` / `25` | Sampling period, and the pause between background tasks while the governor is in gentle mode |
 | `changeJournal.enabled` / `changeJournal.root` | `true` / `change-journal` under the data home | Journal in-place turns so they can be undone; disabling removes undo for this deployment |
 | `changeJournal.limits.maxFileBytes` / `.maxFilesPerTurn` / `.maxBytesPerSession` | 32 MiB / 2000 / 1 GiB | Capture caps; a file or turn past one proceeds unrecorded and reports the turn as limited |
+| `changeJournal.exclusions.directories` / `.extensions` | dependency directories / model formats | Replace the respective default exclusion list; excluded mutations are not read or retained and make the turn unavailable for complete undo |
 | `changeJournal.untracked` | shipped classification | Override the coverage class of one tool by name; see [Tool coverage](#tool-coverage) |
 
 Invalid values fail when the plugin loads, naming the field.
@@ -78,6 +79,8 @@ After a checkpoint, the checkpointed work is durable: resume restores it from th
 ### In-place change journal and undo
 
 A session whose workspace is not isolated has no copy to rewind, so its turns are journaled instead. Each in-place turn records the bytes and hash of every file a tool mutates immediately before the mutation, and the hash of each of those paths when the turn ends; the turn's logged `undo` field says whether it is fully tracked, partially tracked, or unavailable. `workspaceUndo.undo({ sessionId, fromTurn })` then restores that turn and every later one from those bytes.
+
+The journal excludes `node_modules`, `.venv`, `venv`, `__pycache__`, and VCS directories, plus `.pt`, `.pth`, `.safetensors`, `.gguf`, `.ckpt`, `.trama`, and `.onnx` files by default. Matching ignores case. An excluded mutation records a durable capture limit without reading the file; it cannot be restored from that entry. Each configured list replaces its default, and an empty list includes all names in that category. These exclusions apply to the in-place journal only, not to isolated workspace copies or checkpoint scans.
 
 | Switch | Default | Meaning |
 |---|---|---|

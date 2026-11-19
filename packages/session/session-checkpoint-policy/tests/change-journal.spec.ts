@@ -19,6 +19,8 @@ import {
   UNATTRIBUTED_MUTATION,
   createFileSystemStateReader,
   createInPlaceChangeJournal,
+  isExcludedJournalPath,
+  resolveJournalExclusions,
   readFileState,
   turnUndoState,
 } from '../src/change-journal.ts'
@@ -72,6 +74,38 @@ function tracker(
     warn,
   })
 }
+
+describe('journal exclusions', () => {
+  it('excludes dependency directories and model extensions with configurable overrides', () => {
+    expect(isExcludedJournalPath('pkg/node_modules/a.js')).toBe(true)
+    expect(isExcludedJournalPath('models/weights.PT')).toBe(true)
+    expect(isExcludedJournalPath('model.trama')).toBe(true)
+    expect(isExcludedJournalPath('src/main.ts')).toBe(false)
+    expect(isExcludedJournalPath('models/weights.pt', { extensions: [] })).toBe(false)
+    expect(isExcludedJournalPath('custom/a.txt', { directories: ['custom'] })).toBe(true)
+    expect(() => resolveJournalExclusions({ extensions: [''] })).toThrow('extensions')
+    expect(() => resolveJournalExclusions({ directories: ['a/b'] })).toThrow('directories')
+    expect(resolveJournalExclusions({ extensions: [] }).extensions).toEqual([])
+  })
+
+  it('does not read excluded content and persists a non-restorable coverage limit', async () => {
+    const f = await fixture()
+    const readPrior = vi.fn(async (): Promise<PriorFileState> => fileState('secret model'))
+    const journalTracker = createInPlaceChangeJournal({ journal: f.journal, readPrior, readAfter: async () => fileState('after') })
+    const session = SessionId('excluded')
+    const actor = {}
+    await journalTracker.open(session, 1, f.root)
+    journalTracker.registerActor(actor, session, true)
+    await journalTracker.capture(actor, target(join(f.root, 'weights.pt')), 'write')
+    const state = await journalTracker.seal(session, 1)
+    expect(readPrior).not.toHaveBeenCalled()
+    expect(state?.state).toBe('unavailable')
+    expect(state?.reasons).toContain('change-journal-limit')
+    const record = await f.journal.read(String(session), 1)
+    expect(record?.limits).toContain('change-journal-limit')
+    expect(record?.entries[0]?.beforeHash).toBeUndefined()
+  })
+})
 
 describe('turnUndoState', () => {
   it('reports tracking, partial, and unavailable coverage', () => {

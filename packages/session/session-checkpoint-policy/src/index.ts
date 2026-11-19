@@ -22,8 +22,8 @@ import type { CheckpointManifest, CheckpointStore } from '@eddym06/traceagent-wo
 import type {} from '@eddym06/traceagent-session-persistence'
 import { createResourceGovernor, resolveResourceConfig } from './resource-governor.ts'
 import type { ResourceConfig } from './resource-governor.ts'
-import { CHANGE_JOURNAL_DISABLED, CHANGE_JOURNAL_IO, createFileSystemStateReader, createInPlaceChangeJournal } from './change-journal.ts'
-import type { InPlaceChangeJournal } from './change-journal.ts'
+import { CHANGE_JOURNAL_DISABLED, CHANGE_JOURNAL_IO, createFileSystemStateReader, createInPlaceChangeJournal, resolveJournalExclusions } from './change-journal.ts'
+import type { InPlaceChangeJournal, JournalExclusions } from './change-journal.ts'
 import { createWorkspaceUndo } from './undo.ts'
 import { resolveToolTracking, untrackedToolReason } from './untracked-tools.ts'
 import type { ToolTracking } from './untracked-tools.ts'
@@ -97,6 +97,8 @@ export interface ChangeJournalConfig {
   root?: string
   /** Storage caps; defaults are documented by the journal package. */
   limits?: ChangeJournalLimits
+  /** Directory names and model extensions excluded from journal content capture. */
+  exclusions?: JournalExclusions
   /**
    * Tool coverage overrides keyed by model-facing tool name. Shipped defaults
    * classify every tool this repository registers; an unlisted tool counts as
@@ -523,6 +525,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     config.changeJournal?.limits,
     'session-checkpoint-policy.changeJournal.limits',
   )
+  const journalExclusions = resolveJournalExclusions(config.changeJournal?.exclusions)
   const toolTracking = resolveToolTracking(
     config.changeJournal?.untracked,
     'session-checkpoint-policy.changeJournal.untracked',
@@ -557,6 +560,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     })
     const tracker = createInPlaceChangeJournal({
       journal,
+      exclusions: journalExclusions,
       readPrior: async target => await reader.prior(target),
       readAfter: async (root, path) => await reader.after(root, path),
       whenReady: async () => { await undo.ready() },

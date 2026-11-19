@@ -36,6 +36,41 @@ export const CHANGE_JOURNAL_IO = 'change-journal-io'
 /** The deployment turned the change journal off, so in-place turns carry no undo. */
 export const CHANGE_JOURNAL_DISABLED = 'change-journal-disabled'
 
+/** Directories and model formats omitted from automatic prior-content capture. */
+export const DEFAULT_EXCLUDED_DIRECTORIES = ['node_modules', '.venv', 'venv', '__pycache__', '.git', '.hg', '.svn'] as const
+export const DEFAULT_EXCLUDED_EXTENSIONS = ['.pt', '.pth', '.safetensors', '.gguf', '.ckpt', '.trama', '.onnx'] as const
+
+/** Configuration for paths whose contents should not be retained in the journal. */
+export interface JournalExclusions {
+  /** Directory names excluded at any depth; replaces the defaults when supplied. */
+  directories?: readonly string[]
+  /** Case-insensitive file extensions including their leading dot; replaces the defaults when supplied. */
+  extensions?: readonly string[]
+}
+
+/** Validate exclusion names before a session can perform filesystem writes. */
+export function resolveJournalExclusions(config: JournalExclusions | undefined): Required<JournalExclusions> {
+  const directories = config?.directories ?? DEFAULT_EXCLUDED_DIRECTORIES
+  const extensions = config?.extensions ?? DEFAULT_EXCLUDED_EXTENSIONS
+  if (!Array.isArray(directories) || directories.some(name => typeof name !== 'string' || name === '' || /[\\/]/.test(name) || name === '.' || name === '..')) {
+    throw new Error('changeJournal.exclusions.directories must contain directory names')
+  }
+  if (!Array.isArray(extensions) || extensions.some(extension => typeof extension !== 'string' || !/^\.[^./\\]+$/.test(extension))) {
+    throw new Error('changeJournal.exclusions.extensions must contain file extensions beginning with a dot')
+  }
+  return { directories: [...directories], extensions: [...extensions] }
+}
+
+/** Resolve a workspace-relative path against the configured journal exclusions. */
+export function isExcludedJournalPath(path: string, exclusions: JournalExclusions = {}): boolean {
+  const segments = path.replaceAll('\\', '/').split('/')
+  const directories = exclusions.directories ?? DEFAULT_EXCLUDED_DIRECTORIES
+  const extensions = exclusions.extensions ?? DEFAULT_EXCLUDED_EXTENSIONS
+  const name = segments.at(-1)?.toLowerCase() ?? ''
+  return segments.slice(0, -1).some(segment => directories.some(directory => directory.toLowerCase() === segment.toLowerCase()))
+    || extensions.some(extension => name.endsWith(extension.toLowerCase()))
+}
+
 const PARTIAL_REASONS = new Set([
   UNATTRIBUTED_MUTATION,
   OUTSIDE_WORKSPACE,
@@ -155,6 +190,8 @@ interface ActorEntry {
 export interface InPlaceChangeJournalOptions {
   /** Durable journal shared by every in-place session. */
   readonly journal: ChangeJournal
+  /** Files omitted from automatic content capture. */
+  readonly exclusions?: JournalExclusions
   /** Read a target's state immediately before its mutation. */
   readPrior(target: FsTarget): Promise<PriorFileState>
   /** Read a journal-relative path at seal time. */
@@ -381,7 +418,12 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
         mark(open, OUTSIDE_WORKSPACE)
         return
       }
-      await open.handle.capture(path, () => options.readPrior(target))
+      // Record the coverage gap durably without reading or copying excluded content.
+      // The journal's existing limited-entry contract also prevents undo from
+      // deleting a newly created excluded file whose prior state was not read.
+      await open.handle.capture(path, isExcludedJournalPath(path, options.exclusions)
+        ? { kind: 'too-large', size: 0 }
+        : () => options.readPrior(target))
       if (open.handle.limited) mark(open, CHANGE_JOURNAL_LIMIT)
     },
     close() {
