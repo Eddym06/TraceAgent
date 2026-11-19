@@ -16,6 +16,8 @@ Editing or re-running a message starts a fork before that turn. A fully tracked 
 
 Opening or cancelling the message editor leaves workspace files unchanged; undo review starts only when the edited text is sent.
 
+Undo review labels a path observed during a shell comparison as having an unknown writer; the label does not attribute concurrent changes to the shell.
+
 ## Table of Contents
 
 - [Reference previews](#reference-previews)

@@ -466,6 +466,7 @@ describe('in-place turn journal', () => {
     const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
     const result = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1 })
     expect(result.conflicts).toEqual([])
+    expect(result.applied.every(entry => entry.origin === 'shell-comparison')).toBe(true)
     expect(await readFile(join(workspace, 'changed.txt'), 'utf8')).toBe('before')
     expect(await readFile(join(workspace, 'deleted.txt'), 'utf8')).toBe('keep')
     await expect(readFile(join(workspace, 'created.txt'))).rejects.toMatchObject({ code: 'ENOENT' })

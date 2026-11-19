@@ -494,6 +494,7 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
                   <FileRow
                     key={file.path}
                     path={file.path}
+                    {...file.origin === 'shell-comparison' ? { note: t('undo.origin.shell') } : {}}
                     linesAdded={file.linesAdded}
                     linesRemoved={file.linesRemoved}
                     describeAdded={describeAdded}

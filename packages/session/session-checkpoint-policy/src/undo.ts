@@ -104,6 +104,7 @@ export interface WorkspaceUndoOptions {
 interface PlannedFile {
   readonly path: string
   readonly action: 'restored' | 'removed'
+  readonly origin?: 'shell-comparison'
   /** Hash to restore; absent when the action removes the path. */
   readonly targetHash?: string
   /** Hash the path should have now; absent when it should be absent now. */
@@ -202,11 +203,12 @@ interface SessionLock {
  * @param brokenChain - whether a consecutive turn pair broke the before/after chain.
  * @returns the plan for that path.
  */
-function planFile(path: string, oldest: JournalEntry, newest: JournalEntry, brokenChain: boolean): PlannedFile {
+function planFile(path: string, oldest: JournalEntry, newest: JournalEntry, brokenChain: boolean, shellObserved: boolean): PlannedFile {
   const targetHash = oldest.existedBefore ? oldest.beforeHash : undefined
   return {
     path,
     action: oldest.existedBefore ? 'restored' : 'removed',
+    ...shellObserved ? { origin: 'shell-comparison' as const } : {},
     ...targetHash === undefined ? {} : { targetHash },
     ...newest.afterHash === undefined ? {} : { expectedHash: newest.afterHash },
     brokenChain,
@@ -902,23 +904,26 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
       ...untracked.length === 0 ? {} : { untracked },
     })
 
-    const collected = new Map<string, { oldest: JournalEntry; newest: JournalEntry; broken: boolean }>()
+    const collected = new Map<string, { oldest: JournalEntry; newest: JournalEntry; broken: boolean; shellObserved: boolean }>()
     for (const record of records) {
       for (const entry of record.entries) {
         if (retried !== undefined && !retried.has(entry.path)) continue
         const previous = collected.get(entry.path)
         if (previous === undefined) {
-          collected.set(entry.path, { oldest: entry, newest: entry, broken: false })
+          collected.set(entry.path, { oldest: entry, newest: entry, broken: false, shellObserved: entry.origin === 'shell-comparison' })
           continue
         }
         const chained = entry.existedBefore === (previous.newest.afterHash !== undefined)
           && entry.beforeHash === previous.newest.afterHash
-        collected.set(entry.path, { oldest: previous.oldest, newest: entry, broken: previous.broken || !chained })
+        collected.set(entry.path, {
+          oldest: previous.oldest, newest: entry, broken: previous.broken || !chained,
+          shellObserved: previous.shellObserved || entry.origin === 'shell-comparison',
+        })
       }
     }
     const planned = [...collected.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
-      .map(([path, { oldest, newest, broken }]) => planFile(path, oldest, newest, broken))
+      .map(([path, { oldest, newest, broken, shellObserved }]) => planFile(path, oldest, newest, broken, shellObserved))
 
     const conflicts: UndoConflict[] = []
     const ready: PlannedFile[] = []
@@ -1006,7 +1011,10 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     if (dryRun) {
       if (visibleConflicts.length > 0 || skipped > 0) options.warn?.(`undo dry run for "${request.sessionId}": ${visibleConflicts.length} conflict(s)`)
       // A plan states the counts it measured for each surviving path.
-      const planned = ready.map(plan => ({ path: plan.path, action: plan.action, ...deltas.get(plan.path) }))
+      const planned = ready.map(plan => ({
+        path: plan.path, action: plan.action,
+        ...plan.origin === undefined ? {} : { origin: plan.origin }, ...deltas.get(plan.path),
+      }))
       return report({ applied: planned, conflicts: visibleConflicts, skipped })
     }
     // A conflicted plan leaves the workspace untouched unless the request accepts
@@ -1069,7 +1077,10 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
             failing = [plan.path]
             throw error
           }
-          applied.push({ path: plan.path, action: plan.action, ...deltas.get(plan.path) })
+          applied.push({
+            path: plan.path, action: plan.action,
+            ...plan.origin === undefined ? {} : { origin: plan.origin }, ...deltas.get(plan.path),
+          })
         }
       })
     } catch (error) {

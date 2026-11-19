@@ -10,6 +10,8 @@ export interface UndoReportFile {
   readonly path: string
   /** Whether the undo wrote prior content or removed a file the turn created. */
   readonly action: 'restored' | 'removed'
+  /** The path was observed during a shell call; its writer is unknown. */
+  readonly origin?: 'shell-comparison'
   /** Lines the undone turns added, absent when the change was not measurable. */
   readonly linesAdded?: number
   /** Lines the undone turns removed, under the same condition. */

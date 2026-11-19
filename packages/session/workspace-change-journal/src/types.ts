@@ -377,6 +377,8 @@ export interface UndoRestoredFile {
   readonly path: string
   /** Whether the undo wrote prior content or removed a file the turn created. */
   readonly action: 'restored' | 'removed'
+  /** At least one change was observed during shell execution; the writer is unknown. */
+  readonly origin?: 'shell-comparison'
   /**
    * Lines the undone turns added to this path, when both sides could be read as
    * text within the counting limits; absent for a binary or oversized side.

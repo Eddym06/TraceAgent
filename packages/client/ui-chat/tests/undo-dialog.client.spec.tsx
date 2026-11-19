@@ -96,6 +96,15 @@ describe('undo dialog plan', () => {
     expect(heading?.getAttribute('aria-label')).toBe('5 added, 1 removed')
   })
 
+  it('labels shell comparisons without claiming a verified writer', async () => {
+    const call = vi.fn<UndoTurnsCall>(async () => report({
+      applied: [{ path: 'file.txt', action: 'restored', origin: 'shell-comparison' }],
+    }))
+    harness(call)
+    await ready(call)
+    expect(screen.getByText('Observed during a shell command; writer unknown')).toBeDefined()
+  })
+
   it('renders the same plan with no counts when the host measured nothing', async () => {
     const call = vi.fn<UndoTurnsCall>(async () => report())
     harness(call)
