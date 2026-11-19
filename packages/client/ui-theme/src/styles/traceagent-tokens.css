@@ -50,6 +50,8 @@ body {
   /* Links and file references: the violet end of the brand gradient, so they read apart from the teal accent. */
   --ta-link: oklch(0.5 0.17 272);
   --ta-focus: oklch(0.55 0.14 205);
+  /* The one keyboard-focus color: every palette and high-contrast block redefines --ta-focus, so the ring follows it. */
+  --ta-focus-ring: var(--ta-focus);
 
   --ta-ok: oklch(0.52 0.15 152);
   --ta-ok-2: oklch(0.72 0.15 152);
@@ -284,8 +286,8 @@ body[data-ta-density='spacious'] { --ta-density: 1.15; }
 }
 
 /* ---- Focus and selection -------------------------------------------------- */
-:where(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [role='menuitem'], [tabindex]):focus-visible {
-  outline: var(--ta-ring-width) solid var(--ta-focus);
+:where(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [role='menuitem'], [role='option'], [tabindex]):focus-visible {
+  outline: var(--ta-ring-width) solid var(--ta-focus-ring);
   outline-offset: 2px;
 }
 

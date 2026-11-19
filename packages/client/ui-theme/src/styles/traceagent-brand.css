@@ -40,7 +40,6 @@ body {
     color-mix(in srgb, var(--ta-ink-b) 5%, transparent) 50%,
     color-mix(in srgb, var(--ta-ink-c) 6%, transparent)
   );
-  --ta-focus-ring: color-mix(in srgb, var(--ta-signal) 60%, transparent);
 
   /* Type: variable UI face first (used when installed), system faces after. */
   --dsw-font-family: 'Inter Variable', Inter, 'Geist', -apple-system, BlinkMacSystemFont,
@@ -120,13 +119,6 @@ kbd,
 samp {
   font-family: var(--ds-font-family-code);
   font-feature-settings: 'calt', 'liga';
-}
-
-/* One focus treatment for keyboard users, brand-colored on both schemes.
-   Limited to controls: headings and dialogs that script focus on open keep no ring. */
-:is(a[href], button, input, select, textarea, summary, [role='button'], [role='menuitem'], [role='tab'], [role='option'], [tabindex]:not([tabindex='-1'])):focus-visible {
-  outline: 2px solid var(--ta-focus-ring);
-  outline-offset: 2px;
 }
 
 ::selection {

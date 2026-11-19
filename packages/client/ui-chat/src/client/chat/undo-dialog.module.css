@@ -435,7 +435,7 @@
 .primary:focus-visible,
 .danger:focus-visible,
 .link:focus-visible {
-  outline: var(--ta-ring-width, 2px) solid var(--ta-focus);
+  outline: var(--ta-ring-width, 2px) solid var(--ta-focus-ring);
   outline-offset: 2px;
 }
 

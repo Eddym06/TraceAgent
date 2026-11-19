@@ -170,7 +170,14 @@ describe('motion and focus', () => {
   })
 
   it('draws a visible focus ring for keyboard focus', () => {
-    expect(tokens).toMatch(/:focus-visible\s*\{[^}]*outline:\s*var\(--ta-ring-width\)\s+solid\s+var\(--ta-focus\)/)
+    expect(tokens).toMatch(/:focus-visible\s*\{[^}]*outline:\s*var\(--ta-ring-width\)\s+solid\s+var\(--ta-focus-ring\)/)
+    expect(tokens).toMatch(/--ta-focus-ring:\s*var\(--ta-focus\)/)
+  })
+
+  it('leaves the focus ring to the token sheet: the brand sheet neither redefines it nor fixes its width', () => {
+    const brand = read('traceagent-brand.css')
+    expect(brand).not.toMatch(/--ta-focus-ring\s*:/)
+    expect(brand).not.toMatch(/:focus-visible\s*\{[^}]*outline:\s*\d/)
   })
 
   it('follows the operating system contrast preference unless the user forced normal contrast', () => {
