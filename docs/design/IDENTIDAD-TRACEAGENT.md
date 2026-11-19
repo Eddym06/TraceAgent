@@ -11,6 +11,7 @@ Reproducir los ratios: `node docs/design/scripts/contrast.mjs` (lee solo `packag
 **Idea central.** TraceAgent se mantiene serena mientras el agente trabaja y se enciende solo ante tres cosas: una decisión que es tuya, una anomalía, o evidencia que merece revisión. Fuera de eso, la pantalla es un lugar tranquilo para leer.
 
 **Personalidad (6).** Serena, precisa, cálida, honesta, reversible, elegante.
+
 **Anti-personalidad.** Chat de consumo; "IA mágica" (neón, degradados morados, orbes, brillos gratuitos); panel de control saturado; frialdad de laboratorio; falsa seguridad (verde sin evidencia).
 
 ### Principios (cada uno con una decisión concreta)
@@ -322,8 +323,10 @@ Para cada una: dónde encaja (archivos reales), backend/eventos y estado en la t
 **Digest.** Los avances forman la lista cronológica del digest (`Hecho`, `Verificado`, `Bloqueo`) sin leer pasos.
 
 **¿Exige cambios en el prompt o en los eventos?** Dos opciones.
+
 - *A (primero; sin prompt ni evento nuevo)*: derivar los avances de eventos existentes (`todo_write` completado, resultado de un comando de verificación, reintento tras error). Costo en tokens: cero.
 - *B*: herramienta `report_progress` que el modelo llama en los hitos. Cambia el prompt y las herramientas, el resultado queda en el log (cumple "model-visible ⟺ logged") y toca el contrato de herramientas **[SDK]**; añade tokens por turno (se documentan con el formato "Model Experience" de los README de paquete) y puede afectar la caché del prefijo.
+
 Decisión: empezar con A; B solo si A resulta pobre en tareas sin plan.
 
 ## 12. Sistema de diseño Hilo
