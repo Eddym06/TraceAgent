@@ -54,7 +54,7 @@
 .input {
   height: 34px;
   padding: 0 12px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-control);
   border-radius: 8px;
   background: var(--dsw-alias-bg-layer-3);
   font: inherit;

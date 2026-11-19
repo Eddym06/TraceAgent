@@ -123,7 +123,7 @@ const CURRENT_PAIRS = [
   ['--ta-ink-4', '--ta-canvas', 4.5], ['--ta-accent', '--ta-canvas', 4.5], ['--ta-accent', '--ta-surface-1', 4.5],
   ['--ta-link', '--ta-canvas', 4.5], ['--ta-ok', '--ta-canvas', 4.5], ['--ta-warn-label', '--ta-canvas', 4.5],
   ['--ta-err', '--ta-canvas', 4.5], ['--ta-focus', '--ta-canvas', 3], ['--ta-focus', '--ta-surface-1', 3],
-  ['--ta-line-4', '--ta-canvas', 3], ['--ta-line-control', '--ta-canvas', 3], ['--ta-line-control', '--ta-surface-1', 3],
+  ['--ta-line-4', '--ta-canvas', 3], ['--ta-line-control', '--ta-canvas', 3], ['--ta-line-control', '--ta-surface-1', 3], ['--ta-line-control', '--ta-surface-2', 3], ['--ta-line-control', '--ta-surface-3', 3],
 ]
 
 function report(title, modes, pairs, label) {

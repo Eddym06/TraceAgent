@@ -17,7 +17,7 @@
   border: 0;
   border-radius: 10px;
   corner-shape: round;
-  background: var(--dsw-alias-border-l3);
+  background: var(--ta-line-control);
   cursor: pointer;
   transition: background 200ms var(--ta-ease-out), box-shadow 200ms var(--ta-ease-out);
 }

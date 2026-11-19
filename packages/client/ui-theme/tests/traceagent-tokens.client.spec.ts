@@ -63,10 +63,15 @@ function parseOklch(value: string, vars: Vars, depth = 0): Rgba {
   ]
 }
 
-/** `foreground` composited over an opaque `background`. */
+const encodeSrgb = (v: number): number => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)
+const decodeSrgb = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+
+/** `foreground` composited over an opaque `background`; browsers blend in gamma-encoded sRGB, so the channels are encoded first. */
 function over(foreground: Rgba, background: Rgba): Rgba {
   const alpha = foreground[3]
-  return [0, 1, 2].map(i => (foreground[i] as number) * alpha + (background[i] as number) * (1 - alpha)).concat(1) as Rgba
+  return [0, 1, 2]
+    .map(i => decodeSrgb(encodeSrgb(foreground[i] as number) * alpha + encodeSrgb(background[i] as number) * (1 - alpha)))
+    .concat(1) as Rgba
 }
 
 const luminance = ([r, g, b]: Rgba): number => 0.2126 * r + 0.7152 * g + 0.0722 * b
@@ -124,6 +129,12 @@ describe('contrast', () => {
       expect(contrast('var(--ta-ink-4)', `var(${surface})`, vars), `caption on ${surface}`).toBeGreaterThanOrEqual(4.5)
       expect(contrast('var(--ta-accent)', `var(${surface})`, vars), `accent on ${surface}`).toBeGreaterThanOrEqual(4.5)
       expect(contrast('var(--ta-focus)', `var(${surface})`, vars), `focus ring on ${surface}`).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it.each(Object.entries(palettes))('keeps control borders at 3:1 on every surface (%s)', (_name, vars) => {
+    for (const surface of surfaces) {
+      expect(contrast('var(--ta-line-control)', `var(${surface})`, vars), `control border on ${surface}`).toBeGreaterThanOrEqual(3)
     }
   })
 

@@ -310,7 +310,7 @@
   min-width: 0;
   height: 40px;
   padding: 0 14px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--ta-line-control);
   border-radius: 14px;
   outline: none;
   background: transparent;

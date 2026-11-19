@@ -402,7 +402,7 @@
 .input {
   box-sizing: border-box;
   padding: 9px 12px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-control);
   border-radius: 10px;
   font: inherit;
   font-size: 13px;

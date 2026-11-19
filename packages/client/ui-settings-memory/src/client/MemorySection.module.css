@@ -92,7 +92,7 @@
   width: 100%;
   min-height: 44px;
   padding: 8px 10px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--ta-line-control);
   border-radius: 8px;
   background: transparent;
   color: var(--dsw-alias-label-primary);
