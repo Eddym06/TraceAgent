@@ -491,6 +491,26 @@ describe('in-place turn journal', () => {
     expect(await readFile(join(workspace, 'b.txt'), 'utf8')).toBe('after')
   }, 60_000)
 
+  it('reuses a shell baseline between consecutive commands in one turn', async () => {
+    const { ctx, workspace } = await harness({})
+    await writeFile(join(workspace, 'tracked.txt'), 'initial')
+    const reads = vi.spyOn(ctx.fs, 'readBytes')
+    let call = 0
+    ctx.tools.register(defineContentToolFixture({
+      name: 'bash', description: 'Run a child process.', parameters: {},
+      async execute() {
+        call += 1
+        await promisify(execFile)(process.execPath, ['-e', `require('fs').writeFileSync('tracked.txt','change-${call}')`], { cwd: workspace })
+        return [{ type: 'text', text: 'ran' }]
+      },
+    }))
+    ctx.llm.registerAdapter(['two-shells'], new SequenceAdapter([{ name: 'bash', arguments: {} }, { name: 'bash', arguments: {} }]))
+    const agent = await ctx.agentLoop.create(SessionId('two-shells'), { provider: 'two-shells', model: 'two-shells' }, { cwd: workspace })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'run' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+    expect(reads.mock.calls.filter(([target]) => target.displayPath.endsWith('tracked.txt'))).toHaveLength(4)
+  }, 60_000)
+
   it('classifies an unlisted tool as untracked by default', async () => {
     const { ctx, agent } = await harness({ defaultToolTracking: true })
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'write' }], source: { kind: 'user' } }))

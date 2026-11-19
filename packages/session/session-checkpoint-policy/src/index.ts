@@ -560,6 +560,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   )
   let inPlaceChangeJournal: InPlaceChangeJournal | undefined
   let workspaceUndo: WorkspaceUndoTarget | undefined
+  const externalBySession = new Map<SessionId, Awaited<ReturnType<typeof captureExternalSnapshot>>>()
   if (config.changeJournal?.enabled ?? true) try {
     const journal = await createChangeJournal({
       // A custom store path owns its adjacent journal too, so tests and alternate
@@ -608,7 +609,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   } catch (error) {
     ctx.logger.warn('change journal unavailable: %s', error)
   }
-  ctx.effect(() => () => { inPlaceChangeJournal?.close() }, 'session-checkpoint-policy.change-journal')
+  ctx.effect(() => () => { inPlaceChangeJournal?.close(); externalBySession.clear() }, 'session-checkpoint-policy.change-journal')
   const workspaceTurnCheckpoint = createWorkspaceTurnCheckpointService(store, workspaceBranchViews, {
     isolate,
     // The standby copy this view claimed is spent; rebuild it while the machine is idle.
@@ -625,7 +626,11 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     return checkpoint
   })
   ctx.on('agent/turn-ending', async ({ agent, turn }) => {
-    if (inPlaceChangeJournal !== undefined) await inPlaceChangeJournal.seal(agent.session.id, turn)
+    try {
+      if (inPlaceChangeJournal !== undefined) await inPlaceChangeJournal.seal(agent.session.id, turn)
+    } finally {
+      externalBySession.delete(agent.session.id)
+    }
   })
   ctx.on('fs/before-mutate', async (target, kind, actor) => {
     if (inPlaceChangeJournal !== undefined) await inPlaceChangeJournal.capture(actor, target, kind)
@@ -665,7 +670,10 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     const limits = { ...externalSnapshot, maxFileBytes: journalLimits.maxFileBytes }
     let before: Awaited<ReturnType<typeof captureExternalSnapshot>> | undefined
     if (compareShell && files !== undefined && root !== undefined) {
-      try { before = await captureExternalSnapshot(files, root, limits, journalExclusions, exec.signal) } catch (error) {
+      try {
+        before = await captureExternalSnapshot(files, root, limits, journalExclusions, exec.signal, externalBySession.get(sessionId))
+      } catch (error) {
+        externalBySession.delete(sessionId)
         ctx.logger.warn('external snapshot before shell failed: %s', String(error))
       }
     }
@@ -675,6 +683,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       if (before !== undefined && files !== undefined && root !== undefined) {
         try {
           const after = await captureExternalSnapshot(files, root, limits, journalExclusions, undefined, before)
+          externalBySession.set(sessionId, after)
           for (const path of new Set([...before.entries.keys(), ...after.entries.keys()])) {
             if (externalPathSkipped(path, before.skipped) || externalPathSkipped(path, after.skipped)) continue
             const old = before.entries.get(path)
@@ -684,6 +693,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
               : { kind: 'file', bytes: old.bytes })
           }
         } catch (error) {
+          externalBySession.delete(sessionId)
           ctx.logger.warn('external snapshot after shell failed: %s', String(error))
         }
       }

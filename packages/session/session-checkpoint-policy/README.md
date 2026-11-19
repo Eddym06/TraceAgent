@@ -111,6 +111,8 @@ Direct mutation hooks cover `ctx.fs`; every tool is classified before it runs an
 
 For local synchronous `bash` and `pwsh` calls, a bounded comparison reads eligible files before and after the call and journals prior bytes only for changed paths. Entries carry `origin: 'shell-comparison'`: the comparison cannot distinguish the shell from concurrent writers, and the turn remains partial with `shell-not-tracked`. Excluded, oversized, over-budget, symbolic-link, or unreadable paths are not reliably captured; persistent terminals, background processes, external editors, and writes outside the workspace are not covered. If a snapshot fails, the shell still runs and remains marked untracked. The two in-memory snapshots can each use up to the configured byte cap. Never infer full coverage or a verified writer from a comparison.
 
+Within one turn, later comparisons reuse unchanged bytes by the filesystem's version token; the cache is released when the turn ends or the plugin is disposed.
+
 | Classification | Reason recorded | Tools |
 |---|---|---|
 | `fs-tracked` | none | `write`, `edit`, `replace_lines`, `delete`, `str_replace_editor`, `multi_file_edit`, `ast_replace`, `move_file`, `copy_file`, `make_dir` |
