@@ -674,7 +674,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     } finally {
       if (before !== undefined && files !== undefined && root !== undefined) {
         try {
-          const after = await captureExternalSnapshot(files, root, limits, journalExclusions)
+          const after = await captureExternalSnapshot(files, root, limits, journalExclusions, undefined, before)
           for (const path of new Set([...before.entries.keys(), ...after.entries.keys()])) {
             if (externalPathSkipped(path, before.skipped) || externalPathSkipped(path, after.skipped)) continue
             const old = before.entries.get(path)

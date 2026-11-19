@@ -1,7 +1,7 @@
 /** Bounded, best-effort comparison around a completed shell call. */
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
-import type { FileSystem, FsTarget } from '@eddym06/traceagent-fs'
+import type { FileSystem, FsTarget, FsVersion } from '@eddym06/traceagent-fs'
 import type { JournalExclusions } from './change-journal.ts'
 import { isExcludedJournalPath } from './change-journal.ts'
 
@@ -14,6 +14,7 @@ export interface ExternalSnapshotLimits {
 export interface ExternalSnapshotEntry {
   readonly bytes: Uint8Array
   readonly hash: string
+  readonly version: FsVersion
 }
 
 export interface ExternalSnapshot {
@@ -38,6 +39,7 @@ export async function captureExternalSnapshot(
   limits: ExternalSnapshotLimits,
   exclusions: JournalExclusions,
   signal?: AbortSignal,
+  previous?: ExternalSnapshot,
 ): Promise<ExternalSnapshot> {
   const base = await fs.resolve(root, signal === undefined ? {} : { signal })
   const result = new Map<string, ExternalSnapshotEntry>()
@@ -60,12 +62,17 @@ export async function captureExternalSnapshot(
           skipped.add(path)
           continue
         }
-        const content = await fs.readBytes(entry.target, signal, limits.maxFileBytes)
+        const prior = previous?.entries.get(path)
+        const content = prior?.version === info.version ? prior.bytes : await fs.readBytes(entry.target, signal, limits.maxFileBytes)
         const after = await fs.lstat(join(root, ...path.split('/')), undefined, signal)
         if (after?.type !== 'file' || after.version !== info.version) throw new Error('workspace changed during external snapshot')
         bytes += content.byteLength
         if (bytes > limits.maxBytes) throw new Error('external snapshot byte limit exceeded')
-        result.set(path, { bytes: content, hash: createHash('sha256').update(content).digest('hex') })
+        result.set(path, {
+          bytes: content,
+          hash: prior?.version === info.version ? prior.hash : createHash('sha256').update(content).digest('hex'),
+          version: info.version,
+        })
       } else {
         skipped.add(path)
       }

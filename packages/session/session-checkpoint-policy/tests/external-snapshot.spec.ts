@@ -1,0 +1,39 @@
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Context } from '@eddym06/cordis'
+import { LocalFileSystem } from '@eddym06/traceagent-fs-local'
+import { expect, it, vi } from 'vitest'
+import { resolveJournalExclusions } from '../src/change-journal.ts'
+import { captureExternalSnapshot, externalPathSkipped } from '../src/external-snapshot.ts'
+
+it('reuses unchanged bytes and never captures excluded assets', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'ta-shell-snapshot-'))
+  const ctx = new Context()
+  try {
+    await ctx.plugin(LocalFileSystem, { cwd: root })
+    await mkdir(join(root, '.venv'))
+    await writeFile(join(root, '.venv', 'library.py'), 'library')
+    await writeFile(join(root, 'weights.pt'), 'model')
+    await writeFile(join(root, 'a.txt'), 'a')
+    await writeFile(join(root, 'b.txt'), 'b')
+    const limits = { maxFiles: 10, maxBytes: 1024, maxFileBytes: 1024 }
+    const exclusions = resolveJournalExclusions(undefined)
+    const before = await captureExternalSnapshot(ctx.fs, root, limits, exclusions)
+    expect([...before.entries.keys()]).toEqual(['a.txt', 'b.txt'])
+    await writeFile(join(root, 'a.txt'), 'changed')
+    const reads = vi.spyOn(ctx.fs, 'readBytes')
+    const after = await captureExternalSnapshot(ctx.fs, root, limits, exclusions, undefined, before)
+    expect(reads).toHaveBeenCalledTimes(1)
+    expect(after.entries.get('b.txt')?.bytes).toBe(before.entries.get('b.txt')?.bytes)
+    expect(after.entries.get('a.txt')?.hash).not.toBe(before.entries.get('a.txt')?.hash)
+  } finally {
+    await ctx.fiber.dispose()
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+  }
+})
+
+it('treats a skipped ancestor as unknown', () => {
+  expect(externalPathSkipped('folder/file.txt', new Set(['folder']))).toBe(true)
+  expect(externalPathSkipped('other/file.txt', new Set(['folder']))).toBe(false)
+})
