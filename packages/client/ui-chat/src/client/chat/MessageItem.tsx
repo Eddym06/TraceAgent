@@ -371,11 +371,12 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
         : firstReason === 'workspace-unstable' ? t('rewind.reason.workspaceUnstable')
           : firstReason === 'lease-unavailable' ? t('rewind.reason.leaseUnavailable')
             : firstReason === 'node-modules-excluded' ? t('rewind.reason.nodeModulesExcluded')
-              : firstReason === 'workspace-symlink-outside-root' ? t('rewind.reason.symlinkOutsideRoot')
-                : firstReason === 'capture-failed' ? t('rewind.reason.captureFailed')
-                  : firstReason === 'workspace-too-large' ? t('rewind.reason.workspaceTooLarge')
-                    : firstReason === 'isolation-disabled' ? t('rewind.reason.isolationDisabled')
-                      : t('rewind.notAvailable')
+              : firstReason === 'assets-excluded' ? t('rewind.reason.assetsExcluded')
+                : firstReason === 'workspace-symlink-outside-root' ? t('rewind.reason.symlinkOutsideRoot')
+                  : firstReason === 'capture-failed' ? t('rewind.reason.captureFailed')
+                    : firstReason === 'workspace-too-large' ? t('rewind.reason.workspaceTooLarge')
+                      : firstReason === 'isolation-disabled' ? t('rewind.reason.isolationDisabled')
+                        : t('rewind.notAvailable')
   // An in-place turn has no copy to branch from, but its file changes are journaled: editing or resending it
   // first offers to undo them, then branches the conversation from there.
   const inPlaceReason = firstReason === 'isolation-disabled' || firstReason === 'workspace-too-large'

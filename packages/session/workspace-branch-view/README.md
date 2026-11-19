@@ -23,6 +23,8 @@ Create the registry with an absolute `viewsRoot` under TraceAgent's data directo
 
 Copy and size measurement also exclude `.venv`, `venv`, `__pycache__`, and the model extensions `.pt`, `.pth`, `.safetensors`, `.gguf`, `.ckpt`, `.trama`, and `.onnx`. The excluded files are unavailable inside an isolated view. A sync refuses to remove a directory containing excluded assets in an older spare; callers must keep writers quiescent during sync.
 
+`hasExcludedAssets` detects excluded assets that later appear in a view, allowing the turn policy to reject a rewind that cannot include them.
+
 ### Standby copies
 
 Configure `spares` (`max` copies, each at most `maxBytes`, in `spares.root` or `viewsRoot/.spares`) and call `prepareSpares` while the machine is idle. It copies a recently used workspace into a standby slot, or brings an existing slot up to date by recopying only files whose size, modification time, or mode changed and removing what vanished. `create` then claims the slot with one `rename` and applies the same delta, so a new view costs a scan of the workspace plus its changes instead of a full copy. A claim that cannot complete falls back to a full copy, and two sessions claiming at once each get a correct view. The registry remembers the most recently used workspace roots (`max` of them) so `prepareSpares()` without arguments knows what to prepare; slots beyond `max`, oldest refresh first, are removed. A workspace larger than `maxBytes` gets no slot. Preparation uses `backgroundIo` when given, so a host can run it at lower priority than the copies sessions wait for. A cancelled preparation sets its partial copy aside and the next preparation deletes it, so stopping never waits on a recursive delete.

@@ -70,6 +70,8 @@ Una sesión cuyo workspace no está aislado no tiene copia a la que volver, así
 
 Por defecto, el diario excluye `node_modules`, `.venv`, `venv`, `__pycache__` y directorios de control de versiones, además de archivos `.pt`, `.pth`, `.safetensors`, `.gguf`, `.ckpt`, `.trama` y `.onnx`, sin distinguir mayúsculas. Una mutación excluida registra un límite durable sin leer el archivo y esa entrada no se puede restaurar. Cada lista configurada sustituye a la predeterminada; una lista vacía incluye todos los nombres de esa categoría. Estas exclusiones solo se aplican al diario, no a las copias aisladas ni a los checkpoints.
 
+Las vistas aisladas y los checkpoints usan sus propias exclusiones estándar. Si aparece un archivo excluido en una vista aislada, el turno informa `assets-excluded` en lugar de prometer una restauración completa.
+
 | Conmutador | Defecto | Significado |
 |---|---|---|
 | `fromTurn` | obligatorio | Deshace este turno y todos los posteriores; los anteriores siguen aplicados |

@@ -82,6 +82,8 @@ A session whose workspace is not isolated has no copy to rewind, so its turns ar
 
 The journal excludes `node_modules`, `.venv`, `venv`, `__pycache__`, and VCS directories, plus `.pt`, `.pth`, `.safetensors`, `.gguf`, `.ckpt`, `.trama`, and `.onnx` files by default. Matching ignores case. An excluded mutation records a durable capture limit without reading the file; it cannot be restored from that entry. Each configured list replaces its default, and an empty list includes all names in that category. These exclusions apply to the in-place journal only, not to isolated workspace copies or checkpoint scans.
 
+Isolated views and checkpoints use their own standard exclusions. If an excluded asset appears in an isolated view, the turn reports `assets-excluded` instead of promising a complete rewind.
+
 | Switch | Default | Meaning |
 |---|---|---|
 | `fromTurn` | required | Undo this turn and every later recorded turn; earlier turns stay applied |

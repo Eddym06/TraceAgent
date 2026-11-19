@@ -15,7 +15,7 @@ import { dshHomePath } from '@eddym06/traceagent-home-paths'
 import { runWithFsMutationActor } from '@eddym06/traceagent-fs'
 import { createChangeJournal, resolveChangeJournalLimits } from '@eddym06/traceagent-workspace-change-journal'
 import type { ChangeJournalLimits } from '@eddym06/traceagent-workspace-change-journal'
-import { createBranchViewRegistry, hasExcludedNodeModules, hasExternalWorkspaceSymlink, measureWorkspace, WorkspaceSymlinkOutsideRootError } from '@eddym06/traceagent-workspace-branch-view'
+import { createBranchViewRegistry, hasExcludedAssets, hasExcludedNodeModules, hasExternalWorkspaceSymlink, measureWorkspace, WorkspaceSymlinkOutsideRootError } from '@eddym06/traceagent-workspace-branch-view'
 import type { BranchView, BranchViewRegistry, BranchViewSpareConfig, IoLimiter } from '@eddym06/traceagent-workspace-branch-view'
 import { createCheckpointStore, CheckpointInstabilityError, LeaseUnsupportedError } from '@eddym06/traceagent-workspace-checkpoint-store'
 import type { CheckpointManifest, CheckpointStore } from '@eddym06/traceagent-workspace-checkpoint-store'
@@ -177,6 +177,7 @@ export function resolveSpareConfig(config: SpareConfig | undefined, path: string
 /** Narrow filesystem seams for deterministic workspace checkpoint policy tests. */
 export interface WorkspaceTurnCheckpointOperations {
   hasExcludedNodeModules(root: string): Promise<boolean>
+  hasExcludedAssets(root: string): Promise<boolean>
   hasExternalWorkspaceSymlink(root: string): Promise<boolean>
   /** Called once for each view this service creates, so idle work can follow it. */
   viewCreated?(view: BranchView): void
@@ -231,6 +232,7 @@ export function createWorkspaceTurnCheckpointService(
 } {
   const previousBySession = new Map<SessionId, CheckpointManifest | null>()
   const containsExcludedNodeModules = operations.hasExcludedNodeModules ?? hasExcludedNodeModules
+  const containsExcludedAssets = operations.hasExcludedAssets ?? hasExcludedAssets
   const containsExternalSymlink = operations.hasExternalWorkspaceSymlink ?? hasExternalWorkspaceSymlink
   const creating = new Map<SessionId, Promise<BranchView | { skipped: IsolationSkip }>>()
   const skipped = new Map<SessionId, IsolationSkip>()
@@ -295,6 +297,14 @@ export function createWorkspaceTurnCheckpointService(
             async release() {},
           }
         }
+        if (await containsExcludedAssets(view.physicalRoot)) {
+          return {
+            rewindable: false,
+            nonRewindableReasons: ['assets-excluded'],
+            assertHealthy() {},
+            async release() {},
+          }
+        }
         if (await containsExternalSymlink(view.physicalRoot)) {
           return {
             rewindable: false,
@@ -331,6 +341,7 @@ export function createWorkspaceTurnCheckpointService(
             lease.assertHealthy()
             const reasons: string[] = []
             if (await containsExcludedNodeModules(view.physicalRoot)) reasons.push('node-modules-excluded')
+            if (await containsExcludedAssets(view.physicalRoot)) reasons.push('assets-excluded')
             if (await containsExternalSymlink(view.physicalRoot)) reasons.push('workspace-symlink-outside-root')
             return reasons
           },

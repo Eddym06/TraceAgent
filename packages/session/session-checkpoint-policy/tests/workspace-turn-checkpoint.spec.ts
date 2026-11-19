@@ -59,6 +59,21 @@ it('creates an isolated workspace view and holds its checkpoint through the turn
   expect(await readFile(join(workspace, 'file.txt'), 'utf8')).toBe('initial')
 })
 
+it('marks an isolated turn non-rewindable when an excluded model appears', async () => {
+  const { workspace, views, runtime } = await fixture()
+  const sessionId = SessionId('excluded-model-turn')
+  const turn = await runtime.beginTurn(sessionId, workspace)
+  expect(turn.rewindable).toBe(true)
+  const view = await views.get(sessionId)
+  await writeFile(join(view!.physicalRoot, 'weights.pt'), 'model')
+  expect(await turn.auditExcludedPaths?.()).toContain('assets-excluded')
+  await turn.release()
+  const next = await runtime.beginTurn(sessionId, workspace)
+  expect(next.rewindable).toBe(false)
+  expect(next.nonRewindableReasons).toContain('assets-excluded')
+  await next.release()
+})
+
 it('reuses the latest retained branch checkpoint as the next incremental capture base', async () => {
   const { workspace, store, views } = await fixture()
   await writeFile(join(workspace, 'stable.txt'), 'stable')

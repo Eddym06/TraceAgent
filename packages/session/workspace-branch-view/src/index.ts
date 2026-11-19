@@ -7,5 +7,5 @@ export type { WorkspaceMeasureOperations, WorkspaceMeasurement, WorkspaceSizeLim
 export type { WorkspaceCopyOperations, WorkspaceCopyOptions, WorkspaceSyncOperations, WorkspaceTreeEntry, WorkspaceTreeRecord } from './tree-copy.ts'
 export type { WorkspaceSymlinkAuditOperations } from './branch-view.ts'
 export { resolveBranchWorkspaceRoot } from './types.ts'
-export { hasExcludedNodeModules } from './excluded-dependencies.ts'
+export { hasExcludedAssets, hasExcludedNodeModules } from './excluded-dependencies.ts'
 export type { BranchCheckpointStore, BranchView, BranchViewConfig, BranchViewRegistry, BranchViewSpareConfig, IoLimiter } from './types.ts'

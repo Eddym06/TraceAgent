@@ -1,5 +1,6 @@
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { isExcludedAsset } from './asset-policy.ts'
 
 /** Detect an excluded dependency entry without following symlinks or VCS metadata. */
 export async function hasExcludedNodeModules(root: string): Promise<boolean> {
@@ -7,6 +8,16 @@ export async function hasExcludedNodeModules(root: string): Promise<boolean> {
     if (entry.isDirectory() && entry.name === 'node_modules') return true
     if (entry.isDirectory() && entry.name !== '.git' && entry.name !== '.hg' && entry.name !== '.svn'
       && await hasExcludedNodeModules(join(root, entry.name))) return true
+  }
+  return false
+}
+
+/** Detect model files and omitted environments without following symlinks. */
+export async function hasExcludedAssets(root: string): Promise<boolean> {
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    if (isExcludedAsset(entry.name)) return true
+    if (entry.isDirectory() && !['.git', '.hg', '.svn', 'node_modules'].includes(entry.name)
+      && await hasExcludedAssets(join(root, entry.name))) return true
   }
   return false
 }
