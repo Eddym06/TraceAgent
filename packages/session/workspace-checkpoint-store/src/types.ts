@@ -78,7 +78,7 @@ export interface CheckpointManifest {
   capturedAt: number
   captureNodeModules: boolean
   /** Absent in legacy manifests, which retain their original capture policy. */
-  assetPolicy?: 'standard-v1' | 'standard-v2'
+  assetPolicy?: 'standard-v1' | 'standard-v2' | 'standard-v3'
   roots: RootManifest[]
 }
 

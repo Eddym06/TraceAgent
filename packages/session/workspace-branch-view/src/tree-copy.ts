@@ -2,7 +2,7 @@ import { chmod, copyFile, lstat, mkdir, readdir, readlink, rm, stat, symlink, ut
 import type { Dirent, Stats } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import type { IoLimiter } from './types.ts'
-import { isExcludedAsset } from './asset-policy.ts'
+import { isExcludedAsset, MAX_ASSET_BYTES } from './asset-policy.ts'
 
 export interface WorkspaceCopyOperations {
   lstat(path: string): Promise<Stats>
@@ -133,6 +133,7 @@ async function scanTree(source: string, files: WorkspaceCopyOperations, limiter:
       } else if (child.isSymbolicLink()) {
         found.push({ path, kind: 'symlink', from })
       } else if (child.isFile()) {
+        if ((await limiter.run(() => files.lstat(from))).size > MAX_ASSET_BYTES) continue
         found.push({ path, kind: 'file', from })
       } else {
         throw new Error(`unsupported workspace entry: ${from}`)
@@ -286,10 +287,11 @@ async function hasProtectedDescendant(path: string, files: WorkspaceSyncOperatio
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
     throw error
   }
+  if (info.isFile() && info.size > MAX_ASSET_BYTES) return true
   if (!info.isDirectory() || info.isSymbolicLink()) return false
   for (const child of await files.readdir(path, { withFileTypes: true })) {
     if (VCS_METADATA.has(child.name) || isExcludedAsset(child.name) || child.name === 'node_modules') return true
-    if (child.isDirectory() && await hasProtectedDescendant(join(path, child.name), files)) return true
+    if ((child.isDirectory() || child.isFile()) && await hasProtectedDescendant(join(path, child.name), files)) return true
   }
   return false
 }

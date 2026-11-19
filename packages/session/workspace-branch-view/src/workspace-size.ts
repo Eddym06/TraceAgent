@@ -3,7 +3,7 @@ import type { Dirent, Stats } from 'node:fs'
 import { join } from 'node:path'
 import { VCS_METADATA } from './tree-copy.ts'
 import type { IoLimiter } from './types.ts'
-import { isExcludedAsset } from './asset-policy.ts'
+import { isExcludedAsset, MAX_ASSET_BYTES } from './asset-policy.ts'
 
 /** How large a workspace may be before copying it becomes the slowest part of starting a session. */
 export interface WorkspaceSizeLimits {
@@ -62,16 +62,20 @@ export async function measureWorkspace(
         work.push(visit(path))
         continue
       }
-      total.files += 1
-      if (total.files > limits.maxFiles) total.exceeded = true
       if (child.isFile()) {
         work.push(limiter.run(async () => {
           if (total.exceeded) return
           // Read the size first: `total.bytes += await ...` would sum into a stale total across concurrent reads.
           const { size } = await files.lstat(path)
+          if (size > MAX_ASSET_BYTES) return
+          total.files += 1
+          if (total.files > limits.maxFiles) total.exceeded = true
           total.bytes += size
           if (total.bytes > limits.maxBytes) total.exceeded = true
         }))
+      } else {
+        total.files += 1
+        if (total.files > limits.maxFiles) total.exceeded = true
       }
     }
     await Promise.all(work)

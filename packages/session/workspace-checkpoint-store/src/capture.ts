@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { lstat, readlink, readdir, readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { CheckpointInstabilityError, type CheckpointManifest, type IoLimiter, type ManifestEntry, type RootManifest } from './types.ts'
-import { isExcludedAsset } from './asset-policy.ts'
+import { isExcludedAsset, isOversizedAsset } from './asset-policy.ts'
 import type { AssetPolicy } from './asset-policy.ts'
 
 export interface CapturedRoot {
@@ -152,6 +152,7 @@ async function walk(
         entries.push({ path, kind: 'dir', ...attrs })
         await visit(fullPath, path, stat.mtimeMs)
       } else if (stat.isFile()) {
+        if (isOversizedAsset(stat.size, tuning.assetPolicy)) return
         const previous = oldEntries.get(path)
         const reusable = previous?.kind === 'file'
           && previous.hash !== undefined
@@ -239,7 +240,12 @@ export async function verifyScan(
     const stat = await limiter.run(() => fs.lstat(full))
     if (!stat.isDirectory() || stat.isSymbolicLink() || stat.mtimeMs !== mtimeMs) return false
     if (mtimeMs < startedAt - RACY_WINDOW_MS) return true
-    const listed = (await limiter.run(() => fs.readdir(full, { withFileTypes: true }))).filter(child => !ignored(child.name))
+    const candidates = (await limiter.run(() => fs.readdir(full, { withFileTypes: true }))).filter(child => !ignored(child.name))
+    const listed = (await Promise.all(candidates.map(async (child) => {
+      if (assetPolicy !== 'standard-v3') return child
+      const info = await limiter.run(() => fs.lstat(resolve(full, child.name)))
+      return info.isFile() && isOversizedAsset(info.size, assetPolicy) ? undefined : child
+    }))).filter(child => child !== undefined)
     const recorded = names.get(path) ?? new Set<string>()
     return listed.length === recorded.size && listed.every(child => recorded.has(child.name))
   }

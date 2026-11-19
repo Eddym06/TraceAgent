@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, readdir, realpath, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, readdir, realpath, rm, stat, symlink, truncate, utimes, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join, parse } from 'node:path'
@@ -33,13 +33,16 @@ it('excludes models and preserves them when restoring a checkpoint that removes 
   await writeFile(join(root, 'generated', 'code.ts'), 'new code')
   await writeFile(join(root, 'generated', 'weights.pt'), 'model bytes')
   await writeFile(join(root, 'generated', 'data.npy'), 'data bytes')
+  await writeFile(join(root, 'generated', 'large.dat'), 'x')
+  await truncate(join(root, 'generated', 'large.dat'), 32 * 1024 * 1024 + 1)
   const head = await store.capture(options)
-  expect(head.assetPolicy).toBe('standard-v2')
+  expect(head.assetPolicy).toBe('standard-v3')
   expect(head.roots[0]?.entries.map(entry => entry.path)).toEqual(['generated', 'generated/code.ts'])
   const result = await store.restore(base.id, { expectedManifestId: head.id })
   expect(result.conflicts).toEqual([])
   expect(await readFile(join(root, 'generated', 'weights.pt'), 'utf8')).toBe('model bytes')
   expect(await readFile(join(root, 'generated', 'data.npy'), 'utf8')).toBe('data bytes')
+  expect((await stat(join(root, 'generated', 'large.dat'))).size).toBe(32 * 1024 * 1024 + 1)
   await expect(readFile(join(root, 'generated', 'code.ts'))).rejects.toMatchObject({ code: 'ENOENT' })
 })
 

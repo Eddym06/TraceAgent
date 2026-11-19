@@ -1,4 +1,4 @@
-import { chmod, copyFile, lstat, mkdir, mkdtemp, readFile, readdir, readlink, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, lstat, mkdir, mkdtemp, readFile, readdir, readlink, rm, stat, symlink, truncate, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
@@ -54,12 +54,26 @@ it('omits model assets and refuses to delete protected assets in a legacy spare'
   await mkdir(join(source, 'nested'))
   await writeFile(join(source, 'nested', 'code.ts'), 'code')
   await writeFile(join(source, 'nested', 'weights.pt'), 'model')
+  await writeFile(join(source, 'nested', 'large.dat'), 'x')
+  await truncate(join(source, 'nested', 'large.dat'), 32 * 1024 * 1024 + 1)
   const record = await copyWorkspaceTree(source, destination)
   expect(await listing(destination)).toEqual(['nested/', 'nested/code.ts'])
   await writeFile(join(destination, 'nested', 'weights.pt'), 'legacy model')
   await rm(join(source, 'nested'), { recursive: true })
   await expect(syncWorkspaceTree(source, destination, record)).rejects.toThrow(/protected assets/)
   expect(await readFile(join(destination, 'nested', 'weights.pt'), 'utf8')).toBe('legacy model')
+})
+
+it('preserves an oversized file inside a legacy spare when its parent disappears', async () => {
+  const { source, destination } = await pair()
+  await mkdir(join(source, 'nested'))
+  await writeFile(join(source, 'nested', 'code.ts'), 'code')
+  const record = await copyWorkspaceTree(source, destination)
+  await writeFile(join(destination, 'nested', 'large.dat'), 'x')
+  await truncate(join(destination, 'nested', 'large.dat'), 32 * 1024 * 1024 + 1)
+  await rm(join(source, 'nested'), { recursive: true })
+  await expect(syncWorkspaceTree(source, destination, record)).rejects.toThrow(/protected assets/)
+  expect((await stat(join(destination, 'nested', 'large.dat'))).size).toBe(32 * 1024 * 1024 + 1)
 })
 
 it('copies files, nested directories, and skipped names through a bounded limiter', async () => {

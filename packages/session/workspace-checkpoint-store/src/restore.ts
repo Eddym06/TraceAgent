@@ -3,7 +3,7 @@ import { chmod, lstat, mkdir, readdir, rename, rm, rmdir, symlink, writeFile } f
 import { dirname, relative, resolve, sep } from 'node:path'
 import { entriesByPath, isPathInside, type CapturedRoot } from './capture.ts'
 import type { CheckpointManifest, ConflictEntry, ManifestEntry } from './types.ts'
-import { isExcludedAsset } from './asset-policy.ts'
+import { isExcludedAsset, isOversizedAsset } from './asset-policy.ts'
 import type { AssetPolicy } from './asset-policy.ts'
 
 export interface RestoreJournal {
@@ -90,6 +90,7 @@ async function removeManagedPath(
   const filename = safePath(root, path)
   try {
     const stat = await files.lstat(filename)
+    if (stat.isFile() && isOversizedAsset(Number(stat.size), assetPolicy)) return false
     if (!captureNodeModules && parts.at(-1) === 'node_modules' && stat.isDirectory() && !stat.isSymbolicLink()) return false
     if (stat.isSymbolicLink()) {
       await files.rm(filename, { force: true })

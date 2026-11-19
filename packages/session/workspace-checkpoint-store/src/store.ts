@@ -292,7 +292,7 @@ export async function createCheckpointStore(
   async function captureMapped(
     rootPairs: Array<{ manifestRoot: string; physicalRoot: string }>,
     options: Pick<CaptureOptions, 'branchId' | 'sessionId' | 'captureNodeModules' | 'previousManifest' | 'hashScope'> & {
-      assetPolicy?: 'standard-v1' | 'standard-v2' | 'legacy'
+      assetPolicy?: 'standard-v1' | 'standard-v2' | 'standard-v3' | 'legacy'
     },
   ): Promise<CheckpointManifest> {
     const assetPolicy = options.assetPolicy === 'legacy' ? undefined : options.assetPolicy ?? ASSET_POLICY
@@ -348,7 +348,7 @@ export async function createCheckpointStore(
     const manifest = JSON.parse(await readFile(join(storePath, 'manifests', `${manifestId}.json`), 'utf8')) as CheckpointManifest
     if (manifest.id !== manifestId) throw new Error(`checkpoint manifest id mismatch: ${manifestId}`)
     if (!Array.isArray(manifest.roots) || manifest.roots.length === 0 || typeof manifest.captureNodeModules !== 'boolean') throw new Error(`invalid checkpoint manifest: ${manifestId}`)
-    if (manifest.assetPolicy !== undefined && manifest.assetPolicy !== 'standard-v1' && manifest.assetPolicy !== ASSET_POLICY) {
+    if (manifest.assetPolicy !== undefined && manifest.assetPolicy !== 'standard-v1' && manifest.assetPolicy !== 'standard-v2' && manifest.assetPolicy !== ASSET_POLICY) {
       throw new Error(`unsupported checkpoint asset policy: ${manifestId}`)
     }
     for (const root of manifest.roots) {
