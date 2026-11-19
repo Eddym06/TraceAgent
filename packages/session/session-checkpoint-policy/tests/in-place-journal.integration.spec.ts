@@ -497,7 +497,11 @@ describe('in-place turn journal', () => {
     expect(endEvent(agent, 1)?.data.undo).toMatchObject({ state: 'partial', untrackedTools: ['bash'] })
     const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
     const plan = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1, dryRun: true })
-    expect(plan.conflicts).toContainEqual({ path: 'created.txt', reason: 'shell-origin-unknown' })
+    expect(plan.conflicts).toEqual(expect.arrayContaining([
+      { path: 'created.txt', reason: 'shell-origin-unknown' },
+      { path: 'changed.txt', reason: 'shell-origin-unknown' },
+      { path: 'deleted.txt', reason: 'shell-origin-unknown' },
+    ]))
     const result = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1, force: true })
     expect(result.conflicts).toEqual([])
     expect(result.applied.every(entry => entry.origin === 'shell-comparison')).toBe(true)
