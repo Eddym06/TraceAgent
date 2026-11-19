@@ -11,6 +11,7 @@ import { conversationPhase } from '../contract/snapshot.ts'
 import { HeroShell, HeroSuggestions, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
 import { CommandPalette } from './CommandPalette.tsx'
 import { matchGlobalShortcut } from './global-shortcuts.ts'
+import { useSessionDeepLink } from './session-deep-link.ts'
 import { useComposerGlide } from './use-composer-glide.ts'
 import css from './ConversationRoot.module.css'
 
@@ -158,6 +159,16 @@ export function ConversationRoot({
   const pickerAnchor = useRef<HTMLButtonElement>(null)
 
   const [paletteOpen, setPaletteOpen] = useState(false)
+
+  // `#/s/<id>` mirrors the open Session and opens a linked one.
+  const sessionList = useSessions(s => s)
+  useSessionDeepLink({
+    sessionId,
+    knows: id => sessionList.byId[id as never] !== undefined,
+    loaded: Object.keys(sessionList.byId).length > 0,
+    blank: summaryBlank === true,
+    openSession,
+  })
 
   // A blank Session in the Workspace that holds the open Session, for the palette action and Alt+N.
   const currentWorkspaceId = sessionId === undefined
