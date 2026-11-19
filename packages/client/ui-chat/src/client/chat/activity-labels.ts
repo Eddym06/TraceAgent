@@ -2,6 +2,7 @@
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import type { ChatKey } from '../locale.ts'
 import type { ActivityGroup, ActivityItem, ActivityKind, ActivityStatus } from './activity-groups.ts'
+import type { VerificationState } from './verification.ts'
 
 type Translate = ChatViewSlotProps['t']
 
@@ -9,6 +10,12 @@ type Translate = ChatViewSlotProps['t']
 export type LiveKind = ActivityKind | 'test'
 
 const TEST_COMMAND = /\b(?:vitest|jest|pytest|mocha|playwright test|(?:npm|pnpm|yarn|bun)(?: run)? t(?:est)?|(?:cargo|go|dotnet) test)\b/i
+
+const VERIFICATION_KEYS = {
+  passed: 'activity.verification.passed',
+  failed: 'activity.verification.failed',
+  unverified: 'activity.verification.unverified',
+} as const satisfies Record<Exclude<VerificationState, 'none'>, ChatKey>
 
 const LIVE_KEYS = {
   test: 'activity.live.test',
@@ -67,6 +74,16 @@ const STATE_KEYS = {
  */
 export function summaryText(t: Translate, kind: ActivityKind, count: number): string {
   return t(SUMMARY_KEYS[kind][count === 1 ? 0 : 1], { count })
+}
+
+/**
+ * The closed-Turn verification phrase.
+ * @param t - chat locale seat.
+ * @param state - the Turn's verification state.
+ * @returns one phrase, or none when the Turn changed no file and ran no check.
+ */
+export function verificationText(t: Translate, state: VerificationState): string[] {
+  return state === 'none' ? [] : [t(VERIFICATION_KEYS[state])]
 }
 
 /**

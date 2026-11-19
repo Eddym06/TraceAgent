@@ -7,9 +7,10 @@ import {
   summarizeActivity, type ActivityItem, type ActivitySummaryPart,
 } from './activity-groups.ts'
 import { ActivityKindIcon } from './ActivityKindIcon.tsx'
-import { liveKindOf, liveText, summaryText } from './activity-labels.ts'
+import { liveKindOf, liveText, summaryText, verificationText } from './activity-labels.ts'
 import { formatRunDuration } from './message-chrome.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
+import { summarizeVerification } from './verification.ts'
 import { TurnChanges } from './TurnChanges.tsx'
 import { useActivityNodes } from './use-activity-nodes.ts'
 import { useDwell } from './use-dwell.ts'
@@ -117,7 +118,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
     const worked = runMs === undefined
       ? t('activity.workedBare')
       : t('activity.worked', { duration: formatRunDuration(runMs, t) })
-    return [worked, ...parts.map(part => summaryText(t, part.kind, part.count))]
+    return [worked, ...parts.map(part => summaryText(t, part.kind, part.count)), ...verificationText(t, summarizeVerification(items))]
       .join(t('message.turnProcess.separator'))
   }, [live, failedFlash, items, spec, node.location, t])
   const liveKindNow = liveKindOf(items.findLast(isActive))
