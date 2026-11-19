@@ -101,7 +101,7 @@ export interface ChangeJournalConfig {
   /** Directory names and model extensions excluded from journal content capture. */
   exclusions?: JournalExclusions
   /** Bounds for temporary before/after snapshots around synchronous shell tools. */
-  externalSnapshot?: { enabled?: boolean; maxBytes?: number; maxFiles?: number }
+  externalSnapshot?: { enabled?: boolean; maxBytes?: number; maxFiles?: number; maxConcurrent?: number }
   /**
    * Tool coverage overrides keyed by model-facing tool name. Shipped defaults
    * classify every tool this repository registers; an unlisted tool counts as
@@ -544,6 +544,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     enabled: config.changeJournal?.externalSnapshot?.enabled ?? true,
     maxBytes: config.changeJournal?.externalSnapshot?.maxBytes ?? 128 * 1024 ** 2,
     maxFiles: config.changeJournal?.externalSnapshot?.maxFiles ?? 2000,
+    maxConcurrent: config.changeJournal?.externalSnapshot?.maxConcurrent ?? 2,
   }
   if (typeof externalSnapshot.enabled !== 'boolean') {
     throw new Error('changeJournal.externalSnapshot.enabled must be a boolean')
@@ -554,6 +555,9 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   if (!Number.isSafeInteger(externalSnapshot.maxFiles) || externalSnapshot.maxFiles < 1) {
     throw new Error('changeJournal.externalSnapshot.maxFiles must be a positive integer')
   }
+  if (!Number.isSafeInteger(externalSnapshot.maxConcurrent) || externalSnapshot.maxConcurrent < 1) {
+    throw new Error('changeJournal.externalSnapshot.maxConcurrent must be a positive integer')
+  }
   const toolTracking = resolveToolTracking(
     config.changeJournal?.untracked,
     'session-checkpoint-policy.changeJournal.untracked',
@@ -561,6 +565,8 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   let inPlaceChangeJournal: InPlaceChangeJournal | undefined
   let workspaceUndo: WorkspaceUndoTarget | undefined
   const externalBySession = new Map<SessionId, Awaited<ReturnType<typeof captureExternalSnapshot>>>()
+  const externalByRoot = new Map<string, Set<{ overlap: boolean }>>()
+  let externalActive = 0
   if (config.changeJournal?.enabled ?? true) try {
     const journal = await createChangeJournal({
       // A custom store path owns its adjacent journal too, so tests and alternate
@@ -609,7 +615,11 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   } catch (error) {
     ctx.logger.warn('change journal unavailable: %s', error)
   }
-  ctx.effect(() => () => { inPlaceChangeJournal?.close(); externalBySession.clear() }, 'session-checkpoint-policy.change-journal')
+  ctx.effect(() => () => {
+    inPlaceChangeJournal?.close()
+    externalBySession.clear()
+    externalByRoot.clear()
+  }, 'session-checkpoint-policy.change-journal')
   const workspaceTurnCheckpoint = createWorkspaceTurnCheckpointService(store, workspaceBranchViews, {
     isolate,
     // The standby copy this view claimed is spent; rebuild it while the machine is idle.
@@ -664,12 +674,25 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     if (untrackedReason !== undefined) inPlaceChangeJournal.noteUntrackedTool(sessionId, exec.name, untrackedReason)
     const files = ctx.get('fs')
     const root = exec.agent.session.header.cwd
-    const compareShell = externalSnapshot.enabled && (exec.name === 'bash' || exec.name === 'pwsh')
+    const isShell = exec.name === 'bash' || exec.name === 'pwsh'
+    const rootKey = isShell && root !== undefined ? files?.processPathFromHostPath(root) : undefined
+    let shell: { overlap: boolean } | undefined
+    if (rootKey !== undefined) {
+      const running = externalByRoot.get(rootKey) ?? new Set<{ overlap: boolean }>()
+      shell = { overlap: running.size > 0 }
+      for (const entry of running) entry.overlap = true
+      running.add(shell)
+      externalByRoot.set(rootKey, running)
+    }
+    const overlaps = (): boolean => shell?.overlap === true
+    const compareShell = externalSnapshot.enabled && isShell
       && root !== undefined && files !== undefined && files.processPathFromHostPath(root) !== undefined
       && inPlaceChangeJournal.isInPlace(sessionId)
+    const snapshotReserved = compareShell && externalActive < externalSnapshot.maxConcurrent
+    if (snapshotReserved) externalActive += 1
     const limits = { ...externalSnapshot, maxFileBytes: journalLimits.maxFileBytes }
     let before: Awaited<ReturnType<typeof captureExternalSnapshot>> | undefined
-    if (compareShell && files !== undefined && root !== undefined) {
+    if (snapshotReserved && files !== undefined && root !== undefined) {
       try {
         before = await captureExternalSnapshot(files, root, limits, journalExclusions, exec.signal, externalBySession.get(sessionId))
       } catch (error) {
@@ -680,23 +703,40 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     try {
       return await runWithFsMutationActor(exec, () => next())
     } finally {
-      if (before !== undefined && files !== undefined && root !== undefined) {
+      if (before !== undefined && !overlaps() && files !== undefined && root !== undefined) {
         try {
           const after = await captureExternalSnapshot(files, root, limits, journalExclusions, undefined, before)
-          externalBySession.set(sessionId, after)
-          for (const path of new Set([...before.entries.keys(), ...after.entries.keys()])) {
-            if (externalPathSkipped(path, before.skipped) || externalPathSkipped(path, after.skipped)) continue
-            const old = before.entries.get(path)
-            if (old?.hash === after.entries.get(path)?.hash) continue
-            await inPlaceChangeJournal.captureExternal(sessionId, path, old === undefined
-              ? { kind: 'absent' }
-              : { kind: 'file', bytes: old.bytes })
+          if (!overlaps()) {
+            externalBySession.delete(sessionId)
+            while (externalBySession.size >= externalSnapshot.maxConcurrent) {
+              const oldest = externalBySession.keys().next().value
+              if (oldest === undefined) break
+              externalBySession.delete(oldest)
+            }
+            externalBySession.set(sessionId, after)
+            for (const path of new Set([...before.entries.keys(), ...after.entries.keys()])) {
+              if (overlaps()) break
+              if (externalPathSkipped(path, before.skipped) || externalPathSkipped(path, after.skipped)) continue
+              const old = before.entries.get(path)
+              if (old?.hash === after.entries.get(path)?.hash) continue
+              await inPlaceChangeJournal.captureExternal(sessionId, path, old === undefined
+                ? { kind: 'absent' }
+                : { kind: 'file', bytes: old.bytes })
+            }
+          } else {
+            externalBySession.delete(sessionId)
           }
         } catch (error) {
           externalBySession.delete(sessionId)
           ctx.logger.warn('external snapshot after shell failed: %s', String(error))
         }
       }
+      if (shell !== undefined && rootKey !== undefined) {
+        const running = externalByRoot.get(rootKey)
+        running?.delete(shell)
+        if (running?.size === 0) externalByRoot.delete(rootKey)
+      }
+      if (snapshotReserved) externalActive -= 1
       inPlaceChangeJournal.unregisterActor(exec)
     }
   })

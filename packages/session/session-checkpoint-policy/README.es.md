@@ -56,7 +56,7 @@ Todos los campos son opcionales; el plugin es una sola carga junto a un backend 
 | `changeJournal.enabled` / `changeJournal.root` | `true` / `change-journal` bajo el home de datos | Registra los turnos en el lugar para poder deshacerlos; desactivarlo elimina el undo en este despliegue |
 | `changeJournal.limits.maxFileBytes` / `.maxFilesPerTurn` / `.maxBytesPerSession` | 32 MiB / 2000 / 1 GiB | Topes de captura; lo que los supera sigue sin registrarse y el turno se informa como limitado |
 | `changeJournal.exclusions.directories` / `.extensions` | directorios de dependencias / formatos de modelos | Sustituyen la lista predeterminada correspondiente; una mutación excluida no se lee ni guarda y el turno no admite undo completo |
-| `changeJournal.externalSnapshot.enabled` / `.maxBytes` / `.maxFiles` | `true` / 128 MiB / 2000 | Límites de las comparaciones temporales antes y después de herramientas síncronas `bash` y `pwsh`; también se aplica el límite por archivo del diario |
+| `changeJournal.externalSnapshot.enabled` / `.maxBytes` / `.maxFiles` / `.maxConcurrent` | `true` / 128 MiB / 2000 / 2 | Límites de las comparaciones temporales antes y después de herramientas síncronas `bash` y `pwsh`; también se aplica el límite por archivo del diario |
 | `changeJournal.untracked` | clasificación incluida | Sustituye la clase de cobertura de una herramienta por nombre; ver [Cobertura de herramientas](#cobertura-de-herramientas) |
 
 Los valores inválidos fallan al cargar el plugin, nombrando el campo.
@@ -97,6 +97,8 @@ Los hooks de mutación directa cubren `ctx.fs`; cada herramienta se clasifica an
 Para llamadas locales síncronas a `bash` y `pwsh`, una comparación acotada lee archivos elegibles antes y después y guarda los bytes previos solo de las rutas cambiadas. Las entradas llevan `origin: 'shell-comparison'`: no se puede distinguir el shell de otros escritores simultáneos, así que el turno sigue siendo parcial con `shell-not-tracked`. No se cubren de forma fiable las rutas excluidas, demasiado grandes, fuera del presupuesto, enlaces simbólicos o ilegibles, ni terminales persistentes, procesos en segundo plano, editores externos o escrituras fuera del workspace. Si falla una captura, el shell sigue ejecutándose y queda marcado sin cobertura completa. Las dos capturas en memoria pueden ocupar cada una hasta el límite configurado. La comparación no demuestra cobertura completa ni identifica al escritor.
 
 Dentro de un turno, las comparaciones posteriores reutilizan bytes sin cambios mediante el token de versión del sistema de archivos; la caché se libera al terminar el turno o descargar el plugin.
+Como máximo se ejecutan `maxConcurrent` comparaciones y se conservan las bases de ese número de sesiones. Una llamada al shell que supere el límite se ejecuta sin comparación y queda marcada sin cobertura completa.
+Las llamadas al shell que se solapan en el mismo workspace invalidan sus comparaciones; si el solapamiento comienza mientras se guardan entradas, las anteriores pueden permanecer con la etiqueta de origen no verificado.
 
 | Clasificación | Motivo registrado | Herramientas |
 |---|---|---|

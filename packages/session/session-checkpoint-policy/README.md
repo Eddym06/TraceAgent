@@ -56,7 +56,7 @@ Every field is optional; the plugin is a single load beside one persistence back
 | `changeJournal.enabled` / `changeJournal.root` | `true` / `change-journal` under the data home | Journal in-place turns so they can be undone; disabling removes undo for this deployment |
 | `changeJournal.limits.maxFileBytes` / `.maxFilesPerTurn` / `.maxBytesPerSession` | 32 MiB / 2000 / 1 GiB | Capture caps; a file or turn past one proceeds unrecorded and reports the turn as limited |
 | `changeJournal.exclusions.directories` / `.extensions` | dependency directories / model formats | Replace the respective default exclusion list; excluded mutations are not read or retained and make the turn unavailable for complete undo |
-| `changeJournal.externalSnapshot.enabled` / `.maxBytes` / `.maxFiles` | `true` / 128 MiB / 2000 | Bound temporary before/after comparisons around synchronous `bash` and `pwsh` tools; the journal's per-file byte limit also applies |
+| `changeJournal.externalSnapshot.enabled` / `.maxBytes` / `.maxFiles` / `.maxConcurrent` | `true` / 128 MiB / 2000 / 2 | Bound temporary before/after comparisons around synchronous `bash` and `pwsh` tools; the journal's per-file byte limit also applies |
 | `changeJournal.untracked` | shipped classification | Override the coverage class of one tool by name; see [Tool coverage](#tool-coverage) |
 
 Invalid values fail when the plugin loads, naming the field.
@@ -112,6 +112,8 @@ Direct mutation hooks cover `ctx.fs`; every tool is classified before it runs an
 For local synchronous `bash` and `pwsh` calls, a bounded comparison reads eligible files before and after the call and journals prior bytes only for changed paths. Entries carry `origin: 'shell-comparison'`: the comparison cannot distinguish the shell from concurrent writers, and the turn remains partial with `shell-not-tracked`. Excluded, oversized, over-budget, symbolic-link, or unreadable paths are not reliably captured; persistent terminals, background processes, external editors, and writes outside the workspace are not covered. If a snapshot fails, the shell still runs and remains marked untracked. The two in-memory snapshots can each use up to the configured byte cap. Never infer full coverage or a verified writer from a comparison.
 
 Within one turn, later comparisons reuse unchanged bytes by the filesystem's version token; the cache is released when the turn ends or the plugin is disposed.
+At most `maxConcurrent` comparisons run at once and at most that many session baselines are cached. A shell call that exceeds the concurrency bound runs without comparison and stays marked untracked.
+Overlapping shell calls in the same workspace invalidate their comparisons; if an overlap starts while entries are being saved, earlier entries can remain and still carry the unverified origin label.
 
 | Classification | Reason recorded | Tools |
 |---|---|---|

@@ -104,7 +104,11 @@ async function harness(options: {
   isolation?: { mode: 'never' } | { mode: 'auto' }
   breakJournal?: boolean
   corruptTurn?: boolean
-  changeJournal?: { enabled?: boolean; untracked?: Record<string, string>; externalSnapshot?: { maxFiles?: number; maxBytes?: number } }
+  changeJournal?: {
+    enabled?: boolean
+    untracked?: Record<string, string>
+    externalSnapshot?: { maxFiles?: number; maxBytes?: number; maxConcurrent?: number }
+  }
   omitJournalConfig?: boolean
   defaultToolTracking?: boolean
   mountFilesystem?: boolean
@@ -509,6 +513,43 @@ describe('in-place turn journal', () => {
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'run' }], source: { kind: 'user' } }))
     await waitForIdle(ctx, agent)
     expect(reads.mock.calls.filter(([target]) => target.displayPath.endsWith('tracked.txt'))).toHaveLength(4)
+  }, 60_000)
+
+  it('does not attribute overlapping shell changes to either comparison', async () => {
+    const { ctx, workspace, journalRoot } = await harness({ changeJournal: { externalSnapshot: { maxConcurrent: 1 } } })
+    const entered = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    let calls = 0
+    ctx.tools.register(defineContentToolFixture({
+      name: 'bash', description: 'Run overlapping commands.', parameters: {},
+      async execute() {
+        calls += 1
+        const number = calls
+        if (number === 1) { entered.resolve(undefined); await release.promise }
+        await writeFile(join(workspace, `shell-${number}.txt`), String(number))
+        return [{ type: 'text', text: 'ran' }]
+      },
+    }))
+    ctx.llm.registerAdapter(['overlap-a'], new SequenceAdapter([{ name: 'bash', arguments: {} }]))
+    ctx.llm.registerAdapter(['overlap-b'], new SequenceAdapter([{ name: 'bash', arguments: {} }]))
+    const a = await ctx.agentLoop.create(SessionId('overlap-a'), { provider: 'overlap-a', model: 'x' }, { cwd: workspace })
+    const b = await ctx.agentLoop.create(SessionId('overlap-b'), { provider: 'overlap-b', model: 'x' }, { cwd: workspace })
+    const aDone = waitForIdle(ctx, a)
+    a.followup(createUserMessage({ content: [{ type: 'text', text: 'run' }], source: { kind: 'user' } }))
+    try {
+      await entered.promise
+      const bDone = waitForIdle(ctx, b)
+      b.followup(createUserMessage({ content: [{ type: 'text', text: 'run' }], source: { kind: 'user' } }))
+      await bDone
+    } finally {
+      release.resolve(undefined)
+      await aDone
+    }
+    for (const id of ['overlap-a', 'overlap-b']) {
+      const record = JSON.parse(await readFile(join(journalRoot, id, 'turns', '1.json'), 'utf8')) as { entries: unknown[]; untrackedTools: string[] }
+      expect(record.entries).toEqual([])
+      expect(record.untrackedTools).toContain('bash')
+    }
   }, 60_000)
 
   it('classifies an unlisted tool as untracked by default', async () => {
