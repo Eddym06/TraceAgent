@@ -384,6 +384,28 @@ describe('in-place turn journal', () => {
     expect(await readFile(join(workspace, 'shared.txt'), 'utf8')).toBe('external change')
   })
 
+  it('protects direct filesystem writes when an external process changes them before sealing', async () => {
+    const { ctx, workspace, journalRoot } = await harness({ changeJournal: { untracked: { external_probe: 'fs-tracked' } } })
+    await writeFile(join(workspace, 'probe.txt'), 'original')
+    ctx.tools.register(defineContentToolFixture({
+      name: 'external_probe', description: 'Simulate an external writer.', parameters: {},
+      async execute() {
+        await writeFile(join(workspace, 'probe.txt'), 'external change')
+        return [{ type: 'text', text: 'done' }]
+      },
+    }))
+    ctx.llm.registerAdapter(['direct-race'], new SequenceAdapter([
+      { name: 'write_probe', arguments: { text: 'agent change' } },
+      { name: 'external_probe', arguments: {} },
+    ]))
+    const agent = await ctx.agentLoop.create(SessionId('direct-race'), { provider: 'direct-race', model: 'direct-race' }, { cwd: workspace })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'edit' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+    const record = JSON.parse(await readFile(join(journalRoot, 'direct-race', 'turns', '1.json'), 'utf8')) as { limits: string[] }
+    expect(record.limits).toContain('after-state-read-failed')
+    expect(await readFile(join(workspace, 'probe.txt'), 'utf8')).toBe('external change')
+  })
+
   it('undoes a real turn back to the state before it', async () => {
     const { ctx, workspace, journalRoot, agent } = await harness({})
     await writeFile(join(workspace, 'seed.txt'), 'seed\n')

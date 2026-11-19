@@ -648,6 +648,9 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   ctx.on('fs/observed', (target, observation, actor) => {
     inPlaceChangeJournal?.observe(actor, target, observation)
   })
+  ctx.on('fs/after-mutate', (target, observation, actor) => {
+    inPlaceChangeJournal?.observe(actor, target, observation)
+  })
   if (config.warmNewSessions ?? true) {
     // A user still typing the first message is time to build the session's view.
     ctx.on('session/created', (session) => {

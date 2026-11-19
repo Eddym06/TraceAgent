@@ -219,9 +219,11 @@ export class LocalFileSystem extends FileSystem {
         expected?.kind === 'createIfAbsent' ? { displayPath: target.displayPath } : undefined,
       )
       const after = await probe(target.targetKey)
+      const version = this.versionAfterWrite(after, target)
+      this.afterMutate(target, { kind: 'present', version })
       return {
         operation: existing ? 'update' : 'create',
-        version: this.versionAfterWrite(after, target),
+        version,
         before,
         // LF-normalized to share the diff basis with `before` (also LF): a CRLF
         // overwrite must not read as every line changed. Line-ending restoration
@@ -260,9 +262,11 @@ export class LocalFileSystem extends FileSystem {
         expected?.kind === 'createIfAbsent' ? { displayPath: target.displayPath } : undefined,
       )
       const after = await probe(target.targetKey)
+      const version = this.versionAfterWrite(after, target)
+      this.afterMutate(target, { kind: 'present', version })
       return {
         operation: existing ? 'update' : 'create',
-        version: this.versionAfterWrite(after, target),
+        version,
       }
     })
   }
@@ -303,6 +307,7 @@ export class LocalFileSystem extends FileSystem {
         )
         /* v8 ignore stop */
       }
+      this.afterMutate(target, { kind: 'absent' })
     })
   }
 
@@ -380,8 +385,10 @@ export class LocalFileSystem extends FileSystem {
       await writeFileAtomic(target.targetKey, content, existing.mode, signal, this.internals)
 
       const after = await probe(target.targetKey)
+      const version = this.versionAfterWrite(after, target)
+      this.afterMutate(target, { kind: 'present', version })
       return {
-        version: this.versionAfterWrite(after, target),
+        version,
         // The LF-normalized before/after text (the applied-hunk diff basis);
         // line-ending restoration is a storage detail the diff ignores.
         before: original.content,

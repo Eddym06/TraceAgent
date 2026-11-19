@@ -94,6 +94,8 @@ declare module '@eddym06/cordis' {
      * @mode parallel
      */
     'fs/before-mutate'(target: FsTarget, kind: FsMutationKind, actor: object | undefined): Promise<void> | void
+    /** Synchronous best-effort report of the version a backend mutation produced. */
+    'fs/after-mutate'(target: FsTarget, observation: FsObservation, actor: object | undefined): void
   }
 }
 
@@ -142,6 +144,15 @@ export abstract class FileSystem extends Service {
       await this.ctx.parallel('fs/before-mutate', target, kind, currentFsMutationActor())
     } catch (error) {
       throw new FsError(`cannot mutate "${target.displayPath}": the capture boundary rejected`, 'FS_IO_ERROR', { cause: error })
+    }
+  }
+
+  /** Notify recorders after publication; a listener cannot turn a completed write into a failure. */
+  protected afterMutate(target: FsTarget, observation: FsObservation): void {
+    try {
+      this.ctx.emit('fs/after-mutate', target, observation, currentFsMutationActor())
+    } catch (error) {
+      this.ctx.logger.warn('filesystem mutation observation failed: %s', String(error))
     }
   }
 
