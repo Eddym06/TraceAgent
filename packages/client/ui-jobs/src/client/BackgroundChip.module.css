@@ -57,7 +57,7 @@
 
 .chip[data-live] .count {
   background: var(--dsw-alias-state-business-primary);
-  color: #fff;
+  color: var(--ta-on-accent);
 }
 
 .spinner {

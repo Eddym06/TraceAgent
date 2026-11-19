@@ -33,7 +33,7 @@
 
 .mic[data-listening] {
   background: var(--dsw-alias-state-error-primary);
-  color: #fff;
+  color: var(--ta-on-err);
 }
 
 .mic[data-listening]::after {

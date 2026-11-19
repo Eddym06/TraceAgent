@@ -418,7 +418,7 @@
 }
 
 .editSave {
-  color: var(--dsw-static-neutral-00, #fff);
+  color: var(--ta-on-accent);
   background: var(--dsw-alias-state-business-primary);
 }
 
@@ -438,7 +438,7 @@
   background:
     linear-gradient(
       165deg,
-      color-mix(in srgb, var(--ta-signal, #3964fe) 6%, var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1))) 0%,
+      color-mix(in srgb, var(--ta-signal) 6%, var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1))) 0%,
       var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1)) 100%
     );
   border: 0.5px solid var(--dsw-alias-border-l2);

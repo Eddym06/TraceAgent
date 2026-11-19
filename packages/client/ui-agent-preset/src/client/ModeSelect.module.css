@@ -27,7 +27,7 @@
 }
 
 .trigger[data-error] {
-  color: var(--dsw-alias-label-danger, #e5484d);
+  color: var(--ta-err);
 }
 
 .icon,
@@ -82,7 +82,7 @@
 
 .saveError {
   margin: 8px 0 0;
-  color: var(--dsw-alias-label-danger, #e5484d);
+  color: var(--ta-err);
   font-size: 12px;
 }
 

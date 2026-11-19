@@ -42,13 +42,13 @@
   display: grid;
   grid-template-columns: minmax(80px, 1fr) minmax(160px, 2fr) minmax(120px, 1fr);
   gap: 10px;
-  color: var(--ds-color-muted, #82858c);
+  color: var(--ta-ink-3);
   font-size: 11px;
 }
 
 .checkpointSessionName {
   overflow: hidden;
-  color: var(--ds-color-text, #d9dce2);
+  color: var(--ta-ink);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

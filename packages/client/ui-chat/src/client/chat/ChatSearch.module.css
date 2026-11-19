@@ -9,7 +9,7 @@
   gap: 4px;
   padding: 6px 8px;
   border-radius: 8px;
-  background: var(--dsw-alias-surface-overlay, #fff);
+  background: var(--ta-surface-1);
   box-shadow: var(--dsw-elevation-panel);
   font-size: 13px;
   color: var(--dsw-alias-label-primary);

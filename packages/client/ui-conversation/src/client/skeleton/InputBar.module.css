@@ -463,9 +463,8 @@
   cursor: default;
 }
 
-/* Primary send (figma IconButton 34:10465): 34px circle, #3964FE light /
-   #679EFE dark — the info-fill pair (500→400), NOT button-primary (ink);
-   white glyph; empty text = 0.4 opacity. */
+/* Primary send (figma IconButton 34:10465): 34px circle on the accent fill
+   (--ta-accent), NOT button-primary (ink); empty text = 0.4 opacity. */
 .primary {
   display: grid;
   place-items: center;
@@ -476,9 +475,8 @@
   border-radius: 999px;
   corner-shape: round;
   background: var(--dsw-alias-button-info-fill);
-  /* Static white, not the foreground token: the arrow stays white on the blue
-     fill in both themes (design 34:10465). */
-  color: #fff;
+  /* The glyph takes the accent fill's own foreground so it stays legible in every palette. */
+  color: var(--ta-on-accent);
   cursor: pointer;
   transition: background-color 100ms ease;
   /* Opts out of the row's 2px downward shift (.row top pad): the send circle

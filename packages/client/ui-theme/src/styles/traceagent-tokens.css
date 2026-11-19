@@ -31,6 +31,9 @@ body {
   --ta-ink-5: oklch(0.84 0.01 265);
   --ta-ink-hover: oklch(0.32 0.025 265);
   --ta-on-ink: oklch(1 0 0);
+  /* Foreground for solid accent and error fills; follows --ta-on-ink so it flips to dark on the lighter dark-theme fills. */
+  --ta-on-accent: var(--ta-on-ink);
+  --ta-on-err: var(--ta-on-ink);
 
   --ta-line-1: oklch(0.2 0.03 265 / 0.05);
   --ta-line-2: oklch(0.2 0.03 265 / 0.09);

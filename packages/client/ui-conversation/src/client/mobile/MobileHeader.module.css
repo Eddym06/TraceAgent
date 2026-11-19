@@ -64,12 +64,12 @@
 }
 
 .sub[data-connection='connecting'] {
-  color: var(--dsw-alias-state-warning-primary, #d9a21b);
+  color: var(--ta-warn-label);
 }
 
 .sub[data-connection='connecting'] .dot {
-  background: var(--dsw-alias-state-warning-primary, #d9a21b);
-  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--dsw-alias-state-warning-primary, #d9a21b) 22%, transparent);
+  background: var(--ta-warn);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--ta-warn) 22%, transparent);
   opacity: 1;
 }
 

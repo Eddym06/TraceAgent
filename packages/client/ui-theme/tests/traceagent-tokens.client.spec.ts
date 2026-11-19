@@ -146,6 +146,11 @@ describe('contrast', () => {
     }
   })
 
+  it.each(Object.entries(palettes))('keeps text on solid accent and error fills at 4.5:1 (%s)', (_name, vars) => {
+    expect(contrast('var(--ta-on-accent)', 'var(--ta-accent)', vars)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast('var(--ta-on-err)', 'var(--ta-err)', vars)).toBeGreaterThanOrEqual(4.5)
+  })
+
   it.each(Object.entries(palettes))('keeps text on the ink-filled primary button at 7:1 (%s)', (_name, vars) => {
     expect(contrast('var(--ta-on-ink)', 'var(--ta-ink)', vars)).toBeGreaterThanOrEqual(7)
   })

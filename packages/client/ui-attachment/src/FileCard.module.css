@@ -14,7 +14,7 @@
 }
 
 .failed {
-  border-color: var(--dsw-alias-state-error-primary, #d54941);
+  border-color: var(--ta-err);
 }
 
 .icon {
@@ -78,7 +78,7 @@
 }
 
 .metaFailed {
-  color: var(--dsw-alias-state-error-primary, #d54941);
+  color: var(--ta-err);
 }
 
 .remove {
@@ -95,7 +95,7 @@
   border-radius: 50%;
   corner-shape: round;
   background: var(--dsw-alias-button-contrast-fill, rgba(0, 0, 0, 0.72));
-  color: var(--dsw-alias-label-primary-inverted, #fff);
+  color: var(--ta-on-ink);
   opacity: 0;
   cursor: pointer;
   transition: opacity 0.2s ease-in-out;
@@ -124,8 +124,8 @@
 }
 
 .removeFailed {
-  background: var(--dsw-alias-state-error-primary, #d54941);
-  color: #fff;
+  background: var(--ta-err);
+  color: var(--ta-on-err);
   opacity: 1;
 }
 
@@ -145,7 +145,7 @@
   width: 35%;
   height: 100%;
   border-radius: inherit;
-  background: var(--dsw-alias-brand-primary, #4d6bfe);
+  background: var(--ta-accent);
   animation: file-card-progress 1.2s ease-in-out infinite alternate;
 }
 
