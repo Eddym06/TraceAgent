@@ -3,6 +3,7 @@ import { chmod, lstat, mkdir, readdir, rename, rm, rmdir, symlink, writeFile } f
 import { dirname, relative, resolve, sep } from 'node:path'
 import { entriesByPath, isPathInside, type CapturedRoot } from './capture.ts'
 import type { CheckpointManifest, ConflictEntry, ManifestEntry } from './types.ts'
+import { ASSET_POLICY, isExcludedAsset } from './asset-policy.ts'
 
 export interface RestoreJournal {
   version: 1
@@ -54,8 +55,9 @@ function safePath(root: string, path: string): string {
   return target
 }
 
-function isExcludedEntry(entry: ManifestEntry, captureNodeModules: boolean): boolean {
+function isExcludedEntry(entry: ManifestEntry, captureNodeModules: boolean, excludeAssets: boolean): boolean {
   const parts = entry.path.split('/')
+  if (excludeAssets && parts.some(isExcludedAsset)) return true
   if (parts.some(part => part === '.git' || part === '.hg' || part === '.svn')) return true
   const nodeModulesIndex = parts.indexOf('node_modules')
   return !captureNodeModules && nodeModulesIndex !== -1
@@ -76,8 +78,11 @@ async function assertParentsAreDirectories(root: string, target: string, files: 
   }
 }
 
-async function removeManagedPath(root: string, path: string, captureNodeModules: boolean, files: RestoreFileOperations): Promise<boolean> {
+async function removeManagedPath(
+  root: string, path: string, captureNodeModules: boolean, files: RestoreFileOperations, excludeAssets: boolean,
+): Promise<boolean> {
   const parts = path.split('/')
+  if (excludeAssets && parts.some(isExcludedAsset)) return false
   if (parts.some(part => part === '.git' || part === '.hg' || part === '.svn')) return false
   const nodeModulesIndex = parts.indexOf('node_modules')
   if (!captureNodeModules && nodeModulesIndex !== -1 && nodeModulesIndex < parts.length - 1) return false
@@ -97,7 +102,7 @@ async function removeManagedPath(root: string, path: string, captureNodeModules:
     }
     await files.chmod(filename, 0o700)
     let removed = false
-    for (const child of await files.readdir(filename)) removed = await removeManagedPath(root, `${path}/${child}`, captureNodeModules, files) || removed
+    for (const child of await files.readdir(filename)) removed = await removeManagedPath(root, `${path}/${child}`, captureNodeModules, files, excludeAssets) || removed
     try { await files.rmdir(filename); removed = true } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOTEMPTY') throw error
     }
@@ -108,10 +113,10 @@ async function removeManagedPath(root: string, path: string, captureNodeModules:
   }
 }
 
-async function restoreRoot(rootManifest: CheckpointManifest['roots'][number], destination: string, captureNodeModules: boolean, readBlob: (hash: string) => Promise<Buffer>, createSymlink: (target: string, path: string) => Promise<void>, files: RestoreFileOperations): Promise<string[]> {
+async function restoreRoot(rootManifest: CheckpointManifest['roots'][number], destination: string, captureNodeModules: boolean, readBlob: (hash: string) => Promise<Buffer>, createSymlink: (target: string, path: string) => Promise<void>, files: RestoreFileOperations, excludeAssets: boolean): Promise<string[]> {
   await files.mkdir(destination, { recursive: true, mode: 0o700 })
   const canonicalDestination = resolve(destination)
-  const records = rootManifest.entries.filter(entry => !isExcludedEntry(entry, captureNodeModules)).slice().sort((a, b) => a.path.split('/').length - b.path.split('/').length || a.path.localeCompare(b.path))
+  const records = rootManifest.entries.filter(entry => !isExcludedEntry(entry, captureNodeModules, excludeAssets)).slice().sort((a, b) => a.path.split('/').length - b.path.split('/').length || a.path.localeCompare(b.path))
   for (const entry of records) await assertParentsAreDirectories(canonicalDestination, safePath(canonicalDestination, entry.path), files)
   const applied: string[] = []
   for (const entry of records.filter(item => item.kind === 'dir')) {
@@ -137,7 +142,7 @@ async function restoreRoot(rootManifest: CheckpointManifest['roots'][number], de
   for (const entry of records.filter(item => item.kind === 'symlink')) {
     const filename = safePath(canonicalDestination, entry.path)
     await files.mkdir(dirname(filename), { recursive: true, mode: 0o755 })
-    if (await removeManagedPath(canonicalDestination, entry.path, captureNodeModules, files)) {
+    if (await removeManagedPath(canonicalDestination, entry.path, captureNodeModules, files, excludeAssets)) {
       applied.push(filename)
     }
     try {
@@ -198,10 +203,14 @@ export async function applyManifest(
         return replacement === undefined || replacement.kind !== entry.kind
       }).sort((a, b) => b.path.split('/').length - a.path.split('/').length)
       for (const entry of removals) {
-        if (await removeManagedPath(destination, entry.path, manifest.captureNodeModules, files)) results.push(resolve(destination, ...entry.path.split('/')))
+        if (await removeManagedPath(destination, entry.path, manifest.captureNodeModules, files, manifest.assetPolicy === ASSET_POLICY)) {
+          results.push(resolve(destination, ...entry.path.split('/')))
+        }
       }
     }
-    results.push(...await restoreRoot(root, destination, manifest.captureNodeModules, readBlob, createSymlink, files))
+    results.push(...await restoreRoot(
+      root, destination, manifest.captureNodeModules, readBlob, createSymlink, files, manifest.assetPolicy === ASSET_POLICY,
+    ))
   }
   return results
 }

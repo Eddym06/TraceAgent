@@ -77,6 +77,8 @@ export interface CheckpointManifest {
   sessionId: string
   capturedAt: number
   captureNodeModules: boolean
+  /** Absent in legacy manifests, which retain their original capture policy. */
+  assetPolicy?: 'standard-v1'
   roots: RootManifest[]
 }
 

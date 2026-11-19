@@ -8,6 +8,7 @@ import { withCheckpointPerformanceLog } from './performance.ts'
 import { acquireMutationLease, type MutationLease } from './lease.ts'
 import { applyManifest, cleanupRestoreTemps, compareRoots, mapDestinations, type RestoreJournal } from './restore.ts'
 import { type CaptureOptions, type CheckpointManifest, type CheckpointStore, type CheckpointStoreConfig, type MappedCaptureOptions, type RestoreOptions, type RootManifest } from './types.ts'
+import { ASSET_POLICY } from './asset-policy.ts'
 
 const OWNER_MODE = 0o700
 
@@ -290,8 +291,9 @@ export async function createCheckpointStore(
 
   async function captureMapped(
     rootPairs: Array<{ manifestRoot: string; physicalRoot: string }>,
-    options: Pick<CaptureOptions, 'branchId' | 'sessionId' | 'captureNodeModules' | 'previousManifest' | 'hashScope'>,
+    options: Pick<CaptureOptions, 'branchId' | 'sessionId' | 'captureNodeModules' | 'previousManifest' | 'hashScope'> & { assetPolicy?: 'standard-v1' | 'legacy' },
   ): Promise<CheckpointManifest> {
+    const excludeAssets = options.assetPolicy !== 'legacy'
     const canonicalPairs = await Promise.all(rootPairs.map(async pair => ({
       manifestRoot: pair.manifestRoot,
       physicalRoot: await canonicalRoot(pair.physicalRoot, storePath, options.captureNodeModules),
@@ -305,7 +307,8 @@ export async function createCheckpointStore(
         previousManifest = await getManifest(previousManifest.id)
         if (previousManifest.branchId !== options.branchId
           || previousManifest.sessionId !== options.sessionId
-          || previousManifest.captureNodeModules !== (options.captureNodeModules ?? false)) previousManifest = undefined
+          || previousManifest.captureNodeModules !== (options.captureNodeModules ?? false)
+          || (previousManifest.assetPolicy === ASSET_POLICY) !== excludeAssets) previousManifest = undefined
       }
     }
     const roots: RootManifest[] = []
@@ -321,7 +324,7 @@ export async function createCheckpointStore(
       }
       const accepted = await (internals.captureVerifiedRoot ?? captureVerifiedRoot)(
         pair.physicalRoot, options.captureNodeModules, captureRoot, undefined, mappedPreviousManifest, undefined,
-        hashIndex === undefined ? { limiter: io } : { limiter: io, hashIndex },
+        hashIndex === undefined ? { limiter: io, excludeAssets } : { limiter: io, hashIndex, excludeAssets },
       )
       for (const [hash, content] of accepted.blobs) blobs.set(hash, content)
       roots.push({ ...accepted.manifest, root: pair.manifestRoot })
@@ -330,7 +333,8 @@ export async function createCheckpointStore(
     if (scope !== undefined) await saveHashRecords(scope, roots[0] as RootManifest)
     const manifest: CheckpointManifest = {
       id: randomUUID(), branchId: options.branchId, sessionId: options.sessionId,
-      capturedAt: Date.now(), captureNodeModules: options.captureNodeModules ?? false, roots,
+      capturedAt: Date.now(), captureNodeModules: options.captureNodeModules ?? false,
+      ...excludeAssets ? { assetPolicy: ASSET_POLICY } : {}, roots,
     }
     await persistManifest(manifest)
     return manifest
@@ -342,6 +346,7 @@ export async function createCheckpointStore(
     const manifest = JSON.parse(await readFile(join(storePath, 'manifests', `${manifestId}.json`), 'utf8')) as CheckpointManifest
     if (manifest.id !== manifestId) throw new Error(`checkpoint manifest id mismatch: ${manifestId}`)
     if (!Array.isArray(manifest.roots) || manifest.roots.length === 0 || typeof manifest.captureNodeModules !== 'boolean') throw new Error(`invalid checkpoint manifest: ${manifestId}`)
+    if (manifest.assetPolicy !== undefined && manifest.assetPolicy !== ASSET_POLICY) throw new Error(`unsupported checkpoint asset policy: ${manifestId}`)
     for (const root of manifest.roots) {
       if (!isAbsolute(root.root) || !Array.isArray(root.entries) || typeof root.generation !== 'string') throw new Error(`invalid checkpoint roots: ${manifestId}`)
       entriesByPath(root.entries)
@@ -450,6 +455,7 @@ export async function createCheckpointStore(
       const limiter = options.io ?? io
       const seeded = await captureRoot(root, false, undefined, undefined, undefined, {
         limiter,
+        excludeAssets: true,
         hashIndex: hashIndexOver(await loadHashRecords(options.hashScope)),
         sink: (hash, bytes) => limiter.run(() => ensureCheckpointBlob(storePath, hash, bytes)),
       })
@@ -466,10 +472,12 @@ export async function createCheckpointStore(
           ? {
             id: 'empty-destination', branchId: target.branchId, sessionId: target.sessionId, capturedAt: 0,
             captureNodeModules: target.captureNodeModules,
+            ...target.assetPolicy === undefined ? {} : { assetPolicy: target.assetPolicy },
             roots: target.roots.map(root => ({ root: root.root, entries: [], generation: sha256(Buffer.from('[]')) })),
           } satisfies CheckpointManifest
           : await getManifest(options.expectedManifestId)
         if (expected.captureNodeModules !== target.captureNodeModules) throw new Error('expected and target checkpoints use different node_modules capture policies')
+        if (expected.assetPolicy !== target.assetPolicy) throw new Error('expected and target checkpoints use different asset capture policies')
         if (expected.roots.map(root => root.root).sort().join('\0') !== target.roots.map(root => root.root).sort().join('\0')) throw new Error('expected and target checkpoints must cover the same roots')
         const physicalRoots = target.roots.map(root => destinations[root.root] as string)
         for (const root of physicalRoots) {
@@ -480,7 +488,9 @@ export async function createCheckpointStore(
         const actualByRoot = new Map<string, CapturedRoot>()
         for (const root of target.roots) {
           const physicalRoot = destinations[root.root] as string
-          const actual = await captureRoot(physicalRoot, expected.captureNodeModules, undefined, undefined, undefined, { limiter: io })
+          const actual = await captureRoot(physicalRoot, expected.captureNodeModules, undefined, undefined, undefined, {
+            limiter: io, excludeAssets: expected.assetPolicy === ASSET_POLICY,
+          })
           actualByRoot.set(physicalRoot, actual)
         }
         const conflicts = await compareRoots(expected, actualByRoot, destinations)
@@ -490,6 +500,7 @@ export async function createCheckpointStore(
         })), {
           branchId: target.branchId, sessionId: target.sessionId,
           captureNodeModules: target.captureNodeModules,
+          assetPolicy: target.assetPolicy ?? 'legacy',
         })
         const journalId = randomUUID()
         const journalPath = join(storePath, 'journal', `${journalId}.journal`)

@@ -23,6 +23,23 @@ afterEach(async () => {
   await Promise.all(temporaryPaths.splice(0).map(path => rm(path, { recursive: true, force: true })))
 })
 
+it('excludes models and preserves them when restoring a checkpoint that removes their parent', async () => {
+  const { root, storePath } = await fixture()
+  const store = await createCheckpointStore({ storePath })
+  const options = { roots: [root], branchId: 'b', sessionId: 's' }
+  const base = await store.capture(options)
+  await mkdir(join(root, 'generated'))
+  await writeFile(join(root, 'generated', 'code.ts'), 'new code')
+  await writeFile(join(root, 'generated', 'weights.pt'), 'model bytes')
+  const head = await store.capture(options)
+  expect(head.assetPolicy).toBe('standard-v1')
+  expect(head.roots[0]?.entries.map(entry => entry.path)).toEqual(['generated', 'generated/code.ts'])
+  const result = await store.restore(base.id, { expectedManifestId: head.id })
+  expect(result.conflicts).toEqual([])
+  expect(await readFile(join(root, 'generated', 'weights.pt'), 'utf8')).toBe('model bytes')
+  await expect(readFile(join(root, 'generated', 'code.ts'))).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
 it('deduplicates blobs, restores against the expected head, and reports external edits without mutation', async () => {
   const { root, storePath } = await fixture()
   await writeFile(join(root, 'file.txt'), 'before')
