@@ -31,6 +31,7 @@ At the end of the turn call `seal({ read })`. The reader returns the current sta
 `turns/<n>.json` holds `{ version, sessionId, root, turn, startedAt, sealedAt?, sealed, limits, entries }`. Each entry is `{ path, existedBefore, beforeHash?, mode?, afterHash?, size }`, with `/` separators relative to `root`. Blobs live in `blobs/<sha256>` and are reused when two turns store the same prior content. `list` and `read` return a synthetic record with `limits: ["change-journal-corrupt"]` for a malformed or unreadable turn file instead of throwing. An open (`sealed: false`) turn is never undoable.
 
 An entry may carry `origin: 'shell-comparison'` when a caller detected the path by comparing states around a shell call. This label does not identify the writer; concurrent external changes can appear in the same comparison.
+Undo treats removal of a file first observed during a shell comparison as `shell-origin-unknown` unless forced: it might have been moved from an excluded or external path rather than created by the command.
 
 ## Restoration timeline
 

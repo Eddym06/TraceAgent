@@ -31,6 +31,7 @@ Al terminar el turno llama a `seal({ read })`. El lector devuelve el estado actu
 `turns/<n>.json` contiene `{ version, sessionId, root, turn, startedAt, sealedAt?, sealed, limits, entries }`. Cada entrada es `{ path, existedBefore, beforeHash?, mode?, afterHash?, size }`, con separadores `/` relativos a `root`. Los blobs viven en `blobs/<sha256>` y se reutilizan cuando dos turnos guardan el mismo contenido previo. `list` y `read` devuelven un registro sintético con `limits: ["change-journal-corrupt"]` para un archivo de turno malformado o ilegible en vez de lanzar. Un turno abierto (`sealed: false`) nunca se puede deshacer.
 
 Una entrada puede llevar `origin: 'shell-comparison'` cuando se detectó mediante una comparación alrededor de una llamada al shell. La etiqueta no identifica al escritor; los cambios externos simultáneos también pueden aparecer en la comparación.
+Undo trata como `shell-origin-unknown` la eliminación de un archivo observado por primera vez en esa comparación, salvo que se fuerce: podría haberse movido desde una ruta excluida o externa en vez de haberse creado con el comando.
 
 ## Límites
 

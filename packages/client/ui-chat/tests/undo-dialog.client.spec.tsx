@@ -291,9 +291,9 @@ describe('undo dialog plan', () => {
     await ready(call)
 
     fireEvent.click(screen.getByRole('button', { name: 'Overwrite my edits' }))
-    expect(screen.getByText('This restores every file in the plan, even files you kept, and replaces the files you edited after the turn. Your edits will be lost.')).toBeDefined()
+    expect(screen.getByText('This restores every file in the plan, replaces later edits, and may remove files of unknown origin. Your work may be lost.')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    expect(screen.queryByText(/Your edits will be lost/)).toBeNull()
+    expect(screen.queryByText(/Your work may be lost/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Overwrite my edits' }))
     fireEvent.click(screen.getByRole('button', { name: 'Overwrite and undo' }))

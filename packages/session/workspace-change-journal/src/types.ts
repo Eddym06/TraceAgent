@@ -470,6 +470,9 @@ export const UNDO_REASON_CONFLICT = 'content-changed'
 /** The turn created the file, but it exists again with other content. */
 export const UNDO_REASON_RECREATED = 'recreated'
 
+/** A shell comparison cannot prove that a newly observed file was created by the shell. */
+export const UNDO_REASON_SHELL_ORIGIN_UNKNOWN = 'shell-origin-unknown'
+
 /** The destination path, or one of its parents, is a symbolic link today. */
 export const UNDO_REASON_SYMLINK = 'symlink'
 

@@ -464,7 +464,9 @@ describe('in-place turn journal', () => {
     expect(record.entries.every(entry => entry.origin === 'shell-comparison')).toBe(true)
     expect(endEvent(agent, 1)?.data.undo).toMatchObject({ state: 'partial', untrackedTools: ['bash'] })
     const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
-    const result = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1 })
+    const plan = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1, dryRun: true })
+    expect(plan.conflicts).toContainEqual({ path: 'created.txt', reason: 'shell-origin-unknown' })
+    const result = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1, force: true })
     expect(result.conflicts).toEqual([])
     expect(result.applied.every(entry => entry.origin === 'shell-comparison')).toBe(true)
     expect(await readFile(join(workspace, 'changed.txt'), 'utf8')).toBe('before')
@@ -494,6 +496,26 @@ describe('in-place turn journal', () => {
     const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
     await undo.undo({ sessionId: 'limited-shell', fromTurn: 1 })
     expect(await readFile(join(workspace, 'b.txt'), 'utf8')).toBe('after')
+  }, 60_000)
+
+  it('does not delete a model moved from an excluded path by a shell command', async () => {
+    const { ctx, workspace } = await harness({})
+    await writeFile(join(workspace, 'weights.pt'), 'model data')
+    ctx.tools.register(defineContentToolFixture({
+      name: 'bash', description: 'Move a model.', parameters: {},
+      async execute() {
+        await promisify(execFile)(process.execPath, ['-e', "require('fs').renameSync('weights.pt','weights.txt')"], { cwd: workspace })
+        return [{ type: 'text', text: 'ran' }]
+      },
+    }))
+    ctx.llm.registerAdapter(['move-model'], new SequenceAdapter([{ name: 'bash', arguments: {} }]))
+    const agent = await ctx.agentLoop.create(SessionId('move-model'), { provider: 'move-model', model: 'move-model' }, { cwd: workspace })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'run' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+    const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
+    const result = await undo.undo({ sessionId: 'move-model', fromTurn: 1 })
+    expect(result.conflicts).toContainEqual({ path: 'weights.txt', reason: 'shell-origin-unknown' })
+    expect(await readFile(join(workspace, 'weights.txt'), 'utf8')).toBe('model data')
   }, 60_000)
 
   it('reuses a shell baseline between consecutive commands in one turn', async () => {

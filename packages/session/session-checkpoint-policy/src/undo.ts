@@ -42,6 +42,7 @@ import {
   UNDO_REASON_NOT_PARTIAL,
   UNDO_REASON_PRIOR_UNAVAILABLE,
   UNDO_REASON_RECREATED,
+  UNDO_REASON_SHELL_ORIGIN_UNKNOWN,
   UNDO_REASON_REDO_UNAVAILABLE,
   UNDO_REASON_SYMLINK,
   UNDO_REASON_TOO_LARGE,
@@ -432,6 +433,9 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     if (current.kind === 'absent') {
       if (plan.expectedHash === undefined) return undefined
       return force ? undefined : { path: plan.path, reason: UNDO_REASON_CONFLICT }
+    }
+    if (plan.action === 'removed' && plan.origin === 'shell-comparison' && !force) {
+      return { path: plan.path, reason: UNDO_REASON_SHELL_ORIGIN_UNKNOWN }
     }
     if (plan.expectedHash === undefined) {
       // The selected turns removed the path; a recreated file is a conflict unless forced.

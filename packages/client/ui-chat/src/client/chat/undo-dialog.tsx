@@ -61,6 +61,7 @@ export function reasonText(reason: string, t: ChatViewSlotProps['t']): string {
   switch (reason) {
     case 'content-changed': return t('undo.reason.content-changed')
     case 'recreated': return t('undo.reason.recreated')
+    case 'shell-origin-unknown': return t('undo.reason.shellOriginUnknown')
     case 'symlink': return t('undo.reason.symlink')
     case 'not-a-file': return t('undo.reason.not-a-file')
     case 'prior-unavailable': return t('undo.reason.prior-unavailable')
