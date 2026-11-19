@@ -348,8 +348,8 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
   const data = node.data
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
-  // What to do once the file changes of an in-place turn are undone: edit the message, or resend it as it is.
-  const [afterUndo, setAfterUndo] = useState<{ readonly kind: 'edit' | 'retry'; readonly text: string } | undefined>(undefined)
+  // The original files stay untouched until the edited message is submitted.
+  const [afterUndo, setAfterUndo] = useState<{ readonly text: string } | undefined>(undefined)
   useUndoneRevision()
   // A user turn can be re-run: edit-and-resend or re-run unchanged, each in a
   // branch. Steering messages and non-turn-anchored nodes cannot.
@@ -401,7 +401,8 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
   if (editing && resubmit !== undefined && turn !== undefined) {
     const send = (): void => {
       if (draft.trim() === '') return
-      resubmit(turn, draft)
+      if (needsUndo) setAfterUndo({ text: draft })
+      else resubmit(turn, draft)
       setEditing(false)
     }
     return (
@@ -443,8 +444,7 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
             const next = afterUndo
             setAfterUndo(undefined)
             if (resubmit === undefined) return
-            if (next.kind === 'retry') resubmit(turn, next.text)
-            else startEdit(next.text)
+            resubmit(turn, next.text)
           }}
         />
       )}
@@ -464,8 +464,8 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
             className={css.actions}
             {...resubmit !== undefined && turn !== undefined && node.kind === 'user'
               ? {
-                onEdit: () => { if (needsUndo) setAfterUndo({ kind: 'edit', text }); else startEdit(text) },
-                onRetry: () => { if (needsUndo) setAfterUndo({ kind: 'retry', text }); else resubmit(turn, text) },
+                onEdit: () => { startEdit(text) },
+                onRetry: () => { if (needsUndo) setAfterUndo({ text }); else resubmit(turn, text) },
                 resubmitUnavailable: canResendInPlace ? undefined : resubmitUnavailable,
               }
               : {}}

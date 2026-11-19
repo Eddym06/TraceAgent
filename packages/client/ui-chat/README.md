@@ -14,6 +14,8 @@ File-mention providers receive the viewed Session ID with the closing-turn owner
 
 Editing or re-running a message starts a fork before that turn. A fully tracked in-place suffix with no files to restore is consumed automatically; other in-place changes require the undo review, and conflicts remain protected. The source conversation is retained.
 
+Opening or cancelling the message editor leaves workspace files unchanged; undo review starts only when the edited text is sent.
+
 ## Table of Contents
 
 - [Reference previews](#reference-previews)

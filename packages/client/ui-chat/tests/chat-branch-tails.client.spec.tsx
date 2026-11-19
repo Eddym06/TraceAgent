@@ -166,6 +166,25 @@ describe('MessageItem arms', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
       expect(resubmit).toHaveBeenCalledWith(1, 'hello')
     })
+
+    it('keeps files untouched if editing is cancelled and reviews undo only on submit', async () => {
+      const resubmit = vi.fn()
+      const undoTurns = vi.fn(async (request: { dryRun?: boolean }) => ({ ...planned, dryRun: request.dryRun === true }))
+      const props = { ...inPlaceNode('tracking', resubmit), undoTurns }
+      render(<UserMessageNodeView {...(props as unknown as ChatNodeViewProps<'user' | 'steering'>)} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Edit message' }))
+      expect(screen.getByRole('textbox')).toBeTruthy()
+      expect(undoTurns).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(undoTurns).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Edit message' }))
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'revised' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+      await vi.waitFor(() => { expect(undoTurns).toHaveBeenCalledWith(expect.objectContaining({ fromTurn: 1, dryRun: true })) })
+      expect(resubmit).not.toHaveBeenCalled()
+      fireEvent.click(await screen.findByRole('button', { name: /^Undo/ }))
+      await vi.waitFor(() => { expect(resubmit).toHaveBeenCalledWith(1, 'revised') })
+    })
   })
 
   it('gates edit and rerun by the turn checkpoint and explains an unavailable baseline', () => {
