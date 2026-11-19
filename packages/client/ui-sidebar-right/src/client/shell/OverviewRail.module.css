@@ -15,6 +15,10 @@
   min-height: 0;
 }
 
+.rail:not([data-open]) {
+  width: auto;
+}
+
 .island {
   display: grid;
   grid-template-rows: auto 0fr;
