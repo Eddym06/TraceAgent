@@ -442,6 +442,8 @@ describe('in-place turn journal', () => {
 
   it('captures created, changed and deleted files from a real child process', async () => {
     const { ctx, workspace, journalRoot } = await harness({})
+    const observed: string[] = []
+    ctx.on('fs/observed', (target) => { observed.push(target.displayPath) })
     await writeFile(join(workspace, 'changed.txt'), 'before')
     await writeFile(join(workspace, 'deleted.txt'), 'keep')
     await writeFile(join(workspace, 'weights.pt'), 'model before')
@@ -462,6 +464,8 @@ describe('in-place turn journal', () => {
     }
     expect(record.entries.map(entry => entry.path).sort()).toEqual(['changed.txt', 'created.txt', 'deleted.txt'])
     expect(record.entries.every(entry => entry.origin === 'shell-comparison')).toBe(true)
+    expect(observed.map(path => path.replaceAll('\\', '/').split('/').at(-1)).sort())
+      .toEqual(['changed.txt', 'created.txt', 'deleted.txt'])
     expect(endEvent(agent, 1)?.data.undo).toMatchObject({ state: 'partial', untrackedTools: ['bash'] })
     const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
     const plan = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1, dryRun: true })

@@ -714,6 +714,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
               externalBySession.delete(oldest)
             }
             externalBySession.set(sessionId, after)
+            const workspaceTarget = await files.resolve(root)
             for (const path of new Set([...before.entries.keys(), ...after.entries.keys()])) {
               if (overlaps()) break
               if (externalPathSkipped(path, before.skipped) || externalPathSkipped(path, after.skipped)) continue
@@ -722,6 +723,12 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
               await inPlaceChangeJournal.captureExternal(sessionId, path, old === undefined
                 ? { kind: 'absent' }
                 : { kind: 'file', bytes: old.bytes })
+              const target = await files.resolve(path, { cwd: root })
+              if (!files.contains(workspaceTarget, target)) continue
+              const current = await files.stat(target)
+              ctx.emit('fs/observed', target, current === undefined
+                ? { kind: 'absent' }
+                : { kind: 'present', version: current.version }, undefined)
             }
           } else {
             externalBySession.delete(sessionId)
