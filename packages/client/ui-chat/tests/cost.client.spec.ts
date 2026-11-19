@@ -30,7 +30,8 @@ describe('estimateTurnCostUsd', () => {
     expect(estimateTurnCostUsd(usage({
       routes: [{ provider: 'deepseek', model: 'flash' }, { provider: 'x', model: 'plain' }],
     }), PRICES)).toBeUndefined()
-    expect(estimateTurnCostUsd(usage({ routes: undefined }), PRICES)).toBeUndefined()
+    const { routes: _routes, ...unattributed } = usage({})
+    expect(estimateTurnCostUsd(unattributed, PRICES)).toBeUndefined()
     expect(estimateTurnCostUsd(usage({}), {})).toBeUndefined()
   })
 })

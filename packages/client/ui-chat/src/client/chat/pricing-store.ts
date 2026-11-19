@@ -23,10 +23,13 @@ export function bindModelPricing(source: SnapshotStore<Readonly<Record<string, M
   }
 }
 
+const subscribe = (listener: () => void): (() => void) => pricing.subscribe(listener)
+const getSnapshot = (): Readonly<Record<string, ModelPrice>> => pricing.getSnapshot()
+
 /**
  * Read the live price table.
  * @returns USD-per-million-token prices keyed `provider/model`.
  */
 export function useModelPricing(): Readonly<Record<string, ModelPrice>> {
-  return useSyncExternalStore(pricing.subscribe, pricing.getSnapshot, pricing.getSnapshot)
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }

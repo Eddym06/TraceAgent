@@ -90,6 +90,7 @@ export function CommandPalette({
     return items.filter(s => s.label.toLowerCase().includes(q) || s.keys.toLowerCase().includes(q))
   }, [q, t])
 
+  const newSessionKeys = GLOBAL_SHORTCUTS.find(shortcut => shortcut.handle?.id === 'newSession')?.keys
   const newSessionLabel = t('palette.action.newSession')
   const showNewSession = onNewSession !== undefined && (q === '' || newSessionLabel.toLowerCase().includes(q))
   const hasResults = showNewSession || filteredWorkspaces.length > 0 || currentWorkspaceSessions.length > 0
@@ -135,7 +136,7 @@ export function CommandPalette({
               >
                 <span className={css.itemIcon}>+</span>
                 <span className={css.itemLabel}>{newSessionLabel}</span>
-                <kbd className={css.kbd}>Alt+N</kbd>
+                <kbd className={css.kbd}>{newSessionKeys}</kbd>
               </button>
             </div>
           )}
