@@ -76,11 +76,6 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   const groups = useMemo(() => groupActivity(items), [items])
   const attention = activityAttention(items)
   const open = turnProcess.open
-  // A glyph that was animating while the Turn ran finishes its mark and plays the beam; one that mounts on a
-  // finished Turn rests, so history does not animate.
-  const [sawLive, setSawLive] = useState(live)
-  useEffect(() => { if (live) setSawLive(true) }, [live])
-
   // A failure that appears while the Turn runs shows `Failed` on the pill for a moment, in the pill's own colour.
   const [failedFlash, setFailedFlash] = useState(false)
   const sawError = useRef(attention.error)
@@ -152,14 +147,8 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
           turnProcess.setOpen(!open)
         }}
       >
-        <TraceGlyph
-          className={css.spark}
-          mode={live || sawLive ? 'loader' : 'static'}
-          then="beam"
-          beamCycles={2}
-          finishing={!live}
-          size={30}
-        />
+        {/* The glyph marks the running Turn only; closed Turns in the history carry no repeated mark. */}
+        {live && <TraceGlyph className={css.spark} mode="loader" size={30} />}
         {live && !failedFlash && <ActivityKindIcon kind={liveKind} className={css.kind} />}
         <span className={css.labels}>
           <span key={dwelled.label} className={css.label} data-live={live || undefined}>{dwelled.label}</span>
