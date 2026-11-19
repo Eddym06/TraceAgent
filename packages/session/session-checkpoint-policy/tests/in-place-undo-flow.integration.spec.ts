@@ -147,6 +147,26 @@ async function harness(options: {
 }
 
 describe('in-place undo over real tools', () => {
+  it('does not retain or remove an excluded model when undoing a mixed turn', async () => {
+    const { ctx, workspace, agent } = await harness({
+      journal: true,
+      calls: [{ name: 'write', arguments: { file_path: 'weights.pt', content: 'modified weights' } }],
+    })
+    await writeFile(join(workspace, 'weights.pt'), 'original weights')
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'modify weights' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+    expect(await readFile(join(workspace, 'weights.pt'), 'utf8')).toBe('modified weights')
+    const journal = ctx.get('workspaceChangeJournal')!
+    const records = await journal.list('in-place-flow')
+    expect(records[0]?.limits).toContain('change-journal-limit')
+    expect(records[0]?.entries[0]?.beforeHash).toBeUndefined()
+    const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
+    const result = await undo.undo({ sessionId: 'in-place-flow', fromTurn: 1, allowLimited: true, partial: true })
+    expect(result.applied).toEqual([])
+    expect(result.conflicts).toEqual(expect.arrayContaining([expect.objectContaining({ path: 'weights.pt', reason: 'prior-unavailable' })]))
+    expect(await readFile(join(workspace, 'weights.pt'), 'utf8')).toBe('modified weights')
+  }, 60_000)
+
   /** Two turns that write, edit, and remove real files through the fs tools. */
   async function twoTurns(): Promise<{
     ctx: Context
