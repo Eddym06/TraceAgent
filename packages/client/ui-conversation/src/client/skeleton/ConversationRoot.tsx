@@ -12,6 +12,8 @@ import { HeroShell, HeroSuggestions, WorkspaceChip, workspaceLabel } from './Emp
 import { CommandPalette } from './CommandPalette.tsx'
 import { matchGlobalShortcut } from './global-shortcuts.ts'
 import { useSessionDeepLink } from './session-deep-link.ts'
+import { AwayDigestCard } from './AwayDigestCard.tsx'
+import { buildAwayDigest, useAwaySince } from './away-digest.ts'
 import { useComposerGlide } from './use-composer-glide.ts'
 import css from './ConversationRoot.module.css'
 
@@ -169,6 +171,10 @@ export function ConversationRoot({
     blank: summaryBlank === true,
     openSession,
   })
+
+  // Back after 5+ minutes away: say which Sessions finished or still run.
+  const { awaySince, dismiss: dismissAway } = useAwaySince()
+  const digest = awaySince === undefined ? undefined : buildAwayDigest(sessionList, awaySince)
 
   // A blank Session in the Workspace that holds the open Session, for the palette action and Alt+N.
   const currentWorkspaceId = sessionId === undefined
@@ -442,6 +448,9 @@ export function ConversationRoot({
             onClose={() => { setPaletteOpen(false) }}
             t={t}
           />
+        )}
+        {digest !== undefined && (
+          <AwayDigestCard digest={digest} openSession={(id) => { dismissAway(); openSession(id) }} onDismiss={dismissAway} t={t} />
         )}
         <div className={css.body}>
           <div className={css.scrollBody} data-conversation-scroll="">
