@@ -30,6 +30,8 @@ History pages and follow opening snapshots carry one `{ type: 'event', event: Se
 
 Rewinding a completed session without a workspace does not require a file checkpoint when the selected turn and every later turn made no tool calls. The fork still retains the source session; tool calls or an open turn prevent this text-only exception.
 
+An in-place rewind requires every affected journal turn to be completely undone. A partial undo with unresolved conflicts does not authorize the conversation fork.
+
 The same operation is available to authenticated HTTP clients as `POST /api/sessions/test-prompt` with JSON `{ "sessionId": "...", "prompt": "...", "timeoutMs": 30000 }`. It returns the Remote result, with `404` for an unknown session, `408` when the turn times out, and `400` for invalid input. The shared Connection route applies its normal browser/API authentication; callers need the same authenticated API context as other TraceAgent endpoints.
 
 The Client journal validates exact V3 event envelopes before publishing follow snapshots, live entries, or history pages. It reuses the browser-safe Session validators for required surface markers, exact replacement endpoints, earlier unique source seqs, embedded Assistant provenance, request-header omissions, and tool-error consistency. Invalid records fail without field stripping or normalization; range membership and source existence remain durable-log checks on the Host.

@@ -26,6 +26,8 @@ kind: "package-reference"
 
 没有工作区的已完成 Session 若所选轮次及其后续轮次均未调用工具，回退时无需文件检查点。fork 会保留原 Session；存在工具调用或未完成轮次时不能使用此纯文本例外。
 
+原地回退要求受影响的每个日志轮次均已完整撤销。仍有未解决冲突的部分撤销不能授权对话 fork。
+
 历史页与 follow opening 快照为每个持久 Session 事件携带一条 `{ type: 'event', event: SessionWireEvent }` record。Client 把每条已接受 record 保留为一个持久 `SessionEventLikeEntry`；Assistant token 边界保留在 `assistant/message` 或 `assistant/attempt` 的紧凑流内。工具参数、结果内容、失败信息和 `tool/result.data.meta` 原样通过；控制器不解析工具定义、不运行展示转换器，也不附加 UI 数据。
 
 Client journal 在发布 follow 快照、live entry 或历史页之前验证精确的 V3 事件 envelope。它复用浏览器安全的 Session validator，检查必需的 surface marker、精确的 replacement endpoint、更早且唯一的 source seq、内嵌 Assistant 来源、request header 可选字段的省略规则以及工具错误一致性。无效 record 直接失败，不删除字段或归一化；范围成员与来源存在性仍由 Host 的持久日志检查。

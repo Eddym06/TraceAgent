@@ -315,7 +315,7 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
       } else {
         // A path-scoped apply leaves the turn pending; the tail keeps its undo action.
         setView({ kind: 'done', report, ...request.paths === undefined ? {} : { partial: true } })
-        if (request.paths === undefined) onUndone?.({ from: first, through: last })
+        if (request.paths === undefined && report.conflicts.length === 0) onUndone?.({ from: first, through: last })
       }
     } catch (error) {
       setView(failure(error))

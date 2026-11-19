@@ -293,7 +293,7 @@ describe('undo dialog plan', () => {
 
   it('shows what is left after a partial undo and keeps the skipped files visible', async () => {
     const call = vi.fn<UndoTurnsCall>(async () => withConflict)
-    harness(call)
+    const { onUndone } = harness(call)
     await ready(call)
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo what is possible' }))
@@ -301,6 +301,7 @@ describe('undo dialog plan', () => {
     await waitFor(() => { expect(screen.getByText('Changes undone')).toBeDefined() })
     expect(screen.getByText(/1 file\(s\) were left untouched\./)).toBeDefined()
     expect(screen.getByText('c.txt')).toBeDefined()
+    expect(onUndone).not.toHaveBeenCalled()
   })
 
   it('re-plans when a conflict appears between the plan and the apply', async () => {

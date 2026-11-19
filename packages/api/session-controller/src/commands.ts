@@ -457,7 +457,7 @@ export class SessionCommandController {
       throw new RemoteError('session/fork-unavailable', 'this deployment journals no in-place turn', { sessionId })
     }
     const { turns } = await undo.timeline(sessionId)
-    if (turns.some(entry => entry.turn >= fromJournalTurn && entry.undone === undefined)) {
+    if (turns.some(entry => entry.turn >= fromJournalTurn && (entry.undone === undefined || entry.undone.mode !== 'all'))) {
       throw new RemoteError(
         'session/fork-unavailable',
         'undo the file changes of this turn and the turns after it before rewinding the conversation',

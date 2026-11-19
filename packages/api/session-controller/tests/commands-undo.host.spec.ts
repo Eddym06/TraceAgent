@@ -277,6 +277,18 @@ describe('session fork rewinding to an in-place turn', () => {
       .rejects.toMatchObject({ code: 'session/fork-unavailable', message: 'undo the file changes of this turn and the turns after it before rewinding the conversation' })
   })
 
+  it('refuses a conversation rewind after an undo left unresolved file conflicts', async () => {
+    const commands = controller({
+      undo: {
+        undo: vi.fn(async () => report),
+        timeline: async () => ({ turns: [{ turn: 1, undone: { at: 1, mode: 'partial', conflicts: ['file.txt'] } }], restorations: [] }),
+      },
+      observe: async () => inPlaceTurn({ state: 'tracking', journalTurn: 1 }),
+    })
+    await expect(commands.fork({ sessionId, rewindTurn: 1 }))
+      .rejects.toMatchObject({ code: 'session/fork-unavailable' })
+  })
+
   it('counts from the first journal turn when the turn names none', async () => {
     const commands = controller({
       undo: { undo: vi.fn(async () => report), timeline: async () => timelineOf({ turn: 1 }) },
