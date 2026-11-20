@@ -76,7 +76,7 @@
 
 .search input:focus-visible {
   border-color: var(--ta-accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ta-accent) 18%, transparent);
 }
 
 .catalogHeading {
@@ -317,7 +317,7 @@
   margin: 0;
   border-radius: 8px;
   padding: 8px 10px;
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
+  background: color-mix(in srgb, var(--ta-err) 8%, transparent);
   color: var(--ta-err);
   font-size: 12.5px;
   line-height: 18px;
@@ -355,7 +355,7 @@
 }
 
 .card[data-failed='true'] {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, transparent);
+  border-color: color-mix(in srgb, var(--ta-err) 45%, transparent);
 }
 
 .chevron {
