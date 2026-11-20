@@ -40,7 +40,7 @@
 
 .invalid,
 .conflict {
-  color: var(--dsw-alias-label-error);
+  color: var(--ta-err);
 }
 
 .catalogError {
@@ -49,7 +49,7 @@
   justify-content: space-between;
   gap: 12px;
   font-size: var(--ta-text-xs);
-  color: var(--dsw-alias-label-error);
+  color: var(--ta-err);
 }
 
 .catalogError button {
@@ -108,7 +108,7 @@
 }
 
 .model:hover {
-  background: var(--dsw-alias-bg-layer-4);
+  background: var(--ta-hover);
 }
 
 .modelName,

@@ -106,7 +106,7 @@
   margin: 0;
   font-size: var(--ta-text-xs);
   line-height: 1.5;
-  color: var(--dsw-alias-label-error);
+  color: var(--ta-err);
 }
 
 .discard,
