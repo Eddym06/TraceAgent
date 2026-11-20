@@ -9,11 +9,11 @@
   width: 100%;
   box-sizing: border-box;
   padding: 0 0 14px;
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l2-darkmode-thin);
+  --dsw-elevation-stroke-color: var(--ta-line-1);
   border-radius: 16px;
   background: var(--dsw-specific-input-major);
   box-shadow: var(--dsw-elevation-panel);
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   overflow: hidden;
 }
 
@@ -22,7 +22,7 @@
 }
 
 .card[data-done] {
-  background: var(--dsw-alias-bg-module-platform);
+  background: var(--ta-surface-2);
   box-shadow: none;
 }
 
@@ -44,12 +44,12 @@
 }
 
 .card[data-done] .dot {
-  background: var(--dsw-alias-label-dimmed);
+  background: var(--ta-ink-5);
   box-shadow: none;
 }
 
 .eyebrow {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 12px;
   line-height: 18px;
 }
@@ -67,12 +67,12 @@
 }
 
 .card[data-done] .question {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .detail {
   margin: 4px 0 0;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 13px;
   line-height: 20px;
   overflow-wrap: anywhere;
@@ -104,8 +104,8 @@
 }
 
 .action[data-kind='primary'] {
-  background: var(--dsw-alias-label-primary);
-  color: var(--dsw-alias-label-primary-foreground);
+  background: var(--ta-ink);
+  color: var(--ta-on-ink);
 }
 
 .action[data-kind='primary']:hover:not(:disabled) {
@@ -113,14 +113,14 @@
 }
 
 .action[data-kind='secondary'] {
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .action[data-kind='secondary']:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-hover);
+  color: var(--ta-ink);
 }
 
 .status {
@@ -130,13 +130,13 @@
   gap: 6px;
   margin: 0;
   padding: 12px 16px 0;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 12px;
   line-height: 18px;
 }
 
 .status[data-tone='error'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .statusLabel {
