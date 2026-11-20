@@ -37,8 +37,8 @@ body {
      Firefox macOS equivalent; other engines ignore both lines. */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  color: var(--dsw-alias-label-primary, #0f1115);
-  background: var(--dsw-alias-bg-base, #fff);
+  color: var(--ta-ink);
+  background: var(--ta-canvas);
   /* A pull-to-refresh would reload a running session's shell; the transcript
      itself scrolls, so the gesture has nothing to reach past it. */
   overscroll-behavior-y: none;
