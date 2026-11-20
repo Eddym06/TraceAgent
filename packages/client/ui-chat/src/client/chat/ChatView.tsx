@@ -16,6 +16,9 @@ import { TurnNavigator } from './TurnNavigator.tsx'
 import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
 import { formatRunDuration } from './message-chrome.ts'
 import { LIVE_CLOCK_FROM_MS, LiveActivityStatus, useTurnElapsedMs } from './LiveActivityStatus.tsx'
+import { useModelPricing } from './pricing-store.ts'
+import { buildSessionDigest, useSessionAwaySince } from './session-digest.ts'
+import { SessionDigestCard } from './SessionDigestCard.tsx'
 import css from './ChatView.module.css'
 
 const FOLLOW_THRESHOLD = 24
@@ -223,6 +226,16 @@ export function ChatView({
 }: ChatViewSlotProps) {
   const order = useChat(s => s.order)
   const nodeStore = useChat(s => s.nodes)
+  const chatTimeline = useChat(s => s.timeline)
+  const chatLocations = useChat(s => s.locations)
+  const pricing = useModelPricing()
+  const { awaySince, dismiss: dismissDigest } = useSessionAwaySince()
+  const sessionDigest = useMemo(
+    () => awaySince === undefined
+      ? undefined
+      : buildSessionDigest({ timeline: chatTimeline, locations: chatLocations, nodes: nodeStore }, awaySince, pricing),
+    [awaySince, chatTimeline, chatLocations, nodeStore, pricing],
+  )
   // The rail's items are accumulated in the Chat snapshot, so this selector is
   // both the data and its change signal: the array identity moves only when a
   // Turn enters, leaves, or changes its preview.
@@ -834,6 +847,18 @@ export function ChatView({
 
   return (
     <div className={css.root}>
+      {sessionDigest !== undefined && (
+        <SessionDigestCard
+          digest={sessionDigest}
+          onJumpToTurn={(turn) => {
+            const item = railItems.find(candidate => candidate.turn === turn)
+            if (item !== undefined) navigateToTurn(item)
+            dismissDigest()
+          }}
+          onDismiss={dismissDigest}
+          t={t}
+        />
+      )}
       <div ref={listRef} className={css.scroll}>
         <TurnNavigator
           items={railItems}

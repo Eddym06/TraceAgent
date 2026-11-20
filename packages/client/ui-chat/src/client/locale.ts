@@ -384,6 +384,15 @@ export const en = {
   'path.reveal': 'Show in file explorer',
   'path.openFile': 'Open {name}',
   'message.failure.quota': 'The model provider reports no balance or quota left. Top up the account, or switch to another model in Settings → Models.',
+  'digest.title': 'In this session while you were away',
+  'digest.dismiss': 'Dismiss',
+  'digest.turns.one': '{count} turn finished',
+  'digest.turns.other': '{count} turns finished',
+  'digest.files.one': '{count} file changed (+{added} −{removed})',
+  'digest.files.other': '{count} files changed (+{added} −{removed})',
+  'digest.failures.one': '{count} failure',
+  'digest.failures.other': '{count} failures',
+  'digest.cost': 'Estimated cost {usd} USD',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -764,4 +773,13 @@ export const es: Record<keyof typeof en, string> = {
   'activity.state.ok': 'Listo',
   'activity.state.error': 'Fallido',
   'activity.state.pending': 'Esperando aprobación',
+  'digest.title': 'En esta sesión mientras no estabas',
+  'digest.dismiss': 'Cerrar',
+  'digest.turns.one': '{count} turno terminó',
+  'digest.turns.other': '{count} turnos terminaron',
+  'digest.files.one': '{count} archivo cambiado (+{added} −{removed})',
+  'digest.files.other': '{count} archivos cambiados (+{added} −{removed})',
+  'digest.failures.one': '{count} fallo',
+  'digest.failures.other': '{count} fallos',
+  'digest.cost': 'Coste estimado {usd} USD',
 }

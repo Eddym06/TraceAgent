@@ -1,0 +1,102 @@
+@keyframes sessionDigestEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: var(--dsh-chat-content-width);
+  width: calc(100% - 24px);
+  margin: 8px auto 0;
+  padding: 10px 12px;
+  border: 0.5px solid var(--ta-line-3);
+  border-radius: 10px;
+  background: var(--ta-surface-1);
+  color: var(--ta-ink);
+  font-size: 13px;
+  line-height: 20px;
+  animation: sessionDigestEnter var(--ta-dur-2) var(--ta-ease-out);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.turns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--ta-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.turnsLabel {
+  color: var(--ta-ink-2);
+}
+
+.turnLinks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.turnLabel {
+  color: var(--ta-ink-2);
+}
+
+.dismiss,
+.turnButton {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ta-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dismiss:hover,
+.turnButton:hover {
+  background: var(--ta-hover);
+}
+
+.metrics {
+  margin: 0;
+  color: var(--ta-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics [data-tone='error'] {
+  color: var(--ta-err);
+}
+
+.metrics [data-tone='warn'] {
+  color: var(--ta-warn-label);
+}
+
+.sep {
+  color: var(--ta-ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
