@@ -20,7 +20,7 @@ body {
      the shadow. */
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l4);
   /* blur filter */
-  --dsw-mask-blur: blur(2px);
+  --dsw-mask-blur: var(--ta-mask-blur, blur(2px));
 }
 
 /* Derived elevation values are declared per element instead of inherited from

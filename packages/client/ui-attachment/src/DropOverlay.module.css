@@ -9,7 +9,8 @@
   justify-content: center;
   pointer-events: none;
   background-color: var(--ta-mask-drop);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: var(--ta-mask-blur);
+  backdrop-filter: var(--ta-mask-blur);
   animation: fade-in 160ms ease-out;
 }
 

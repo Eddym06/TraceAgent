@@ -12,8 +12,8 @@
   position: absolute;
   inset: 0;
   background: var(--dsw-alias-bg-mask-1, rgb(0 0 0 / 0.45));
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: var(--ta-mask-blur);
+  backdrop-filter: var(--ta-mask-blur);
   animation: sheet-scrim-in 200ms ease-out;
 }
 

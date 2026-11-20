@@ -10,7 +10,8 @@
   place-items: center;
   padding: 16px;
   background: var(--ta-mask-1);
-  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: var(--ta-mask-blur);
+  backdrop-filter: var(--ta-mask-blur);
 }
 
 .dialog {
