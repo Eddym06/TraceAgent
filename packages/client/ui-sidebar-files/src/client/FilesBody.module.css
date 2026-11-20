@@ -7,7 +7,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.5;
 }
@@ -30,7 +30,7 @@
   box-sizing: border-box;
   height: 38px;
   padding: 0 6px 0 16px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  border-bottom: 0.5px solid var(--ta-line-3);
 }
 
 /* The path is never ellipsized. Its text sits at the left while it fits: the
@@ -60,11 +60,11 @@
 }
 
 .pathDirectory {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .pathName {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .body {
@@ -124,7 +124,7 @@
 }
 
 .row:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* A file row holds two controls: the name opens the file, the change badge
@@ -152,14 +152,14 @@
 .fileOpen:focus-visible,
 .diffClose:focus-visible,
 .gitMarkButton:focus-visible {
-  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline: 2px solid var(--ta-accent);
   outline-offset: -2px;
 }
 
 /* The folder glyph rides the tertiary ink, as the workspace tree's does (ui-workspace Rows `.slot`). */
 .icon {
   flex: 0 0 auto;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* The type's coloured sheet at the folder glyph's 16px; its colour is its own. */
@@ -177,7 +177,7 @@
 /* Neither a file nor a directory: shown so the directory is reported whole,
    greyed so nobody tries to open it. */
 .other {
-  color: var(--dsw-alias-label-tertiary);  cursor: default;
+  color: var(--ta-ink-3);  cursor: default;
 }
 
 .other:hover {
@@ -190,7 +190,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0 10px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 12px;
 }
 
@@ -202,7 +202,7 @@
 
 .statusLine {
   margin: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.6;
 }
@@ -217,7 +217,7 @@
   width: 28px;
   height: 28px;
   padding: 6px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   line-height: 1;
   background: transparent;
   border: none;
@@ -231,8 +231,8 @@
 }
 
 .tool:hover {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--ta-ink);
+  background: var(--ta-hover);
 }
 
 /* The folder sheet before the chip's text; the chip's title row centres it
@@ -248,17 +248,17 @@
    right-aligned one-letter badge, the same vocabulary VS Code's tree uses. */
 .row[data-files-git='added'] .name,
 .row[data-files-git='untracked'] .name,
-.row[data-files-git-dir='added'] .name { color: var(--dsw-alias-state-success-primary); }
+.row[data-files-git-dir='added'] .name { color: var(--ta-ok); }
 
 .row[data-files-git='modified'] .name,
-.row[data-files-git-dir='modified'] .name { color: var(--dsw-alias-state-warn-primary); }
+.row[data-files-git-dir='modified'] .name { color: var(--ta-warn); }
 
 .row[data-files-git='deleted'] .name,
 .row[data-files-git='conflicted'] .name,
-.row[data-files-git-dir='deleted'] .name { color: var(--dsw-alias-state-error-primary); }
+.row[data-files-git-dir='deleted'] .name { color: var(--ta-err); }
 
 .row[data-files-git='renamed'] .name,
-.row[data-files-git-dir='renamed'] .name { color: var(--dsw-alias-state-business-primary); }
+.row[data-files-git-dir='renamed'] .name { color: var(--ta-accent); }
 
 .row[data-files-git='deleted'] .name { text-decoration: line-through; }
 
@@ -275,11 +275,11 @@
 }
 
 .gitMark[data-files-git='added'],
-.gitMark[data-files-git='untracked'] { color: var(--dsw-alias-state-success-primary); }
-.gitMark[data-files-git='modified'] { color: var(--dsw-alias-state-warn-primary); }
+.gitMark[data-files-git='untracked'] { color: var(--ta-ok); }
+.gitMark[data-files-git='modified'] { color: var(--ta-warn); }
 .gitMark[data-files-git='deleted'],
-.gitMark[data-files-git='conflicted'] { color: var(--dsw-alias-state-error-primary); }
-.gitMark[data-files-git='renamed'] { color: var(--dsw-alias-state-business-primary); }
+.gitMark[data-files-git='conflicted'] { color: var(--ta-err); }
+.gitMark[data-files-git='renamed'] { color: var(--ta-accent); }
 
 /* The changed-file badge is the diff toggle; its letter and colour are the
    mark's, the button supplies only the hit area and pressed state. */
@@ -293,11 +293,11 @@
 }
 
 .gitMarkButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .gitMarkButton[aria-pressed='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* A collapsed folder that hides changed files, but is itself clean, gets a small
@@ -309,7 +309,7 @@
   margin-left: auto;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-state-warn-primary);
+  background: var(--ta-warn);
 }
 
 /* ── Inline diff ─────────────────────────────────────────────────────────────
@@ -321,7 +321,7 @@
   flex-direction: column;
   min-height: 0;
   padding-top: 8px;
-  border-top: 0.5px solid var(--dsw-alias-border-l3);
+  border-top: 0.5px solid var(--ta-line-3);
 }
 
 .diffHeader {
@@ -337,7 +337,7 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-family: var(--dsh-font-mono, ui-monospace, 'SF Mono', 'Cascadia Code', monospace);
   font-size: 11px;
   white-space: nowrap;
@@ -352,7 +352,7 @@
   width: 24px;
   height: 24px;
   padding: 5px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   background: transparent;
   border: 0;
   border-radius: 6px;
@@ -360,7 +360,7 @@
 }
 
 .diffClose:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .diffClose svg {
@@ -392,7 +392,7 @@
   max-height: 34%;
   padding: 6px 0 2px;
   overflow: auto;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  border-bottom: 0.5px solid var(--ta-line-3);
 }
 
 .changesTitle {
@@ -401,7 +401,7 @@
   align-items: center;
   margin: 0;
   padding: 2px 12px 4px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -433,7 +433,7 @@
 
 .changeButton:hover,
 .changeButton[aria-pressed='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .changeName {
@@ -445,7 +445,7 @@
 }
 
 .changeDir {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* ── Motion ──────────────────────────────────────────────────────────────────
@@ -473,7 +473,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--dsw-alias-state-warn-secondary, var(--dsw-alias-interactive-bg-hover));
+  background: var(--dsw-alias-state-warn-secondary, var(--ta-hover));
   pointer-events: none;
   animation: pulseRing 900ms ease-out forwards;
 }
@@ -494,7 +494,7 @@
 .deletedTitle {
   margin: 0;
   padding: 2px 12px 4px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -516,7 +516,7 @@
 }
 
 .deletedRow:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* The path keeps the file rows' inset; it is a label, not a button. */
@@ -525,7 +525,7 @@
   min-width: 0;
   margin-left: 6px;
   overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: 13px;
   white-space: nowrap;
   text-overflow: ellipsis;

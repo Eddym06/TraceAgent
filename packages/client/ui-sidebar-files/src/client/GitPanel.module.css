@@ -8,7 +8,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.5;
 }
@@ -22,7 +22,7 @@
   box-sizing: border-box;
   height: 38px;
   padding: 0 6px 0 16px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  border-bottom: 0.5px solid var(--ta-line-3);
 }
 
 .branch {
@@ -36,7 +36,7 @@
 
 .branchIcon {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .branchName {
@@ -53,7 +53,7 @@
   flex: none;
   gap: 1px;
   align-items: center;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -64,7 +64,7 @@
 }
 
 .count[data-git-count='ahead'] {
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--ta-accent);
 }
 
 .headerActions {
@@ -83,7 +83,7 @@
   width: 28px;
   height: 28px;
   padding: 6px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   background: transparent;
   border: none;
   border-radius: 28px;
@@ -97,12 +97,12 @@
 }
 
 .tool:hover:not(:disabled) {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--ta-ink);
+  background: var(--ta-hover);
 }
 
 .tool:disabled {
-  color: var(--dsw-alias-label-quaternary, var(--dsw-alias-label-tertiary));
+  color: var(--dsw-alias-label-quaternary, var(--ta-ink-3));
   cursor: default;
 }
 
@@ -116,13 +116,13 @@
 }
 
 .notice[data-git-notice='info'] {
-  color: var(--dsw-alias-state-success-primary);
-  background: var(--dsw-alias-state-success-secondary, var(--dsw-alias-interactive-bg-hover));
+  color: var(--ta-ok);
+  background: var(--dsw-alias-state-success-secondary, var(--ta-hover));
 }
 
 .notice[data-git-notice='error'] {
-  color: var(--dsw-alias-state-error-primary);
-  background: var(--dsw-alias-state-error-secondary, var(--dsw-alias-interactive-bg-hover));
+  color: var(--ta-err);
+  background: var(--dsw-alias-state-error-secondary, var(--ta-hover));
 }
 
 /* The commit-message box and its button. */
@@ -141,13 +141,13 @@
   color: inherit;
   font: inherit;
   background: var(--dsw-alias-interactive-bg-secondary, var(--dsw-alias-bg-l2, transparent));
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid var(--ta-line-2);
   border-radius: 10px;
   resize: vertical;
 }
 
 .message:focus-visible {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--ta-accent);
   outline: none;
 }
 
@@ -160,7 +160,7 @@
   color: var(--dsw-static-neutral-00, #fff);
   font: inherit;
   font-weight: 600;
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--ta-accent);
   border: none;
   border-radius: 10px;
   cursor: pointer;
@@ -181,8 +181,8 @@
 }
 
 .commit:disabled {
-  background: var(--dsw-alias-interactive-bg-disabled, var(--dsw-alias-border-l2));
-  color: var(--dsw-alias-label-tertiary);
+  background: var(--dsw-alias-interactive-bg-disabled, var(--ta-line-2));
+  color: var(--ta-ink-3);
   cursor: default;
 }
 
@@ -211,17 +211,17 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .sectionCount {
   min-width: 16px;
   padding: 0 5px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
   border-radius: 9px;
 }
 
@@ -233,7 +233,7 @@
   height: 24px;
   margin-left: auto;
   padding: 5px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -246,7 +246,7 @@
 
 .sectionHeader:hover .sectionAction { opacity: 1; }
 
-.sectionAction:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.sectionAction:hover:not(:disabled) { background: var(--ta-hover); }
 
 .level {
   margin: 0;
@@ -272,7 +272,7 @@
 
 .rowLine:hover,
 .item[data-git-selected] .rowLine {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .row {
@@ -304,7 +304,7 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 11px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -324,7 +324,7 @@
   width: 24px;
   height: 24px;
   padding: 5px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -340,9 +340,9 @@
 .item[data-git-confirming] .rowAction { opacity: 1; }
 
 /* A discard awaiting confirmation reads in the destructive colour. */
-.rowAction[data-git-action='discard-confirm'] { color: var(--dsw-alias-state-error-primary); }
+.rowAction[data-git-action='discard-confirm'] { color: var(--ta-err); }
 
-.rowAction:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.rowAction:hover:not(:disabled) { background: var(--ta-hover); }
 
 .rowAction:disabled { cursor: default; }
 
@@ -361,11 +361,11 @@
 .name[data-git-kind] { color: inherit; }
 
 .mark[data-git-kind='added'],
-.mark[data-git-kind='untracked'] { color: var(--dsw-alias-state-success-primary); }
-.mark[data-git-kind='modified'] { color: var(--dsw-alias-state-warn-primary); }
+.mark[data-git-kind='untracked'] { color: var(--ta-ok); }
+.mark[data-git-kind='modified'] { color: var(--ta-warn); }
 .mark[data-git-kind='deleted'],
-.mark[data-git-kind='conflicted'] { color: var(--dsw-alias-state-error-primary); }
-.mark[data-git-kind='renamed'] { color: var(--dsw-alias-state-business-primary); }
+.mark[data-git-kind='conflicted'] { color: var(--ta-err); }
+.mark[data-git-kind='renamed'] { color: var(--ta-accent); }
 
 /* A deleted file's name reads struck through, as in the tree. */
 .item[data-git-kind='deleted'] .name { text-decoration: line-through; }
@@ -378,7 +378,7 @@
 
 .clean {
   margin: 16px 10px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 12px;
   text-align: center;
 }
@@ -391,16 +391,16 @@
 
 .statusLine {
   margin: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.6;
 }
 
 .titleIcon { flex: none; }
 
-.changeCounter { display: flex; justify-content: space-between; gap: 8px; color: var(--dsw-alias-label-tertiary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.changeCounter { display: flex; justify-content: space-between; gap: 8px; color: var(--ta-ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
 .changeScroll { max-height: 304px; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
-.fold { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 10px 8px; color: var(--dsw-alias-label-secondary); background: transparent; border: 0; border-top: 0.5px solid var(--dsw-alias-border-l2); font: inherit; font-size: 11px; cursor: pointer; }
+.fold { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 10px 8px; color: var(--ta-ink-2); background: transparent; border: 0; border-top: 0.5px solid var(--ta-line-2); font: inherit; font-size: 11px; cursor: pointer; }
 .fold .sectionCount { margin-left: auto; }
 .foldArrow { font-size: 16px; transition: transform 160ms ease; }
 .foldArrow[data-collapsed='true'] { transform: rotate(-90deg); }
@@ -408,34 +408,34 @@
 .graphScroll { overflow-x: auto; }
 .graph { padding: 4px 0; }
 .commitRow { display: flex; align-items: center; width: 100%; height: 54px; padding: 0 8px; color: inherit; font: inherit; text-align: left; background: transparent; border: 0; border-radius: 8px; cursor: pointer; transition: background 140ms ease; }
-.commitRow:hover, .commitRow[aria-pressed='true'] { background: var(--dsw-alias-interactive-bg-hover); }
+.commitRow:hover, .commitRow[aria-pressed='true'] { background: var(--ta-hover); }
 .graphLines { flex: none; overflow: visible; }
 .graphLines path { fill: none; stroke-width: 1.6; }
 .graphLines circle { stroke-width: 2; }
-.graphLines [data-lane='0'] { stroke: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-state-business-primary); }
-.graphLines [data-lane='1'] { stroke: var(--dsw-alias-state-success-primary); color: var(--dsw-alias-state-success-primary); }
-.graphLines [data-lane='2'] { stroke: var(--dsw-alias-state-warn-primary); color: var(--dsw-alias-state-warn-primary); }
-.graphLines [data-lane='3'] { stroke: var(--dsw-alias-label-secondary); color: var(--dsw-alias-label-secondary); }
+.graphLines [data-lane='0'] { stroke: var(--ta-accent); color: var(--ta-accent); }
+.graphLines [data-lane='1'] { stroke: var(--ta-ok); color: var(--ta-ok); }
+.graphLines [data-lane='2'] { stroke: var(--ta-warn); color: var(--ta-warn); }
+.graphLines [data-lane='3'] { stroke: var(--ta-ink-2); color: var(--ta-ink-2); }
 .graphLines circle[data-lane] { fill: currentColor; transition: r 140ms ease; }
 .commitRow:hover circle[data-lane] { r: 6px; }
-.nodeRing { fill: none; stroke: var(--dsw-alias-label-tertiary); opacity: .5; }
+.nodeRing { fill: none; stroke: var(--ta-ink-3); opacity: .5; }
 .commitText { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 1px; padding-left: 8px; }
 .commitSubject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; }
-.commitMeta { color: var(--dsw-alias-label-tertiary); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.commitRefs { color: var(--dsw-alias-state-business-primary); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.historyMore { display: block; width: 100%; padding: 8px; color: var(--dsw-alias-state-business-primary); font: inherit; font-size: 12px; background: transparent; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 8px; cursor: pointer; }
-.historyMore:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.commitMeta { color: var(--ta-ink-3); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.commitRefs { color: var(--ta-accent); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.historyMore { display: block; width: 100%; padding: 8px; color: var(--ta-accent); font: inherit; font-size: 12px; background: transparent; border: 0.5px solid var(--ta-line-3); border-radius: 8px; cursor: pointer; }
+.historyMore:hover:not(:disabled) { background: var(--ta-hover); }
 .historyMore:disabled { opacity: .5; cursor: default; }
-.historyError { padding: 8px; color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
-.commitDetails { margin: 8px; padding: 10px; background: var(--dsw-alias-bg-l2, var(--dsw-alias-interactive-bg-hover)); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 10px; animation: detailEnter 160ms ease; }
+.historyError { padding: 8px; color: var(--ta-err); overflow-wrap: anywhere; }
+.commitDetails { margin: 8px; padding: 10px; background: var(--dsw-alias-bg-l2, var(--ta-hover)); border: 0.5px solid var(--ta-line-3); border-radius: 10px; animation: detailEnter 160ms ease; }
 .detailHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.detailMeta { margin: 4px 0; color: var(--dsw-alias-label-tertiary); font-size: 11px; overflow-wrap: anywhere; }
+.detailMeta { margin: 4px 0; color: var(--ta-ink-3); font-size: 11px; overflow-wrap: anywhere; }
 .detailMessage { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .commitFiles { max-height: 228px; overflow: auto; padding: 0; list-style: none; font-size: 11px; }
 .commitFiles li { display: flex; gap: 8px; padding: 3px 0; overflow-wrap: anywhere; }
-.commitFiles code { flex: none; color: var(--dsw-alias-state-business-primary); }
+.commitFiles code { flex: none; color: var(--ta-accent); }
 .commitFiles span { min-width: 0; }
-.root button:focus-visible, .changeScroll:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+.root button:focus-visible, .changeScroll:focus-visible { outline: 2px solid var(--ta-accent); outline-offset: -2px; }
 .rowLine:focus-within .rowAction, .sectionHeader:focus-within .sectionAction { opacity: 1; }
 @keyframes detailEnter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @media (hover: none) { .rowAction, .sectionAction { opacity: 1; } }

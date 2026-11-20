@@ -1,19 +1,19 @@
 /* The "Safety copies" fold under the commit graph. */
 .root {
   margin: 8px 12px 12px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: 12px;
 }
 
 .summary {
   cursor: pointer;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   line-height: 24px;
 }
 
 .note {
   margin: 4px 0;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   line-height: 18px;
 }
 
@@ -28,7 +28,7 @@
   align-items: center;
   gap: 8px;
   min-height: 28px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  border-bottom: 0.5px solid var(--ta-line-2);
 }
 
 .when {
@@ -41,16 +41,16 @@
 
 .files {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .restore {
   flex: none;
   padding: 2px 8px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--ta-line-3);
   border-radius: 6px;
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font: inherit;
   cursor: pointer;
 }
