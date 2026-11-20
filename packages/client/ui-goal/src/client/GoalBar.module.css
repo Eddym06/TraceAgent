@@ -26,7 +26,7 @@
   height: 36px;
   margin: 0 auto;
   padding: 4px 5px 4px 12px;
-  border: 0.5px solid var(--dsw-alias-border-l1);
+  border: 0.5px solid var(--ta-line-1);
   border-radius: 12px;
   background: var(--dsw-specific-tip);
 }
@@ -38,7 +38,7 @@
   max-width: calc(var(--dsh-composer-card-max-width) - 4 * var(--dsh-composer-dock-inset));
   margin: 0 auto;
   overflow: hidden;
-  border: 0.5px solid var(--ta-line-1, var(--dsw-alias-border-l1));
+  border: 0.5px solid var(--ta-line-1, var(--ta-line-1));
   border-radius: 14px;
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--ta-accent, currentcolor) 5%, transparent), transparent 80%),
@@ -70,13 +70,13 @@
   border-radius: 999px;
   corner-shape: round;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: pointer;
   font-size: 12.5px;
 }
 
 .tasksToggle:hover {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .tasksCount {
@@ -84,7 +84,7 @@
 }
 
 .card[data-complete] .tasksCount {
-  color: var(--ta-ok, var(--dsw-alias-state-success-primary));
+  color: var(--ta-ok, var(--ta-ok));
 }
 
 .tasksBar {
@@ -119,7 +119,7 @@
   max-height: 200px;
   overflow-y: auto;
   padding: 4px 16px 12px;
-  border-top: 0.5px solid var(--ta-line-1, var(--dsw-alias-border-l1));
+  border-top: 0.5px solid var(--ta-line-1, var(--ta-line-1));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -132,7 +132,7 @@
 .goalGlyph {
   display: inline-flex;
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* Matches the Todo/Queue panel titles (13/24 medium, primary) so the three
@@ -142,7 +142,7 @@
   font-size: 13px;
   line-height: 24px;
   font-weight: 500;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .objective {
@@ -151,7 +151,7 @@
   overflow: hidden;
   font-size: 13px;
   line-height: 20px;
-  color: var(--dsw-alias-label-primary-dimmed);
+  color: var(--ta-ink);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -160,7 +160,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
   font-size: 12px;
   line-height: 20px;
   text-overflow: ellipsis;
@@ -176,19 +176,19 @@
   padding: 0 8px;
   border: 0.5px solid var(--ta-line-control);
   border-radius: 6px;
-  background: var(--dsw-alias-bg-base);
+  background: var(--ta-canvas);
   font-size: 13px;
   line-height: 20px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   outline: none;
 }
 
 .objectiveInput:focus {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--ta-accent);
 }
 
 .objectiveInput::placeholder {
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
 }
 
 /* ---- Icon actions ---- */
@@ -211,13 +211,13 @@
   border-radius: 999px;
   corner-shape: round;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: pointer;
 }
 
 .iconBtn:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--ta-hover);
+  color: var(--ta-ink-2);
 }
 
 .iconBtn:disabled {
