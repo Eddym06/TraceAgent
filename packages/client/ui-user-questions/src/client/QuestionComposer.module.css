@@ -20,11 +20,11 @@
   max-height: min(60vh, 520px);
   padding: 0 0 10px;
   border: 0;
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l2-darkmode-thin);
+  --dsw-elevation-stroke-color: var(--ta-line-1);
   border-radius: 20px;
   background: var(--dsw-specific-input-major);
   box-shadow: var(--dsw-elevation-panel);
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   overflow: hidden;
   /* Elevated surface in dark, same as the menus: the body inside scrolls
      once the card hits the cap above, so the thumb takes the l2 pair. Declared
@@ -80,7 +80,7 @@
 .eyebrow {
   /* Eyebrow-to-title gap widened from the figma 2px (user-tuned). */
   margin-bottom: 5px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 11px;
   line-height: 16px;
 }
@@ -112,7 +112,7 @@
 
 .progress {
   padding: 0 4px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: 14px;
   line-height: 24px;
   font-weight: 500;
@@ -131,17 +131,17 @@
   border-radius: 999px;
   corner-shape: round;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: pointer;
 }
 
 .iconButton:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-hover);
+  color: var(--ta-ink);
 }
 
 .iconButton:disabled {
-  color: var(--dsw-alias-label-dimmed);
+  color: var(--ta-ink-5);
   cursor: default;
 }
 
@@ -189,11 +189,11 @@
 
 .option:hover:not(:disabled),
 .optionSelected {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .optionSelected {
-  border-color: var(--dsw-alias-border-l2);
+  border-color: var(--ta-line-2);
 }
 
 .option:disabled {
@@ -213,8 +213,8 @@
      the first text line under the row's flex-start alignment. */
   margin-top: 2px;
   border-radius: 6px;
-  background: var(--dsw-alias-bg-overlay);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--ta-overlay);
+  color: var(--ta-ink-2);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -250,12 +250,12 @@
 /* Checked: label-primary fill with a primary-foreground check — the pair
    inverts with the theme (dark fill in light mode, light fill in dark mode). */
 .checkboxChecked {
-  color: var(--dsw-alias-label-primary-foreground);
+  color: var(--ta-on-ink);
 }
 
 .checkboxChecked::before {
-  border-color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-label-primary);
+  border-color: var(--ta-ink);
+  background: var(--ta-ink);
 }
 
 .optionCopy {
@@ -280,14 +280,14 @@
   padding: 0 4px;
   border-radius: 6px;
   background: var(--dsw-specific-sidebar-nav-item-active-accent);
-  color: var(--dsw-alias-button-info-fill);
+  color: var(--ta-accent);
   font-size: 11px;
   line-height: 18px;
   font-weight: 600;
 }
 
 .description {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 14px;
   line-height: 24px;
   font-weight: 400;
@@ -315,12 +315,12 @@
 .customRow:hover,
 .customRow:focus-within,
 .customRowActive {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .customRow:focus-within,
 .customRowActive {
-  border-color: var(--dsw-alias-border-l2);
+  border-color: var(--ta-line-2);
 }
 
 /* Auto-growing free-text answer (see AnswerField): mirror and textarea share
@@ -369,12 +369,12 @@
   border: none;
   outline: none;
   background: transparent;
-  color: var(--dsw-alias-label-primary);
-  caret-color: var(--dsw-alias-state-business-primary);
+  color: var(--ta-ink);
+  caret-color: var(--ta-accent);
 }
 
 .fieldInput::placeholder {
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
 }
 
 /* Inline variant: the custom row's copy column, borrowing the row's chrome. */
@@ -390,14 +390,14 @@
   min-height: 64px;
   flex-shrink: 0;
   margin: 0 12px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: 10px;
-  background: var(--dsw-alias-bg-module-platform);
+  background: var(--ta-surface-2);
   --dsh-answer-field-padding: 8px 12px;
 }
 
 .customBlock:focus-within {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--ta-accent);
 }
 
 .footer {
@@ -413,7 +413,7 @@
 .feedback {
   flex: 1;
   min-height: 16px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
   font-size: 11px;
   line-height: 16px;
   text-align: right;

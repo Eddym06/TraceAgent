@@ -16,11 +16,11 @@
      hidden): cap the card against the viewport and scroll the plan, so the
      strip and the decision row stay reachable on a long plan. */
   max-height: min(60vh, 520px);
-  border: 1px solid var(--dsw-alias-state-warn-secondary);
+  border: 1px solid var(--ta-warn-2);
   border-radius: 20px;
   background: var(--dsw-specific-input-major);
   box-shadow: var(--dsw-shadow-lv2);
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   /* Elevated surface in dark: the plan body inside scrolls once the card hits
      the cap above, so the thumb takes the l2 pair (see ui-theme
      styles/scrollbar.css for the rebinding contract). */
@@ -40,8 +40,8 @@
   flex-shrink: 0;
   gap: 8px;
   padding: 10px 16px;
-  background: var(--dsw-alias-state-warn-tertiary);
-  color: var(--dsw-alias-state-warn-primary);
+  background: var(--ta-warn-soft);
+  color: var(--ta-warn);
   font-size: 13px;
   line-height: 18px;
 }
@@ -51,7 +51,7 @@
   height: 8px;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-state-warn-primary);
+  background: var(--ta-warn);
 }
 
 /* The plan is the panel's message: it takes the whole body and the scroll. */
@@ -76,7 +76,7 @@
 
 .feedback {
   min-height: 16px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
   font-size: 11px;
   line-height: 16px;
 }
@@ -93,11 +93,11 @@
    the icon reads as a prefix rather than a peer-sized control. */
 .discuss {
   gap: 6px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .discuss:hover:not(:disabled) {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 @media (max-width: 720px) {
