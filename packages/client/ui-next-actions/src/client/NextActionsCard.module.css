@@ -11,7 +11,7 @@
   padding: 0 0 14px;
   --dsw-elevation-stroke-color: var(--ta-line-1);
   border-radius: 16px;
-  background: var(--dsw-specific-input-major);
+  background: var(--ta-surface-1);
   box-shadow: var(--dsw-elevation-panel);
   color: var(--ta-ink);
   overflow: hidden;
