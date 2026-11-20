@@ -25,7 +25,7 @@
   box-sizing: border-box;
   height: 38px;
   padding: 0 6px 0 16px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  border-bottom: 0.5px solid var(--ta-line-3);
 }
 
 /* The path is never ellipsized. Its text sits at the left while it fits: the
@@ -55,11 +55,11 @@
 }
 
 .pathDirectory {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .pathName {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 /* Announced, not applied: the reader keeps the text they are looking at. */
@@ -70,10 +70,10 @@
   align-items: center;
   margin: 0;
   padding: 6px 10px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: 12px;
-  background: var(--dsw-alias-bg-layer-2);
-  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  background: var(--ta-layer-2);
+  border-bottom: 0.5px solid var(--ta-line-1);
 }
 
 .body {
@@ -88,7 +88,7 @@
      scroller rebinds the thumb indirection in a complete pair. */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   font-family: var(--dsw-font-mono, ui-monospace, monospace);
   line-height: 1.6;
@@ -134,7 +134,7 @@
 }
 
 .lineTarget {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* The failure with nothing read yet: the whole body, centred a little above
@@ -150,7 +150,7 @@
   box-sizing: border-box;
   height: 100%;
   padding: 0 24px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   font-family: var(--dsw-font-family);
   line-height: 1.6;
@@ -186,17 +186,17 @@
   align-items: center;
   height: 32px;
   padding: 0 14px 0 12px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   font-family: inherit;
   background: transparent;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid var(--ta-line-2);
   border-radius: 16px;
   cursor: pointer;
 }
 
 .retry:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* The type's 16px sheet before the chip's text; the chip's title row centres
@@ -211,7 +211,7 @@
   align-items: center;
   margin: 0;
   padding: 6px 10px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.6;
   white-space: normal;
@@ -227,18 +227,18 @@
 
 .action {
   padding: 4px 10px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   font-family: var(--dsw-font, inherit);
   white-space: normal;
-  background: var(--dsw-alias-bg-layer-2);
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--ta-layer-2);
+  border: 0.5px solid var(--ta-line-2);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .action:hover {
-  background: var(--dsw-alias-bg-layer-3);
+  background: var(--ta-layer-3);
 }
 
 /* The next page, asked for where the loaded text ends. */
@@ -246,23 +246,23 @@
   display: block;
   margin: 8px 10px;
   padding: 4px 10px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: 12px;
   font-family: var(--dsw-font, inherit);
   white-space: normal;
-  background: var(--dsw-alias-bg-layer-2);
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--ta-layer-2);
+  border: 0.5px solid var(--ta-line-2);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .more:hover:not(:disabled) {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-layer-3);
+  color: var(--ta-ink);
+  background: var(--ta-layer-3);
 }
 
 .more:disabled {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: default;
 }
 
@@ -277,7 +277,7 @@
   width: 28px;
   height: 28px;
   padding: 6px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   line-height: 1;
   background: transparent;
   border: none;
@@ -291,8 +291,8 @@
 }
 
 .tool:hover {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--ta-ink);
+  background: var(--ta-hover);
 }
 .viewerTool {
   width: auto;
