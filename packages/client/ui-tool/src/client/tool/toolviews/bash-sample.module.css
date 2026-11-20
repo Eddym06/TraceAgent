@@ -229,7 +229,7 @@
   /* Base background, not bg-overlay: the overlay token reads too heavy. */
   background: var(--ta-canvas);
   color: var(--ta-ink-2);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   line-height: 16px;
   cursor: pointer;
   opacity: 0;

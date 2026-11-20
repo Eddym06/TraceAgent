@@ -139,7 +139,7 @@
    composer-stack cards read as one family. */
 .label {
   flex: none;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 24px;
   font-weight: 500;
   color: var(--ta-ink);
@@ -149,7 +149,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   color: var(--ta-ink);
   text-overflow: ellipsis;
@@ -161,7 +161,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--ta-err);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -177,7 +177,7 @@
   border: 0.5px solid var(--ta-line-control);
   border-radius: var(--ta-radius-sm);
   background: var(--ta-canvas);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   color: var(--ta-ink);
   outline: none;

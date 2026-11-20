@@ -17,7 +17,7 @@
   corner-shape: round;
   background: var(--ta-warn-soft);
   color: var(--ta-warn-label);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   font-weight: 500;
   line-height: 20px;
   cursor: pointer;
@@ -45,6 +45,6 @@
 
 .error {
   color: var(--ta-err);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
 }

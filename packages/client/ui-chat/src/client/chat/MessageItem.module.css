@@ -367,7 +367,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--ta-ink);
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   font-weight: 500;
   line-height: 22px;
 }
@@ -377,7 +377,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--dsw-alias-label-tertiary, rgba(0, 0, 0, 0.45));
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 15px;
 }
 
@@ -445,7 +445,7 @@
   border-radius: 20px 20px 6px 20px;
   box-shadow: 0 2px 8px -2px light-dark(rgb(15 23 42 / 8%), rgb(0 0 0 / 35%));
   padding: 10px 14px;
-  font-size: 15px;
+  font-size: var(--ta-text-body);
   line-height: 22px;
 }
 

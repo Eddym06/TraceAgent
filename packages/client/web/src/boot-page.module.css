@@ -39,7 +39,7 @@
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--ta-text-xs, 12px);
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary, var(--dsh-boot-label-tertiary));
 }
@@ -85,7 +85,7 @@
 }
 
 .failedTitle {
-  font-size: 14px;
+  font-size: var(--ta-text-md, 14px);
   line-height: 22px;
   font-weight: 600;
   color: var(--dsw-alias-label-primary, var(--dsh-boot-label-primary));
@@ -104,7 +104,7 @@
     'PingFang SC',
     'Microsoft YaHei'
   );
-  font-size: 12px;
+  font-size: var(--ta-text-xs, 12px);
   line-height: 18px;
   color: var(--dsw-alias-label-secondary, var(--dsh-boot-label-secondary));
   white-space: pre-wrap;

@@ -27,7 +27,7 @@
   border-radius: 16px;
   background: transparent;
   color: var(--ta-ink);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 500;
   white-space: nowrap;
@@ -126,13 +126,13 @@
 }
 
 .itemName {
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   color: var(--ta-ink);
 }
 
 .itemDesc {
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 16px;
   color: var(--ta-ink-4);
   white-space: normal;

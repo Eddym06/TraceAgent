@@ -42,7 +42,7 @@
   padding: 10px 16px;
   background: var(--ta-warn-soft);
   color: var(--ta-warn);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 18px;
 }
 
@@ -61,7 +61,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 12px 16px 4px;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
 }
 
@@ -77,7 +77,7 @@
 .feedback {
   min-height: 16px;
   color: var(--ta-err);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   line-height: 16px;
 }
 

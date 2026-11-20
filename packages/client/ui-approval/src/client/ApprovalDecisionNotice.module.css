@@ -11,7 +11,7 @@
   border-radius: var(--ta-radius-lg);
   background: var(--dsw-alias-bg-l2, var(--dsw-alias-interactive-bg-secondary));
   color: var(--ta-ink-2);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 18px;
 }
 

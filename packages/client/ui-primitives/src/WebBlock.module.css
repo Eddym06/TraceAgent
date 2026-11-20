@@ -53,7 +53,7 @@
 
 .sourceLink {
   color: var(--dsw-alias-link);
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   font-weight: 500;
   line-height: 20px;
   word-break: break-word;
@@ -78,7 +78,7 @@
 .snippet {
   margin-top: 2px;
   color: var(--dsw-alias-label-secondary);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 19px;
   word-break: break-word;
 }
@@ -110,7 +110,7 @@
 .fetchUrl {
   color: var(--dsw-alias-link);
   font-family: var(--ds-font-family-code);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   font-weight: 500;
   line-height: 19px;
   word-break: break-all;

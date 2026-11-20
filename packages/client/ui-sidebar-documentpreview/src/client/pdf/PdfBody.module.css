@@ -44,6 +44,6 @@
   align-items: center;
   padding: 10px;
   color: var(--ta-ink-2);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 1.5;
 }

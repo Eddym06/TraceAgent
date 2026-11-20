@@ -22,7 +22,7 @@
   border-radius: var(--ta-radius-md);
   background: var(--ta-surface-1);
   color: var(--ta-ink);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   animation: sessionDigestEnter var(--ta-dur-2) var(--ta-ease-out);
 }
@@ -103,7 +103,7 @@
   padding-top: 6px;
   border-top: 0.5px solid var(--ta-line-3);
   color: var(--ta-ink-2);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }

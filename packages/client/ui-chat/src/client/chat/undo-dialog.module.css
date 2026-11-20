@@ -29,7 +29,7 @@
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   box-shadow: var(--dsw-elevation-prominent);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 18px;
 }
 
@@ -144,7 +144,7 @@
 .sectionTitle {
   margin: 0;
   color: var(--ta-ink-2);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   font-weight: 600;
   line-height: 16px;
 }
@@ -215,7 +215,7 @@
 
 .note {
   color: var(--ta-ink-3);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
 }
 
 .pill {
@@ -223,7 +223,7 @@
   padding: 1px 9px;
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   font-weight: 600;
   line-height: 18px;
 }
@@ -304,7 +304,7 @@
 }
 
 .state strong {
-  font-size: 15px;
+  font-size: var(--ta-text-body);
   font-weight: 600;
 }
 

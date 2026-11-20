@@ -46,7 +46,7 @@
   padding: 6px 8px;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   color: var(--ta-ink);
 }
 
@@ -63,7 +63,7 @@
 }
 
 .detail {
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   color: var(--ta-ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -78,7 +78,7 @@
 
 .status {
   padding: 8px 10px;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   color: var(--ta-ink-3);
 }
 
@@ -88,7 +88,7 @@
   border: 0.5px solid var(--dsw-alias-border-inverted);
   border-radius: 8px;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   color: var(--ta-ink);
   outline: none;
 }
@@ -98,7 +98,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   color: var(--ta-err);
 }
 
@@ -113,7 +113,7 @@
   border: 0.5px solid var(--dsw-alias-border-inverted);
   border-radius: var(--ta-radius-sm);
   background: transparent;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   color: var(--ta-ink);
   cursor: pointer;
 }

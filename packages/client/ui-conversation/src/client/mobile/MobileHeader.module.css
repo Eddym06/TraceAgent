@@ -47,7 +47,7 @@
   gap: 5px;
   overflow: hidden;
   color: var(--dsw-alias-label-caption);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   font-weight: 500;
   line-height: 14px;
   white-space: nowrap;

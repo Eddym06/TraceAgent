@@ -2,7 +2,7 @@
 .root {
   margin: 8px 12px 12px;
   color: var(--ta-ink);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
 }
 
 .summary {

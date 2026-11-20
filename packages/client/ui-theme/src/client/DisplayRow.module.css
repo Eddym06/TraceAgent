@@ -10,13 +10,13 @@
 }
 
 .title {
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
   color: var(--dsw-alias-label-primary);
 }
 
 .description {
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   color: var(--dsw-alias-label-tertiary);
 }
@@ -30,7 +30,7 @@
 }
 
 .label {
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
   color: var(--dsw-alias-label-secondary);
 }
@@ -51,7 +51,7 @@
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   cursor: pointer;
   transition: background var(--ta-dur-1, 100ms) var(--ta-ease-standard, ease), color var(--ta-dur-1, 100ms) var(--ta-ease-standard, ease);

@@ -9,7 +9,7 @@
   height: 22px;
   border-radius: var(--ta-radius-sm);
   background: var(--dsw-alias-fill-tsp-secondary);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 22px;
   color: var(--ta-ink-2);
   white-space: nowrap;

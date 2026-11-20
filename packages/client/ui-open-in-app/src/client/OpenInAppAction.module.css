@@ -20,7 +20,7 @@
   border: 0;
   background: none;
   color: var(--ta-ink);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   font-weight: 400;
   line-height: 16px;
   cursor: pointer;

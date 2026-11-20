@@ -15,7 +15,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   color: var(--dsw-alias-label-secondary);
   transition: color var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out);

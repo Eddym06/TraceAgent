@@ -14,7 +14,7 @@
 }
 
 .panelTitle {
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -23,7 +23,7 @@
 
 .empty {
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   color: var(--ta-ink-3);
 }
 
@@ -32,7 +32,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   color: var(--ta-ink);
 }
 
@@ -67,7 +67,7 @@
 
 .itemMeta {
   display: block;
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   color: var(--ta-ink-3);
 }
 
@@ -76,7 +76,7 @@
   border: none;
   border-radius: 4px;
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   background: var(--ta-surface-2);
   color: var(--ta-ink);
   cursor: pointer;
@@ -97,6 +97,6 @@
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   color: var(--ta-ink-2);
 }

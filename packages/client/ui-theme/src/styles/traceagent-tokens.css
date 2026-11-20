@@ -13,24 +13,118 @@
  *   [data-ta-density]           compact | comfortable | spacious
  */
 
+/* ---- Reference palette (--ta-ref-*) ----------------------------------- */
+body {
+  /* Neutrals and slate */
+  --ta-ref-neutral-0: oklch(1 0 0);
+  --ta-ref-neutral-50: oklch(0.93 0.004 265);
+  --ta-ref-neutral-100: oklch(0.86 0.006 265);
+  --ta-ref-neutral-150: oklch(0.85 0.02 250);
+  --ta-ref-neutral-200: oklch(0.76 0.008 265);
+  --ta-ref-neutral-300: oklch(0.72 0.02 250);
+  --ta-ref-neutral-500: oklch(0.47 0.02 250);
+  --ta-ref-neutral-600: oklch(0.38 0.02 265);
+  --ta-ref-neutral-650: oklch(0.35 0.02 250);
+  --ta-ref-neutral-700: oklch(0.3 0.02 265);
+  --ta-ref-neutral-800: oklch(0.22 0.02 265);
+  --ta-ref-neutral-900: oklch(0.1 0.02 265);
+
+  /* Graphite */
+  --ta-ref-graphite-50: oklch(0.985 0.004 262);
+  --ta-ref-graphite-75: oklch(0.974 0.006 262);
+  --ta-ref-graphite-100: oklch(0.966 0.007 262);
+  --ta-ref-graphite-125: oklch(0.96 0.006 265);
+  --ta-ref-graphite-150: oklch(0.952 0.008 262);
+  --ta-ref-graphite-200: oklch(0.93 0.01 262);
+  --ta-ref-graphite-250: oklch(0.88 0.008 265);
+  --ta-ref-graphite-300: oklch(0.84 0.01 265);
+  --ta-ref-graphite-350: oklch(0.8 0.01 265);
+  --ta-ref-graphite-400: oklch(0.68 0.012 265);
+  --ta-ref-graphite-450: oklch(0.645 0.012 265);
+  --ta-ref-graphite-500: oklch(0.53 0.012 265);
+  --ta-ref-graphite-550: oklch(0.5 0.016 265);
+  --ta-ref-graphite-600: oklch(0.4 0.02 265);
+  --ta-ref-graphite-650: oklch(0.36 0.012 265);
+  --ta-ref-graphite-700: oklch(0.32 0.025 265);
+  --ta-ref-graphite-725: oklch(0.32 0.016 265);
+  --ta-ref-graphite-750: oklch(0.3 0.016 265);
+  --ta-ref-graphite-800: oklch(0.27 0.016 265);
+  --ta-ref-graphite-825: oklch(0.235 0.015 265);
+  --ta-ref-graphite-850: oklch(0.2 0.025 265);
+  --ta-ref-graphite-875: oklch(0.2 0.014 265);
+  --ta-ref-graphite-900: oklch(0.17 0.012 265);
+  --ta-ref-graphite-925: oklch(0.165 0.012 265);
+  --ta-ref-graphite-950: oklch(0.14 0.011 265);
+
+  /* Teal */
+  --ta-ref-teal-50: oklch(0.955 0.03 200);
+  --ta-ref-teal-100: oklch(0.91 0.05 200);
+  --ta-ref-teal-150: oklch(0.88 0.12 200);
+  --ta-ref-teal-200: oklch(0.84 0.11 200);
+  --ta-ref-teal-250: oklch(0.82 0.12 200);
+  --ta-ref-teal-300: oklch(0.78 0.12 200);
+  --ta-ref-teal-500: oklch(0.5 0.125 200);
+  --ta-ref-teal-600: oklch(0.44 0.12 200);
+  --ta-ref-teal-650: oklch(0.42 0.14 205);
+  --ta-ref-teal-800: oklch(0.36 0.06 200);
+  --ta-ref-teal-900: oklch(0.3 0.05 200);
+
+  /* Amber */
+  --ta-ref-amber-50: oklch(0.96 0.05 85);
+  --ta-ref-amber-100: oklch(0.9 0.14 85);
+  --ta-ref-amber-200: oklch(0.85 0.13 84);
+  --ta-ref-amber-250: oklch(0.82 0.15 82);
+  --ta-ref-amber-300: oklch(0.8 0.14 78);
+  --ta-ref-amber-400: oklch(0.74 0.15 78);
+  --ta-ref-amber-500: oklch(0.64 0.14 72);
+  --ta-ref-amber-600: oklch(0.55 0.13 68);
+  --ta-ref-amber-650: oklch(0.5 0.11 68);
+  --ta-ref-amber-750: oklch(0.4 0.1 68);
+  --ta-ref-amber-900: oklch(0.3 0.06 80);
+
+  /* Red */
+  --ta-ref-red-200: oklch(0.8 0.17 25);
+  --ta-ref-red-300: oklch(0.74 0.16 25);
+  --ta-ref-red-400: oklch(0.7 0.19 25);
+  --ta-ref-red-450: oklch(0.7 0.17 25);
+  --ta-ref-red-500: oklch(0.68 0.17 25);
+  --ta-ref-red-600: oklch(0.58 0.19 25);
+  --ta-ref-red-650: oklch(0.56 0.2 25);
+  --ta-ref-red-700: oklch(0.5 0.19 25);
+  --ta-ref-red-800: oklch(0.42 0.17 25);
+
+  /* Green */
+  --ta-ref-green-50: oklch(0.955 0.04 152);
+  --ta-ref-green-100: oklch(0.86 0.15 155);
+  --ta-ref-green-200: oklch(0.8 0.15 152);
+  --ta-ref-green-300: oklch(0.75 0.16 152);
+  --ta-ref-green-350: oklch(0.74 0.14 155);
+  --ta-ref-green-400: oklch(0.72 0.15 152);
+  --ta-ref-green-500: oklch(0.6 0.13 155);
+  --ta-ref-green-600: oklch(0.52 0.15 152);
+  --ta-ref-green-650: oklch(0.5 0.12 155);
+  --ta-ref-green-750: oklch(0.38 0.11 155);
+  --ta-ref-green-900: oklch(0.28 0.05 152);
+}
+
 /* ---- Light ------------------------------------------------------------- */
 body {
-  --ta-canvas: oklch(0.985 0.004 262);
-  --ta-surface-1: oklch(1 0 0);
-  --ta-surface-2: oklch(0.974 0.006 262);
-  --ta-surface-3: oklch(0.952 0.008 262);
-  --ta-sunken: oklch(0.966 0.007 262);
-  --ta-overlay: oklch(0.93 0.01 262);
+  --ta-canvas: var(--ta-ref-graphite-50);
+  --ta-surface-1: var(--ta-ref-neutral-0);
+  --ta-surface-2: var(--ta-ref-graphite-75);
+  --ta-surface-3: var(--ta-ref-graphite-150);
+  --ta-sunken: var(--ta-ref-graphite-100);
+  --ta-overlay: var(--ta-ref-graphite-200);
   --ta-layer-2: var(--ta-surface-1);
   --ta-layer-3: var(--ta-surface-1);
 
-  --ta-ink: oklch(0.2 0.025 265);
-  --ta-ink-2: oklch(0.4 0.02 265);
-  --ta-ink-3: oklch(0.5 0.016 265);
-  --ta-ink-4: oklch(0.53 0.012 265);
-  --ta-ink-5: oklch(0.84 0.01 265);
-  --ta-ink-hover: oklch(0.32 0.025 265);
-  --ta-on-ink: oklch(1 0 0);
+  --ta-ink: var(--ta-ref-graphite-850);
+  --ta-ink-2: var(--ta-ref-graphite-600);
+  --ta-ink-3: var(--ta-ref-graphite-550);
+  --ta-ink-4: var(--ta-ref-graphite-500);
+  --ta-ink-5: var(--ta-ref-graphite-300);
+  --ta-ink-hover: var(--ta-ref-graphite-700);
+  --ta-on-ink: var(--ta-ref-neutral-0);
   /* Foreground for solid accent and error fills; follows --ta-on-ink so it flips to dark on the lighter dark-theme fills. */
   --ta-on-accent: var(--ta-on-ink);
   --ta-on-err: var(--ta-on-ink);
@@ -45,45 +139,45 @@ body {
   --ta-active: oklch(0.3 0.05 265 / 0.1);
   --ta-hover-accent: oklch(0.3 0.05 265 / 0.14);
 
-  --ta-accent: oklch(0.5 0.125 200);
-  --ta-accent-hover: oklch(0.44 0.12 200);
+  --ta-accent: var(--ta-ref-teal-500);
+  --ta-accent-hover: var(--ta-ref-teal-600);
   --ta-accent-strong: oklch(0.45 0.12 205);
-  --ta-accent-soft: oklch(0.955 0.03 200);
-  --ta-accent-soft-2: oklch(0.91 0.05 200);
+  --ta-accent-soft: var(--ta-ref-teal-50);
+  --ta-accent-soft-2: var(--ta-ref-teal-100);
   /* Links and file references: the violet end of the brand gradient, so they read apart from the teal accent. */
   --ta-link: oklch(0.5 0.17 272);
   --ta-focus: oklch(0.55 0.14 205);
   /* The one keyboard-focus color: every palette and high-contrast block redefines --ta-focus, so the ring follows it. */
   --ta-focus-ring: var(--ta-focus);
 
-  --ta-ok: oklch(0.52 0.15 152);
-  --ta-ok-2: oklch(0.72 0.15 152);
-  --ta-ok-soft: oklch(0.955 0.04 152);
-  --ta-warn: oklch(0.74 0.15 78);
+  --ta-ok: var(--ta-ref-green-600);
+  --ta-ok-2: var(--ta-ref-green-400);
+  --ta-ok-soft: var(--ta-ref-green-50);
+  --ta-warn: var(--ta-ref-amber-400);
   --ta-warn-2: oklch(0.8 0.14 80);
-  --ta-warn-label: oklch(0.55 0.13 68);
-  --ta-warn-soft: oklch(0.96 0.05 85);
-  --ta-err: oklch(0.56 0.2 25);
-  --ta-err-2: oklch(0.68 0.17 25);
+  --ta-warn-label: var(--ta-ref-amber-600);
+  --ta-warn-soft: var(--ta-ref-amber-50);
+  --ta-err: var(--ta-ref-red-650);
+  --ta-err-2: var(--ta-ref-red-500);
   --ta-err-soft: oklch(0.56 0.2 25 / 0.07);
 
   /* Hilo agentic domain state and risk tokens (fill/dot >= 3:1; text >= 4.5:1). */
   --ta-state-running: var(--ta-accent);
-  --ta-state-waiting-fill: oklch(0.64 0.14 72);
-  --ta-state-waiting-text: oklch(0.5 0.11 68);
+  --ta-state-waiting-fill: var(--ta-ref-amber-500);
+  --ta-state-waiting-text: var(--ta-ref-amber-650);
   --ta-state-waiting: var(--ta-state-waiting-text);
-  --ta-state-blocked-fill: oklch(0.58 0.19 25);
-  --ta-state-blocked-text: oklch(0.5 0.19 25);
+  --ta-state-blocked-fill: var(--ta-ref-red-600);
+  --ta-state-blocked-text: var(--ta-ref-red-700);
   --ta-state-blocked: var(--ta-state-blocked-text);
-  --ta-state-done-fill: oklch(0.6 0.13 155);
-  --ta-state-done-text: oklch(0.5 0.12 155);
+  --ta-state-done-fill: var(--ta-ref-green-500);
+  --ta-state-done-text: var(--ta-ref-green-650);
   --ta-state-done: var(--ta-state-done-text);
-  --ta-state-failed-fill: oklch(0.58 0.19 25);
-  --ta-state-failed-text: oklch(0.5 0.19 25);
+  --ta-state-failed-fill: var(--ta-ref-red-600);
+  --ta-state-failed-text: var(--ta-ref-red-700);
   --ta-state-failed: var(--ta-state-failed-text);
   --ta-state-reversible: var(--ta-accent);
 
-  --ta-risk-low: oklch(0.47 0.02 250);
+  --ta-risk-low: var(--ta-ref-neutral-500);
   --ta-risk-medium-fill: var(--ta-state-waiting-fill);
   --ta-risk-medium-text: var(--ta-state-waiting-text);
   --ta-risk-medium: var(--ta-risk-medium-text);
@@ -114,22 +208,22 @@ body {
 
 /* ---- Dark -------------------------------------------------------------- */
 body[data-ds-dark-theme] {
-  --ta-canvas: oklch(0.165 0.012 265);
-  --ta-surface-1: oklch(0.2 0.014 265);
-  --ta-surface-2: oklch(0.235 0.015 265);
-  --ta-surface-3: oklch(0.27 0.016 265);
-  --ta-sunken: oklch(0.14 0.011 265);
-  --ta-overlay: oklch(0.32 0.016 265);
+  --ta-canvas: var(--ta-ref-graphite-925);
+  --ta-surface-1: var(--ta-ref-graphite-875);
+  --ta-surface-2: var(--ta-ref-graphite-825);
+  --ta-surface-3: var(--ta-ref-graphite-800);
+  --ta-sunken: var(--ta-ref-graphite-950);
+  --ta-overlay: var(--ta-ref-graphite-725);
   --ta-layer-2: var(--ta-surface-2);
   --ta-layer-3: var(--ta-surface-3);
 
-  --ta-ink: oklch(0.96 0.006 265);
-  --ta-ink-2: oklch(0.8 0.01 265);
-  --ta-ink-3: oklch(0.68 0.012 265);
-  --ta-ink-4: oklch(0.645 0.012 265);
-  --ta-ink-5: oklch(0.36 0.012 265);
-  --ta-ink-hover: oklch(0.88 0.008 265);
-  --ta-on-ink: oklch(0.17 0.012 265);
+  --ta-ink: var(--ta-ref-graphite-125);
+  --ta-ink-2: var(--ta-ref-graphite-350);
+  --ta-ink-3: var(--ta-ref-graphite-400);
+  --ta-ink-4: var(--ta-ref-graphite-450);
+  --ta-ink-5: var(--ta-ref-graphite-650);
+  --ta-ink-hover: var(--ta-ref-graphite-250);
+  --ta-on-ink: var(--ta-ref-graphite-900);
 
   --ta-line-1: oklch(1 0 0 / 0.06);
   --ta-line-2: oklch(1 0 0 / 0.1);
@@ -141,34 +235,34 @@ body[data-ds-dark-theme] {
   --ta-active: oklch(1 0 0 / 0.12);
   --ta-hover-accent: oklch(1 0 0 / 0.2);
 
-  --ta-accent: oklch(0.78 0.12 200);
+  --ta-accent: var(--ta-ref-teal-300);
   --ta-accent-hover: oklch(0.84 0.1 200);
-  --ta-accent-strong: oklch(0.84 0.11 200);
-  --ta-accent-soft: oklch(0.3 0.05 200);
-  --ta-accent-soft-2: oklch(0.36 0.06 200);
+  --ta-accent-strong: var(--ta-ref-teal-200);
+  --ta-accent-soft: var(--ta-ref-teal-900);
+  --ta-accent-soft-2: var(--ta-ref-teal-800);
   --ta-link: oklch(0.8 0.11 275);
-  --ta-focus: oklch(0.82 0.12 200);
+  --ta-focus: var(--ta-ref-teal-250);
 
-  --ta-ok: oklch(0.75 0.16 152);
-  --ta-ok-2: oklch(0.8 0.15 152);
-  --ta-ok-soft: oklch(0.28 0.05 152);
-  --ta-warn: oklch(0.82 0.15 82);
-  --ta-warn-2: oklch(0.85 0.13 84);
-  --ta-warn-label: oklch(0.82 0.15 82);
-  --ta-warn-soft: oklch(0.3 0.06 80);
-  --ta-err: oklch(0.7 0.19 25);
-  --ta-err-2: oklch(0.74 0.16 25);
+  --ta-ok: var(--ta-ref-green-300);
+  --ta-ok-2: var(--ta-ref-green-200);
+  --ta-ok-soft: var(--ta-ref-green-900);
+  --ta-warn: var(--ta-ref-amber-250);
+  --ta-warn-2: var(--ta-ref-amber-200);
+  --ta-warn-label: var(--ta-ref-amber-250);
+  --ta-warn-soft: var(--ta-ref-amber-900);
+  --ta-err: var(--ta-ref-red-400);
+  --ta-err-2: var(--ta-ref-red-300);
   --ta-err-soft: oklch(0.7 0.19 25 / 0.16);
 
-  --ta-state-waiting-fill: oklch(0.8 0.14 78);
-  --ta-state-waiting-text: oklch(0.8 0.14 78);
-  --ta-state-blocked-fill: oklch(0.7 0.17 25);
-  --ta-state-blocked-text: oklch(0.7 0.17 25);
-  --ta-state-done-fill: oklch(0.74 0.14 155);
-  --ta-state-done-text: oklch(0.74 0.14 155);
-  --ta-state-failed-fill: oklch(0.7 0.17 25);
-  --ta-state-failed-text: oklch(0.7 0.17 25);
-  --ta-risk-low: oklch(0.72 0.02 250);
+  --ta-state-waiting-fill: var(--ta-ref-amber-300);
+  --ta-state-waiting-text: var(--ta-ref-amber-300);
+  --ta-state-blocked-fill: var(--ta-ref-red-450);
+  --ta-state-blocked-text: var(--ta-ref-red-450);
+  --ta-state-done-fill: var(--ta-ref-green-350);
+  --ta-state-done-text: var(--ta-ref-green-350);
+  --ta-state-failed-fill: var(--ta-ref-red-450);
+  --ta-state-failed-text: var(--ta-ref-red-450);
+  --ta-risk-low: var(--ta-ref-neutral-300);
 
   --ta-mask-1: oklch(0.05 0.01 265 / 0.5);
   --ta-mask-2: oklch(0.05 0.01 265 / 0.2);
@@ -177,8 +271,8 @@ body[data-ds-dark-theme] {
   --ta-skeleton: oklch(1 0 0 / 0.08);
   --ta-scroll: oklch(1 0 0 / 0.2);
   --ta-scroll-hover: oklch(1 0 0 / 0.3);
-  --ta-toast: oklch(0.3 0.016 265);
-  --ta-tooltip: oklch(0.32 0.016 265);
+  --ta-toast: var(--ta-ref-graphite-750);
+  --ta-tooltip: var(--ta-ref-graphite-725);
   --ta-shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
   --ta-shadow-2: 0 6px 18px oklch(0 0 0 / 0.45), 0 1px 3px oklch(0 0 0 / 0.4);
   --ta-elevation-1: 0 1px 2px oklch(0 0 0 / 0.4), inset 0 1px 0 oklch(1 0 0 / 0.06);
@@ -194,105 +288,105 @@ body[data-ds-dark-theme] {
  * Chosen explicitly (`data-ta-contrast="high"`) or, unless the user forced
  * `normal`, by the operating system's `prefers-contrast: more`. */
 body[data-ta-contrast='high'] {
-  --ta-ink: oklch(0.1 0.02 265);
-  --ta-ink-2: oklch(0.22 0.02 265);
-  --ta-ink-3: oklch(0.3 0.02 265);
-  --ta-ink-4: oklch(0.38 0.02 265);
+  --ta-ink: var(--ta-ref-neutral-900);
+  --ta-ink-2: var(--ta-ref-neutral-800);
+  --ta-ink-3: var(--ta-ref-neutral-700);
+  --ta-ink-4: var(--ta-ref-neutral-600);
   --ta-line-1: oklch(0.25 0.03 265 / 0.4);
   --ta-line-2: oklch(0.25 0.03 265 / 0.56);
   --ta-line-3: oklch(0.22 0.03 265 / 0.74);
   --ta-line-4: oklch(0.2 0.03 265 / 0.9);
   --ta-line-control: oklch(0.2 0.03 265 / 0.9);
-  --ta-accent: oklch(0.42 0.14 205);
+  --ta-accent: var(--ta-ref-teal-650);
   --ta-accent-strong: oklch(0.34 0.13 205);
   --ta-link: oklch(0.36 0.17 272);
   --ta-focus: oklch(0.38 0.16 255);
   --ta-ring-width: 3px;
-  --ta-state-waiting-fill: oklch(0.4 0.1 68);
-  --ta-state-waiting-text: oklch(0.4 0.1 68);
-  --ta-state-blocked-fill: oklch(0.42 0.17 25);
-  --ta-state-blocked-text: oklch(0.42 0.17 25);
-  --ta-state-done-fill: oklch(0.38 0.11 155);
-  --ta-state-done-text: oklch(0.38 0.11 155);
-  --ta-state-failed-fill: oklch(0.42 0.17 25);
-  --ta-state-failed-text: oklch(0.42 0.17 25);
-  --ta-risk-low: oklch(0.35 0.02 250);
+  --ta-state-waiting-fill: var(--ta-ref-amber-750);
+  --ta-state-waiting-text: var(--ta-ref-amber-750);
+  --ta-state-blocked-fill: var(--ta-ref-red-800);
+  --ta-state-blocked-text: var(--ta-ref-red-800);
+  --ta-state-done-fill: var(--ta-ref-green-750);
+  --ta-state-done-text: var(--ta-ref-green-750);
+  --ta-state-failed-fill: var(--ta-ref-red-800);
+  --ta-state-failed-text: var(--ta-ref-red-800);
+  --ta-risk-low: var(--ta-ref-neutral-650);
 }
 
 body[data-ds-dark-theme][data-ta-contrast='high'] {
-  --ta-ink: oklch(1 0 0);
-  --ta-ink-2: oklch(0.93 0.004 265);
-  --ta-ink-3: oklch(0.86 0.006 265);
-  --ta-ink-4: oklch(0.76 0.008 265);
+  --ta-ink: var(--ta-ref-neutral-0);
+  --ta-ink-2: var(--ta-ref-neutral-50);
+  --ta-ink-3: var(--ta-ref-neutral-100);
+  --ta-ink-4: var(--ta-ref-neutral-200);
   --ta-line-1: oklch(1 0 0 / 0.4);
   --ta-line-2: oklch(1 0 0 / 0.55);
   --ta-line-3: oklch(1 0 0 / 0.66);
   --ta-line-4: oklch(1 0 0 / 0.82);
   --ta-line-control: oklch(1 0 0 / 0.82);
-  --ta-accent: oklch(0.88 0.12 200);
+  --ta-accent: var(--ta-ref-teal-150);
   --ta-accent-strong: oklch(0.92 0.09 200);
   --ta-link: oklch(0.88 0.1 275);
   --ta-focus: oklch(0.9 0.14 100);
-  --ta-state-waiting-fill: oklch(0.9 0.14 85);
-  --ta-state-waiting-text: oklch(0.9 0.14 85);
-  --ta-state-blocked-fill: oklch(0.8 0.17 25);
-  --ta-state-blocked-text: oklch(0.8 0.17 25);
-  --ta-state-done-fill: oklch(0.86 0.15 155);
-  --ta-state-done-text: oklch(0.86 0.15 155);
-  --ta-state-failed-fill: oklch(0.8 0.17 25);
-  --ta-state-failed-text: oklch(0.8 0.17 25);
-  --ta-risk-low: oklch(0.85 0.02 250);
+  --ta-state-waiting-fill: var(--ta-ref-amber-100);
+  --ta-state-waiting-text: var(--ta-ref-amber-100);
+  --ta-state-blocked-fill: var(--ta-ref-red-200);
+  --ta-state-blocked-text: var(--ta-ref-red-200);
+  --ta-state-done-fill: var(--ta-ref-green-100);
+  --ta-state-done-text: var(--ta-ref-green-100);
+  --ta-state-failed-fill: var(--ta-ref-red-200);
+  --ta-state-failed-text: var(--ta-ref-red-200);
+  --ta-risk-low: var(--ta-ref-neutral-150);
 }
 
 @media (prefers-contrast: more) {
   body:not([data-ta-contrast='normal']) {
-    --ta-ink: oklch(0.1 0.02 265);
-    --ta-ink-2: oklch(0.22 0.02 265);
-    --ta-ink-3: oklch(0.3 0.02 265);
-    --ta-ink-4: oklch(0.38 0.02 265);
+    --ta-ink: var(--ta-ref-neutral-900);
+    --ta-ink-2: var(--ta-ref-neutral-800);
+    --ta-ink-3: var(--ta-ref-neutral-700);
+    --ta-ink-4: var(--ta-ref-neutral-600);
     --ta-line-1: oklch(0.25 0.03 265 / 0.4);
     --ta-line-2: oklch(0.25 0.03 265 / 0.56);
     --ta-line-3: oklch(0.22 0.03 265 / 0.74);
     --ta-line-4: oklch(0.2 0.03 265 / 0.9);
     --ta-line-control: oklch(0.2 0.03 265 / 0.9);
-    --ta-accent: oklch(0.42 0.14 205);
+    --ta-accent: var(--ta-ref-teal-650);
     --ta-accent-strong: oklch(0.34 0.13 205);
     --ta-focus: oklch(0.38 0.16 255);
     --ta-ring-width: 3px;
-    --ta-state-waiting-fill: oklch(0.4 0.1 68);
-    --ta-state-waiting-text: oklch(0.4 0.1 68);
-    --ta-state-blocked-fill: oklch(0.42 0.17 25);
-    --ta-state-blocked-text: oklch(0.42 0.17 25);
-    --ta-state-done-fill: oklch(0.38 0.11 155);
-    --ta-state-done-text: oklch(0.38 0.11 155);
-    --ta-state-failed-fill: oklch(0.42 0.17 25);
-    --ta-state-failed-text: oklch(0.42 0.17 25);
-    --ta-risk-low: oklch(0.35 0.02 250);
+    --ta-state-waiting-fill: var(--ta-ref-amber-750);
+    --ta-state-waiting-text: var(--ta-ref-amber-750);
+    --ta-state-blocked-fill: var(--ta-ref-red-800);
+    --ta-state-blocked-text: var(--ta-ref-red-800);
+    --ta-state-done-fill: var(--ta-ref-green-750);
+    --ta-state-done-text: var(--ta-ref-green-750);
+    --ta-state-failed-fill: var(--ta-ref-red-800);
+    --ta-state-failed-text: var(--ta-ref-red-800);
+    --ta-risk-low: var(--ta-ref-neutral-650);
   }
 
   body[data-ds-dark-theme]:not([data-ta-contrast='normal']) {
-    --ta-ink: oklch(1 0 0);
-    --ta-ink-2: oklch(0.93 0.004 265);
-    --ta-ink-3: oklch(0.86 0.006 265);
-    --ta-ink-4: oklch(0.76 0.008 265);
+    --ta-ink: var(--ta-ref-neutral-0);
+    --ta-ink-2: var(--ta-ref-neutral-50);
+    --ta-ink-3: var(--ta-ref-neutral-100);
+    --ta-ink-4: var(--ta-ref-neutral-200);
     --ta-line-1: oklch(1 0 0 / 0.4);
     --ta-line-2: oklch(1 0 0 / 0.55);
     --ta-line-3: oklch(1 0 0 / 0.66);
     --ta-line-4: oklch(1 0 0 / 0.82);
     --ta-line-control: oklch(1 0 0 / 0.82);
-    --ta-accent: oklch(0.88 0.12 200);
+    --ta-accent: var(--ta-ref-teal-150);
     --ta-accent-strong: oklch(0.92 0.09 200);
     --ta-link: oklch(0.88 0.1 275);
     --ta-focus: oklch(0.9 0.14 100);
-    --ta-state-waiting-fill: oklch(0.9 0.14 85);
-    --ta-state-waiting-text: oklch(0.9 0.14 85);
-    --ta-state-blocked-fill: oklch(0.8 0.17 25);
-    --ta-state-blocked-text: oklch(0.8 0.17 25);
-    --ta-state-done-fill: oklch(0.86 0.15 155);
-    --ta-state-done-text: oklch(0.86 0.15 155);
-    --ta-state-failed-fill: oklch(0.8 0.17 25);
-    --ta-state-failed-text: oklch(0.8 0.17 25);
-    --ta-risk-low: oklch(0.85 0.02 250);
+    --ta-state-waiting-fill: var(--ta-ref-amber-100);
+    --ta-state-waiting-text: var(--ta-ref-amber-100);
+    --ta-state-blocked-fill: var(--ta-ref-red-200);
+    --ta-state-blocked-text: var(--ta-ref-red-200);
+    --ta-state-done-fill: var(--ta-ref-green-100);
+    --ta-state-done-text: var(--ta-ref-green-100);
+    --ta-state-failed-fill: var(--ta-ref-red-200);
+    --ta-state-failed-text: var(--ta-ref-red-200);
+    --ta-risk-low: var(--ta-ref-neutral-150);
   }
 }
 
@@ -307,12 +401,14 @@ body {
   --ta-space-6: calc(32px * var(--ta-density));
   --ta-row-height: calc(32px * var(--ta-density));
 
-  /* Fluid type scale: each step grows with the viewport between 360px and 1440px. */
-  --ta-text-xs: clamp(0.6875rem, 0.66rem + 0.1vw, 0.75rem);
-  --ta-text-sm: clamp(0.78rem, 0.75rem + 0.12vw, 0.8125rem);
-  --ta-text-md: clamp(0.875rem, 0.84rem + 0.15vw, 0.9375rem);
-  --ta-text-lg: clamp(1rem, 0.94rem + 0.25vw, 1.125rem);
-  --ta-text-xl: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  /* Fixed Hilo type scale (11/12/13/14/15/17/22 px); display keeps its fluid clamp. */
+  --ta-text-2xs: 11px;
+  --ta-text-xs: 12px;
+  --ta-text-sm: 13px;
+  --ta-text-md: 14px;
+  --ta-text-body: 15px;
+  --ta-text-lg: 17px;
+  --ta-text-xl: 22px;
   --ta-text-display: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
   --ta-font-numeric: 'tnum' 1, 'cv11' 1;
 

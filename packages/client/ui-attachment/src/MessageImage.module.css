@@ -46,7 +46,7 @@
 .loading,
 .error {
   color: var(--ta-ink-3);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
 }
 

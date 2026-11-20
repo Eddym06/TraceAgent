@@ -22,7 +22,7 @@
 
 .heading h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--ta-text-body);
   line-height: 22px;
   font-weight: 600;
 }
@@ -30,7 +30,7 @@
 .hint,
 .meta {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   color: var(--ta-ink-3);
 }
@@ -40,14 +40,14 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   color: var(--ta-err);
 }
 
 .note {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   color: var(--ta-ink-2);
 }
@@ -81,7 +81,7 @@
 }
 
 .label {
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   font-weight: 500;
   color: var(--ta-ink-2);
@@ -97,7 +97,7 @@
   background: transparent;
   color: var(--ta-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   resize: vertical;
 }
@@ -133,7 +133,7 @@
   background: transparent;
   color: var(--ta-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   cursor: pointer;
 }
 

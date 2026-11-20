@@ -6,7 +6,7 @@
   align-items: start;
   column-gap: 8px;
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 22px;
 }
 

@@ -26,11 +26,11 @@
   flex-direction: column;
   gap: 20px;
   width: min(380px, 100%);
-  padding: 0 0 24px;
+  padding: 0 0 var(--ta-modal-padding-x, 24px);
   overflow: hidden;
   border: 0;
-  border-radius: 24px;
-  background: var(--dsw-alias-bg-layer-2);
+  border-radius: var(--ta-modal-radius, 24px);
+  background: var(--ta-modal-bg, var(--dsw-alias-bg-layer-2));
   box-shadow: var(--dsw-elevation-prominent);
 }
 
@@ -47,7 +47,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 22px 14px 12px 24px;
+  padding: 22px 14px 12px var(--ta-modal-padding-x, 24px);
 }
 
 .title {
@@ -79,8 +79,8 @@
 /* Description and body share the 332px content column (24px side pads). */
 .description {
   margin: 0;
-  padding: 0 24px;
-  font-size: 14px;
+  padding: 0 var(--ta-modal-padding-x, 24px);
+  font-size: var(--ta-text-md);
   line-height: 22px;
   font-weight: 400;
   color: var(--dsw-alias-label-primary);
@@ -91,7 +91,7 @@
   flex-direction: column;
   min-width: 0;
   margin-top: 20px;
-  padding: 0 24px;
+  padding: 0 var(--ta-modal-padding-x, 24px);
 }
 
 .footer {
@@ -99,5 +99,5 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 0 24px;
+  padding: 0 var(--ta-modal-padding-x, 24px);
 }

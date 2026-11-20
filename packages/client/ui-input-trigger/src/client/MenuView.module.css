@@ -20,12 +20,12 @@
   --dsh-scrollbar-width: 10px;
   --dsh-scrollbar-thumb-border: 3px;
   --dsh-scrollbar-track-margin: 12px;
-  padding: 4px;
+  padding: var(--ta-menu-padding, 4px);
   display: flex;
   flex-direction: column;
   border: 0;
-  border-radius: 20px;
-  background: var(--dsw-specific-menu);
+  border-radius: var(--ta-menu-radius, 20px);
+  background: var(--ta-menu-bg, var(--dsw-specific-menu));
   --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
 }
@@ -55,13 +55,13 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 40px;
+  min-height: var(--ta-menu-item-height, 40px);
   padding: 8px 10px;
   border: none;
-  border-radius: var(--ta-radius-md);
+  border-radius: var(--ta-menu-item-radius, var(--ta-radius-md));
   background: transparent;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
   color: var(--ta-ink);
   text-align: left;
@@ -78,7 +78,7 @@
   min-height: 26px;
   padding: 6px 10px 2px;
   color: var(--ta-ink-3);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   font-weight: 500;
   line-height: 18px;
 }
@@ -144,7 +144,7 @@
 .drillHintText {
   display: none;
   color: var(--ta-ink-4);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   line-height: 18px;
   white-space: nowrap;
 }
@@ -156,7 +156,7 @@
   background: var(--ta-hover);
   color: var(--ta-ink-4);
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   line-height: 18px;
 }
 
@@ -187,7 +187,7 @@
  * padding aligned with items (mirrors ui-primitives Menu .label). */
 .groupTitle {
   padding: 8px 10px;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 16px;
   color: var(--ta-ink-3);
 }
@@ -253,7 +253,7 @@
   color: var(--ta-ink-3);
   cursor: pointer;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;

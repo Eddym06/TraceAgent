@@ -9,7 +9,7 @@
   max-width: 180px;
   overflow: hidden;
   color: var(--ta-err);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;

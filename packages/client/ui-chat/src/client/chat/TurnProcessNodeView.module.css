@@ -12,7 +12,7 @@
   background: none;
   color: var(--ta-ink-2);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   text-align: left;
 }
 

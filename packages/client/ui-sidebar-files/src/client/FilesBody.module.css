@@ -46,7 +46,7 @@
   min-width: 0;
   margin-right: 12px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   white-space: nowrap;
 }
 
@@ -191,7 +191,7 @@
   margin: 0;
   padding: 0 10px;
   color: var(--ta-ink-3);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
 }
 
 .status {
@@ -268,7 +268,7 @@
   flex: 0 0 auto;
   margin-left: auto;
   padding-left: 6px;
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -339,7 +339,7 @@
   overflow: hidden;
   color: var(--ta-ink-3);
   font-family: var(--dsh-font-mono, ui-monospace, 'SF Mono', 'Cascadia Code', monospace);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -402,7 +402,7 @@
   margin: 0;
   padding: 2px 12px 4px;
   color: var(--ta-ink-3);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -495,7 +495,7 @@
   margin: 0;
   padding: 2px 12px 4px;
   color: var(--ta-ink-3);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -526,7 +526,7 @@
   margin-left: 6px;
   overflow: hidden;
   color: var(--ta-ink-2);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   white-space: nowrap;
   text-overflow: ellipsis;
 }

@@ -2,15 +2,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: var(--ta-input-height, 32px);
   padding: 0 8px;
-  border: 0.5px solid var(--ta-line-control);
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--ta-input-border, var(--ta-line-control));
+  border-radius: var(--ta-input-radius, 8px);
+  background: var(--ta-input-bg, var(--dsw-alias-bg-layer-1));
 }
 
 .wrap:focus-within {
-  border-color: var(--dsw-alias-brand-primary);
+  border-color: var(--ta-input-border-focus, var(--dsw-alias-brand-primary));
 }
 
 .icon {
@@ -28,7 +28,7 @@
   border: none;
   outline: none;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
   color: var(--dsw-alias-label-primary);
 }

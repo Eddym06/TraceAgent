@@ -189,7 +189,7 @@
   border: none;
   border-radius: var(--ta-radius-lg);
   padding: 4px 12px;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   color: var(--ta-ink-2);
   background: var(--ta-surface-2);
   cursor: pointer;

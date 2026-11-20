@@ -10,7 +10,7 @@
   background: transparent;
   color: var(--ta-ink-2);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   text-align: left;
   cursor: pointer;
 }

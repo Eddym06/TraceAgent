@@ -20,7 +20,7 @@
 .label {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   font-weight: 500;
   line-height: 1.5;
   color: var(--ta-ink);
@@ -37,7 +37,7 @@
   background: none;
   padding: 0;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 1.5;
   color: var(--ta-ink-2);
   cursor: pointer;
@@ -58,7 +58,7 @@
   border-radius: 8px;
   background: var(--ta-layer-3);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 1.5;
   color: var(--ta-ink);
 }
@@ -80,14 +80,14 @@
 
 .invalid {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 1.5;
   color: var(--dsw-alias-label-error);
 }
 
 .hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 1.5;
   color: var(--ta-ink-3);
 }

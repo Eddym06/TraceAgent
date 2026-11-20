@@ -63,7 +63,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--ta-ink);
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   font-weight: 500;
   line-height: 22px;
 }
@@ -73,7 +73,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--dsw-alias-label-tertiary, rgba(0, 0, 0, 0.45));
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 15px;
 }
 

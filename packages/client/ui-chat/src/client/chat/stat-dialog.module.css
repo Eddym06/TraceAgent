@@ -23,7 +23,7 @@
   background: var(--dsw-specific-menu);
   --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   color: var(--ta-ink-2);
   cursor: default;

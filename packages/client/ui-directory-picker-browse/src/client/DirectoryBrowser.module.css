@@ -114,7 +114,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 500;
   color: var(--ta-ink-3);
@@ -176,7 +176,7 @@
   border: none;
   outline: none;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   color: var(--ta-ink);
 }
@@ -265,7 +265,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 500;
   color: var(--ta-ink);
@@ -283,7 +283,7 @@
    * visible. Reserve its widest localized footprint so wrapped text cannot
    * run underneath it on a narrow card. */
   padding-right: 120px;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
 }
 
@@ -337,7 +337,7 @@
   border: none;
   background: transparent;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 500;
   color: var(--ta-ink-2);
@@ -390,7 +390,7 @@
 
 .createIn {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
   color: var(--ta-ink);
 }
@@ -404,7 +404,7 @@
   border-radius: 22px;
   outline: none;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
   color: var(--ta-ink);
 }

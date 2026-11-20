@@ -47,7 +47,7 @@
 .title {
   margin: 0 0 4px;
   color: var(--dsw-alias-label-primary);
-  font-size: 17px;
+  font-size: var(--ta-text-lg);
   font-weight: 600;
   line-height: 24px;
 }

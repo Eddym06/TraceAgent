@@ -118,7 +118,7 @@
   background: var(--dsw-alias-state-business-tertiary);
   color: var(--dsw-alias-label-primary-bluish);
   font-family: var(--ds-font-family-code);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   line-height: 17px;
   font-weight: 500;
   letter-spacing: 0.04em;
@@ -185,7 +185,7 @@
   border-radius: 16px;
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 500;
   cursor: pointer;
@@ -254,7 +254,7 @@
   border-radius: 22px;
   outline: none;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   font-weight: 400;
   line-height: 22px;
   color: var(--dsw-alias-label-primary);
@@ -274,7 +274,7 @@
 
 .modalError {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   color: var(--dsw-alias-state-error-primary);
 }
@@ -295,7 +295,7 @@
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   cursor: pointer;
   box-shadow: 0 1px 2px oklch(0 0 0 / 0.03);

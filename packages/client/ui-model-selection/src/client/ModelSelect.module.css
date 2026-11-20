@@ -23,7 +23,7 @@
   outline: none;
   background: transparent;
   color: var(--ta-ink-2);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 500;
   cursor: pointer;
@@ -132,7 +132,7 @@
 .empty {
   padding: 10px;
   color: var(--ta-ink-3);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
 }
 
@@ -147,7 +147,7 @@
   border-radius: 8px;
   background: var(--ta-err-soft);
   color: var(--ta-err);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
 }
 
@@ -183,7 +183,7 @@
   padding: 5px 8px 3px;
   background: var(--dsw-specific-menu);
   color: var(--ta-ink-3);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   font-weight: 500;
 }
@@ -232,7 +232,7 @@
 .modelName {
   overflow: hidden;
   color: inherit;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 20px;
   font-weight: 500;
   text-overflow: ellipsis;
@@ -262,7 +262,7 @@
   border-radius: var(--ta-radius-md);
   background: transparent;
   color: var(--ta-ink);
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
   cursor: pointer;
   text-align: left;
@@ -301,7 +301,7 @@
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: var(--dsw-alias-fill-tsp-secondary, rgb(128 128 128 / 0.12));
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
 }
 
 :global(html[data-presentation='mobile']) .trigger::before {

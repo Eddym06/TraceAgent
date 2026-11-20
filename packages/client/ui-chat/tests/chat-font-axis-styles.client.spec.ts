@@ -154,10 +154,10 @@ describe('chat flow font-size axis', () => {
   })
 
   it('the interrupted-turn tag stays fixed like the dense token variants', () => {
-    // 11px would fall to an illegible 9px at the 12px floor; the tag is
-    // exempt from the axis the same way small/code tokens are.
+    // 11px (--ta-text-2xs) would fall to an illegible 9px at the 12px floor;
+    // the tag is exempt from the axis the same way small/code tokens are.
     expect(declarationsFrom(read('AssistantMarkdown.module.css'), '.stopped')).toEqual(expect.arrayContaining([
-      'font-size: 11px',
+      'font-size: var(--ta-text-2xs)',
       'line-height: 18px',
     ]))
   })

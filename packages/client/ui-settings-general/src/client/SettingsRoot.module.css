@@ -30,7 +30,7 @@
   overflow: hidden;
   color: var(--ta-ink);
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
 }
 
@@ -178,7 +178,7 @@
   background: transparent;
   cursor: pointer;
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
   font-weight: 400;
   color: var(--ta-ink);

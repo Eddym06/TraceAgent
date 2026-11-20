@@ -141,7 +141,7 @@
 .crumbSep {
   /* figma: "/" separators are 14px caption gray (75:7903), one tint lighter than crumb text. */
   color: var(--dsw-alias-label-caption);
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 20px;
 }
 
@@ -152,7 +152,7 @@
   border: none;
   border-radius: 12px;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 20px;
   color: var(--dsw-alias-label-tertiary);
   text-overflow: ellipsis;
@@ -161,7 +161,7 @@
 }
 
 .crumbSubagent {
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
 }
 
@@ -255,7 +255,7 @@
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 16px;
   font-weight: 500;
   color: var(--dsw-alias-label-tertiary);

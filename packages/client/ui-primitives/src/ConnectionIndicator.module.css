@@ -10,7 +10,7 @@
   border: none;
   border-radius: 8px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   font-weight: 500;
   line-height: 18px;
   white-space: nowrap;

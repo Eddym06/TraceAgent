@@ -15,7 +15,7 @@
 
 .status,
 .failure {
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   color: var(--ta-ink-3);
 }
@@ -67,7 +67,7 @@
   background: var(--ta-surface-1);
   color: var(--ta-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
 }
 
 .search input::placeholder {
@@ -87,13 +87,13 @@
 }
 
 .catalogHeading h3 {
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 600;
 }
 
 .catalogHeading span {
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   color: var(--ta-ink-3);
   font-variant-numeric: tabular-nums;
@@ -167,7 +167,7 @@
 .cardTitle {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 20px;
   font-weight: 600;
 }
@@ -177,7 +177,7 @@
   width: 100%;
   color: var(--ta-ink-3);
   font-family: var(--ds-font-family-code);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   line-height: 16px;
 }
 
@@ -246,7 +246,7 @@
 }
 
 .groupTitle {
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
   font-weight: 400;
   color: var(--ta-ink);
@@ -258,7 +258,7 @@
   gap: 4px 8px;
   margin: -6px 0 0 20px;
   color: var(--ta-ink-3);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
@@ -281,7 +281,7 @@
   background: var(--ta-surface-2);
   color: var(--ta-ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 22px;
   cursor: pointer;
 }
@@ -378,7 +378,7 @@
   overflow-wrap: anywhere;
   color: var(--ta-ink);
   font-family: var(--ds-font-family-code);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
 }
 
@@ -395,7 +395,7 @@
 
 .details dt {
   color: var(--ta-ink-3);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   line-height: 17px;
 }
 
@@ -404,7 +404,7 @@
   margin: 0;
   overflow-wrap: anywhere;
   color: var(--ta-ink-2);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 17px;
 }
 

@@ -11,7 +11,7 @@
   background: transparent;
   color: var(--ta-ink-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   font-weight: 500;
   cursor: pointer;
 }
@@ -56,7 +56,7 @@
   background: transparent;
   color: var(--ta-ink-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   cursor: pointer;
 }
 
@@ -76,14 +76,14 @@
   background: transparent;
   color: var(--ta-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 1.5;
 }
 
 .saveError {
   margin: 8px 0 0;
   color: var(--ta-err);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
 }
 
 /* Phones: a compact tinted pill showing the current mode's glyph and name in the composer toolbar, with a 44px hit height. */
@@ -98,7 +98,7 @@
   background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 11%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-state-business-primary) 24%, transparent);
   color: var(--ta-accent);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   font-weight: 600;
 }
 

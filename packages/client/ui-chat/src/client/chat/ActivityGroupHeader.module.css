@@ -76,7 +76,7 @@
   background: none;
   color: var(--ta-ink-2);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   text-align: left;
 }
 
@@ -110,7 +110,7 @@
   overflow: hidden;
   color: var(--ta-ink-2);
   font-family: var(--dsh-font-mono, ui-monospace, monospace);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   text-overflow: ellipsis;
 }
 
@@ -149,7 +149,7 @@
   corner-shape: round;
   background: var(--ta-hover);
   color: var(--ta-ink-2);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
 }
 
 .chipIcon {
@@ -165,7 +165,7 @@
 .more {
   flex: none;
   color: var(--ta-ink-3);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
 }
 
 .state {
@@ -181,7 +181,7 @@
 .time {
   flex: none;
   color: var(--ta-ink-3);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -189,7 +189,7 @@
   display: inline-flex;
   flex: none;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -206,7 +206,7 @@
   margin: 0 6px 4px;
   overflow: hidden;
   color: var(--ta-err);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;

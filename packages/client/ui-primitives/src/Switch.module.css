@@ -11,19 +11,19 @@
   box-sizing: border-box;
   position: relative;
   flex: 0 0 auto;
-  width: 36px;
-  height: 20px;
+  width: var(--ta-switch-width, 36px);
+  height: var(--ta-switch-height, 20px);
   padding: 2px;
   border: 0;
   border-radius: var(--ta-radius-md);
   corner-shape: round;
-  background: var(--ta-line-control);
+  background: var(--ta-switch-track-off, var(--ta-line-control));
   cursor: pointer;
   transition: background 200ms var(--ta-ease-out), box-shadow 200ms var(--ta-ease-out);
 }
 
 .switch[aria-checked='true'] {
-  background: var(--dsw-alias-brand-primary);
+  background: var(--ta-switch-track-on, var(--dsw-alias-brand-primary));
 }
 
 .switch:disabled {
@@ -38,11 +38,11 @@
 
 .thumb {
   display: block;
-  width: 16px;
-  height: 16px;
+  width: var(--ta-switch-thumb-size, 16px);
+  height: var(--ta-switch-thumb-size, 16px);
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-label-primary-foreground);
+  background: var(--ta-switch-thumb-bg, var(--dsw-alias-label-primary-foreground));
   box-shadow: 0 1px 3px oklch(0 0 0 / 0.25), 0 0.5px 1px oklch(0 0 0 / 0.15);
   transition: transform 260ms var(--ta-ease-spring-bounce), width 160ms var(--ta-ease-out);
 }

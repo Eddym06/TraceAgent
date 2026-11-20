@@ -11,7 +11,7 @@
   border-radius: 8px;
   background: var(--ta-surface-1);
   box-shadow: var(--dsw-elevation-panel);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   color: var(--ta-ink);
   max-width: calc(100% - 16px);
 }
@@ -31,7 +31,7 @@
 }
 
 .count {
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   color: var(--ta-ink-2);
   white-space: nowrap;
   min-width: 36px;

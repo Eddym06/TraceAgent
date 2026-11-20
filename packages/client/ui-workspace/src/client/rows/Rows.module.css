@@ -73,7 +73,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 20px;
 }
 
@@ -90,7 +90,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 17px;
 }
 
@@ -189,13 +189,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 20px;
 }
 
 .renameInput {
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 20px;
   padding: 0 2px;
   border: 0.5px solid var(--ta-line-control);
@@ -213,14 +213,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 20px;
   color: var(--ta-ink-3);
 }
 
 .time {
   flex: none;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 20px;
   color: var(--ta-ink-3);
 }
@@ -323,21 +323,21 @@
 }
 
 .hoverTitle {
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 20px;
   color: #FFFFFF;
   overflow-wrap: break-word;
 }
 
 .hoverPath {
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 16px;
   color: #CFD3D6;
   word-break: break-all;
 }
 
 .hoverTime {
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 16px;
   color: #CFD3D6;
 }
@@ -346,7 +346,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   line-height: 20px;
   color: #ADB2B8;
 }

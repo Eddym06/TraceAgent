@@ -32,7 +32,7 @@
   background: none;
   color: var(--ta-ink-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   cursor: pointer;
 }
 
@@ -61,7 +61,7 @@
   display: inline-flex;
   flex: none;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -89,7 +89,7 @@
   height: 32px;
   padding: 0 4px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
 }
 
 .row:hover {
@@ -132,7 +132,7 @@
   min-height: 40px;
   padding: 4px 8px;
   border-radius: var(--ta-radius-md);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
 }
 
 .islandRow:hover {
@@ -152,7 +152,7 @@
 
 .error {
   color: var(--ta-err);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
 }
 
 .done {
@@ -160,7 +160,7 @@
   align-items: center;
   gap: 4px;
   color: var(--ta-ok);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
 }
 
 .footer {
@@ -198,7 +198,7 @@
   column-gap: 8px;
   min-height: 40px;
   color: var(--ta-ink);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   font-weight: 600;
   text-align: left;
 }

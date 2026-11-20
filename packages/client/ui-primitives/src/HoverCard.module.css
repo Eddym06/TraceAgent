@@ -39,7 +39,7 @@
 
 .copied {
   color: #FFFFFF;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 20px;
   text-align: center;
 }

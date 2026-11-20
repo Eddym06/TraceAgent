@@ -41,6 +41,6 @@
 .failure {
   padding-left: 4px;
   color: var(--dsw-alias-label-tertiary);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
 }

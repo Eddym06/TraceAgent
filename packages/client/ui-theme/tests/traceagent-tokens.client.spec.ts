@@ -111,6 +111,215 @@ describe('semantic layer', () => {
       }
     }
   })
+
+  it('resolves every semantic --ta-* color through --ta-ref-* to the exact pre-refactor OKLCH value', () => {
+    const literal = (raw: string, vars: Vars): Rgba => parseOklch(raw, vars)
+    const refKeys = Object.keys(light).filter(key => key.startsWith('--ta-ref-'))
+    expect(refKeys.length).toBeGreaterThan(0)
+    for (const refKey of refKeys) {
+      expect(tokens, `${refKey} is unused`).toContain(`var(${refKey})`)
+    }
+    const usedRefs = [...tokens.matchAll(/var\((--ta-ref-[\w-]+)\)/g)].map(match => match[1] as string)
+    expect([...new Set(usedRefs)].filter(name => !(name in light))).toEqual([])
+
+    const expectedLight: Record<string, string> = {
+      '--ta-canvas': 'oklch(0.985 0.004 262)',
+      '--ta-surface-1': 'oklch(1 0 0)',
+      '--ta-surface-2': 'oklch(0.974 0.006 262)',
+      '--ta-surface-3': 'oklch(0.952 0.008 262)',
+      '--ta-sunken': 'oklch(0.966 0.007 262)',
+      '--ta-overlay': 'oklch(0.93 0.01 262)',
+      '--ta-layer-2': 'oklch(1 0 0)',
+      '--ta-layer-3': 'oklch(1 0 0)',
+      '--ta-ink': 'oklch(0.2 0.025 265)',
+      '--ta-ink-2': 'oklch(0.4 0.02 265)',
+      '--ta-ink-3': 'oklch(0.5 0.016 265)',
+      '--ta-ink-4': 'oklch(0.53 0.012 265)',
+      '--ta-ink-5': 'oklch(0.84 0.01 265)',
+      '--ta-ink-hover': 'oklch(0.32 0.025 265)',
+      '--ta-on-ink': 'oklch(1 0 0)',
+      '--ta-on-accent': 'oklch(1 0 0)',
+      '--ta-on-err': 'oklch(1 0 0)',
+      '--ta-accent': 'oklch(0.5 0.125 200)',
+      '--ta-accent-hover': 'oklch(0.44 0.12 200)',
+      '--ta-accent-strong': 'oklch(0.45 0.12 205)',
+      '--ta-accent-soft': 'oklch(0.955 0.03 200)',
+      '--ta-accent-soft-2': 'oklch(0.91 0.05 200)',
+      '--ta-link': 'oklch(0.5 0.17 272)',
+      '--ta-focus': 'oklch(0.55 0.14 205)',
+      '--ta-focus-ring': 'oklch(0.55 0.14 205)',
+      '--ta-ok': 'oklch(0.52 0.15 152)',
+      '--ta-ok-2': 'oklch(0.72 0.15 152)',
+      '--ta-ok-soft': 'oklch(0.955 0.04 152)',
+      '--ta-warn': 'oklch(0.74 0.15 78)',
+      '--ta-warn-2': 'oklch(0.8 0.14 80)',
+      '--ta-warn-label': 'oklch(0.55 0.13 68)',
+      '--ta-warn-soft': 'oklch(0.96 0.05 85)',
+      '--ta-err': 'oklch(0.56 0.2 25)',
+      '--ta-err-2': 'oklch(0.68 0.17 25)',
+      '--ta-state-running': 'oklch(0.5 0.125 200)',
+      '--ta-state-waiting-fill': 'oklch(0.64 0.14 72)',
+      '--ta-state-waiting-text': 'oklch(0.5 0.11 68)',
+      '--ta-state-waiting': 'oklch(0.5 0.11 68)',
+      '--ta-state-blocked-fill': 'oklch(0.58 0.19 25)',
+      '--ta-state-blocked-text': 'oklch(0.5 0.19 25)',
+      '--ta-state-blocked': 'oklch(0.5 0.19 25)',
+      '--ta-state-done-fill': 'oklch(0.6 0.13 155)',
+      '--ta-state-done-text': 'oklch(0.5 0.12 155)',
+      '--ta-state-done': 'oklch(0.5 0.12 155)',
+      '--ta-state-failed-fill': 'oklch(0.58 0.19 25)',
+      '--ta-state-failed-text': 'oklch(0.5 0.19 25)',
+      '--ta-state-failed': 'oklch(0.5 0.19 25)',
+      '--ta-state-reversible': 'oklch(0.5 0.125 200)',
+      '--ta-risk-low': 'oklch(0.47 0.02 250)',
+      '--ta-risk-medium-fill': 'oklch(0.64 0.14 72)',
+      '--ta-risk-medium-text': 'oklch(0.5 0.11 68)',
+      '--ta-risk-medium': 'oklch(0.5 0.11 68)',
+      '--ta-risk-high-fill': 'oklch(0.58 0.19 25)',
+      '--ta-risk-high-text': 'oklch(0.5 0.19 25)',
+      '--ta-risk-high': 'oklch(0.5 0.19 25)',
+      '--ta-toast': 'oklch(0.26 0.02 265)',
+      '--ta-tooltip': 'oklch(0.24 0.02 265)',
+    }
+    const expectedDark: Record<string, string> = {
+      ...expectedLight,
+      '--ta-canvas': 'oklch(0.165 0.012 265)',
+      '--ta-surface-1': 'oklch(0.2 0.014 265)',
+      '--ta-surface-2': 'oklch(0.235 0.015 265)',
+      '--ta-surface-3': 'oklch(0.27 0.016 265)',
+      '--ta-sunken': 'oklch(0.14 0.011 265)',
+      '--ta-overlay': 'oklch(0.32 0.016 265)',
+      '--ta-layer-2': 'oklch(0.235 0.015 265)',
+      '--ta-layer-3': 'oklch(0.27 0.016 265)',
+      '--ta-ink': 'oklch(0.96 0.006 265)',
+      '--ta-ink-2': 'oklch(0.8 0.01 265)',
+      '--ta-ink-3': 'oklch(0.68 0.012 265)',
+      '--ta-ink-4': 'oklch(0.645 0.012 265)',
+      '--ta-ink-5': 'oklch(0.36 0.012 265)',
+      '--ta-ink-hover': 'oklch(0.88 0.008 265)',
+      '--ta-on-ink': 'oklch(0.17 0.012 265)',
+      '--ta-on-accent': 'oklch(0.17 0.012 265)',
+      '--ta-on-err': 'oklch(0.17 0.012 265)',
+      '--ta-accent': 'oklch(0.78 0.12 200)',
+      '--ta-accent-hover': 'oklch(0.84 0.1 200)',
+      '--ta-accent-strong': 'oklch(0.84 0.11 200)',
+      '--ta-accent-soft': 'oklch(0.3 0.05 200)',
+      '--ta-accent-soft-2': 'oklch(0.36 0.06 200)',
+      '--ta-link': 'oklch(0.8 0.11 275)',
+      '--ta-focus': 'oklch(0.82 0.12 200)',
+      '--ta-focus-ring': 'oklch(0.82 0.12 200)',
+      '--ta-ok': 'oklch(0.75 0.16 152)',
+      '--ta-ok-2': 'oklch(0.8 0.15 152)',
+      '--ta-ok-soft': 'oklch(0.28 0.05 152)',
+      '--ta-warn': 'oklch(0.82 0.15 82)',
+      '--ta-warn-2': 'oklch(0.85 0.13 84)',
+      '--ta-warn-label': 'oklch(0.82 0.15 82)',
+      '--ta-warn-soft': 'oklch(0.3 0.06 80)',
+      '--ta-err': 'oklch(0.7 0.19 25)',
+      '--ta-err-2': 'oklch(0.74 0.16 25)',
+      '--ta-state-running': 'oklch(0.78 0.12 200)',
+      '--ta-state-waiting-fill': 'oklch(0.8 0.14 78)',
+      '--ta-state-waiting-text': 'oklch(0.8 0.14 78)',
+      '--ta-state-waiting': 'oklch(0.8 0.14 78)',
+      '--ta-state-blocked-fill': 'oklch(0.7 0.17 25)',
+      '--ta-state-blocked-text': 'oklch(0.7 0.17 25)',
+      '--ta-state-blocked': 'oklch(0.7 0.17 25)',
+      '--ta-state-done-fill': 'oklch(0.74 0.14 155)',
+      '--ta-state-done-text': 'oklch(0.74 0.14 155)',
+      '--ta-state-done': 'oklch(0.74 0.14 155)',
+      '--ta-state-failed-fill': 'oklch(0.7 0.17 25)',
+      '--ta-state-failed-text': 'oklch(0.7 0.17 25)',
+      '--ta-state-failed': 'oklch(0.7 0.17 25)',
+      '--ta-state-reversible': 'oklch(0.78 0.12 200)',
+      '--ta-risk-low': 'oklch(0.72 0.02 250)',
+      '--ta-risk-medium-fill': 'oklch(0.8 0.14 78)',
+      '--ta-risk-medium-text': 'oklch(0.8 0.14 78)',
+      '--ta-risk-medium': 'oklch(0.8 0.14 78)',
+      '--ta-risk-high-fill': 'oklch(0.7 0.17 25)',
+      '--ta-risk-high-text': 'oklch(0.7 0.17 25)',
+      '--ta-risk-high': 'oklch(0.7 0.17 25)',
+      '--ta-toast': 'oklch(0.3 0.016 265)',
+      '--ta-tooltip': 'oklch(0.32 0.016 265)',
+    }
+    const expectedHighLight: Record<string, string> = {
+      ...expectedLight,
+      '--ta-ink': 'oklch(0.1 0.02 265)',
+      '--ta-ink-2': 'oklch(0.22 0.02 265)',
+      '--ta-ink-3': 'oklch(0.3 0.02 265)',
+      '--ta-ink-4': 'oklch(0.38 0.02 265)',
+      '--ta-accent': 'oklch(0.42 0.14 205)',
+      '--ta-accent-strong': 'oklch(0.34 0.13 205)',
+      '--ta-link': 'oklch(0.36 0.17 272)',
+      '--ta-focus': 'oklch(0.38 0.16 255)',
+      '--ta-focus-ring': 'oklch(0.38 0.16 255)',
+      '--ta-state-running': 'oklch(0.42 0.14 205)',
+      '--ta-state-waiting-fill': 'oklch(0.4 0.1 68)',
+      '--ta-state-waiting-text': 'oklch(0.4 0.1 68)',
+      '--ta-state-waiting': 'oklch(0.4 0.1 68)',
+      '--ta-state-blocked-fill': 'oklch(0.42 0.17 25)',
+      '--ta-state-blocked-text': 'oklch(0.42 0.17 25)',
+      '--ta-state-blocked': 'oklch(0.42 0.17 25)',
+      '--ta-state-done-fill': 'oklch(0.38 0.11 155)',
+      '--ta-state-done-text': 'oklch(0.38 0.11 155)',
+      '--ta-state-done': 'oklch(0.38 0.11 155)',
+      '--ta-state-failed-fill': 'oklch(0.42 0.17 25)',
+      '--ta-state-failed-text': 'oklch(0.42 0.17 25)',
+      '--ta-state-failed': 'oklch(0.42 0.17 25)',
+      '--ta-state-reversible': 'oklch(0.42 0.14 205)',
+      '--ta-risk-low': 'oklch(0.35 0.02 250)',
+      '--ta-risk-medium-fill': 'oklch(0.4 0.1 68)',
+      '--ta-risk-medium-text': 'oklch(0.4 0.1 68)',
+      '--ta-risk-medium': 'oklch(0.4 0.1 68)',
+      '--ta-risk-high-fill': 'oklch(0.42 0.17 25)',
+      '--ta-risk-high-text': 'oklch(0.42 0.17 25)',
+      '--ta-risk-high': 'oklch(0.42 0.17 25)',
+    }
+    const expectedHighDark: Record<string, string> = {
+      ...expectedDark,
+      '--ta-ink': 'oklch(1 0 0)',
+      '--ta-ink-2': 'oklch(0.93 0.004 265)',
+      '--ta-ink-3': 'oklch(0.86 0.006 265)',
+      '--ta-ink-4': 'oklch(0.76 0.008 265)',
+      '--ta-accent': 'oklch(0.88 0.12 200)',
+      '--ta-accent-strong': 'oklch(0.92 0.09 200)',
+      '--ta-link': 'oklch(0.88 0.1 275)',
+      '--ta-focus': 'oklch(0.9 0.14 100)',
+      '--ta-focus-ring': 'oklch(0.9 0.14 100)',
+      '--ta-state-running': 'oklch(0.88 0.12 200)',
+      '--ta-state-waiting-fill': 'oklch(0.9 0.14 85)',
+      '--ta-state-waiting-text': 'oklch(0.9 0.14 85)',
+      '--ta-state-waiting': 'oklch(0.9 0.14 85)',
+      '--ta-state-blocked-fill': 'oklch(0.8 0.17 25)',
+      '--ta-state-blocked-text': 'oklch(0.8 0.17 25)',
+      '--ta-state-blocked': 'oklch(0.8 0.17 25)',
+      '--ta-state-done-fill': 'oklch(0.86 0.15 155)',
+      '--ta-state-done-text': 'oklch(0.86 0.15 155)',
+      '--ta-state-done': 'oklch(0.86 0.15 155)',
+      '--ta-state-failed-fill': 'oklch(0.8 0.17 25)',
+      '--ta-state-failed-text': 'oklch(0.8 0.17 25)',
+      '--ta-state-failed': 'oklch(0.8 0.17 25)',
+      '--ta-state-reversible': 'oklch(0.88 0.12 200)',
+      '--ta-risk-low': 'oklch(0.85 0.02 250)',
+      '--ta-risk-medium-fill': 'oklch(0.9 0.14 85)',
+      '--ta-risk-medium-text': 'oklch(0.9 0.14 85)',
+      '--ta-risk-medium': 'oklch(0.9 0.14 85)',
+      '--ta-risk-high-fill': 'oklch(0.8 0.17 25)',
+      '--ta-risk-high-text': 'oklch(0.8 0.17 25)',
+      '--ta-risk-high': 'oklch(0.8 0.17 25)',
+    }
+
+    const expectedModes: Record<string, Record<string, string>> = {
+      light: expectedLight,
+      dark: expectedDark,
+      'high contrast light': expectedHighLight,
+      'high contrast dark': expectedHighDark,
+    }
+    for (const [mode, vars] of Object.entries(palettes)) {
+      for (const [key, rawExpected] of Object.entries(expectedModes[mode]!)) {
+        expect(parseOklch(vars[key] ?? '', vars), `${mode} ${key}`).toEqual(literal(rawExpected, vars))
+      }
+    }
+  })
 })
 
 describe('contrast', () => {
@@ -235,6 +444,16 @@ describe('motion and focus', () => {
     }
     expect(dark['--ta-elevation-1']).toBeDefined()
     expect(dark['--ta-elevation-2']).toBeDefined()
+  })
+
+  it('defines the fixed 11..22px Hilo type scale', () => {
+    expect(light['--ta-text-2xs']).toBe('11px')
+    expect(light['--ta-text-xs']).toBe('12px')
+    expect(light['--ta-text-sm']).toBe('13px')
+    expect(light['--ta-text-md']).toBe('14px')
+    expect(light['--ta-text-body']).toBe('15px')
+    expect(light['--ta-text-lg']).toBe('17px')
+    expect(light['--ta-text-xl']).toBe('22px')
   })
 
   it('draws a visible focus ring for keyboard focus', () => {

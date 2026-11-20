@@ -81,7 +81,7 @@
 
 .title {
   flex: none;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 24px;
   color: var(--ta-ink-2);
 }
@@ -101,7 +101,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 24px;
   color: var(--ta-ink-3);
 }
@@ -131,7 +131,7 @@
   padding: 8px 12px;
   border-bottom: 0.5px solid var(--ta-line-2);
   background: var(--ta-surface-2);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   font-weight: 500;
   line-height: 16px;
   color: var(--ta-ink-4);
@@ -176,7 +176,7 @@
   corner-shape: round;
   background: var(--ta-canvas);
   color: var(--ta-ink-2);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   line-height: 16px;
   cursor: pointer;
   opacity: 0;

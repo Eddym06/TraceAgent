@@ -64,7 +64,7 @@
 
 .title {
   flex: none;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 24px;
   font-weight: 600;
   color: var(--dsw-alias-label-primary);
@@ -74,7 +74,7 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 400;
   color: var(--dsw-alias-label-tertiary);

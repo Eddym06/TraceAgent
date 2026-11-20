@@ -5,7 +5,7 @@
   min-height: 0;
   height: 100%;
   color: var(--ta-ink);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
 }
 
 .header {
@@ -31,7 +31,7 @@
 .status {
   flex: none;
   color: var(--ta-ink-3);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
 }
 
 .actions {
@@ -46,7 +46,7 @@
   padding: 0 10px;
   color: var(--ta-ink-2);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   background: transparent;
   border: 0.5px solid var(--ta-line-1);
   border-radius: 13px;
@@ -82,7 +82,7 @@
   flex: none;
   margin: 0;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
 }
 
 .error {
@@ -118,5 +118,5 @@
 .empty {
   margin: 0;
   padding: 16px;
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
 }

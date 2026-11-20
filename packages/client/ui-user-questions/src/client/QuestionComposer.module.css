@@ -81,7 +81,7 @@
   /* Eyebrow-to-title gap widened from the figma 2px (user-tuned). */
   margin-bottom: 5px;
   color: var(--ta-ink-3);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   line-height: 16px;
 }
 
@@ -113,7 +113,7 @@
 .progress {
   padding: 0 4px;
   color: var(--ta-ink-2);
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 24px;
   font-weight: 500;
   white-space: nowrap;
@@ -215,7 +215,7 @@
   border-radius: var(--ta-radius-sm);
   background: var(--ta-overlay);
   color: var(--ta-ink-2);
-  font-size: 12px;
+  font-size: var(--ta-text-xs);
   font-weight: 500;
   line-height: 18px;
 }
@@ -271,7 +271,7 @@
 }
 
 .optionLabel {
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 24px;
   font-weight: 500;
 }
@@ -281,14 +281,14 @@
   border-radius: var(--ta-radius-sm);
   background: var(--dsw-specific-sidebar-nav-item-active-accent);
   color: var(--ta-accent);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   line-height: 18px;
   font-weight: 600;
 }
 
 .description {
   color: var(--ta-ink-3);
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 24px;
   font-weight: 400;
 }
@@ -338,7 +338,7 @@
   min-width: 0;
   padding: var(--dsh-answer-field-padding);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--ta-text-md);
   line-height: 24px;
   white-space: pre-wrap;
   word-break: break-word;
@@ -414,7 +414,7 @@
   flex: 1;
   min-height: 16px;
   color: var(--ta-err);
-  font-size: 11px;
+  font-size: var(--ta-text-2xs);
   line-height: 16px;
   text-align: right;
 }
@@ -433,7 +433,7 @@
   }
 
   .title {
-    font-size: 15px;
+    font-size: var(--ta-text-body);
     line-height: 21px;
   }
 

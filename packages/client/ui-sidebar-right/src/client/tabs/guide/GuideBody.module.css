@@ -95,7 +95,7 @@
 
 .entryTitle {
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--ta-text-body);
   line-height: 1.4;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -105,7 +105,7 @@
 .entryDescription {
   overflow: hidden;
   color: var(--ta-ink-4);
-  font-size: 13px;
+  font-size: var(--ta-text-sm);
   line-height: 1.4;
   white-space: nowrap;
   text-overflow: ellipsis;
