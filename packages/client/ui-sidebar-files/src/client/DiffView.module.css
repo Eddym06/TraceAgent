@@ -9,7 +9,7 @@
   font-size: 11.5px;
   line-height: 1.5;
   white-space: pre;
-  background: var(--dsw-alias-bg-l2, var(--ta-hover));
+  background: var(--ta-surface-2);
   border-radius: 8px;
 }
 
@@ -24,12 +24,12 @@
 }
 
 .diffRow[data-diff-row='add'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent);
+  background: color-mix(in srgb, var(--ta-ok) 16%, transparent);
   border-left-color: var(--ta-ok);
 }
 
 .diffRow[data-diff-row='del'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent);
+  background: color-mix(in srgb, var(--ta-err) 16%, transparent);
   border-left-color: var(--ta-err);
 }
 

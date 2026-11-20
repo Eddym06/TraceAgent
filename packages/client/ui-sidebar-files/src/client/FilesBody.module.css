@@ -473,7 +473,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--dsw-alias-state-warn-secondary, var(--ta-hover));
+  background: var(--ta-warn-2);
   pointer-events: none;
   animation: pulseRing 900ms ease-out forwards;
 }

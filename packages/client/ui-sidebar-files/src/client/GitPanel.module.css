@@ -102,7 +102,7 @@
 }
 
 .tool:disabled {
-  color: var(--dsw-alias-label-quaternary, var(--ta-ink-3));
+  color: var(--ta-ink-4);
   cursor: default;
 }
 
@@ -117,12 +117,12 @@
 
 .notice[data-git-notice='info'] {
   color: var(--ta-ok);
-  background: var(--dsw-alias-state-success-secondary, var(--ta-hover));
+  background: var(--ta-ok-2);
 }
 
 .notice[data-git-notice='error'] {
   color: var(--ta-err);
-  background: var(--dsw-alias-state-error-secondary, var(--ta-hover));
+  background: var(--ta-err-2);
 }
 
 /* The commit-message box and its button. */
@@ -140,7 +140,7 @@
   padding: 8px 10px;
   color: inherit;
   font: inherit;
-  background: var(--dsw-alias-interactive-bg-secondary, var(--dsw-alias-bg-l2, transparent));
+  background: var(--ta-surface-2);
   border: 0.5px solid var(--ta-line-2);
   border-radius: var(--ta-radius-md);
   resize: vertical;
@@ -157,7 +157,7 @@
   align-items: center;
   justify-content: center;
   padding: 7px 12px;
-  color: var(--dsw-static-neutral-00, #fff);
+  color: var(--ta-on-accent);
   font: inherit;
   font-weight: 600;
   background: var(--ta-accent);
@@ -181,7 +181,7 @@
 }
 
 .commit:disabled {
-  background: var(--dsw-alias-interactive-bg-disabled, var(--ta-line-2));
+  background: var(--ta-line-2);
   color: var(--ta-ink-3);
   cursor: default;
 }
@@ -427,7 +427,7 @@
 .historyMore:hover:not(:disabled) { background: var(--ta-hover); }
 .historyMore:disabled { opacity: .5; cursor: default; }
 .historyError { padding: 8px; color: var(--ta-err); overflow-wrap: anywhere; }
-.commitDetails { margin: 8px; padding: 10px; background: var(--dsw-alias-bg-l2, var(--ta-hover)); border: 0.5px solid var(--ta-line-3); border-radius: var(--ta-radius-md); animation: detailEnter 160ms ease; }
+.commitDetails { margin: 8px; padding: 10px; background: var(--ta-surface-2); border: 0.5px solid var(--ta-line-3); border-radius: var(--ta-radius-md); animation: detailEnter 160ms ease; }
 .detailHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .detailMeta { margin: 4px 0; color: var(--ta-ink-3); font-size: var(--ta-text-2xs); overflow-wrap: anywhere; }
 .detailMessage { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
