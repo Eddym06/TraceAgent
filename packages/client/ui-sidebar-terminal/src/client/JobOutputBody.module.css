@@ -4,7 +4,7 @@
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: 13px;
 }
 
@@ -15,7 +15,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  border-bottom: 0.5px solid var(--ta-line-3);
 }
 
 .command {
@@ -30,7 +30,7 @@
 
 .status {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 12px;
 }
 
@@ -44,27 +44,27 @@
 .stop {
   height: 26px;
   padding: 0 10px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font: inherit;
   font-size: 12px;
   background: transparent;
-  border: 0.5px solid var(--dsw-alias-border-l1);
+  border: 0.5px solid var(--ta-line-1);
   border-radius: 13px;
   cursor: pointer;
 }
 
 .button:hover {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--ta-ink);
+  background: var(--ta-hover);
 }
 
 .button[aria-pressed='true'] {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--ta-ink);
+  background: var(--ta-hover);
 }
 
 .stop {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
   border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, transparent);
 }
 
@@ -86,11 +86,11 @@
 }
 
 .error {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .omitted {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .output {
@@ -112,7 +112,7 @@
 
 .dim,
 .empty {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .empty {
