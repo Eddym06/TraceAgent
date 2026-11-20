@@ -57,7 +57,7 @@ body {
   /* Surfaces: translucent glass for floating layers, lit on the top edge. */
   --ta-glass-blur: blur(14px) saturate(1.5);
   --ta-mask-blur: blur(2px);
-  --ta-glass-bg: color-mix(in srgb, var(--dsw-alias-bg-layer-3) 78%, transparent);
+  --ta-glass-bg: color-mix(in srgb, var(--ta-layer-3) 78%, transparent);
   --ta-sheen: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.06));
   /* Large glass surfaces (sidebar, composer) are translucent fills with a lit
      rim and NO backdrop-filter: blurring a viewport-sized area every frame is what drains
@@ -167,7 +167,7 @@ samp {
 /* Chromium only (LiquidGlassDefs sets the attribute): the backdrop bends at the layer's edges. */
 body[data-ta-refract] {
   --ta-glass-blur: blur(3px) url(#ta-lg-refract) saturate(1.6) brightness(1.04);
-  --ta-glass-bg: color-mix(in srgb, var(--dsw-alias-bg-layer-3) 64%, transparent);
+  --ta-glass-bg: color-mix(in srgb, var(--ta-layer-3) 64%, transparent);
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
@@ -175,7 +175,7 @@ body[data-ta-refract] {
   body[data-ta-refract] {
     --ta-lg-mix: 100%;
     --ta-lg-mix-strong: 100%;
-    --ta-glass-bg: var(--dsw-alias-bg-layer-3);
+    --ta-glass-bg: var(--ta-layer-3);
     --ta-glass-blur: none;
     --ta-mask-blur: none;
   }

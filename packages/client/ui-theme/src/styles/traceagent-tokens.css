@@ -197,6 +197,8 @@ body {
   --ta-tooltip: oklch(0.24 0.02 265);
   --ta-shadow-1: 0 1px 2px oklch(0.2 0.03 265 / 0.06), 0 1px 1px oklch(0.2 0.03 265 / 0.04);
   --ta-shadow-2: 0 4px 12px oklch(0.2 0.03 265 / 0.08), 0 1px 3px oklch(0.2 0.03 265 / 0.06);
+  --ta-toolbar-fill: oklch(0.4 0.02 265 / 0.5);
+  --ta-toolbar-hover: oklch(0.4 0.02 265 / 0.6);
   --ta-ring-width: 2px;
 
   /* The composer's resting outline and travelling beam: a signal trace from teal through green to lime. */
@@ -530,8 +532,8 @@ body {
   --dsw-alias-button-primary-fill: var(--ta-ink);
   --dsw-alias-button-primary-hover: var(--ta-ink-hover);
   --dsw-alias-button-tool-bar-fill-invisible: oklch(0.2 0.02 265 / 0.36);
-  --dsw-alias-button-tool-bar-fill: oklch(0.4 0.02 265 / 0.5);
-  --dsw-alias-button-tool-bar-hover: oklch(0.4 0.02 265 / 0.6);
+  --dsw-alias-button-tool-bar-fill: var(--ta-toolbar-fill);
+  --dsw-alias-button-tool-bar-hover: var(--ta-toolbar-hover);
   --dsw-alias-interactive-bg-active: var(--ta-active);
   --dsw-alias-interactive-bg-hover-accent: var(--ta-hover-accent);
   --dsw-alias-interactive-bg-hover-danger: var(--ta-err-soft);

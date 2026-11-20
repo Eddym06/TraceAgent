@@ -6,14 +6,14 @@
   flex-direction: column;
   gap: 8px;
   padding: 16px 0;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  border-bottom: 0.5px solid var(--ta-line-2);
 }
 
 .title {
   font-size: var(--ta-text-md);
   font-weight: 400;
   line-height: 22px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .cubeRow {
@@ -35,23 +35,23 @@
   justify-content: center;
   gap: 4px;
   padding: 20px 32px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: 20px;
   background: transparent;
   font: inherit;
   font-size: var(--ta-text-md);
   line-height: 22px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   cursor: pointer;
 }
 
 .themeCube:hover:not(.selected) {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* Selected cube: #F5F6F7 fill + #ADB2B8 border (static token — the bluish-400
  * step has no alias-layer name). */
 .selected {
-  background: var(--dsw-alias-bg-module-platform);
+  background: var(--ta-surface-2);
   border-color: var(--dsw-static-neutral-bluish-400);
 }
