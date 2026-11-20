@@ -427,9 +427,9 @@ Medido: 2 507 usos de `var(--dsw-*)`, 96 de `var(--ds-*)` y 308 de `var(--ta-*)`
 3. **Gate de trinquete**: el recuento de `--dsw-*` solo puede bajar.
 4. **Retirada**: la capa de compatibilidad se mantiene hasta que el recuento sea 0 y los plugins externos conocidos migren; propuesta: dos versiones menores después (SUPOSICIÓN, a fijar con el dueño).
 
-### 12.5 DTCG + Style Dictionary (después de consolidar)
+### 12.5 DTCG y generador propio (decisión tomada)
 
-Orden obligatorio: consolidar y luego generar; generar antes congelaría 2 500 usos heredados. Entonces: `tokens/*.json` en DTCG (`$value`, `$type`, alias) como fuente; Style Dictionary emite `traceagent-tokens.css` y un módulo JS. Costo: una dependencia de desarrollo nueva (requiere aprobación; `AGENTS.md` pide preferir dependencias mantenidas solo si borran código propio) y un gate que compare la salida con el CSS comprobado. Alternativa sin dependencia: un generador propio de unas 100 líneas sobre el mismo JSON, que se valora tras la consolidación.
+Decisión tomada tras completar la migración de tokens: `docs/design/scripts/export-dtcg.mjs` exporta los tokens en formato W3C Design Tokens (`$type`, `$value`, alias `{ref.*}` y `{semantic.*}`) hacia `tokens/hilo.tokens.json` leyendo directamente `traceagent-tokens.css` y `traceagent-brand.css`, con salida determinista comprobada por prueba automatizada. Se descarta incorporar Style Dictionary (dependencia no aprobada que además duplicaría la transformación que el generador propio cubre sin dependencias externas, en línea con `AGENTS.md`). La documentación legible (`docs/design/TOKENS.md`) se genera igualmente con `docs/design/scripts/gen-tokens-doc.mjs` y ambos comandos admiten `--check` para validar frescura.
 
 ### 12.6 Catálogo, lint y regresión visual
 
