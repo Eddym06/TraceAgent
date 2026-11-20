@@ -11,7 +11,7 @@
   max-width: var(--dsh-chat-content-width);
   border: 1px solid var(--ta-warn-2);
   border-radius: 20px;
-  background: var(--dsw-specific-input-major);
+  background: var(--ta-surface-1);
   box-shadow: var(--dsw-shadow-lv2);
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
@@ -95,7 +95,7 @@
   border-radius: 20px;
   box-shadow:
     var(--dsw-shadow-lv2),
-    0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 10%, transparent);
+    0 0 0 3px color-mix(in srgb, var(--ta-warn) 10%, transparent);
 }
 
 :global(html[data-presentation='mobile']) .strip {
