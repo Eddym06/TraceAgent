@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 0;
   padding: 8px 0;
-  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  border-top: 0.5px solid var(--ta-line-1);
 }
 
 .panelHeader {
@@ -18,13 +18,13 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .empty {
   padding: 6px 12px;
   font-size: 12px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .item {
@@ -33,11 +33,11 @@
   gap: 8px;
   padding: 6px 12px;
   font-size: 12px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .item:hover {
-  background: var(--dsw-alias-interactive-bg-hover-solid);
+  background: var(--ta-surface-2);
 }
 
 .dot {
@@ -46,11 +46,11 @@
   border-radius: 50%;
   corner-shape: round;
   flex-shrink: 0;
-  background: var(--dsw-alias-border-l3);
+  background: var(--ta-line-3);
 }
 
 .dot[data-rewindable="true"] {
-  background: var(--dsw-alias-state-success-primary);
+  background: var(--ta-ok);
 }
 
 .itemText {
@@ -68,7 +68,7 @@
 .itemMeta {
   display: block;
   font-size: 11px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .restoreBtn {
@@ -77,13 +77,13 @@
   border-radius: 4px;
   padding: 2px 8px;
   font-size: 11px;
-  background: var(--dsw-alias-interactive-bg-hover-solid);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-surface-2);
+  color: var(--ta-ink);
   cursor: pointer;
 }
 
 .restoreBtn:hover {
-  background: var(--dsw-alias-interactive-bg-hover-solid);
+  background: var(--ta-surface-2);
   color: var(--dsw-alias-state-accent-primary);
 }
 
@@ -98,5 +98,5 @@
   gap: 6px;
   padding: 4px 12px;
   font-size: 11px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }

@@ -9,21 +9,21 @@
   padding: 0 8px 0 20px;
   gap: 24px;
   border-radius: 8px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
-  background: var(--dsw-alias-bg-layer-3);
+  border: 0.5px solid var(--ta-line-4);
+  background: var(--ta-layer-3);
   min-width: 0;
 }
 
 .selected {
   border-color: transparent;
-  box-shadow: inset 0 0 0 2px var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  box-shadow: inset 0 0 0 2px var(--ta-accent);
 }
 
 .index {
   flex: none;
   width: 24px;
   font: var(--dsw-font-xs-13);
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .tagSlot {
@@ -47,13 +47,13 @@
 }
 
 .tagSystem {
-  color: var(--dsw-alias-label-secondary);
-  background: var(--dsw-alias-bg-module-platform);
+  color: var(--ta-ink-2);
+  background: var(--ta-surface-2);
 }
 
 .tagUser {
-  color: var(--dsw-alias-state-success-primary);
-  background: var(--dsw-alias-state-success-tertiary);
+  color: var(--ta-ok);
+  background: var(--ta-ok-soft);
 }
 
 .tagContext {
@@ -62,7 +62,7 @@
     var(--dsw-alias-state-success-primary) 68%,
     var(--dsw-alias-label-secondary)
   );
-  background: var(--dsw-alias-state-success-tertiary);
+  background: var(--ta-ok-soft);
 }
 
 .tagMessage {
@@ -83,8 +83,8 @@
 }
 
 .tagTool {
-  color: var(--dsw-alias-state-warn-label);
-  background: var(--dsw-alias-state-warn-tertiary);
+  color: var(--ta-warn-label);
+  background: var(--ta-warn-soft);
 }
 
 /* run_code sub-dispatch cells: the business tint plus an indent so the
@@ -113,7 +113,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font: var(--dsw-font-xs-13);
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 /* Same column geometry as TrajectoryTurnHeader: 4×71 + 3×12 = 320. */
@@ -133,6 +133,6 @@
   width: 71px;
   text-align: left;
   font: var(--dsw-font-xs-13);
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   white-space: nowrap;
 }

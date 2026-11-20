@@ -138,7 +138,7 @@ export function CheckpointTree({ checkpoints, rewindAt, timeline, redoTurn, t }:
                     : formatTime(cp.time)}
               </span>
               {errorTurn === cp.turn && (
-                <span className={css.itemMeta} style={{ color: 'var(--dsw-alias-state-error-primary)' }}>
+                <span className={css.itemMeta} style={{ color: 'var(--ta-err)' }}>
                   {t('checkpoint.panel.restoreFailed')}
                 </span>
               )}
