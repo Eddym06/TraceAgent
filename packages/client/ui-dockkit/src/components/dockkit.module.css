@@ -514,7 +514,7 @@
   /* The ground the panes sit on, not a raised layer: in dark mode `bg-layer-2`
      is a lighter bluish step than the column's `bg-base`, which tinted the
      whole scrim away from the content beneath it. */
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 72%, transparent);
+  background: color-mix(in srgb, var(--ta-canvas) 72%, transparent);
   -webkit-backdrop-filter: var(--ta-mask-blur);
   backdrop-filter: var(--ta-mask-blur);
   animation: dockScrimIn 140ms ease-out;
@@ -579,7 +579,7 @@
    an accent dashed frame, and secondary ink for the glyph and caption. */
 .dockHint[data-dockkit-drop-active] .dockHintCard {
   color: var(--ta-ink-2);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 8%, transparent);
+  background: color-mix(in srgb, var(--ta-accent) 8%, transparent);
   border-color: var(--ta-accent);
 }
 
