@@ -36,6 +36,7 @@ import { registerConversationNodes } from './conversation-nodes/register.ts'
 import { en, es, NS } from './locale.ts'
 import { TranscriptViewRow, type TranscriptViewRowInjected } from './settings/TranscriptViewRow.tsx'
 import { CheckpointStorageRow } from './settings/CheckpointStorageRow.tsx'
+import { ModelPricingRow, type ModelPricingRowInjected } from './settings/ModelPricingRow.tsx'
 import { MergeBranchAction } from './settings/MergeBranchAction.tsx'
 import { createChatStore } from './stores.ts'
 import { TranscriptViewPolicy } from './transcript-view.ts'
@@ -151,6 +152,17 @@ export function apply(ctx: Context): void {
       },
     }),
   }, CheckpointStorageRow))
+
+  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+    name: 'settings.general.item',
+    id: 'model-pricing',
+    order: 14,
+    locale: NS,
+    inject: (): ModelPricingRowInjected => ({
+      hooks: { modelPricing: modelPricing.table },
+      setModelPricing: (pricing) => { modelPricing.setTable(pricing) },
+    }),
+  }, ModelPricingRow))
 
   ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
     name: 'conversation.session.header.actions', id: 'merge-branch', order: 14, locale: NS,

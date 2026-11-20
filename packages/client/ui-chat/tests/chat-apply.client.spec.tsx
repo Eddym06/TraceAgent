@@ -29,6 +29,7 @@ import {
 import type {
   ChatNodeTurnDataInjected, ChatSnapshot, TranscriptViewRowInjected, UseChatNodeTurnData,
 } from '@eddym06/traceagent-client-ui-chat/client'
+import type { ModelPricingRowInjected } from '../src/client/settings/ModelPricingRow.tsx'
 import { CHAT_SETTINGS_NAMESPACE, type ChatSettings } from '../src/chat-settings.ts'
 
 declare module '@eddym06/traceagent-client-ui-conversation/client' {
@@ -123,7 +124,7 @@ describe('Chat apply wiring', () => {
     expect(b.runtime.slots.entries('conversation.composer.dock').map(row => row.options.id))
       .toEqual(['stats'])
     expect(b.runtime.slots.entries('settings.general.item').map(row => row.options.id))
-      .toEqual(['transcript-view', 'checkpoint-storage', 'composer-enter'])
+      .toEqual(['transcript-view', 'checkpoint-storage', 'model-pricing', 'composer-enter'])
     await b.runtime.dispose()
   })
 
@@ -142,6 +143,25 @@ describe('Chat apply wiring', () => {
       status: 'ready', value: { transcriptView: 'compact', modelPricing: {} }, revision: 1, writable: true,
     })
     expect(face.hooks.transcriptView.getSnapshot()).toBe('compact')
+    await b.runtime.dispose()
+  })
+
+  it('mirrors the Host model-pricing table into its Settings row', async () => {
+    const b = await bench()
+    const row = b.runtime.slots.entries('settings.general.item')
+      .find(entry => entry.options.id === 'model-pricing')!
+    const face = (row.inject as unknown as () => ModelPricingRowInjected)()
+    const table = { 'deepseek/chat': { inputPerMTok: 0.27, outputPerMTok: 1.1 } }
+
+    expect(face.hooks.modelPricing.getSnapshot()).toEqual({})
+    face.setModelPricing(table)
+    expect(face.hooks.modelPricing.getSnapshot()).toEqual(table)
+    expect(b.chatSettings.set).toHaveBeenCalledWith('modelPricing', table)
+
+    b.chatSettings.publish({
+      status: 'ready', value: { transcriptView: 'compact', modelPricing: {} }, revision: 1, writable: true,
+    })
+    expect(face.hooks.modelPricing.getSnapshot()).toEqual({})
     await b.runtime.dispose()
   })
 
