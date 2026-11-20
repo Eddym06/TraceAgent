@@ -1,0 +1,387 @@
+{
+  "rules": [
+    "color-no-hex",
+    "declaration-property-value-disallowed-list"
+  ],
+  "totalViolations": 366,
+  "byFile": {
+    "packages/client/locale/src/client/LanguageRow.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-agent-preset/src/client/AgentPresetSeat.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-agent-preset/src/client/AgentPresetSection.module.css": {
+      "declaration-property-value-disallowed-list": 8
+    },
+    "packages/client/ui-agent-preset/src/client/ModeSelect.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-approval/src/client/ApprovalPanel.module.css": {
+      "declaration-property-value-disallowed-list": 4
+    },
+    "packages/client/ui-attachment/src/AttachmentRail.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-attachment/src/FileCard.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-attachment/src/ImageLightbox.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-attachment/src/MessageImage.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-attachment/src/client/ComposerAttachments.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-chat/src/client/chat/ActivityGroupHeader.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-chat/src/client/chat/ChatSearch.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-chat/src/client/chat/ChatView.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-chat/src/client/chat/ContextInjectionRow.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-chat/src/client/chat/EditedFilesDock.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-chat/src/client/chat/GenericCommandCard.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-chat/src/client/chat/MessageIconActions.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-chat/src/client/chat/MessageItem.module.css": {
+      "declaration-property-value-disallowed-list": 8
+    },
+    "packages/client/ui-chat/src/client/chat/ReasoningRow.module.css": {
+      "color-no-hex": 2,
+      "declaration-property-value-disallowed-list": 4
+    },
+    "packages/client/ui-chat/src/client/chat/ReviewSheet.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-chat/src/client/chat/StatsPills.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-chat/src/client/chat/TurnNavigator.module.css": {
+      "color-no-hex": 6,
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-chat/src/client/chat/TurnTailNodeView.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-chat/src/client/chat/TurnUsagePanel.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-chat/src/client/chat/stat-dialog.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-chat/src/client/chat/undo-dialog.module.css": {
+      "declaration-property-value-disallowed-list": 7
+    },
+    "packages/client/ui-chat/src/client/settings/MergeBranchAction.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-chat/src/client/settings/TranscriptViewRow.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-commands/src/client/PopupSelectView.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-conversation/src/client/mobile/StatusStrip.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-conversation/src/client/queue/QueueDock.module.css": {
+      "declaration-property-value-disallowed-list": 6
+    },
+    "packages/client/ui-conversation/src/client/settings/EnterBehaviorRow.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-conversation/src/client/skeleton/CommandPalette.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-conversation/src/client/skeleton/ComposerBorder.module.css": {
+      "color-no-hex": 2,
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-conversation/src/client/skeleton/InputBar.module.css": {
+      "declaration-property-value-disallowed-list": 6
+    },
+    "packages/client/ui-conversation/src/client/skeleton/PermissionSelect.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-deliverables/src/client/Deliverables.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-deliverables/src/client/PresentRow.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-deliverables/src/client/ProducedFiles.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-directory-picker-browse/src/client/DirectoryBrowser.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-dockkit/src/components/dockkit.module.css": {
+      "declaration-property-value-disallowed-list": 7
+    },
+    "packages/client/ui-goal/src/client/GoalBar.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-goal/src/client/GoalCommandInputView.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-input-trigger/src/client/MenuView.module.css": {
+      "declaration-property-value-disallowed-list": 4
+    },
+    "packages/client/ui-jobs/src/client/BackgroundChip.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-layout/src/client/AppFrame.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-layout/src/client/BackdropDots.module.css": {
+      "color-no-hex": 1
+    },
+    "packages/client/ui-message-feedback/src/client/FeedbackDialog.module.css": {
+      "declaration-property-value-disallowed-list": 4
+    },
+    "packages/client/ui-message-feedback/src/client/MessageFeedbackActions.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-model-selection/src/client/ModelSelect.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-next-actions/src/client/NextActionsCard.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-permission-presets/src/client/PermissionRow.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-plan/src/client/PlanModeControl.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-primitives/src/BottomSheet.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-primitives/src/Button.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-primitives/src/ConnectionIndicator.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-primitives/src/HoverCard.module.css": {
+      "color-no-hex": 2,
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-primitives/src/Input.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-primitives/src/JsonTree.module.css": {
+      "color-no-hex": 12,
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-primitives/src/Menu.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-primitives/src/Modal.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-primitives/src/Pill.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-primitives/src/RiskConfirmation.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-primitives/src/Switch.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-primitives/src/TaskChecklist.module.css": {
+      "color-no-hex": 2
+    },
+    "packages/client/ui-primitives/src/Tooltip.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-primitives/src/markdown/CodeBlock.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-primitives/src/markdown/HtmlPreview.module.css": {
+      "color-no-hex": 2,
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-primitives/src/markdown/MarkdownText.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-primitives/src/markdown/MermaidBlock.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-primitives/src/markdown/PathRef.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-remote-access/src/client/RemoteAccessAction.module.css": {
+      "color-no-hex": 18,
+      "declaration-property-value-disallowed-list": 7
+    },
+    "packages/client/ui-schedule/src/client/ScheduleCatalogAction.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-settings-general/src/client/SettingsRoot.module.css": {
+      "declaration-property-value-disallowed-list": 4
+    },
+    "packages/client/ui-settings-mcp/src/client/McpSettingsTab.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-settings-mcp/src/client/OverviewSection.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-settings-memory/src/client/MemorySection.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-settings-models/src/client/ModelsSection.module.css": {
+      "declaration-property-value-disallowed-list": 9
+    },
+    "packages/client/ui-settings-plugin-inventory/src/client/PluginInventorySettingsTab.module.css": {
+      "declaration-property-value-disallowed-list": 5
+    },
+    "packages/client/ui-settings-plugins/src/client/PluginCard.module.css": {
+      "declaration-property-value-disallowed-list": 5
+    },
+    "packages/client/ui-settings-plugins/src/client/PluginsSettingsSection.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-settings-plugins/src/client/SubagentModelSelectionCard.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-settings-plugins/src/client/fields.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-settings-skills/src/client/OverviewSection.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-settings-skills/src/client/SkillsSettingsTab.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-sidebar-browser/src/client/BrowserRow.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-sidebar-context/src/client/ContextBody.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-sidebar-documentpreview/src/client/TextPreview.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-sidebar-files/src/client/DiffView.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-sidebar-files/src/client/FilesBody.module.css": {
+      "declaration-property-value-disallowed-list": 4
+    },
+    "packages/client/ui-sidebar-files/src/client/GitPanel.module.css": {
+      "declaration-property-value-disallowed-list": 7
+    },
+    "packages/client/ui-sidebar-right/src/client/shell/OverviewControls.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-sidebar-right/src/client/shell/OverviewRail.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-sidebar-right/src/client/tabs/guide/GuideBody.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-sidebar-terminal/src/client/JobOutputBody.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-sidebar-terminal/src/client/TerminalBody.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-sidebar-terminal/src/client/xterm.css": {
+      "color-no-hex": 6
+    },
+    "packages/client/ui-sidebar/src/client/SidebarRoot.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-sidebar/src/client/ThemeToggle.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-skill/src/client/SkillRow.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-subagent/src/client/SubagentHeaderLineage.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/ui-theme/src/client/AppearanceRow.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-theme/src/client/DisplayRow.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-theme/src/client/FontSizeRow.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-theme/src/styles/gradient-shadow-text.css": {
+      "color-no-hex": 4
+    },
+    "packages/client/ui-theme/src/styles/scrollbar.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-tool/src/client/tool/components/AskQuestionCard.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-tool/src/client/tool/components/ToolRow.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-tool/src/client/tool/toolviews/bash-sample.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-trajectory/src/client/CheckpointTree.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-trajectory/src/client/TrajectoryCell.module.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
+    "packages/client/ui-trajectory/src/client/TrajectoryTable.module.css": {
+      "declaration-property-value-disallowed-list": 14
+    },
+    "packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-trajectory/src/client/TrajectoryToolbar.module.css": {
+      "declaration-property-value-disallowed-list": 7
+    },
+    "packages/client/ui-user-questions/src/client/PlanReviewPanel.module.css": {
+      "declaration-property-value-disallowed-list": 2
+    },
+    "packages/client/ui-user-questions/src/client/QuestionComposer.module.css": {
+      "declaration-property-value-disallowed-list": 5
+    },
+    "packages/client/ui-workflow-run/src/client/WorkflowRunPanel.module.css": {
+      "declaration-property-value-disallowed-list": 7
+    },
+    "packages/client/ui-workspace/src/client/rows/Rows.module.css": {
+      "color-no-hex": 4,
+      "declaration-property-value-disallowed-list": 5
+    },
+    "packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.module.css": {
+      "declaration-property-value-disallowed-list": 3
+    },
+    "packages/client/web/src/boot-page.module.css": {
+      "color-no-hex": 12
+    }
+  },
+  "updatedAt": "2026-11-20"
+}

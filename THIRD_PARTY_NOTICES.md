@@ -212,6 +212,7 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`pnpm`](https://github.com/pnpm/pnpm) | MIT |
 | [`publint`](https://github.com/publint/publint) | MIT |
 | [`spdx-expression-parse`](https://github.com/jslicense/spdx-expression-parse.js) | MIT |
+| [`stylelint`](https://github.com/stylelint/stylelint) | MIT |
 | [`tar`](https://github.com/isaacs/node-tar) | BlueOak-1.0.0 |
 | [`tsdown`](https://github.com/rolldown/tsdown) | MIT |
 | [`unrun`](https://github.com/Gugustinette/unrun) | MIT |
