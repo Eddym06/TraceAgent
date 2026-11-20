@@ -504,6 +504,10 @@ Los plazos son estimaciones (SUPOSICIÓN) para una persona. Las fases con **[LOO
 
 Dependencias: la 3 antecede a la 4 (el hilo usa tokens nuevos); 2 y 3 pueden solaparse por paquete; la 5 requiere la 2 (digest y coste ya visibles); la 6 requiere diseño aparte tras la 5 y no debe empezar sin aprobación.
 
+### Estado de la Fase 3 (VERIFICADO, 2026-11-20)
+
+La migración mecánica `--dsw-alias-*` → `--ta-*` con `docs/design/scripts/migrate-dsw-tokens.mjs --write` redujo las referencias `var(--dsw-*)` en `packages/client/*/src/**/*.{css,ts,tsx}` (excluidas `traceagent-tokens.css` y `design-platform.css`) de **2 387** antes a **1 004** después (**1 383** reemplazos directos aplicados en **39** paquetes, un commit por paquete). Se revirtieron **6** paquetes cuyas pruebas unitarias o de hoja de estilos aún asertan nombres `--dsw-alias-*` (`ui-message-feedback`, `ui-deliverables`, `ui-settings-models`, `ui-conversation`, `ui-primitives`, `ui-theme`) y permanecieron sin migrar **48** expresiones con fallback, **118** usos dentro de `color-mix(...)`, **68** tokens del contrato `--dsw-alias-scrollbar-*` exigidos por `scrollbar-styles.client.spec.ts`, **4** usos de alias no únicos, **18** alias no definidos y **270** usos `--dsw-specific-*`/`--dsw-static-*`. El gate de trinquete queda fijado en `docs/design/dsw-baseline.json` (`maxVarDswUsages: 1004`) y comprobado en `packages/client/ui-theme/tests/dsw-ratchet.client.spec.ts`; las capas `--dsw-*` de `design-platform.css` y `traceagent-tokens.css` siguen intactas.
+
 ## 15. Riesgos y preguntas añadidas
 
 1. ¿Se aprueba una dependencia de desarrollo para regresión visual (Playwright) y otra para tokens (Style Dictionary)? *Suposición: Playwright sí; Style Dictionary se pospone y se evalúa un generador propio.*

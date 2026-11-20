@@ -1,0 +1,11 @@
+{
+  "pattern": "var(\\s*--dsw-",
+  "scope": "packages/client/*/src/**/*.{css,ts,tsx}",
+  "excludedFiles": [
+    "packages/client/ui-theme/src/styles/traceagent-tokens.css",
+    "packages/client/ui-theme/src/styles/design-platform.css"
+  ],
+  "beforeMigrationCount": 2387,
+  "maxVarDswUsages": 1004,
+  "updatedAt": "2026-11-20"
+}
