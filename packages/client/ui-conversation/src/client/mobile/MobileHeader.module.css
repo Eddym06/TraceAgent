@@ -32,7 +32,7 @@
 .title {
   display: block;
   overflow: hidden;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: 14.5px;
   font-weight: 600;
   line-height: 19px;
@@ -46,7 +46,7 @@
   align-items: center;
   gap: 5px;
   overflow: hidden;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
   font-size: var(--ta-text-2xs);
   font-weight: 500;
   line-height: 14px;
@@ -59,7 +59,7 @@
   height: 5px;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-state-success-primary);
+  background: var(--ta-ok);
   opacity: 0.85;
 }
 
@@ -74,11 +74,11 @@
 }
 
 .sub[data-connection='disconnected'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .sub[data-connection='disconnected'] .dot {
-  background: var(--dsw-alias-state-error-primary);
-  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 22%, transparent);
+  background: var(--ta-err);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--ta-err) 22%, transparent);
   opacity: 1;
 }

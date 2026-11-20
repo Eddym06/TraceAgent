@@ -20,11 +20,11 @@
     var(--dsh-composer-dock-inset) -
     var(--dsh-composer-dock-inset)
   );
-  border: 0.5px solid var(--ta-line-1, var(--dsw-alias-border-l1));
+  border: 0.5px solid var(--ta-line-1, var(--ta-line-1));
   border-radius: var(--ta-radius-lg);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--ta-accent, currentcolor) 5%, transparent), transparent 75%),
-    var(--dsw-specific-tip);
+    var(--ta-surface-2);
   box-shadow: 0 1px 0 rgb(255 255 255 / 4%) inset;
   animation: todo-strip-in 260ms var(--ta-ease-out, ease-out) both;
   /* Elevated surface: `--dsw-specific-tip` is the same dark rung as the menu
@@ -59,7 +59,7 @@
   display: grid;
   flex: none;
   place-items: center;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .title {
@@ -67,7 +67,7 @@
   font-size: var(--ta-text-sm);
   line-height: 24px;
   font-weight: 600;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .progress {
@@ -77,7 +77,7 @@
   font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 400;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -88,14 +88,14 @@
 }
 
 .root[data-complete] .progress {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .chevron {
   display: grid;
   flex: none;
   place-items: center;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .list {

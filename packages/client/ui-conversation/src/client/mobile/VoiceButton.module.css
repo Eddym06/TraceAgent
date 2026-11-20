@@ -10,8 +10,8 @@
   border: 0;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-specific-selector, transparent);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--ta-surface-3);
+  color: var(--ta-ink-2);
   cursor: pointer;
   transition: background-color 160ms ease, color 160ms ease, transform 100ms ease;
 }
@@ -23,7 +23,7 @@
 }
 
 .mic:active:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
   transform: scale(0.92);
 }
 
@@ -32,7 +32,7 @@
 }
 
 .mic[data-listening] {
-  background: var(--dsw-alias-state-error-primary);
+  background: var(--ta-err);
   color: var(--ta-on-err);
 }
 
@@ -41,7 +41,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: 2px solid var(--dsw-alias-state-error-primary);
+  border: 2px solid var(--ta-err);
   animation: mic-ring 1.3s ease-out infinite;
 }
 

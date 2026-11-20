@@ -43,7 +43,7 @@
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.015em;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   transition:
     transform var(--ta-dur-slow, 360ms) var(--ta-ease-out, ease-out),
     opacity var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out),
@@ -113,10 +113,10 @@
   align-self: flex-start;
   margin-top: 2px;
   padding: 1px 7px 0;
-  border: 0.5px solid var(--dsw-alias-interactive-bg-hover);
+  border: 0.5px solid var(--ta-hover);
   border-radius: 24px;
-  background: var(--dsw-alias-state-business-tertiary);
-  color: var(--dsw-alias-label-primary-bluish);
+  background: var(--ta-accent-soft);
+  color: var(--ta-accent-strong);
   font-family: var(--ds-font-family-code);
   font-size: var(--ta-text-2xs);
   line-height: 17px;
@@ -133,7 +133,7 @@
 
 .previewBadge:hover {
   transform: translateY(-0.5px) scale(1.03);
-  border-color: var(--dsw-alias-border-l4);
+  border-color: var(--ta-line-4);
   box-shadow: 0 2px 6px oklch(0.2 0.03 265 / 0.08);
 }
 
@@ -141,7 +141,7 @@
 .brandMark {
   display: block;
   flex: none;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 /* Workspace row sits 12px above the input card (figma y80 → y112). */
@@ -181,10 +181,10 @@
   max-width: min(100%, 360px);
   min-height: 28px;
   padding: 0 10px;
-  border: 0.5px solid var(--dsw-alias-border-l1);
+  border: 0.5px solid var(--ta-line-1);
   border-radius: 16px;
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-surface-1);
+  color: var(--ta-ink);
   font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 500;
@@ -199,8 +199,8 @@
 
 .workspace:not(:disabled):hover,
 .workspace[aria-expanded='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
-  border-color: var(--dsw-alias-border-l3);
+  background: var(--ta-hover);
+  border-color: var(--ta-line-3);
   transform: translateY(-0.5px);
   box-shadow: 0 2px 6px oklch(0 0 0 / 0.06);
 }
@@ -217,7 +217,7 @@
 
 .folder {
   flex: none;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   transition: transform 200ms var(--ta-ease-spring-snappy);
 }
 
@@ -234,7 +234,7 @@
 
 .chevron {
   flex: none;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
   transition: transform 220ms var(--ta-ease-spring-bounce);
 }
 
@@ -257,15 +257,15 @@
   font-size: var(--ta-text-md);
   font-weight: 400;
   line-height: 22px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .modalInput::placeholder {
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
 }
 
 .modalInput:disabled {
-  color: var(--dsw-alias-label-dimmed);
+  color: var(--ta-ink-5);
 }
 
 .modalAction {
@@ -276,7 +276,7 @@
   margin-top: 8px;
   font-size: var(--ta-text-xs);
   line-height: 18px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 /* Starter prompts: quiet pills under the composer that light up in the brand gradient on hover. */
@@ -290,10 +290,10 @@
 
 .suggestion {
   padding: 6px 14px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid var(--ta-line-2);
   border-radius: var(--ta-radius-pill);
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--ta-surface-1);
+  color: var(--ta-ink-2);
   font: inherit;
   font-size: var(--ta-text-sm);
   line-height: 20px;
@@ -309,8 +309,8 @@
 
 .suggestion:hover {
   background: var(--ta-gradient-soft);
-  border-color: var(--dsw-alias-border-l4);
-  color: var(--dsw-alias-label-primary);
+  border-color: var(--ta-line-4);
+  color: var(--ta-ink);
   transform: translateY(-1.5px) scale(1.015);
   box-shadow: 0 4px 12px -3px oklch(0.2 0.03 265 / 0.12);
 }
@@ -355,7 +355,7 @@
 }
 
 :global(html[data-presentation='mobile']) .brandMark {
-  filter: drop-shadow(0 4px 24px color-mix(in srgb, var(--ta-signal, var(--dsw-alias-state-business-primary)) 34%, transparent));
+  filter: drop-shadow(0 4px 24px color-mix(in srgb, var(--ta-signal, var(--ta-accent)) 34%, transparent));
 }
 
 :global(html[data-presentation='mobile']) .titleGroup {
@@ -367,7 +367,7 @@
 :global(html[data-presentation='mobile']) .workspace {
   min-height: 34px;
   padding: 0 13px;
-  border-color: var(--dsw-alias-border-l2);
+  border-color: var(--ta-line-2);
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
   box-shadow: 0 2px 8px oklch(0 0 0 / 0.05);

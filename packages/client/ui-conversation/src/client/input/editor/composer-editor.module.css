@@ -4,14 +4,14 @@
   border-radius: var(--ta-radius-sm);
   line-height: inherit;
   vertical-align: baseline;
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--ta-accent);
   background: transparent;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 
 .reference:hover {
-  background: var(--dsw-alias-state-business-tertiary);
+  background: var(--ta-accent-soft);
 }
 
 .openable {

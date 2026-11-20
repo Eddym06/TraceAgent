@@ -30,8 +30,8 @@
   margin-bottom: 6px;
   padding: 4px 8px;
   border-radius: 8px;
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--ta-hover);
+  color: var(--ta-ink-2);
   font-size: var(--ta-text-xs);
   line-height: 18px;
 }
@@ -55,7 +55,7 @@
   border: 0;
   --dsw-elevation-stroke-color: transparent;
   border-radius: 22px;
-  background: color-mix(in srgb, var(--dsw-specific-input-major) var(--ta-lg-mix-strong, 100%), transparent);
+  background: color-mix(in srgb, var(--ta-surface-1) var(--ta-lg-mix-strong, 100%), transparent);
   /* Light theme only: a layered, soft cast shadow and a faint hairline so the clear glass reads as a pane
      on a pale page (dark keeps its rim); it also keeps the card visible if the lens is not applied. */
   --ta-card-halo:
@@ -123,7 +123,7 @@
   position: absolute;
   inset: -1px;
   border-radius: 22px;
-  background: var(--dsw-alias-border-l4);
+  background: var(--ta-line-4);
   transition: background-color 100ms ease;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='none' rx='22' ry='22' stroke='black' stroke-width='2' stroke-dasharray='4 4'/%3E%3C/svg%3E");
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='none' rx='22' ry='22' stroke='black' stroke-width='2' stroke-dasharray='4 4'/%3E%3C/svg%3E");
@@ -138,7 +138,7 @@
 }
 
 .cardWorkspaceTrigger:hover::after {
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--ta-accent);
 }
 
 .accessory {
@@ -187,7 +187,7 @@
   height: 8px;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--ta-accent);
   animation: input-pending 1s ease-in-out infinite alternate;
 }
 
@@ -213,9 +213,9 @@
   word-break: break-word;
   overflow-wrap: anywhere;
   outline: none;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   /* Business blue, not brand-primary: that token resolves to ink in this sheet. */
-  caret-color: var(--dsw-alias-state-business-primary);
+  caret-color: var(--ta-accent);
 }
 
 /* Lexical paragraphs are <p> blocks: strip the UA margins so the surface
@@ -229,7 +229,7 @@
    blank; without the variable the declaration is invalid and nothing shows. */
 .input p:last-child::after {
   content: var(--dsh-composer-hint);
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
 }
 
 .input[data-composer-composing] p:last-child::after {
@@ -247,7 +247,7 @@
 .placeholder {
   position: absolute;
   inset: 4px 8px auto 14px;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -256,7 +256,7 @@
 }
 
 .inputDisabled {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: not-allowed;
 }
 
@@ -344,8 +344,8 @@
   border: none;
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
-  background: var(--dsw-specific-selector);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-surface-3);
+  color: var(--ta-ink);
   cursor: pointer;
   transition:
     background var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out),
@@ -358,7 +358,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: 1.5px solid var(--dsw-alias-label-tertiary, currentcolor);
+  border: 1.5px solid var(--ta-ink-3);
   opacity: 0;
   pointer-events: none;
 }
@@ -368,7 +368,7 @@
 }
 
 .add:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover-solid);
+  background: var(--ta-surface-2);
   transform: scale(1.06);
 }
 
@@ -387,7 +387,7 @@
 
 /* Menu open: the plus has become a cross. */
 .add[aria-expanded='true'] {
-  background: var(--dsw-alias-interactive-bg-hover-solid);
+  background: var(--ta-surface-2);
 }
 
 .add[aria-expanded='true'] > svg {
@@ -445,7 +445,7 @@
   background-repeat: no-repeat;
   background-position: right 4px center;
   background-size: 12px 12px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 500;
@@ -455,7 +455,7 @@
 }
 
 .select:hover:not(:disabled) {
-  background-color: var(--dsw-alias-interactive-bg-hover);
+  background-color: var(--ta-hover);
 }
 
 .select:disabled {
@@ -474,7 +474,7 @@
   border: none;
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
-  background: var(--dsw-alias-button-info-fill);
+  background: var(--ta-accent);
   /* The glyph takes the accent fill's own foreground so it stays legible in every palette. */
   color: var(--ta-on-accent);
   cursor: pointer;
@@ -486,7 +486,7 @@
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--dsw-alias-button-info-hover);
+  background: var(--ta-accent-hover);
 }
 
 .primary:disabled {
@@ -560,7 +560,7 @@
   gap: 6px;
   padding: 6px 0 0;
   border-radius: 22px;
-  background: color-mix(in srgb, var(--dsw-specific-input-major) 96%, var(--dsw-alias-bg-layer-1));
+  background: color-mix(in srgb, var(--ta-surface-1) 96%, var(--ta-surface-1));
   backdrop-filter: none;
   box-shadow:
     0 2px 6px -1px light-dark(rgb(15 23 42 / 7%), rgb(0 0 0 / 28%)),
@@ -572,8 +572,8 @@
 :global(html[data-presentation='mobile']) .card:focus-within {
   box-shadow:
     0 2px 8px -1px light-dark(rgb(15 23 42 / 10%), rgb(0 0 0 / 34%)),
-    0 12px 28px -8px color-mix(in srgb, var(--dsw-alias-state-business-primary) 22%, transparent),
-    0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent);
+    0 12px 28px -8px color-mix(in srgb, var(--ta-accent) 22%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--ta-accent) 10%, transparent);
 }
 
 :global(html[data-presentation='mobile']) .input {

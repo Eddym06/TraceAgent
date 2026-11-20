@@ -11,7 +11,7 @@
   border-radius: 24px;
   outline: none;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 500;
@@ -19,11 +19,11 @@
 }
 
 .trigger:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .trigger:focus-visible {
-  box-shadow: 0 0 0 2px var(--dsw-alias-border-l3);
+  box-shadow: 0 0 0 2px var(--ta-line-3);
 }
 
 /* Confinement is visible before the label is read: Full access carries the
@@ -31,25 +31,25 @@
    its distinct shield glyph remain the non-color identifiers, and both tints
    derive from theme tokens so light and dark keep their contrast. */
 .trigger[data-access='full-access'] {
-  color: var(--dsw-alias-state-warn-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
+  color: var(--ta-warn);
+  background: color-mix(in srgb, var(--ta-warn) 12%, transparent);
 }
 
 .trigger[data-access='sandboxed'] {
-  color: var(--dsw-alias-state-success-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent);
+  color: var(--ta-ok);
+  background: color-mix(in srgb, var(--ta-ok) 10%, transparent);
 }
 
 .trigger[data-access='full-access']:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--ta-warn) 18%, transparent);
 }
 
 .trigger[data-access='sandboxed']:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent);
+  background: color-mix(in srgb, var(--ta-ok) 16%, transparent);
 }
 
 .trigger:disabled {
-  color: var(--dsw-alias-label-dimmed);
+  color: var(--ta-ink-5);
   cursor: default;
 }
 
@@ -77,7 +77,7 @@
      the svg and floats the glyph off-center in the 28px trigger. */
   display: inline-flex;
   flex: 0 0 auto;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
   transition: transform 120ms ease;
 }
 
@@ -113,7 +113,7 @@
   font-size: var(--ta-text-xs);
   line-height: 16px;
   font-weight: 500;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   white-space: nowrap;
 }
 
@@ -123,13 +123,13 @@
   width: 28px;
   height: 16px;
   border-radius: 16px;
-  background: var(--dsw-alias-border-l3);
-  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2, transparent);
+  background: var(--ta-line-3);
+  box-shadow: inset 0 0 0 1px var(--ta-line-2);
   transition: background 160ms ease;
 }
 
 .sandboxOn {
-  background: var(--dsw-alias-label-primary);
+  background: var(--ta-ink);
   box-shadow: none;
 }
 
@@ -141,7 +141,7 @@
   height: 12px;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-surface-base);
+  background: var(--ta-surface-1);
   box-shadow: 0 1px 2px rgb(0 0 0 / 25%);
   transition: transform 160ms cubic-bezier(0.3, 0.7, 0.4, 1);
 }
@@ -161,8 +161,8 @@
   border: none;
   border-radius: 24px;
   outline: none;
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);
-  color: var(--dsw-alias-state-warn-primary);
+  background: color-mix(in srgb, var(--ta-warn) 8%, transparent);
+  color: var(--ta-warn);
   font-size: var(--ta-text-sm);
   line-height: 20px;
   font-weight: 500;
@@ -170,15 +170,15 @@
 }
 
 .grants:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--ta-warn) 14%, transparent);
 }
 
 .grants:focus-visible {
-  box-shadow: 0 0 0 2px var(--dsw-alias-border-l3);
+  box-shadow: 0 0 0 2px var(--ta-line-3);
 }
 
 .grants:disabled {
-  color: var(--dsw-alias-label-dimmed);
+  color: var(--ta-ink-5);
   cursor: default;
 }
 
