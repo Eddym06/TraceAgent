@@ -15,8 +15,8 @@
   border: none;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--dsw-alias-state-warn-tertiary);
-  color: var(--dsw-alias-state-warn-label);
+  background: var(--ta-warn-soft);
+  color: var(--ta-warn-label);
   font-size: 13px;
   font-weight: 500;
   line-height: 20px;
@@ -24,11 +24,11 @@
 }
 
 .chip:hover:not(:disabled) {
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--ta-warn);
 }
 
 .chip:focus-visible {
-  outline: 2px solid var(--dsw-alias-state-warn-label);
+  outline: 2px solid var(--ta-warn-label);
   outline-offset: 2px;
 }
 
@@ -44,7 +44,7 @@
 }
 
 .error {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
   font-size: 12px;
   line-height: 18px;
 }
