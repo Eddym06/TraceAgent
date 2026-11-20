@@ -25,7 +25,7 @@
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   padding: 20px;
   border: 0.5px solid var(--ta-line-2);
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   color: var(--ta-ink);
   background: var(--ta-surface-2);
   box-shadow: 0 20px 60px rgb(0 0 0 / 25%);

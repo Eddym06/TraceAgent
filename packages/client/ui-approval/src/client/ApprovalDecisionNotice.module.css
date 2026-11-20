@@ -8,7 +8,7 @@
   gap: 10px;
   padding: 9px 14px;
   border: 0.5px solid var(--ta-line-2);
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   background: var(--dsw-alias-bg-l2, var(--dsw-alias-interactive-bg-secondary));
   color: var(--ta-ink-2);
   font-size: 13px;

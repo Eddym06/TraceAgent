@@ -103,7 +103,7 @@
   gap: 8px;
   min-width: 0;
   padding: 6px;
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   cursor: pointer;
 }
 

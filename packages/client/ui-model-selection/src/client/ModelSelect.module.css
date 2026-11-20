@@ -198,7 +198,7 @@
   min-height: 38px;
   padding: 6px 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   outline: none;
   background: transparent;
   color: inherit;
@@ -259,7 +259,7 @@
   height: 40px;
   padding: 0 10px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   background: transparent;
   color: var(--ta-ink);
   font-size: 14px;
@@ -298,7 +298,7 @@
   max-width: min(132px, 34vw);
   height: 32px;
   padding: 0 8px 0 10px;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: var(--dsw-alias-fill-tsp-secondary, rgb(128 128 128 / 0.12));
   font-size: 12px;

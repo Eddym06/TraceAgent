@@ -56,7 +56,7 @@
 .stopped {
   align-self: flex-start;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   background: var(--ta-hover);
   color: var(--ta-ink-3);
   font-size: 11px;

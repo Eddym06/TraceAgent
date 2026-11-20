@@ -233,7 +233,7 @@
   white-space: normal;
   background: var(--ta-layer-2);
   border: 0.5px solid var(--ta-line-2);
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   cursor: pointer;
 }
 
@@ -252,7 +252,7 @@
   white-space: normal;
   background: var(--ta-layer-2);
   border: 0.5px solid var(--ta-line-2);
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   cursor: pointer;
 }
 

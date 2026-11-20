@@ -13,7 +13,7 @@
   min-width: 34px;
   padding: 2px 8px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: var(--ta-warn-soft);
   color: var(--ta-warn-label);

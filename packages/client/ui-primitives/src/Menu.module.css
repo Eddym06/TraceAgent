@@ -103,7 +103,7 @@
   min-height: 40px;
   padding: 8px 10px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   background: transparent;
   cursor: pointer;
   font-size: 14px;

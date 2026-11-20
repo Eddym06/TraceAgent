@@ -241,7 +241,7 @@
   gap: 10px;
   padding: 8px 8px 8px 10px;
   border: 0.5px solid var(--ta-line-3);
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   background: light-dark(rgb(15 23 42 / 0.03), rgb(255 255 255 / 0.04));
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
@@ -279,7 +279,7 @@
   gap: 6px;
   padding: 6px 10px;
   border: 0.5px solid var(--ta-line-3);
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   background: transparent;
   color: var(--ta-ink-2);
   font: inherit;
@@ -311,7 +311,7 @@
   height: 40px;
   padding: 0 14px;
   border: 0.5px solid var(--ta-line-control);
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   outline: none;
   background: transparent;
   color: var(--ta-ink);
@@ -333,7 +333,7 @@
   height: 40px;
   padding: 0 20px;
   border: 1.5px solid transparent;
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   background:
     linear-gradient(var(--ta-layer-2), var(--ta-layer-2)) padding-box,
     linear-gradient(90deg, #38bdf8, #818cf8, #c084fc, #38bdf8) border-box;
@@ -379,7 +379,7 @@
   align-self: flex-start;
   padding: 6px 12px;
   border: 0.5px solid var(--ta-line-3);
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   background: transparent;
   color: var(--ta-ink-2);
   font: inherit;

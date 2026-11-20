@@ -220,7 +220,7 @@
 .pill {
   flex: none;
   padding: 1px 9px;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   font-size: 11px;
   font-weight: 600;
@@ -358,7 +358,7 @@
   height: 32px;
   padding: 0 14px;
   border: 0.5px solid var(--ta-line-2);
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   color: var(--ta-ink);
   background: transparent;
   font: inherit;

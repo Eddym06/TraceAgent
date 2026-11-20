@@ -39,7 +39,7 @@
   margin: 0 auto;
   overflow: hidden;
   border: 0.5px solid var(--ta-line-1, var(--ta-line-1));
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--ta-accent, currentcolor) 5%, transparent), transparent 80%),
     var(--dsw-specific-tip);
@@ -67,7 +67,7 @@
   height: 28px;
   padding: 0 6px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: transparent;
   color: var(--ta-ink-3);
@@ -175,7 +175,7 @@
   height: 26px;
   padding: 0 8px;
   border: 0.5px solid var(--ta-line-control);
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   background: var(--ta-canvas);
   font-size: 13px;
   line-height: 20px;
@@ -208,7 +208,7 @@
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: transparent;
   color: var(--ta-ink-3);

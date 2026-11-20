@@ -192,7 +192,7 @@
 .rowActions .dangerButton {
   height: 28px;
   padding: 0 10px;
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   font-size: 12px;
   line-height: 18px;
 }
@@ -272,7 +272,7 @@
   height: 28px;
   padding: 0 10px;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   background: transparent;
   color: var(--dsw-alias-label-tertiary);
   font: inherit;
@@ -359,7 +359,7 @@
   width: fit-content;
   padding: 2px 4px;
   margin-left: -4px;
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   cursor: pointer;
   font-size: 12px;
   line-height: 18px;
@@ -452,7 +452,7 @@
 
 .modelEntry {
   border: 0.5px solid var(--dsw-alias-border-l4);
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   padding: 6px;
 }
 
@@ -473,7 +473,7 @@
   width: 28px;
   height: 28px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   background: transparent;
   color: var(--dsw-alias-label-tertiary);
   cursor: pointer;
@@ -530,7 +530,7 @@
   height: 28px;
   padding: 0 10px;
   border: 0.5px solid var(--ta-line-control);
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
@@ -665,7 +665,7 @@ select.input {
 }
 
 .candidate {
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
 }
 
 .candidateLabel {

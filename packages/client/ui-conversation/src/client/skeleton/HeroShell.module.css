@@ -368,7 +368,7 @@
   min-height: 34px;
   padding: 0 13px;
   border-color: var(--dsw-alias-border-l2);
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   box-shadow: 0 2px 8px oklch(0 0 0 / 0.05);
 }

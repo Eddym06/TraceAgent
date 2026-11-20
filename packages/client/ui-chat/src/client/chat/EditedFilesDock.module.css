@@ -131,7 +131,7 @@
   gap: 10px;
   min-height: 40px;
   padding: 4px 8px;
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   font-size: 13px;
 }
 
@@ -220,5 +220,5 @@
 :global(html[data-presentation='mobile']) .actions button {
   min-width: 64px;
   min-height: 36px;
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
 }

@@ -37,7 +37,7 @@
   width: 36px;
   height: 36px;
   border: 0.5px solid var(--ta-line-1);
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: var(--dsw-specific-input-major);
   color: var(--ta-ink);

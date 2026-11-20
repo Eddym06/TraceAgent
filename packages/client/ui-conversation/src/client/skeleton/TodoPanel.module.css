@@ -21,7 +21,7 @@
     var(--dsh-composer-dock-inset)
   );
   border: 0.5px solid var(--ta-line-1, var(--dsw-alias-border-l1));
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--ta-accent, currentcolor) 5%, transparent), transparent 75%),
     var(--dsw-specific-tip);

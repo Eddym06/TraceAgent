@@ -128,7 +128,7 @@
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: transparent;
   color: var(--ta-ink-3);
@@ -212,7 +212,7 @@
   /* (24px first-line box − 20px indicator) / 2: centers the indicator against
      the first text line under the row's flex-start alignment. */
   margin-top: 2px;
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   background: var(--ta-overlay);
   color: var(--ta-ink-2);
   font-size: 12px;
@@ -278,7 +278,7 @@
 
 .badge {
   padding: 0 4px;
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   background: var(--dsw-specific-sidebar-nav-item-active-accent);
   color: var(--ta-accent);
   font-size: 11px;
@@ -391,7 +391,7 @@
   flex-shrink: 0;
   margin: 0 12px;
   border: 0.5px solid var(--ta-line-4);
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   background: var(--ta-surface-2);
   --dsh-answer-field-padding: 8px 12px;
 }

@@ -6,7 +6,7 @@
   margin: 8px 12px 0;
   padding: 10px 12px;
   border: 0.5px solid var(--ta-line-3);
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   background: var(--ta-surface-1);
   color: var(--ta-ink);
   font-size: 13px;
@@ -43,7 +43,7 @@
 .session {
   padding: 2px 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   background: transparent;
   color: var(--ta-accent);
   font: inherit;

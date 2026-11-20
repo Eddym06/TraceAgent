@@ -15,7 +15,7 @@
   height: 20px;
   padding: 2px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   corner-shape: round;
   background: var(--ta-line-control);
   cursor: pointer;

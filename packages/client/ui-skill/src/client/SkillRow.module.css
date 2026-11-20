@@ -154,7 +154,7 @@
 .instructions::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   background-clip: padding-box;
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
 }
 
 .instructions::-webkit-scrollbar-track {
@@ -169,7 +169,7 @@
   margin: 4px 0 2px 4px;
   padding: 2px 8px;
   border: 0.5px solid var(--ta-line-4);
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: var(--ta-canvas);
   color: var(--ta-ink-2);

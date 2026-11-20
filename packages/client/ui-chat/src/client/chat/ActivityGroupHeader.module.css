@@ -71,7 +71,7 @@
   height: 28px;
   padding: 0 6px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   corner-shape: round;
   background: none;
   color: var(--ta-ink-2);

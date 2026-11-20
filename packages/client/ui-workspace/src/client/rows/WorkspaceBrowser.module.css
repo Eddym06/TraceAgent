@@ -158,7 +158,7 @@
   margin-inline: -2px;
   padding: 0 4px 0 0;
   border: 0.5px solid var(--ta-line-4);
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   background: transparent;
   color: var(--ta-ink-4);
 }

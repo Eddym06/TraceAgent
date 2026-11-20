@@ -17,7 +17,7 @@
   height: 28px;
   padding: 0 12px;
   border: 0.5px solid var(--dsw-alias-border-l4);
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   corner-shape: round;
   background: transparent;
   color: var(--dsw-alias-label-primary);

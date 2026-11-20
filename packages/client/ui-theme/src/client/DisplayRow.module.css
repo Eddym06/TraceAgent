@@ -40,7 +40,7 @@
   padding: 2px;
   gap: 2px;
   border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   background: var(--dsw-alias-bg-module-platform);
 }
 

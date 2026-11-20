@@ -450,7 +450,7 @@
   padding: 4px;
   background: var(--ta-layer-3);
   border: 0.5px solid var(--ta-line-2);
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
 }
 
 .menu:not(:has([role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'])) {

@@ -54,7 +54,7 @@
   max-width: 240px;
   padding: 10px 12px;
   border: 0.5px solid var(--ta-line-1);
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   background: var(--ta-err-soft);
   cursor: pointer;
 }

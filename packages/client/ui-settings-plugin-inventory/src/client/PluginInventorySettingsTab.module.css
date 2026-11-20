@@ -29,7 +29,7 @@
 
 .failure button {
   border: 0.5px solid var(--ta-line-3);
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   padding: 4px 10px;
   background: transparent;
   color: var(--ta-ink);
@@ -61,7 +61,7 @@
   width: 100%;
   height: 36px;
   border: 0.5px solid var(--ta-line-control);
-  border-radius: 10px;
+  border-radius: var(--ta-radius-md);
   padding: 0 34px 0 36px;
   outline: none;
   background: var(--ta-surface-1);
@@ -114,7 +114,7 @@
   overflow: hidden;
   border: 0;
   box-shadow: var(--dsw-elevation-stroke);
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   background: var(--ta-layer-3);
 }
 

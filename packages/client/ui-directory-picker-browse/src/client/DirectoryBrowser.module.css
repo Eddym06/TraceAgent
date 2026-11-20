@@ -233,7 +233,7 @@
   flex: none;
   padding: 4px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--ta-radius-sm);
   background: transparent;
   text-align: left;
   cursor: pointer;
