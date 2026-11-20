@@ -31,8 +31,8 @@
   /* The same ground as the conversation: this is a column of the page, not a
      raised surface. The edge is the weight of the kit's split dividers inside
      (ui-dockkit `.divider`), so the panel's outline and its inner rules match. */
-  background: var(--dsw-alias-bg-base);
-  border-left: 0.5px solid var(--dsw-alias-border-l4);
+  background: var(--ta-canvas);
+  border-left: 0.5px solid var(--ta-line-4);
   transform: translateX(100%);
   visibility: hidden;
   transition:
@@ -85,7 +85,7 @@
   width: 28px;
   height: 28px;
   padding: 6px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   line-height: 1;
   background: transparent;
   border: none;
@@ -99,7 +99,7 @@
 }
 
 .iconButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* The expand button's glyph, so collapse and expand share one affordance. */
@@ -116,7 +116,7 @@
 .unavailable {
   margin: 0;
   padding: 12px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: var(--dsh-content-font-size-secondary, 13px);
 }
 

@@ -13,7 +13,7 @@
   width: 28px;
   height: 28px;
   padding: 6px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   background: transparent;
   border: none;
   border-radius: 28px;
@@ -28,11 +28,11 @@
 
 .button:hover,
 .buttonActive {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .buttonActive {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 /* The left sidebar's panel icon, mirrored: the divider moves to the right side. */

@@ -52,17 +52,17 @@
   max-width: 100%;
   min-height: 56px;
   padding: 14px 20px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font: inherit;
   text-align: left;
-  background: var(--dsw-alias-bg-layer-1);
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  background: var(--ta-surface-1);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: 24px;
   cursor: pointer;
 }
 
 .entry:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* A fixed 26px box — the described glyph's size — so an entry's glyph sits
@@ -75,13 +75,13 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 /* The capsule's placeholder cube on ink one step quieter than a registered
    glyph's, marking the unclaimed slot. */
 .placeholderInk {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* The capsule's words in one column beside the glyph: the title, and the
@@ -104,7 +104,7 @@
 /* One line under the title on the quieter ink; it ellipsizes like the title. */
 .entryDescription {
   overflow: hidden;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
   font-size: 13px;
   line-height: 1.4;
   white-space: nowrap;
@@ -115,5 +115,5 @@
    draws on currentColor, so this ink is the chip rendering's own. */
 .titleIcon {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
