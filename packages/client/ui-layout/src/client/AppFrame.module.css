@@ -4,7 +4,7 @@
   grid-template-rows: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--dsw-alias-bg-base);
+  background: var(--ta-canvas);
   /* Collapse/expand animates the tracks on the deepsuite sider curve
      (--ds-ease-in-out / --ds-transition-duration-slow, ui-theme base.css). */
   transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out);
@@ -60,7 +60,7 @@
   min-width: 0;
   overflow: hidden;
   background: color-mix(in srgb, var(--dsw-specific-sidebar-fill) var(--ta-lg-mix, 100%), transparent);
-  border-right: 0.5px solid var(--dsw-alias-border-l3);
+  border-right: 0.5px solid var(--ta-line-3);
   box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ta-signal) 6%, transparent);
 }
 
@@ -177,8 +177,8 @@
   padding-bottom: env(safe-area-inset-bottom);
   overflow: hidden;
   border-radius: 0 20px 20px 0;
-  background: var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base));
-  border-right: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-specific-sidebar-fill, var(--ta-canvas));
+  border-right: 0.5px solid var(--ta-line-2);
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.42);
   transform: translateX(-104%);
   transition: transform var(--ds-transition-duration-slow) cubic-bezier(0.22, 1, 0.36, 1);
@@ -205,7 +205,7 @@
   min-height: 48px;
   padding: 0 8px;
   padding-top: env(safe-area-inset-top);
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  border-bottom: 0.5px solid var(--ta-line-2);
   background: color-mix(in srgb, var(--dsw-alias-bg-base) 88%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
@@ -217,7 +217,7 @@
   width: 40px;
   height: 40px;
   padding: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   background: transparent;
   border: 0;
   border-radius: 12px;
@@ -225,8 +225,8 @@
 }
 
 .mobileBarButton:active {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-hover);
+  color: var(--ta-ink);
   transform: scale(0.94);
 }
 
@@ -258,7 +258,7 @@
 }
 
 .frame[data-mobile] .mobileBar[data-overlay] .mobileBarButton:active {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 @media (prefers-reduced-motion: reduce) {
