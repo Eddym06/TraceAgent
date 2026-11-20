@@ -799,6 +799,62 @@ describe('ChatView', () => {
     expect(first.getAttribute('aria-busy')).toBeNull()
   })
 
+  it('jumps to a requested turn from viewRequest via loadThrough and completes the request', async () => {
+    const later = [userInTurn(8, 'third prompt', 3), assistant(9, 'third response', 3)]
+    const h = makeHarness({ nodes: later }, { hasMore: true })
+    h.setOutline([
+      { turn: 1, seq: 0, prompt: 'first prompt', response: '' },
+      { turn: 3, seq: 8, prompt: 'third prompt', response: '' },
+    ])
+    const completeViewRequest = vi.fn()
+    let releaseJump: (() => void) | undefined
+    h.loadThrough.mockImplementation(() => new Promise<void>((resolve) => { releaseJump = resolve }))
+    const view = render(
+      <h.ChatView {...h.props} viewRequest={{ view: 'chat', focus: 'turn:1' }} completeViewRequest={completeViewRequest} />,
+    )
+
+    expect(h.loadThrough).toHaveBeenCalledWith(0)
+    expect(completeViewRequest).toHaveBeenCalledOnce()
+    const first = view.getByRole('button', { name: 'Load and jump to turn 1' })
+    expect(first.getAttribute('aria-busy')).toBe('true')
+
+    act(() => {
+      h.setChat({
+        nodes: [userInTurn(0, 'first prompt', 1), assistant(1, 'first response', 1), ...later],
+        turnTimings: new Map([[1, { startTime: 1_000 }], [3, { startTime: 8_000 }]]),
+      })
+    })
+    await act(async () => { releaseJump?.() })
+    expect(view.getByRole('button', { name: 'Jump to turn 1' }).getAttribute('aria-busy')).toBeNull()
+  })
+
+  it('writes #/s/<id>/t/<n> when navigating to a turn, and leaves the hash untouched on scroll', () => {
+    window.history.replaceState(null, '', '/?view=mobile#/s/s1')
+    const nodes = [
+      userInTurn(1, 'first prompt', 1), assistant(2, 'first response', 1),
+      userInTurn(4, 'second prompt', 2), assistant(5, 'second response', 2),
+    ]
+    const h = makeHarness({
+      nodes,
+      turnTimings: new Map([[1, { startTime: 1_000 }], [2, { startTime: 4_000 }]]),
+    })
+    const view = render(<h.ChatView {...h.props} sessionId={'s1' as typeof h.props.sessionId} />)
+    const scroller = view.container.querySelector('[class*="scroll"]') as HTMLDivElement
+    const metrics = installScrollMetrics(scroller, 1_000, 300)
+    metrics.setLayout(1_000, 700)
+    readerScroll(scroller, 120)
+    expect(window.location.hash).toBe('#/s/s1')
+
+    const firstRow = view.container.querySelector('[data-chat-flow-key="fixture:user:1"]') as HTMLElement
+    vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 300 } as DOMRect)
+    vi.spyOn(firstRow, 'getBoundingClientRect').mockReturnValue({ top: 40, bottom: 80 } as DOMRect)
+    const length = window.history.length
+    fireEvent.click(view.getByRole('button', { name: 'Jump to turn 1' }))
+    expect(window.location.hash).toBe('#/s/s1/t/1')
+    expect(window.location.search).toBe('?view=mobile')
+    expect(window.history.length).toBe(length)
+  })
+
   it('hands a windowless tool result to the Tool seat with an empty tool name', () => {
     const h = makeHarness({
       nodes: [{ ...toolResult(3, 'w1'), call: null }],

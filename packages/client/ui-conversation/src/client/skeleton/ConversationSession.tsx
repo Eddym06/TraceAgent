@@ -13,6 +13,7 @@ import { useMobilePresentation } from '@eddym06/traceagent-client-ui-primitives'
 import { MobileHeader } from '../mobile/MobileHeader.tsx'
 import { StatusStrip } from '../mobile/StatusStrip.tsx'
 import { statusView } from '../mobile/status.ts'
+import { parseSessionDeepLink } from './session-deep-link.ts'
 import css from './ConversationRoot.module.css'
 
 /** Full props composed from the strict session body contract. */
@@ -214,7 +215,7 @@ export function ConversationSessionHeader({
  * @returns the active view area, or null while the Session remains blank.
  */
 export function ConversationSession({
-  useSession, useConversation, useConversationViews, useInput, inputActions, useStore, actions,
+  sessionId, useSession, useConversation, useConversationViews, useInput, inputActions, useStore, actions,
   renderSlot, bindDraftMirror, openView,
 }: ConversationSessionProps) {
   const tabs = useConversationViews(value => value)
@@ -227,6 +228,27 @@ export function ConversationSession({
   const viewRequest = useStore(s => s.viewRequest ?? null)
   const areaRef = useRef<HTMLDivElement | null>(null)
   const shownView = useRef(active?.id)
+  const consumedTurnHashRef = useRef<string | null>(null)
+  const blank = session.blank && conversationPhase(session, conversation) === 'blank'
+
+  // Deep links carrying `/t/<n>` address the Chat view with a one-shot turn focus request.
+  useEffect(() => {
+    const syncTurnLink = (): void => {
+      if (blank) return
+      const hash = window.location.hash
+      const link = parseSessionDeepLink(hash)
+      if (link === undefined || link.sessionId !== sessionId || link.turn === undefined) {
+        consumedTurnHashRef.current = null
+        return
+      }
+      if (consumedTurnHashRef.current === hash) return
+      consumedTurnHashRef.current = hash
+      openView('chat', `turn:${link.turn}`)
+    }
+    syncTurnLink()
+    window.addEventListener('hashchange', syncTurnLink)
+    return () => { window.removeEventListener('hashchange', syncTurnLink) }
+  }, [sessionId, blank, openView])
 
   // Switching views fades the new one in and lets it rise into place. The view
   // area stays mounted (its scrollport and state are resident), so this is a
@@ -251,7 +273,7 @@ export function ConversationSession({
     // the machine mirror, not this seed effect.
   }, [inputActions])
 
-  if (session.blank && conversationPhase(session, conversation) === 'blank') return null
+  if (blank) return null
   return (
     <div ref={areaRef} className={css.viewArea}>
       {active !== undefined && renderSlot('conversation.view', {

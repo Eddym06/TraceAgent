@@ -763,4 +763,26 @@ describe('ConversationRoot resident composer', () => {
     const b = mount(sessionSnapshotOf({ blank: true }))
     expect(b.view.container.querySelector('[data-width-handle]')).toBeNull()
   })
+
+  it('requests a Chat turn jump from #/s/<id>/t/<n> on mount and on hashchange', () => {
+    window.history.replaceState(null, '', `/#/s/${SID}/t/4`)
+    const b = mount(sessionSnapshotOf({ blank: false }))
+    expect(b.store.store.getSnapshot()).toMatchObject({
+      view: 'chat',
+      viewRequest: { view: 'chat', focus: 'turn:4' },
+    })
+
+    act(() => { b.store.actions.completeViewRequest() })
+    expect(b.store.store.getSnapshot().viewRequest).toBeNull()
+
+    act(() => {
+      window.history.replaceState(null, '', `/#/s/${SID}/t/2`)
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(b.store.store.getSnapshot()).toMatchObject({
+      view: 'chat',
+      viewRequest: { view: 'chat', focus: 'turn:2' },
+    })
+    window.history.replaceState(null, '', '/')
+  })
 })

@@ -204,14 +204,22 @@ const ChatNodeList = memo(function ChatNodeList({ order, ...seatProps }: ChatNod
   ))
 })
 
+function parseTurnViewFocus(focus: string): number | undefined {
+  if (!focus.startsWith('turn:')) return undefined
+  const raw = focus.slice(5)
+  if (!/^\d+$/.test(raw)) return undefined
+  const turn = Number(raw)
+  return Number.isSafeInteger(turn) ? turn : undefined
+}
+
 /**
  * The chat view slot entry: pure component over the composed props; each
  * ordered business Node crosses the keyed renderer seat.
  */
 export function ChatView({
   useSession, useChat, useChatNode, useChatNodeProcess, useSessions, useStore, actions, renderSlot,
-  sessionId, openFile, openSkill, loadOlder, loadThrough, loadImage, openView, chatScroll, forkAt, resubmit, undoTurns, fileMentions,
-  useTranscriptView, useProjection, t,
+  sessionId, openFile, openSkill, loadOlder, loadThrough, loadImage, openView, viewRequest, completeViewRequest,
+  chatScroll, forkAt, resubmit, undoTurns, fileMentions, useTranscriptView, useProjection, t,
 }: ChatViewSlotProps) {
   const order = useChat(s => s.order)
   const nodeStore = useChat(s => s.nodes)
@@ -761,7 +769,7 @@ export function ChatView({
   }, [olderInView, hasMore, loadingOlder])
 
   // Identity feeds the memoized rail; a fresh closure per render would defeat it.
-  const navigateToTurn = useCallback((item: TurnRailItem): void => {
+  const jumpToTurn = useCallback((item: TurnRailItem): void => {
     const local = listRef.current
     if (local === null) return
     const el = scrollerOf(local)
@@ -798,6 +806,31 @@ export function ChatView({
       ? null
       : { key: landed.dataset.chatAnchorKey, top: flowTop(landed, el) }
   }, [loadingOlder, loadThrough])
+
+  const navigateToTurn = useCallback((item: TurnRailItem): void => {
+    jumpToTurn(item)
+    const hash = `#/s/${encodeURIComponent(sessionId)}/t/${item.turn}`
+    if (typeof window !== 'undefined' && window.location.hash !== hash) {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${window.location.pathname}${window.location.search}${hash}`,
+      )
+    }
+  }, [jumpToTurn, sessionId])
+
+  useEffect(() => {
+    if (viewRequest === null || viewRequest.view !== 'chat') return
+    const turn = parseTurnViewFocus(viewRequest.focus)
+    if (turn === undefined || openState !== 'open') return
+    const item = railItems.find(candidate => candidate.turn === turn)
+    if (item !== undefined) {
+      jumpToTurn(item)
+      completeViewRequest()
+      return
+    }
+    if (!hasMore || turnOutline !== undefined) completeViewRequest()
+  }, [viewRequest, openState, railItems, hasMore, turnOutline, jumpToTurn, completeViewRequest])
 
   return (
     <div className={css.root}>

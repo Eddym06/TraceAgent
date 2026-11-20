@@ -1,29 +1,53 @@
 import { useEffect, useRef } from 'react'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 
+/** Parsed Session and optional Turn target from a location hash. */
+export interface SessionDeepLink {
+  readonly sessionId: string
+  readonly turn?: number
+}
+
+/**
+ * Parse `#/s/<id>` or `#/s/<id>/t/<n>` from a location hash.
+ * @param hash - `location.hash`, e.g. `#/s/session-1` or `#/s/session-1/t/3`.
+ * @returns the decoded link, or undefined when the hash is not a valid Session link.
+ */
+export function parseSessionDeepLink(hash: string): SessionDeepLink | undefined {
+  const match = /^#\/s\/([^/]+)(?:\/t\/([^/]+))?\/?$/.exec(hash)
+  if (match?.[1] === undefined) return undefined
+  let sessionId: string
+  try {
+    sessionId = decodeURIComponent(match[1])
+  } catch {
+    // A malformed percent escape cannot name a Session; the link is ignored like any unknown hash.
+    return undefined
+  }
+  if (sessionId === '') return undefined
+  if (match[2] === undefined) return { sessionId }
+  if (!/^\d+$/.test(match[2])) return undefined
+  const turn = Number(match[2])
+  if (!Number.isSafeInteger(turn)) return undefined
+  return { sessionId, turn }
+}
+
 /**
  * Read a Session id from a location hash.
  * @param hash - `location.hash`, e.g. `#/s/session-1`.
  * @returns the decoded id, or undefined when the hash is not a Session link.
  */
 export function parseSessionHash(hash: string): string | undefined {
-  const match = /^#\/s\/([^/]+)\/?$/.exec(hash)
-  if (match?.[1] === undefined) return undefined
-  try {
-    return decodeURIComponent(match[1])
-  } catch {
-    // A malformed percent escape cannot name a Session; the link is ignored like any unknown hash.
-    return undefined
-  }
+  return parseSessionDeepLink(hash)?.sessionId
 }
 
 /**
- * Build the location hash that opens a Session.
+ * Build the location hash that opens a Session or a specific Turn within it.
  * @param sessionId - the Session to link.
- * @returns e.g. `#/s/session-1`.
+ * @param turn - optional Turn number to scroll to.
+ * @returns e.g. `#/s/session-1` or `#/s/session-1/t/3`.
  */
-export function sessionHash(sessionId: string): string {
-  return `#/s/${encodeURIComponent(sessionId)}`
+export function sessionHash(sessionId: string, turn?: number): string {
+  const base = `#/s/${encodeURIComponent(sessionId)}`
+  return turn === undefined ? base : `${base}/t/${turn}`
 }
 
 /** What the deep link needs from the Conversation shell. */
@@ -43,12 +67,12 @@ export interface SessionDeepLinkSource {
  * Keep the URL hash and the open Session in step: opening a Session writes `#/s/<id>` without adding a history
  * entry, and a hash that names a known Session (on load or later) opens it. A hash naming an unknown Session is
  * dropped once the Session list has loaded, and never overwritten before that, so a pasted link survives the
- * start-up order.
+ * start-up order. An existing `/t/<n>` suffix for the open Session is preserved until another Session opens.
  * @param source - the open Session, the list lookup and the navigation callback.
  */
 export function useSessionDeepLink(source: SessionDeepLinkSource): void {
   const { sessionId, knows, loaded, blank, openSession } = source
-  const target = useRef<string | undefined>(parseSessionHash(window.location.hash))
+  const target = useRef<SessionDeepLink | undefined>(parseSessionDeepLink(window.location.hash))
   const latest = useRef(source)
   latest.current = source
 
@@ -56,10 +80,10 @@ export function useSessionDeepLink(source: SessionDeepLinkSource): void {
   useEffect(() => {
     const wanted = target.current
     if (wanted === undefined) return
-    if (wanted === sessionId) { target.current = undefined; return }
-    if (knows(wanted)) {
-      target.current = undefined
-      openSession(wanted as SessionId)
+    if (wanted.sessionId === sessionId) { target.current = undefined; return }
+    if (knows(wanted.sessionId)) {
+      if (wanted.turn === undefined) target.current = undefined
+      openSession(wanted.sessionId as SessionId)
     } else if (loaded) {
       target.current = undefined
     }
@@ -68,18 +92,24 @@ export function useSessionDeepLink(source: SessionDeepLinkSource): void {
   // Follow later hash edits (a pasted link, Back/Forward).
   useEffect(() => {
     const onHashChange = (): void => {
-      const wanted = parseSessionHash(window.location.hash)
-      if (wanted === undefined || wanted === latest.current.sessionId) return
-      if (latest.current.knows(wanted)) latest.current.openSession(wanted as SessionId)
-      else target.current = wanted
+      const wanted = parseSessionDeepLink(window.location.hash)
+      if (wanted === undefined || wanted.sessionId === latest.current.sessionId) return
+      if (latest.current.knows(wanted.sessionId)) {
+        if (wanted.turn !== undefined) target.current = wanted
+        latest.current.openSession(wanted.sessionId as SessionId)
+      } else {
+        target.current = wanted
+      }
     }
     window.addEventListener('hashchange', onHashChange)
     return () => { window.removeEventListener('hashchange', onHashChange) }
   }, [])
 
-  // Publish the open Session, unless a requested one is still waiting for the list.
+  // Publish the open Session, unless a requested one is still waiting for the list or this Session already owns the hash.
   useEffect(() => {
     if (sessionId === undefined || blank || target.current !== undefined) return
+    const current = parseSessionDeepLink(window.location.hash)
+    if (current?.sessionId === sessionId) return
     const hash = sessionHash(sessionId)
     if (window.location.hash === hash) return
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${hash}`)

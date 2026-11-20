@@ -2,20 +2,30 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  parseSessionHash, sessionHash, useSessionDeepLink, type SessionDeepLinkSource,
+  parseSessionDeepLink, parseSessionHash, sessionHash, useSessionDeepLink, type SessionDeepLinkSource,
 } from '../src/client/skeleton/session-deep-link.ts'
 
 afterEach(cleanup)
 
 describe('session hash', () => {
-  it('round-trips ids, including characters that need escaping', () => {
+  it('round-trips session and turn links, including ids that need escaping', () => {
     expect(parseSessionHash(sessionHash('session-1'))).toBe('session-1')
     expect(parseSessionHash(sessionHash('a/b c'))).toBe('a/b c')
     expect(sessionHash('a/b c')).toBe('#/s/a%2Fb%20c')
+    expect(sessionHash('a/b c', 4)).toBe('#/s/a%2Fb%20c/t/4')
+    expect(parseSessionDeepLink('#/s/session-1')).toEqual({ sessionId: 'session-1' })
+    expect(parseSessionDeepLink('#/s/session-1/')).toEqual({ sessionId: 'session-1' })
+    expect(parseSessionDeepLink('#/s/a%2Fb%20c/t/4')).toEqual({ sessionId: 'a/b c', turn: 4 })
+    expect(parseSessionDeepLink('#/s/s1/t/0/')).toEqual({ sessionId: 's1', turn: 0 })
   })
 
   it('ignores hashes that are not Session links or are malformed', () => {
-    for (const hash of ['', '#', '#/x/1', '#/s/', '#/s/a/t/2', '#/s/%E0%A4%A']) expect(parseSessionHash(hash), hash).toBeUndefined()
+    for (const hash of [
+      '', '#', '#/x/1', '#/s/', '#/s/a/t/', '#/s/a/t/foo', '#/s/a/t/-1', '#/s/a/x/2', '#/s/%E0%A4%A',
+    ]) {
+      expect(parseSessionDeepLink(hash), hash).toBeUndefined()
+      expect(parseSessionHash(hash), hash).toBeUndefined()
+    }
   })
 })
 
@@ -51,6 +61,18 @@ describe('useSessionDeepLink', () => {
     expect(window.location.hash).toBe('#/s/target')
     hook.rerender({ ...base, sessionId: 'default', knows: id => id === 'target', loaded: true })
     expect(openSession).toHaveBeenCalledWith('target')
+  })
+
+  it('preserves a turn suffix while opening a linked Session and drops it only when another Session opens', () => {
+    window.history.replaceState(null, '', '/#/s/target/t/3')
+    const { hook, openSession, base } = mount({ sessionId: 'default' })
+    hook.rerender({ ...base, sessionId: 'default', knows: id => id === 'target', loaded: true })
+    expect(openSession).toHaveBeenCalledWith('target')
+    expect(window.location.hash).toBe('#/s/target/t/3')
+    hook.rerender({ ...base, sessionId: 'target', knows: () => true, loaded: true })
+    expect(window.location.hash).toBe('#/s/target/t/3')
+    hook.rerender({ ...base, sessionId: 'other', knows: () => true, loaded: true })
+    expect(window.location.hash).toBe('#/s/other')
   })
 
   it('drops a link to an unknown Session once the list has loaded and then publishes the open one', () => {
