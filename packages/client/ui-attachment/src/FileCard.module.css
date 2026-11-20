@@ -6,9 +6,9 @@
   width: 240px;
   height: 64px;
   padding: 0 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.12));
+  border: 0.5px solid var(--ta-line-2);
   border-radius: 16px;
-  background: var(--dsw-specific-input-major, transparent);
+  background: var(--ta-surface-1);
   box-sizing: border-box;
   text-align: left;
 }
@@ -72,7 +72,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--dsw-alias-label-tertiary, rgba(0, 0, 0, 0.45));
+  color: var(--ta-ink-3);
   font-size: var(--ta-text-xs);
   line-height: 15px;
 }
@@ -94,7 +94,7 @@
   border: none;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-button-contrast-fill, rgba(0, 0, 0, 0.72));
+  background: var(--ta-ink-2);
   color: var(--ta-on-ink);
   opacity: 0;
   cursor: pointer;
@@ -137,7 +137,7 @@
   overflow: hidden;
   height: 2px;
   border-radius: 1px;
-  background: var(--dsw-alias-fill-tertiary, rgba(0, 0, 0, 0.08));
+  background: var(--ta-line-2);
 }
 
 .progressBar {
