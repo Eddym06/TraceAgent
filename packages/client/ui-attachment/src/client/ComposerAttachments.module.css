@@ -17,9 +17,9 @@
   height: 64px;
   padding: 0;
   overflow: hidden;
-  border: 0.5px solid var(--dsw-alias-border-l2-darkmode-thin);
+  border: 0.5px solid var(--ta-line-1);
   border-radius: 16px;
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
   cursor: zoom-in;
 }
 
@@ -43,8 +43,8 @@
   border: none;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-button-contrast-fill);
-  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--ta-ink-2);
+  color: var(--ta-on-ink);
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.2s ease-in-out;

@@ -62,7 +62,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: 14px;
   font-weight: 500;
   line-height: 22px;
