@@ -4,7 +4,7 @@
   gap: 14px;
   width: 100%;
   max-width: 760px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .heading {
@@ -26,7 +26,7 @@
   margin: 0;
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .meta code {
@@ -41,14 +41,14 @@
   margin: 0;
   font-size: 13px;
   line-height: 20px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .note {
   margin: 0;
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .list {
@@ -66,7 +66,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 14px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--ta-line-3);
   border-radius: 12px;
   background: var(--dsw-alias-bg-l1, transparent);
 }
@@ -96,7 +96,7 @@
   font-family: var(--ds-font-family-code);
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -106,7 +106,7 @@
   font-size: 12px;
   line-height: 18px;
   font-weight: 500;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .textarea {
@@ -117,7 +117,7 @@
   border: 0.5px solid var(--ta-line-control);
   border-radius: 8px;
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font: inherit;
   font-size: 13px;
   line-height: 20px;
@@ -126,7 +126,7 @@
 
 .textarea:focus-visible {
   outline: none;
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--ta-accent);
 }
 
 .segments {
@@ -145,7 +145,7 @@
 }
 
 .danger {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .actions > button {
