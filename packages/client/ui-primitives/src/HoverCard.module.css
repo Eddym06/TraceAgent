@@ -11,14 +11,14 @@
  * Hit-testable on purpose: resting the pointer on the card holds it open
  * (HoverCard's grace close), which a `pointer-events: none` card cannot do. */
 .card {
-  --dsw-hovercard-bg: #2C2C2E;
+  --ta-hovercard-bg: #2C2C2E;
   position: fixed;
   z-index: 100;
   box-sizing: border-box;
   width: 244px;
   padding: 12px 16px;
   border-radius: 12px;
-  background: var(--dsw-hovercard-bg);
+  background: var(--ta-hovercard-bg);
   box-shadow: var(--dsw-shadow-lv3);
 }
 
@@ -27,7 +27,7 @@
 }
 
 .copyable:focus-visible {
-  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline: 2px solid var(--ta-accent);
   outline-offset: 2px;
 }
 

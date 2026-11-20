@@ -5,8 +5,8 @@
   padding: 0 4px;
   border: none;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--dsw-alias-link) 10%, transparent);
-  color: var(--dsw-alias-link);
+  background: color-mix(in srgb, var(--ta-link) 10%, transparent);
+  color: var(--ta-link);
   font: inherit;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -18,7 +18,7 @@
 .folder:hover,
 .folder:focus-visible {
   outline: none;
-  background: color-mix(in srgb, var(--dsw-alias-link) 18%, transparent);
+  background: color-mix(in srgb, var(--ta-link) 18%, transparent);
 }
 
 .chip {
@@ -34,11 +34,11 @@
   max-width: 100%;
   margin: 0 1px;
   padding: 1px 8px 1px 6px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid var(--ta-line-2);
   border-radius: 8px;
   corner-shape: round;
-  background: var(--dsw-alias-bg-module-platform);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-surface-2);
+  color: var(--ta-ink);
   font: inherit;
   font-size: 0.95em;
   line-height: 1.5;
@@ -49,8 +49,8 @@
 .chipMain:hover,
 .chipMain:focus-visible {
   outline: none;
-  border-color: var(--dsw-alias-link);
-  background: color-mix(in srgb, var(--dsw-alias-link) 8%, var(--dsw-alias-bg-module-platform));
+  border-color: var(--ta-link);
+  background: color-mix(in srgb, var(--ta-link) 8%, var(--ta-surface-2));
 }
 
 .icon {
@@ -77,8 +77,8 @@
   padding: 6px 10px;
   border-radius: var(--ta-radius-md);
   corner-shape: round;
-  background: var(--dsw-alias-bg-module-platform);
-  box-shadow: var(--dsw-alias-shadow-lv2, 0 4px 16px rgba(0, 0, 0, 0.18));
+  background: var(--ta-surface-2);
+  box-shadow: var(--ta-shadow-2));
 }
 
 .chip:hover .card,
@@ -91,7 +91,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: var(--dsw-alias-link);
+  color: var(--ta-link);
   font: inherit;
   font-size: 0.9em;
   text-align: left;

@@ -3,14 +3,14 @@
 .counts {
   display: inline-flex;
   gap: 0;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-variant-numeric: tabular-nums;
 }
 
 .added {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
 }
 
 .removed {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }

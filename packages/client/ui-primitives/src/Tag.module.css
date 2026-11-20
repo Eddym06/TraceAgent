@@ -14,22 +14,22 @@
 }
 
 .tag[data-tone='outline'] {
-  border: 0.5px solid var(--dsw-alias-border-l4);
-  color: var(--dsw-alias-label-tertiary);
+  border: 0.5px solid var(--ta-line-4);
+  color: var(--ta-ink-3);
 }
 
 .tag[data-tone='solid'] {
-  background: var(--dsw-alias-label-primary);
-  color: var(--dsw-alias-bg-layer-3);
+  background: var(--ta-ink);
+  color: var(--ta-layer-3);
 }
 
 .tag[data-tone='neutral'] {
-  background: var(--dsw-alias-bg-module-platform);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--ta-surface-2);
+  color: var(--ta-ink-2);
 }
 
 .tag[data-tone='quiet'] {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* Status tones tint their own color for the fill, so a palette change moves
@@ -37,21 +37,21 @@
  * except `warning`, which keeps the 12% the plugin inventory's conditional
  * tag shipped with — matching it is what makes this a pure consolidation. */
 .tag[data-tone='success'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent);
-  color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--ta-ok) 10%, transparent);
+  color: var(--ta-ok);
 }
 
 .tag[data-tone='info'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent);
-  color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, var(--ta-accent) 10%, transparent);
+  color: var(--ta-accent);
 }
 
 .tag[data-tone='warning'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
-  color: var(--dsw-alias-state-warn-primary);
+  background: color-mix(in srgb, var(--ta-warn) 12%, transparent);
+  color: var(--ta-warn);
 }
 
 .tag[data-tone='danger'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
-  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--ta-err) 10%, transparent);
+  color: var(--ta-err);
 }

@@ -4,8 +4,8 @@
 
   position: relative;
   margin: 16px 0;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-markdown-code-block);
+  color: var(--ta-ink);
+  background: var(--ta-sunken);
   border-radius: var(--dsl-diff-radius);
 }
 
@@ -22,7 +22,7 @@
   border: none;
   padding: 0;
   margin: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   cursor: pointer;
   font: var(--dsw-font-xs-13);
 }
@@ -45,14 +45,14 @@
    line's end for it — a long path scrolls under the button otherwise, and the
    button's hit area would eat clicks on the path's tail. */
 .path {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-weight: 600;
   padding-right: 56px;
 }
 
 /* A same-file second hunk's separator (a scattered edit), in the dim tone. */
 .gap {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* The diff's own meaning-carrying colors: removed on the error token, added on
@@ -60,20 +60,20 @@
    shown line agree, and so the sign reads without relying on color alone. */
 .del::before {
   content: '- ';
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .del {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .add::before {
   content: '+ ';
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
 }
 
 .add {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
 }
 
 /* Unchanged lines around a change: dim, aligned under the +/- signs. */
@@ -82,7 +82,7 @@
 }
 
 .ctx {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .expand {
@@ -91,14 +91,14 @@
   padding: 0;
   border: none;
   background-color: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: pointer;
   font: inherit;
   text-align: left;
 }
 
 .expand:hover {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 /* The change summary, dim under the body: `└ +A -R · N file(s)`, the same
@@ -106,13 +106,13 @@
 .footer {
   padding: 0 14px 12px;
   font: var(--dsw-font-markdown-code-block);
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .footerAdded {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
 }
 
 .footerRemoved {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }

@@ -2,17 +2,17 @@
    stay on the existing shiki `--shiki-*` sheet (not Prism highlight.css). */
 
 .block {
-  --dsl-code-block-banner-background-color: var(--dsw-alias-markdown-code-block-banner);
+  --dsl-code-block-banner-background-color: var(--ta-surface-2);
   --dsl-code-block-border-radius: 12px;
   /* Local 11/18 instead of the shared --dsw-font-xs-13: the banner scales
      with the markdown 0.875 ladder without shrinking every other xs-13 use. */
   --dsl-code-block-banner-font: 11px/18px var(--dsw-font-family);
   --dsl-code-block-content-font: var(--dsw-font-markdown-code-block);
-  --dsl-code-block-background: var(--dsw-alias-markdown-code-block);
+  --dsl-code-block-background: var(--ta-sunken);
 
   position: relative;
   margin: 16px 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   background: var(--dsl-code-block-background);
   border-radius: var(--dsl-code-block-border-radius);
 }
@@ -25,7 +25,7 @@
   position: sticky;
   top: 0;
   z-index: 6;
-  background-color: var(--dsw-alias-bg-base);
+  background-color: var(--ta-canvas);
   border-top-left-radius: var(--dsl-code-block-border-radius);
   border-top-right-radius: var(--dsl-code-block-border-radius);
 }
@@ -43,7 +43,7 @@
 }
 
 .infostring {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-family: var(--ds-font-family-code);
   font-size: var(--ta-text-2xs);
   line-height: 18px;
@@ -72,7 +72,7 @@
   border: none;
   border-radius: 7px;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   cursor: pointer;
   transition:
     background var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out),
@@ -81,8 +81,8 @@
 }
 
 .iconButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-hover);
+  color: var(--ta-ink);
 }
 
 .iconButton:active {
@@ -90,8 +90,8 @@
 }
 
 .iconButton[aria-pressed='true'] {
-  background: var(--dsw-alias-interactive-bg-hover-solid, var(--dsw-alias-interactive-bg-hover));
-  color: var(--dsw-alias-state-business-primary);
+  background: var(--ta-surface-2));
+  color: var(--ta-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -145,7 +145,7 @@
 }
 
 .plain {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .numbered :where(pre) code {
@@ -172,7 +172,7 @@
   position: absolute;
   inset-inline-start: 0;
   width: var(--dsl-code-block-line-number-width);
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   text-align: end;
   content: counter(source-line);
   user-select: none;

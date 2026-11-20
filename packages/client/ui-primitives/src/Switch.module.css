@@ -23,7 +23,7 @@
 }
 
 .switch[aria-checked='true'] {
-  background: var(--ta-switch-track-on, var(--dsw-alias-brand-primary));
+  background: var(--ta-switch-track-on, var(--ta-ink));
 }
 
 .switch:disabled {
@@ -42,7 +42,7 @@
   height: var(--ta-switch-thumb-size, 16px);
   border-radius: 50%;
   corner-shape: round;
-  background: var(--ta-switch-thumb-bg, var(--dsw-alias-label-primary-foreground));
+  background: var(--ta-switch-thumb-bg, var(--ta-on-ink));
   box-shadow: 0 1px 3px oklch(0 0 0 / 0.25), 0 0.5px 1px oklch(0 0 0 / 0.15);
   transition: transform 260ms var(--ta-ease-spring-bounce), width 160ms var(--ta-ease-out);
 }

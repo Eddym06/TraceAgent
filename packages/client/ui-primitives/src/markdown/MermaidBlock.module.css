@@ -2,8 +2,8 @@
   position: relative;
   margin: 16px 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-markdown-code-block);
+  color: var(--ta-ink);
+  background: var(--ta-sunken);
   border-radius: 12px;
 }
 
@@ -14,7 +14,7 @@
   gap: 12px;
   padding: 9px 14px;
   font: 11px/18px var(--dsw-font-family);
-  background: var(--dsw-alias-markdown-code-block-banner);
+  background: var(--ta-surface-2);
 }
 
 .label {

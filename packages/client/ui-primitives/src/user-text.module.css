@@ -15,7 +15,7 @@
      inline chip shares the consumer's baseline by construction. */
   display: inline;
   margin: 0 2px;
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--ta-accent);
   font-weight: 500;
   white-space: nowrap;
 }

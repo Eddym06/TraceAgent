@@ -5,7 +5,7 @@
 .toggle {
   font-size: var(--ta-text-xs);
   line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   padding: 2px 6px;
   border: none;
   background: transparent;
@@ -14,7 +14,7 @@
 }
 
 .toggle:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .body {
@@ -22,11 +22,11 @@
   padding: 8px;
   max-height: 200px;
   overflow: auto;
-  background: var(--dsw-alias-markdown-code-block);
-  border: 0.5px solid var(--dsw-alias-border-l1);
+  background: var(--ta-sunken);
+  border: 0.5px solid var(--ta-line-1);
   border-radius: var(--ta-radius-sm);
   font-family: var(--ds-font-family-code);
   font-size: var(--ta-text-2xs);
   line-height: 16px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }

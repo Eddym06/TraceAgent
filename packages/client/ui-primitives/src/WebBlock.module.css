@@ -3,8 +3,8 @@
 
   margin: 16px 0;
   padding: 12px 14px;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-markdown-code-block);
+  color: var(--ta-ink);
+  background: var(--ta-sunken);
   border-radius: var(--dsl-web-radius);
 }
 
@@ -52,7 +52,7 @@
 }
 
 .sourceLink {
-  color: var(--dsw-alias-link);
+  color: var(--ta-link);
   font-size: var(--ta-text-md);
   font-weight: 500;
   line-height: 20px;
@@ -77,7 +77,7 @@
 
 .snippet {
   margin-top: 2px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: var(--ta-text-sm);
   line-height: 19px;
   word-break: break-word;
@@ -85,18 +85,18 @@
 
 .published {
   margin-top: 2px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font: var(--dsw-font-xs-13);
 }
 
 .truncated {
   margin-top: 8px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font: var(--dsw-font-xs-13);
 }
 
 .empty {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font: var(--dsw-font-xs-13);
 }
 
@@ -108,7 +108,7 @@
 }
 
 .fetchUrl {
-  color: var(--dsw-alias-link);
+  color: var(--ta-link);
   font-family: var(--ds-font-family-code);
   font-size: var(--ta-text-sm);
   font-weight: 500;
@@ -130,7 +130,7 @@
 }
 
 .status {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font: var(--dsw-font-xs-13);
 }
 

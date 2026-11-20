@@ -33,21 +33,21 @@
 }
 
 .dot[data-state='done'] {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
 }
 
 .dot[data-state='warning'] {
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--ta-warn);
 }
 
 .dot[data-state='error'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 /* Idle is the absence of activity, not a fourth outcome: it stays on the
  * tertiary label color so it recedes beside the three outcome colors. */
 .dot[data-state='idle'] {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* Pixel chase: each outer cell holds a discrete brightness step (flat keyframe

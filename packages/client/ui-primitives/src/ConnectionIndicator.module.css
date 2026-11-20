@@ -18,27 +18,27 @@
 }
 
 .warning {
-  background: var(--dsw-alias-state-warn-tertiary);
-  color: var(--dsw-alias-state-warn-label);
+  background: var(--ta-warn-soft);
+  color: var(--ta-warn-label);
   cursor: pointer;
 }
 
 .warning:active {
   background: color-mix(
     in srgb,
-    var(--dsw-alias-state-warn-tertiary),
-    var(--dsw-alias-state-warn-primary) 10%
+    var(--ta-warn-soft),
+    var(--ta-warn) 10%
   );
 }
 
 .warning:focus-visible {
-  outline: 2px solid var(--dsw-alias-state-warn-label);
+  outline: 2px solid var(--ta-warn-label);
   outline-offset: 2px;
 }
 
 .success {
-  background: var(--dsw-alias-state-success-tertiary);
-  color: var(--dsw-alias-state-success-primary);
+  background: var(--ta-ok-soft);
+  color: var(--ta-ok);
 }
 
 .icon {

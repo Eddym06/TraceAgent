@@ -14,8 +14,8 @@
 .mask {
   position: absolute;
   inset: 0;
-  background: var(--dsw-alias-bg-mask-1);
-  backdrop-filter: var(--dsw-mask-blur);
+  background: var(--ta-mask-1);
+  backdrop-filter: var(--ta-mask-blur);
 }
 
 /* Dialog card: r24, elevation-prominent, layer-2 fill, pb 24. */
@@ -30,7 +30,7 @@
   overflow: hidden;
   border: 0;
   border-radius: var(--ta-modal-radius, 24px);
-  background: var(--ta-modal-bg, var(--dsw-alias-bg-layer-2));
+  background: var(--ta-modal-bg, var(--ta-layer-2));
   box-shadow: var(--dsw-elevation-prominent);
 }
 
@@ -55,7 +55,7 @@
   font-size: 16px;
   line-height: 24px;
   font-weight: 500; /* figma wt510, rendered 500 */
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .close {
@@ -69,11 +69,11 @@
   border-radius: 8px;
   background: transparent;
   cursor: pointer;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .close:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* Description and body share the 332px content column (24px side pads). */
@@ -83,7 +83,7 @@
   font-size: var(--ta-text-md);
   line-height: 22px;
   font-weight: 400;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .body {

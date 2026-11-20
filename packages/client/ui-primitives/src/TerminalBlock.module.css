@@ -17,10 +17,10 @@
      container that clips it. Owning the reservation here keeps the invariant
      with the component that depends on it. */
   padding-left: var(--dsl-terminal-gutter);
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-markdown-code-block);
+  color: var(--ta-ink);
+  background: var(--ta-sunken);
   border-radius: var(--dsl-terminal-radius);
-  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l1);
+  box-shadow: inset 0 0 0 0.5px var(--ta-line-1);
   transition: box-shadow var(--ta-dur-base) var(--ta-ease-out);
   /* Clip the banner to the card's own radius: when a consumer adds a border,
      the banner's equal corner radius no longer nests inside it and leaves a
@@ -64,7 +64,7 @@
    divider the IN/OUT card draws between its sections. A running card is
    banner-only, so it draws none. */
 .block:not([data-running]) .header {
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  border-bottom: 0.5px solid var(--ta-line-2);
 }
 
 /* One row per command line. The prompt column is the only element allowed to
@@ -109,7 +109,7 @@
 
 .cwd {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* `pre`, not `nowrap`: the prompt row renders the command verbatim, and
@@ -117,7 +117,7 @@
    continuation. Both hold the single row and the ellipsis. */
 .command {
   min-width: 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: pre;
@@ -132,7 +132,7 @@
   position: sticky;
   top: 0;
   height: var(--dsl-terminal-line-height);
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .copyButton {
@@ -141,11 +141,11 @@
   top: 0;
   /* Card surface, not transparent: the control is sticky over the banner's
      own scroll, so scrolled command text must not bleed through it. */
-  background-color: var(--dsw-alias-markdown-code-block);
+  background-color: var(--ta-sunken);
   border: none;
   padding: 0;
   margin: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   cursor: pointer;
   font: var(--dsw-font-xs-13);
   line-height: var(--dsl-terminal-line-height);
@@ -190,22 +190,22 @@
   padding: 0;
   border: none;
   background-color: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: pointer;
   font: inherit;
   text-align: left;
 }
 
 .expand:hover {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .empty {
   padding: 12px 14px 12px 0;
   font: var(--dsl-terminal-font);
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .block:hover {
-  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l3);
+  box-shadow: inset 0 0 0 0.5px var(--ta-line-3);
 }

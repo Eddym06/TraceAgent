@@ -11,7 +11,7 @@
   cursor: pointer;
   font-size: var(--ta-text-md);
   line-height: 22px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   background: transparent;
   padding: 0 14px;
   transition:
@@ -46,23 +46,23 @@
 }
 
 .primary {
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-label-primary-foreground);
+  background: var(--ta-ink);
+  color: var(--ta-on-ink);
   box-shadow: 0 1px 2px oklch(0 0 0 / 0.12), inset 0 0.5px 0 rgba(255, 255, 255, 0.15);
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--dsw-alias-button-primary-hover);
+  background: var(--ta-ink-hover);
   transform: translateY(-0.5px);
   box-shadow: 0 4px 10px -2px oklch(0.2 0.03 265 / 0.18), inset 0 0.5px 0 rgba(255, 255, 255, 0.25);
 }
 
 .ghost:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .ghost:active:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-active);
+  background: var(--ta-active);
 }
 
 /* Dialog Cancel (figma 451:18655): bordered capsule on transparent fill. */
@@ -72,17 +72,17 @@
 }
 
 .outline:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
   border-color: var(--ta-line-control);
   transform: translateY(-0.5px);
 }
 
 .toolbar {
-  background: var(--dsw-alias-button-tool-bar-fill);
+  background: var(--ta-toolbar-fill);
 }
 
 .toolbar:hover:not(:disabled) {
-  background: var(--dsw-alias-button-tool-bar-hover);
+  background: var(--ta-toolbar-hover);
   transform: translateY(-0.5px);
 }
 

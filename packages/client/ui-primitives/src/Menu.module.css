@@ -15,8 +15,8 @@
   gap: 0;
   border: 0;
   border-radius: var(--ta-menu-radius, 20px);
-  background: var(--ta-menu-bg, var(--dsw-specific-menu));
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  background: var(--ta-menu-bg, var(--ta-layer-3));
+  --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
   /* Elevated surface: the scrollbar thumb takes the l2 elevation tokens. The
      declaration sits on the card rather than on `.scrollable .viewport`
@@ -86,7 +86,7 @@
   flex-direction: column;
   margin-top: 4px;
   padding-top: 4px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 0.5px solid var(--ta-line-2);
 }
 
 .itemWrap {
@@ -108,12 +108,12 @@
   cursor: pointer;
   font-size: var(--ta-text-md);
   line-height: 22px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   text-align: left;
 }
 
 .item:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .denseList .item {
@@ -168,7 +168,7 @@
   height: 16px;
   align-items: center;
   justify-content: center;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .itemLabel {
@@ -181,7 +181,7 @@
 
 .check {
   flex: none;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 /* Selected cell keeps the plain fill (marker is the trailing check); the
@@ -192,20 +192,20 @@
 
 /* Fill-mode selection: the row holds the hover fill instead of a check. */
 .selectedFill {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* Destructive row: error text/icon, danger hover fill. */
 .danger {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .danger .itemIcon {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .danger:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover-danger);
+  background: var(--ta-err-soft);
 }
 
 /* Heading row: non-interactive small grey text, padding aligned with items. */
@@ -213,14 +213,14 @@
   padding: 8px 10px;
   font-size: var(--ta-text-xs);
   line-height: 16px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* Separator cell (figma 122:9481): py 4 / px 2 around the hairline. */
 .separator {
   height: 0.5px;
   margin: 4px 2px;
-  background: var(--dsw-alias-border-l1);
+  background: var(--ta-line-1);
 }
 
 /* Nested card to the right of the parent row (figma 419:16920).

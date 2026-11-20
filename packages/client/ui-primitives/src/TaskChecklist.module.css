@@ -17,17 +17,17 @@
   min-width: 0;
   font-size: var(--ta-text-sm);
   line-height: 20px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   transition: color var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out);
 }
 
 .item[data-status='in_progress'] {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-weight: 500;
 }
 
 .item[data-status='completed'] {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .item[data-status='completed'] .content {
@@ -56,14 +56,14 @@
 }
 
 .disc {
-  fill: var(--dsw-alias-label-secondary);
+  fill: var(--ta-ink-2);
   transform-box: fill-box;
   transform-origin: center;
   animation: task-disc 320ms var(--ta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
 }
 
 .tick {
-  stroke: var(--dsw-alias-bg-base);
+  stroke: var(--ta-canvas);
   stroke-dasharray: 14;
   stroke-dashoffset: 14;
   animation: task-tick 300ms 140ms var(--ta-ease-out, ease-out) forwards;
@@ -75,7 +75,7 @@
 }
 
 .track {
-  stroke: var(--dsw-alias-border-l3);
+  stroke: var(--ta-line-3);
 }
 
 .arc {
@@ -95,7 +95,7 @@
 
 /* Pending: an unstarted dashed ring. */
 .glyphPending circle {
-  stroke: var(--dsw-alias-border-l4);
+  stroke: var(--ta-line-4);
 }
 
 /* Progress: one segment per task. The mask cuts the track and both fills into equal segments with a
@@ -107,7 +107,7 @@
   position: relative;
   overflow: hidden;
   height: 4px;
-  background: var(--dsw-alias-border-l3);
+  background: var(--ta-line-3);
   -webkit-mask: linear-gradient(90deg, #000 calc(100% - var(--task-gap)), transparent calc(100% - var(--task-gap))) 0 0 / calc(100% / var(--task-total, 1)) 100% repeat-x;
   mask: linear-gradient(90deg, #000 calc(100% - var(--task-gap)), transparent calc(100% - var(--task-gap))) 0 0 / calc(100% / var(--task-total, 1)) 100% repeat-x;
 }
@@ -123,7 +123,7 @@
 .fill {
   left: 0;
   width: calc(var(--task-progress, 0) * 100%);
-  background: var(--dsw-alias-label-secondary);
+  background: var(--ta-ink-2);
 }
 
 .fillActive {
