@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 12px;
   max-width: 720px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .title {
@@ -15,7 +15,7 @@
 .intro {
   margin: 0;
   font-size: 13px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .pickerPreference {
@@ -24,9 +24,9 @@
   justify-content: space-between;
   gap: 20px;
   padding: 14px 16px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: 14px;
-  background: var(--dsw-alias-bg-module-platform);
+  background: var(--ta-surface-2);
 }
 
 .pickerPreferenceCopy {
@@ -52,7 +52,7 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* Cards, not rows: a preset is a thing you pick, and the description is the
@@ -75,7 +75,7 @@
   font-weight: 600;
   letter-spacing: .06em;
   text-transform: uppercase;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .cards {
@@ -91,7 +91,7 @@
 }
 
 .card {
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: 20px;
   display: flex;
   flex-direction: column;
@@ -101,21 +101,21 @@
 
 
 .card:hover:not(.cardActive):not(.cardSelectionDisabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* The default preset reads as selected exactly like the Appearance cubes:
    platform fill + the bluish-400 border (static token — the bluish-400 step
    has no alias-layer name). */
 .cardActive {
-  background: var(--dsw-alias-bg-module-platform);
+  background: var(--ta-surface-2);
   border-color: var(--dsw-static-neutral-bluish-400);
 }
 
 /* Mode selection is off, not the preset itself: mute only the selectable
    body while the independent view/copy/location actions stay fully usable. */
 .cardSelectionDisabled {
-  background: var(--dsw-alias-bg-module-platform);
+  background: var(--ta-surface-2);
 }
 
 .cardSelectionDisabled .cardMain {
@@ -125,11 +125,11 @@
 /* A broken preset reads as damaged before anything else: the card cannot be
    picked, so its border carries the warning the disabled body cannot. */
 .cardBroken {
-  border-color: var(--dsw-alias-state-error-primary);
+  border-color: var(--ta-err);
 }
 
 .cardBroken:hover {
-  border-color: var(--dsw-alias-state-error-primary);
+  border-color: var(--ta-err);
 }
 
 .brokenBadge {
@@ -140,8 +140,8 @@
   line-height: 17px;
   white-space: nowrap;
   font-weight: 500;
-  background: var(--dsw-alias-state-error-primary);
-  color: var(--dsw-alias-bg-layer-3);
+  background: var(--ta-err);
+  color: var(--ta-layer-3);
 }
 
 /* The discovery-reported reason, verbatim: it names the rows and the fix.
@@ -158,8 +158,8 @@
   max-width: 100%;
   padding: 6px 8px;
   border-radius: 6px;
-  background: var(--dsw-alias-label-primary);
-  color: var(--dsw-alias-bg-layer-3);
+  background: var(--ta-ink);
+  color: var(--ta-layer-3);
   font-size: 11px;
   font-weight: 400;
   line-height: 1.5;
@@ -184,7 +184,7 @@
 }
 
 .cardMain:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--ta-ink);
   outline-offset: -2px;
 }
 
@@ -224,7 +224,7 @@
 }
 
 .cardMain:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--ta-ink);
   outline-offset: -2px;
 }
 
@@ -260,7 +260,7 @@
 .cardDesc {
   font-size: 13px;
   line-height: 1.55;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   min-height: 42px;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -274,7 +274,7 @@
   margin-top: auto;
   font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .cardFoot {
@@ -282,7 +282,7 @@
   justify-content: flex-end;
   gap: 2px;
   padding: 6px 10px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 0.5px solid var(--ta-line-2);
 }
 
 /* Icon-only actions: the label rides `title` so the row stays quiet until
@@ -294,7 +294,7 @@
   border-radius: 7px;
   padding: 6px;
   background: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -306,12 +306,12 @@
 }
 
 .iconButton:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-surface-1);
+  color: var(--ta-ink);
 }
 
 .iconButton:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--ta-ink);
   outline-offset: -1px;
 }
 
@@ -323,8 +323,8 @@
   transform: translateX(-50%);
   padding: 3px 8px;
   border-radius: 6px;
-  background: var(--dsw-alias-label-primary);
-  color: var(--dsw-alias-bg-layer-3);
+  background: var(--ta-ink);
+  color: var(--ta-layer-3);
   font-size: 11px;
   line-height: 17px;
   white-space: nowrap;
@@ -339,8 +339,8 @@
 }
 
 .iconDanger:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover-danger);
-  color: var(--dsw-alias-state-error-primary);
+  background: var(--ta-err-soft);
+  color: var(--ta-err);
 }
 
 /* Where the host has no desktop opener, the row answers with the directory
@@ -349,7 +349,7 @@
   margin: 0;
   padding: 6px 16px 10px;
   font-size: 11px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   display: flex;
   gap: 6px;
   align-items: baseline;
@@ -357,7 +357,7 @@
 
 .revealedPath code {
   font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   user-select: all;
   overflow-wrap: anywhere;
 }
@@ -371,7 +371,7 @@
   border-radius: 7px;
   padding: 5px 8px;
   background: none;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
@@ -379,7 +379,7 @@
 
 
 .secondaryButton:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--ta-surface-1);
 }
 
 .secondaryButton:disabled {
@@ -396,7 +396,7 @@
 .fieldLabel {
   font-size: 12px;
   font-weight: 500;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .input {
@@ -406,17 +406,17 @@
   border-radius: 10px;
   font: inherit;
   font-size: 13px;
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-surface-1);
+  color: var(--ta-ink);
 }
 
 .input:focus {
   outline: none;
-  border-color: var(--dsw-alias-brand-primary);
+  border-color: var(--ta-ink);
 }
 
 .input::placeholder {
-  color: var(--dsw-alias-label-dimmed);
+  color: var(--ta-ink-5);
 }
 
 .dialog {
@@ -435,10 +435,10 @@
   padding: 12px;
   max-height: min(52vh, 480px);
   overflow: auto;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: 10px;
-  background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--ta-layer-2);
+  color: var(--ta-ink-2);
   font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 12.5px;
   line-height: 1.5;
@@ -451,7 +451,7 @@
 .error {
   margin: 0;
   font-size: 12px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .deleteDialog {
@@ -459,12 +459,12 @@
 }
 
 .deleteConfirm:not(:disabled) {
-  border-color: var(--dsw-alias-state-error-primary);
-  color: var(--dsw-alias-state-error-primary);
+  border-color: var(--ta-err);
+  color: var(--ta-err);
 }
 
 .deleteConfirm:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover-danger);
+  background: var(--ta-err-soft);
 }
 
 /* The conversational authoring entry, after the card grid in the spot the
@@ -478,18 +478,18 @@
   justify-content: center;
   gap: 6px;
   height: 44px;
-  border: 1px dashed var(--dsw-alias-border-l3);
+  border: 1px dashed var(--ta-line-3);
   border-radius: 20px;
   font: inherit;
   font-size: 14px;
   line-height: 22px;
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   cursor: pointer;
 }
 
 .creatorButton:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .creatorButton:disabled {

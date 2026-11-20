@@ -26,7 +26,7 @@
   border: none;
   border-radius: 16px;
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: 13px;
   line-height: 20px;
   font-weight: 500;
@@ -36,7 +36,7 @@
 
 .seat:not(:disabled):hover,
 .seat[aria-expanded='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .seat:disabled {
@@ -46,7 +46,7 @@
 
 .seatIcon {
   flex: none;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .seatLabel {
@@ -113,7 +113,7 @@
 
 .chevron {
   flex: none;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
 }
 
 /* Menu rows carry the name over its description: the id alone never said what
@@ -128,12 +128,12 @@
 .itemName {
   font-size: 13px;
   line-height: 20px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .itemDesc {
   font-size: 12px;
   line-height: 16px;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
   white-space: normal;
 }

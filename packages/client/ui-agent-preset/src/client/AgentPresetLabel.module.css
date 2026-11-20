@@ -11,7 +11,7 @@
   background: var(--dsw-alias-fill-tsp-secondary);
   font-size: 12px;
   line-height: 22px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
