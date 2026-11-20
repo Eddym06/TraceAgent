@@ -22,6 +22,7 @@ import type { createConversationStore } from '../stores.ts'
 import type { BusyEnterBehavior } from './composer-submission.ts'
 import type { ConversationSnapshot } from './snapshot.ts'
 import type { ViewTab } from './views.ts'
+import type { AwayDigestCoordinator } from '../skeleton/away-digest.ts'
 
 /** Browser-owned draft attachment that has not crossed the durable Host boundary. */
 export type ComposerAttachment = ComposerImageAttachment | ComposerFileAttachment
@@ -275,6 +276,8 @@ export interface ConversationInjected {
   openSession: (sessionId: SessionId) => void
   /** Session-addressed composer block source, or the stable absent source. */
   hooks: { composerBlock: ObservableSnapshot<ComposerBlock | undefined> }
+  /** Optional coordinator suppressing the shell away-digest card when the open Session shows its own. */
+  awayDigest?: AwayDigestCoordinator | undefined
 }
 
 /** Business callbacks injected into the strict Session body. */

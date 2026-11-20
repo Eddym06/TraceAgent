@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { ConversationSlotProps } from '../src/client/contract/slots.ts'
 import { AwayDigestCard } from '../src/client/skeleton/AwayDigestCard.tsx'
-import { buildAwayDigest, useAwaySince, type AwayDigest } from '../src/client/skeleton/away-digest.ts'
+import {
+  buildAwayDigest, createAwayDigestCoordinator, useAwaySince, type AwayDigest,
+} from '../src/client/skeleton/away-digest.ts'
 
 afterEach(cleanup)
 
@@ -34,6 +37,44 @@ describe('buildAwayDigest', () => {
     const digest = buildAwayDigest(list(rows), 100)
     expect(digest?.finished).toHaveLength(3)
     expect(digest?.finishedCount).toBe(5)
+  })
+
+  it('omits the open Session when excludeSessionId is provided', () => {
+    const digest = buildAwayDigest(list({
+      open: { updatedAt: 300, title: 'Open' },
+      other: { updatedAt: 200, title: 'Other' },
+      runningOpen: { updatedAt: 10, running: true },
+    }), 100, 'open')
+    expect(digest).toEqual({
+      finished: [{ id: 'other', title: 'Other' }],
+      finishedCount: 1,
+      running: 1,
+    })
+    expect(buildAwayDigest(list({ open: { updatedAt: 300, title: 'Open' } }), 100, 'open')).toBeUndefined()
+  })
+})
+
+describe('createAwayDigestCoordinator', () => {
+  const S1 = 's1' as SessionId
+  const S2 = 's2' as SessionId
+
+  it('tracks active Session digest ownership without clobbering a newer Session and increments dismissSeq', () => {
+    const coordinator = createAwayDigestCoordinator()
+    expect(coordinator.state.getSnapshot()).toEqual({ activeSessionId: undefined, dismissSeq: 0 })
+
+    coordinator.setSessionDigestActive(S1, true)
+    expect(coordinator.state.getSnapshot().activeSessionId).toBe(S1)
+
+    coordinator.setSessionDigestActive(S2, true)
+    coordinator.setSessionDigestActive(S1, false)
+    expect(coordinator.state.getSnapshot().activeSessionId).toBe(S2)
+
+    coordinator.setSessionDigestActive(S2, false)
+    expect(coordinator.state.getSnapshot().activeSessionId).toBeUndefined()
+
+    coordinator.setSessionDigestActive(S1, true)
+    coordinator.dismiss()
+    expect(coordinator.state.getSnapshot()).toEqual({ activeSessionId: undefined, dismissSeq: 1 })
   })
 })
 

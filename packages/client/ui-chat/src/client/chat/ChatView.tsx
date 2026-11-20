@@ -17,7 +17,7 @@ import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
 import { formatRunDuration } from './message-chrome.ts'
 import { LIVE_CLOCK_FROM_MS, LiveActivityStatus, useTurnElapsedMs } from './LiveActivityStatus.tsx'
 import { useModelPricing } from './pricing-store.ts'
-import { buildSessionDigest, useSessionAwaySince } from './session-digest.ts'
+import { buildOtherSessionsDigest, buildSessionDigest, useSessionAwaySince } from './session-digest.ts'
 import { SessionDigestCard } from './SessionDigestCard.tsx'
 import css from './ChatView.module.css'
 
@@ -222,12 +222,13 @@ function parseTurnViewFocus(focus: string): number | undefined {
 export function ChatView({
   useSession, useChat, useChatNode, useChatNodeProcess, useSessions, useStore, actions, renderSlot,
   sessionId, openFile, openSkill, loadOlder, loadThrough, loadImage, openView, viewRequest, completeViewRequest,
-  chatScroll, forkAt, resubmit, undoTurns, fileMentions, useTranscriptView, useProjection, t,
+  chatScroll, forkAt, resubmit, undoTurns, fileMentions, awayDigest, openSession, useTranscriptView, useProjection, t,
 }: ChatViewSlotProps) {
   const order = useChat(s => s.order)
   const nodeStore = useChat(s => s.nodes)
   const chatTimeline = useChat(s => s.timeline)
   const chatLocations = useChat(s => s.locations)
+  const sessionList = useSessions(s => s)
   const pricing = useModelPricing()
   const { awaySince, dismiss: dismissDigest } = useSessionAwaySince()
   const sessionDigest = useMemo(
@@ -236,6 +237,19 @@ export function ChatView({
       : buildSessionDigest({ timeline: chatTimeline, locations: chatLocations, nodes: nodeStore }, awaySince, pricing),
     [awaySince, chatTimeline, chatLocations, nodeStore, pricing],
   )
+  const otherSessionsDigest = useMemo(
+    () => sessionDigest === undefined || awaySince === undefined
+      ? undefined
+      : buildOtherSessionsDigest(sessionList, awaySince, sessionId),
+    [sessionDigest, awaySince, sessionList, sessionId],
+  )
+  useEffect(() => {
+    const active = sessionDigest !== undefined
+    awayDigest?.setSessionDigestActive(sessionId, active)
+    return () => {
+      if (active) awayDigest?.setSessionDigestActive(sessionId, false)
+    }
+  }, [awayDigest, sessionId, sessionDigest])
   // The rail's items are accumulated in the Chat snapshot, so this selector is
   // both the data and its change signal: the array identity moves only when a
   // Turn enters, leaves, or changes its preview.
@@ -850,12 +864,18 @@ export function ChatView({
       {sessionDigest !== undefined && (
         <SessionDigestCard
           digest={sessionDigest}
+          otherSessions={otherSessionsDigest}
           onJumpToTurn={(turn) => {
             const item = railItems.find(candidate => candidate.turn === turn)
             if (item !== undefined) navigateToTurn(item)
             dismissDigest()
+            awayDigest?.dismiss()
           }}
-          onDismiss={dismissDigest}
+          onOpenSession={openSession}
+          onDismiss={() => {
+            dismissDigest()
+            awayDigest?.dismiss()
+          }}
           t={t}
         />
       )}

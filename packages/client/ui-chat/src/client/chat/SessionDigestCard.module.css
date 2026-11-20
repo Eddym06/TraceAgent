@@ -95,6 +95,33 @@
   color: var(--ta-ink-3);
 }
 
+.otherSessions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 0.5px solid var(--ta-line-3);
+  color: var(--ta-ink-2);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.otherLabel {
+  color: var(--ta-ink-3);
+}
+
+.otherSummary {
+  color: var(--ta-ink-2);
+}
+
+.otherLinks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card {
     animation: none;

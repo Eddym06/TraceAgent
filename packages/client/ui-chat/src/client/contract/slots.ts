@@ -2,8 +2,8 @@
 import type { MessageId } from '@eddym06/traceagent-llm/brand'
 import type { SessionId, SessionSeq } from '@eddym06/traceagent-session/types'
 import type {
-  CommandNode, CompactionSummaryNode, ConversationLocationDataStore, ConversationTurnDataMap,
-  MessageImageLoader, MessageImagesOwnerProps, RenderMessageImages, TurnLocation,
+  AwayDigestCoordinator, CommandNode, CompactionSummaryNode, ConversationLocationDataStore,
+  ConversationTurnDataMap, MessageImageLoader, MessageImagesOwnerProps, RenderMessageImages, TurnLocation,
 } from '@eddym06/traceagent-client-ui-conversation/client'
 import type {
   InjectFace, KeyedSnapshotSelectorHook, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
@@ -175,6 +175,10 @@ export interface ChatViewInjected {
   /** Re-run one user turn with (possibly edited) text; see {@link ChatNodeOwnerProps.resubmit}. */
   resubmit?: ((turn: number, text: string) => void) | undefined
   fileMentions: (owner: TurnTailOwnerProps) => MarkdownFileMentions | undefined
+  /** Optional cross-package coordinator keeping only one away-digest card visible at a time. */
+  awayDigest?: AwayDigestCoordinator | undefined
+  /** Open another Session from an integrated other-sessions digest line. */
+  openSession?: ((sessionId: SessionId) => void) | undefined
 }
 
 /** Full Chat view props. */

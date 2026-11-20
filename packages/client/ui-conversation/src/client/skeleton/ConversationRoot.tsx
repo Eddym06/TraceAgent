@@ -2,7 +2,7 @@
 // chain, AND the composer bar (session-maybe slot) stay mounted across
 // no-session/session transitions — the bar renders inert via owner props.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { trackGlassLenses } from './glass-lens.ts'
 import clsx from 'clsx'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
@@ -13,12 +13,15 @@ import { CommandPalette } from './CommandPalette.tsx'
 import { matchGlobalShortcut } from './global-shortcuts.ts'
 import { useSessionDeepLink } from './session-deep-link.ts'
 import { AwayDigestCard } from './AwayDigestCard.tsx'
-import { buildAwayDigest, useAwaySince } from './away-digest.ts'
+import { buildAwayDigest, useAwaySince, type AwayDigestCoordinatorState } from './away-digest.ts'
 import { useComposerGlide } from './use-composer-glide.ts'
 import css from './ConversationRoot.module.css'
 
 /** Full props composed from the slot contract. */
 export type ConversationRootProps = ConversationSlotProps
+
+const ABSENT_AWAY_DIGEST_STATE: AwayDigestCoordinatorState = { activeSessionId: undefined, dismissSeq: 0 }
+const subscribeAbsentAwayDigest = () => () => {}
 
 /** localStorage key for the dragged transcript width preference (px). */
 const WIDTH_PREF_KEY = 'dsh.conversation.contentWidth'
@@ -138,7 +141,7 @@ function WidthHandle(props: {
 export function ConversationRoot({
   sessionId, useSession, useSessions, useSessionPendingInteraction,
   useWorkspaces, useConversation, useInput, useComposerBlock,
-  renderSlot, renderSlotChain, selectWorkspace, openSession, inputActions, t,
+  renderSlot, renderSlotChain, selectWorkspace, openSession, awayDigest, inputActions, t,
 }: ConversationRootProps) {
   const session = useSession(s => s)
   const pendingInteraction = useSessionPendingInteraction(snapshot =>
@@ -172,9 +175,36 @@ export function ConversationRoot({
     openSession,
   })
 
-  // Back after 5+ minutes away: say which Sessions finished or still run.
+  // Back after 5+ minutes away: say which Sessions finished or still run, unless the open Session owns the digest.
   const { awaySince, dismiss: dismissAway } = useAwaySince()
-  const digest = awaySince === undefined ? undefined : buildAwayDigest(sessionList, awaySince)
+  const subscribeAwayDigest = useCallback(
+    (listener: () => void) => awayDigest === undefined
+      ? subscribeAbsentAwayDigest()
+      : awayDigest.state.subscribe(listener),
+    [awayDigest],
+  )
+  const getAwayDigestSnapshot = useCallback(
+    (): AwayDigestCoordinatorState => awayDigest === undefined
+      ? ABSENT_AWAY_DIGEST_STATE
+      : awayDigest.state.getSnapshot(),
+    [awayDigest],
+  )
+  const awayDigestState = useSyncExternalStore(
+    subscribeAwayDigest,
+    getAwayDigestSnapshot,
+    getAwayDigestSnapshot,
+  )
+  const lastDismissSeqRef = useRef(awayDigestState.dismissSeq)
+  useEffect(() => {
+    if (awayDigestState.dismissSeq !== lastDismissSeqRef.current) {
+      lastDismissSeqRef.current = awayDigestState.dismissSeq
+      dismissAway()
+    }
+  }, [awayDigestState.dismissSeq, dismissAway])
+  const sessionDigestActive = sessionId !== undefined && awayDigestState.activeSessionId === sessionId
+  const digest = awaySince === undefined || sessionDigestActive
+    ? undefined
+    : buildAwayDigest(sessionList, awaySince, sessionId)
 
   // A blank Session in the Workspace that holds the open Session, for the palette action and Alt+N.
   const currentWorkspaceId = sessionId === undefined

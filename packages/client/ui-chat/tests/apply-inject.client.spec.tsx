@@ -281,4 +281,21 @@ describe('Chat inject API', () => {
     expect(injected.loadImage.peek?.(ATTACHMENT)).toBe(loaded)
     await b.runtime.dispose()
   })
+
+  it('wires the Conversation away-digest coordinator and openSession into ChatViewInjected', async () => {
+    const b = await bench()
+    const OTHER = 'other-session' as SessionId
+    await b.runtime.sessions.add({
+      id: OTHER,
+      summary: { title: 'O', displayTitle: 'O' },
+      session: sessionFakeFor(),
+    }, { current: false })
+    const { injected } = b.chatViewApi(ROOT)
+    expect(injected.awayDigest).toBe(b.runtime.ctx.get('awayDigestCoordinator'))
+    injected.awayDigest?.setSessionDigestActive(ROOT, true)
+    expect(b.runtime.ctx.get('awayDigestCoordinator')?.state.getSnapshot().activeSessionId).toBe(ROOT)
+    injected.openSession?.(OTHER)
+    expect(b.runtime.sessions.list.getSnapshot().current).toBe(OTHER)
+    await b.runtime.dispose()
+  })
 })

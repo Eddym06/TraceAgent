@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import type { SessionId } from '@eddym06/traceagent-session/types'
 import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import type { ChatConversationViewNode, TurnTailChatData } from '../src/client/contract/chat-nodes.ts'
 import type { ChatSnapshot } from '../src/client/contract/snapshot.ts'
 import { en, es } from '../src/client/locale.ts'
 import {
-  buildSessionDigest, SESSION_AWAY_THRESHOLD_MS, useSessionAwaySince,
+  buildOtherSessionsDigest, buildSessionDigest, SESSION_AWAY_THRESHOLD_MS, useSessionAwaySince,
 } from '../src/client/chat/session-digest.ts'
 import { SessionDigestCard } from '../src/client/chat/SessionDigestCard.tsx'
 
@@ -322,5 +323,98 @@ describe('SessionDigestCard', () => {
     expect(card.textContent).toContain('1 turno terminó')
     expect(card.textContent).toContain('1 archivo cambiado (+3 −0)')
     expect(card.textContent).toContain('sin verificar')
+  })
+
+  it('renders integrated other-sessions summary inside SessionDigestCard and opens clicked Session', () => {
+    const onOpenSession = vi.fn()
+    render(
+      <SessionDigestCard
+        digest={{
+          finishedTurns: [2],
+          filesChanged: 0,
+          linesAdded: 0,
+          linesRemoved: 0,
+          verification: 'none',
+          failures: 0,
+        }}
+        otherSessions={{
+          finished: [{ id: 's2', title: 'Migrate auth' }],
+          finishedCount: 1,
+          running: 1,
+        }}
+        onOpenSession={onOpenSession}
+        onDismiss={() => {}}
+        t={translate}
+      />,
+    )
+
+    const secondary = screen.getByRole('status').querySelector('[data-other-sessions-digest]')
+    expect(secondary).not.toBeNull()
+    expect(secondary?.textContent).toContain('Other sessions:')
+    expect(secondary?.textContent).toContain('1 finished')
+    expect(secondary?.textContent).toContain('1 still running')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Migrate auth' }))
+    expect(onOpenSession).toHaveBeenCalledWith('s2' as SessionId)
+  })
+
+  it('renders integrated other-sessions copy in Spanish', () => {
+    render(
+      <SessionDigestCard
+        digest={{
+          finishedTurns: [1],
+          filesChanged: 0,
+          linesAdded: 0,
+          linesRemoved: 0,
+          verification: 'none',
+          failures: 0,
+        }}
+        otherSessions={{
+          finished: [{ id: 's2', title: 'Migrar auth' }],
+          finishedCount: 2,
+          running: 1,
+        }}
+        onDismiss={() => {}}
+        t={translateEs}
+      />,
+    )
+
+    const secondary = screen.getByRole('status').querySelector('[data-other-sessions-digest]')
+    expect(secondary?.textContent).toContain('Otras sesiones:')
+    expect(secondary?.textContent).toContain('2 terminaron')
+    expect(secondary?.textContent).toContain('1 sigue en curso')
+  })
+})
+
+describe('buildOtherSessionsDigest', () => {
+  it('excludes the current open Session and blank Sessions while ordering newest finished first', () => {
+    const state = {
+      ids: ['open', 'blank', 'old', 's1', 's2', 's3', 's4', 'busy'],
+      byId: {
+        open: { sessionId: 'open', displayTitle: 'Open', updatedAt: 500, running: false, blank: false },
+        blank: { sessionId: 'blank', displayTitle: 'Blank', updatedAt: 600, running: false, blank: true },
+        old: { sessionId: 'old', displayTitle: 'Old', updatedAt: 50, running: false, blank: false },
+        s1: { sessionId: 's1', displayTitle: 'S1', updatedAt: 150, running: false, blank: false },
+        s2: { sessionId: 's2', displayTitle: 'S2', updatedAt: 250, running: false, blank: false },
+        s3: { sessionId: 's3', displayTitle: 'S3', updatedAt: 350, running: false, blank: false },
+        s4: { sessionId: 's4', displayTitle: 'S4', updatedAt: 450, running: false, blank: false },
+        busy: { sessionId: 'busy', displayTitle: 'Busy', updatedAt: 10, running: true, blank: false },
+      },
+    } as unknown as Parameters<typeof buildOtherSessionsDigest>[0]
+
+    expect(buildOtherSessionsDigest(state, 100, 'open')).toEqual({
+      finished: [
+        { id: 's4', title: 'S4' },
+        { id: 's3', title: 'S3' },
+        { id: 's2', title: 'S2' },
+      ],
+      finishedCount: 4,
+      running: 1,
+    })
+    expect(buildOtherSessionsDigest(state, 1000, 'open')).toEqual({
+      finished: [],
+      finishedCount: 0,
+      running: 1,
+    })
   })
 })

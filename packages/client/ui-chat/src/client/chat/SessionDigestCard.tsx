@@ -1,12 +1,15 @@
+import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import type { ChatKey } from '../locale.ts'
 import { formatUsd } from './cost.ts'
-import type { SessionDigest } from './session-digest.ts'
+import type { OtherSessionsDigest, SessionDigest } from './session-digest.ts'
 import css from './SessionDigestCard.module.css'
 
 interface SessionDigestCardProps {
   readonly digest: SessionDigest
+  readonly otherSessions?: OtherSessionsDigest | undefined
   readonly onJumpToTurn?: (turn: number) => void
+  readonly onOpenSession?: ((sessionId: SessionId) => void) | undefined
   readonly onDismiss: () => void
   readonly t: ChatViewSlotProps['t']
 }
@@ -23,7 +26,9 @@ const VERIFICATION_KEYS: Record<Exclude<SessionDigest['verification'], 'none'>, 
  * @param props - computed digest, optional turn jumper, dismiss callback, and locale seat.
  * @returns a polite status card.
  */
-export function SessionDigestCard({ digest, onJumpToTurn, onDismiss, t }: SessionDigestCardProps) {
+export function SessionDigestCard({
+  digest, otherSessions, onJumpToTurn, onOpenSession, onDismiss, t,
+}: SessionDigestCardProps) {
   const turnKey = digest.finishedTurns.length === 1 ? 'digest.turns.one' : 'digest.turns.other'
   const filesKey = digest.filesChanged === 1 ? 'digest.files.one' : 'digest.files.other'
   const failuresKey = digest.failures === 1 ? 'digest.failures.one' : 'digest.failures.other'
@@ -99,6 +104,44 @@ export function SessionDigestCard({ digest, onJumpToTurn, onDismiss, t }: Sessio
             </span>
           ))}
         </p>
+      )}
+      {otherSessions !== undefined && (otherSessions.finishedCount > 0 || otherSessions.running > 0) && (
+        <div className={css.otherSessions} data-other-sessions-digest="">
+          <span className={css.otherLabel}>{t('digest.otherSessions.label')}</span>
+          <span className={css.otherSummary}>
+            {otherSessions.finishedCount > 0 && t(
+              otherSessions.finishedCount === 1
+                ? 'digest.otherSessions.finished.one'
+                : 'digest.otherSessions.finished.other',
+              { count: otherSessions.finishedCount },
+            )}
+            {otherSessions.finishedCount > 0 && otherSessions.running > 0 && separator}
+            {otherSessions.running > 0 && t(
+              otherSessions.running === 1
+                ? 'digest.otherSessions.running.one'
+                : 'digest.otherSessions.running.other',
+              { count: otherSessions.running },
+            )}
+          </span>
+          {otherSessions.finished.length > 0 && (
+            <div className={css.otherLinks}>
+              {otherSessions.finished.map(session => (
+                onOpenSession === undefined
+                  ? <span key={session.id} className={css.turnLabel}>{session.title}</span>
+                  : (
+                    <button
+                      key={session.id}
+                      type="button"
+                      className={css.turnButton}
+                      onClick={() => { onOpenSession(session.id as SessionId) }}
+                    >
+                      {session.title}
+                    </button>
+                  )
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </section>
   )

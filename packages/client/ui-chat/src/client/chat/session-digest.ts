@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { SessionListState } from '@eddym06/traceagent-api-session-controller/client'
 import type { ModelPrice } from '../../chat-settings.ts'
 import type { TurnTailChatData } from '../contract/chat-nodes.ts'
 import type { ChatSnapshot } from '../contract/snapshot.ts'
@@ -25,6 +26,49 @@ export interface SessionDigest {
   readonly failures: number
   /** Estimated USD cost across those Turns when every usage-bearing Turn is priced. */
   readonly costUsd?: number
+}
+
+/** Most finished other Sessions named on the secondary line inside the Session digest card. */
+export const OTHER_SESSIONS_LISTED = 3
+
+/** Summary of activity in other Sessions while the user was away. */
+export interface OtherSessionsDigest {
+  /** Other finished Sessions since `awaySince`, newest first. */
+  readonly finished: readonly { readonly id: string; readonly title: string }[]
+  /** Total other finished Sessions, including those past {@link OTHER_SESSIONS_LISTED}. */
+  readonly finishedCount: number
+  /** Other Sessions still running right now. */
+  readonly running: number
+}
+
+/**
+ * Summarize other Sessions from the Session list while omitting the open Session.
+ * @param state - host Session list snapshot.
+ * @param awaySince - epoch ms when the user left.
+ * @param currentSessionId - currently open Session id to exclude.
+ * @returns summary of other Sessions, or undefined when none finished or run.
+ */
+export function buildOtherSessionsDigest(
+  state: Pick<SessionListState, 'ids' | 'byId'>,
+  awaySince: number,
+  currentSessionId: string,
+): OtherSessionsDigest | undefined {
+  const finished: { id: string; title: string; updatedAt: number }[] = []
+  let running = 0
+  for (const id of state.ids) {
+    if (id === currentSessionId) continue
+    const session = state.byId[id]
+    if (session === undefined || session.blank) continue
+    if (session.running) running += 1
+    else if (session.updatedAt > awaySince) finished.push({ id, title: session.displayTitle, updatedAt: session.updatedAt })
+  }
+  if (finished.length === 0 && running === 0) return undefined
+  finished.sort((a, b) => b.updatedAt - a.updatedAt)
+  return {
+    finished: finished.slice(0, OTHER_SESSIONS_LISTED).map(({ id, title }) => ({ id, title })),
+    finishedCount: finished.length,
+    running,
+  }
 }
 
 /**

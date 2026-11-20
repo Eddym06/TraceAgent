@@ -393,6 +393,11 @@ export const en = {
   'digest.failures.one': '{count} failure',
   'digest.failures.other': '{count} failures',
   'digest.cost': 'Estimated cost {usd} USD',
+  'digest.otherSessions.label': 'Other sessions:',
+  'digest.otherSessions.finished.one': '{count} finished',
+  'digest.otherSessions.finished.other': '{count} finished',
+  'digest.otherSessions.running.one': '{count} still running',
+  'digest.otherSessions.running.other': '{count} still running',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -782,4 +787,9 @@ export const es: Record<keyof typeof en, string> = {
   'digest.failures.one': '{count} fallo',
   'digest.failures.other': '{count} fallos',
   'digest.cost': 'Coste estimado {usd} USD',
+  'digest.otherSessions.label': 'Otras sesiones:',
+  'digest.otherSessions.finished.one': '{count} terminó',
+  'digest.otherSessions.finished.other': '{count} terminaron',
+  'digest.otherSessions.running.one': '{count} sigue en curso',
+  'digest.otherSessions.running.other': '{count} siguen en curso',
 }

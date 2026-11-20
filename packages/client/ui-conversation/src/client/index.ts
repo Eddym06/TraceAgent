@@ -2,6 +2,7 @@
 export { apply, Config, inject } from './apply.ts'
 export type { Config as ConversationConfig } from './apply.ts'
 export type { TurnUndoMarkers } from './contract/turn-undo.ts'
+export type { AwayDigestCoordinator, AwayDigestCoordinatorState } from './skeleton/away-digest.ts'
 export { UiConversation } from './conversation/assembly.ts'
 export type { ConversationBinding } from './conversation/assembly.ts'
 export { ConversationController, UnsupportedImageMediaTypeError } from './service.ts'

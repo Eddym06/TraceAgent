@@ -21,6 +21,7 @@ import { createConversationStore } from '../src/client/stores.ts'
 import { SessionInputShell } from '../src/client/input/facade.ts'
 import { en } from '../src/client/locales.ts'
 import { ConversationRoot } from '../src/client/skeleton/ConversationRoot.tsx'
+import { createAwayDigestCoordinator } from '../src/client/skeleton/away-digest.ts'
 import { ConversationSession, ConversationSessionHeader } from '../src/client/skeleton/ConversationSession.tsx'
 import { conversationPhase } from '../src/client/contract/snapshot.ts'
 import { HeroShell } from '../src/client/skeleton/EmptyHero.tsx'
@@ -125,6 +126,8 @@ function mount(
     composerBlock?: { reason: string }
     /** Mutable view ledger used by registration-order regressions. */
     viewTabs?: ViewTab[]
+    /** Optional cross-plugin away-digest coordinator. */
+    awayDigest?: ConversationRootProps['awayDigest']
   } = {},
 ) {
   const root = sid('root')
@@ -315,11 +318,13 @@ function mount(
     renderSlotChain,
     selectWorkspace: retargetWorkspace,
     openSession: vi.fn(),
+    ...(options.awayDigest === undefined ? {} : { awayDigest: options.awayDigest }),
     t,
   }
   const view = render(<ConversationRoot {...props} />)
   return {
-    view, store, wiring, sink, stop, pendingStore, retargetWorkspace, session, conversation, slotCalls, lineageOwners, seatOwners, open,
+    view, store, wiring, sink, stop, pendingStore, retargetWorkspace, session, conversation, sessions,
+    slotCalls, lineageOwners, seatOwners, open,
     pickerOwner: () => pickerOwner,
     rerender: () => { view.rerender(<ConversationRoot {...props} />) },
   }
@@ -784,5 +789,52 @@ describe('ConversationRoot resident composer', () => {
       viewRequest: { view: 'chat', focus: 'turn:2' },
     })
     window.history.replaceState(null, '', '/')
+  })
+
+  it('suppresses AwayDigestCard while the open Session owns the digest and clears on coordinated dismiss', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(1_000_000)
+      const awayDigest = createAwayDigestCoordinator()
+      const b = mount(sessionSnapshotOf({ blank: false }), undefined, undefined, { awayDigest })
+      const prev = b.sessions.getSnapshot()
+      act(() => {
+        b.sessions.set({
+          ...prev,
+          byId: {
+            ...prev.byId,
+            [sid('root')]: { ...prev.byId[sid('root')]!, updatedAt: 1_500_000 },
+            [SID]: { ...prev.byId[SID]!, updatedAt: 1_500_000 },
+          },
+        })
+      })
+
+      act(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      vi.setSystemTime(1_400_000)
+      act(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+
+      // Only the other finished Session appears while open Session has no digest.
+      const card = b.view.container.querySelector('[data-away-digest]')
+      expect(card).not.toBeNull()
+      expect(card?.textContent).toContain('Root')
+      expect(card?.textContent).not.toContain('Child')
+
+      // When the open Session displays SessionDigestCard, AwayDigestCard hides.
+      act(() => { awayDigest.setSessionDigestActive(SID, true) })
+      expect(b.view.container.querySelector('[data-away-digest]')).toBeNull()
+
+      // Dismissing from the Session digest keeps AwayDigestCard hidden too.
+      act(() => { awayDigest.dismiss() })
+      expect(b.view.container.querySelector('[data-away-digest]')).toBeNull()
+    } finally {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+      vi.useRealTimers()
+    }
   })
 })
