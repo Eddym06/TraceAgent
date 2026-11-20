@@ -6,6 +6,6 @@
     "packages/client/ui-theme/src/styles/design-platform.css"
   ],
   "beforeMigrationCount": 2387,
-  "maxVarDswUsages": 1004,
+  "maxVarDswUsages": 299,
   "updatedAt": "2026-11-20"
 }
