@@ -5,4 +5,9 @@ import { AppWebEntry } from '@eddym06/traceagent-client-web'
 
 const el = document.getElementById('root')
 if (el === null) throw new Error('web app: missing #root')
-void new AppWebEntry(el).run()
+
+if (new URLSearchParams(window.location.search).has('catalog')) {
+  void import('./catalog/mount-catalog.tsx').then(({ mountCatalog }) => { mountCatalog(el) })
+} else {
+  void new AppWebEntry(el).run()
+}
