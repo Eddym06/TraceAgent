@@ -26,7 +26,7 @@
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   border: 0;
   border-radius: 20px;
-  background: var(--dsw-specific-menu);
+  background: var(--ta-layer-3);
   --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
   outline: none;
@@ -85,7 +85,7 @@
 .search {
   margin: 2px 2px 4px;
   padding: 6px 8px;
-  border: 0.5px solid var(--dsw-alias-border-inverted);
+  border: 0.5px solid transparent;
   border-radius: 8px;
   background: transparent;
   font-size: var(--ta-text-sm);
@@ -110,7 +110,7 @@
 
 .retry {
   padding: 2px 8px;
-  border: 0.5px solid var(--dsw-alias-border-inverted);
+  border: 0.5px solid transparent;
   border-radius: var(--ta-radius-sm);
   background: transparent;
   font-size: var(--ta-text-xs);
