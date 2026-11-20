@@ -25,7 +25,7 @@
   flex-direction: column;
   border: 0;
   border-radius: var(--ta-menu-radius, 20px);
-  background: var(--ta-menu-bg, var(--dsw-specific-menu));
+  background: var(--ta-menu-bg, var(--ta-layer-3));
   --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
 }
@@ -39,7 +39,7 @@
   bottom: 4px;
   left: 4px;
   height: 16px;
-  background: linear-gradient(to bottom, transparent, var(--dsw-specific-menu));
+  background: linear-gradient(to bottom, transparent, var(--ta-layer-3));
   pointer-events: none;
 }
 
