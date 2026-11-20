@@ -11,7 +11,7 @@
   flex-direction: column;
   font-size: var(--dsh-content-font-size, 14px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .body {
@@ -57,8 +57,8 @@
   align-self: flex-start;
   padding: 0 6px;
   border-radius: 6px;
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-tertiary);
+  background: var(--ta-hover);
+  color: var(--ta-ink-3);
   font-size: 11px;
   line-height: 18px;
 }
@@ -83,7 +83,7 @@
   bottom: 0;
   left: 7px;
   width: 0.5px;
-  background: var(--dsw-alias-border-l2);
+  background: var(--ta-line-2);
 }
 
 /* A block that appears while the answer streams settles in; text appended to the

@@ -23,7 +23,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font: inherit;
   font-size: var(--dsh-content-font-size-secondary, 13px);
   white-space: nowrap;
@@ -35,7 +35,7 @@
 
 .undoAction:hover {
   background: var(--ta-hover);
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .undoAction:focus-visible {

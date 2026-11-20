@@ -16,7 +16,7 @@
   bottom: 0;
   left: 7px;
   width: 0.5px;
-  background: var(--dsw-alias-border-l2);
+  background: var(--ta-line-2);
 }
 
 /* The icon sits on the hairline and masks it behind itself. */
@@ -29,8 +29,8 @@
   width: 18px;
   height: 20px;
   transform: translate(-50%, -50%);
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-tertiary);
+  background: var(--ta-canvas);
+  color: var(--ta-ink-3);
 }
 
 .lead svg {
@@ -45,11 +45,11 @@
   height: 5px;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-label-caption);
+  background: var(--ta-ink-4);
 }
 
 .root[data-status='running'] .lead {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   animation: dsh-activity-pulse 1.4s ease-in-out infinite;
 }
 
@@ -58,8 +58,8 @@
   color: currentcolor;
 }
 
-.root[data-status='error'] .lead { color: var(--dsw-alias-state-error-primary); }
-.root[data-status='pending'] .lead { color: var(--dsw-alias-state-warn-primary); }
+.root[data-status='error'] .lead { color: var(--ta-err); }
+.root[data-status='pending'] .lead { color: var(--ta-warn); }
 
 .row {
   box-sizing: border-box;
@@ -74,19 +74,19 @@
   border-radius: 6px;
   corner-shape: round;
   background: none;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   cursor: pointer;
   font-size: 13px;
   text-align: left;
 }
 
 .row:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .title {
   flex: none;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-weight: 500;
 }
 
@@ -102,13 +102,13 @@
 
 .summary {
   flex: none;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .command {
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-family: var(--dsh-font-mono, ui-monospace, monospace);
   font-size: 12px;
   text-overflow: ellipsis;
@@ -118,7 +118,7 @@
 .thought {
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-style: italic;
   text-overflow: ellipsis;
 }
@@ -127,7 +127,7 @@
 .message {
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   text-overflow: ellipsis;
 }
 
@@ -147,8 +147,8 @@
   padding: 1px 6px 1px 4px;
   border-radius: 4px;
   corner-shape: round;
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--ta-hover);
+  color: var(--ta-ink-2);
   font-size: 12px;
 }
 
@@ -164,7 +164,7 @@
 
 .more {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 12px;
 }
 
@@ -180,7 +180,7 @@
 /* The wall time: a quiet figure on the right, shown only when the step took a moment. */
 .time {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -194,18 +194,18 @@
 }
 
 .added {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
 }
 
 .removed {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 /* A failed step says what went wrong, one line under its row. */
 .failure {
   margin: 0 6px 4px;
   overflow: hidden;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
   font-size: 12px;
   line-height: 18px;
   text-overflow: ellipsis;
@@ -217,7 +217,7 @@
   flex: none;
   width: 14px;
   height: 14px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   opacity: 0;
   transform: rotate(-90deg);
   transition: transform 160ms ease, opacity 120ms ease;
@@ -285,7 +285,7 @@
 :global(html[data-presentation='mobile']) .root::before {
   left: 7px;
   width: 1px;
-  background: var(--dsw-alias-border-l2);
+  background: var(--ta-line-2);
 }
 
 :global(html[data-presentation='mobile']) .root[data-status='running']::before {
@@ -304,7 +304,7 @@
 }
 
 :global(html[data-presentation='mobile']) .row:active {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 :global(html[data-presentation='mobile']) .chevron {

@@ -34,7 +34,7 @@
 }
 
 .chevron {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .title {
@@ -47,14 +47,14 @@
   height: 2px;
   margin: 0 8px;
   border-radius: 1px;
-  background: var(--dsw-alias-label-caption);
+  background: var(--ta-ink-4);
 }
 
 .summary {
   min-width: 0;
   overflow: hidden;
   flex: 1 1 auto;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
   text-overflow: ellipsis;
@@ -63,7 +63,7 @@
 
 .summary[data-error],
 .body[data-error] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .body {
@@ -71,10 +71,10 @@
   margin: 4px 0 4px 4px;
   padding: 12px 16px;
   overflow: auto;
-  border: 0.5px solid var(--dsw-alias-border-l1);
+  border: 0.5px solid var(--ta-line-1);
   border-radius: 12px;
-  background: var(--dsw-alias-markdown-code-block);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-sunken);
+  color: var(--ta-ink);
   font: var(--dsw-font-markdown-code-block-small);
   white-space: pre-wrap;
 }

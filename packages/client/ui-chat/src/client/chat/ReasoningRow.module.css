@@ -39,7 +39,7 @@
 }
 
 .chevron {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .title {
@@ -52,7 +52,7 @@
   height: 2px;
   margin: 0 8px;
   border-radius: 1px;
-  background: var(--dsw-alias-label-caption);
+  background: var(--ta-ink-4);
 }
 
 /* Think text reads the secondary tier — one step under the body size
@@ -62,7 +62,7 @@
   min-width: 0;
   overflow: hidden;
   flex: 1 1 auto;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
   white-space: nowrap;
@@ -100,9 +100,9 @@
   border-radius: 12px;
   background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 80%, transparent);
   box-shadow:
-    inset 0 0 0 0.5px var(--dsw-alias-border-l2),
+    inset 0 0 0 0.5px var(--ta-line-2),
     inset 0 1px 0 var(--ta-sheen);
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
   white-space: pre-wrap;
@@ -119,7 +119,7 @@
   inset: 10px auto 10px 6px;
   width: 2px;
   border-radius: 1px;
-  background: var(--dsw-alias-border-l4);
+  background: var(--ta-line-4);
 }
 
 .root[data-state='running'] .thinkBody::after {
@@ -130,7 +130,7 @@
   margin-left: 2px;
   border-radius: 1px;
   vertical-align: text-bottom;
-  background: var(--dsw-alias-label-tertiary);
+  background: var(--ta-ink-3);
   animation: dsh-think-caret 1s steps(2, start) infinite;
 }
 

@@ -48,7 +48,7 @@
   padding: 10px 16px;
   font-size: var(--dsh-content-font-size, 14px);
   line-height: calc(22px + var(--dsh-content-font-delta, 0px));
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   /* The projected user text is inline runs; the bubble owns wrapping so a
      decorated single-line message stays one line. */
   white-space: pre-wrap;
@@ -69,7 +69,7 @@
 }
 
 .referenceSummary {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(18px + var(--dsh-content-font-delta-secondary, 0px));
 }
@@ -104,7 +104,7 @@
 }
 
 .compactionButton:not(:disabled):hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .compactionLeading {
@@ -114,7 +114,7 @@
   width: calc(16px + var(--dsh-content-font-delta, 0px));
   height: calc(16px + var(--dsh-content-font-delta, 0px));
   margin-right: 6px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 /* Same glyph-scaling rule as DisclosureRow's leading: the CSS edge overrides
@@ -150,7 +150,7 @@
   flex: none;
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
-  color: var(--dsw-alias-label-primary-dimmed);
+  color: var(--ta-ink);
 }
 
 .compactionSep {
@@ -159,14 +159,14 @@
   height: 2px;
   margin: 0 8px;
   border-radius: 1px;
-  background: var(--dsw-alias-label-caption);
+  background: var(--ta-ink-4);
 }
 
 .compactionSummary {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
   text-overflow: ellipsis;
@@ -176,13 +176,13 @@
 .compactionBody {
   /* Indent under the title, which starts at leading (16 + delta) + gap 6. */
   padding: 4px 0 4px calc(22px + var(--dsh-content-font-delta, 0px));
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
 }
 
 .retryRow {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
 }
@@ -216,11 +216,11 @@
 }
 
 .retrySummary:hover {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .retrySummary:focus-visible {
-  outline: 1.5px solid var(--dsw-alias-button-info-fill);
+  outline: 1.5px solid var(--ta-accent);
   outline-offset: 2px;
 }
 
@@ -232,11 +232,11 @@
   background:
     linear-gradient(
       90deg,
-      var(--dsw-alias-label-tertiary) 0%,
-      var(--dsw-alias-label-tertiary) 40%,
-      var(--dsw-alias-label-secondary) 50%,
-      var(--dsw-alias-label-tertiary) 60%,
-      var(--dsw-alias-label-tertiary) 100%
+      var(--ta-ink-3) 0%,
+      var(--ta-ink-3) 40%,
+      var(--ta-ink-2) 50%,
+      var(--ta-ink-3) 60%,
+      var(--ta-ink-3) 100%
     );
   background-position: 100% 50%;
   background-size: 200% 100%;
@@ -260,7 +260,7 @@
 }
 
 .retryDetailLabel {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .turnErrorRow {
@@ -284,22 +284,22 @@
 
 .turnErrorTitle {
   margin-right: 6px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
   font-weight: 600;
 }
 
 .turnErrorMessage {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .turnErrorCode {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font: var(--dsw-font-markdown-code-block-small);
 }
 
 .maxTokensTitle {
   margin-right: 6px;
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--ta-warn);
   font-weight: 600;
 }
 
@@ -366,7 +366,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: 14px;
   font-weight: 500;
   line-height: 22px;
@@ -388,10 +388,10 @@
   min-width: 320px;
   max-width: 100%;
   padding: 10px 12px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font: inherit;
   background: var(--dsw-alias-interactive-bg-secondary, var(--dsw-alias-bg-l2, transparent));
-  border: 1px solid var(--dsw-alias-state-business-primary);
+  border: 1px solid var(--ta-accent);
   border-radius: 12px;
   resize: vertical;
 }
@@ -419,18 +419,18 @@
 
 .editSave {
   color: var(--ta-on-accent);
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--ta-accent);
 }
 
 .editSave:disabled {
-  color: var(--dsw-alias-label-tertiary);
-  background: var(--dsw-alias-interactive-bg-disabled, var(--dsw-alias-border-l2));
+  color: var(--ta-ink-3);
+  background: var(--dsw-alias-interactive-bg-disabled, var(--ta-line-2));
   cursor: default;
 }
 
 .editCancel {
-  color: var(--dsw-alias-label-secondary);
-  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--ta-ink-2);
+  background: var(--ta-hover);
 }
 
 /* Phone: the user bubble wears a subtle elevated tint and specular border with mobile-safe inline edit and file cards. */
@@ -439,9 +439,9 @@
     linear-gradient(
       165deg,
       color-mix(in srgb, var(--ta-signal) 6%, var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1))) 0%,
-      var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1)) 100%
+      var(--dsw-alias-bg-layer-2, var(--ta-surface-1)) 100%
     );
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid var(--ta-line-2);
   border-radius: 20px 20px 6px 20px;
   box-shadow: 0 2px 8px -2px light-dark(rgb(15 23 42 / 8%), rgb(0 0 0 / 35%));
   padding: 10px 14px;

@@ -5,8 +5,8 @@
   max-width: var(--dsh-composer-card-max-width);
   margin: 0 auto 6px;
   border-radius: var(--ta-radius-card);
-  background: var(--dsw-alias-bg-layer-2);
-  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l2), var(--dsw-shadow-lv1);
+  background: var(--ta-layer-2);
+  box-shadow: inset 0 0 0 0.5px var(--ta-line-2), var(--dsw-shadow-lv1);
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-out);
   /* Elevated surface: the file list scrolls, so its thumb takes the l2 pair. */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
@@ -30,15 +30,15 @@
   border: none;
   border-radius: 8px;
   background: none;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 
 .summary:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-hover);
+  color: var(--ta-ink);
 }
 
 .chevron {
@@ -66,11 +66,11 @@
 }
 
 .added {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
 }
 
 .removed {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .list {
@@ -79,7 +79,7 @@
   list-style: none;
   max-height: 220px;
   overflow-y: auto;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 0.5px solid var(--ta-line-2);
 }
 
 .row {
@@ -93,7 +93,7 @@
 }
 
 .row:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .icon {
@@ -104,7 +104,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -136,7 +136,7 @@
 }
 
 .islandRow:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .islandRow[data-restored] {
@@ -151,7 +151,7 @@
 }
 
 .error {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
   font-size: 12px;
 }
 
@@ -159,7 +159,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
   font-size: 12px;
 }
 
@@ -197,7 +197,7 @@
   align-items: center;
   column-gap: 8px;
   min-height: 40px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: 13px;
   font-weight: 600;
   text-align: left;
