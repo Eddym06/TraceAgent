@@ -20,7 +20,7 @@
   padding: 16px;
   border: 0;
   border-radius: 12px;
-  background: var(--dsw-specific-menu);
+  background: var(--ta-layer-3);
   --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
   font-size: var(--ta-text-xs);

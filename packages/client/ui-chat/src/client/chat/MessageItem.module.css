@@ -35,7 +35,7 @@
       transparent 42%,
       color-mix(in srgb, white 5%, transparent) 100%
     ),
-    color-mix(in srgb, var(--dsw-alias-bg-base) var(--ta-bubble-haze, 46%), transparent);
+    color-mix(in srgb, var(--ta-canvas) var(--ta-bubble-haze, 46%), transparent);
   border: 0.5px solid transparent;
   border-radius: 22px;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
@@ -343,9 +343,9 @@
   width: 240px;
   min-height: 64px;
   padding: 8px 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.12));
+  border: 0.5px solid var(--ta-line-2);
   border-radius: 16px;
-  background: var(--dsw-specific-input-major, transparent);
+  background: var(--ta-surface-1);
   box-sizing: border-box;
 }
 
@@ -376,7 +376,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--dsw-alias-label-tertiary, rgba(0, 0, 0, 0.45));
+  color: var(--ta-ink-3);
   font-size: var(--ta-text-xs);
   line-height: 15px;
 }
@@ -390,7 +390,7 @@
   padding: 10px 12px;
   color: var(--ta-ink);
   font: inherit;
-  background: var(--dsw-alias-interactive-bg-secondary, var(--dsw-alias-bg-l2, transparent));
+  background: var(--ta-surface-2);
   border: 1px solid var(--ta-accent);
   border-radius: 12px;
   resize: vertical;
@@ -424,7 +424,7 @@
 
 .editSave:disabled {
   color: var(--ta-ink-3);
-  background: var(--dsw-alias-interactive-bg-disabled, var(--ta-line-2));
+  background: var(--ta-line-2);
   cursor: default;
 }
 
@@ -438,8 +438,8 @@
   background:
     linear-gradient(
       165deg,
-      color-mix(in srgb, var(--ta-signal) 6%, var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1))) 0%,
-      var(--dsw-alias-bg-layer-2, var(--ta-surface-1)) 100%
+      color-mix(in srgb, var(--ta-signal) 6%, var(--ta-layer-2)) 0%,
+      var(--ta-layer-2) 100%
     );
   border: 0.5px solid var(--ta-line-2);
   border-radius: 20px 20px 6px 20px;

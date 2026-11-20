@@ -40,11 +40,11 @@
 }
 
 .item[data-direction='keep'] .under {
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 22%, var(--dsw-alias-bg-layer-2));
+  background: color-mix(in srgb, var(--ta-ok) 22%, var(--ta-layer-2));
 }
 
 .item[data-direction='undo'] .under {
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 22%, var(--dsw-alias-bg-layer-2));
+  background: color-mix(in srgb, var(--ta-err) 22%, var(--ta-layer-2));
 }
 
 .keepHint {
@@ -58,7 +58,7 @@
 .card {
   position: relative;
   border-radius: 16px;
-  background: var(--dsw-alias-bg-layer-3, var(--ta-surface-1));
+  background: var(--ta-layer-3);
   box-shadow: inset 0 0 0 0.5px var(--ta-line-2);
   transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -133,7 +133,7 @@
   overflow: auto;
   touch-action: pan-x pan-y;
   border-top: 0.5px solid var(--ta-line-2);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 55%, transparent);
+  background: color-mix(in srgb, var(--ta-canvas) 55%, transparent);
   font-family: var(--dsw-font-family-mono, ui-monospace, Consolas, monospace);
   font-size: var(--ta-text-xs);
   line-height: 1.65;
@@ -163,14 +163,14 @@
 }
 
 .undoAction {
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-state-error-primary) 24%, transparent);
+  background: color-mix(in srgb, var(--ta-err) 12%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--ta-err) 24%, transparent);
   color: var(--ta-err);
 }
 
 .keepAction {
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-state-success-primary) 28%, transparent);
+  background: color-mix(in srgb, var(--ta-ok) 14%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--ta-ok) 28%, transparent);
   color: var(--ta-ok);
 }
 
@@ -186,12 +186,12 @@
 }
 
 .add {
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--ta-ok) 14%, transparent);
   color: var(--ta-ok);
 }
 
 .del {
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--ta-err) 14%, transparent);
   color: var(--ta-err);
 }
 

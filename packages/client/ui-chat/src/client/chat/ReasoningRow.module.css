@@ -21,7 +21,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    color-mix(in srgb, var(--dsw-alias-bg-base) 60%, transparent) 55%,
+    color-mix(in srgb, var(--ta-canvas) 60%, transparent) 55%,
     transparent 100%
   );
   background-repeat: no-repeat;
@@ -100,7 +100,7 @@
   padding: 10px 14px 10px 16px;
   overflow-y: auto;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 80%, transparent);
+  background: color-mix(in srgb, var(--ta-surface-1) 80%, transparent);
   box-shadow:
     inset 0 0 0 0.5px var(--ta-line-2),
     inset 0 1px 0 var(--ta-sheen);

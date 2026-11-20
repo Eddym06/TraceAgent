@@ -140,7 +140,7 @@
   margin-top: 4px;
   padding: 0 12px 0 10px;
   border-radius: var(--ta-radius-pill);
-  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 70%, transparent);
+  background: color-mix(in srgb, var(--ta-layer-2) 70%, transparent);
   box-shadow:
     inset 0 0 0 0.5px var(--ta-line-2),
     inset 0 1px 0 var(--ta-sheen),

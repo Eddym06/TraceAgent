@@ -16,7 +16,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    color-mix(in srgb, var(--ta-ink-b) 10%, var(--dsw-alias-bg-base)) 55%,
+    color-mix(in srgb, var(--ta-ink-b) 10%, var(--ta-canvas)) 55%,
     transparent 100%
   );
   background-repeat: no-repeat;

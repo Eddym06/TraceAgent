@@ -289,7 +289,7 @@
 }
 
 :global(html[data-presentation='mobile']) .root[data-status='running']::before {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--ta-accent) 55%, var(--ta-line-2));
 }
 
 :global(html[data-presentation='mobile']) .lead {

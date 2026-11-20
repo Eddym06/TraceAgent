@@ -68,7 +68,7 @@ button.pill[aria-expanded='true'] {
 }
 
 .sep {
-  color: var(--dsw-alias-separator-primary);
+  color: var(--ta-ink-4);
   margin: 0 6px;
 }
 
