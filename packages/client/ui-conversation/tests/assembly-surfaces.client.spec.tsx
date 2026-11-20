@@ -113,7 +113,7 @@ describe('resident composer', () => {
     expect(view.getByTestId('workspace-probe').textContent).toBe('false:0')
     fireEvent.click(textarea!)
     expect(view.getByTestId('workspace-probe').textContent).toBe('true:0')
-    expect(textarea!.getAttribute('aria-expanded')).toBe('true')
+    expect(textarea!.getAttribute('aria-expanded')).toBeNull()
     fireEvent.click(view.getByRole('button', { name: 'Choose workspace' }))
     fireEvent.keyDown(textarea!, { key: 'Enter' })
     expect(view.getByTestId('workspace-probe').textContent).toBe('true:0')

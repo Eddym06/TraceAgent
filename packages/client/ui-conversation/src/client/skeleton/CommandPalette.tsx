@@ -121,7 +121,7 @@ export function CommandPalette({
           </span>
         </div>
 
-        <div className={css.results} role="listbox">
+        <div className={css.results} role="listbox" aria-label={t('palette.aria')}>
           {!hasResults && (
             <div className={css.empty}>{t('palette.noResults', { query })}</div>
           )}

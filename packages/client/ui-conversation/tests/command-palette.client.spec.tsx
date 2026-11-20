@@ -93,4 +93,10 @@ describe('command palette actions', () => {
     const keys = [...view.container.ownerDocument.querySelectorAll('kbd')].map(node => node.textContent)
     expect(keys).toEqual(expect.arrayContaining(['Alt+N', '?', 'Ctrl+K']))
   })
+
+  it('gives the results listbox an accessible name', () => {
+    const { view } = mount()
+    const listbox = view.container.ownerDocument.querySelector('[role="listbox"]')
+    expect(listbox?.getAttribute('aria-label')).toBe('palette.aria')
+  })
 })

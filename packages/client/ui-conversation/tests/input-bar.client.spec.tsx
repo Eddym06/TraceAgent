@@ -1229,7 +1229,7 @@ describe('running and lock semantics', () => {
     expect(textarea.getAttribute('aria-disabled')).not.toBe('true')
     expect(editableOf(textarea)).toBe(false)
     expect(textarea.getAttribute('aria-haspopup')).toBe('menu')
-    expect(textarea.getAttribute('aria-expanded')).toBe('false')
+    expect(textarea.getAttribute('aria-expanded')).toBeNull()
     expect((view.getByLabelText('Add files or run commands') as HTMLButtonElement).disabled).toBe(true)
 
     fireEvent.click(textarea)

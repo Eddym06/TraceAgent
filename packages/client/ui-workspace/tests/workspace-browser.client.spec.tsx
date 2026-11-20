@@ -1497,4 +1497,21 @@ describe('WorkspaceBrowser', () => {
     const row = screen.getByText('Needle A').closest('[role="treeitem"]') as HTMLElement
     expect(row.hasAttribute('draggable')).toBe(false)
   })
+
+  it('omits role="tree" when empty and wraps populated workspace sections in role="group"', () => {
+    mount({
+      useSessions: hook(sessionState([])),
+      useWorkspaces: hook(workspaceState([])),
+    })
+    expect(screen.queryByRole('tree')).toBeNull()
+    cleanup()
+
+    const sessions = sessionState([summary('s1', 2, { displayTitle: 'First task' })])
+    mount({
+      useSessions: hook(sessions),
+      useWorkspaces: hook(workspaceState([workspace('alpha', ['s1'])])),
+    })
+    const tree = screen.getByRole('tree', { name: 'Sessions' })
+    expect(tree.querySelector('[role="group"]')).not.toBeNull()
+  })
 })

@@ -454,8 +454,8 @@ function SessionTree({
       {workspaceDropAtListStart && <span className={css.listTopDropIndicator} aria-hidden="true" />}
       <div
         className={clsx(css.list, workspaceDropAtListStart && css.listTopDropActive)}
-        role="tree"
-        aria-label={t('section.sessions')}
+        role={groups.length > 0 ? 'tree' : undefined}
+        aria-label={groups.length > 0 ? t('section.sessions') : undefined}
       >
         {groups.length === 0 && (
           <div className={css.empty}>{t('empty.none')}</div>
@@ -500,6 +500,8 @@ function SessionTree({
           // (WorkspaceBrowser.module.css).
             <div
               key={group.key}
+              role="group"
+              aria-label={group.label}
               className={clsx(
                 css.groupSection,
                 workspaceMarker === 'before' && css.workspaceDropBefore,
@@ -699,7 +701,11 @@ function FlatList({
   const now = Date.now()
   return (
     <div className={clsx(css.treeBody, css.wide)}>
-      <div className={clsx(css.list, css.flatList)} role="tree" aria-label={t('section.sessions')}>
+      <div
+        className={clsx(css.list, css.flatList)}
+        role={rows.length > 0 ? 'tree' : undefined}
+        aria-label={rows.length > 0 ? t('section.sessions') : undefined}
+      >
         {rows.length === 0 && (
           <div className={css.empty}>{t('empty.none')}</div>
         )}
