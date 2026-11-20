@@ -22,7 +22,7 @@
   border-radius: 24px;
   outline: none;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: 13px;
   line-height: 20px;
   font-weight: 500;
@@ -30,15 +30,15 @@
 }
 
 .trigger:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .trigger:focus-visible {
-  box-shadow: 0 0 0 2px var(--dsw-alias-border-l3);
+  box-shadow: 0 0 0 2px var(--ta-line-3);
 }
 
 .trigger:disabled {
-  color: var(--dsw-alias-label-dimmed);
+  color: var(--ta-ink-5);
   cursor: default;
 }
 
@@ -59,7 +59,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
 }
 
 /* Stand-in for the whole text below the icon-only cut: the settings page's
@@ -87,7 +87,7 @@
 
 .chevron {
   flex: 0 0 auto;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
   transition: transform 120ms ease;
 }
 
@@ -116,9 +116,9 @@
   border: 0;
   border-radius: 20px;
   background: var(--dsw-specific-menu);
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   /* Elevated surface: the scrollbar thumb takes the l2 elevation tokens.
      Declared here rather than on the scrolling `.groups` child so the
      elevation choice sits with the surface; the custom properties inherit
@@ -131,7 +131,7 @@
 .status,
 .empty {
   padding: 10px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 13px;
   line-height: 20px;
 }
@@ -145,15 +145,15 @@
   margin-bottom: 4px;
   padding: 7px 8px;
   border-radius: 8px;
-  background: var(--dsw-alias-interactive-bg-hover-danger);
-  color: var(--dsw-alias-state-error-primary);
+  background: var(--ta-err-soft);
+  color: var(--ta-err);
   font-size: 12px;
   line-height: 18px;
 }
 
 .warning {
-  background: var(--dsw-alias-bg-module-platform);
-  color: var(--dsw-alias-state-warn-label);
+  background: var(--ta-surface-2);
+  color: var(--ta-warn-label);
 }
 
 .retry {
@@ -182,7 +182,7 @@
   z-index: 1;
   padding: 5px 8px 3px;
   background: var(--dsw-specific-menu);
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 12px;
   line-height: 18px;
   font-weight: 500;
@@ -208,7 +208,7 @@
 
 .option:hover:not(:disabled),
 .option:focus-visible {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* Selection marker is the trailing check, not a fill — matches the Menu
@@ -218,7 +218,7 @@
 }
 
 .option:disabled {
-  color: var(--dsw-alias-label-dimmed);
+  color: var(--ta-ink-5);
   cursor: default;
 }
 
@@ -243,7 +243,7 @@
   display: grid;
   place-items: center;
   flex: 0 0 18px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 /* Two-level root cells (figma 496:26454 .Menu_cell): 40px row, 10px side
@@ -261,7 +261,7 @@
   border: none;
   border-radius: 10px;
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: 14px;
   line-height: 22px;
   cursor: pointer;
@@ -269,7 +269,7 @@
 }
 
 .cell:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .cellLabel {
@@ -284,12 +284,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: right;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .cellChevron {
   flex: 0 0 auto;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* Phones: the model is a compact filled pill in the composer toolbar with a 44px hit height. */
