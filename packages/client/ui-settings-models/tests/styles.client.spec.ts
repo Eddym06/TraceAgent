@@ -37,7 +37,7 @@ describe('ModelsSection theme styles', () => {
     // Every theme-variable prefix the sheets actually use, not just `--dsw-`:
     // a `--dsh-` name reads as a plausible sibling and would otherwise slip
     // past this gate into a fallback literal.
-    const named = [...css.matchAll(/var\((--(?:dsw|dsh|ds)-[a-z0-9-]+)/g)].map(match => match[1])
+    const named = [...css.matchAll(/var\((--(?:ta|dsw|dsh|ds)-[a-z0-9-]+)/g)].map(match => match[1])
     const undeclared = [...new Set(named)].filter(name => !tokens.includes(`  ${String(name)}:`))
     expect(undeclared).toEqual([])
     expect(css).not.toMatch(/var\(--(?:surface|text-|border|accent-strong)/)
@@ -56,8 +56,8 @@ describe('ModelsSection theme styles', () => {
     // `bg-layer-3` and `bg-module-platform` both resolve to neutral-bluish-800
     // under the dark theme, so filling the row with either erases the nested
     // editor's boundary. The row is outlined; the fill is the editor's alone.
-    expect(block('.editor')).toContain('background: var(--dsw-alias-bg-module-platform)')
-    expect(block('.rowCard')).toContain('border: 0.5px solid var(--dsw-alias-border-l4)')
+    expect(block('.editor')).toContain('background: var(--ta-surface-2)')
+    expect(block('.rowCard')).toContain('border: 0.5px solid var(--ta-line-4)')
     expect(block('.rowCard')).not.toMatch(/\bbackground\s*:/)
   })
 
