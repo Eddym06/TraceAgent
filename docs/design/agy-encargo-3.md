@@ -30,6 +30,7 @@ Quedan unos 1 004 usos (`docs/design/dsw-baseline.json`). Resuélvelos a mano po
 - Alias con valor de reserva (`var(--dsw-alias-X, #hex)`) donde el alias SÍ está definido: elimina la reserva y migra.
 - Alias NO definido en ninguna hoja (por ejemplo `--dsw-alias-label-danger`, `--dsw-alias-surface-overlay`, `--dsw-alias-state-warning-primary`): sustitúyelo por el `--ta-*` semántico que corresponda (`--ta-err`, `--ta-surface-1`, `--ta-warn`) y anótalo en el informe como cambio visible.
 - `color-mix` y valores compuestos: migra los `--dsw-*` internos al `--ta-*` equivalente manteniendo la fórmula.
+
 Tras cada paquete corre sus pruebas y `tsc --noEmit`. Actualiza `docs/design/dsw-baseline.json` y el estado de la Fase 3 en `IDENTIDAD-TRACEAGENT.md` §14. No toques `design-platform.css` ni el bloque de compatibilidad de `traceagent-tokens.css`.
 
 ### 4. Documentación de tokens y DTCG (sin dependencias)
