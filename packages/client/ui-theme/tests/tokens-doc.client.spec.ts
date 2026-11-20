@@ -1,10 +1,7 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-// @ts-expect-error ESM generator module with explicit .mjs entrypoint
-import { generateDtcgJson } from '../../../../docs/design/scripts/export-dtcg.mjs'
-// @ts-expect-error ESM generator module with explicit .mjs entrypoint
-import { generateTokensDoc } from '../../../../docs/design/scripts/gen-tokens-doc.mjs'
 
 const ROOT = resolve(import.meta.dirname, '../../../..')
 
@@ -46,22 +43,21 @@ function lookupPath(root: unknown, dotted: string): unknown {
 describe('design token documentation and DTCG export', () => {
   it('keeps docs/design/TOKENS.md in sync with traceagent-tokens.css and <= 250 lines', () => {
     const tokensDocPath = resolve(ROOT, 'docs/design/TOKENS.md')
+    const genScript = resolve(ROOT, 'docs/design/scripts/gen-tokens-doc.mjs')
     expect(existsSync(tokensDocPath)).toBe(true)
+    execFileSync(process.execPath, [genScript, '--check'], { cwd: ROOT, encoding: 'utf8' })
     const onDisk = readFileSync(tokensDocPath, 'utf8')
-    const generated = generateTokensDoc()
-    expect(onDisk).toBe(generated)
-    expect(generated.trimEnd().split('\n').length).toBeLessThanOrEqual(250)
+    expect(onDisk.trimEnd().split('\n').length).toBeLessThanOrEqual(250)
   })
 
   it('exports deterministic DTCG tokens in tokens/hilo.tokens.json with valid aliases', () => {
     const dtcgPath = resolve(ROOT, 'tokens/hilo.tokens.json')
+    const exportScript = resolve(ROOT, 'docs/design/scripts/export-dtcg.mjs')
     expect(existsSync(dtcgPath)).toBe(true)
-    const first = generateDtcgJson()
-    const second = generateDtcgJson()
-    expect(first).toBe(second)
-    expect(readFileSync(dtcgPath, 'utf8')).toBe(first)
+    execFileSync(process.execPath, [exportScript, '--check'], { cwd: ROOT, encoding: 'utf8' })
+    const onDisk = readFileSync(dtcgPath, 'utf8')
 
-    const parsed = JSON.parse(first)
+    const parsed: unknown = JSON.parse(onDisk)
     const leaves = collectTokenLeaves(parsed)
     expect(leaves.length).toBeGreaterThan(80)
     for (const { path, token } of leaves) {

@@ -259,22 +259,23 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
   // The plan is what the user decides on, so it is computed when the dialog opens.
   useEffect(() => {
     const alive = { current: true }
+    const isAlive = (): boolean => alive.current
     void (async () => {
       try {
         const report = await undoTurns({ sessionId, fromTurn: first, dryRun: true })
-        if (alive.current && autoEmpty && !coverage.partial && coverage.untracked.length === 0
+        if (isAlive() && autoEmpty && !coverage.partial && coverage.untracked.length === 0
           && report.applied.length === 0 && report.conflicts.length === 0 && report.skipped === 0
           && (report.untracked?.length ?? 0) === 0 && report.recovered === undefined) {
           const result = await undoTurns({ sessionId, fromTurn: first })
-          if (alive.current && result.conflicts.length === 0 && result.skipped === 0
+          if (isAlive() && result.conflicts.length === 0 && result.skipped === 0
             && (result.untracked?.length ?? 0) === 0 && result.recovered === undefined) {
             onUndoneRef.current?.({ from: first, through: last })
             return
           }
-          if (alive.current) setView({ kind: 'plan', report: result, retry: false })
+          if (isAlive()) setView({ kind: 'plan', report: result, retry: false })
           return
         }
-        if (alive.current) {
+        if (isAlive()) {
           setKept(new Set())
           setView({ kind: 'plan', report, retry: false })
         }

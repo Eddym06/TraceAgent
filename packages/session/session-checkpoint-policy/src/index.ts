@@ -691,16 +691,26 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       externalByRoot.set(rootKey, running)
     }
     const overlaps = (): boolean => shell?.overlap === true
-    const compareShell = externalSnapshot.enabled && isShell
+    const snapshotTarget = externalSnapshot.enabled && isShell
       && root !== undefined && files !== undefined && files.processPathFromHostPath(root) !== undefined
       && inPlaceChangeJournal.isInPlace(sessionId)
-    const snapshotReserved = compareShell && externalActive < externalSnapshot.maxConcurrent
+      && externalActive < externalSnapshot.maxConcurrent
+      ? { files, root }
+      : undefined
+    const snapshotReserved = snapshotTarget !== undefined
     if (snapshotReserved) externalActive += 1
     const limits = { ...externalSnapshot, maxFileBytes: journalLimits.maxFileBytes }
     let before: Awaited<ReturnType<typeof captureExternalSnapshot>> | undefined
-    if (snapshotReserved && files !== undefined && root !== undefined) {
+    if (snapshotTarget !== undefined) {
       try {
-        before = await captureExternalSnapshot(files, root, limits, journalExclusions, exec.signal, externalBySession.get(sessionId))
+        before = await captureExternalSnapshot(
+          snapshotTarget.files,
+          snapshotTarget.root,
+          limits,
+          journalExclusions,
+          exec.signal,
+          externalBySession.get(sessionId),
+        )
       } catch (error) {
         externalBySession.delete(sessionId)
         ctx.logger.warn('external snapshot before shell failed: %s', String(error))
@@ -709,9 +719,16 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     try {
       return await runWithFsMutationActor(exec, () => next())
     } finally {
-      if (before !== undefined && !overlaps() && files !== undefined && root !== undefined) {
+      if (before !== undefined && !overlaps() && snapshotTarget !== undefined) {
         try {
-          const after = await captureExternalSnapshot(files, root, limits, journalExclusions, undefined, before)
+          const after = await captureExternalSnapshot(
+            snapshotTarget.files,
+            snapshotTarget.root,
+            limits,
+            journalExclusions,
+            undefined,
+            before,
+          )
           if (!overlaps()) {
             externalBySession.delete(sessionId)
             while (externalBySession.size >= externalSnapshot.maxConcurrent) {
@@ -720,7 +737,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
               externalBySession.delete(oldest)
             }
             externalBySession.set(sessionId, after)
-            const workspaceTarget = await files.resolve(root)
+            const workspaceTarget = await snapshotTarget.files.resolve(snapshotTarget.root)
             for (const path of new Set([...before.entries.keys(), ...after.entries.keys()])) {
               if (overlaps()) break
               if (externalPathSkipped(path, before.skipped) || externalPathSkipped(path, after.skipped)) continue
@@ -729,9 +746,9 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
               await inPlaceChangeJournal.captureExternal(sessionId, path, old === undefined
                 ? { kind: 'absent' }
                 : { kind: 'file', bytes: old.bytes })
-              const target = await files.resolve(path, { cwd: root })
-              if (!files.contains(workspaceTarget, target)) continue
-              const current = await files.stat(target)
+              const target = await snapshotTarget.files.resolve(path, { cwd: snapshotTarget.root })
+              if (!snapshotTarget.files.contains(workspaceTarget, target)) continue
+              const current = await snapshotTarget.files.stat(target)
               ctx.emit('fs/observed', target, current === undefined
                 ? { kind: 'absent' }
                 : { kind: 'present', version: current.version }, undefined)

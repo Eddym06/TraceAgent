@@ -54,9 +54,9 @@ export async function captureExternalSnapshot(
       if (isExcludedJournalPath(entry.type === 'directory' ? `${path}/placeholder` : path, exclusions)) continue
       const info = await fs.lstat(join(root, ...path.split('/')), undefined, signal)
       if (info === undefined) throw new Error('workspace changed during external snapshot')
-      if (info?.type === 'directory') {
+      if (info.type === 'directory') {
         await visit(entry.target, path)
-      } else if (info?.type === 'file') {
+      } else if (info.type === 'file') {
         if (result.size >= limits.maxFiles || info.size === undefined || info.size > limits.maxFileBytes
           || bytes + info.size > limits.maxBytes) {
           skipped.add(path)

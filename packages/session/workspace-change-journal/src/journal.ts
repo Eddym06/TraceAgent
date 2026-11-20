@@ -144,7 +144,8 @@ function isJournalEntry(value: unknown): value is JournalEntry {
   if (typeof value !== 'object' || value === null) return false
   const entry = value as Partial<JournalEntry>
   if (typeof entry.path !== 'string' || !isSafeJournalPath(entry.path)) return false
-  if (entry.origin !== undefined && entry.origin !== 'shell-comparison') return false
+  const origin: unknown = (value as Record<string, unknown>).origin
+  if (origin !== undefined && origin !== 'shell-comparison') return false
   if (typeof entry.existedBefore !== 'boolean' || typeof entry.size !== 'number' || !Number.isFinite(entry.size) || entry.size < 0) return false
   if (entry.beforeHash !== undefined && (typeof entry.beforeHash !== 'string' || !HASH.test(entry.beforeHash))) return false
   if (entry.afterHash !== undefined && (typeof entry.afterHash !== 'string' || !HASH.test(entry.afterHash))) return false

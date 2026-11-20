@@ -192,7 +192,7 @@ export async function watchClientPlugins(
       .catch((error: unknown) => { console.error('dev-web: scoped rebuild failed', error) })
       .finally(() => { building = false })
   }, pollInterval)
-  timer.unref?.()
+  timer.unref()
   return bundles
 }
 
@@ -231,7 +231,7 @@ export function startMemoryGuard(
     stop()
     process.exit(WATCH_MEMORY_RESTART_CODE)
   }, 5_000)
-  timer.unref?.()
+  timer.unref()
   return timer
 }
 

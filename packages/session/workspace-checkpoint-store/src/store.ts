@@ -348,7 +348,8 @@ export async function createCheckpointStore(
     const manifest = JSON.parse(await readFile(join(storePath, 'manifests', `${manifestId}.json`), 'utf8')) as CheckpointManifest
     if (manifest.id !== manifestId) throw new Error(`checkpoint manifest id mismatch: ${manifestId}`)
     if (!Array.isArray(manifest.roots) || manifest.roots.length === 0 || typeof manifest.captureNodeModules !== 'boolean') throw new Error(`invalid checkpoint manifest: ${manifestId}`)
-    if (manifest.assetPolicy !== undefined && manifest.assetPolicy !== 'standard-v1' && manifest.assetPolicy !== 'standard-v2' && manifest.assetPolicy !== ASSET_POLICY) {
+    const assetPolicy: unknown = manifest.assetPolicy
+    if (assetPolicy !== undefined && assetPolicy !== 'standard-v1' && assetPolicy !== 'standard-v2' && assetPolicy !== ASSET_POLICY) {
       throw new Error(`unsupported checkpoint asset policy: ${manifestId}`)
     }
     for (const root of manifest.roots) {

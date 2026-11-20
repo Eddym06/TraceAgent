@@ -50,14 +50,18 @@ export interface JournalExclusions {
   extensions?: readonly string[]
 }
 
+function isStringArray(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((entry): entry is string => typeof entry === 'string')
+}
+
 /** Validate exclusion names before a session can perform filesystem writes. */
 export function resolveJournalExclusions(config: JournalExclusions | undefined): Required<JournalExclusions> {
   const directories = config?.directories ?? DEFAULT_EXCLUDED_DIRECTORIES
   const extensions = config?.extensions ?? DEFAULT_EXCLUDED_EXTENSIONS
-  if (!Array.isArray(directories) || directories.some(name => typeof name !== 'string' || name === '' || /[\\/]/.test(name) || name === '.' || name === '..')) {
+  if (!isStringArray(directories) || directories.some(name => name === '' || /[\\/]/.test(name) || name === '.' || name === '..')) {
     throw new Error('changeJournal.exclusions.directories must contain directory names')
   }
-  if (!Array.isArray(extensions) || extensions.some(extension => typeof extension !== 'string' || !/^\.[^./\\]+$/.test(extension))) {
+  if (!isStringArray(extensions) || extensions.some(extension => !/^\.[^./\\]+$/.test(extension))) {
     throw new Error('changeJournal.exclusions.extensions must contain file extensions beginning with a dot')
   }
   return { directories: [...directories], extensions: [...extensions] }
