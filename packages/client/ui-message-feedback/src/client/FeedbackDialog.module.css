@@ -16,11 +16,11 @@
 .chip {
   height: 28px;
   padding: 0 12px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: var(--ta-radius-lg);
   corner-shape: round;
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font: inherit;
   font-size: var(--ta-text-sm);
   line-height: 18px;
@@ -29,8 +29,8 @@
 }
 
 .chip:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-hover);
+  color: var(--ta-ink);
 }
 
 .chip:disabled {
@@ -39,15 +39,15 @@
 }
 
 .chip:focus-visible {
-  outline: 2px solid var(--dsw-alias-button-primary-fill);
+  outline: 2px solid var(--ta-ink);
   outline-offset: 2px;
 }
 
 .chipActive,
 .chipActive:hover:not(:disabled) {
-  border-color: var(--dsw-alias-button-primary-fill);
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-label-primary-foreground);
+  border-color: var(--ta-ink);
+  background: var(--ta-ink);
+  color: var(--ta-on-ink);
 }
 
 /* The field starts at three short lines, grows with its text where supported,
@@ -60,10 +60,10 @@
   box-sizing: border-box;
   margin-top: 18px;
   padding: 12px 14px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: 16px;
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-surface-1);
+  color: var(--ta-ink);
   font: inherit;
   font-size: var(--ta-text-md);
   line-height: 22px;
@@ -73,13 +73,13 @@
 }
 
 .detail::placeholder {
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
 }
 
 .detail:focus {
   outline: none;
-  border-color: var(--dsw-alias-border-l3);
-  box-shadow: 0 0 0 1px var(--dsw-alias-border-l3);
+  border-color: var(--ta-line-3);
+  box-shadow: 0 0 0 1px var(--ta-line-3);
 }
 
 .submit {
@@ -96,10 +96,10 @@
   place-items: center;
   width: 18px;
   height: 18px;
-  border: 1.5px solid var(--dsw-alias-state-success-primary);
+  border: 1.5px solid var(--ta-ok);
   border-radius: 50%;
   corner-shape: round;
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
 }
 
 @media (prefers-reduced-motion: reduce) {
