@@ -4,6 +4,68 @@ Estado: propuesta de diseño, solo documento. Etiquetas: **VERIFICADO** (código
 
 Reproducir los ratios: `node docs/design/scripts/contrast.mjs` (lee solo `packages/client/ui-theme/src/styles/traceagent-tokens.css`, sin dependencias).
 
+## 0. Definición vigente (2026-11-20)
+
+Esta sección fija la identidad completa y prevalece sobre cualquier frase posterior del documento que la contradiga (las contradicciones se corrigieron donde se detectaron: vidrio, efectos y movimiento).
+
+### 0.1 Qué significa TraceAgent
+
+"Trace" tiene dos lecturas y las dos son del producto. **Rastro:** lo que el agente hizo queda registrado, es navegable y se puede revertir. **Trazar:** el agente traza un camino y lo recorre solo. La traza es el rasgo firma y la razón por la que se puede confiar en la autonomía, pero no es la identidad entera.
+
+**Posicionamiento:** el agente que trabaja solo, con elegancia y a la vanguardia, y en el que puedes confiar porque todo queda trazado.
+
+### 0.2 Los seis pilares
+
+1. **La traza.** Elemento firma. Resumen calmado por defecto, detalle a un gesto de distancia; sirve para confiar, no para llenar la pantalla.
+2. **Modernidad, suavidad y elegancia.** Estética profunda: profundidad, materia, luz y movimiento bien diseñados. El lujo está en la precisión y en efectos modernos, suaves y coherentes, no en la ausencia de efectos.
+3. **Calidad premium de élite en cada detalle.** Estados vacíos, errores, carga, móvil y teclado reciben el mismo cuidado que la pantalla principal.
+4. **Funcionalidad real de punta a punta.** Del primer arranque a la revisión final, sin callejones sin salida.
+5. **Autonomía máxima supervisable.** El uso real de un agente es dejarlo trabajar solo durante largos periodos; la conversación corta es el caso ligero. La interfaz se diseña para supervisar por excepción.
+6. **Vanguardia agéntica pura.** Funciones que ayudan de verdad al usuario o al agente, no adornos: más profundas que el control básico (§0.5).
+
+**Tensión central.** Autonomía, elegancia y transparencia compiten. Se resuelve así: la interfaz se calma mientras todo va bien y se enciende solo ante una decisión, una anomalía o evidencia que revisar; la traza es lo que hace seguro dejar al agente solo.
+
+### 0.3 Efectos y animación: criterios en lugar de prohibiciones
+
+Se permiten animaciones, profundidad, vidrio, luz y fondos vivos. Dan elegancia y un rasgo propio; un ejemplo es la tarjeta de sugerencia de la pantalla de inicio, que es a la vez estética y útil. Un efecto entra si cumple los siete criterios:
+
+1. **Propósito:** informa, orienta, confirma o da profundidad a la jerarquía. Lo que solo estorba queda fuera.
+2. **Moderno y bien diseñado:** curvas y duraciones coherentes con el vocabulario de movimiento; nada exagerado, ni rebotes en acciones destructivas.
+3. **Suave:** transiciones de 140 a 420 ms; los efectos ambientales, lentos y de baja amplitud.
+4. **Rápido de verdad:** se anima `transform` y `opacity`; el desenfoque (`backdrop-filter`) se limita a superficies pequeñas o efímeras y se mide.
+5. **Legible:** ningún efecto baja el contraste del texto por debajo de AA (el script `docs/design/scripts/contrast.mjs` lo comprueba).
+6. **Accesible:** con `prefers-reduced-motion` el estado cambia sin movimiento, y siempre existe una alternativa no animada del significado.
+7. **Coherente:** usa tokens de movimiento, color y profundidad del sistema, nunca valores sueltos.
+
+### 0.4 Cómo lo percibe el usuario
+
+La medida de calidad es lo que el usuario ve, cómo lo percibe y cómo lo asimila.
+
+- **Primera impresión (menos de 5 s):** sensación de profundidad, calma y modernidad; el siguiente paso es obvio.
+- **Lectura:** una cosa importante a la vez; la jerarquía se entiende sin leer.
+- **Movimiento:** el cambio de estado se ve nacer y asentarse; nada salta ni se teletransporta (ver §13).
+- **Control:** el usuario siempre sabe qué hace el agente, qué espera de él y cómo deshacerlo.
+- **Aprendizaje:** el sistema se descubre usándolo (paleta de acciones, atajos, sugerencias), sin manual.
+
+### 0.5 Vanguardia agéntica: más allá del control básico
+
+Candidatas a evaluar, todas con un beneficio funcional comprobable (cada una pasa por valor, riesgo y complejidad como en §10):
+
+- **Vista previa de intención:** antes de actuar, qué archivos tocará y con qué cambios (diff en seco), con aprobar o ajustar.
+- **Explicación por acción:** "¿por qué hiciste esto?" respondida desde la traza, a un clic.
+- **Línea de tiempo reversible:** deshacer a cualquier punto de la sesión, con la traza como mapa.
+- **Plan editable:** el usuario reordena, quita o añade pasos y el agente continúa sin perder contexto.
+- **Trabajo en paralelo visible:** subagentes y rutas alternativas comparables lado a lado.
+- **Contexto vivo:** qué sabe el agente del proyecto (memoria, convenciones) visible y editable.
+- **Autoverificación como evidencia:** pruebas, linter y build presentados como pruebas antes de declarar éxito.
+- **Supervisión móvil:** aprobar, redirigir o pausar desde el teléfono en pocos toques.
+- **Sugerencias que ahorran trabajo:** siguiente paso propuesto y arrancable con un gesto, como la tarjeta de inicio.
+- **Agente que lee el sistema de diseño:** el agente genera UI con los tokens del sistema.
+
+### 0.6 El sistema de diseño propio
+
+Hilo es el sistema de diseño de TraceAgent: fundamentos (color OKLCH, tipografía, espaciado, forma, profundidad, movimiento) expresados como design tokens, tokens del dominio agéntico (estados y riesgo), componentes, un contrato para plugins, versionado, lint y un catálogo ligero. Los prefijos públicos siguen siendo `--ta-*`. La arquitectura de plugins lo favorece: un plugin que usa solo tokens públicos hereda tema, movimiento y accesibilidad. Hoy existe el diseño y una capa de tokens parcial; lo demás se construye por fases (§14).
+
 ## 1. Identidad final
 
 **Posicionamiento.** "El agente trabaja. Tú decides lo que importa. Cada cambio queda a la vista y, si se puede, se revierte."
@@ -42,7 +104,7 @@ Reproducir los ratios: `node docs/design/scripts/contrast.mjs` (lee solo `packag
 | Ámbar `oklch(0.75 0.14 75)` como color de estado | Dos valores: relleno y texto | Medido: `0.75` sobre canvas claro da 2.17:1, no llega a 3:1 ni como borde. Relleno claro `0.64 0.14 72` (3.31:1) y texto `0.50 0.11 68` (5.90:1). |
 | Verde `0.62 0.13 155` | Texto `0.50 0.12 155`; relleno se mantiene | Texto en claro: 3.29:1, falla AA; con `0.50` da 5.42:1. |
 | Radios 6/10/14/pill | Se conservan; 4 px desaparece | La auditoría parte 2 listaba 12+ radios; cuatro pasos bastan y es una regla comprobable. |
-| Vidrio "muy limitado" en overlays | Se elimina | Hoy `backdrop-filter` está en `OverviewRail.module.css:36,68` (no es overlay efímero) y en `DropOverlay`/`ImageLightbox`. El vidrio sobre texto reduce legibilidad y cuesta GPU; un overlay opaco con borde interior da la misma elegancia. |
+| Vidrio "muy limitado" en overlays | **Revisado el 2026-11-20: se conserva bajo criterios** (sección 0.3) | La primera versión lo eliminaba por legibilidad y coste de GPU. La dirección vigente admite efectos modernos y suaves si pasan los siete criterios (propósito, diseño, suavidad, rendimiento medido, contraste AA, reduced-motion, tokens). Hoy `backdrop-filter` está en `OverviewRail.module.css:36,68`, `DropOverlay` e `ImageLightbox`; se evalúa caso por caso, no se retira en bloque. |
 | Pulso de estado | Un solo punto, opacidad 1.6 s; con `reduced-motion` queda fijo y el texto dice "Trabajando" | Una animación infinita junto al texto leído debe tener alternativa no animada (WCAG 2.3.3). |
 | Calidez | Se concreta en 5 palancas (lienzo cálido, radios, borde interior, copy, movimiento) | El borrador la pedía pero no decía cómo medirla; sin palancas el resultado vuelve a ser frío. |
 | Acento teal hue 195 | Se mantiene 195; claro `0.52` | 4.71:1 sobre canvas cálido y 4.91 sobre superficie; `0.52` es el mínimo que cumple. |
@@ -98,9 +160,9 @@ Fallan hoy: claro `--ta-ink-4` 3.49, `--ta-accent` 3.73 (3.90 sobre superficie),
 
 **Tipografía.** Inter Variable (interfaz) y JetBrains Mono Variable (código, rutas, hashes, métricas). Escala: 11 / 12 / 13 / 14 / 15 (lectura) / 17 / 22 px; interlineado 16/18/20/22/24/24/30. Medida de lectura 68–74ch. `font-variant-numeric: tabular-nums` en métricas, tiempos y contadores. Sin tamaños fraccionarios: hoy el DOM vivo tiene `11.375px` y `12.25px` (VERIFICADO), producto de `--ta-density`.
 
-**Forma y profundidad.** Radios: `6` (controles, filas), `10` (tarjetas, bloques de código), `14` (compositor, modales, hojas), `pill` (solo contadores e interruptores). Elevación 1: `0 1px 2px oklch(.2 .03 265/.06)`; elevación 2 (overlays): `0 8px 24px -6px oklch(.2 .03 265/.14)`. Volumen con borde interior: `inset 0 1px 0 oklch(1 0 0/.55)` en claro y `/.06` en oscuro. Sin vidrio, sin fondos animados, sin manchas decorativas.
+**Forma y profundidad.** Radios: `6` (controles, filas), `10` (tarjetas, bloques de código), `14` (compositor, modales, hojas), `pill` (solo contadores e interruptores). Elevación 1: `0 1px 2px oklch(.2 .03 265/.06)`; elevación 2 (overlays): `0 8px 24px -6px oklch(.2 .03 265/.14)`. Volumen con borde interior: `inset 0 1px 0 oklch(1 0 0/.55)` en claro y `/.06` en oscuro. El vidrio, la luz y los fondos vivos se admiten bajo los criterios de la sección 0.3; lo decorativo que no informa ni mejora la lectura queda fuera.
 
-**Movimiento (5, 3 curvas).** Aparecer (fade 180 ms), plegar/desplegar (altura 280 ms), pulso de estado (1 punto, 1.6 s), hoja de atención (needs-you entra una vez, 280 ms), confirmación (check 160 ms). Curvas: `standard cubic-bezier(.2,0,0,1)`, `out cubic-bezier(.16,1,.3,1)`, `exit cubic-bezier(.4,0,1,1)`. Sin rebote en acciones destructivas ni en paneles. `prefers-reduced-motion`: cambio instantáneo; el pulso se vuelve punto fijo con texto.
+**Movimiento (vocabulario base de 5, 3 curvas; se admiten más si cumplen la sección 0.3).** Aparecer (fade 180 ms), plegar/desplegar (altura 280 ms), pulso de estado (1 punto, 1.6 s), hoja de atención (needs-you entra una vez, 280 ms), confirmación (check 160 ms). Curvas: `standard cubic-bezier(.2,0,0,1)`, `out cubic-bezier(.16,1,.3,1)`, `exit cubic-bezier(.4,0,1,1)`. Sin rebote en acciones destructivas ni en paneles. `prefers-reduced-motion`: cambio instantáneo; el pulso se vuelve punto fijo con texto.
 
 ## 5. Voz y microcopy
 
@@ -183,7 +245,7 @@ Sin hilo, sin barra de coste, sin L0: no hubo pasos.
 1. ¿Se acepta que "Revertir" convive con acciones marcadas "irreversible"? *Suposición: sí, y es el núcleo de la confianza.*
 2. ¿El lienzo claro cálido (hue 90) se acepta sin ver código tintado? *Suposición: sí, a validar con capturas en Fase 2.*
 3. ¿Nombre "Hilo" público o interno? *Suposición: interno; público sigue siendo TraceAgent.*
-4. ¿Se retira el vidrio de `OverviewRail`? *Suposición: sí, en fase posterior (fuera de Fase 1).*
+4. ¿Qué hacemos con el vidrio de `OverviewRail`? *Suposición: se evalúa con los criterios de la sección 0.3 (contraste y coste medidos) y se conserva si pasa.*
 5. ¿Renombrar la pestaña `Trajectory` a "Traza"? *Suposición: sí, junto con el glosario, en fase posterior.*
 
 ---
@@ -435,7 +497,7 @@ Los plazos son estimaciones (SUPOSICIÓN) para una persona. Las fases con **[LOO
 | Fase | Contenido | Paquetes | Riesgo | Plugins | Aceptación | Backend |
 | --- | --- | --- | --- | --- | --- | --- |
 | **2. Visible sin backend** (1–2 semanas) | Línea L0 para turno cerrado, etiqueta "sin verificar", coste USD estimado, digest local, registro de atajos y paleta de acciones, deep link `#/s/<id>/t/<n>` | `ui-chat`, `ui-conversation`, `ui-commands`, `ui-layout` | Bajo | Sin cambio de API | Snapshot actualizado; `CLS = 0`; atajos documentados | Ninguno (INFERIDO: el precio del modelo llega al cliente) |
-| **3. Sistema de tokens** (2–3 semanas, por paquete) | Capa `--ta-ref-*`, codemod `--dsw` a `--ta`, 4 radios, escala tipográfica sin fraccionarios, retirar vidrio y fondos animados, gate de trinquete | `ui-theme` y los `ui-*` | Medio (cambio visual transversal) | Capa de compatibilidad intacta | Recuento `--dsw-*` baja de forma monótona; script de contraste en verde | Ninguno |
+| **3. Sistema de tokens** (2–3 semanas, por paquete) | Capa `--ta-ref-*`, codemod `--dsw` a `--ta`, 4 radios, escala tipográfica sin fraccionarios, ordenar vidrio y fondos bajo los criterios de efectos (sección 0.3), gate de trinquete | `ui-theme` y los `ui-*` | Medio (cambio visual transversal) | Capa de compatibilidad intacta | Recuento `--dsw-*` baja de forma monótona; script de contraste en verde | Ninguno |
 | **4. El hilo y el modo** (3–4 semanas) | `TraceThread` L0–L3, ancla estable de `turn-process` (`chat-snapshot-builder.ts:379`), `Avance` derivado (opción A), modo sin salto, glifo único | `ui-chat`, `ui-trajectory`, `ui-primitives` | Medio-alto (toca la proyección del chat) | `register-node-renderers` sin cambio de contrato | Snapshots de sesión; `Trajectory` sigue siendo L3 | Ninguno |
 | **5. Control con backend ligero** (3–4 semanas) | Dial sobre `PermissionSelect`, límites y aviso 80 % en `guard`, bandeja de aprobaciones simultáneas, verificación inferida | `ui-conversation`, `ui-approval`, `guard`, `interaction` | Medio (la política se aplica en la operación) | Evento aditivo con `ignorable: true` | Prueba de denegación vía el ejecutor; ambos SDK en esperado | Plugin `guard`; **sin** cambio del bucle |
 | **6. Toca el bucle [LOOP/SDK]** (6–10 semanas, incierto) | Pausar/reanudar turno, preguntas no bloqueantes, `report_progress` (opción B), evento `verification`, Web Push y service worker | `core/agent-loop`, `core/session`, `sdk`, SDK Python, notificaciones | **Alto** | Cambio de contrato de eventos; posible bump de formato de sesión | Diseño aprobado antes de codificar; ambos SDK y snapshots; migración adyacente según la política de versión | **Sí** |
