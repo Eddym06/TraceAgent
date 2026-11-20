@@ -59,8 +59,8 @@
 .tagContext {
   color: color-mix(
     in srgb,
-    var(--dsw-alias-state-success-primary) 68%,
-    var(--dsw-alias-label-secondary)
+    var(--ta-ok) 68%,
+    var(--ta-ink-2)
   );
   background: var(--ta-ok-soft);
 }
@@ -68,17 +68,17 @@
 .tagMessage {
   color: color-mix(
     in srgb,
-    var(--dsw-alias-brand-primary-new-colorprimary-new-color) 60%,
-    var(--dsw-alias-state-error-secondary)
+    var(--ta-accent) 60%,
+    var(--ta-err-2)
   );
   background: color-mix(
     in srgb,
     color-mix(
       in srgb,
-      var(--dsw-alias-brand-primary-new-colorprimary-new-color) 55%,
-      var(--dsw-alias-state-error-secondary)
+      var(--ta-accent) 55%,
+      var(--ta-err-2)
     ) 15%,
-    var(--dsw-alias-bg-layer-1)
+    var(--ta-surface-1)
   );
 }
 
@@ -92,13 +92,13 @@
 .tagSubtool {
   color: color-mix(
     in srgb,
-    var(--dsw-alias-state-warn-label) 62%,
-    var(--dsw-alias-label-tertiary)
+    var(--ta-warn-label) 62%,
+    var(--ta-ink-3)
   );
   background: color-mix(
     in srgb,
-    var(--dsw-alias-state-warn-tertiary) 58%,
-    var(--dsw-alias-bg-layer-1)
+    var(--ta-warn-soft) 58%,
+    var(--ta-surface-1)
   );
 }
 

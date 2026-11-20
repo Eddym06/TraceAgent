@@ -84,7 +84,7 @@
 
 .restoreBtn:hover {
   background: var(--ta-surface-2);
-  color: var(--dsw-alias-state-accent-primary);
+  color: var(--ta-accent);
 }
 
 .restoreBtn:disabled {

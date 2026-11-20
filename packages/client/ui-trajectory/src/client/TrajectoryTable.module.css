@@ -121,7 +121,7 @@
   --trajectory-turn-accent: color-mix(
     in srgb,
     var(--dsw-static-blue-500) 22%,
-    var(--dsw-alias-bg-layer-1)
+    var(--ta-surface-1)
   );
 
   width: 100%;
@@ -151,7 +151,7 @@
   overflow: hidden;
   border-bottom: 0.5px solid var(--ta-line-2);
   color: var(--ta-ink-3);
-  background: var(--dsw-specific-sidebar-fill);
+  background: var(--ta-surface-2);
   font: var(--dsw-font-xxs-12);
   font-weight: 500;
   text-align: left;
@@ -296,8 +296,8 @@
 .requestBoundaryControlActive:focus-visible::before {
   background: color-mix(
     in srgb,
-    var(--dsw-alias-brand-primary-new-colorprimary-new-color) 18%,
-    var(--dsw-alias-bg-layer-1)
+    var(--ta-accent) 18%,
+    var(--ta-surface-1)
   );
   box-shadow: 0 0 0 1.5px var(--ta-accent);
 }
@@ -356,8 +356,8 @@
 .table tbody tr[data-error='true'] .turnRail {
   background: color-mix(
     in srgb,
-    var(--dsw-alias-state-error-primary) 22%,
-    var(--dsw-alias-bg-layer-1)
+    var(--ta-err) 22%,
+    var(--ta-surface-1)
   );
 }
 
@@ -427,7 +427,7 @@
   color: color-mix(
     in srgb,
     var(--dsw-static-blue-500) 55%,
-    var(--dsw-alias-label-tertiary)
+    var(--ta-ink-3)
   );
   background: var(--trajectory-turn-accent);
 }
@@ -604,8 +604,8 @@
 .contextGreen {
   color: color-mix(
     in srgb,
-    var(--dsw-alias-state-success-primary) 68%,
-    var(--dsw-alias-label-secondary)
+    var(--ta-ok) 68%,
+    var(--ta-ink-2)
   );
   background: var(--ta-ok-soft);
 }
@@ -669,8 +669,8 @@
 .promptDiffLineadded {
   color: color-mix(
     in srgb,
-    var(--dsw-alias-state-success-primary) 72%,
-    var(--dsw-alias-label-primary)
+    var(--ta-ok) 72%,
+    var(--ta-ink)
   );
   background: var(--ta-ok-soft);
 }
@@ -679,25 +679,25 @@
   color: var(--ta-err);
   background: color-mix(
     in srgb,
-    var(--dsw-alias-state-error-primary) 12%,
-    var(--dsw-alias-bg-layer-1)
+    var(--ta-err) 12%,
+    var(--ta-surface-1)
   );
 }
 
 .assistantVioletBright {
   color: color-mix(
     in srgb,
-    var(--dsw-alias-brand-primary-new-colorprimary-new-color) 60%,
-    var(--dsw-alias-state-error-secondary)
+    var(--ta-accent) 60%,
+    var(--ta-err-2)
   );
   background: color-mix(
     in srgb,
     color-mix(
       in srgb,
-      var(--dsw-alias-brand-primary-new-colorprimary-new-color) 55%,
-      var(--dsw-alias-state-error-secondary)
+      var(--ta-accent) 55%,
+      var(--ta-err-2)
     ) 15%,
-    var(--dsw-alias-bg-layer-1)
+    var(--ta-surface-1)
   );
 }
 
@@ -709,13 +709,13 @@
 .subtoolAmber {
   color: color-mix(
     in srgb,
-    var(--dsw-alias-state-warn-label) 62%,
-    var(--dsw-alias-label-tertiary)
+    var(--ta-warn-label) 62%,
+    var(--ta-ink-3)
   );
   background: color-mix(
     in srgb,
-    var(--dsw-alias-state-warn-tertiary) 58%,
-    var(--dsw-alias-bg-layer-1)
+    var(--ta-warn-soft) 58%,
+    var(--ta-surface-1)
   );
 }
 

@@ -176,21 +176,21 @@
 .span[data-timeline-span='context'] {
   background: color-mix(
     in srgb,
-    var(--dsw-alias-state-success-primary) 68%,
-    var(--dsw-alias-label-secondary)
+    var(--ta-ok) 68%,
+    var(--ta-ink-2)
   );
 }
 
 .span[data-timeline-span='message'] {
   --trajectory-assistant-decoding-color: color-mix(
     in srgb,
-    var(--dsw-alias-brand-primary-new-colorprimary-new-color) 60%,
-    var(--dsw-alias-state-error-secondary)
+    var(--ta-accent) 60%,
+    var(--ta-err-2)
   );
   --trajectory-assistant-ttft-color: color-mix(
     in srgb,
     var(--trajectory-assistant-decoding-color) 54%,
-    var(--dsw-alias-bg-layer-2)
+    var(--ta-layer-2)
   );
 
   background: var(--trajectory-assistant-decoding-color);
@@ -233,7 +233,7 @@
     0 0 0 1px var(--ta-layer-2),
     0 0 0 2px color-mix(
       in srgb,
-      var(--dsw-alias-state-business-primary) 80%,
+      var(--ta-accent) 80%,
       transparent
     );
 }
@@ -260,12 +260,12 @@
   min-width: 1px;
   background: color-mix(
     in srgb,
-    var(--dsw-alias-state-business-primary) 12%,
+    var(--ta-accent) 12%,
     transparent
   );
   box-shadow:
-    -100vw 0 0 100vw color-mix(in srgb, var(--dsw-alias-bg-layer-1) 58%, transparent),
-    100vw 0 0 100vw color-mix(in srgb, var(--dsw-alias-bg-layer-1) 58%, transparent);
+    -100vw 0 0 100vw color-mix(in srgb, var(--ta-surface-1) 58%, transparent),
+    100vw 0 0 100vw color-mix(in srgb, var(--ta-surface-1) 58%, transparent);
   pointer-events: none;
 }
 
@@ -321,7 +321,7 @@
 .selection[data-dragging='true'] {
   background: color-mix(
     in srgb,
-    var(--dsw-alias-state-business-primary) 18%,
+    var(--ta-accent) 18%,
     transparent
   );
 }
