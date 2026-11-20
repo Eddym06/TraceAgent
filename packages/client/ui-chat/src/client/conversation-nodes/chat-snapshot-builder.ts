@@ -372,12 +372,8 @@ function presentationPosition(
   if (presentation === undefined) {
     return { anchor: node.anchorSeq, rank: 0, originalAnchor: node.anchorSeq }
   }
-  // A running Turn's pill sits at the end of the flow: the agent's words stack
-  // above it, and it moves up under the user's message once the Turn closes.
-  if (presentation.control !== undefined && node.key === presentation.control.key
-    && location.turn.status !== 'closed') {
-    return { anchor: Number.MAX_SAFE_INTEGER, rank: 0, originalAnchor: node.anchorSeq }
-  }
+  // The control keeps its chronological place under the user's message for the whole Turn, so closing the
+  // Turn moves nothing. The running Turn's action is drawn by ChatView's live strip at the end of the flow.
   const openingHumanAnchor = presentation.openingHumanAnchor
   if (openingHumanAnchor !== undefined
     && node.anchorSeq < openingHumanAnchor

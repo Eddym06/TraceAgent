@@ -470,9 +470,9 @@ describe('built-in conversation node Definitions', () => {
     }))
     value.flush()
     const running = snapshot(value)
-    // A running Turn parks its pill at the end of the flow.
+    // The pill keeps the place it will have when the Turn closes: running changes nothing about the order.
     expect(running.order.map(key => running.nodes.get(key)?.kind)).toEqual([
-      'user', 'context', 'assistant-step', 'turn-process',
+      'user', 'turn-process', 'context', 'assistant-step',
     ])
 
     value.append(at(6, 'agent/inbox/spliced', {
@@ -631,7 +631,7 @@ describe('built-in conversation node Definitions', () => {
     ])
     const running = snapshot(value)
     expect(running.order.map(key => running.nodes.get(key)?.kind)).toEqual([
-      'context', 'assistant-step', 'turn-process',
+      'turn-process', 'context', 'assistant-step',
     ])
 
     value.append(at(5, 'step/end', { turn: 1, step: 1 }))
@@ -642,7 +642,7 @@ describe('built-in conversation node Definitions', () => {
     value.flush()
     const answered = snapshot(value)
     expect(answered.order.map(key => answered.nodes.get(key)?.kind)).toEqual([
-      'context', 'assistant-step', 'assistant-step', 'turn-process',
+      'turn-process', 'context', 'assistant-step', 'assistant-step',
     ])
 
     value.append(at(8, 'llm/retry', {
@@ -653,7 +653,7 @@ describe('built-in conversation node Definitions', () => {
     value.flush()
     const retried = snapshot(value)
     expect(retried.order.map(key => retried.nodes.get(key)?.kind)).toEqual([
-      'context', 'assistant-step', 'model-retry', 'turn-process',
+      'turn-process', 'context', 'assistant-step', 'model-retry',
     ])
   })
 
@@ -1756,7 +1756,7 @@ describe('built-in conversation node Definitions', () => {
     }))
     value.flush()
     expect(kinds()).toEqual([
-      'system-prompt', 'user', 'context', 'assistant-step', 'turn-process',
+      'system-prompt', 'user', 'turn-process', 'context', 'assistant-step',
     ])
 
     value.append(at(8, 'step/end', { turn: 1, step: 1 }))

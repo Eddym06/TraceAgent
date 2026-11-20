@@ -1,0 +1,45 @@
+/* The running Turn's action at the end of the flow: a quiet dot and one line, no shimmer. */
+.strip {
+  align-self: flex-start;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(26px + var(--dsh-content-font-delta, 0px));
+  color: var(--ta-ink-2);
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: calc(22px + var(--dsh-content-font-delta, 0px));
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ta-accent);
+  animation: ta-live-dot 1.6s ease-in-out infinite;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clock {
+  color: var(--ta-ink-3);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes ta-live-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}

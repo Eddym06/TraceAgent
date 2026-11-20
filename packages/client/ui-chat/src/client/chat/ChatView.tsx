@@ -15,6 +15,7 @@ import { ChatNodeSeat } from './ChatNodeSeat.tsx'
 import { TurnNavigator } from './TurnNavigator.tsx'
 import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
 import { formatRunDuration } from './message-chrome.ts'
+import { LIVE_CLOCK_FROM_MS, LiveActivityStatus, useTurnElapsedMs } from './LiveActivityStatus.tsx'
 import css from './ChatView.module.css'
 
 const FOLLOW_THRESHOLD = 24
@@ -175,22 +176,12 @@ function TurnStatus({ startTime, quiet, t }: {
   /** The owning view's locale seat. */
   t: ChatViewSlotProps['t']
 }) {
-  const [mountedAt] = useState(() => Date.now())
   // Anchored to turn/start so a mid-turn reload keeps the real
   // elapsed time and the final footer's Ran-for label matches this clock.
-  const anchor = startTime ?? mountedAt
-  const [elapsedMs, setElapsedMs] = useState(() => Math.max(0, Date.now() - anchor))
-  useEffect(() => {
-    const tick = (): void => {
-      setElapsedMs(Math.max(0, Date.now() - anchor))
-    }
-    tick()
-    const id = setInterval(tick, 1000)
-    return () => { clearInterval(id) }
-  }, [anchor])
+  const elapsedMs = useTurnElapsedMs(startTime)
   // Short turns keep the plain label; the clock only appears once the turn
   // has clearly been running for a while.
-  const showClock = elapsedMs >= 15_000
+  const showClock = elapsedMs >= LIVE_CLOCK_FROM_MS
   return (
     <div className={css.turnStatus} data-quiet={quiet || undefined} role="status" aria-live="polite">
       {t('chat.deepDiving')}
@@ -245,14 +236,17 @@ export function ChatView({
   const hasMore = useSession(s => s.hasMore)
   const loadingOlder = useSession(s => s.loadingOlder)
   const compactTranscript = useTranscriptView(mode => mode === 'compact')
-  // The live activity pill already says what the agent is doing, so the generic status line steps aside.
+  // The Turn's process control stays under the user's message and names the running action, so the generic status
+  // line steps aside and ChatView draws the live strip at the end of the flow instead.
   // Unloaded older history does not hide the pill of a Turn whose own start is loaded.
-  const livePill = compactTranscript && (() => {
+  const liveControlKey = compactTranscript ? (() => {
     const key = order.findLast(candidate => nodeStore.get(candidate)?.kind === 'turn-process')
     const location = key === undefined ? undefined : nodeStore.get(key)?.location
-    return (location?.kind === 'turn' || location?.kind === 'step') && location.turn.status !== 'closed'
+    const running = (location?.kind === 'turn' || location?.kind === 'step') && location.turn.status !== 'closed'
       && (!hasMore || location.turn.start !== undefined)
-  })()
+    return running ? key : undefined
+  })() : undefined
+  const livePill = liveControlKey !== undefined
   const inspectCall = useCallback((callId: string) => {
     openView('trajectory', callId)
   }, [openView])
@@ -858,6 +852,9 @@ export function ChatView({
           {/* Turn-level loading signal: rides the whole running turn (first-token
               wait, tool execution, streaming) so it never flickers per step. */}
           {running && <TurnStatus startTime={runningTurnStart} quiet={livePill} t={t} />}
+          {running && liveControlKey !== undefined && (
+            <LiveActivityStatus controlKey={liveControlKey} startTime={runningTurnStart} useChat={useChat} t={t} />
+          )}
           {pendingSteering.map(item => (
             <PendingSteeringBubble
               key={item.id}

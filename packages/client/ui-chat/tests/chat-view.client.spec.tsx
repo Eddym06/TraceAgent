@@ -946,17 +946,17 @@ describe('ChatView', () => {
       kind: row.getAttribute('data-chat-flow-kind'),
     }))).toEqual([
       { key: 'fixture:user:1', kind: 'user' },
+      { key: 'fixture:turn-process:1', kind: 'turn-process' },
       { key: 'fixture:assistant:2', kind: 'assistant-step' },
       { key: 'fixture:tool:a', kind: 'tool-call' },
       { key: 'fixture:tool:b', kind: 'tool-call' },
-      { key: 'fixture:turn-process:1', kind: 'turn-process' },
     ])
     expect([...view.container.querySelectorAll('[data-chat-call-id]')].map(row => row.getAttribute('data-chat-call-id')))
       .toEqual(['a', 'b'])
     expect([...view.container.querySelectorAll('[data-chat-anchor-key]')].map(row => row.getAttribute('data-chat-anchor-key')))
       .toEqual([
-        'fixture:user:1', 'fixture:assistant:2',
-        'fixture:tool:a', 'call:a', 'fixture:tool:b', 'call:b', 'fixture:turn-process:1',
+        'fixture:user:1', 'fixture:turn-process:1', 'fixture:assistant:2',
+        'fixture:tool:a', 'call:a', 'fixture:tool:b', 'call:b',
       ])
   })
 
@@ -1491,7 +1491,7 @@ describe('ChatView', () => {
       })
     })
     expect(renderedFlowKinds(view.container)).toEqual([
-      'system-prompt', 'user', 'context', 'assistant-step', 'turn-process',
+      'system-prompt', 'user', 'turn-process', 'context', 'assistant-step',
     ])
     expect(view.container.querySelector('[data-chat-flow-kind="system-prompt"]')).toBe(promptRow)
     expect(promptRow.getAttribute('hidden')).toBeNull()
@@ -1627,16 +1627,18 @@ describe('ChatView', () => {
     expect(pill?.querySelector('[data-glyph-reveal]')).not.toBeNull()
   })
 
-  it('lets a running Turn speak, lists its process rows, and parks the pill last', () => {
+  it('lets a running Turn speak, lists its process rows, and keeps the pill under the question', () => {
     const h = makeHarness({
       nodes: [user(1, 'question'), assistant(2, 'Reading the config first'), toolResult(3, 'a')],
       running: true,
     })
     const view = render(<h.ChatView {...h.props} />)
-    // The agent's words are not folded away, and the pill closes the flow.
+    // The agent's words are not folded away, and the pill keeps its place under the question.
     const speech = view.getByText('Reading the config first').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
     expect(speech.getAttribute('hidden')).toBeNull()
-    expect(renderedFlowKinds(view.container).at(-1)).toBe('turn-process')
+    expect(renderedFlowKinds(view.container).indexOf('turn-process')).toBe(renderedFlowKinds(view.container).indexOf('user') + 1)
+    // The live action rides a strip at the end of the flow; the pill is not repeated there.
+    expect(view.container.querySelector('[data-live-activity]')).not.toBeNull()
     // The tool call is a listed row of its own; its detail stays folded until the row is opened.
     const row = view.container.querySelector<HTMLElement>('[data-activity-group]')!
     expect(row.closest('[data-live]')).not.toBeNull()
@@ -1644,6 +1646,22 @@ describe('ChatView', () => {
     expect(detail.getAttribute('hidden')).toBe('until-found')
     fireEvent.click(row)
     expect(detail.getAttribute('hidden')).toBeNull()
+  })
+
+  it('keeps every row, including the pill, in place when the Turn closes and drops the live strip', () => {
+    const nodes = [user(1, 'question'), assistant(2, 'inspect', 1, 1), toolResult(3, 'a'), assistant(4, 'final answer', 1, 2)]
+    const h = makeHarness({ nodes, running: true })
+    const view = render(<h.ChatView {...h.props} />)
+    const running = renderedFlowKinds(view.container)
+    expect(view.container.querySelector('[data-live-activity]')).not.toBeNull()
+    const pill = turnProcessControl(view.container)
+    expect(pill).not.toBeNull()
+
+    act(() => { h.set({ nodes, running: false, turnEnds: new Map([[1, 5]]) }) })
+
+    expect(renderedFlowKinds(view.container).filter(kind => kind !== 'turn-tail')).toEqual(running)
+    expect(turnProcessControl(view.container)).toBe(pill)
+    expect(view.container.querySelector('[data-live-activity]')).toBeNull()
   })
 
   it('switches completed Turns between the persisted Normal and Compact modes', () => {

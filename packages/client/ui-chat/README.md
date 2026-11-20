@@ -61,6 +61,8 @@ Settings → General exposes a persisted, localized `Normal` / `Compact` convers
 
 A closed Turn's process row ends with its verification state, inferred from the Turn's commands rather than from an event: `checks passed ✓` or `check failed ✗` after the last finished test, type-check, lint or build command, `unverified` when the Turn edited files and no check finished, and nothing otherwise. The Turn-usage dialog adds a `Cost (estimate)` row when the `ui-chat` settings section carries a `modelPricing` table (USD per million tokens, keyed `provider/model`, empty by default) and the Turn used exactly one priced route; cached input uses `cacheReadPerMTok` and every cache price falls back to the input price.
 
+In Compact mode the Turn's process control keeps its chronological place under the opening User message from the first step to the last, so closing the Turn moves no row. While the Turn runs, `ChatView` draws a live strip at the end of the flow with the running action (`Reading…`, `Editing…`, or `Thinking…` before any action) and, after 15 seconds, the elapsed time; the strip is not a live region and disappears with the Turn.
+
 -----
 
 <a id="scroll-ownership"></a>
