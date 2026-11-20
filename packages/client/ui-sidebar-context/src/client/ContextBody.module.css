@@ -9,12 +9,12 @@
   flex: none;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .chevron {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   transform: rotate(-90deg);
   transition: transform 140ms ease;
 }
@@ -29,10 +29,10 @@
   flex-direction: column;
   margin: 2px 0 6px 22px;
   padding: 4px 0 4px 8px;
-  border-left: 0.5px solid var(--dsw-alias-border-l1);
+  border-left: 0.5px solid var(--ta-line-1);
   font-size: 12px;
   line-height: 20px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .heading {
@@ -40,18 +40,18 @@
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .mcpTotal {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .hint {
   margin: 0;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .summary {
@@ -66,13 +66,13 @@
 
 .track {
   fill: none;
-  stroke: var(--dsw-alias-border-l3);
+  stroke: var(--ta-line-3);
   stroke-width: 5;
 }
 
 .fill {
   fill: none;
-  stroke: var(--dsw-alias-label-tertiary);
+  stroke: var(--ta-ink-3);
   stroke-width: 5;
   stroke-linecap: round;
 }
@@ -88,17 +88,17 @@
   line-height: 24px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .caption {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .tokens {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .bar {
@@ -108,7 +108,7 @@
   height: 4px;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
   overflow: hidden;
 }
 
@@ -117,7 +117,7 @@
   min-width: 2px;
   height: 100%;
   border-radius: 1px;
-  background: var(--meter-tint, var(--dsw-alias-label-tertiary));
+  background: var(--meter-tint, var(--ta-ink-3));
 }
 
 .swatch {
@@ -156,13 +156,13 @@
 }
 
 .row dt {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .row dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .servers {
@@ -184,12 +184,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .meta {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 @media (prefers-reduced-motion: reduce) {
