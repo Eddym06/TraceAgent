@@ -16,7 +16,7 @@
 .chevron,
 .chevronOpen {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   transition: transform 140ms ease;
 }
 
@@ -27,7 +27,7 @@
 .none {
   margin: 0;
   padding: 4px 10px 6px 38px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 12px;
 }
 
@@ -36,7 +36,7 @@
   padding: 0 6px;
   border-radius: 6px;
   background: var(--dsw-alias-fill-l2);
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -44,7 +44,7 @@
 .list {
   margin-left: 22px;
   padding-left: 8px;
-  border-left: 0.5px solid var(--dsw-alias-border-l1);
+  border-left: 0.5px solid var(--ta-line-1);
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -65,7 +65,7 @@
   width: 100%;
   min-height: 34px;
   padding: 6px 10px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font: inherit;
   font-size: 14px;
   line-height: 20px;
@@ -78,21 +78,21 @@
 
 .rowButton:hover,
 .rowButton:focus-visible {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
   outline: none;
 }
 
 .rowSettled .label {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .glyph {
   flex: none;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .glyphStopped {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .label {
@@ -105,7 +105,7 @@
 
 .duration {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
