@@ -46,6 +46,25 @@ describe('CatalogPage (?catalog)', () => {
     setItemSpy.mockRestore()
   })
 
+  it('opens the onboarding surface on demand instead of covering the page at load', () => {
+    const appRoot = document.createElement('div')
+    appRoot.id = 'root'
+    document.body.append(appRoot)
+    render(createElement(CatalogPage), { container: appRoot })
+
+    expect(document.querySelector('[class*="onboardingOverlay"]')).toBeNull()
+    expect(appRoot.inert).not.toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open onboarding surface' }))
+    expect(document.querySelector('[class*="onboardingOverlay"]')).not.toBeNull()
+    expect(appRoot.inert).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close onboarding surface' }))
+    expect(document.querySelector('[class*="onboardingOverlay"]')).toBeNull()
+    expect(appRoot.inert).toBe(false)
+    appRoot.remove()
+  })
+
   it('toggles interactive switch, modal, and toast states cleanly', () => {
     render(createElement(CatalogPage))
     const streamingSwitch = screen.getByRole('switch', { name: 'Streaming mode' })

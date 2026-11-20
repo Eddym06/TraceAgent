@@ -85,6 +85,7 @@ export function CatalogPage() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [riskOpen, setRiskOpen] = useState(false)
   const [riskAck, setRiskAck] = useState(false)
+  const [onboardingOpen, setOnboardingOpen] = useState(false)
   const [toastSeq, setToastSeq] = useState(0)
   const [disclosureOpen, setDisclosureOpen] = useState(true)
 
@@ -236,11 +237,16 @@ export function CatalogPage() {
               copiedLabel={copy.samples.hoverCopiedLabel}
             />
           </div>
+          {/* The surface is a full-screen overlay that makes the page inert: it opens on demand, never at load. */}
           <div className={css.onboardingWrap}>
-            <OnboardingSurface>
-              <h3 className={css.onboardingHeading}>{copy.samples.onboardingHeading}</h3>
-              <p className={css.onboardingBody}>{copy.samples.onboardingBody}</p>
-            </OnboardingSurface>
+            <Button variant="outline" onClick={() => { setOnboardingOpen(true) }}>{copy.samples.openOnboarding}</Button>
+            {onboardingOpen && (
+              <OnboardingSurface>
+                <h3 className={css.onboardingHeading}>{copy.samples.onboardingHeading}</h3>
+                <p className={css.onboardingBody}>{copy.samples.onboardingBody}</p>
+                <Button variant="primary" onClick={() => { setOnboardingOpen(false) }}>{copy.samples.closeOnboarding}</Button>
+              </OnboardingSurface>
+            )}
           </div>
         </section>
 

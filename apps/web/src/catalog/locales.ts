@@ -61,6 +61,8 @@ export interface CatalogCopy {
     readonly sheetTitle: string
     readonly sheetBody: string
     readonly openRisk: string
+    readonly openOnboarding: string
+    readonly closeOnboarding: string
     readonly riskTitle: string
     readonly riskDescription: string
     readonly riskAck: string
@@ -247,6 +249,8 @@ const EN_COPY: CatalogCopy = {
     sheetTitle: 'Mobile tool inspector',
     sheetBody: 'Rendered as a bottom sheet on narrow viewports and mobile mode.',
     openRisk: 'Open risk confirmation',
+    openOnboarding: 'Open onboarding surface',
+    closeOnboarding: 'Close onboarding surface',
     riskTitle: 'Allow destructive shell command',
     riskDescription: 'Running git clean removes untracked build artifacts.',
     riskAck: 'I understand this deletes untracked files.',
