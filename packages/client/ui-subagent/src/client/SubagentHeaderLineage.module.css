@@ -20,7 +20,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 12px;
   line-height: 18px;
   cursor: pointer;
@@ -34,12 +34,12 @@
   gap: 4px;
   min-width: 0;
   max-width: 244px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-weight: 500;
 }
 
 .ancestorSwitcherTrigger {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-weight: 400;
 }
 
@@ -56,7 +56,7 @@
 }
 
 .separator {
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
   font-size: 14px;
   line-height: 20px;
 }
@@ -70,17 +70,17 @@
 
 .trigger:hover,
 .trigger:focus-visible {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .switcherTrigger:hover,
 .switcherTrigger:focus-visible {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .ancestorSwitcherTrigger:hover,
 .ancestorSwitcherTrigger:focus-visible {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .trigger svg,
@@ -107,7 +107,7 @@
   background: var(--dsw-specific-menu);
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
 }
 
@@ -131,7 +131,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: 13px;
   line-height: 18px;
   text-align: left;
@@ -141,7 +141,7 @@
 
 .row:hover > .clickarea,
 .row:focus-visible > .clickarea {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .clickarea {
@@ -163,7 +163,7 @@
 }
 
 .disabled {
-  color: var(--dsw-alias-label-dimmed);
+  color: var(--ta-ink-5);
   cursor: not-allowed;
 }
 
@@ -189,13 +189,13 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: pointer;
   transition: transform 120ms ease;
 }
 
 .disclosure:hover {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .disclosureOpen {
@@ -227,7 +227,7 @@
 
 .summary,
 .metrics {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 11px;
   line-height: 16px;
 }
@@ -261,7 +261,7 @@
   content: '';
   position: absolute;
   left: 0;
-  border-left: 0.5px solid var(--dsw-alias-border-l2);
+  border-left: 0.5px solid var(--ta-line-2);
 }
 
 .children::before {
@@ -290,13 +290,13 @@
   top: 16px;
   left: -4px;
   width: 14px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 0.5px solid var(--ta-line-2);
 }
 
 .notice,
 .error {
   padding: 10px 12px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 12px;
   line-height: 18px;
 }
@@ -306,7 +306,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .refresh {
@@ -323,5 +323,5 @@
 }
 
 .refresh:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
