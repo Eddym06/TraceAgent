@@ -433,9 +433,9 @@ Decisión tomada tras completar la migración de tokens: `docs/design/scripts/ex
 
 ### 12.6 Catálogo, lint y regresión visual
 
-- **Catálogo ligero**: ruta interna `?catalog` en `apps/web` que renderiza cada primitiva con todos sus estados en las cuatro paletas, sin Storybook (VERIFICADO: no hay `.storybook` ni Playwright en la raíz). Se alimenta de un manifiesto por primitiva.
-- **Lint**: stylelint (color literal, `border-radius` fuera de la escala, `outline` fijo), tipado de CSS Modules y el gate `verify-client-ui-i18n` existente. Toda dependencia nueva requiere aprobación.
-- **Regresión visual**: capturas de 6 pantallas ancla en 4 paletas y 2 anchos (1440 y 390) comparadas por píxel con tolerancia. Hoy no hay herramienta (VERIFICADO); depende de aprobar una. Mientras tanto `pnpm run test:snapshot` cubre el contenido, no el aspecto.
+- **Catálogo ligero**: ruta interna `?catalog` en `apps/web` (`apps/web/src/catalog/`) con carga perezosa que renderiza las primitivas en sus estados y alterna las cuatro paletas vía atributos DOM sin persistir en preferencias.
+- **Lint CSS**: `stylelint.config.mjs` + `docs/design/scripts/lint-css.mjs` (`pnpm run lint:css`) con línea base en `docs/design/stylelint-baseline.json` contra literales hex, `border-radius` en px y `outline` fijo, junto con `verify-client-ui-i18n`.
+- **Regresión visual**: `docs/design/scripts/visual-regression.mjs` levanta un servidor aislado en el puerto `3190`, captura las 6 secciones de `?catalog` en 4 paletas y 2 anchos (`1440`, `390`) con Playwright y compara vía `pixelmatch`/`pngjs` contra `docs/design/visual-baseline/` (`--update` actualiza la base).
 
 ### 12.7 Componentes insignia (API y estados)
 
