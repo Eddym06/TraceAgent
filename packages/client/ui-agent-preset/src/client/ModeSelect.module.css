@@ -17,7 +17,7 @@
 }
 
 .trigger:hover:not(:disabled) {
-  background: var(--dsw-alias-fill-tsp-secondary);
+  background: var(--ta-hover);
   color: var(--ta-ink);
 }
 
@@ -61,7 +61,7 @@
 }
 
 .tab[data-active] {
-  background: var(--dsw-alias-fill-tsp-secondary);
+  background: var(--ta-surface-3);
   color: var(--ta-ink);
 }
 
@@ -71,7 +71,7 @@
   min-height: 180px;
   padding: 10px 12px;
   resize: vertical;
-  border: 1px solid var(--dsw-alias-line-tsp-secondary, rgba(128, 128, 128, 0.3));
+  border: 1px solid var(--ta-line-3);
   border-radius: var(--ta-radius-md);
   background: transparent;
   color: var(--ta-ink);
@@ -95,8 +95,8 @@
   padding: 0 10px 0 8px;
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 11%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-state-business-primary) 24%, transparent);
+  background: color-mix(in srgb, var(--ta-accent) 11%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--ta-accent) 24%, transparent);
   color: var(--ta-accent);
   font-size: var(--ta-text-xs);
   font-weight: 600;
