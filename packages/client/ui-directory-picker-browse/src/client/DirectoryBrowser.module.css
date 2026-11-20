@@ -29,7 +29,7 @@
   gap: 8px;
   flex: none;
   padding: 16px 14px 8px 24px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  border-bottom: 0.5px solid var(--ta-line-3);
 }
 
 .title {
@@ -40,7 +40,7 @@
   font-size: 16px;
   line-height: 24px;
   font-weight: 510;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 /* The bar IS the editor's box in both modes: it carries the rounded outline
@@ -65,7 +65,7 @@
 .crumbBar:has(.crumbEditZone:enabled:hover),
 .crumbBar:has(.crumbEditZone:focus-visible),
 .crumbBar:has(.pathInput) {
-  border-color: var(--dsw-alias-border-l2);
+  border-color: var(--ta-line-2);
 }
 
 /* Deep chains scroll inside the trail (the effect pins the tail into view)
@@ -117,17 +117,17 @@
   font-size: 13px;
   line-height: 20px;
   font-weight: 500;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: pointer;
 }
 
 .crumb:hover {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .crumbChevron {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* The empty remainder of the bar: a real click target that flips the bar into
@@ -150,12 +150,12 @@
 
 .crumbEditGlyph {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .crumbEditZone:enabled:hover .crumbEditGlyph,
 .crumbEditZone:focus-visible .crumbEditGlyph {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .crumbEditZone:disabled {
@@ -163,7 +163,7 @@
 }
 
 .crumbEditZone:disabled .crumbEditGlyph {
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
 }
 
 /* Chrome-free: the bar around it draws the box (border, radius, padding). */
@@ -178,7 +178,7 @@
   background: transparent;
   font-size: 13px;
   line-height: 20px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 /* Miller content: symmetric 16px vertical padding so the divider clears the
@@ -216,7 +216,7 @@
 .divider {
   flex: none;
   width: 0.5px;
-  background: var(--dsw-alias-border-l3);
+  background: var(--ta-line-3);
 }
 
 .rowSeat {
@@ -240,23 +240,23 @@
 }
 
 .row:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* Selection: pill fill + the open-folder glyph in the info accent. */
 .rowSelected,
 .rowSelected:hover {
-  background: var(--dsw-alias-interactive-bg-active, var(--dsw-alias-interactive-bg-hover));
+  background: var(--dsw-alias-interactive-bg-active, var(--ta-hover));
 }
 
 .rowIcon {
   flex: none;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .rowIconSelected {
   flex: none;
-  color: var(--dsw-alias-button-info-fill);
+  color: var(--ta-accent);
 }
 
 .rowName {
@@ -268,12 +268,12 @@
   font-size: 13px;
   line-height: 20px;
   font-weight: 500;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .rowChevron {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .status,
@@ -288,11 +288,11 @@
 }
 
 .status {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .error {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 /* The slow-scan indicator floats over the content's bottom-RIGHT corner on
@@ -309,7 +309,7 @@
   right: 16px;
   bottom: 8px;
   padding: 2px 8px;
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--ta-layer-2);
 }
 
 /* Footer: l3 separator on top, symmetric padding so the row sits vertically
@@ -323,7 +323,7 @@
   gap: 8px;
   flex: none;
   padding: 16px 24px;
-  border-top: 0.5px solid var(--dsw-alias-border-l3);
+  border-top: 0.5px solid var(--ta-line-3);
 }
 
 /* Show-hidden toggle: a subtle fixed-label text button left of the gap;
@@ -340,22 +340,22 @@
   font-size: 13px;
   line-height: 20px;
   font-weight: 500;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .showHiddenToggle:hover {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .showHiddenToggle:disabled {
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
   cursor: default;
 }
 
 .showHiddenToggleActive {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .footerGap {
@@ -385,14 +385,14 @@
   font-size: 16px;
   line-height: 24px;
   font-weight: 510;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .createIn {
   margin: 0;
   font-size: 14px;
   line-height: 22px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .createInput {
@@ -406,11 +406,11 @@
   background: transparent;
   font-size: 14px;
   line-height: 22px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .createInput::placeholder {
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
 }
 
 .createActions {
