@@ -8,7 +8,7 @@
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font: inherit;
   font-size: 14px;
   text-align: left;
@@ -16,5 +16,5 @@
 }
 
 .toggle:active {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }

@@ -15,7 +15,7 @@
   box-sizing: border-box;
   /* The layout column paints the translucent fill; this adds only the top-left tint. */
   background: radial-gradient(120% 34% at 0% 0%, color-mix(in srgb, var(--ta-signal) 10%, transparent), transparent 72%);
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: 14px;
   /* The sidebar is elevated above the conversation surface, so a revealed
      scrollbar uses the l2 pair. .quietBars hides it without changing layout. */
@@ -174,7 +174,7 @@
   padding: 0;
   background: transparent;
   cursor: pointer;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   transition:
     background var(--ta-dur-fast) var(--ta-ease-out),
     color var(--ta-dur-fast) var(--ta-ease-out),
@@ -182,8 +182,8 @@
 }
 
 .iconButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-hover);
+  color: var(--ta-ink);
   transform: scale(1.05);
 }
 
@@ -220,7 +220,7 @@
 /* Rail icons ride the primary ink (figma rail spec); expanded keeps the
    secondary icon-button ink. */
 .collapsed .iconButton {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 /* New Session: 38px bar, 12px radius (figma 133:7634 geometry, squared-off
@@ -235,10 +235,10 @@
   padding: 8px 16px;
   margin: 0 2px 8px;
   box-sizing: border-box;
-  border: 0.5px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--ta-line-3);
   border-radius: 12px;
-  background: var(--dsw-alias-button-elevated-fill);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-surface-1);
+  color: var(--ta-ink);
   font-size: 14px;
   font-weight: 500;
   line-height: 22px;
@@ -253,8 +253,8 @@
 }
 
 .newSession:hover {
-  background: var(--dsw-alias-button-floating-hover);
-  border-color: var(--dsw-alias-border-l4);
+  background: var(--ta-surface-2);
+  border-color: var(--ta-line-4);
   transform: translateY(-0.5px);
   box-shadow: 0 2px 6px -1px oklch(0.2 0.03 265 / 0.1);
 }
@@ -275,7 +275,7 @@
 }
 
 .collapsed .newSession:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .newSessionLabel {
@@ -307,7 +307,7 @@
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font: inherit;
   line-height: 22px;
   text-align: left;
@@ -319,8 +319,8 @@
 }
 
 .panelRow:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-hover);
+  color: var(--ta-ink);
   transform: translateX(1.5px);
 }
 
@@ -329,13 +329,13 @@
 }
 
 .panelRow.panelActive {
-  background: var(--dsw-alias-interactive-bg-active);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-active);
+  color: var(--ta-ink);
   font-weight: 500;
 }
 
 .panelRow:focus-visible {
-  outline: 2px solid var(--dsw-alias-label-primary);
+  outline: 2px solid var(--ta-ink);
   outline-offset: -2px;
 }
 
@@ -363,7 +363,7 @@
   height: 36px;
   justify-content: center;
   padding: 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 /* Region seat: always mounted so the foot never moves. Its trailing margin
