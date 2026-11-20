@@ -27,7 +27,7 @@
   border: 0;
   border-radius: 20px;
   background: var(--dsw-specific-menu);
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
   outline: none;
 }
@@ -47,11 +47,11 @@
   border-radius: 8px;
   cursor: pointer;
   font-size: 13px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .rowActive {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .label {
@@ -64,7 +64,7 @@
 
 .detail {
   font-size: 12px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -73,13 +73,13 @@
 .check {
   display: inline-flex;
   flex: none;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .status {
   padding: 8px 10px;
   font-size: 13px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .search {
@@ -89,7 +89,7 @@
   border-radius: 8px;
   background: transparent;
   font-size: 13px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   outline: none;
 }
 
@@ -99,7 +99,7 @@
   gap: 8px;
   padding: 6px 8px;
   font-size: 12px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .errorText {
@@ -114,6 +114,6 @@
   border-radius: 6px;
   background: transparent;
   font-size: 12px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   cursor: pointer;
 }
