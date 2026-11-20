@@ -38,7 +38,7 @@
  * tag shipped with — matching it is what makes this a pure consolidation. */
 .tag[data-tone='success'] {
   background: color-mix(in srgb, var(--ta-ok) 10%, transparent);
-  color: var(--ta-ok);
+  color: var(--ta-state-done-text);
 }
 
 .tag[data-tone='info'] {
@@ -48,10 +48,10 @@
 
 .tag[data-tone='warning'] {
   background: color-mix(in srgb, var(--ta-warn) 12%, transparent);
-  color: var(--ta-warn);
+  color: var(--ta-state-waiting-text);
 }
 
 .tag[data-tone='danger'] {
   background: color-mix(in srgb, var(--ta-err) 10%, transparent);
-  color: var(--ta-err);
+  color: var(--ta-state-failed-text);
 }

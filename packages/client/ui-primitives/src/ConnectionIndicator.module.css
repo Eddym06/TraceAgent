@@ -19,7 +19,7 @@
 
 .warning {
   background: var(--ta-warn-soft);
-  color: var(--ta-warn-label);
+  color: var(--ta-state-waiting-text);
   cursor: pointer;
 }
 
@@ -38,7 +38,7 @@
 
 .success {
   background: var(--ta-ok-soft);
-  color: var(--ta-ok);
+  color: var(--ta-state-done-text);
 }
 
 .icon {

@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useId, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { IconChevronDownOutline14 } from './icons/index.tsx'
 import css from './DisclosureRow.module.css'
@@ -65,6 +65,8 @@ export function DisclosureRow({
       </>
     )
     : icon
+  // The leading button holds only an icon: it takes its name from the row title.
+  const titleId = useId()
   const leading = open
     ? <IconChevronDownOutline14 className={chevronClassName} />
     : collapsedLeading
@@ -86,6 +88,7 @@ export function DisclosureRow({
             type="button"
             className={clsx(css.leading, leadingClassName)}
             aria-expanded={open}
+            aria-labelledby={titleId}
             onClick={toggleFromLeading}
           >
             {leading}
@@ -95,7 +98,7 @@ export function DisclosureRow({
             {leading}
           </span>
         )}
-        <span className={clsx(css.title, titleClassName)}>{title}</span>
+        <span id={titleId} className={clsx(css.title, titleClassName)}>{title}</span>
         {(keepContentWhenOpen || !open) && collapsedContent}
       </div>
       {open && children}

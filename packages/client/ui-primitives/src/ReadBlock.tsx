@@ -136,7 +136,7 @@ export function ReadBlock({
           )}
         </div>
       </div>
-      <div className={css.body}>
+      <div className={css.body} tabIndex={0}>
         {rows(capped ? paired.slice(0, headLines) : paired)}
         {hidden > 0 && (
           <FoldToggle
