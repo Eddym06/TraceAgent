@@ -52,13 +52,11 @@
   from {
     opacity: 0;
     transform: translateY(14px) scale(0.96);
-    filter: blur(6px);
   }
 
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
@@ -125,6 +123,7 @@
 }
 
 .pulse {
+  position: relative;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -132,20 +131,27 @@
   background: currentColor;
 }
 
-.status[data-phase='paired'] .pulse {
+.status[data-phase='paired'] .pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  background: currentColor;
   animation: pulse 1.8s ease-in-out infinite;
+  pointer-events: none;
 }
 
 @keyframes pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 currentColor;
-    opacity: 1;
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
   }
 
-  50% {
-    box-shadow: 0 0 0 5px transparent;
-    opacity: 0.55;
+  70%,
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
   }
 }
 
@@ -326,25 +332,54 @@
   box-shadow: 0 0 0 3px light-dark(rgb(6 182 212 / 0.12), rgb(6 182 212 / 0.16));
 }
 
-/* Connect: a hairline gradient border that flows around the button, like the composer's beam. */
+/* Connect: a subtle teal border with a soft travelling glint along the rim. */
 .connect,
 .primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   flex: none;
   height: 40px;
   padding: 0 20px;
-  border: 1.5px solid transparent;
+  border: none;
   border-radius: var(--ta-radius-lg);
-  background:
-    linear-gradient(var(--ta-layer-2), var(--ta-layer-2)) padding-box,
-    linear-gradient(90deg, #38bdf8, #818cf8, #c084fc, #38bdf8) border-box;
-  background-size: auto, 200% 100%;
+  background: color-mix(in srgb, var(--ta-accent) 34%, var(--ta-line-3));
   color: var(--ta-ink);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  animation: flow 3s linear infinite;
-  transition: transform 0.2s ease, box-shadow 0.25s ease;
+  transition: transform 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
+}
+
+.connect::before,
+.primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    color-mix(in srgb, var(--ta-accent) 70%, transparent) 45%,
+    var(--ta-accent-strong) 50%,
+    color-mix(in srgb, var(--ta-accent) 70%, transparent) 55%,
+    transparent 85%
+  );
+  transform: translateX(-100%);
+  animation: ta-connect-glint 4.2s var(--ta-ease-standard) infinite;
+  pointer-events: none;
+}
+
+.connect::after,
+.primary::after {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  border-radius: calc(var(--ta-radius-lg) - 1.5px);
+  background: var(--ta-layer-2);
+  pointer-events: none;
 }
 
 .primary {
@@ -354,7 +389,8 @@
 .connect:hover:not(:disabled),
 .primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 22px -8px rgb(129 140 248 / 0.7);
+  background: var(--ta-accent);
+  box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--ta-accent) 45%, transparent);
 }
 
 .connect:active:not(:disabled),
@@ -366,12 +402,33 @@
 .primary:disabled {
   opacity: 0.5;
   cursor: default;
-  animation-play-state: paused;
 }
 
-@keyframes flow {
-  to {
-    background-position: 0 0, 200% 0;
+.connect:disabled::before,
+.primary:disabled::before {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes ta-connect-glint {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 0.95;
+  }
+
+  55% {
+    transform: translateX(100%);
+    opacity: 0.95;
+  }
+
+  60%,
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
   }
 }
 
@@ -437,10 +494,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dialog.dialog,
-  .connect,
-  .primary,
-  .status[data-phase] .pulse {
+  .connect::before,
+  .primary::before,
+  .status[data-phase] .pulse::after {
     animation: none;
+  }
+
+  .connect::before,
+  .primary::before,
+  .status[data-phase] .pulse::after {
+    opacity: 0;
   }
 
   .close:hover {
