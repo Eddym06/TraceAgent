@@ -12,7 +12,7 @@
   width: 100%;
   min-height: 0;
   border: 0;
-  background: var(--dsw-alias-bg-base);
+  background: var(--ta-canvas);
 }
 
 .titleIcon {
