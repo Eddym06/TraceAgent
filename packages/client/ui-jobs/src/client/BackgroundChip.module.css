@@ -10,7 +10,7 @@
   border: 0;
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
-  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 80%, transparent);
+  background: color-mix(in srgb, var(--ta-surface-1) 80%, transparent);
   box-shadow: inset 0 0 0 0.5px var(--ta-line-2);
   color: var(--ta-ink-3);
   font: inherit;
@@ -28,8 +28,8 @@
 }
 
 .chip[data-live] {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, var(--dsw-alias-bg-layer-1));
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-state-business-primary) 32%, transparent);
+  background: color-mix(in srgb, var(--ta-accent) 10%, var(--ta-surface-1));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--ta-accent) 32%, transparent);
   color: var(--ta-ink);
   font-weight: 600;
 }
@@ -47,7 +47,7 @@
   padding: 0 5px;
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
-  background: var(--dsw-alias-fill-tsp-secondary, rgb(128 128 128 / 0.16));
+  background: var(--ta-hover);
   color: var(--ta-ink-3);
   font-size: var(--ta-text-2xs);
   font-style: normal;
@@ -64,7 +64,7 @@
   flex: none;
   width: 13px;
   height: 13px;
-  border: 1.75px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 24%, transparent);
+  border: 1.75px solid color-mix(in srgb, var(--ta-accent) 24%, transparent);
   border-top-color: var(--ta-accent);
   border-radius: 50%;
   corner-shape: round;
@@ -103,7 +103,7 @@
   gap: 12px;
   padding: 10px 8px 10px 14px;
   border-radius: var(--ta-radius-lg);
-  background: var(--dsw-alias-bg-layer-3, var(--ta-surface-1));
+  background: var(--ta-layer-3);
 }
 
 .jobText {
@@ -141,7 +141,7 @@
   padding: 0 14px;
   border: 0;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--ta-err) 14%, transparent);
   color: var(--ta-err);
   font: inherit;
   font-size: var(--ta-text-sm);

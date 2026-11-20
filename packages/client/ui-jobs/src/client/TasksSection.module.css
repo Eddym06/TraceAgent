@@ -35,7 +35,7 @@
 .count {
   padding: 0 6px;
   border-radius: var(--ta-radius-sm);
-  background: var(--dsw-alias-fill-l2);
+  background: var(--ta-surface-3);
   color: var(--ta-ink-2);
   font-size: var(--ta-text-2xs);
   font-variant-numeric: tabular-nums;
