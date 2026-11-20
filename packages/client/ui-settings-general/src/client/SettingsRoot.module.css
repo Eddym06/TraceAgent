@@ -107,7 +107,7 @@
   position: absolute;
   inset: 0;
   background: var(--ta-mask-1);
-  backdrop-filter: var(--dsw-mask-blur);
+  backdrop-filter: var(--ta-mask-blur);
 }
 
 /* Panel (figma Settings 501:29947): r24, white; the figma lv3 effects are
@@ -186,11 +186,11 @@
 }
 
 .navCell:hover {
-  background: var(--dsw-specific-sidebar-nav-item-hover);
+  background: var(--ta-hover);
 }
 
 .navCell.active {
-  background: var(--dsw-specific-sidebar-nav-item-active);
+  background: var(--ta-surface-3);
 }
 
 .navIcon {
