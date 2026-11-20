@@ -12,9 +12,9 @@
 }
 
 .modalError {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .menuStatus {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }

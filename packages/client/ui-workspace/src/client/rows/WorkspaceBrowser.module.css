@@ -27,11 +27,11 @@
   padding: 0;
   background: transparent;
   cursor: pointer;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .iconButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* Section header: title, an inline search control, and the two trailing
@@ -48,7 +48,7 @@
   box-sizing: border-box;
   border-radius: 12px;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .root:not(.rail) .sectionHeader {
@@ -143,7 +143,7 @@
   corner-shape: round;
   background: transparent;
   cursor: text;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   overflow: hidden;
   transition:
     width 180ms var(--ds-ease-in-out),
@@ -157,10 +157,10 @@
   height: 30px;
   margin-inline: -2px;
   padding: 0 4px 0 0;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: 10px;
   background: transparent;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
 }
 
 .searchButton {
@@ -185,7 +185,7 @@
 }
 
 .searchButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .searchExpanded .searchButton:hover {
@@ -203,7 +203,7 @@
   pointer-events: none;
   font-size: 13px;
   line-height: 18px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   transition: opacity 120ms var(--ds-ease-in-out);
 }
 
@@ -214,7 +214,7 @@
 }
 
 .searchInput::placeholder {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .clearButton {
@@ -230,11 +230,11 @@
   padding: 0;
   background: transparent;
   cursor: pointer;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .clearButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* Rail variant (own .rail class from the wide owner prop — the region never
@@ -255,7 +255,7 @@
 .rail .iconButton {
   width: 36px;
   height: 36px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .rail .search {
@@ -271,11 +271,11 @@
 .rail .searchButton {
   width: 36px;
   height: 36px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .rail .searchButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* List seat: always mounted so the shell foot never moves. */
@@ -361,11 +361,11 @@
   padding: 10px 12px;
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .searchWarning {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 /* One workspace section: header row + a compact expanded session run. */
@@ -390,17 +390,17 @@
     linear-gradient(
       55deg,
       transparent calc(50% - 1px),
-      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),
+      var(--ta-accent) calc(50% - 1px) calc(50% + 1px),
       transparent calc(50% + 1px)
     ) 0 0 / 5px 7px no-repeat,
     linear-gradient(
       125deg,
       transparent calc(50% - 1px),
-      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),
+      var(--ta-accent) calc(50% - 1px) calc(50% + 1px),
       transparent calc(50% + 1px)
     ) 0 5px / 5px 7px no-repeat,
     linear-gradient(
-      var(--dsw-alias-state-business-primary) 0 0
+      var(--ta-accent) 0 0
     ) 4px 5px / calc(100% - 4px) 2px no-repeat;
   pointer-events: none;
 }
@@ -435,7 +435,7 @@
   cursor: pointer;
   text-align: left;
   font-size: 12px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .groupSection > .sessionOverflowButton {
@@ -444,12 +444,12 @@
 
 .sessionOverflowButton:hover {
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .empty {
   padding: 16px 12px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: 13px;
 }
 
@@ -466,28 +466,28 @@
   font-size: 14px;
   font-weight: 400;
   line-height: 22px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .renameInput:disabled {
-  color: var(--dsw-alias-label-dimmed);
+  color: var(--ta-ink-5);
 }
 
 .renameError {
   margin-top: 8px;
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .deleteAction:not(:disabled) {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .deleteStatus {
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 @media (prefers-reduced-motion: reduce) {
