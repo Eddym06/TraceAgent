@@ -59,7 +59,7 @@
 .sidebarCol {
   min-width: 0;
   overflow: hidden;
-  background: color-mix(in srgb, var(--dsw-specific-sidebar-fill) var(--ta-lg-mix, 100%), transparent);
+  background: color-mix(in srgb, var(--ta-surface-2) var(--ta-lg-mix, 100%), transparent);
   border-right: 0.5px solid var(--ta-line-3);
   box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ta-signal) 6%, transparent);
 }
@@ -177,7 +177,7 @@
   padding-bottom: env(safe-area-inset-bottom);
   overflow: hidden;
   border-radius: 0 20px 20px 0;
-  background: var(--dsw-specific-sidebar-fill, var(--ta-canvas));
+  background: var(--ta-surface-2);
   border-right: 0.5px solid var(--ta-line-2);
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.42);
   transform: translateX(-104%);
