@@ -115,7 +115,7 @@
    * Menu.module.css) so every dropdown reads as the same material. */
   border: 0;
   border-radius: 20px;
-  background: var(--dsw-specific-menu);
+  background: var(--ta-layer-3);
   --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
   color: var(--ta-ink);
@@ -181,7 +181,7 @@
   top: 0;
   z-index: 1;
   padding: 5px 8px 3px;
-  background: var(--dsw-specific-menu);
+  background: var(--ta-layer-3);
   color: var(--ta-ink-3);
   font-size: var(--ta-text-xs);
   line-height: 18px;
@@ -300,7 +300,7 @@
   padding: 0 8px 0 10px;
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
-  background: var(--dsw-alias-fill-tsp-secondary, rgb(128 128 128 / 0.12));
+  background: var(--ta-hover);
   font-size: var(--ta-text-xs);
 }
 
