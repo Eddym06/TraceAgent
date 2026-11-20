@@ -8,7 +8,7 @@
 }
 
 .field + .field {
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 0.5px solid var(--ta-line-2);
 }
 
 .head {
@@ -23,7 +23,7 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 1.5;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .badges {
@@ -39,12 +39,12 @@
   font: inherit;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   cursor: pointer;
 }
 
 .reset:hover:not(:disabled) {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .reset:disabled {
@@ -56,20 +56,20 @@
   padding: 0 12px;
   border: 0.5px solid var(--ta-line-control);
   border-radius: 8px;
-  background: var(--dsw-alias-bg-layer-3);
+  background: var(--ta-layer-3);
   font: inherit;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .input:focus-visible {
   outline: none;
-  border-color: var(--dsw-alias-brand-primary);
+  border-color: var(--ta-ink);
 }
 
 .input:disabled {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: default;
 }
 
@@ -89,5 +89,5 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }

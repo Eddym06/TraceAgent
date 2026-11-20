@@ -2,20 +2,20 @@
 
 .card {
   list-style: none;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: 16px;
-  background: var(--dsw-alias-bg-layer-3);
+  background: var(--ta-layer-3);
   transition: border-color .16s, background .16s;
 }
 
 .card:hover {
-  border-color: var(--dsw-alias-label-dimmed);
+  border-color: var(--ta-ink-5);
 }
 
 /* An open card reads as the one being worked on, not merely taller. */
 .cardOpen {
-  background: var(--dsw-alias-bg-layer-2);
-  border-color: var(--dsw-alias-label-dimmed);
+  background: var(--ta-layer-2);
+  border-color: var(--ta-ink-5);
 }
 
 .header {
@@ -35,7 +35,7 @@
 }
 
 .header:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--ta-ink);
   outline-offset: -2px;
 }
 
@@ -53,18 +53,18 @@
   font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
 }
 
 .description {
   font-size: 13px;
   line-height: 1.5;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 .chevron {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   transition: transform .16s;
 }
 
@@ -73,7 +73,7 @@
 }
 
 .body {
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 0.5px solid var(--ta-line-2);
   margin: 0 16px;
   padding-bottom: 8px;
 }
@@ -82,7 +82,7 @@
   margin: 12px 0 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* Carried on the header so a collapsed card still says it holds edits. */
@@ -97,7 +97,7 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 0 4px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 0.5px solid var(--ta-line-2);
 }
 
 .failed {
@@ -122,19 +122,19 @@
 }
 
 .discard {
-  border-color: var(--dsw-alias-border-l2);
+  border-color: var(--ta-line-2);
   background: none;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .discard:hover:not(:disabled) {
-  color: var(--dsw-alias-label-primary);
-  border-color: var(--dsw-alias-label-dimmed);
+  color: var(--ta-ink);
+  border-color: var(--ta-ink-5);
 }
 
 .save {
-  background: var(--dsw-alias-label-primary);
-  color: var(--dsw-alias-bg-layer-3);
+  background: var(--ta-ink);
+  color: var(--ta-layer-3);
 }
 
 .discard:disabled,
@@ -145,6 +145,6 @@
 
 .discard:focus-visible,
 .save:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--ta-ink);
   outline-offset: 1px;
 }
