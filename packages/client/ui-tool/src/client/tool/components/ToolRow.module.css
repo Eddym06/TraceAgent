@@ -50,7 +50,7 @@
    shared product accent and tool-owned action title. */
 .root[data-tool^='cordis_'] .leading,
 .root[data-tool^='cordis_'] .title {
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--ta-accent);
 }
 
 .root[data-tool^='cordis_'] .title {
@@ -58,11 +58,11 @@
 }
 
 .root[data-tool^='cordis_'] .sep {
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--ta-accent);
 }
 
 .chevron {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 .title {
@@ -75,7 +75,7 @@
   height: 2px;
   border-radius: 1px;
   margin: 0 8px;
-  background: var(--dsw-alias-label-caption);
+  background: var(--ta-ink-4);
 }
 
 .summary {
@@ -86,7 +86,7 @@
   white-space: nowrap;
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* Trailing summary fragment kept out of .summary's ellipsis, for a count whose
@@ -100,7 +100,7 @@
   white-space: nowrap;
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* Diff-row +/- totals: the code font, matching the diff body the numbers
@@ -114,7 +114,7 @@
   margin-left: 10px;
   font-family: var(--ds-font-family-code);
   font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 2px);
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
   transform: translateY(0.5px);
 }
 
@@ -137,22 +137,22 @@
   text-align: left;
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   text-decoration: underline dotted;
-  text-decoration-color: var(--dsw-alias-label-tertiary);
+  text-decoration-color: var(--ta-ink-3);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
 }
 
 .fileLink:hover {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   text-decoration-color: currentColor;
 }
 
 /* Error row's collapsed summary: the failure's first line in the error color. */
 .errorSummary {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 /* Expanded body + Inspect pill wrapper (sibling of .row: clicks never toggle). */
@@ -172,13 +172,13 @@
   gap: 4px;
   margin: 4px 0 2px 4px;
   padding: 2px 8px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--ta-line-3);
   border-radius: 999px;
   corner-shape: round;
   /* Base background, not bg-overlay: the overlay token is a raised dark
      surface and reads too heavy for a quiet in-flow affordance. */
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--ta-canvas);
+  color: var(--ta-ink-2);
   font-size: 11px;
   line-height: 16px;
   cursor: pointer;
@@ -193,8 +193,8 @@
 
 /* Solid hover fill (a translucent token would let content bleed through). */
 .inspectButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover-solid);
-  color: var(--dsw-alias-label-primary);
+  background: var(--ta-surface-2);
+  color: var(--ta-ink);
 }
 
 /* Expanded-body scroll wrapper for the run_code CodeBlock; the IN/OUT card
@@ -213,9 +213,9 @@
   display: flex;
   flex-direction: column;
   margin: 4px 0 4px 4px;
-  border: 0.5px solid var(--dsw-alias-border-l1);
+  border: 0.5px solid var(--ta-line-1);
   border-radius: 12px;
-  background: var(--dsw-alias-markdown-code-block);
+  background: var(--ta-sunken);
   font: var(--dsw-font-markdown-code-block-small);
 }
 
@@ -254,7 +254,7 @@
   position: sticky;
   top: 0;
   align-self: start;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
 }
 
 /* l2 hairline between the IN and OUT sections, spanning the full card width
@@ -262,27 +262,27 @@
 .ioDivider {
   flex: none;
   height: 0.5px;
-  background: var(--dsw-alias-border-l2);
+  background: var(--ta-line-2);
 }
 
 .ioText {
   min-width: 0;
   white-space: pre-wrap;
   word-break: break-word;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 /* A failed call's OUT text shares the collapsed summary's error color. */
 .ioText[data-error] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .statAdded {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
 }
 
 .statRemoved {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .fileDeltaList {
@@ -298,10 +298,10 @@
   gap: 6px;
   max-width: 100%;
   padding: 2px 7px;
-  border: 0.5px solid var(--dsw-alias-border-l1);
+  border: 0.5px solid var(--ta-line-1);
   border-radius: 999px;
   corner-shape: round;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font: var(--dsw-font-xs-13);
 }
 
@@ -313,13 +313,13 @@
 
 .fileDeltaAdded {
   flex: none;
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
   font-family: var(--ds-font-family-code);
 }
 
 .fileDeltaRemoved {
   flex: none;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
   font-family: var(--ds-font-family-code);
 }
 
@@ -349,7 +349,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font: var(--dsw-font-xs-13);
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* The image card's in-card label: the view's replacement title, else the
@@ -359,7 +359,7 @@
   margin-bottom: 4px;
   overflow-wrap: anywhere;
   font: var(--dsw-font-sm-13);
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
 }
 
 /* The image card's own result text (media type, dimensions, byte size) under the
@@ -371,7 +371,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font: var(--dsw-font-xs-13);
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
 }
 
 /* In-row code renders at the smaller code size (12/18) via each primitive's
@@ -387,7 +387,7 @@
   --dsl-terminal-font: var(--dsw-font-markdown-code-block-small);
   --dsl-terminal-line-height: 18px;
   --dsl-terminal-output-max-height: 224px;
-  border: 0.5px solid var(--dsw-alias-border-l1);
+  border: 0.5px solid var(--ta-line-1);
 }
 
 /* Visually hidden run-state label for assistive technology: the StateDot and
