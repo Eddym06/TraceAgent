@@ -99,14 +99,36 @@ function parseBlocks(css) {
   const blocks = new Map()
   for (const m of css.matchAll(/(^|\n)(body[^{@]*?)\s*\{([^}]*)\}/g)) {
     const sel = m[2].trim()
-    if (blocks.has(sel)) continue
-    const vars = {}
-    for (const d of m[3].matchAll(/(--ta-[\w-]+):\s*oklch\(\s*([\d.]+)%?\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/g)) {
-      vars[d[1]] = c(Number(d[2]), Number(d[3]), Number(d[4]), d[5] === undefined ? undefined : Number(d[5]))
+    const vars = blocks.get(sel) ?? {}
+    for (const d of m[3].matchAll(/(--ta-[\w-]+):\s*([^;]+);/g)) {
+      const val = d[2].trim()
+      const oklch = /^oklch\(\s*([\d.]+)%?\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)$/.exec(val)
+      if (oklch !== null) {
+        vars[d[1]] = c(Number(oklch[1]), Number(oklch[2]), Number(oklch[3]), oklch[4] === undefined ? undefined : Number(oklch[4]))
+      } else {
+        const ref = /^var\((--ta-[\w-]+)\)$/.exec(val)
+        if (ref !== null) vars[d[1]] = ref[1]
+      }
     }
     blocks.set(sel, vars)
   }
   return blocks
+}
+
+function resolveVars(raw) {
+  const resolved = {}
+  const visit = (key, depth = 0) => {
+    if (depth > 8) return undefined
+    const v = raw[key]
+    if (v === undefined) return undefined
+    if (typeof v === 'string') return visit(v, depth + 1)
+    return v
+  }
+  for (const key of Object.keys(raw)) {
+    const color = visit(key)
+    if (color !== undefined) resolved[key] = color
+  }
+  return resolved
 }
 
 function currentModes() {
@@ -115,7 +137,12 @@ function currentModes() {
   const dark = { ...light, ...b.get('body[data-ds-dark-theme]') }
   const hcl = { ...light, ...b.get("body[data-ta-contrast='high']") }
   const hcd = { ...dark, ...b.get("body[data-ta-contrast='high']"), ...b.get("body[data-ds-dark-theme][data-ta-contrast='high']") }
-  return { light, dark, highContrastLight: hcl, highContrastDark: hcd }
+  return {
+    light: resolveVars(light),
+    dark: resolveVars(dark),
+    highContrastLight: resolveVars(hcl),
+    highContrastDark: resolveVars(hcd),
+  }
 }
 
 const CURRENT_PAIRS = [
@@ -124,6 +151,23 @@ const CURRENT_PAIRS = [
   ['--ta-link', '--ta-canvas', 4.5], ['--ta-ok', '--ta-canvas', 4.5], ['--ta-warn-label', '--ta-canvas', 4.5],
   ['--ta-err', '--ta-canvas', 4.5], ['--ta-focus', '--ta-canvas', 3], ['--ta-focus', '--ta-surface-1', 3],
   ['--ta-line-4', '--ta-canvas', 3], ['--ta-line-control', '--ta-canvas', 3], ['--ta-line-control', '--ta-surface-1', 3], ['--ta-line-control', '--ta-surface-2', 3], ['--ta-line-control', '--ta-surface-3', 3],
+  ['--ta-state-running', '--ta-canvas', 4.5], ['--ta-state-running', '--ta-surface-1', 4.5],
+  ['--ta-state-waiting-fill', '--ta-canvas', 3], ['--ta-state-waiting-fill', '--ta-surface-1', 3],
+  ['--ta-state-waiting-text', '--ta-canvas', 4.5], ['--ta-state-waiting-text', '--ta-surface-1', 4.5],
+  ['--ta-state-waiting', '--ta-canvas', 4.5],
+  ['--ta-state-blocked-fill', '--ta-canvas', 3], ['--ta-state-blocked-fill', '--ta-surface-1', 3],
+  ['--ta-state-blocked-text', '--ta-canvas', 4.5], ['--ta-state-blocked-text', '--ta-surface-1', 4.5],
+  ['--ta-state-blocked', '--ta-canvas', 4.5],
+  ['--ta-state-done-fill', '--ta-canvas', 3], ['--ta-state-done-fill', '--ta-surface-1', 3],
+  ['--ta-state-done-text', '--ta-canvas', 4.5], ['--ta-state-done-text', '--ta-surface-1', 4.5],
+  ['--ta-state-done', '--ta-canvas', 4.5],
+  ['--ta-state-failed-fill', '--ta-canvas', 3], ['--ta-state-failed-fill', '--ta-surface-1', 3],
+  ['--ta-state-failed-text', '--ta-canvas', 4.5], ['--ta-state-failed-text', '--ta-surface-1', 4.5],
+  ['--ta-state-failed', '--ta-canvas', 4.5],
+  ['--ta-state-reversible', '--ta-canvas', 4.5], ['--ta-state-reversible', '--ta-surface-1', 4.5],
+  ['--ta-risk-low', '--ta-canvas', 4.5], ['--ta-risk-low', '--ta-surface-1', 4.5],
+  ['--ta-risk-medium-fill', '--ta-canvas', 3], ['--ta-risk-medium-text', '--ta-canvas', 4.5], ['--ta-risk-medium', '--ta-canvas', 4.5],
+  ['--ta-risk-high-fill', '--ta-canvas', 3], ['--ta-risk-high-text', '--ta-canvas', 4.5], ['--ta-risk-high', '--ta-canvas', 4.5],
 ]
 
 function report(title, modes, pairs, label) {
@@ -151,4 +195,6 @@ if (process.argv.includes('--json')) {
   console.log('| set | mode | fg | bg | min | ratio | ok | note |\n| --- | --- | --- | --- | --- | --- | --- | --- |')
   for (const r of rows) console.log(`| ${r.set} | ${r.mode} | ${r.fg} | ${r.bg} | ${r.min} | ${r.ratio} | ${r.pass ? 'ok' : 'FALLA'} | ${r.note} |`)
 }
-process.exitCode = rows.some(r => !r.pass && r.set === 'candidate') ? 1 : 0
+process.exitCode = rows.some(
+  r => !r.pass && (r.set === 'candidate' || r.fg.startsWith('--ta-state-') || r.fg.startsWith('--ta-risk-')),
+) ? 1 : 0

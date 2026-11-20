@@ -106,7 +106,7 @@ describe('semantic layer', () => {
     for (const [name, vars] of Object.entries(palettes)) {
       for (const [key, value] of Object.entries(vars)) {
         // The aurora is a stack of gradients whose stops are written as oklch; it is not one colour.
-        if (!key.startsWith('--ta-') || /shadow|aurora|ring-width|density|space|row-height|text-|font-|ease|dur-/.test(key)) continue
+        if (!key.startsWith('--ta-') || /shadow|aurora|ring-width|density|space|row-height|text-|font-|ease|dur-|motion-|radius-|elevation-/.test(key)) continue
         expect(() => parseOklch(value, vars), `${name} ${key}`).not.toThrow()
       }
     }
@@ -164,14 +164,77 @@ describe('contrast', () => {
       expect(contrast('var(--ta-line-3)', `var(${surface})`, vars), `border on ${surface}`).toBeGreaterThanOrEqual(3)
     }
   })
+
+  it.each(Object.entries(palettes))('keeps Hilo agentic state and risk text at 4.5:1 and fills at 3:1 (%s)', (_name, vars) => {
+    const textTokens = [
+      '--ta-state-running',
+      '--ta-state-waiting-text',
+      '--ta-state-waiting',
+      '--ta-state-blocked-text',
+      '--ta-state-blocked',
+      '--ta-state-done-text',
+      '--ta-state-done',
+      '--ta-state-failed-text',
+      '--ta-state-failed',
+      '--ta-state-reversible',
+      '--ta-risk-low',
+      '--ta-risk-medium-text',
+      '--ta-risk-medium',
+      '--ta-risk-high-text',
+      '--ta-risk-high',
+    ]
+    const fillTokens = [
+      '--ta-state-waiting-fill',
+      '--ta-state-blocked-fill',
+      '--ta-state-done-fill',
+      '--ta-state-failed-fill',
+      '--ta-risk-medium-fill',
+      '--ta-risk-high-fill',
+    ]
+    for (const surface of surfaces) {
+      for (const token of textTokens) {
+        expect(contrast(`var(${token})`, `var(${surface})`, vars), `${token} on ${surface}`).toBeGreaterThanOrEqual(4.5)
+      }
+      for (const token of fillTokens) {
+        expect(contrast(`var(${token})`, `var(${surface})`, vars), `${token} on ${surface}`).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
+  it('keeps separate light-mode fill and text tokens for amber and carmine states', () => {
+    expect(light['--ta-state-waiting-fill']).not.toBe(light['--ta-state-waiting-text'])
+    expect(light['--ta-state-failed-fill']).not.toBe(light['--ta-state-failed-text'])
+    expect(light['--ta-state-blocked-fill']).not.toBe(light['--ta-state-blocked-text'])
+  })
 })
 
 describe('motion and focus', () => {
   it('zeroes the motion tokens and animations when the user prefers reduced motion', () => {
     const reduced = tokens.slice(tokens.indexOf('@media (prefers-reduced-motion: reduce)'))
-    for (const token of ['--ta-dur-1', '--ta-dur-2', '--ta-dur-3', '--ta-dur-4']) expect(reduced).toContain(`${token}: 0ms`)
+    for (const token of [
+      '--ta-dur-1', '--ta-dur-2', '--ta-dur-3', '--ta-dur-4',
+      '--ta-motion-fast', '--ta-motion-confirm', '--ta-motion-fade',
+      '--ta-motion-expand', '--ta-motion-slow', '--ta-motion-pulse',
+    ]) {
+      expect(reduced).toContain(`${token}: 0ms`)
+    }
     expect(reduced).toContain('animation-duration: 0.01ms !important')
     expect(reduced).toContain('transition-duration: 0.01ms !important')
+  })
+
+  it('exposes unified motion, radii, and elevation scales alongside legacy duration tokens', () => {
+    for (const token of [
+      '--ta-dur-1', '--ta-dur-2', '--ta-dur-3', '--ta-dur-4',
+      '--ta-motion-fast', '--ta-motion-confirm', '--ta-motion-fade',
+      '--ta-motion-expand', '--ta-motion-slow', '--ta-motion-pulse',
+      '--ta-ease-standard', '--ta-ease-enter', '--ta-ease-exit',
+      '--ta-radius-sm', '--ta-radius-md', '--ta-radius-lg', '--ta-radius-pill',
+      '--ta-elevation-0', '--ta-elevation-1', '--ta-elevation-2',
+    ]) {
+      expect(light[token], token).toBeDefined()
+    }
+    expect(dark['--ta-elevation-1']).toBeDefined()
+    expect(dark['--ta-elevation-2']).toBeDefined()
   })
 
   it('draws a visible focus ring for keyboard focus', () => {
