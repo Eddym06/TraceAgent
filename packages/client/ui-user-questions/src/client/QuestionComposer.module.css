@@ -22,7 +22,7 @@
   border: 0;
   --dsw-elevation-stroke-color: var(--ta-line-1);
   border-radius: 20px;
-  background: var(--dsw-specific-input-major);
+  background: var(--ta-surface-1);
   box-shadow: var(--dsw-elevation-panel);
   color: var(--ta-ink);
   overflow: hidden;
@@ -279,7 +279,7 @@
 .badge {
   padding: 0 4px;
   border-radius: var(--ta-radius-sm);
-  background: var(--dsw-specific-sidebar-nav-item-active-accent);
+  background: var(--ta-accent-soft);
   color: var(--ta-accent);
   font-size: var(--ta-text-2xs);
   line-height: 18px;
