@@ -17,6 +17,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--ta-accent);
   animation: ta-live-dot 1.6s ease-in-out infinite;
 }
