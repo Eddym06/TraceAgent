@@ -22,7 +22,7 @@
 
 /* Selected session: tinted fill plus a short signal bar on the leading edge. */
 .sessionRow.selected {
-  background: color-mix(in srgb, var(--ta-signal) 9%, var(--dsw-alias-interactive-bg-hover));
+  background: color-mix(in srgb, var(--ta-signal) 9%, var(--ta-hover));
 }
 
 .sessionRow.selected::before {
