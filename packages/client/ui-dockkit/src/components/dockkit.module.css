@@ -57,7 +57,7 @@
 }
 
 .divider::before {
-  background: var(--dsw-alias-border-l4);
+  background: var(--ta-line-4);
 }
 
 .splitRow > .divider {
@@ -112,11 +112,11 @@
 }
 
 .splitRow > .divider::after {
-  background: linear-gradient(to bottom, transparent, var(--dsw-alias-label-caption) 50%, transparent) center / 1px 100% no-repeat;
+  background: linear-gradient(to bottom, transparent, var(--ta-ink-4) 50%, transparent) center / 1px 100% no-repeat;
 }
 
 .splitColumn > .divider::after {
-  background: linear-gradient(to right, transparent, var(--dsw-alias-label-caption) 50%, transparent) center / 100% 1px no-repeat;
+  background: linear-gradient(to right, transparent, var(--ta-ink-4) 50%, transparent) center / 100% 1px no-repeat;
 }
 
 /* Both floors: a flex item's minimum is its content's, and a body's longest
@@ -234,7 +234,7 @@
   content: '';
   width: 0.5px;
   height: 14px;
-  background: var(--dsw-alias-border-l4);
+  background: var(--ta-line-4);
 }
 
 /* The active chip is a filled capsule and needs no rule against it: the two
@@ -248,7 +248,7 @@
 .slotCaret::before {
   width: 2px;
   height: 20px;
-  background: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  background: var(--ta-accent);
 }
 
 /* The chip: a 28px capsule whose title runs to the right inset. The close
@@ -264,7 +264,7 @@
   max-width: 170px;
   height: 28px;
   padding: 0 10px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1;
   white-space: nowrap;
@@ -321,7 +321,7 @@
   width: 20px;
   height: 20px;
   padding: 0;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   line-height: 1;
   background: transparent;
   border: none;
@@ -351,7 +351,7 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   line-height: 1;
   background: transparent;
   border: none;
@@ -360,23 +360,23 @@
 }
 
 .addTab:hover {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--ta-ink);
+  background: var(--ta-hover);
 }
 
 .tabClose:hover {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--ta-ink);
+  background: var(--ta-hover);
 }
 
 .tab:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* The active chip is the filled capsule, in the tag fill; the rest are bare text. */
 .tabActive {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-markdown-tag);
+  color: var(--ta-ink);
+  background: var(--ta-surface-3);
 }
 
 /* A pane's lone unclosable chip is a label, not a choice: no capsule, no
@@ -384,7 +384,7 @@
    yields to a close control, so it keeps the clipped fade alone. */
 .tab.tabQuiet,
 .tab.tabQuiet:hover {
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   background: transparent;
   cursor: default;
 }
@@ -413,7 +413,7 @@
   width: 28px;
   height: 28px;
   padding: 6px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   line-height: 1;
   background: transparent;
   border: none;
@@ -427,7 +427,7 @@
 }
 
 .iconButton:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .iconButton:disabled {
@@ -448,8 +448,8 @@
   flex-direction: column;
   min-width: 96px;
   padding: 4px;
-  background: var(--dsw-alias-bg-layer-3);
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--ta-layer-3);
+  border: 0.5px solid var(--ta-line-2);
   border-radius: 6px;
 }
 
@@ -459,7 +459,7 @@
 
 .menuItem {
   padding: 5px 8px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--ta-ink);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   text-align: left;
   background: transparent;
@@ -469,7 +469,7 @@
 }
 
 .menuItem:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 /* No padding of its own: a tab's body reaches the pane's edges and the strip's
@@ -490,7 +490,7 @@
 .empty {
   margin: 0;
   padding: 12px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   font-size: var(--dsh-content-font-size-secondary, 13px);
 }
 
@@ -567,8 +567,8 @@
   min-height: 0;
   padding: 12px;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
-  border: 1.5px dashed var(--dsw-alias-border-l2);
+  color: var(--ta-ink-3);
+  border: 1.5px dashed var(--ta-line-2);
   border-radius: 12px;
   transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out;
   animation: dockHintIn 140ms ease-out;
@@ -577,9 +577,9 @@
 /* The card under the pointer takes the accent: a tinted ground over the scrim,
    an accent dashed frame, and secondary ink for the glyph and caption. */
 .dockHint[data-dockkit-drop-active] .dockHintCard {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 8%, transparent);
-  border-color: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  border-color: var(--ta-accent);
 }
 
 .dockHintCard svg {
@@ -645,12 +645,12 @@
   /* The body inside is unpadded and reaches the edges, so the frame clips it
      to its own corners. */
   overflow: hidden;
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--ta-layer-2);
   border-radius: 20px;
   /* The menu's shadow with the stroke rebound one step lighter than the
      default (l2): the panel reads as the same kind of raised surface, and the
      shadow's hairline outlines it, so the frame draws no border of its own. */
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l2);
+  --dsw-elevation-stroke-color: var(--ta-line-2);
   box-shadow: var(--dsw-elevation-prominent);
   pointer-events: auto;
 }
@@ -714,8 +714,8 @@
   bottom: 4px;
   width: 16px;
   height: 16px;
-  border-right: 1.5px solid var(--dsw-alias-label-caption);
-  border-bottom: 1.5px solid var(--dsw-alias-label-caption);
+  border-right: 1.5px solid var(--ta-ink-4);
+  border-bottom: 1.5px solid var(--ta-ink-4);
   border-bottom-right-radius: 16px;
   opacity: 0;
   transition: opacity 120ms ease-out;
@@ -727,5 +727,5 @@
 }
 
 .floatResize:hover::after {
-  border-color: var(--dsw-alias-label-tertiary);
+  border-color: var(--ta-ink-3);
 }
