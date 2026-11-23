@@ -207,6 +207,11 @@ export function CommandPalette({
             </div>
           )}
         </div>
+        <div className={css.footer} aria-hidden="true">
+          <span className={css.footerHint}><kbd className={css.kbd}>↑↓</kbd> Navigate</span>
+          <span className={css.footerHint}><kbd className={css.kbd}>↵</kbd> Open</span>
+          <span className={css.footerHint}><kbd className={css.kbd}>Esc</kbd> Close</span>
+        </div>
       </div>
     </div>
   )

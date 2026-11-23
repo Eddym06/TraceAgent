@@ -91,6 +91,35 @@
   transition: left var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }
 
+.handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 28px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--ta-line-4);
+  opacity: 0;
+  transform: translate(-50%, -50%) scaleY(0.7);
+  transition:
+    opacity 140ms ease,
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 140ms ease;
+}
+
+.handle:hover::after,
+.handle[data-dragging]::after {
+  opacity: 1;
+  transform: translate(-50%, -50%) scaleY(1);
+}
+
+.handle[data-dragging]::after {
+  background: var(--ta-accent);
+  height: 40px;
+}
+
 .frame[data-dragging] .handle {
   transition: none;
 }

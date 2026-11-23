@@ -9,8 +9,8 @@
   overflow: hidden;
   width: 100%;
   max-width: var(--dsh-chat-content-width);
-  border: 1px solid var(--ta-warn-2);
-  border-radius: 20px;
+  border: 0.5px solid color-mix(in srgb, var(--ta-warn) 45%, var(--ta-line-2));
+  border-radius: 22px;
   background: var(--ta-surface-1);
   box-shadow: var(--dsw-shadow-lv2);
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);

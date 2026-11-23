@@ -16,35 +16,22 @@
   overflow: hidden;
 }
 
-/* Running sweep (deepsuite ShimmerText pattern): a fixed-width glare band —
-   theme background at 60% — glides over the row content from off-left to
-   off-right, washing glyphs and icon toward the background as it passes.
-   ease-out with a 10% end hold gives each pass a beat before the next. */
-.root[data-state='running'] .row::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  min-width: 300px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    color-mix(in srgb, var(--ta-canvas) 60%, transparent) 55%,
-    transparent 100%
-  );
-  background-repeat: no-repeat;
-  background-size: 300px 100%;
-  transform: translateX(-300px);
-  animation: dsh-tool-row-sweep 2.6s ease-out infinite;
-  pointer-events: none;
+/* Living leading indicator: pulses the icon slot cleanly without washing
+   out row text contrast while a tool runs. */
+.root[data-state='running'] .leading {
+  color: var(--ta-ink);
+  animation: dsh-tool-leading-pulse 1.2s ease-in-out infinite;
 }
 
-@keyframes dsh-tool-row-sweep {
-  0% { transform: translateX(-300px); }
-  90%, 100% { transform: translateX(100%); }
+@keyframes dsh-tool-leading-pulse {
+  50% {
+    opacity: 0.42;
+    transform: scale(0.92);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .root[data-state='running'] .row::after {
+  .root[data-state='running'] .leading {
     animation: none;
   }
 }

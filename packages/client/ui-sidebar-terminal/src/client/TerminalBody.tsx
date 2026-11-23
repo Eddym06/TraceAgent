@@ -177,6 +177,18 @@ export function TerminalBody({
 
   return (
     <div className={css.root} data-terminal-state={status.kind}>
+      {status.kind === 'ready' && (
+        <div className={css.toolbar}>
+          <span className={css.statusDot} aria-hidden="true" />
+          <button
+            type="button"
+            className={css.clearBtn}
+            onClick={() => { term.current?.clear() }}
+          >
+            Clear
+          </button>
+        </div>
+      )}
       <div ref={host} className={css.host} role="group" aria-label={t('terminal.aria')} />
       {status.kind === 'connecting' && <p className={css.note} role="status">{t('terminal.connecting')}</p>}
       {status.kind === 'failed' && (

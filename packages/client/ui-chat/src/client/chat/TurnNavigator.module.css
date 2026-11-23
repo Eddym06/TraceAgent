@@ -109,23 +109,24 @@
   position: absolute;
   top: 50%;
   left: 0;
-  width: 12px;
+  width: 20px;
   height: 2px;
   border-radius: 2px;
   background: var(--ta-line-4);
   content: '';
-  transform: translateY(-50%);
-  transition: width 140ms ease, background-color 140ms ease;
+  transform-origin: left center;
+  transform: translateY(-50%) scaleX(0.6);
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms ease, opacity 140ms ease;
 }
 
 /* Ordered before hover/active so those states keep their stronger tick. */
 .markUnloaded::before {
-  width: 8px;
+  transform: translateY(-50%) scaleX(0.4);
   opacity: 0.6;
 }
 
 .markPreview::before {
-  width: 18px;
+  transform: translateY(-50%) scaleX(0.9);
   background: var(--ta-ink-3);
 }
 
@@ -134,7 +135,7 @@
 }
 
 .markActive::before {
-  width: 20px;
+  transform: translateY(-50%) scaleX(1);
   background: var(--ta-ink);
 }
 
@@ -142,7 +143,7 @@
    the rest of the rail never uses, and a hairline ring keeps it legible
    against a busy transcript. */
 .mark:focus-visible::before {
-  width: 20px;
+  transform: translateY(-50%) scaleX(1);
   background: var(--ta-accent);
 }
 
@@ -174,8 +175,10 @@
   border: 0;
   border-radius: var(--ta-radius-md);
   color: var(--ta-ink);
-  background: var(--ta-surface-1);
-  box-shadow: var(--dsw-elevation-panel);
+  background: var(--ta-glass-bg);
+  -webkit-backdrop-filter: var(--ta-glass-blur);
+  backdrop-filter: var(--ta-glass-blur);
+  box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
   pointer-events: none;
   animation: dsh-turn-preview-enter 120ms ease-out;
   transition: top 140ms cubic-bezier(0.2, 0.8, 0.2, 1);

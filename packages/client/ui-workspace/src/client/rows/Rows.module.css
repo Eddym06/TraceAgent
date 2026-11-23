@@ -278,13 +278,17 @@
 }
 
 .projectRow:hover .rowActions,
+.projectRow:focus-within .rowActions,
 .sessionRow:hover .rowActions,
+.sessionRow:focus-within .rowActions,
 .projectRow.menuOpen .rowActions,
 .sessionRow.menuOpen .rowActions {
   display: inline-flex;
+  animation: row-in 140ms var(--ta-ease-out);
 }
 
 .sessionRow:hover .time,
+.sessionRow:focus-within .time,
 .sessionRow.menuOpen .time {
   display: none;
 }

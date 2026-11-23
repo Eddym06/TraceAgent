@@ -93,6 +93,20 @@
   corner-shape: round;
   background: var(--ta-ink-4);
   pointer-events: none;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.flowItem[data-turn-process-member]:has([data-state='running'])::after {
+  background: var(--ta-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ta-ink) 18%, transparent);
+}
+
+.flowItem[data-turn-process-member]:has([data-state='error'])::after {
+  background: var(--ta-err);
+}
+
+.flowItem[data-turn-process-member]:has([data-state='done'])::after {
+  background: var(--ta-ok);
 }
 
 @media (prefers-reduced-motion: no-preference) {

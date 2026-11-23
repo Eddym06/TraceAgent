@@ -196,3 +196,20 @@
 .dot[data-status="idle"] {
   background: var(--ta-ink-3);
 }
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  border-top: 0.5px solid var(--ta-line-1);
+  background: color-mix(in srgb, var(--ta-surface-2) 55%, transparent);
+  font-size: var(--ta-text-2xs);
+  color: var(--ta-ink-3);
+}
+
+.footerHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}

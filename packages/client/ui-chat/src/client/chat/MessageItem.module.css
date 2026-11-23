@@ -36,12 +36,13 @@
       color-mix(in srgb, white 5%, transparent) 100%
     ),
     color-mix(in srgb, var(--ta-canvas) var(--ta-bubble-haze, 46%), transparent);
-  border: 0.5px solid transparent;
+  border: none;
   border-radius: 22px;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
   position: relative;
-  /* No edge lines: only a soft contact shadow. The glass edge is the lens in glass-lens.ts. */
-  box-shadow: 0 12px 28px -16px light-dark(rgb(30 50 90 / 35%), rgb(0 0 0 / 60%));
+  box-shadow:
+    var(--ta-lg-rim),
+    0 8px 20px -12px light-dark(rgb(30 50 90 / 26%), rgb(0 0 0 / 48%));
   /* 42px single-line bubble at the default size: 22 line + 10 vertical
      padding each side; the Settings font-size preference moves size and line
      height together through the body-published axis. */

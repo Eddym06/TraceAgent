@@ -1,5 +1,5 @@
 /** Composer takeover and multi-request decision tray for pending approvals. */
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Button } from '@eddym06/traceagent-client-ui-primitives'
 import type { ApprovalComposerProps, ApprovalDecision, ApprovalRiskLevel, PendingApproval } from './contract/slots.ts'
 import type { ApprovalKey } from './locales.ts'
@@ -96,6 +96,24 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
       })
     }
   }
+
+  useEffect(() => {
+    if (isTray || answering.has(primary.key)) return undefined
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target !== null && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+      if (event.key === 'a' || event.key === 'A') {
+        event.preventDefault()
+        answerOne(primary, 'allowed-once')
+      } else if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault()
+        answerOne(primary, 'rejected')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => { window.removeEventListener('keydown', onKeyDown) }
+  }, [isTray, primary, answering])
 
   return (
     <div className={css.root} data-approval-key={primary.key} data-tray={isTray ? 'multi' : 'single'}>

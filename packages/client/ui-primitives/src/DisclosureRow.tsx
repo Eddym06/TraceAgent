@@ -101,7 +101,7 @@ export function DisclosureRow({
         <span id={titleId} className={clsx(css.title, titleClassName)}>{title}</span>
         {(keepContentWhenOpen || !open) && collapsedContent}
       </div>
-      {open && children}
+      {open && <div className={css.body}>{children}</div>}
     </div>
   )
 }
