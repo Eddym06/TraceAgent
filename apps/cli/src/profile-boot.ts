@@ -20,6 +20,7 @@ import type { EntryOptions } from '@eddym06/cordis-plugin-loader'
 import {
   boot,
   composeEntries,
+  exposeBundledSkills,
   healProfilesModuleFallback,
   initProfile,
   installFailLoud,
@@ -333,6 +334,7 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
   ])
   // Cloned for the same insert-aliasing reason as composeLive: the boot
   // application must not mutate the objects later reloads recompose from.
+  exposeBundledSkills(INSTALL_ANCHOR)
   const ctx = await boot(NAME, rootConfig, structuredClone(allPatches(composed)), (hostCtx) => {
     app.current = hostCtx
     // Before any config-tree entry mounts, so plugins resolve all launch-time

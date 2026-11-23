@@ -785,19 +785,6 @@ export async function assertEntriesActivated(ctx: Context, binName: string): Pro
  * preparation failed` when `prepare` threw before any config-tree entry
  * mounted, `plugin tree failed to load` afterwards.
  */
-function ensureDefaultBundledSkillDir(): void {
-  if (process.env.DSH_SNAPSHOT === 'replay' || process.env.DSH_BUNDLED_SKILL_DIR !== undefined) return
-  let pkgJsonPath: string
-  try {
-    pkgJsonPath = createRequire(import.meta.url).resolve('@eddym06/traceagent-skill-filesystem/package.json')
-  } catch {
-    // `@eddym06/traceagent-skill-filesystem` is optional in minimal deployments without local skill discovery.
-    return
-  }
-  const bundledDir = resolve(dirname(pkgJsonPath), 'bundled-skills')
-  if (existsSync(bundledDir)) process.env.DSH_BUNDLED_SKILL_DIR = bundledDir
-}
-
 export async function boot(
   binName: string,
   absoluteConfigPath: string,
@@ -805,7 +792,6 @@ export async function boot(
   prepare?: (ctx: Context) => Promise<void> | void,
   bareModuleBaseUrl?: string,
 ): Promise<Context> {
-  ensureDefaultBundledSkillDir()
   const ctx = new Context()
   // Two failure labels: `prepare` runs before any config-tree entry mounts,
   // so its failure is host setup, not the plugin tree.
@@ -846,6 +832,33 @@ export async function boot(
       : deepest instanceof Error && deepest !== cause ? `\n${deepest.stack ?? deepest.message}` : ''
     throw new Error(`${binName}: ${stage}: ${detail}${stack}`, { cause })
   }
+}
+
+/**
+ * Export `DSH_BUNDLED_SKILL_DIR` so the local skill provider mounts the first-party skills that ship in the
+ * `bundled-skills` directory of the installed `@eddym06/traceagent-skill-filesystem` package. Call it before
+ * {@link boot}: the provider reads the variable when it is constructed.
+ *
+ * The package is resolved from the host's own install, not from this package, because only the host declares
+ * `@eddym06/traceagent-skill-filesystem` as a dependency. A host that does not install it, or an install without
+ * a `bundled-skills` directory, mounts no bundled skills. An existing `DSH_BUNDLED_SKILL_DIR` (an explicit
+ * choice, for example a hermetic test root) and `DSH_SNAPSHOT=replay` (recorded catalogs must not change) both win.
+ * @param installAnchor - absolute path of a file inside the host package, usually its `package.json`.
+ * @returns the directory that was exported, or `undefined` when nothing was changed.
+ */
+export function exposeBundledSkills(installAnchor: string): string | undefined {
+  if (process.env.DSH_SNAPSHOT === 'replay' || process.env.DSH_BUNDLED_SKILL_DIR !== undefined) return undefined
+  let packageJsonPath: string
+  try {
+    packageJsonPath = createRequire(installAnchor).resolve('@eddym06/traceagent-skill-filesystem/package.json')
+  } catch {
+    // The host does not install the skill provider; there is nothing to expose.
+    return undefined
+  }
+  const bundledDir = resolve(dirname(packageJsonPath), 'bundled-skills')
+  if (!existsSync(bundledDir)) return undefined
+  process.env.DSH_BUNDLED_SKILL_DIR = bundledDir
+  return bundledDir
 }
 
 /** Prompt-section name for the harness-source location line an app bin adds after boot. */
