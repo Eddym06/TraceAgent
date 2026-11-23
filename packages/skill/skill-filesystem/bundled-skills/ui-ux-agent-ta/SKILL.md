@@ -51,10 +51,16 @@ Cuatro modos; identifica en cuál estás:
 | Dirección visual, color, tipografía, layouts de página o app, estados, microcopy | `references/design-direction.md` |
 | Glass, elevación, instrumentos SVG, gráficos, tablas de datos | `references/materiality-and-dataviz.md` |
 | Accesibilidad, rendimiento, i18n/RTL, formularios, SEO | `references/quality-bars.md` |
+| Calibrar el gusto: pares "evita / prefiere" con código y capturas | `references/examples-yes-no.md` y `assets/examples/*.png` |
 | Cómo verificar y qué reportar | `references/verification.md` |
+| Revisar tu propio resultado con rúbrica y rehacer | `references/self-critique-loop.md` |
+| Listón de referencia (landing editorial, app de datos 3D) | `references/case-studies.md` |
 | Animación avanzada, scroll, 3D | skill `ui-motion-design-ta` |
+| Reglas de trabajo generales (autonomía, alcance, seguridad de datos) | skill `working-agreement-ta` |
 
-Carga solo lo que la tarea necesita; un ajuste de botón no requiere seis archivos.
+Carga solo lo que la tarea necesita; un ajuste de botón no requiere ocho archivos.
+
+**Material de partida** (`assets/`, copia lo que falte en el proyecto si no tiene equivalente): `tokens.css` (color claro/oscuro con `light-dark()`, espaciado, radios, elevación, movimiento), `type-scale.css` (escala fluida y clases de texto), `components.css` (botón, campos, interruptor, tarjeta, cristal, badge, segmentado, tabla, diálogo, menú, vacío, skeleton), `tailwind-theme.css` (mapeo a Tailwind v4) y `audit-snippet.js` (auditoría en el navegador). Es un punto de partida, no un dogma: adapta nombres y prefijos al proyecto y sustituye el acento por el de la marca.
 
 **Librerías.** Tienes libertad para usar las que sirvan, pero cada una debe pagar su peso:
 1. Lo que el proyecto ya usa tiene prioridad (misma librería de componentes, mismo sistema de iconos, mismo gestor de paquetes).
@@ -90,8 +96,11 @@ Detalle y cifras en `references/quality-bars.md`.
 
 Una tarea de interfaz no está terminada si solo compila. Sigue `references/verification.md`: construir, abrir en navegador si hay uno disponible, revisar claro/oscuro, 375/768/1280 px, teclado, reduced-motion, consola limpia.
 
+**Bucle de autocrítica (obligatorio en pantallas nuevas y rediseños).** Mira tus capturas con la rúbrica de `references/self-critique-loop.md` (jerarquía, alineación, espaciado, tipografía, color, coherencia, detalles, responsive), ejecuta `assets/audit-snippet.js`, corrige los tres defectos de mayor impacto y vuelve a capturar. Máximo tres iteraciones; ningún criterio puede quedar en 0.
+
 Reporte final, corto:
 - Qué cambió y dónde (archivos).
+- Puntuación de autocrítica y lo que quedó por debajo de 2.
 - Qué verificaste y cómo; **qué no pudiste verificar** y por qué.
 - Dependencias añadidas, si hay.
 - Hasta 5 sugerencias opcionales en la forma de la sección 1.

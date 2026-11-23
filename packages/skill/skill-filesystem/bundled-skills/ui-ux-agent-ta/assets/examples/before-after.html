@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evita / Prefiere</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../type-scale.css">
+<link rel="stylesheet" href="../components.css">
+<style>
+  .page { max-inline-size: 76rem; margin-inline: auto; padding: var(--space-8) var(--space-6) var(--space-16); display: grid; gap: var(--space-10); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); align-items: stretch; }
+  @media (max-width: 56rem) { .pair { grid-template-columns: 1fr; } }
+  .col { display: grid; gap: var(--space-3); align-content: start; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--step--2); font-weight: 650; letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+  .tag.no { color: var(--danger); } .tag.yes { color: var(--success); }
+  .stage { border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); padding: var(--space-6); min-block-size: 15rem; display: grid; align-content: center; gap: var(--space-4); background: var(--bg); }
+  .why { font-size: var(--step--1); color: var(--ink-2); max-inline-size: 60ch; }
+  h2.ui-h3 { margin: 0; }
+
+  /* ── Versiones "evita": reproducen los vicios típicos a propósito ── */
+  .bad-hero h3 { margin: 0; font-size: 2.1rem; text-align: center; background: linear-gradient(90deg, #6366f1, #c084fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .bad-hero p { margin: 0; text-align: center; color: #9ca3af; }
+  .bad-hero .cta { margin: 0 auto; padding: 12px 28px; border: 0; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #a855f7); color: #fff; font-size: 16px; transition: all .3s; box-shadow: 0 10px 40px rgba(139,92,246,.5); }
+  .bad-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .bad-cards div { background: #fff; border-radius: 16px; padding: 14px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.15); color: #9ca3af; font-size: 13px; }
+  .bad-cards b { display: grid; place-items: center; inline-size: 38px; block-size: 38px; margin: 0 auto 8px; border-radius: 10px; background: #eef2ff; font-size: 20px; }
+  .bad-kpi { background: #1f2937; color: #6b7280; padding: 18px; border-radius: 12px; display: grid; gap: 6px; }
+  .bad-kpi span { font-size: 14px; } .bad-kpi strong { font-size: 18px; color: #9ca3af; font-weight: 400; }
+  .bad-table { inline-size: 100%; border-collapse: collapse; font-size: 14px; color: #374151; }
+  .bad-table td, .bad-table th { padding: 6px; border: 1px solid #d1d5db; text-align: left; }
+  .bad-empty { text-align: center; color: #9ca3af; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <span class="ui-eyebrow">Guía visual</span>
+    <h1 class="ui-h1" style="margin:var(--space-2) 0 0">Evita / Prefiere</h1>
+  </header>
+
+  <section class="pair">
+    <div class="col"><span class="tag no">✕ Evita</span>
+      <div class="stage bad-hero" style="background:#fff">
+        <h3>Revoluciona el futuro de tu negocio con IA</h3>
+        <p>La plataforma todo en uno que transforma tu flujo de trabajo.</p>
+        <button class="cta">Empezar ahora</button>
+      </div>
+      <p class="why">Degradado índigo→violeta sin intención, promesa vacía, texto gris claro ilegible (≈2,5:1), sombra de neón, <code>transition: all</code>.</p>
+    </div>
+    <div class="col"><span class="tag yes">✓ Prefiere</span>
+      <div class="stage" style="justify-items:start">
+        <span class="ui-eyebrow">Facturación para estudios</span>
+        <h3 class="ui-h1" style="margin:0;max-inline-size:18ch">Cobra a tus clientes en dos clics</h3>
+        <p class="ui-lead" style="margin:0">Genera la factura, envíala y recibe el pago sin salir de tu correo.</p>
+        <div style="display:flex;gap:var(--space-3);align-items:center"><button class="ui-btn ui-btn--primary ui-btn--lg" type="button">Crear mi primera factura</button><span class="ui-small">Sin tarjeta · cancela cuando quieras</span></div>
+      </div>
+      <p class="why">Promesa concreta, titular alineado a la izquierda con medida corta, una sola acción primaria, texto secundario legible y datos que reducen la fricción.</p>
+    </div>
+  </section>
+
+  <section class="pair">
+    <div class="col"><span class="tag no">✕ Evita</span>
+      <div class="stage" style="background:#f3f4f6"><div class="bad-cards">
+        <div><b>🚀</b>Rápido<br>Rendimiento increíble</div>
+        <div><b>🔒</b>Seguro<br>Protección total</div>
+        <div><b>✨</b>Simple<br>Fácil de usar</div>
+      </div></div>
+      <p class="why">Tres tarjetas idénticas con emoji en caja, adjetivos sin prueba, sombra pesada, gris sobre blanco. No explica nada del producto.</p>
+    </div>
+    <div class="col"><span class="tag yes">✓ Prefiere</span>
+      <div class="stage"><div style="display:grid;grid-template-columns:1.4fr 1fr;gap:var(--space-3)">
+        <article class="ui-card" style="padding:var(--space-5);display:grid;gap:var(--space-2)"><span class="ui-eyebrow">Conciliación</span><strong class="ui-h3">Cruza cada cobro con su factura</strong><span class="ui-small">El 94 % de los movimientos se concilia solo; ves únicamente las excepciones.</span></article>
+        <article class="ui-card" style="padding:var(--space-5);display:grid;gap:var(--space-1);align-content:end"><span class="ui-small">Tiempo de cierre</span><span class="ui-num" style="font-size:var(--step-4);font-weight:650;letter-spacing:var(--tracking-display)">−6 h</span><span class="ui-caption">por mes y por equipo</span></article>
+      </div></div>
+      <p class="why">Tamaños y contenidos distintos según la importancia, dato verificable, borde de 1 px y sombra mínima, jerarquía de texto con tres niveles.</p>
+    </div>
+  </section>
+
+  <section class="pair">
+    <div class="col"><span class="tag no">✕ Evita</span>
+      <div class="stage" style="background:#111827"><div class="bad-kpi"><span>Ingresos totales del mes</span><strong>48200</strong></div></div>
+      <p class="why">Etiqueta más grande que el dato, número sin formato, gris sobre gris (≈3:1), sin contexto de cambio.</p>
+    </div>
+    <div class="col"><span class="tag yes">✓ Prefiere</span>
+      <div class="stage"><article class="ui-card" style="padding:var(--space-5);display:grid;gap:var(--space-2)">
+        <span class="ui-small">Ingresos</span>
+        <span class="ui-num" style="font-size:var(--step-5);font-weight:650;letter-spacing:var(--tracking-display);line-height:1">$48.200</span>
+        <span class="ui-badge" data-tone="success" style="justify-self:start">+12,4 % vs. mes anterior</span>
+      </article></div>
+      <p class="why">El dato manda por tamaño y peso, formato de miles, <code>tabular-nums</code>, delta con color semántico más texto (no solo color).</p>
+    </div>
+  </section>
+
+  <section class="pair">
+    <div class="col"><span class="tag no">✕ Evita</span>
+      <div class="stage" style="background:#fff"><table class="bad-table"><tr><th>Cliente</th><th>Importe</th><th>Estado</th></tr><tr><td>Marta Quiroga</td><td>1240</td><td>ok</td></tr><tr><td>Lucas Ferreyra</td><td>380.5</td><td>pendiente</td></tr><tr><td>Atelier Norte</td><td>2915</td><td>error</td></tr></table></div>
+      <p class="why">Rejilla completa de bordes, importes alineados a la izquierda y sin formato, estados en texto plano, cabecera igual que el cuerpo.</p>
+    </div>
+    <div class="col"><span class="tag yes">✓ Prefiere</span>
+      <div class="stage"><div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Cliente</th><th>Estado</th><th class="is-num">Importe</th></tr></thead><tbody>
+        <tr><td>Marta Quiroga</td><td><span class="ui-badge" data-tone="success">Pagado</span></td><td class="is-num">$1.240,00</td></tr>
+        <tr><td>Lucas Ferreyra</td><td><span class="ui-badge" data-tone="warning">Pendiente</span></td><td class="is-num">$380,50</td></tr>
+        <tr><td>Atelier Norte</td><td><span class="ui-badge" data-tone="danger">Rechazado</span></td><td class="is-num">$2.915,00</td></tr>
+      </tbody></table></div></div>
+      <p class="why">Solo líneas horizontales, cabecera sutil en versalitas, importes a la derecha con cifras tabulares, estados con color y texto.</p>
+    </div>
+  </section>
+
+  <section class="pair">
+    <div class="col"><span class="tag no">✕ Evita</span>
+      <div class="stage bad-empty" style="background:#fff"><p style="margin:0">No data</p></div>
+      <p class="why">El estado vacío es un callejón sin salida: no explica qué falta ni qué hacer.</p>
+    </div>
+    <div class="col"><span class="tag yes">✓ Prefiere</span>
+      <div class="stage" style="padding:0"><div class="ui-empty">
+        <p class="ui-empty__title" style="margin:0">Aún no has creado facturas</p>
+        <p class="ui-empty__text" style="margin:0">Cuando envíes la primera, aquí verás su estado de cobro y los recordatorios automáticos.</p>
+        <button class="ui-btn ui-btn--primary" type="button">Crear factura</button>
+      </div></div>
+      <p class="why">Dice qué es, qué se verá cuando haya datos y ofrece la acción directa.</p>
+    </div>
+  </section>
+</div>
+<script>
+  if (location.hash === "#dark") document.documentElement.dataset.theme = "dark";
+</script>
+</body>
+</html>

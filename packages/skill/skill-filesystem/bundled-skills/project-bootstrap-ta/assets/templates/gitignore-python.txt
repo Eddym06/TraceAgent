@@ -1,0 +1,38 @@
+# Entornos y caches de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+
+# Build y distribución
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Entorno y secretos (versiona solo .env.example)
+.env
+.env.*
+!.env.example
+
+# Notebooks y datos locales (ajusta según el proyecto)
+.ipynb_checkpoints/
+data/raw/
+*.sqlite3
+*.db
+
+# Editores y sistema
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db

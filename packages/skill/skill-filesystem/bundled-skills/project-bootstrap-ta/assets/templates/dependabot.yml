@@ -1,0 +1,32 @@
+# Guarda como `.github/dependabot.yml`. Ajusta los ecosistemas a los que use el proyecto
+# (npm, pip/uv, cargo, gomod, docker, github-actions).
+version: 2
+updates:
+  - package-ecosystem: npm            # también cubre pnpm y yarn
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:                         # espera antes de proponer versiones recién publicadas
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # - package-ecosystem: uv
+  #   directory: /
+  #   schedule: { interval: weekly }
+  #
+  # - package-ecosystem: docker
+  #   directory: /
+  #   schedule: { interval: weekly }

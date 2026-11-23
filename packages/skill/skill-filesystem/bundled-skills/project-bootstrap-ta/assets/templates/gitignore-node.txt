@@ -1,0 +1,40 @@
+# Dependencias y salidas de build
+node_modules/
+dist/
+build/
+.next/
+.nuxt/
+.output/
+.svelte-kit/
+.astro/
+coverage/
+*.tsbuildinfo
+
+# Entorno y secretos (versiona solo .env.example)
+.env
+.env.*
+!.env.example
+
+# Caches y herramientas
+.cache/
+.turbo/
+.vite/
+.eslintcache
+.parcel-cache/
+playwright-report/
+test-results/
+blob-report/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# Editores y sistema (versiona .editorconfig y, si el equipo lo acuerda, .vscode/extensions.json)
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db

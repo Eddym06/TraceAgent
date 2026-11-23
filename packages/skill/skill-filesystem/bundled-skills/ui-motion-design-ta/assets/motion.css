@@ -1,0 +1,85 @@
+/*
+ * ui-motion-design-ta · motion.css — tokens y utilidades de movimiento.
+ *
+ * Copia al proyecto si no tiene un lenguaje de movimiento propio. Todo usa solo
+ * transform/opacity, se interrumpe a mitad de camino (son transiciones, no
+ * animaciones que se reinician) y respeta prefers-reduced-motion.
+ */
+
+:root {
+  /* Curvas */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);          /* entradas, paneles, hojas: llegan rápido y asientan */
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);           /* salidas que abandonan la pantalla */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);      /* movimientos dentro de la misma superficie */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);   /* iconos, badges, interruptores (rebote corto) */
+  --ease-snap: cubic-bezier(0.2, 0, 0, 1);            /* herramientas serias: sin rebote */
+
+  /* Duraciones */
+  --dur-press: 100ms;
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
+  --dur-page: 420ms;
+
+  /* Distancias y escalas de entrada */
+  --enter-y: 8px;
+  --enter-scale: 0.985;
+  --press-scale: 0.97;
+  --stagger-step: 35ms;
+  --stagger-max: 8;
+}
+
+/* Feedback táctil en cualquier control */
+.m-press { transition: transform var(--dur-press) var(--ease-out); }
+.m-press:active:not(:disabled) { transform: scale(var(--press-scale)); }
+
+/* Entrada: usa style="--i: n" para escalonar (tope: --stagger-max) */
+.m-enter {
+  animation: m-enter var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), var(--stagger-max)) * var(--stagger-step));
+}
+@keyframes m-enter {
+  from { opacity: 0; transform: translateY(var(--enter-y)) scale(var(--enter-scale)); }
+}
+
+/* Salida (aplícala con una clase y retira el nodo en animationend / transitionend) */
+.m-exit { animation: m-exit var(--dur-fast) var(--ease-in) both; }
+@keyframes m-exit { to { opacity: 0; transform: translateY(4px) scale(0.985); } }
+
+/* Morph entre dos iconos o estados en la misma celda */
+.m-morph { display: grid; place-items: center; }
+.m-morph > * {
+  grid-area: 1 / 1;
+  transition: transform var(--dur-base) var(--ease-spring), opacity var(--dur-fast) ease-out;
+}
+.m-morph[data-state="a"] > [data-slot="b"],
+.m-morph[data-state="b"] > [data-slot="a"] {
+  opacity: 0; transform: scale(0.55) rotate(-25deg); pointer-events: none;
+}
+
+/* Revelado por scroll (mejora progresiva: sin soporte, el contenido queda visible) */
+@supports (animation-timeline: view()) {
+  .m-reveal {
+    animation: m-enter linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 28%;
+  }
+}
+
+/* Respiración para estados activos (streaming, en vivo) */
+.m-breathe { animation: m-breathe 1.8s var(--ease-in-out) infinite; }
+@keyframes m-breathe { 50% { opacity: 0.55; } }
+
+/* Hover solo con puntero fino */
+@media (hover: hover) {
+  .m-lift { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
+  .m-lift:hover { transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-enter, .m-reveal { animation: none; }
+  .m-exit { animation-duration: 1ms; }
+  .m-breathe { animation: none; }
+  .m-lift:hover { transform: none; }
+  .m-morph > *, .m-press { transition-duration: 1ms; }
+}

@@ -1,0 +1,17 @@
+# Guarda como `.dockerignore`.
+.git
+.github
+node_modules
+dist
+build
+coverage
+.env
+.env.*
+!.env.example
+*.log
+tests
+docs
+.vscode
+.idea
+Dockerfile*
+docker-compose*.yml

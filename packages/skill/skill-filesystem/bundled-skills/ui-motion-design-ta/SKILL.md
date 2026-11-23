@@ -77,7 +77,7 @@ Son valores por defecto; manda el proyecto cuando pida otra cosa.
 | Scroll storytelling, GSAP, Lenis, Anime.js, texto y SVG | `scroll-and-timelines.md` |
 | 3D, shaders, R3F, Spline, Rive, Lottie | `three-webgl.md` |
 
-Carga solo el que necesites, con tu herramienta de lectura desde el `resourceBase` de esta skill.
+Carga solo el que necesites, con tu herramienta de lectura desde el `resourceBase` de esta skill. Material de partida: `assets/motion.css` (curvas, duraciones, entrada escalonada, salida, morph, revelado por scroll, hover con puntero fino y reduced-motion); copia lo que falte si el proyecto no tiene lenguaje de movimiento. Reglas generales de trabajo (autonomía, alcance, seguridad): skill `working-agreement-ta`.
 
 ## 7. Antes de entregar
 

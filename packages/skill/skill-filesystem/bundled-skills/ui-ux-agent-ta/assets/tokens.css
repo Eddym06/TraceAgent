@@ -1,0 +1,130 @@
+/*
+ * ui-ux-agent-ta · tokens.css — punto de partida de tokens de diseño.
+ *
+ * Cópialo al proyecto SOLO si no tiene tokens propios. Sustituye el acento y,
+ * si hay marca, los matices de los neutros (el tercer valor de oklch: 255-260).
+ * Claro y oscuro salen de `light-dark()`; cambia de tema con
+ * <html data-theme="light|dark"> o deja que mande el sistema.
+ * Contraste calculado para: --ink sobre --bg/--surface ≥ 12:1, --ink-2 ≥ 7:1,
+ * --ink-3 ≥ 4.5:1, --accent-ink sobre --accent ≥ 4.5:1.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Superficies: lienzo → superficie → elevada. Nunca #000/#fff puros como lienzo. */
+  --bg: light-dark(oklch(0.985 0.003 255), oklch(0.16 0.008 260));
+  --bg-subtle: light-dark(oklch(0.965 0.004 255), oklch(0.19 0.009 260));
+  --surface: light-dark(oklch(1 0 0), oklch(0.205 0.01 260));
+  --surface-raised: light-dark(oklch(1 0 0), oklch(0.245 0.011 260));
+  --surface-sunken: light-dark(oklch(0.955 0.005 255), oklch(0.135 0.007 260));
+  --overlay: light-dark(oklch(0.2 0.01 260 / 0.4), oklch(0 0 0 / 0.6));
+
+  /* Bordes de 1 px: tenues por defecto, marcados en controles y foco. */
+  --border: light-dark(oklch(0.92 0.005 255), oklch(0.3 0.01 260));
+  --border-strong: light-dark(oklch(0.84 0.007 255), oklch(0.4 0.012 260));
+
+  /* Texto: tres niveles. El resto de la jerarquía se hace con tamaño y peso. */
+  --ink: light-dark(oklch(0.2 0.012 260), oklch(0.96 0.005 255));
+  --ink-2: light-dark(oklch(0.36 0.012 260), oklch(0.82 0.008 255));
+  --ink-3: light-dark(oklch(0.5 0.012 260), oklch(0.7 0.01 255));
+  --ink-inverse: light-dark(oklch(0.985 0.003 255), oklch(0.16 0.008 260));
+
+  /* Acento (placeholder neutro: sustitúyelo por el de la marca). */
+  --accent: light-dark(oklch(0.52 0.19 258), oklch(0.72 0.14 258));
+  --accent-hover: light-dark(oklch(0.47 0.19 258), oklch(0.78 0.14 258));
+  --accent-ink: light-dark(oklch(0.99 0 0), oklch(0.16 0.01 260));
+  --accent-soft: color-mix(in oklch, var(--accent) 12%, transparent);
+
+  /* Semánticos: texto/icono, y tinte de fondo derivado. */
+  --success: light-dark(oklch(0.5 0.14 155), oklch(0.78 0.15 155));
+  --warning: light-dark(oklch(0.52 0.13 70), oklch(0.82 0.15 85));
+  --danger: light-dark(oklch(0.52 0.2 25), oklch(0.74 0.16 25));
+  --info: light-dark(oklch(0.5 0.13 235), oklch(0.78 0.11 235));
+  --success-soft: color-mix(in oklch, var(--success) 13%, transparent);
+  --warning-soft: color-mix(in oklch, var(--warning) 15%, transparent);
+  --danger-soft: color-mix(in oklch, var(--danger) 12%, transparent);
+  --info-soft: color-mix(in oklch, var(--info) 12%, transparent);
+
+  /* Foco: doble anillo que se ve sobre cualquier superficie. */
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+
+  /* Espaciado: rejilla de 4 px. */
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-24: 6rem;
+
+  /* Radios: un radio base y uno de contenedor; no mezcles más lenguajes. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 999px;
+
+  /* Elevación en tres niveles; dos capas de sombra (contacto + difusa). */
+  --shadow-1:
+    0 1px 1px oklch(0 0 0 / 0.04),
+    0 1px 2px -1px oklch(0 0 0 / 0.06);
+  --shadow-2:
+    0 1px 2px oklch(0 0 0 / 0.05),
+    0 8px 20px -8px light-dark(oklch(0.2 0.02 260 / 0.14), oklch(0 0 0 / 0.5));
+  --shadow-3:
+    0 2px 4px oklch(0 0 0 / 0.06),
+    0 20px 48px -16px light-dark(oklch(0.2 0.02 260 / 0.22), oklch(0 0 0 / 0.65));
+  --highlight: inset 0 1px 0 light-dark(oklch(1 0 0 / 0.7), oklch(1 0 0 / 0.06));
+
+  /* Movimiento: ver también ui-motion-design-ta/assets/motion.css. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+
+  /* Capas */
+  --z-sticky: 10;
+  --z-dropdown: 30;
+  --z-overlay: 50;
+  --z-toast: 70;
+
+  /* Tamaños de control (altura): táctil sube a 44 px abajo. */
+  --control-sm: 28px;
+  --control-md: 34px;
+  --control-lg: 40px;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@media (pointer: coarse) {
+  :root {
+    --control-sm: 40px;
+    --control-md: 44px;
+    --control-lg: 48px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border: var(--border-strong);
+    --ink-3: var(--ink-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 1ms;
+    --dur-base: 1ms;
+    --dur-slow: 1ms;
+  }
+}

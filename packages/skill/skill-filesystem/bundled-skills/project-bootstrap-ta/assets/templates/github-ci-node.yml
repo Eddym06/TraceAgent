@@ -1,0 +1,58 @@
+# Guarda como `.github/workflows/ci.yml`. Plantilla para Node + pnpm.
+# Antes de usarla: fija `packageManager` en package.json y añade `.nvmrc` (o `engines`).
+# Endurecimiento recomendado: sustituye cada `@vN` por el SHA del commit de esa versión
+# (comentario `# vN`) y deja que Dependabot/Renovate los actualice. Para npm: usa `npm ci`
+# y quita el paso de pnpm.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4          # lee la versión de "packageManager"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      - run: pnpm run test
+      - run: pnpm run build
+
+  # Ejemplo de e2e opcional (activa cuando existan pruebas con Playwright):
+  # e2e:
+  #   needs: check
+  #   runs-on: ubuntu-latest
+  #   timeout-minutes: 20
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #       with: { persist-credentials: false }
+  #     - uses: pnpm/action-setup@v4
+  #     - uses: actions/setup-node@v4
+  #       with: { node-version-file: .nvmrc, cache: pnpm }
+  #     - run: pnpm install --frozen-lockfile
+  #     - run: pnpm exec playwright install --with-deps chromium
+  #     - run: pnpm run test:e2e
+  #     - uses: actions/upload-artifact@v4
+  #       if: failure()
+  #       with: { name: playwright-report, path: playwright-report/, retention-days: 7 }

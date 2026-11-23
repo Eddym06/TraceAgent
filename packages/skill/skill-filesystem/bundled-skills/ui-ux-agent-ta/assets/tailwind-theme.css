@@ -1,0 +1,59 @@
+/*
+ * ui-ux-agent-ta · tailwind-theme.css — expone tokens.css y type-scale.css a Tailwind v4.
+ *
+ * Uso (Tailwind v4): importa tokens.css y type-scale.css ANTES de este archivo, o pega
+ * su contenido en tu CSS global. `@theme inline` hace que las utilidades lean las
+ * variables en tiempo de ejecución, así `light-dark()` y el cambio de tema siguen
+ * funcionando (bg-surface, text-ink, border-border, rounded-lg, ease-out…).
+ * Tailwind v3: mapea estos nombres en `theme.extend` apuntando a `var(--…)`.
+ */
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
+
+  --ease-out: var(--ease-out);
+  --ease-spring: var(--ease-spring);
+
+  --text-xs: var(--step--2);
+  --text-sm: var(--step--1);
+  --text-base: var(--step-0);
+  --text-lg: var(--step-1);
+  --text-xl: var(--step-2);
+  --text-2xl: var(--step-3);
+  --text-3xl: var(--step-4);
+  --text-4xl: var(--step-5);
+  --text-5xl: var(--step-6);
+}
+
+/* Si el proyecto cambia el tema con una clase en lugar de data-theme: */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
