@@ -6,8 +6,9 @@
  * @module @eddym06/traceagent-app-boot
  */
 
+import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
 import { basename, dirname, isAbsolute, resolve } from 'node:path'
 import * as yaml from 'js-yaml'
@@ -784,6 +785,19 @@ export async function assertEntriesActivated(ctx: Context, binName: string): Pro
  * preparation failed` when `prepare` threw before any config-tree entry
  * mounted, `plugin tree failed to load` afterwards.
  */
+function ensureDefaultBundledSkillDir(): void {
+  if (process.env.DSH_SNAPSHOT === 'replay' || process.env.DSH_BUNDLED_SKILL_DIR !== undefined) return
+  let pkgJsonPath: string
+  try {
+    pkgJsonPath = createRequire(import.meta.url).resolve('@eddym06/traceagent-skill-filesystem/package.json')
+  } catch {
+    // `@eddym06/traceagent-skill-filesystem` is optional in minimal deployments without local skill discovery.
+    return
+  }
+  const bundledDir = resolve(dirname(pkgJsonPath), 'bundled-skills')
+  if (existsSync(bundledDir)) process.env.DSH_BUNDLED_SKILL_DIR = bundledDir
+}
+
 export async function boot(
   binName: string,
   absoluteConfigPath: string,
@@ -791,6 +805,7 @@ export async function boot(
   prepare?: (ctx: Context) => Promise<void> | void,
   bareModuleBaseUrl?: string,
 ): Promise<Context> {
+  ensureDefaultBundledSkillDir()
   const ctx = new Context()
   // Two failure labels: `prepare` runs before any config-tree entry mounts,
   // so its failure is host setup, not the plugin tree.
