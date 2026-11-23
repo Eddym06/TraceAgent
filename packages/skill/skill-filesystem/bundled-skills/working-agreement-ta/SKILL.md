@@ -85,6 +85,8 @@ Carga solo las que la tarea toque, además de esta.
 
 | Tarea | Skill |
 |---|---|
+| Problemas ambiguos o difíciles, decisiones con trade-offs, análisis, estimaciones, causa raíz, justificar una recomendación | `reasoning-ta` |
+| Revisar, auditar o analizar código; buscar bugs y problemas; revisar un PR o diff | `code-reviewer-ta` |
 | Interfaces, diseño, estilos, accesibilidad visual | `ui-ux-agent-ta` |
 | Animación, scroll, 3D, microinteracciones | `ui-motion-design-ta` |
 | Crear un proyecto desde cero, elegir pila, tooling base, CI inicial | `project-bootstrap-ta` |

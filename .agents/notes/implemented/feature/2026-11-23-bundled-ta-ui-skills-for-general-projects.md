@@ -8,11 +8,13 @@ TraceAgent ships bundled skills in `packages/skill/skill-filesystem/bundled-skil
 
 ## Decision
 
-Eight skills describe an autonomous agent working in someone else's project. Each `SKILL.md` stays between 4 and 10 KB, keeps its description under the 500-character catalog limit in `tool-skill`, and routes to `references/` and `assets/` that the agent reads on demand.
+Ten skills describe an autonomous agent working in someone else's project. Each `SKILL.md` stays between 4 and 10 KB, keeps its description under the 500-character catalog limit in `tool-skill`, and routes to `references/` and `assets/` that the agent reads on demand.
 
 | Skill | Scope |
 |---|---|
 | `working-agreement-ta` | Base contract: execute direct requests, ask little, analyze without editing on "recommend / review", scope and end-of-task suggestions, task planning, operational safety, honest reports, and an index of the other skills |
+| `reasoning-ta` | Domain-independent problem solving: the understand, decompose, compare, decide, verify loop, a catalog of techniques, human and model failure modes, and playbooks with templates (decision memo, root-cause analysis, pre-mortem, assumptions log) |
+| `code-reviewer-ta` | Reviewing and auditing code: review process, severity and confidence rubric, evidence-based finding format, checklists by category, per-language pitfalls, repository audit, review of AI-generated code, and a fix mode that applies only confirmed findings on request |
 | `ui-ux-agent-ta` | Interface craft: project-first rules, design direction, quality bars, frameworks, materiality, verification, a self-critique loop with a scored rubric, reference case studies, and starter assets (`tokens.css`, `type-scale.css`, `components.css`, `tailwind-theme.css`, `audit-snippet.js`, rendered example pages and screenshots) |
 | `ui-motion-design-ta` | Motion, scroll, and 3D: a tool ladder from CSS to Three.js, recipes, and `assets/motion.css` |
 | `project-bootstrap-ta` | New projects: stack selection by goal, tooling baseline, and templates (`.gitignore`, `.editorconfig`, `.env.example`, CI for Node and Python, Dependabot, Dockerfile, README, `tsconfig`, `pyproject`) |
@@ -43,4 +45,4 @@ Shared design rules:
 
 ## Consequences
 
-The agent applies the same standards to unfamiliar stacks, changes less of an existing project, and surfaces extra ideas as suggestions instead of edits. The catalog grows from two to eight lines (about 3.6 KB of descriptions per session). The skills are Spanish prose with English technical terms. The bundled size is about 0.8 MB, mostly the example screenshots. The skills have not been exercised in recorded agent sessions; the first real tasks should compare results with and without them. Skill content is model-visible only when the `skill` tool loads it, so no recorded-session snapshot changes; `tool-skill`'s catalog wording and its unit test changed together.
+The agent applies the same standards to unfamiliar stacks, changes less of an existing project, and surfaces extra ideas as suggestions instead of edits. The catalog grows from two to ten lines (about 4.5 KB of descriptions per session). The skills are Spanish prose with English technical terms. The bundled size is about 0.8 MB, mostly the example screenshots. The skills have not been exercised in recorded agent sessions; the first real tasks should compare results with and without them. Skill content is model-visible only when the `skill` tool loads it, so no recorded-session snapshot changes; `tool-skill`'s catalog wording and its unit test changed together.
