@@ -98,7 +98,8 @@ These limits define when the native interaction is unavailable or fragile. They 
 
 - **Linux requires desktop tooling** — with neither Zenity nor KDialog installed, `pick` rejects with an actionable error; it does not fall back to a typed-path prompt (the browse backend is that fallback at the composition level).
 - **Windows has no mechanism fallback** — the child-process picker through packaged koffi is the only native tier, so a COM refusal or dialog crash surfaces the failure; the browse backend remains the fallback at the composition level.
-- **Windows foreground grant relies on injected input** — the child synthesizes an Alt press before `Show` so the dialog can take the foreground from a background host; where synthesized input is suppressed (secure desktops, restricted remote sessions, an elevated foreground window), the dialog may still open behind other windows. The technique is validated on Windows 11 only.
+- **Windows foreground grant relies on injected input** - the child synthesizes an Alt press before `Show` so the dialog can take the foreground from a background host; where synthesized input is suppressed (secure desktops, restricted remote sessions, an elevated foreground window), the dialog may still open behind other windows. The technique is validated on Windows 11 only.
+- **A host on an isolated desktop cannot show the chooser** - the dialog is created on the desktop of the process that opens it, so a host started from an agent sandbox desktop or a non-interactive window station opens it where no operator can answer it and the pick stays pending. The [adaptive chooser](../directory-picker-auto/README.md) detects that boot fact and mounts the browse backend instead; composed directly, this backend keeps waiting.
 
 <a id="dev-note"></a>
 ### Dev Note

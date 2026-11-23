@@ -47,6 +47,7 @@
     "@eddym06/traceagent-host-webserver": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/traceagent-launch-environment": "workspace:^"
+    "@eddym06/traceagent-launch-environment": "workspace:^",
+    "koffi": "^3.1.0"
   }
 }

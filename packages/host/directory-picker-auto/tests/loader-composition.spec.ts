@@ -32,6 +32,17 @@ const renameControl = vi.hoisted(() => ({
   remainingFailures: 0,
 }))
 
+/**
+ * Desktop-reachability control. The real sample reads the CI runner's own
+ * desktop assignment, which no keyless lane may assert on, so this spec pins
+ * the sampled fact and flips it for the isolated-desktop case.
+ */
+const desktopControl = vi.hoisted(() => ({ reachable: true }))
+
+vi.mock('../src/desktop.ts', () => ({
+  probeDesktopReachability: () => Promise.resolve(desktopControl.reachable),
+}))
+
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>()
   return {
@@ -88,6 +99,7 @@ afterEach(async () => {
   renameControl.failureCode = 'EPERM'
   renameControl.injectedFailures = 0
   renameControl.remainingFailures = 0
+  desktopControl.reachable = true
 })
 
 /** Write a two-row cordis.yml (webserver + chooser), then boot it through the real Loader. */
@@ -153,7 +165,9 @@ function includeTree(ctx: Context): Include {
 /**
  * Force every signal of an attended host on any platform: no SSH launch, a
  * display, and a PATH holding one executable chooser binary so the real
- * probe resolves identically on hosts with and without zenity/kdialog.
+ * probe resolves identically on hosts with and without zenity/kdialog. The
+ * desktop sample is pinned by the module mock above, which defaults to a
+ * reachable operator desktop.
  */
 function stubAttendedHost(): void {
   fakeBin = mkdtempSync(join(tmpdir(), 'dsh-picker-bin-'))
@@ -241,6 +255,21 @@ describe('real Loader composition', () => {
     expect(entryNames(ctx)).toContain(BROWSE_SURFACE)
     expect(entryNames(ctx)).not.toContain(NATIVE)
     expect(entryNames(ctx)).not.toContain(NATIVE_SURFACE)
+  })
+
+  it('mounts the browse backend when the host desktop receives no operator input', { timeout: 60_000 }, async () => {
+    stubAttendedHost()
+    // An isolated desktop: the OS chooser would open where no operator can
+    // answer it, leaving the pick pending with no window on the client's screen.
+    desktopControl.reachable = false
+    const { ctx } = await loadComposition('127.0.0.1')
+
+    expect(entryNames(ctx)).toContain(BROWSE)
+    expect(entryNames(ctx)).toContain(BROWSE_SURFACE)
+    expect(entryNames(ctx)).not.toContain(NATIVE)
+    expect(entryNames(ctx)).not.toContain(NATIVE_SURFACE)
+    const picker = ctx.get('directoryPicker') as DirectoryPicker
+    expect(picker.capability().kind).toBe('browse')
   })
 
   it('unmounts the backend when the surface entry fails to load', { timeout: 60_000 }, async () => {

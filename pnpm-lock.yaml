@@ -7666,6 +7666,9 @@ importers:
       '@eddym06/traceagent-launch-environment':
         specifier: workspace:^
         version: link:../../util/launch-environment
+      koffi:
+        specifier: ^3.1.0
+        version: 3.1.1
     devDependencies:
       '@eddym06/cordis':
         specifier: workspace:^

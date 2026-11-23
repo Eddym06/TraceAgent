@@ -13,6 +13,7 @@ const attended: DirectoryPickerHostFacts = {
   ssh: false,
   env: {},
   linuxChooser: false,
+  interactiveDesktop: true,
 }
 
 describe('resolveDirectoryPickerBackend', () => {
@@ -27,6 +28,13 @@ describe('resolveDirectoryPickerBackend', () => {
 
   it('resolves browse under an SSH launch', () => {
     expect(resolveDirectoryPickerBackend({ ...attended, ssh: true })).toBe('browse')
+  })
+
+  it('resolves browse when the host desktop does not receive operator input', () => {
+    // A host launched on an isolated desktop (an agent sandbox, a service
+    // station) opens the OS chooser where nobody can answer it.
+    expect(resolveDirectoryPickerBackend({ ...attended, interactiveDesktop: false })).toBe('browse')
+    expect(resolveDirectoryPickerBackend({ ...attended, platform: 'win32', interactiveDesktop: false })).toBe('browse')
   })
 
   it('requires a display session and a chooser binary on linux', () => {

@@ -1,13 +1,13 @@
 /**
  * Adaptive chooser of the directory-picker seam: resolves the host's
- * situation once at boot (bind host, SSH launch, display session, Linux
- * chooser binary) and mounts the matching interaction — `native` or `browse`
- * — as real Loader entries in the in-memory root tree. Each interaction is a
- * pair: the Host backend serving the seam capability and the client surface
- * occupying ui-workspace's directory-flow holes. Both arrive as ordinary
- * entries, so the surface is discovered exactly as a config-row's would be
- * and one resolved choice still swaps both faces; pinning an interaction
- * remains composing that pair directly instead of this row.
+ * situation once at boot (bind host, SSH launch, operator desktop, display
+ * session, Linux chooser binary) and mounts the matching interaction — `native`
+ * or `browse` — as real Loader entries in the in-memory root tree. Each
+ * interaction is a pair: the Host backend serving the seam capability and the
+ * client surface occupying ui-workspace's directory-flow holes. Both arrive as
+ * ordinary entries, so the surface is discovered exactly as a config-row's
+ * would be and one resolved choice still swaps both faces; pinning an
+ * interaction remains composing that pair directly instead of this row.
  * @module @eddym06/traceagent-host-directory-picker-auto
  */
 
@@ -16,6 +16,7 @@ import type { Context } from '@eddym06/cordis'
 import type {} from '@eddym06/cordis-plugin-loader'
 import type {} from '@eddym06/traceagent-host-webserver'
 import { launchedThroughSsh, launchEnvironmentOf } from '@eddym06/traceagent-launch-environment'
+import { probeDesktopReachability } from './desktop.ts'
 import { canExecute, hasLinuxChooserBinary } from './probe.ts'
 import type { DirectoryPickerBackendKind } from './resolve.ts'
 import { resolveDirectoryPickerBackend } from './resolve.ts'
@@ -66,6 +67,7 @@ export async function apply(ctx: Context): Promise<void> {
     ssh: launchedThroughSsh(launchEnvironmentOf(ctx)),
     env: process.env,
     linuxChooser: hasLinuxChooserBinary(process.env.PATH, canExecute),
+    interactiveDesktop: await probeDesktopReachability(),
   })
   await ctx.effect(async () => {
     // Root-tree create: the Loader root is in-memory (write() is a no-op), so
