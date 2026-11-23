@@ -64,6 +64,14 @@ export interface SessionDeepLinkSource {
 }
 
 /**
+ * Hash already resolved or published by the mounted deep-link owner in this runtime.
+ * Prevents `SessionMaybeEntry` remounts across session switches from re-reading the
+ * previous session's hash as a fresh deep-link request.
+ */
+let activeLinkHash: string | undefined
+let mountedOwners = 0
+
+/**
  * Keep the URL hash and the open Session in step: opening a Session writes `#/s/<id>` without adding a history
  * entry, and a hash that names a known Session (on load or later) opens it. A hash naming an unknown Session is
  * dropped once the Session list has loaded, and never overwritten before that, so a pasted link survives the
@@ -72,16 +80,33 @@ export interface SessionDeepLinkSource {
  */
 export function useSessionDeepLink(source: SessionDeepLinkSource): void {
   const { sessionId, knows, loaded, blank, openSession } = source
-  const target = useRef<SessionDeepLink | undefined>(parseSessionDeepLink(window.location.hash))
+  const target = useRef<SessionDeepLink | undefined>(
+    window.location.hash === activeLinkHash ? undefined : parseSessionDeepLink(window.location.hash),
+  )
   const latest = useRef(source)
   latest.current = source
+
+  useEffect(() => {
+    mountedOwners += 1
+    return () => {
+      mountedOwners -= 1
+      queueMicrotask(() => {
+        if (mountedOwners === 0) activeLinkHash = undefined
+      })
+    }
+  }, [])
 
   // Resolve the requested Session when the list can answer.
   useEffect(() => {
     const wanted = target.current
     if (wanted === undefined) return
-    if (wanted.sessionId === sessionId) { target.current = undefined; return }
+    if (wanted.sessionId === sessionId) {
+      activeLinkHash = window.location.hash
+      target.current = undefined
+      return
+    }
     if (knows(wanted.sessionId)) {
+      activeLinkHash = window.location.hash
       if (wanted.turn === undefined) target.current = undefined
       openSession(wanted.sessionId as SessionId)
     } else if (loaded) {
@@ -95,6 +120,7 @@ export function useSessionDeepLink(source: SessionDeepLinkSource): void {
       const wanted = parseSessionDeepLink(window.location.hash)
       if (wanted === undefined || wanted.sessionId === latest.current.sessionId) return
       if (latest.current.knows(wanted.sessionId)) {
+        activeLinkHash = window.location.hash
         if (wanted.turn !== undefined) target.current = wanted
         latest.current.openSession(wanted.sessionId as SessionId)
       } else {
@@ -105,12 +131,23 @@ export function useSessionDeepLink(source: SessionDeepLinkSource): void {
     return () => { window.removeEventListener('hashchange', onHashChange) }
   }, [])
 
-  // Publish the open Session, unless a requested one is still waiting for the list or this Session already owns the hash.
+  // Publish the open Session, or clear a stale session hash when switching to a blank/empty Session.
   useEffect(() => {
-    if (sessionId === undefined || blank || target.current !== undefined) return
+    if (target.current !== undefined) return
+    if (sessionId === undefined || blank) {
+      if (parseSessionDeepLink(window.location.hash) !== undefined) {
+        activeLinkHash = undefined
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`)
+      }
+      return
+    }
     const current = parseSessionDeepLink(window.location.hash)
-    if (current?.sessionId === sessionId) return
+    if (current?.sessionId === sessionId) {
+      activeLinkHash = window.location.hash
+      return
+    }
     const hash = sessionHash(sessionId)
+    activeLinkHash = hash
     if (window.location.hash === hash) return
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${hash}`)
   }, [sessionId, blank])

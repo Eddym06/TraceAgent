@@ -28,6 +28,7 @@ import { ComposerSubmissionPolicy } from './input/submission-policy.ts'
 import { queueDockEntry } from './queue/QueueDock.tsx'
 import { EnterBehaviorRow } from './settings/EnterBehaviorRow.tsx'
 import type { EnterBehaviorRowInjected } from './settings/EnterBehaviorRow.tsx'
+import { PersonalizationSection, type PersonalizationSectionInjected } from './settings/PersonalizationSection.tsx'
 import { ConversationRoot } from './skeleton/ConversationRoot.tsx'
 import { createAwayDigestCoordinator } from './skeleton/away-digest.ts'
 import { ConversationPanel } from './skeleton/ConversationPanel.tsx'
@@ -156,6 +157,18 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       setBusyEnter: (behavior) => { submissionPolicy.setBusyEnter(behavior) },
     }),
   }, EnterBehaviorRow))
+
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'personalization',
+    order: 35,
+    label: () => t('settings.personalization.title'),
+    locale: NS,
+    inject: (): PersonalizationSectionInjected => ({
+      hooks: { sendButtonAnimation: submissionPolicy.sendButtonAnimation },
+      setSendButtonAnimation: (style) => { submissionPolicy.setSendButtonAnimation(style) },
+    }),
+  }, PersonalizationSection))
 
   const stopSession = (sessionId: SessionId): void => {
     scopedConversation(sessions, sessionId).cancel().catch(() => {
@@ -362,6 +375,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
           command: undefined,
           hooks: {
             busyEnter: submissionPolicy.busyEnter,
+            sendButtonAnimation: submissionPolicy.sendButtonAnimation,
             fileUploads: ABSENT_FILE_UPLOADS,
             notices: ABSENT_NOTICES,
             lexicon: ABSENT_LEXICON,
@@ -416,6 +430,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
         },
         hooks: {
           busyEnter: submissionPolicy.busyEnter,
+          sendButtonAnimation: submissionPolicy.sendButtonAnimation,
           fileUploads: conversation.fileUploads,
           notices: shell.notices,
           lexicon: shell.lexicon,

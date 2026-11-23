@@ -92,4 +92,23 @@ describe('useSessionDeepLink', () => {
     })
     expect(openSession).toHaveBeenCalledWith('s2')
   })
+
+  it('clears a stale session hash and does not snap back when remounting onto a blank Session', () => {
+    const first = mount({ sessionId: 's1', blank: false, knows: () => true, loaded: true })
+    expect(window.location.hash).toBe('#/s/s1')
+    // Simulate SessionMaybeEntry unmounting s1 and mounting s2 in the same transition.
+    const nextOpenSession = vi.fn()
+    const nextProps: SessionDeepLinkSource = {
+      sessionId: 's2',
+      blank: true,
+      knows: () => true,
+      loaded: true,
+      openSession: nextOpenSession,
+    }
+    const second = renderHook((props) => { useSessionDeepLink(props) }, { initialProps: nextProps })
+    first.hook.unmount()
+    expect(nextOpenSession).not.toHaveBeenCalled()
+    expect(window.location.hash).toBe('')
+    second.unmount()
+  })
 })

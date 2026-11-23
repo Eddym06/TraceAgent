@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react'
 import type { SnapshotStore } from '@eddym06/traceagent-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
 import {
-  Button, IconAgentPresetOutline16, IconChevronDownOutline14, Menu, Modal, RiskConfirmation, useMobilePresentation, type MenuEntry,
+  Button, IconAgentPresetOutline16, IconChevronDownOutline14, Menu, Modal, RiskConfirmation, type MenuEntry,
 } from '@eddym06/traceagent-client-ui-primitives'
 // Type-only: pulls the ui-conversation SlotMap merge (the composer's left row).
 import type {} from '@eddym06/traceagent-client-ui-conversation/client'
@@ -68,7 +68,6 @@ export function ModeSelect({
   const stored = useAgentPresets(state => state.instructions)
   const rank = (id: string): number => { const i = ORDER.indexOf(id); return i < 0 ? ORDER.length : i }
   const options = modeOptions(roster).sort((a, b) => rank(a.id) - rank(b.id))
-  const mobile = useMobilePresentation()
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<string | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
@@ -160,14 +159,14 @@ export function ModeSelect({
         onSelect={choose}
         onClose={() => { setOpen(false) }}
         side="top"
-        portal={mobile}
+        portal
         anchor={
           <button
             type="button"
             className={css.trigger}
             data-error={error === null ? undefined : true}
             aria-label={t('modeAria', { name: label(current) })}
-            title={hint}
+            title={hint ? `${label(current)} · ${hint}` : label(current)}
             aria-haspopup="menu"
             aria-expanded={open}
             data-mode={current}
@@ -175,9 +174,8 @@ export function ModeSelect({
             onClick={() => { setOpen(!open) }}
           >
             <span className={css.icon} aria-hidden>
-              {ModeIcon({ id: current, size: 14 }) ?? <IconAgentPresetOutline16 size={14} />}
+              {ModeIcon({ id: current, size: 15 }) ?? <IconAgentPresetOutline16 size={15} />}
             </span>
-            <span className={css.text}>{label(current)}</span>
             <span className={css.chevron} aria-hidden><IconChevronDownOutline14 /></span>
           </button>
         }

@@ -437,7 +437,7 @@ export function ConversationRoot({
     <div className={clsx(css.composerStack, hero && css.composerHero)}>
       {hero && <HeroShell t={t} renderSlot={renderSlot} typing={inputState !== undefined && inputState.draft !== ''} />}
       {hero && heroWorkspaceRow}
-      {zone !== undefined && renderSlot('conversation.input.dock', zone)}
+      {zone !== undefined && <div className={css.composerDock}>{renderSlot('conversation.input.dock', zone)}</div>}
       {inputBar}
       {hero && !inert && !blocked && inputActions !== undefined && inputState?.draft === '' && (
         <HeroSuggestions t={t} onPick={(text) => { inputActions.setDraft(text) }} />

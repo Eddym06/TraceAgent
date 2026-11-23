@@ -148,6 +148,64 @@ describe('ui-job turn-finished notification', () => {
     expect(chimes).toBe(1)
     void ctx
   })
+
+  it('notifies once per pending approval when hidden or in another session', async () => {
+    const shown: [string, NotificationOptions][] = []
+    const Fake = vi.fn(function (this: unknown, title: string, options: NotificationOptions) { shown.push([title, options]) })
+    Object.assign(Fake, { permission: 'granted', requestPermission: vi.fn() })
+    vi.stubGlobal('Notification', Fake)
+    const visibility = { visibilityState: 'visible', hasFocus: () => true, documentElement: {} }
+    vi.stubGlobal('document', visibility)
+
+    const listeners = new Set<() => void>()
+    let snapshot = new Map<string, { kind: string; key: string; toolName?: string }>()
+    const uiSession = {
+      pendingInteractions: {
+        getSnapshot: () => snapshot,
+        subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } },
+      },
+    }
+    const push = (entries: Array<[string, { kind: string; key: string; toolName?: string }]>) => {
+      snapshot = new Map(entries)
+      for (const fn of listeners) fn()
+    }
+
+    const sessions = {
+      list: {
+        getSnapshot: () => ({
+          current: 's-active',
+          byId: { 's-active': { displayTitle: 'Main' }, 's-child': { displayTitle: 'Subtask' } },
+          jobsBySession: {},
+        }),
+        subscribe: () => () => {},
+      },
+    }
+    const { ctx } = await bench(sessions)
+    ctx.provide('uiSession', uiSession as never)
+    await ctx.fiber.await()
+
+    // Focused active session -> suppressed.
+    push([['s-active', { kind: 'approval', key: 'k-1', toolName: 'bash' }]])
+    expect(shown).toEqual([])
+
+    // Background child session waiting while visible -> notifies with session title and tool name.
+    push([
+      ['s-active', { kind: 'approval', key: 'k-1', toolName: 'bash' }],
+      ['s-child', { kind: 'approval', key: 'k-2', toolName: 'edit' }],
+    ])
+    expect(shown).toHaveLength(1)
+    expect(shown[0]?.[1]).toEqual({ body: 'Approval needed (edit): Subtask', tag: 'k-2' })
+
+    // Duplicate emission for k-2 does not re-notify; clearing k-2 removes deduplication key.
+    push([['s-child', { kind: 'approval', key: 'k-2', toolName: 'edit' }]])
+    expect(shown).toHaveLength(1)
+
+    // Unfocused tab notifies even for active session when new approval arrives.
+    visibility.hasFocus = () => false
+    push([['s-active', { kind: 'approval', key: 'k-3', toolName: 'bash' }]])
+    expect(shown).toHaveLength(2)
+    expect(shown[1]?.[1]).toEqual({ body: 'Approval needed (bash): Main', tag: 'k-3' })
+  })
 })
 
 describe('ui-job node half', () => {

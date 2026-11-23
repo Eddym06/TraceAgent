@@ -30,6 +30,23 @@
   box-shadow: var(--dsw-elevation-prominent);
 }
 
+@supports (backdrop-filter: blur(1px)) {
+  .menu {
+    background: var(--ta-glass-bg);
+    -webkit-backdrop-filter: var(--ta-glass-blur);
+    backdrop-filter: var(--ta-glass-blur);
+    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .menu {
+    background: var(--ta-menu-bg, var(--ta-layer-3));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* The hint covers content, not the scrollbar rail, and disappears once the
    viewport reaches the final row. */
 .menu[data-overflow-below]::after {
@@ -142,15 +159,22 @@
    keycap: Tab drills the highlighted row. Hidden at rest so idle rows stay
    quiet. */
 .drillHintText {
-  display: none;
+  display: inline-flex;
+  opacity: 0;
+  transform: translateX(4px);
+  pointer-events: none;
   color: var(--ta-ink-4);
   font-size: var(--ta-text-2xs);
   line-height: 18px;
   white-space: nowrap;
+  transition: opacity 140ms ease, transform 140ms ease;
 }
 
 .drillHint {
-  display: none;
+  display: inline-flex;
+  opacity: 0;
+  transform: translateX(4px);
+  pointer-events: none;
   padding: 0 5px;
   border-radius: 4px;
   background: var(--ta-hover);
@@ -158,11 +182,13 @@
   font-family: inherit;
   font-size: var(--ta-text-2xs);
   line-height: 18px;
+  transition: opacity 140ms ease, transform 140ms ease;
 }
 
 .item.active .drillHintText,
 .item.active .drillHint {
-  display: inline-flex;
+  opacity: 1;
+  transform: translateX(0);
 }
 
 /* Descent affordance: a quiet chevron that brightens on its own hover,

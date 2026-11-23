@@ -1,23 +1,47 @@
-/* Activity pill: one quiet line above the answer. */
+/* Discrete activity pill: subtle chip above each process segment. */
 .root {
   box-sizing: border-box;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  width: 100%;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
   height: 28px;
-  padding: 0;
+  padding: 0 10px;
   border: none;
-  background: none;
+  border-radius: var(--ta-radius-pill);
+  background: transparent;
   color: var(--ta-ink-2);
   cursor: pointer;
   font-size: var(--ta-text-sm);
+  font-variant-numeric: tabular-nums;
   text-align: left;
+  transition:
+    background var(--ta-dur-fast) var(--ta-ease-out),
+    box-shadow var(--ta-dur-fast) var(--ta-ease-out),
+    color var(--ta-dur-fast) var(--ta-ease-out),
+    transform var(--ta-dur-fast) var(--ta-ease-spring-snappy);
 }
 
 .root:not([data-open]) {
   margin-bottom: 4px;
+}
+
+.root:hover {
+  background: var(--ta-hover);
+  color: var(--ta-ink);
+}
+
+.root:active {
+  transform: scale(0.985);
+}
+
+.root[data-open] {
+  margin-bottom: 6px;
+  background: var(--ta-hover);
+  box-shadow: inset 0 0 0 0.5px var(--ta-line-2);
+  color: var(--ta-ink);
 }
 
 .kind {
@@ -32,6 +56,7 @@
   color: var(--ta-ink-3);
 }
 
+.root[data-status='pending'],
 .root[data-state='pending'] {
   color: var(--ta-warn);
 }
@@ -85,11 +110,11 @@
 
 .chevron {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   color: var(--ta-ink-3);
   transform: rotate(-90deg);
-  transition: transform 160ms ease;
+  transition: transform var(--ta-dur-fast) var(--ta-ease-spring-snappy);
 }
 
 .root[data-open] .chevron {
@@ -117,10 +142,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .root,
   .label[data-live],
   .root[data-state='running'] .label[data-live],
   .leaving {
     animation: none;
+    transition: none;
   }
 
   .leaving {
@@ -134,19 +161,15 @@
 
 /* While the Turn runs the pill is a live status chip, pinned above the composer. */
 .root[data-live] {
-  width: fit-content;
-  max-width: 100%;
   height: 30px;
   margin-top: 4px;
   padding: 0 12px 0 10px;
-  border-radius: var(--ta-radius-pill);
   background: color-mix(in srgb, var(--ta-layer-2) 70%, transparent);
   box-shadow:
     inset 0 0 0 0.5px var(--ta-line-2),
     inset 0 1px 0 var(--ta-sheen),
     0 1px 3px oklch(0 0 0 / 0.05);
   animation: dsh-activity-chip-in var(--ta-dur-base) var(--ta-ease-spring-snappy);
-  transition: box-shadow var(--ta-dur-base) var(--ta-ease-out), transform var(--ta-dur-fast) var(--ta-ease-spring-snappy);
 }
 
 .root[data-live]:hover {
@@ -154,10 +177,6 @@
     inset 0 0 0 0.5px var(--ta-line-3),
     inset 0 1px 0 var(--ta-sheen),
     0 4px 12px -4px oklch(0.2 0.03 265 / 0.14);
-}
-
-.root[data-live]:active {
-  transform: scale(0.98);
 }
 
 @keyframes dsh-activity-chip-in {
@@ -171,4 +190,23 @@
   .root[data-live] {
     animation: none;
   }
+}
+
+.inferredBadge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: var(--ta-radius-pill);
+  border: 0.5px solid var(--ta-line-1);
+  background: transparent;
+  color: var(--ta-ink-4);
+  font-size: var(--ta-text-2xs);
+  line-height: 1.5;
+}
+
+.inferredBadge[data-state='failed'] {
+  color: var(--ta-err);
+  border-color: var(--ta-err-soft);
+  background: var(--ta-err-soft);
 }

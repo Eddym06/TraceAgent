@@ -158,4 +158,41 @@ export function apply(ctx: ClientContext): void {
       }
     })
   }, 'ui-job: turn-finished notifications')
+
+  ctx.inject(['uiSession'], (inner) => {
+    const notifiedKeys = new Set<string>()
+    inner.effect(() => {
+      const t = inner.locale.bind(NS) as (key: JobKey, vars?: Record<string, unknown>) => string
+      return inner.uiSession.pendingInteractions.subscribe(() => {
+        const snapshot = inner.uiSession.pendingInteractions.getSnapshot()
+        const activeKeys = new Set<string>()
+        const hidden = typeof document !== 'undefined'
+          && (document.visibilityState !== 'visible'
+            || (typeof document.hasFocus === 'function' && !document.hasFocus()))
+        const { byId, current: activeSessionId } = inner.sessions.list.getSnapshot()
+        for (const [sessionId, interaction] of snapshot.entries()) {
+          if (interaction.kind !== 'approval') continue
+          activeKeys.add(interaction.key)
+          if (notifiedKeys.has(interaction.key)) continue
+          notifiedKeys.add(interaction.key)
+          if (!hidden && (activeSessionId === undefined || activeSessionId === sessionId)) continue
+          chime()
+          if (typeof Notification === 'undefined' || Notification.permission !== 'granted') continue
+          const toolName = (interaction as { toolName?: string }).toolName ?? ''
+          const title = byId[sessionId]?.displayTitle
+          const body = title !== undefined && title !== ''
+            ? t('notify.approvalNeeded', { toolName, title })
+            : t('notify.approvalTool', { toolName })
+          try {
+            new Notification(t('notify.title'), { body, tag: interaction.key })
+          } catch {
+            // Notification constructor can throw in some restricted contexts.
+          }
+        }
+        for (const key of [...notifiedKeys]) {
+          if (!activeKeys.has(key)) notifiedKeys.delete(key)
+        }
+      })
+    }, 'ui-job: approval notifications')
+  })
 }

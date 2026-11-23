@@ -623,46 +623,6 @@ export function FilesBody({
         </button>
       </div>
       {/* jscpd:ignore-end */}
-      {edited.length > 0 && (
-        <section className={css.changes} data-files-changes aria-label={t('changes.heading')}>
-          <h3 className={css.changesTitle}>
-            <span>{t('changes.heading')}</span>
-            <span>{edited.length}</span>
-          </h3>
-          <ul className={css.changesList}>
-            {edited.map((rel) => {
-              const slash = rel.lastIndexOf('/')
-              const name = slash < 0 ? rel : rel.slice(slash + 1)
-              const dir = slash < 0 ? '' : rel.slice(0, slash)
-              const counts = state.git.counts[rel]
-              return (
-                <li key={rel} data-files-change={rel}>
-                  <button
-                    type="button"
-                    className={css.changeButton}
-                    aria-pressed={state.diff?.path === rel}
-                    title={rel}
-                    onClick={() => { onDiffRelative(rel) }}
-                  >
-                    <MaterialFileIcon name={name} size={16} className={css.fileIcon} />
-                    <span className={css.changeName}>
-                      {name}
-                      {dir !== '' && <span className={css.changeDir}>{` ${dir}`}</span>}
-                    </span>
-                    <ChangeCounts
-                      added={counts?.added}
-                      removed={counts?.removed}
-                      className={css.counts}
-                      describeAdded={describeAdded(t)}
-                      describeRemoved={describeRemoved(t)}
-                    />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
       <div className={css.body} ref={bindBody}>
         <div className={css.viewport} style={{ height: rows.length * ROW_HEIGHT + EDGE * 2 }} role="tree" aria-label={t('type.label')}>
           {rows.slice(from, to).map((row, index) => {

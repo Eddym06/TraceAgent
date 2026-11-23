@@ -80,6 +80,24 @@ describe('NextActionsCard', () => {
     expect(screen.getByText('Responde en el chat para continuar')).toBeTruthy()
   })
 
+  it('stays non-actionable while its turn is still open', () => {
+    const sendAction = vi.fn(() => Promise.resolve())
+    const props = {
+      node: { kind: 'next-actions', data: DATA },
+      sessionId: SESSION,
+      sendAction,
+      t,
+      useChat: (selector: (snapshot: unknown) => unknown) => selector({
+        timeline: {
+          turnOrder: [DATA.turn],
+          turns: new Map([[DATA.turn, { status: 'open' }]]),
+        },
+      }),
+    } as unknown as NextActionsCardProps
+    render(<NextActionsCard {...props} />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
   it('keeps the choices after a rejected send and reports the reason', async () => {
     const sendAction = vi.fn(() => Promise.reject(new Error('transport closed')))
     renderCard({ sendAction })

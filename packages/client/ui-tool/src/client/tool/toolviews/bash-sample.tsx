@@ -68,6 +68,7 @@ export function BashRow({ toolName, block, sessionId, useSessions, inspect, t }:
     [genericBody, model.bodyRaw, model.variant, open],
   )
   const failureLine = model.state === 'error' ? model.errorSummary : null
+  const summaryText = failureLine ?? terminal?.description ?? (terminal !== null ? null : model.summary)
   const toggleExpand = () => {
     setExpanded(v => !v)
   }
@@ -103,10 +104,14 @@ export function BashRow({ toolName, block, sessionId, useSessions, inspect, t }:
         <span className={css.leading}>{leading}</span>
         {status !== null && <span className={css.visuallyHidden}>{status}</span>}
         <span className={css.title}>{t(model.titleKey)}</span>
-        <span className={css.sep} aria-hidden />
-        <span className={clsx(css.summary, failureLine !== null && css.errorSummary)}>
-          {failureLine ?? terminal?.description ?? model.summary}
-        </span>
+        {summaryText !== null && (
+          <>
+            <span className={css.sep} aria-hidden />
+            <span className={clsx(css.summary, failureLine !== null && css.errorSummary)}>
+              {summaryText}
+            </span>
+          </>
+        )}
       </div>
       {open && (
         <div className={css.bodyWrap}>

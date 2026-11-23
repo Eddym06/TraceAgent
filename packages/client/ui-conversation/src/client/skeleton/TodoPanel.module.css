@@ -96,6 +96,17 @@
   flex: none;
   place-items: center;
   color: var(--ta-ink-3);
+  transition: transform var(--ta-dur-base) var(--ta-ease-spring-snappy);
+}
+
+.root[data-expanded] .chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
 }
 
 .list {

@@ -400,8 +400,7 @@ describe('SettingsPanel motion', () => {
     vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({ left: 10, top: 700, width: 40, height: 40 } as DOMRect)
     fireEvent.click(trigger)
     const panelCall = animate.mock.calls[0] as unknown as [{ transform?: string }[]]
-    expect(panelCall[0][0]!.transform).toContain('translate(')
-    expect(panelCall[0][0]!.transform).toContain('scale(0.06)')
+    expect(panelCall[0][0]!.transform).toBe('translateY(8px) scale(0.975)')
   })
 
   it('opens without a button origin when a feature asked for a section', () => {
@@ -412,7 +411,7 @@ describe('SettingsPanel motion', () => {
     mounted.request()
     expect(screen.getByRole('dialog')).toBeTruthy()
     const panelCall = animate.mock.calls[0] as unknown as [{ transform?: string }[]]
-    expect(panelCall[0][0]!.transform).toBe('scale(0.94)')
+    expect(panelCall[0][0]!.transform).toBe('translateY(8px) scale(0.975)')
   })
 
   it('keeps the panel mounted while it shrinks back, then unmounts it and restores focus', async () => {

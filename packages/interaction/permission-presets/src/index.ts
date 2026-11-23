@@ -20,13 +20,14 @@ import { SANDBOX_MODES, setSandboxMode } from '@eddym06/traceagent-sandbox-polic
 // Side-effect type import: declaration-merges `ctx.shell` (the capability fact
 // `sandboxMode` this service reads), without a value dependency on the seam.
 import type {} from '@eddym06/traceagent-shell'
-import type { ApprovalPolicy } from '@eddym06/traceagent-user-approval'
-import { APPROVAL_POLICIES, setApprovalPolicy } from '@eddym06/traceagent-user-approval'
+import type { ApprovalPolicy, AutonomyLevel } from '@eddym06/traceagent-user-approval'
+import { APPROVAL_POLICIES, AUTONOMY_LEVELS, setApprovalPolicy } from '@eddym06/traceagent-user-approval'
 import type {} from '@eddym06/traceagent-settings'
-// Type-only: resolves the optional projection and command children.
+// Type-only: resolves the optional projection, tool pre-execute, and command children.
 import type {} from '@eddym06/traceagent-session-projection'
+import type {} from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-commands'
-import type { PermissionSelect, PresetOption } from './types.ts'
+import type { AutonomyDialLevel, PermissionSelect, PresetOption, TurnLimitsSpec } from './types.ts'
 
 export type * from './types.ts'
 
@@ -52,6 +53,10 @@ declare module '@eddym06/traceagent-session/types' {
      * preserve a selection when bundles match.
      */
     'permission/preset': { preset: string }
+    /**
+     * Records per-turn resource limits and warning threshold (`ignorable: true`).
+     */
+    'guard/limits': TurnLimitsSpec
   }
 }
 
@@ -87,13 +92,26 @@ export interface KnobState {
   sandbox: SandboxMode | null
   /** Last `approval/policy` payload, or null. */
   approval: ApprovalPolicy | null
+  /** Last `approval/autonomy` payload, or null. */
+  autonomy?: AutonomyDialLevel | null
+  /** Last `guard/limits` payload, or null. */
+  limits?: TurnLimitsSpec | null
 }
 
 /** Projection state for permission overrides and constructor-seed provenance. */
 interface PermissionProjectionState extends KnobState {
+  autonomy: AutonomyDialLevel | null
+  limits: TurnLimitsSpec | null
   /** Whether the log contains a constructor-seed boundary. */
   seeded: boolean
 }
+
+const turnLimitsSchema = zod.object({
+  minutes: zod.number().positive().optional(),
+  steps: zod.number().int().min(1).optional(),
+  usd: zod.number().positive().optional(),
+  warnAt: zod.number().min(0.5).max(0.95),
+}).strict()
 
 const permissionStateSchema: zod.ZodType<PermissionProjectionState> = zod.object({
   preset: zod.string().nullable(),
@@ -103,11 +121,86 @@ const permissionStateSchema: zod.ZodType<PermissionProjectionState> = zod.object
     zod.literal('danger-full-access'),
   ]).nullable(),
   approval: zod.union([zod.literal('ask'), zod.literal('never')]).nullable(),
+  autonomy: zod.union([
+    zod.literal('stepwise'),
+    zod.literal('guided'),
+    zod.literal('autonomous'),
+  ]).nullable(),
+  limits: turnLimitsSchema.nullable(),
   seeded: zod.boolean(),
-}).strict()
+}).strict() as unknown as zod.ZodType<PermissionProjectionState>
 
 /** State for the empty log: every knob at its composition default. */
-const EMPTY_KNOBS: KnobState = { preset: null, sandbox: null, approval: null }
+const EMPTY_KNOBS: PermissionProjectionState = {
+  preset: null,
+  sandbox: null,
+  approval: null,
+  autonomy: null,
+  limits: null,
+  seeded: false,
+}
+
+/** Tools that always require human confirmation before execution under `stepwise` autonomy. */
+const STEPWISE_GATED_TOOLS: ReadonlySet<string> = new Set([
+  'write', 'edit', 'replace_lines', 'delete', 'multi_file_edit',
+  'ast_replace', 'move_file', 'copy_file', 'bash', 'pwsh', 'run_code',
+])
+
+const LIMITS_USAGE = 'usage: /limits [minutes=<n>] [steps=<n>] [usd=<n>] [warn=<50..95>] | clear'
+
+function formatLimitsSummary(limits: TurnLimitsSpec): string {
+  const parts: string[] = []
+  if (limits.minutes !== undefined) parts.push(`${limits.minutes} min`)
+  if (limits.steps !== undefined) parts.push(`${limits.steps} steps`)
+  if (limits.usd !== undefined) parts.push(`$${limits.usd.toFixed(2)}`)
+  parts.push(`warn ${Math.round(limits.warnAt * 100)}%`)
+  return `limits ${parts.join(' · ')}`
+}
+
+function parseLimitsInput(
+  rawInput: string,
+): { ok: true; value: TurnLimitsSpec | 'clear' } | { ok: false; error: string } {
+  const trimmed = rawInput.trim()
+  if (trimmed === 'clear' || trimmed === 'off') return { ok: true, value: 'clear' }
+  const tokens = trimmed.split(/\s+/)
+  let minutes: number | undefined
+  let steps: number | undefined
+  let usd: number | undefined
+  let warnAt = 0.8
+  for (const token of tokens) {
+    const match = /^(minutes|steps|usd|warn)=([^\s]+)$/i.exec(token)
+    if (match === null) return { ok: false, error: LIMITS_USAGE }
+    const key = (match[1] as string).toLowerCase()
+    const rawVal = Number(match[2])
+    if (!Number.isFinite(rawVal)) return { ok: false, error: LIMITS_USAGE }
+    if (key === 'minutes') {
+      if (rawVal <= 0) return { ok: false, error: 'minutes must be greater than 0' }
+      minutes = rawVal
+    } else if (key === 'steps') {
+      if (!Number.isInteger(rawVal) || rawVal < 1) return { ok: false, error: 'steps must be a positive integer' }
+      steps = rawVal
+    } else if (key === 'usd') {
+      if (rawVal <= 0) return { ok: false, error: 'usd must be greater than 0' }
+      usd = rawVal
+    } else {
+      const normalized = rawVal > 1 ? rawVal / 100 : rawVal
+      if (normalized < 0.5 || normalized > 0.95) return { ok: false, error: 'warn must be between 50% and 95%' }
+      warnAt = normalized
+    }
+  }
+  if (minutes === undefined && steps === undefined && usd === undefined) {
+    return { ok: false, error: LIMITS_USAGE }
+  }
+  return {
+    ok: true,
+    value: {
+      ...(minutes === undefined ? {} : { minutes }),
+      ...(steps === undefined ? {} : { steps }),
+      ...(usd === undefined ? {} : { usd }),
+      warnAt,
+    },
+  }
+}
 
 /**
  * One-event permission-state transition (the projection unit's `apply`). Unrelated
@@ -127,6 +220,17 @@ function applyPermissionEvent(
       return { ...state, sandbox: event.data.mode }
     case 'approval/policy':
       return { ...state, approval: event.data.policy }
+    case 'approval/autonomy':
+      return { ...state, autonomy: event.data.level }
+    case 'guard/limits':
+      return {
+        ...state,
+        limits: event.data.minutes === undefined
+          && event.data.steps === undefined
+          && event.data.usd === undefined
+          ? null
+          : event.data,
+      }
     case 'session/end-seed':
       return { ...state, seeded: true }
     default:
@@ -234,14 +338,29 @@ export class PermissionPresetService extends Service {
         description: zod.string().optional(),
       })),
       currentValue: zod.string().min(1),
+      autonomy: zod.union([
+        zod.literal('stepwise'),
+        zod.literal('guided'),
+        zod.literal('autonomous'),
+      ]).optional(),
+      limits: turnLimitsSchema.optional(),
     }) as unknown as zod.ZodType<PermissionSelect>
     ctx.sessionProjections.register({
       key: 'permissions',
-      stateVersion: 2,
+      stateVersion: 3,
       stateSchema: permissionStateSchema,
-      init: () => ({ ...EMPTY_KNOBS, seeded: false }),
+      init: () => ({ ...EMPTY_KNOBS }),
       apply: applyPermissionEvent,
       wire: { viewSchema: selectSchema, view: state => this.selectFor(state) },
+    })
+    ctx.on('tools/pre-execute', async (exec, next) => {
+      if (exec.agent === undefined || !STEPWISE_GATED_TOOLS.has(exec.name)) return next()
+      const state = this.permissionState(exec.agent.session)
+      if (this.effectiveApproval(state) !== 'ask' || this.effectiveAutonomy(state) !== 'stepwise') return next()
+      const decision = await next()
+      return decision.kind === 'allow'
+        ? { kind: 'ask', reason: `step-by-step autonomy requires approval before running ${exec.name}` }
+        : decision
     })
     ctx.on('session/created', (session) => {
       this.pinInitialPermission(session)
@@ -270,9 +389,62 @@ export class PermissionPresetService extends Service {
           if (!this.names.includes(name)) {
             return { kind: 'error', text: `unknown preset "${name}" (available: ${this.names.join(', ')})` }
           }
-          this.apply(agent.session, name, (policy) =>{  this.ctx.approval.setPolicy(agent, policy) })
+          this.apply(agent.session, name, (policy) => { this.ctx.approval.setPolicy(agent, policy) })
           this.rememberChoice(name)
           return { kind: 'success', text: `preset ${name}` }
+        },
+      })
+
+      commandCtx.commands.register({
+        definitionId: CommandDefinitionId('@eddym06/traceagent-permission-presets/autonomy'),
+        name: 'autonomy',
+        description: 'Switch the session autonomy dial level (stepwise, guided, or autonomous)',
+        input: { hint: '<stepwise|guided|autonomous>' },
+        handler: ({ agent, rawInput }) => {
+          const level = rawInput.trim()
+          if (level === '') {
+            const current = this.effectiveAutonomy(this.permissionState(agent.session))
+            return { kind: 'success', text: `current autonomy ${current} (available: ${AUTONOMY_LEVELS.join(', ')})` }
+          }
+          if (!AUTONOMY_LEVELS.includes(level as AutonomyLevel)) {
+            return { kind: 'error', text: `unknown autonomy "${level}" (available: ${AUTONOMY_LEVELS.join(', ')})` }
+          }
+          const target = level as AutonomyLevel
+          const knobs = this.permissionState(agent.session)
+          if (this.effectiveApproval(knobs) === 'never') {
+            if (this.names.includes('workspace-write')) {
+              this.apply(agent.session, 'workspace-write', (policy) => { this.ctx.approval.setPolicy(agent, policy) })
+            } else {
+              this.ctx.approval.setPolicy(agent, 'ask')
+            }
+          }
+          this.ctx.approval.setAutonomy(agent, target)
+          return { kind: 'success', text: `autonomy ${target}` }
+        },
+      })
+
+      commandCtx.commands.register({
+        definitionId: CommandDefinitionId('@eddym06/traceagent-permission-presets/limits'),
+        name: 'limits',
+        description: 'Configure per-turn time, step, and USD cost limits with a warning threshold',
+        input: { hint: '[minutes=<n>] [steps=<n>] [usd=<n>] [warn=<50..95>] | clear' },
+        handler: ({ agent, rawInput }) => {
+          const trimmed = rawInput.trim()
+          if (trimmed === '') {
+            const current = this.permissionState(agent.session).limits
+            return {
+              kind: 'success',
+              text: current === null ? 'no turn limits configured' : formatLimitsSummary(current),
+            }
+          }
+          const parsed = parseLimitsInput(trimmed)
+          if (!parsed.ok) return { kind: 'error', text: parsed.error }
+          if (parsed.value === 'clear') {
+            agent.session.append('guard/limits', { warnAt: 0.8 }, { ignorable: true })
+            return { kind: 'success', text: 'turn limits cleared' }
+          }
+          agent.session.append('guard/limits', parsed.value, { ignorable: true })
+          return { kind: 'success', text: formatLimitsSummary(parsed.value) }
         },
       })
     })
@@ -356,10 +528,18 @@ export class PermissionPresetService extends Service {
     return this.derive(this.permissionState(session))
   }
 
+  private effectiveApproval(state: KnobState): ApprovalPolicy {
+    return state.approval ?? this.ctx.approval.config.policy ?? 'ask'
+  }
+
+  private effectiveAutonomy(state: KnobState): AutonomyLevel {
+    return state.autonomy ?? this.ctx.approval.config.autonomy ?? 'guided'
+  }
+
   /** Resolve the preset for one folded knob state (the shared mathematics of `current` and the projection unit). */
   private derive(state: KnobState): string {
     const sandbox = state.sandbox ?? this.ctx.shell.sandboxMode
-    const approval = state.approval ?? this.ctx.approval.config.policy ?? 'ask'
+    const approval = this.effectiveApproval(state)
     const matches = (spec: PresetSpec): boolean => spec.sandbox === sandbox && spec.approval === approval
     if (state.preset !== null) {
       const spec = this.presets[state.preset]
@@ -379,12 +559,16 @@ export class PermissionPresetService extends Service {
    */
   selectFor(state: KnobState): PermissionSelect {
     const currentValue = this.derive(state)
+    const autonomy = state.autonomy ?? undefined
+    const limits = state.limits ?? undefined
     return {
       options: [
         ...this.names.map(name => this.optionOf(name)),
         ...currentValue === CUSTOM_PRESET ? [this.optionOf(CUSTOM_PRESET)] : [],
       ],
       currentValue,
+      ...(autonomy === undefined ? {} : { autonomy }),
+      ...(limits === undefined ? {} : { limits }),
     }
   }
 
@@ -437,7 +621,7 @@ export class PermissionPresetService extends Service {
     if (spec.sandbox !== (knobs.sandbox ?? this.ctx.shell.sandboxMode)) {
       setSandboxMode(session, spec.sandbox)
     }
-    if (spec.approval !== (knobs.approval ?? this.ctx.approval.config.policy ?? 'ask')) {
+    if (spec.approval !== this.effectiveApproval(knobs)) {
       setApproval(spec.approval)
     }
   }

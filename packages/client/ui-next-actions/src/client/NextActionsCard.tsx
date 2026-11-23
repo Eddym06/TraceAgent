@@ -43,10 +43,13 @@ function reasonOf(error: unknown): string {
 export function NextActionsCard({ node, sessionId, sendAction, useChat, t }: NextActionsCardProps) {
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
   const data = node.data
-  // The newest loaded Turn owns the live offer; earlier Turns keep the record
-  // but offer nothing to pick, because the user already answered or moved on.
+  // The newest loaded Turn owns the live offer once that Turn has closed; while
+  // the Turn is still open (for example, awaiting ask_user_question), the card
+  // stays non-actionable so it never competes with an active question prompt.
   const newestTurn = useChat(chat => chat.timeline.turnOrder.at(-1) === data.turn)
+  const turnOpen = useChat(chat => chat.timeline.turns.get(data.turn)?.status === 'open')
   const actionable = newestTurn
+    && !turnOpen
     && (outcome.kind === 'idle' || outcome.kind === 'sending' || outcome.kind === 'failed')
   const done = !actionable
 

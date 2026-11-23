@@ -5,9 +5,12 @@ import { ToolCallId } from '@eddym06/traceagent-llm'
 import { carrierKeyOf, createScope } from '@eddym06/traceagent-scope'
 import type { Scope } from '@eddym06/traceagent-scope'
 import SessionStore, { Session, SessionId } from '@eddym06/traceagent-session'
+import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
 import type { SessionEvent } from '@eddym06/traceagent-session'
 import SystemPrompt from '@eddym06/traceagent-system-prompt'
-import ApprovalService, { ApprovalOutcome, ApprovalRequest, setApprovalPolicy } from '@eddym06/traceagent-user-approval'
+import ApprovalService, {
+  ApprovalOutcome, ApprovalRequest, classifyApprovalRequest, setApprovalPolicy, setAutonomyLevel,
+} from '@eddym06/traceagent-user-approval'
 
 /**
  * A minimal Agent stand-in — the service only reaches `agent.session.append`
@@ -354,20 +357,16 @@ describe('ApprovalService.request', () => {
   })
 })
 
+function sessionAgent(id: string): { agent: Agent; session: Session } {
+  const session = Session.create(SessionId(id))
+  session.append('turn/start', { turn: 1 })
+  const agent = { id, session } as unknown as Agent
+  return { agent, session }
+}
+
 describe('approval policy (the approval/policy fold)', () => {
   const NEVER_SENTENCE = 'Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).'
   const ASK_SENTENCE = 'Approval policy: ask. Operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed.'
-
-  /**
-   * An agent stand-in over a REAL Session — gate and context fold real events;
-   * the opened turn satisfies request()'s enclosure precondition.
-   */
-  function sessionAgent(id: string): { agent: Agent; session: Session } {
-    const session = Session.create(SessionId(id))
-    session.append('turn/start', { turn: 1 })
-    const agent = { id, session } as unknown as Agent
-    return { agent, session }
-  }
 
   it('folds to the last event, or undefined without one', () => {
     const service = new ApprovalService(new Context(), {})
@@ -516,5 +515,91 @@ describe('approval policy (the approval/policy fold)', () => {
     expect(await contextFor()).toBeDefined()
     await fiber.dispose()
     expect(await contextFor()).toBeUndefined()
+  })
+})
+
+describe('autonomy dial and risk classification', () => {
+  it('classifies low, medium, and high risks with reversibility and recommendations', () => {
+    expect(classifyApprovalRequest({ toolName: 'read' })).toEqual({
+      risk: 'low',
+      reversible: true,
+      recommendation: 'allow',
+    })
+    expect(classifyApprovalRequest({ toolName: 'bash', reason: 'Run npm run migrate' })).toEqual({
+      risk: 'medium',
+      reversible: true,
+      recommendation: 'allow',
+    })
+    expect(classifyApprovalRequest({ toolName: 'browser_cdp' })).toEqual({
+      risk: 'high',
+      reversible: false,
+    })
+    expect(classifyApprovalRequest({ toolName: 'read', reason: 'read files outside the workspace in /etc' })).toEqual({
+      risk: 'high',
+      reversible: false,
+    })
+    expect(classifyApprovalRequest({ toolName: 'bash', risk: 'low', reversible: false, recommendation: 'deny' })).toEqual({
+      risk: 'low',
+      reversible: false,
+      recommendation: 'deny',
+    })
+  })
+
+  it('validates setAutonomyLevel and records ignorable approval/autonomy events', () => {
+    const { session } = sessionAgent('sess-autonomy-fold')
+    expect(() => { setAutonomyLevel(session, 'invalid' as never) }).toThrow(/autonomy level must be one of/)
+    setAutonomyLevel(session, 'autonomous')
+    const event = session.snapshotEvents().at(-1)
+    expect(event).toMatchObject({ type: 'approval/autonomy', data: { level: 'autonomous' }, ignorable: true })
+  })
+
+  it('auto-approves low risk in guided mode and low+medium in autonomous mode, never high risk', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(ApprovalService, { autonomy: 'guided' })
+    const askedPayloads: ApprovalRequest[] = []
+    ctx.on('approval/request', (req) => {
+      askedPayloads.push(req)
+      return Promise.resolve<ApprovalOutcome>('rejected')
+    })
+    const { agent, session } = sessionAgent('sess-autonomy-dispatch')
+
+    await expect(ctx.approval.request({ agent, toolName: 'read' })).resolves.toBe('allowed-once')
+    expect(askedPayloads).toHaveLength(0)
+    expect(session.snapshotEvents().at(-1)?.data).toMatchObject({ outcome: 'allowed-once', autoApprovedBy: 'guided' })
+
+    await expect(ctx.approval.request({ agent, toolName: 'bash', reason: 'npm run build' })).resolves.toBe('rejected')
+    expect(askedPayloads).toHaveLength(1)
+    expect(askedPayloads[0]).toMatchObject({ risk: 'medium', reversible: true, recommendation: 'allow' })
+
+    const inject = vi.fn<Agent['inject']>()
+    const liveAgent = { ...agent, inject } as Agent
+    ctx.approval.setAutonomy(liveAgent, 'autonomous')
+    ctx.approval.setAutonomy(liveAgent, 'autonomous')
+    expect(inject).toHaveBeenCalledOnce()
+
+    await expect(ctx.approval.request({ agent, toolName: 'bash', reason: 'npm run migrate' })).resolves.toBe('allowed-once')
+    expect(session.snapshotEvents().at(-1)?.data).toMatchObject({ outcome: 'allowed-once', autoApprovedBy: 'autonomous' })
+
+    // High risk always requires interactive approval even in autonomous mode.
+    await expect(ctx.approval.request({ agent, toolName: 'bash', reason: 'git push origin main' })).resolves.toBe('rejected')
+    expect(askedPayloads).toHaveLength(2)
+    expect(askedPayloads[1]).toMatchObject({ risk: 'high', reversible: false })
+  })
+
+  it('restores autonomy override from sessionProjections when mounted', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(ApprovalService)
+    const source = Session.create(SessionId('autonomy-seed-src'))
+    setAutonomyLevel(source, 'stepwise')
+    source.append('turn/start', { turn: 1 })
+    const resumed = ctx.sessions.create(SessionId('autonomy-seed-resumed'), { seed: source.snapshotEvents() })
+    expect(ctx.approval.overrideAutonomyOf(resumed)).toBe('stepwise')
+    const fresh = ctx.sessions.create(SessionId('autonomy-fresh'))
+    expect(ctx.approval.overrideAutonomyOf(fresh)).toBeUndefined()
+    fresh.append('approval/autonomy', { level: 'autonomous' })
+    expect(ctx.approval.overrideAutonomyOf(fresh)).toBe('autonomous')
   })
 })

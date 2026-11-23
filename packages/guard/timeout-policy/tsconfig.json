@@ -22,7 +22,16 @@
       "path": "../../util/timeout"
     },
     {
+      "path": "../../core/agent"
+    },
+    {
+      "path": "../../core/session"
+    },
+    {
       "path": "../../core/tools"
+    },
+    {
+      "path": "../../settings/settings"
     }
   ]
 }

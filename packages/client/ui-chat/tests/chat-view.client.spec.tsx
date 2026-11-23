@@ -1426,44 +1426,40 @@ describe('ChatView', () => {
     expect(toggle.getAttribute('data-turn-process-tool-calls')).toBe('1')
     expect(toggle.getAttribute('data-turn-process-messages')).toBe('1')
     expect(toggle.getAttribute('data-turn-process-subagents')).toBe('1')
-    // A closed Turn in the history carries no brand glyph: it appears only on the running Turn.
-    expect(toggle.querySelector('[data-glyph-mode]')).toBeNull()
+    // A closed Turn in the history shows the resting beam glyph.
+    expect(toggle.querySelector('[data-glyph-mode]')?.getAttribute('data-glyph-mode')).toBe('beam')
     const members = [...view.container.querySelectorAll<HTMLElement>('[data-turn-process-member]')]
-    expect(members).toHaveLength(3)
+    expect(members).toHaveLength(2)
     expect(members.map(member => member.getAttribute('hidden')))
-      .toEqual(['until-found', 'until-found', 'until-found'])
-    expect(members[0]?.textContent).toContain('inspect the repository')
-    expect(members[1]?.textContent).toContain('bash:a')
-    expect(members[2]?.textContent).toContain('subagent:b')
+      .toEqual(['until-found', 'until-found'])
+    expect(view.getByText('earlier reply')).toBeTruthy()
+    expect(members[0]?.textContent).toContain('bash:a')
+    expect(members[1]?.textContent).toContain('subagent:b')
     expect(view.getByText('final answer')).toBeTruthy()
 
-    // Opening the pill lists the phase groups; their detail cards stay folded until each row opens.
+    // Opening the discrete pill reveals the process rows directly without group headers or TurnChanges.
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(3)
-    expect(view.container.querySelector('[data-activity-duration]')?.getAttribute('data-activity-duration')).toBe('500')
-    expect(members.map(member => member.getAttribute('hidden')))
-      .toEqual(['until-found', 'until-found', 'until-found'])
-    expandGroups(view.container)
-    expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null, null])
+    expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(0)
+    expect(view.container.querySelector('[data-turn-changes]')).toBeNull()
+    expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null])
 
     fireEvent.click(toggle)
     expect(members.map(member => member.getAttribute('hidden')))
-      .toEqual(['until-found', 'until-found', 'until-found'])
-    expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(0)
+      .toEqual(['until-found', 'until-found'])
     fireEvent(members[1]!, new Event('beforematch'))
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null, null])
+    expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null])
 
     act(() => { h.set({ nodes: [user(1, 'question'), first] }) })
     expect(view.getByRole('button', { name: /^Worked / }).getAttribute('aria-expanded')).toBe('false')
-    expect(members[0]?.getAttribute('hidden')).toBeNull()
+    expect(view.getByText('earlier reply')).toBeTruthy()
     act(() => { h.set({
       nodes: [user(1, 'question'), first, toolResult(3, 'a'), toolResult(4, 'b', 'subagent'), second],
     }) })
     const renewedToggle = view.getByRole('button', { name: /^Worked / })
     expect(renewedToggle.getAttribute('aria-expanded')).toBe('true')
-    expect(members[0]?.getAttribute('hidden')).toBeNull()
+    expect(view.getByText('earlier reply')).toBeTruthy()
   })
 
   it('folds injected Context in place with the rest of the Turn process', () => {
@@ -1486,9 +1482,7 @@ describe('ChatView', () => {
     expect(contextRow).not.toBeNull()
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
     fireEvent(contextRow!, new Event('beforematch'))
-    // Context rows remain hidden in the transcript; the thinking row beside it still expands.
-    expect(members.map(member => member.getAttribute('hidden'))).toEqual(['until-found', null, 'until-found'])
-    expandGroups(view.container)
+    // Context rows remain hidden in the transcript; the thinking and tool rows beside it expand.
     expect(members.map(member => member.getAttribute('hidden'))).toEqual(['until-found', null, null])
   })
 
@@ -1639,27 +1633,30 @@ describe('ChatView', () => {
     expect(answer?.hasAttribute('data-turn-process-answer')).toBe(false)
   })
 
-  it('keeps a live Turn folded under the pill and settles without re-expanding at turn/end', () => {
-    const process = assistant(2, 'inspect', 1, 1)
+  it('keeps a live Turn folded under the pill without inline rows and keeps agent narration visible at turn/end', () => {
+    const narration = assistant(2, 'inspect', 1, 1)
+    const call = toolResult(3, 'a')
     const h = makeHarness({
-      nodes: [user(1, 'question'), process],
+      nodes: [user(1, 'question'), narration, call],
       partial: { turn: 1, step: 2, blocks: [{ kind: 'text', text: 'streaming answer' }] },
       running: true,
     })
     const view = render(<h.ChatView {...h.props} />)
-    // The pill is there from the start; an earlier step that speaks stays visible while the Turn runs.
     expect(turnProcessControl(view.container)?.getAttribute('data-state')).toBe('running')
     expect(turnProcessControl(view.container)?.getAttribute('aria-expanded')).toBe('false')
-    const processRow = view.getByText('inspect').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
-    expect(processRow.getAttribute('hidden')).toBeNull()
-    // The streaming answer sits at the settled distance from the pill, and the status line is not drawn twice.
+    expect(view.container.querySelector('[data-live-activity]')).toBeNull()
+    expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(0)
+    const narrationRow = view.getByText('inspect').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
+    const toolRow = view.getByTestId('tool-seat-a').closest('[data-chat-flow-kind="tool-call"]') as HTMLElement
+    expect(narrationRow.getAttribute('hidden')).toBeNull()
+    expect(toolRow.getAttribute('hidden')).toBe('until-found')
     expect(view.getByText('streaming answer').closest('[data-chat-flow-kind]')?.hasAttribute('data-turn-process-answer'))
       .toBe(true)
     expect(view.getByRole('status').hasAttribute('data-quiet')).toBe(true)
 
     act(() => {
       h.set({
-        nodes: [user(1, 'question'), process, assistant(4, 'settled answer', 1, 2)],
+        nodes: [user(1, 'question'), narration, call, assistant(4, 'settled answer', 1, 2)],
         partial: null,
         running: false,
         turnEnds: new Map([[1, 5]]),
@@ -1667,8 +1664,11 @@ describe('ChatView', () => {
     })
     const toggle = turnProcessControl(view.container)!
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    // Once the Turn settles, the Compact transcript folds the narration under the pill again.
-    expect(processRow.getAttribute('hidden')).toBe('until-found')
+    expect(narrationRow.getAttribute('hidden')).toBeNull()
+    expect(toolRow.getAttribute('hidden')).toBe('until-found')
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(toolRow.getAttribute('hidden')).toBeNull()
   })
 
   it('keeps the brand glyph on the pill while a tool in the Turn has failed', () => {
@@ -1683,45 +1683,8 @@ describe('ChatView', () => {
     expect(pill?.querySelector('[data-glyph-reveal]')).not.toBeNull()
   })
 
-  it('lets a running Turn speak, lists its process rows, and keeps the pill under the question', () => {
-    const h = makeHarness({
-      nodes: [user(1, 'question'), assistant(2, 'Reading the config first'), toolResult(3, 'a')],
-      running: true,
-    })
-    const view = render(<h.ChatView {...h.props} />)
-    // The agent's words are not folded away, and the pill keeps its place under the question.
-    const speech = view.getByText('Reading the config first').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
-    expect(speech.getAttribute('hidden')).toBeNull()
-    expect(renderedFlowKinds(view.container).indexOf('turn-process')).toBe(renderedFlowKinds(view.container).indexOf('user') + 1)
-    // The live action rides a strip at the end of the flow; the pill is not repeated there.
-    expect(view.container.querySelector('[data-live-activity]')).not.toBeNull()
-    // The tool call is a listed row of its own; its detail stays folded until the row is opened.
-    const row = view.container.querySelector<HTMLElement>('[data-activity-group]')!
-    expect(row.closest('[data-live]')).not.toBeNull()
-    const detail = view.getByTestId('tool-seat-a').closest('[data-chat-flow-kind="tool-call"]') as HTMLElement
-    expect(detail.getAttribute('hidden')).toBe('until-found')
-    fireEvent.click(row)
-    expect(detail.getAttribute('hidden')).toBeNull()
-  })
-
-  it('keeps every row, including the pill, in place when the Turn closes and drops the live strip', () => {
-    const nodes = [user(1, 'question'), assistant(2, 'inspect', 1, 1), toolResult(3, 'a'), assistant(4, 'final answer', 1, 2)]
-    const h = makeHarness({ nodes, running: true })
-    const view = render(<h.ChatView {...h.props} />)
-    const running = renderedFlowKinds(view.container)
-    expect(view.container.querySelector('[data-live-activity]')).not.toBeNull()
-    const pill = turnProcessControl(view.container)
-    expect(pill).not.toBeNull()
-
-    act(() => { h.set({ nodes, running: false, turnEnds: new Map([[1, 5]]) }) })
-
-    expect(renderedFlowKinds(view.container).filter(kind => kind !== 'turn-tail')).toEqual(running)
-    expect(turnProcessControl(view.container)).toBe(pill)
-    expect(view.container.querySelector('[data-live-activity]')).toBeNull()
-  })
-
   it('switches completed Turns between the persisted Normal and Compact modes', () => {
-    const process = assistant(2, 'inspect', 1, 1)
+    const process = reasoningAssistant(2, 'inspect', 1, 1)
     const h = makeHarness({
       nodes: [user(1, 'question'), process, assistant(4, 'final answer', 1, 2)],
       turnEnds: new Map([[1, 5]]),
@@ -1761,13 +1724,13 @@ describe('ChatView', () => {
   })
 
   it('folds a completed Turn even while the reader is away from the tail', () => {
-    const first = assistant(2, 'first answer', 1, 1)
+    const first = reasoningAssistant(2, 'first thought', 1, 1)
     const h = makeHarness({ nodes: [user(1, 'question'), first], running: true })
     const view = render(<h.ChatView {...h.props} />)
     const scroller = view.container.querySelector('[class*="scroll"]') as HTMLDivElement
     Object.defineProperty(scroller, 'scrollHeight', { value: 1_000, writable: true })
     Object.defineProperty(scroller, 'clientHeight', { value: 300, writable: true })
-    const firstRow = view.getByText('first answer').closest('[data-chat-flow-kind="assistant-step"]') as HTMLElement
+    const firstRow = view.container.querySelector('[data-chat-flow-kind="assistant-step"]') as HTMLElement
     readerScroll(scroller, 100)
 
     act(() => { h.set({
@@ -1870,7 +1833,7 @@ describe('ChatView', () => {
       h.set({
         nodes: [
           user(1, 'older question'),
-          assistant(2, 'older first answer', 1, 1),
+          reasoningAssistant(2, 'older thought', 1, 1),
           assistant(4, 'older final answer', 1, 2),
           user(9, 'visible question'),
           assistant(10, 'visible answer', 2),
@@ -1889,6 +1852,29 @@ describe('ChatView', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expandGroups(view.container)
     expect(member?.getAttribute('hidden')).toBeNull()
+  })
+
+  it('keeps the activity pill and folded steps when a closed Turn has no trailing tool-free answer', () => {
+    const h = makeHarness({
+      nodes: [
+        user(1, 'run check'),
+        reasoningAssistant(2, 'checking first', 1, 1),
+        toolResult(3, 'a'),
+      ],
+      turnTimings: new Map([[1, { startTime: 1_000, endTime: 3_000 }]]),
+      turnEnds: new Map([[1, 4]]),
+    })
+    const view = render(<h.ChatView {...h.props} />)
+    const toggle = turnProcessControl(view.container)
+    expect(toggle).not.toBeNull()
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false')
+    const members = [...view.container.querySelectorAll<HTMLElement>('[data-turn-process-member]')]
+    expect(members.length).toBeGreaterThan(0)
+    expect(members.every(member => member.getAttribute('hidden') === 'until-found')).toBe(true)
+
+    fireEvent.click(toggle!)
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true')
+    expect(members.every(member => member.getAttribute('hidden') === null)).toBe(true)
   })
 
   it('refreshes process layout without reordering when the final page only changes Turn data', () => {
@@ -1968,7 +1954,7 @@ describe('ChatView', () => {
     }
   })
 
-  it('shows a live pill while the Turn runs and folds its Tool calls under the pill', () => {
+  it('shows a live pill while the Turn runs and reveals its steps directly on click', () => {
     const h = makeHarness({
       nodes: [
         user(1, 'question'),
@@ -1980,17 +1966,14 @@ describe('ChatView', () => {
     const view = render(<h.ChatView {...h.props} />)
     const pill = turnProcessControl(view.container)!
     expect(pill.getAttribute('data-state')).toBe('running')
-    // Nothing is mid-flight, so the pill says the agent is thinking rather than naming a stale action.
     expect(pill.textContent).toContain('Thinking')
+    expect(view.container.querySelector('[data-live-activity]')).toBeNull()
+    expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(0)
     const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
     expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
-    // Narration stays in the flow; only the Tool calls fold.
-    expect(view.container.querySelector('[data-chat-flow-kind="assistant-step"]')?.getAttribute('hidden')).toBeNull()
 
     fireEvent.click(pill)
     expect(pill.getAttribute('aria-expanded')).toBe('true')
-    expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(2)
-    expandGroups(view.container)
     expect(calls.map(call => call.getAttribute('hidden'))).toEqual([null, null])
   })
 
@@ -2010,7 +1993,6 @@ describe('ChatView', () => {
     expect(pill.textContent).toContain('Thinking')
     const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
     expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
-    // The generic status line steps aside for the pill, as it does with the whole history loaded.
     expect(view.getByRole('status').hasAttribute('data-quiet')).toBe(true)
   })
   it('withholds assistant IconActions while the turn is still running', () => {

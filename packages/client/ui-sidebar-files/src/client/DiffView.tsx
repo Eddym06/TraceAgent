@@ -94,17 +94,38 @@ export function DiffView({ diff, busy, t, className }: {
   if (diff === null) return <div className={frame} data-git-diff="failed">{t('git.diff.failed')}</div>
   if (diff.kind === 'binary') return <div className={frame} data-git-diff="binary">{t('git.diff.binary')}</div>
   if (diff.patch === '') return <div className={frame} data-git-diff="empty">{t('git.diff.empty')}</div>
+  const visibleLines = diffLines(diff.patch).filter(line => line.kind !== 'meta')
   return (
     <pre className={frame} data-git-diff="text">
-      {diffLines(diff.patch).map((line, index) => (
-        <span key={index} className={css.diffRow} data-diff-row={line.kind}>
-          <span className={css.lineNumbers} aria-hidden="true">
-            <span className={css.lineNumber} data-line-number="old">{line.oldLine ?? ''}</span>
-            <span className={css.lineNumber} data-line-number="new">{line.newLine ?? ''}</span>
+      {visibleLines.map((line, index) => {
+        if (line.kind === 'hunk') {
+          if (index === 0) return null
+          return (
+            <span key={index} className={css.diffRow} data-diff-row="hunk">
+              <span className={css.lineNumbers} aria-hidden="true">
+                <span className={css.lineNumber} data-line-number="old" />
+                <span className={css.lineNumber} data-line-number="new" />
+              </span>
+              <span className={css.diffLine} data-diff-line="hunk">⋯</span>
+            </span>
+          )
+        }
+        const marker = line.kind === 'add' ? '+' : line.kind === 'del' ? '−' : ' '
+        const content = (line.kind === 'add' || line.kind === 'del' || line.kind === 'context')
+          && (line.text.startsWith('+') || line.text.startsWith('-') || line.text.startsWith(' '))
+          ? line.text.slice(1)
+          : line.text
+        return (
+          <span key={index} className={css.diffRow} data-diff-row={line.kind}>
+            <span className={css.lineNumbers} aria-hidden="true">
+              <span className={css.lineNumber} data-line-number="old">{line.oldLine ?? ''}</span>
+              <span className={css.lineNumber} data-line-number="new">{line.newLine ?? ''}</span>
+            </span>
+            <span className={css.diffSign} data-diff-sign={line.kind} aria-hidden="true">{marker}</span>
+            <span className={css.diffLine} data-diff-line={line.kind}>{content}</span>
           </span>
-          <span className={css.diffLine} data-diff-line={line.kind}>{line.text}</span>
-        </span>
-      ))}
+        )
+      })}
       {diff.truncated && (
         <span className={css.diffRow}>
           <span className={css.lineNumbers} aria-hidden="true" />

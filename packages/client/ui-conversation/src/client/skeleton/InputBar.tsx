@@ -38,7 +38,9 @@ import { resolveSubmitMode } from '../input/submission-policy.ts'
 import { attachmentErrorText, imageSizeText } from '../image-labels.ts'
 import { ComposerBorder } from './ComposerBorder.tsx'
 import { PermissionSelect } from './PermissionSelect.tsx'
+import { WorkingButtonContent } from './WorkingButtonContent.tsx'
 import { VoiceButton } from '../mobile/VoiceButton.tsx'
+import { DEFAULT_SEND_BUTTON_ANIMATION } from '../../submission-settings.ts'
 import css from './InputBar.module.css'
 
 export type InputBarProps = ComposerBarProps
@@ -47,7 +49,7 @@ export const InputBar = memo(function InputBar({
   useSession, useInput, inputActions, keyboard, addFiles, removeAttachment, resolveDraftAttachments,
   retryFileUpload,
   toggleCommandMenu, stop, command, t,
-  renderSlot, useBusyEnter, useFileUploads, useNotices, useLexicon, useMenuLauncher,
+  renderSlot, useBusyEnter, useSendButtonAnimation, useFileUploads, useNotices, useLexicon, useMenuLauncher,
   useProjection, sessionId, variant, disabled: inert = false, blocked,
   onRequestWorkspace,
   placeholder, accessory,
@@ -55,6 +57,9 @@ export const InputBar = memo(function InputBar({
   const input = useInput(s => s)
   const notice = useNotices(s => s)
   const busyEnter = useBusyEnter(s => s)
+  const sendButtonAnimation = typeof useSendButtonAnimation === 'function'
+    ? useSendButtonAnimation(s => s)
+    : DEFAULT_SEND_BUTTON_ANIMATION
   void useLexicon // hook seat stays bound by the inject compartment; text-ref decoration rides the shell's editor transforms
   const commandMenuOpen = useMenuLauncher(source => source === 'command')
   const promptError = useSession(s => s.promptError) ?? null
@@ -559,14 +564,14 @@ export const InputBar = memo(function InputBar({
                 <button
                   type="button"
                   className={css.primary}
+                  data-working="true"
+                  data-working-style={sendButtonAnimation}
                   aria-label={t('input.stop')}
                   disabled={stop === undefined}
                   onMouseDown={keepFocus}
                   onClick={stop}
                 >
-                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>
-                    <rect x="3" y="3" width="10" height="10" rx="3" fill="currentColor" />
-                  </svg>
+                  <WorkingButtonContent style={sendButtonAnimation} />
                 </button>
               </Tooltip>
             )}
@@ -574,6 +579,8 @@ export const InputBar = memo(function InputBar({
               <button
                 type="button"
                 className={css.primary}
+                data-working={primaryStops ? 'true' : undefined}
+                data-working-style={primaryStops ? sendButtonAnimation : undefined}
                 data-idle={(empty && !primaryStops) || undefined}
                 aria-label={primaryLabel}
                 disabled={primaryDisabled}
@@ -581,9 +588,7 @@ export const InputBar = memo(function InputBar({
                 onClick={onPrimary}
               >
                 {primaryStops ? (
-                  <svg key="stop" viewBox="0 0 16 16" width="16" height="16" aria-hidden>
-                    <rect x="3" y="3" width="10" height="10" rx="3" fill="currentColor" />
-                  </svg>
+                  <WorkingButtonContent key="stop" style={sendButtonAnimation} />
                 ) : (
                   <svg key="send" viewBox="0 0 16 16" width="16" height="16" aria-hidden>
                     <path d="M8.3125 0.980183C8.66767 1.0531 8.97902 1.20418 9.2627 1.43233C9.48724 1.61297 9.73029 1.85793 9.97949 2.10714L14.707 6.83468L13.293 8.24874L9 3.95577V15.0417H7V3.95577L2.70703 8.24874L1.29297 6.83468L6.02051 2.10714C6.26971 1.85793 6.51277 1.61297 6.7373 1.43233C6.97662 1.23986 7.28445 1.04402 7.6875 0.980183C7.8973 0.947006 8.1031 0.95516 8.3125 0.980183Z" fill="currentColor" />

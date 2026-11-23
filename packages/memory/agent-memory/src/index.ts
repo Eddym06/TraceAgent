@@ -77,14 +77,19 @@ export function apply(ctx: Context): void {
     }
   }, 'agent-memory.registration()')
 
-  ctx.on('agent/pre-step', async ({ agent, turn, step, signal }, next): Promise<PreStepDecision> => {
+  const lastInjectedDigest = new WeakMap<Agent, string>()
+
+  ctx.on('agent/pre-step', async ({ agent, step, signal }, next): Promise<PreStepDecision> => {
     const decision = await next()
     if (decision.kind === 'reject' || signal.aborted) return decision
-    // Inject once, at the very first model call of the session — a
-    // system-prompt-like fact, not something worth repeating on every step.
-    if (turn !== 1 || step !== 1) return decision
+    // Inject at the start of a turn whenever the workspace memory is non-empty
+    // and has not yet been injected for this agent with the same digest.
+    if (step !== 1) return decision
     const entries = ctx.agentMemory.list(agent.session.header.cwd ?? '')
     if (entries.length === 0) return decision
+    const digest = entries.map(entry => `${entry.id}:${entry.updatedAt}`).join('|')
+    if (lastInjectedDigest.get(agent) === digest) return decision
+    lastInjectedDigest.set(agent, digest)
     const text = renderMemoryText(entries)
     return {
       ...decision,

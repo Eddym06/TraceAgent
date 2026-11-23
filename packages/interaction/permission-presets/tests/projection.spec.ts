@@ -22,7 +22,10 @@ import CommandRuntime from '@eddym06/traceagent-commands'
 import PermissionPresetService, { PERMISSION_SETTINGS_NAMESPACE } from '@eddym06/traceagent-permission-presets'
 import type { Config } from '@eddym06/traceagent-permission-presets'
 import SandboxPolicyService from '@eddym06/traceagent-sandbox-policy'
-import ApprovalService from '@eddym06/traceagent-user-approval'
+import SystemPrompt from '@eddym06/traceagent-system-prompt'
+import ToolRuntime, { defineContentToolFixture } from '@eddym06/traceagent-tools'
+import { ToolCallId } from '@eddym06/traceagent-llm'
+import ApprovalService, { type ApprovalOutcome } from '@eddym06/traceagent-user-approval'
 import { SettingsProvider } from '@eddym06/traceagent-settings'
 import type { SettingsNamespace } from '@eddym06/traceagent-settings'
 
@@ -214,5 +217,154 @@ describe('/sandbox command', () => {
       .toEqual({ kind: 'error', text: 'usage: /sandbox [revoke <directory>]' })
     expect((await ctx.commands.execute(agent, '/sandbox revoke /not/approved', [], new AbortController().signal))?.result)
       .toEqual({ kind: 'error', text: 'not an approved folder: /not/approved' })
+  })
+})
+
+describe('/autonomy, /limits, and stepwise executor enforcement', () => {
+  it('folds approval/autonomy and guard/limits into permissions projection and supports commands', async () => {
+    const { ctx, session } = await harness()
+    const { agent } = await agentFor(ctx, session)
+
+    expect((await ctx.commands.execute(agent, '/autonomy', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'success', text: 'current autonomy guided (available: stepwise, guided, autonomous)' })
+    expect((await ctx.commands.execute(agent, '/autonomy invalid', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'error', text: 'unknown autonomy "invalid" (available: stepwise, guided, autonomous)' })
+
+    await ctx.commands.execute(agent, '/permission danger-full-access', [], new AbortController().signal)
+    expect((await ctx.commands.execute(agent, '/autonomy stepwise', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'success', text: 'autonomy stepwise' })
+    expect(ctx.permissionPresets.current(session)).toBe('workspace-write')
+    expect(ctx.sessionProjections.snapshot(session).values.permissions).toMatchObject({
+      currentValue: 'workspace-write',
+      autonomy: 'stepwise',
+    })
+
+    // Custom preset table without 'workspace-write' falls back to setApprovalForAgent(agent, 'ask').
+    const { ctx: customCtx } = await harness({
+      config: { presets: { yolo: { sandbox: 'danger-full-access', approval: 'never' } }, defaultPreset: 'yolo' },
+    })
+    const customSession = customCtx.sessions.create(SessionId('custom-autonomy'))
+    const { agent: customAgent } = await agentFor(customCtx, customSession)
+    await customCtx.commands.execute(customAgent, '/autonomy autonomous', [], new AbortController().signal)
+    expect(customCtx.sessionProjections.stateOf(customSession, 'permissions')?.approval).toBe('ask')
+    expect(customCtx.sessionProjections.snapshot(customSession).values.permissions?.autonomy).toBe('autonomous')
+
+    expect((await ctx.commands.execute(agent, '/limits', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'success', text: 'no turn limits configured' })
+    expect((await ctx.commands.execute(agent, '/limits bad', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'error', text: 'usage: /limits [minutes=<n>] [steps=<n>] [usd=<n>] [warn=<50..95>] | clear' })
+    expect((await ctx.commands.execute(agent, '/limits minutes=0', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'error', text: 'minutes must be greater than 0' })
+    expect((await ctx.commands.execute(agent, '/limits steps=1.5', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'error', text: 'steps must be a positive integer' })
+    expect((await ctx.commands.execute(agent, '/limits usd=-2', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'error', text: 'usd must be greater than 0' })
+    expect((await ctx.commands.execute(agent, '/limits warn=20', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'error', text: 'warn must be between 50% and 95%' })
+    expect((await ctx.commands.execute(agent, '/limits warn=80', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'error', text: 'usage: /limits [minutes=<n>] [steps=<n>] [usd=<n>] [warn=<50..95>] | clear' })
+    expect((await ctx.commands.execute(agent, '/limits minutes=nan', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'error', text: 'usage: /limits [minutes=<n>] [steps=<n>] [usd=<n>] [warn=<50..95>] | clear' })
+
+    expect((await ctx.commands.execute(agent, '/limits minutes=5 warn=0.8', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'success', text: 'limits 5 min · warn 80%' })
+    expect((await ctx.commands.execute(agent, '/limits steps=10', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'success', text: 'limits 10 steps · warn 80%' })
+    expect((await ctx.commands.execute(agent, '/limits usd=1.5', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'success', text: 'limits $1.50 · warn 80%' })
+    expect((await ctx.commands.execute(agent, '/limits minutes=30 steps=100 usd=2.5 warn=85', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'success', text: 'limits 30 min · 100 steps · $2.50 · warn 85%' })
+    expect((await ctx.commands.execute(agent, '/limits', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'success', text: 'limits 30 min · 100 steps · $2.50 · warn 85%' })
+    expect(ctx.sessionProjections.snapshot(session).values.permissions?.limits).toEqual({
+      minutes: 30, steps: 100, usd: 2.5, warnAt: 0.85,
+    })
+
+    expect((await ctx.commands.execute(agent, '/limits clear', [], new AbortController().signal))?.result)
+      .toEqual({ kind: 'success', text: 'turn limits cleared' })
+    expect(ctx.sessionProjections.snapshot(session).values.permissions?.limits).toBeUndefined()
+  })
+
+  it('enforces stepwise autonomy directly in ToolRuntime before mutating/shell execution', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(CommandRuntime)
+    ctx.provide('shell', {
+      sandboxMode: 'workspace-write',
+      resolve() { throw new Error('unused') },
+      run() { throw new Error('unused') },
+      start() { throw new Error('unused') },
+    })
+    await ctx.plugin(ApprovalService)
+    await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: '/ws' })
+    await ctx.plugin(PermissionPresetService, {})
+
+    let writeExecutions = 0
+    ctx.tools.register(defineContentToolFixture({
+      name: 'write', description: 'write', parameters: {},
+      execute: async () => {
+        writeExecutions += 1
+        return [{ type: 'text', text: 'wrote file' }]
+      },
+    }))
+    ctx.tools.register(defineContentToolFixture({
+      name: 'read', description: 'read', parameters: {},
+      execute: async () => [{ type: 'text', text: 'read ok' }],
+    }))
+
+    const session = ctx.sessions.create(SessionId('stepwise-exec'))
+    session.append('turn/start', { turn: 1 })
+    const { agent } = await agentFor(ctx, session)
+
+    // Guided default runs write without prompting.
+    const guidedWrite = await ctx.tools.execute({
+      callId: ToolCallId('w0'), name: 'write', arguments: {}, agent, signal: new AbortController().signal,
+    })
+    expect(guidedWrite.isError).toBe(false)
+    expect(writeExecutions).toBe(1)
+
+    // Switch to stepwise: write is gated and denied when rejected.
+    await ctx.commands.execute(agent, '/autonomy stepwise', [], new AbortController().signal)
+    let nextOutcome: ApprovalOutcome = 'rejected'
+    const offApproval = ctx.on('approval/request', () => Promise.resolve(nextOutcome))
+
+    const deniedWrite = await ctx.tools.execute({
+      callId: ToolCallId('w1'), name: 'write', arguments: {}, agent, signal: new AbortController().signal,
+    })
+    expect(deniedWrite.isError).toBe(true)
+    expect(writeExecutions).toBe(1)
+
+    // Read remains unprompted in stepwise.
+    const readRes = await ctx.tools.execute({
+      callId: ToolCallId('r1'), name: 'read', arguments: {}, agent, signal: new AbortController().signal,
+    })
+    expect(readRes.isError).toBe(false)
+
+    // Allowed write runs.
+    nextOutcome = 'allowed-once'
+    const allowedWrite = await ctx.tools.execute({
+      callId: ToolCallId('w2'), name: 'write', arguments: {}, agent, signal: new AbortController().signal,
+    })
+    expect(allowedWrite.isError).toBe(false)
+    expect(writeExecutions).toBe(2)
+
+    // Existing deny decision from another pre-execute listener is preserved.
+    const offDeny = ctx.on('tools/pre-execute', () => Promise.resolve({ kind: 'deny' as const, reason: 'blocked upstream' }))
+    const upstreamDenied = await ctx.tools.execute({
+      callId: ToolCallId('w3'), name: 'write', arguments: {}, agent, signal: new AbortController().signal,
+    })
+    expect(upstreamDenied.isError).toBe(true)
+    expect(upstreamDenied.content[0]).toMatchObject({ text: 'Error: blocked upstream' })
+    offDeny()
+
+    // Agent-less call delegates without crashing.
+    const agentless = await ctx.tools.execute({
+      callId: ToolCallId('w4'), name: 'write', arguments: {}, signal: new AbortController().signal,
+    })
+    expect(agentless.isError).toBe(false)
+    offApproval()
   })
 })

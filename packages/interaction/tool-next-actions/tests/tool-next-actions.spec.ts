@@ -41,7 +41,7 @@ describe('propose_next_actions tool', () => {
         required: ['question', 'actions'],
       },
     })
-    expect(schema?.description).toContain('Offer the user one optional next step')
+    expect(schema?.description).toContain('Offer the user an optional end-of-turn follow-up card')
   })
 
   it('records the offer and returns at once instead of waiting for an answer', async () => {

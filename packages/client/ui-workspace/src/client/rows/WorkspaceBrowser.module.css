@@ -310,13 +310,7 @@
 /* Bottom fade: compact overlay pinned to the visible bottom,
    transparent -> sidebar fill so it tracks the theme. */
 .fade {
-  position: absolute;
-  left: 0;
-  right: var(--dsh-session-list-edge-inset);
-  bottom: 0;
-  height: 24px;
-  background: linear-gradient(to bottom, transparent, var(--ta-surface-2));
-  pointer-events: none;
+  display: none;
 }
 
 /* Wide-only content fades back in on expand remount (mirrors the shell). */

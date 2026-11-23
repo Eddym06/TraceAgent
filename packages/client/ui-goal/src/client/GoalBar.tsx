@@ -150,12 +150,15 @@ export function GoalBar({ goal, activation, todos, onEdit, onPause, onResume, on
     },
   }
   return (
-    <div className={css.dock} data-goal-bar>
-      <div className={css.card} data-complete={tasks.length > 0 && done === tasks.length ? '' : undefined}>
+    <div className={css.dock} data-goal-bar data-phase={goal.phase}>
+      <div className={css.card} data-phase={goal.phase} data-complete={tasks.length > 0 && done === tasks.length ? '' : undefined}>
         <div className={css.cardBar} title={title}>
           <span className={css.goalGlyph}><IconGoalOutline16 size={14} /></span>
           <span className={css.label}>{label}</span>
           <span className={css.objective}>{goal.objective}</span>
+          {goal.phase === 'blocked' && goal.blockedReason !== undefined && (
+            <span className={css.blockedReason} data-blocked-reason>{goal.blockedReason.message}</span>
+          )}
           {actionError !== null && <span className={css.error} role="alert">{actionError}</span>}
           {tasks.length > 0 && (
             <button

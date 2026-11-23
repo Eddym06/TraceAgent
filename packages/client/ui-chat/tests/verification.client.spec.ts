@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActivityItem } from '../src/client/chat/activity-groups.ts'
-import { summarizeVerification } from '../src/client/chat/verification.ts'
+import { assessVerification, summarizeVerification } from '../src/client/chat/verification.ts'
 
 function item(kind: ActivityItem['kind'], status: ActivityItem['status'], target?: string): ActivityItem {
   return { key: `${kind}:${target ?? ''}:${status}`, kind, status, linesAdded: 0, linesRemoved: 0, ...(target === undefined ? {} : { target }) }
@@ -34,5 +34,32 @@ describe('summarizeVerification', () => {
       expect(summarizeVerification([item('command', 'ok', line)]), line).toBe('passed')
     }
     expect(summarizeVerification([item('command', 'ok', 'git status'), item('command', 'ok', 'cat testing.md')])).toBe('none')
+  })
+
+  it('tracks per-category failures accurately and invalidates earlier checks after edits', () => {
+    const failedTypecheckThenLintPass = assessVerification([
+      item('edit', 'ok', 'a.ts'),
+      item('command', 'error', 'pnpm run typecheck'),
+      item('command', 'ok', 'pnpm run lint'),
+    ])
+    expect(failedTypecheckThenLintPass).toEqual({
+      state: 'failed',
+      source: 'inferred',
+      categories: { typecheck: false, lint: true },
+      commandCount: 2,
+      invalidatedBySubsequentEdit: false,
+    })
+
+    const invalidatedByEdit = assessVerification([
+      item('command', 'ok', 'pnpm test'),
+      item('edit', 'ok', 'a.ts'),
+    ])
+    expect(invalidatedByEdit).toEqual({
+      state: 'unverified',
+      source: 'inferred',
+      categories: {},
+      commandCount: 1,
+      invalidatedBySubsequentEdit: true,
+    })
   })
 })

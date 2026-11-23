@@ -9,6 +9,7 @@ import {
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
 import { baseName } from './activity-labels.ts'
+import { reviewRows } from './mobile-review.ts'
 import { collectEdits, type EditedFile, type ReviewDecisionStore } from './review-edits.ts'
 import { useActivityNodes } from './use-activity-nodes.ts'
 import { ReviewSheet } from './ReviewSheet.tsx'
@@ -142,6 +143,7 @@ export const EditedFilesDock = memo(function EditedFilesDock({
     () => decisions.snapshot(turn ?? 0),
   )
   const [expanded, setExpanded] = useState(false)
+  const [previewPath, setPreviewPath] = useState<string | undefined>()
   const [sheet, setSheet] = useState(false)
   const [island, setIsland] = useState<readonly string[] | undefined>()
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
@@ -208,15 +210,42 @@ export const EditedFilesDock = memo(function EditedFilesDock({
           </div>
           {expanded && (
             <ul className={css.list}>
-              {pending.map(file => (
-                <li key={file.path} className={css.row}>
-                  <MaterialFileIcon name={baseName(file.path)} size={14} className={css.icon} />
-                  <span className={css.fileName} title={file.path}>{baseName(file.path)}</span>
-                  <Delta file={file} />
-                  <Button size="sm" variant="ghost" onClick={() => { setIsland([file.path]) }}>{t('review.undo')}</Button>
-                  <Button size="sm" variant="ghost" onClick={() => { decisions.keep(turn, [file.path]) }}>{t('review.keep')}</Button>
-                </li>
-              ))}
+              {pending.map((file) => {
+                const isOpen = previewPath === file.path
+                const diffRows = isOpen ? reviewRows(file.hunks ?? [], 18) : []
+                return (
+                  <li key={file.path} className={css.rowWrap}>
+                    <div className={css.row} data-preview-open={isOpen || undefined}>
+                      <button
+                        type="button"
+                        className={css.fileButton}
+                        aria-expanded={isOpen}
+                        title={file.path}
+                        onClick={() => { setPreviewPath(prev => prev === file.path ? undefined : file.path) }}
+                      >
+                        <MaterialFileIcon name={baseName(file.path)} size={14} className={css.icon} />
+                        <span className={css.fileName}>{baseName(file.path)}</span>
+                        <Delta file={file} />
+                      </button>
+                      <Button size="sm" variant="ghost" onClick={() => { setIsland([file.path]) }}>{t('review.undo')}</Button>
+                      <Button size="sm" variant="ghost" onClick={() => { decisions.keep(turn, [file.path]) }}>{t('review.keep')}</Button>
+                    </div>
+                    {isOpen && (
+                      <div className={css.diffPreview} data-edited-diff>
+                        {diffRows.length === 0 && <p className={css.noDiff}>{t('review.noDiff')}</p>}
+                        {diffRows.map((row, index) => row.kind === 'gap'
+                          ? <div key={index} className={css.diffGap}>{t('review.hiddenLines', { count: row.hidden ?? 0 })}</div>
+                          : (
+                            <div key={index} className={row.kind === 'add' ? css.diffAdd : css.diffDel}>
+                              <span className={css.diffSign} aria-hidden="true">{row.kind === 'add' ? '+' : '−'}</span>
+                              <span className={css.diffCode}>{row.text}</span>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </div>

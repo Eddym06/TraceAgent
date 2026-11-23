@@ -83,7 +83,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }[T]
 ```
 
-Sources: [`packages/core/session/src/types.ts:453`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:461`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:483`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:514`](../packages/core/session/src/types.ts)
+Sources: [`packages/core/session/src/types.ts:453`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:461`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:483`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:520`](../packages/core/session/src/types.ts)
 
 ## Events
 
@@ -148,12 +148,31 @@ Source: [`packages/preset/agent-presets/src/session.ts:28`](../packages/preset/a
   toolName: string
   callId?: ToolCallId
   reason?: string
+  risk?: RiskLevel
+  reversible?: boolean
+  recommendation?: ApprovalRecommendation
 }
 ```
 
 Types: [ToolCallId](subsystems/core.md)
 
-Source: [`packages/interaction/user-approval/src/types.ts:44`](../packages/interaction/user-approval/src/types.ts)
+Source: [`packages/interaction/user-approval/src/types.ts:53`](../packages/interaction/user-approval/src/types.ts)
+
+<a id="approvalautonomy--log-only"></a>
+
+#### `approval/autonomy` — log-only
+
+```ts persistence-catalog
+/**
+ * Records a session-level autonomy dial switch (`stepwise`, `guided`, or `autonomous`).
+ * Written with `ignorable: true` so older readers safely skip it.
+ */
+'approval/autonomy': {
+  level: AutonomyLevel
+}
+```
+
+Source: [`packages/interaction/user-approval/src/types.ts:77`](../packages/interaction/user-approval/src/types.ts)
 
 <a id="approvaldecided--log-only"></a>
 
@@ -168,10 +187,12 @@ Source: [`packages/interaction/user-approval/src/types.ts:44`](../packages/inter
 'approval/decided': {
   id: ApprovalRequestId
   outcome: ApprovalOutcome
+  /** Autonomy dial level that auto-approved this request without interactive prompting. */
+  autoApprovedBy?: AutonomyLevel
 }
 ```
 
-Source: [`packages/interaction/user-approval/src/types.ts:55`](../packages/interaction/user-approval/src/types.ts)
+Source: [`packages/interaction/user-approval/src/types.ts:67`](../packages/interaction/user-approval/src/types.ts)
 
 <a id="approvalpolicy--log-only"></a>
 
@@ -193,7 +214,7 @@ Source: [`packages/interaction/user-approval/src/types.ts:55`](../packages/inter
 }
 ```
 
-Source: [`packages/interaction/user-approval/src/index.ts:33`](../packages/interaction/user-approval/src/index.ts)
+Source: [`packages/interaction/user-approval/src/index.ts:42`](../packages/interaction/user-approval/src/index.ts)
 
 ### `assistant/*`
 
@@ -464,6 +485,42 @@ Source: [`packages/feedback/command-feedback/src/types.ts:40`](../packages/feedb
 
 Source: [`packages/goal/goal/src/domain.ts:66`](../packages/goal/goal/src/domain.ts)
 
+### `guard/*`
+
+<a id="guardlimit-event--log-only"></a>
+
+#### `guard/limit-event` — log-only
+
+```ts persistence-catalog
+/**
+ * Non-blocking warning (`stage: 'warn'`) or hard limit crossing (`stage: 'reached'`)
+ * recorded with `{ ignorable: true }` when an active per-turn budget crosses `warnAt` or 100%.
+ */
+'guard/limit-event': {
+  turn: number
+  metric: TurnLimitMetric
+  stage: TurnLimitStage
+  current: number
+  limit: number
+  warnAt: number
+}
+```
+
+Source: [`packages/guard/timeout-policy/src/index.ts:35`](../packages/guard/timeout-policy/src/index.ts)
+
+<a id="guardlimits--log-only"></a>
+
+#### `guard/limits` — log-only
+
+```ts persistence-catalog
+/**
+ * Records per-turn resource limits and warning threshold (`ignorable: true`).
+ */
+'guard/limits': TurnLimitsSpec
+```
+
+Source: [`packages/interaction/permission-presets/src/index.ts:59`](../packages/interaction/permission-presets/src/index.ts)
+
 ### `hook/*`
 
 <a id="hookinvoked--log-only"></a>
@@ -570,7 +627,7 @@ Source: [`packages/api/session-controller/src/types.ts:43`](../packages/api/sess
 'permission/preset': { preset: string }
 ```
 
-Source: [`packages/interaction/permission-presets/src/index.ts:54`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:55`](../packages/interaction/permission-presets/src/index.ts)
 
 ### `plan/*`
 

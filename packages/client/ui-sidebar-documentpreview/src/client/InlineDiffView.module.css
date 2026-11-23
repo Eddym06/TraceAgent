@@ -1,0 +1,77 @@
+.diff {
+  margin: 0;
+  padding: 8px 0;
+  color: var(--ta-ink-2);
+  font-family: var(--ds-font-family-code);
+  font-size: var(--ta-text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: max-content;
+  padding: 0 12px 0 8px;
+  border-left: 2px solid transparent;
+}
+
+.row[data-diff-row='add'] {
+  background: color-mix(in srgb, var(--ta-ok) 15%, transparent);
+  border-left-color: var(--ta-ok);
+}
+
+.row[data-diff-row='del'] {
+  background: color-mix(in srgb, var(--ta-err) 15%, transparent);
+  border-left-color: var(--ta-err);
+}
+
+.row[data-diff-row='hunk'] {
+  margin-top: 6px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  color: var(--ta-ink-3);
+  background: color-mix(in srgb, var(--ta-surface-2) 60%, transparent);
+}
+
+.nums {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  color: var(--ta-ink-4);
+  user-select: none;
+}
+
+.num {
+  width: 3.5ch;
+  text-align: right;
+}
+
+.sign {
+  flex: none;
+  width: 1ch;
+  text-align: center;
+  user-select: none;
+  color: var(--ta-ink-3);
+}
+
+.sign[data-diff-sign='add'] {
+  color: var(--ta-ok);
+}
+
+.sign[data-diff-sign='del'] {
+  color: var(--ta-err);
+}
+
+.line {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.truncated {
+  padding: 8px 12px;
+  color: var(--ta-ink-3);
+  font-size: var(--ta-text-xs);
+}

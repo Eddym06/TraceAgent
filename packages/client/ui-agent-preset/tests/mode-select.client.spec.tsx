@@ -138,12 +138,12 @@ describe('ModeSelect', () => {
     mount({ current: 'plan', select: async () => 'Mode is locked' })
     fireEvent.click(screen.getByRole('button', { name: 'Mode: Plan' }))
     fireEvent.click(screen.getAllByRole('menuitem').find(item => item.textContent === 'Ask')!)
-    await waitFor(() => { expect(screen.getByRole('button', { name: 'Mode: Plan' }).getAttribute('title')).toBe('Mode is locked') })
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'Mode: Plan' }).getAttribute('title')).toBe('Plan · Mode is locked') })
     cleanup()
     mount({ current: 'plan', select: async () => { throw new Error('down') } })
     fireEvent.click(screen.getByRole('button', { name: 'Mode: Plan' }))
     fireEvent.click(screen.getAllByRole('menuitem').find(item => item.textContent === 'Ask')!)
-    await waitFor(() => { expect(screen.getByRole('button', { name: 'Mode: Plan' }).getAttribute('title')).toBe(en.modeSwitchFailed) })
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'Mode: Plan' }).getAttribute('title')).toBe(`Plan · ${en.modeSwitchFailed}`) })
   })
 
   it('edits and saves the instructions of every mode, reporting a failed save', async () => {
@@ -174,8 +174,7 @@ describe('ModeSelect', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('portals the menu on phones so it can reach the screen edge', () => {
-    document.documentElement.dataset.presentation = 'mobile'
+  it('portals the menu so composer glass filters cannot clip it', () => {
     const view = mount({ current: 'agent' })
     fireEvent.click(screen.getByRole('button', { name: 'Mode: Agent' }))
     const menu = screen.getAllByRole('menuitem')[0]!.closest('[role="menu"]') as HTMLElement

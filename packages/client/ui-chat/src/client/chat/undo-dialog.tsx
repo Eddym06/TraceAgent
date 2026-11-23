@@ -263,7 +263,7 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
     void (async () => {
       try {
         const report = await undoTurns({ sessionId, fromTurn: first, dryRun: true })
-        if (isAlive() && autoEmpty && !coverage.partial && coverage.untracked.length === 0
+        if (isAlive() && autoEmpty
           && report.applied.length === 0 && report.conflicts.length === 0 && report.skipped === 0
           && (report.untracked?.length ?? 0) === 0 && report.recovered === undefined) {
           const result = await undoTurns({ sessionId, fromTurn: first })
@@ -301,7 +301,7 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
       }
     })()
     return () => { alive.current = false }
-  }, [autoEmpty, coverage.partial, coverage.untracked.length, failure, first, last, sessionId, undoTurns])
+  }, [autoEmpty, failure, first, last, sessionId, undoTurns])
 
   const run = useCallback(async (request: Omit<UndoRequest, 'sessionId' | 'fromTurn'>): Promise<void> => {
     setWorking(true)
@@ -433,7 +433,9 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
             </div>
           )}
 
-          {(coverage.interrupted || coverage.partial) && (view.kind === 'plan' || view.kind === 'loading') && (
+          {(coverage.interrupted || (coverage.partial && (
+            plan === undefined || files.length > 0 || hasConflicts || (plan.report.untracked?.length ?? 0) > 0
+          ))) && (view.kind === 'plan' || view.kind === 'loading') && (
             <p className={css.banner} data-tone="warn">
               <AlertGlyph />
               <span>{coverage.interrupted ? t('undo.warning.interrupted') : t('undo.warning.partial')}</span>
@@ -541,7 +543,8 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
             </section>
           )}
 
-          {untracked.length > 0 && (view.kind === 'plan' || view.kind === 'done') && (
+          {untracked.length > 0 && (view.kind === 'plan' || view.kind === 'done')
+            && (files.length > 0 || hasConflicts || (plan?.report.untracked?.length ?? 0) > 0) && (
             <p className={css.banner} data-tone="info">
               <InfoGlyph />
               <span>

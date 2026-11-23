@@ -60,7 +60,12 @@ interface BenchOptions {
   modelEntry?: React.ReactNode
   /** Hot text-ref lexicon (injects a minimal slash stub exposing only lexicon()). */
   lexicon?: ReadonlyMap<'/' | '@', readonly string[]>
-  permissions?: { options: { value: string; name: string; description?: string }[]; currentValue: string }
+  permissions?: {
+    options: { value: string; name: string; description?: string }[]
+    currentValue: string
+    autonomy?: 'stepwise' | 'guided' | 'autonomous'
+    limits?: { minutes?: number; steps?: number; usd?: number; warnAt: number }
+  }
   /** The `sandboxReadGrants` projection value (absent = policy key not projected). */
   readGrants?: readonly string[]
   /** The `imageLimits` projection value (absent = no attachment service). */
@@ -200,6 +205,7 @@ function bench(over?: BenchOptions) {
     }),
     toggleCommandMenu: over?.toggleCommandMenu ?? vi.fn(),
     useBusyEnter: bindSnapshotSelector(busyEnter),
+    useSendButtonAnimation: selector => selector('matrix'),
     useNotices: bindSnapshotSelector(shell.notices),
     useLexicon: bindSnapshotSelector(shell.lexicon),
     useMenuLauncher: bindSnapshotSelector(menuLauncher),
@@ -1616,17 +1622,19 @@ describe('command launcher chrome and control seats', () => {
     }
     const { view } = bench({ permissions, command })
     const trigger = view.getByLabelText(/^Access mode/) as HTMLButtonElement
-    // Product-label display is presentation only; the menu ids stay machine names.
-    expect(trigger.textContent).toBe('Read Only')
+    // Product-label display is in aria-label/title; the composer trigger is icon-only.
+    expect(trigger.getAttribute('aria-label')).toContain('Read Only')
     expect([...trigger.querySelectorAll('svg')]
       .every(icon => icon.closest('[aria-hidden="true"]') !== null)).toBe(true)
     fireEvent.click(trigger)
     const items = view.getAllByRole('menuitem')
-    expect(items.map(o => o.textContent)).toEqual(['Read Only', 'Workspace Write', 'Full access', 'Sandbox'])
+    expect(items.map(o => o.textContent)).toEqual([
+      'Read Only', 'Workspace Write', 'Full access', 'Sandbox',
+    ])
     fireEvent.click(items[1]!)
     // Optimistic pick + disable until admission resolves (command stub resolves true).
     const busy = view.getByLabelText(/^Access mode/) as HTMLButtonElement
-    expect(busy.textContent).toBe('Workspace Write')
+    expect(busy.getAttribute('aria-label')).toContain('Workspace Write')
     expect(busy.disabled).toBe(true)
     expect(command).toHaveBeenCalledWith('/permission workspace-write')
     await act(async () => {})
@@ -1703,7 +1711,7 @@ describe('command launcher chrome and control seats', () => {
     }
     const { view } = bench({ permissions })
     const trigger = view.getByLabelText(/^Access mode/) as HTMLButtonElement
-    expect(trigger.textContent).toBe('Project Files')
+    expect(trigger.getAttribute('aria-label')).toContain('Project Files')
     fireEvent.click(trigger)
     expect(view.getAllByRole('menuitem').map(item => item.textContent))
       .toEqual(['Review Only', 'Project Files', 'Operator Mode', 'Custom Mode', '__proto__', 'Sandbox'])
@@ -1734,7 +1742,7 @@ describe('command launcher chrome and control seats', () => {
     expect(command).toHaveBeenCalledOnce()
     expect(command).toHaveBeenCalledWith('/permission danger-full-access')
     expect(view.queryByRole('dialog')).toBeNull()
-    expect((view.getByLabelText(/^Access mode/) as HTMLButtonElement).textContent).toBe('Full access')
+    expect((view.getByLabelText(/^Access mode/) as HTMLButtonElement).getAttribute('aria-label')).toContain('Full access')
     await act(async () => {})
   })
 
@@ -1961,7 +1969,7 @@ describe('command launcher chrome and control seats', () => {
     fireEvent.click(view.getByRole('checkbox'))
     fireEvent.click(view.getByRole('button', { name: 'Cancel' }))
     expect(command).not.toHaveBeenCalled()
-    expect((view.getByLabelText(/^Access mode/) as HTMLButtonElement).textContent).toBe('Workspace Write')
+    expect((view.getByLabelText(/^Access mode/) as HTMLButtonElement).getAttribute('aria-label')).toContain('Workspace Write')
 
     openConfirmation()
     expect((view.getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
@@ -2032,5 +2040,74 @@ describe('command launcher chrome and control seats', () => {
     cleanup()
     const live = bench({ running: true, permissions })
     expect((live.view.getByLabelText(/^Access mode/) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('switches autonomy level via /autonomy command and configures/clears turn limits via the modal', async () => {
+    const command = vi.fn(() => Promise.resolve(true))
+    const permissions = {
+      options: [
+        { value: 'workspace-write', name: 'workspace-write' },
+        { value: 'danger-full-access', name: 'danger-full-access' },
+      ],
+      currentValue: 'workspace-write',
+      autonomy: 'guided' as const,
+      limits: { minutes: 30, steps: 100, usd: 2.5, warnAt: 0.8 },
+    }
+    const { view } = bench({ permissions, command })
+    fireEvent.click(view.getByLabelText(/^Autonomy/))
+    const stepwiseItem = view.getByRole('menuitem', { name: 'Step-by-step' })
+    expect(view.getByRole('menuitem', { name: 'Guided' }).className).toContain('selected')
+    fireEvent.click(stepwiseItem)
+    expect(command).toHaveBeenCalledWith('/autonomy stepwise')
+    await act(async () => {})
+
+    // Clicking the already-selected autonomy level is a no-op.
+    fireEvent.click(view.getByLabelText(/^Autonomy/))
+    fireEvent.click(view.getByRole('menuitem', { name: 'Guided' }))
+    expect(command).toHaveBeenCalledTimes(1)
+
+    // Open Turn limits modal, test validation errors, submit valid limits, then clear.
+    fireEvent.click(view.getByLabelText(/^Autonomy/))
+    fireEvent.click(view.getByRole('menuitem', { name: /^Turn limits/ }))
+    const minutesInput = view.getByLabelText('Minutes') as HTMLInputElement
+    const stepsInput = view.getByLabelText('Steps') as HTMLInputElement
+    const usdInput = view.getByLabelText('Max USD') as HTMLInputElement
+    const warnInput = view.getByLabelText('Warn at (%)') as HTMLInputElement
+
+    fireEvent.change(minutesInput, { target: { value: '0' } })
+    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
+    expect(view.getByRole('alert').textContent).toBe('Minutes must be greater than 0')
+
+    fireEvent.change(minutesInput, { target: { value: '' } })
+    fireEvent.change(stepsInput, { target: { value: '1.5' } })
+    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
+    expect(view.getByRole('alert').textContent).toBe('Steps must be a positive integer')
+
+    fireEvent.change(stepsInput, { target: { value: '' } })
+    fireEvent.change(usdInput, { target: { value: '-1' } })
+    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
+    expect(view.getByRole('alert').textContent).toBe('Max USD must be greater than 0')
+
+    fireEvent.change(usdInput, { target: { value: '' } })
+    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
+    expect(view.getByRole('alert').textContent).toBe('Set at least one limit (minutes, steps, or USD)')
+
+    fireEvent.change(minutesInput, { target: { value: '15' } })
+    fireEvent.change(stepsInput, { target: { value: '100' } })
+    fireEvent.change(usdInput, { target: { value: '2.5' } })
+    fireEvent.change(warnInput, { target: { value: '20' } })
+    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
+    expect(view.getByRole('alert').textContent).toBe('Warning threshold must be between 50% and 95%')
+
+    fireEvent.change(warnInput, { target: { value: '85' } })
+    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
+    expect(command).toHaveBeenCalledWith('/limits minutes=15 steps=100 usd=2.5 warn=85')
+    await act(async () => {})
+
+    fireEvent.click(view.getByLabelText(/^Autonomy/))
+    fireEvent.click(view.getByRole('menuitem', { name: /^Turn limits/ }))
+    fireEvent.click(view.getByRole('button', { name: 'Clear limits' }))
+    expect(command).toHaveBeenCalledWith('/limits clear')
+    await act(async () => {})
   })
 })

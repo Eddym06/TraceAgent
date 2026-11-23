@@ -19,6 +19,7 @@ import type {} from '@eddym06/traceagent-client-ui-session/client'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import type {} from '@eddym06/traceagent-api-gateway/client'
 import type {} from '@eddym06/traceagent-api-workspace-files/remote'
+import type {} from '@eddym06/traceagent-api-workspace-git/remote'
 import type { WorkspaceFileParams } from '@eddym06/traceagent-api-workspace-files/client'
 import { TextPreview } from './TextPreview.tsx'
 import type { TextPreviewInjected } from './TextPreview.tsx'
@@ -76,7 +77,7 @@ declare module '@eddym06/traceagent-client-ui-slots' {
  * Required browser services: the tab registry, the slot registry, copy, and the
  * Remote carrier with its `workspaceFiles` namespace.
  */
-export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote.workspaceFiles']
+export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote.workspaceFiles', 'remote.workspaceGit']
 
 /**
  * Client plugin body: register the type, its dictionaries, its body, and its chip title.
@@ -101,7 +102,15 @@ export function apply(ctx: ClientContext): void {
       children: {
         'sidebar.right.tab.document': { kind: 'keyed', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } } },
       },
-      inject: (sessionId, actions): TextPreviewInjected => ({ ...face(sessionId, actions), hooks: { documentPreviews: source } }),
+      inject: (sessionId, actions): TextPreviewInjected => ({
+        ...face(sessionId, actions),
+        readDiff: (targetSessionId, path, signal) => (
+          ctx.remote.workspaceGit === undefined
+            ? Promise.resolve({ ok: true, value: { available: false, path, kind: 'unchanged', patch: '', added: 0, removed: 0, truncated: false } })
+            : ctx.remote.workspaceGit.diff(targetSessionId, path, signal)
+        ),
+        hooks: { documentPreviews: source },
+      }),
     },
     TextPreview,
   )), 'ui-sidebar-documentpreview: text body')

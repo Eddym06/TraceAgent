@@ -5,19 +5,19 @@
  * "signal" accent and a teal → cyan → blue trace gradient. */
 
 body {
-  /* Brand ramp: the former deepseek-* slots, now a deep teal "signal" ramp.
-     The 500 step clears 4.5:1 against white for filled buttons and links. */
-  --dsw-static-deepseek-50: rgb(240, 250, 249);
-  --dsw-static-deepseek-100: rgb(214, 243, 240);
-  --dsw-static-deepseek-200: rgb(176, 232, 226);
-  --dsw-static-deepseek-300: rgb(120, 214, 205);
-  --dsw-static-deepseek-400: rgb(45, 190, 178);
-  --dsw-static-deepseek-450: rgb(20, 168, 156);
-  --dsw-static-deepseek-500: rgb(15, 118, 110);
-  --dsw-static-deepseek-600: rgb(17, 94, 89);
-  --dsw-static-deepseek-700-delete: rgb(19, 78, 74);
-  --dsw-static-deepseek-800: rgb(27, 61, 58);
-  --dsw-static-deepseek-900: rgb(15, 42, 40);
+  /* Brand ramp: former deepseek-* slots remapped to neutral graphite/slate
+     so legacy consumers stay free of cyan/teal accents. */
+  --dsw-static-deepseek-50: rgb(245, 246, 248);
+  --dsw-static-deepseek-100: rgb(232, 235, 240);
+  --dsw-static-deepseek-200: rgb(209, 214, 222);
+  --dsw-static-deepseek-300: rgb(172, 179, 190);
+  --dsw-static-deepseek-400: rgb(120, 128, 142);
+  --dsw-static-deepseek-450: rgb(92, 100, 114);
+  --dsw-static-deepseek-500: rgb(63, 68, 81);
+  --dsw-static-deepseek-600: rgb(48, 52, 63);
+  --dsw-static-deepseek-700-delete: rgb(38, 42, 51);
+  --dsw-static-deepseek-800: rgb(28, 31, 38);
+  --dsw-static-deepseek-900: rgb(18, 20, 25);
 
   /* Graphite light neutrals: a cooler, quieter sidebar and fill than the inherited blue-grey. */
   --dsw-static-neutral-bluish-50: rgb(246, 248, 248);
@@ -26,11 +26,11 @@ body {
   --dsw-static-neutral-bluish-100: rgb(229, 234, 234);
   --dsw-static-neutral-bluish-1000: rgb(12, 16, 17);
 
-  /* Trace inks: the three stops of the brand gradient, teal through cyan to blue. */
-  --ta-ink-a: light-dark(#0f766e, #2dd4bf);
-  --ta-ink-b: light-dark(#0e7490, #22d3ee);
-  --ta-ink-c: light-dark(#1d4ed8, #60a5fa);
-  --ta-signal: light-dark(#0f766e, #2dd4bf);
+  /* Trace inks: sleek neutral graphite to silver stops. */
+  --ta-ink-a: light-dark(#3f4451, #9aa1ae);
+  --ta-ink-b: light-dark(#2e323d, #c5cbd6);
+  --ta-ink-c: light-dark(#1f232b, #e5e8ef);
+  --ta-signal: light-dark(#3f4451, #c8cdd6);
   --ta-gradient: linear-gradient(120deg, var(--ta-ink-a), var(--ta-ink-b) 50%, var(--ta-ink-c));
   /* Tileable (ends on its first stop) so a 200%-wide background loops without a seam. */
   --ta-gradient-loop: linear-gradient(100deg, var(--ta-ink-a) 0%, var(--ta-ink-b) 25%, var(--ta-ink-c) 50%, var(--ta-ink-b) 75%, var(--ta-ink-a) 100%);
@@ -55,9 +55,9 @@ body {
   --ds-transition-duration-slow: var(--ta-dur-slow);
 
   /* Surfaces: translucent glass for floating layers, lit on the top edge. */
-  --ta-glass-blur: blur(14px) saturate(1.5);
+  --ta-glass-blur: blur(14px) saturate(1.7);
   --ta-mask-blur: blur(2px);
-  --ta-glass-bg: color-mix(in srgb, var(--ta-layer-3) 78%, transparent);
+  --ta-glass-bg: color-mix(in srgb, var(--ta-layer-3) 66%, transparent);
   --ta-sheen: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.06));
   /* Large glass surfaces (sidebar, composer) are translucent fills with a lit
      rim and NO backdrop-filter: blurring a viewport-sized area every frame is what drains
@@ -109,16 +109,16 @@ body {
 }
 
 body[data-ds-dark-theme] {
-  --dsw-static-deepseek-50: rgb(14, 36, 34);
-  --dsw-static-deepseek-100: rgb(18, 52, 49);
-  --dsw-static-deepseek-200: rgb(24, 76, 71);
-  --dsw-static-deepseek-300: rgb(31, 110, 102);
-  --dsw-static-deepseek-400: rgb(45, 212, 191);
-  --dsw-static-deepseek-450: rgb(45, 212, 191);
-  --dsw-static-deepseek-500: rgb(20, 184, 166);
-  --dsw-static-deepseek-600: rgb(13, 148, 136);
-  --dsw-static-deepseek-800: rgb(18, 52, 49);
-  --dsw-static-deepseek-900: rgb(11, 36, 34);
+  --dsw-static-deepseek-50: rgb(24, 27, 34);
+  --dsw-static-deepseek-100: rgb(32, 36, 45);
+  --dsw-static-deepseek-200: rgb(48, 54, 66);
+  --dsw-static-deepseek-300: rgb(88, 96, 112);
+  --dsw-static-deepseek-400: rgb(176, 184, 198);
+  --dsw-static-deepseek-450: rgb(200, 205, 214);
+  --dsw-static-deepseek-500: rgb(214, 219, 228);
+  --dsw-static-deepseek-600: rgb(228, 232, 239);
+  --dsw-static-deepseek-800: rgb(32, 36, 45);
+  --dsw-static-deepseek-900: rgb(20, 23, 29);
 
   /* Deep graphite surfaces with a faint cool cast, so the teal signal is the only chroma. */
   --dsw-static-neutral-bluish-950: rgb(10, 12, 14);

@@ -371,6 +371,14 @@
   gap: var(--dsh-composer-stack-gap);
 }
 
+.composerDock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsh-composer-stack-gap);
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
 /* Common seat for the composer chain (fallback + elected overlay siblings). */
 .composerSeat {
   display: flex;

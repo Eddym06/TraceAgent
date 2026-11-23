@@ -498,6 +498,12 @@ export type SurfaceIntent<T extends SurfaceEventType = SurfaceEventType> = {
   sourceEventSeqs?: SessionSeq[]
 })
 
+/** Optional envelope markers for non-surface session events appended at runtime. */
+export interface NonSurfaceAppendOptions {
+  /** Marks an informational event that older readers may safely skip when unrecognized. */
+  readonly ignorable?: true
+}
+
 /**
  * One immutable entry in the session log.
  *

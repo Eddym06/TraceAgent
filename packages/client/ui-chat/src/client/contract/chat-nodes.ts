@@ -14,6 +14,16 @@ export interface ChatConversationViewNode extends ConversationViewNode {
   readonly processIndependent?: boolean
 }
 
+/** Per-turn budget warning or limit crossing surfaced live from `'guard/limit-event'`. */
+export interface TurnLimitAlert {
+  readonly turn: number
+  readonly metric: 'minutes' | 'steps' | 'usd'
+  readonly stage: 'warn' | 'reached'
+  readonly current: number
+  readonly limit: number
+  readonly warnAt: number
+}
+
 /** Merge-extensible payload registry keyed by final Chat renderer kind. */
 export interface ChatNodeDataMap {}
 

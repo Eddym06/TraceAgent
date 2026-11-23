@@ -23,6 +23,11 @@ import { MEASURE_STYLE, useStatDialog } from './stat-dialog.ts'
 import { latestWorkspaceEntry, workspaceUndoState, type WorkspaceMode } from './workspace-mode.ts'
 import { isUndone, useUndoneRevision } from './undo-state.ts'
 import { reasonText } from './undo-dialog.tsx'
+import { formatUsd, estimateTurnCostUsd } from './cost.ts'
+import { useModelPricing } from './pricing-store.ts'
+import type { ModelPrice } from '../../chat-settings.ts'
+import type { TokenUsage } from '@eddym06/traceagent-llm/types'
+import type { TurnLimitAlert } from '../contract/chat-nodes.ts'
 import css from './StatsPills.module.css'
 import dialogCss from './stat-dialog.module.css'
 
@@ -349,8 +354,74 @@ function TimePill({ stats, t, dialog }: {
   )
 }
 
-function UsagePill({ usage, t, dialog }: {
+/**
+ * Estimate cumulative billed USD across settled assistant steps when `pricing`
+ * covers every billed route; returns `undefined` when unconfigured or incomplete.
+ * @param nodes - settled legacy conversation nodes.
+ * @param pricing - configured USD-per-million-token table.
+ * @returns cumulative session cost in USD, or `undefined`.
+ */
+export function deriveSessionCostUsd(
+  nodes: ChatSnapshot['legacy']['nodes'],
+  pricing: Readonly<Record<string, ModelPrice>>,
+): number | undefined {
+  if (Object.keys(pricing).length === 0) return undefined
+  let total = 0
+  let anyPriced = false
+  for (const node of nodes) {
+    if (node.kind !== 'assistant' || node.usage === undefined) continue
+    const raw = node.usage as Partial<TokenUsage>
+    if (typeof raw.inputTokens !== 'number' || typeof raw.outputTokens !== 'number') continue
+    if (node.provenance === undefined) return undefined
+    const cacheReadTokens = typeof raw.cacheReadTokens === 'number' ? raw.cacheReadTokens : undefined
+    const cacheWriteTokens = typeof raw.cacheWriteTokens === 'number' ? raw.cacheWriteTokens : undefined
+    const totalTokens = typeof raw.totalTokens === 'number'
+      ? raw.totalTokens
+      : raw.inputTokens + raw.outputTokens + (cacheReadTokens ?? 0) + (cacheWriteTokens ?? 0)
+    const cost = estimateTurnCostUsd({
+      uncachedInputTokens: raw.inputTokens,
+      outputTokens: raw.outputTokens,
+      totalTokens,
+      ...(cacheReadTokens === undefined ? {} : { cacheReadTokens }),
+      ...(cacheWriteTokens === undefined ? {} : { cacheWriteTokens }),
+      routes: [node.provenance],
+    }, pricing)
+    if (cost === undefined) return undefined
+    total += cost
+    anyPriced = true
+  }
+  return anyPriced ? total : undefined
+}
+
+function formatLimitMetric(alert: TurnLimitAlert, t: ChatViewSlotProps['t']): string {
+  switch (alert.metric) {
+    case 'minutes':
+      return t('stats.limit.metric.minutes', { current: alert.current.toFixed(1), limit: String(alert.limit) })
+    case 'steps':
+      return t('stats.limit.metric.steps', { current: String(alert.current), limit: String(alert.limit) })
+    case 'usd':
+      return t('stats.limit.metric.usd', { current: formatUsd(alert.current), limit: alert.limit.toFixed(2) })
+  }
+}
+
+function LimitPill({ alert, t }: {
+  alert: TurnLimitAlert
+  t: ChatViewSlotProps['t']
+}) {
+  const metricText = formatLimitMetric(alert, t)
+  const label = alert.stage === 'reached'
+    ? t('stats.limit.reached', { metric: metricText })
+    : t('stats.limit.warn', { percent: String(Math.round(alert.warnAt * 100)), metric: metricText })
+  return (
+    <span className={css.limitPill} data-stage={alert.stage} role="status">
+      <span className={css.label}>{label}</span>
+    </span>
+  )
+}
+
+function UsagePill({ usage, costUsd, t, dialog }: {
   usage: TokenUsageProjection
+  costUsd: number | undefined
   t: ChatViewSlotProps['t']
   dialog: PillDialog
 }) {
@@ -360,6 +431,8 @@ function UsagePill({ usage, t, dialog }: {
   const totalText = t('message.turnUsage.count', { count: formatTokens(total, t) })
   const cacheHit = cacheHitPercent(usage)
   const cacheHitText = cacheHit !== null ? t('stats.cacheHit', { percent: cacheHit }) : null
+  const costText = costUsd !== undefined ? t('stats.cost', { usd: formatUsd(costUsd) }) : null
+  const ariaSegments = [totalText, cacheHitText, costText].filter((s): s is string => s !== null)
   return (
     <span ref={rootRef} className={css.anchor}>
       <button
@@ -367,7 +440,7 @@ function UsagePill({ usage, t, dialog }: {
         className={css.pill}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={cacheHitText === null ? totalText : `${totalText} · ${cacheHitText}`}
+        aria-label={ariaSegments.join(' · ')}
         onClick={() => { setOpen(!open) }}
       >
         <IconDatabaseOutline16 />
@@ -377,6 +450,12 @@ function UsagePill({ usage, t, dialog }: {
             <>
               <span className={css.sep} aria-hidden>·</span>
               {cacheHitText}
+            </>
+          )}
+          {costText !== null && (
+            <>
+              <span className={css.sep} aria-hidden>·</span>
+              {costText}
             </>
           )}
         </span>
@@ -421,6 +500,12 @@ function UsagePill({ usage, t, dialog }: {
             )}
             <dt>{t('message.turnUsage.output')}</dt>
             <dd>{exactCount(usage.outputTokens, t)}</dd>
+            {costText !== null && (
+              <>
+                <dt>{t('stats.dialog.cost')}</dt>
+                <dd>{costText}</dd>
+              </>
+            )}
           </dl>
           {/* jscpd:ignore-end */}
         </div>,
@@ -481,6 +566,11 @@ export function WorkspacePill({ mode, undone = false, t }: {
 export const StatsPills = memo(function StatsPills({ useChat, useProjection, sessionId, t }: StatsPillsProps) {
   const settledNodes = useChat(s => s.legacy.nodes)
   const timeline = useChat(s => s.timeline)
+  const pricing = useModelPricing()
+  const costUsd = useMemo(() => deriveSessionCostUsd(settledNodes, pricing), [settledNodes, pricing])
+  const latestTurnId = timeline.turnOrder.at(-1)
+  const latestTurn = latestTurnId !== undefined ? timeline.turns.get(latestTurnId) : undefined
+  const limitAlert = latestTurn?.data.get('turn-limit')
   const workspace = useMemo(() => latestWorkspaceEntry(timeline.turnOrder, timeline.turns), [timeline])
   // Re-render when this tab records an undo, so the pill stops saying the turn can be undone.
   useUndoneRevision()
@@ -502,7 +592,7 @@ export const StatsPills = memo(function StatsPills({ useChat, useProjection, ses
   // clock stays out of the row entirely rather than claiming zero.
   const clockTotals = turnDurations(timeline, Date.now())
   const hasClock = clockTotals.total > 0 || clockTotals.open
-  if (stats.steps === 0 && !hasTokens && workspace === null && !hasClock) return null
+  if (stats.steps === 0 && !hasTokens && workspace === null && !hasClock && limitAlert === undefined) return null
   // data-composer-stats: InputBar's `.root:has([data-composer-stats])` rule
   // tightens the composer's bottom clearance only while this row renders.
   return (
@@ -531,6 +621,7 @@ export const StatsPills = memo(function StatsPills({ useChat, useProjection, ses
       {hasTokens && (
         <UsagePill
           usage={usage}
+          costUsd={costUsd}
           t={t}
           dialog={{
             open: openPill === 'usage',
@@ -538,6 +629,7 @@ export const StatsPills = memo(function StatsPills({ useChat, useProjection, ses
           }}
         />
       )}
+      {limitAlert !== undefined && <LimitPill alert={limitAlert} t={t} />}
     </div>
   )
 })

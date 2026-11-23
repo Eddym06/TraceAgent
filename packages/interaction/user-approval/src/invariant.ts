@@ -4,7 +4,7 @@ import type { Context } from '@eddym06/cordis'
 import type { Session, SessionEvent } from '@eddym06/traceagent-session'
 import type { InvariantFailure, InvariantInstaller } from '@eddym06/traceagent-invariants'
 import type { ApprovalRequestId } from './index.ts'
-import { APPROVAL_POLICIES } from './index.ts'
+import { APPROVAL_POLICIES, AUTONOMY_LEVELS } from './index.ts'
 
 const PACKAGE_NAME = '@eddym06/traceagent-user-approval'
 const APPROVAL_OUTCOMES = ['allowed-once', 'rejected', 'cancelled', 'unavailable'] as const
@@ -41,10 +41,16 @@ function validateApprovalEvent(
     if (!APPROVAL_OUTCOMES.includes(event.data.outcome)) {
       fail(`approval/decided carries unknown outcome ${JSON.stringify(event.data.outcome)}`)
     }
+    if (event.data.autoApprovedBy !== undefined && !AUTONOMY_LEVELS.includes(event.data.autoApprovedBy)) {
+      fail(`approval/decided carries unknown autoApprovedBy ${JSON.stringify(event.data.autoApprovedBy)}`)
+    }
     return { kind: 'decided', id: event.data.id }
   }
   if (event.type === 'approval/policy' && !APPROVAL_POLICIES.includes(event.data.policy)) {
     fail(`approval/policy carries unknown policy ${JSON.stringify(event.data.policy)}`)
+  }
+  if (event.type === 'approval/autonomy' && !AUTONOMY_LEVELS.includes(event.data.level)) {
+    fail(`approval/autonomy carries unknown level ${JSON.stringify(event.data.level)}`)
   }
   return undefined
 }

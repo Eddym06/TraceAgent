@@ -31,6 +31,15 @@ export function ApprovalRequestId(id: string): ApprovalRequestId {
  */
 export type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
 
+/** Three-level risk classification for operations subject to approval. */
+export type RiskLevel = 'low' | 'medium' | 'high'
+
+/** Three-level autonomy dial governing which risk levels require interactive approval. */
+export type AutonomyLevel = 'stepwise' | 'guided' | 'autonomous'
+
+/** Default recommendation surfaced on an interactive approval gate when safe to suggest. */
+export type ApprovalRecommendation = 'allow' | 'deny'
+
 declare module '@eddym06/traceagent-session/types' {
   interface SessionEventMap {
     /**
@@ -46,6 +55,9 @@ declare module '@eddym06/traceagent-session/types' {
       toolName: string
       callId?: ToolCallId
       reason?: string
+      risk?: RiskLevel
+      reversible?: boolean
+      recommendation?: ApprovalRecommendation
     }
     /**
      * The outcome of a prior `approval/asked` (same `id`) — log-only audit.
@@ -55,6 +67,15 @@ declare module '@eddym06/traceagent-session/types' {
     'approval/decided': {
       id: ApprovalRequestId
       outcome: ApprovalOutcome
+      /** Autonomy dial level that auto-approved this request without interactive prompting. */
+      autoApprovedBy?: AutonomyLevel
+    }
+    /**
+     * Records a session-level autonomy dial switch (`stepwise`, `guided`, or `autonomous`).
+     * Written with `ignorable: true` so older readers safely skip it.
+     */
+    'approval/autonomy': {
+      level: AutonomyLevel
     }
   }
 }
@@ -71,6 +92,12 @@ export interface ApprovalRequestEvent {
   readonly reason?: string
   /** Cancellation lifetime of the pending request. */
   readonly signal?: AbortSignal
+  /** Classified risk level of the requested operation. */
+  readonly risk?: RiskLevel
+  /** Whether workspace checkpointing or the operation allows reverting the effect. */
+  readonly reversible?: boolean
+  /** Suggested decision when risk is low or medium and reversible. */
+  readonly recommendation?: ApprovalRecommendation
 }
 
 declare module '@eddym06/cordis' {

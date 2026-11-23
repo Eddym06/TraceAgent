@@ -1,36 +1,132 @@
-/** Composer takeover for one pending approval waterfall. */
-import { useState, type ReactNode } from 'react'
+/** Composer takeover and multi-request decision tray for pending approvals. */
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { Button } from '@eddym06/traceagent-client-ui-primitives'
-import type { ApprovalComposerProps, PendingApproval } from './contract/slots.ts'
+import type { ApprovalComposerProps, ApprovalDecision, ApprovalRiskLevel, PendingApproval } from './contract/slots.ts'
+import type { ApprovalKey } from './locales.ts'
 import css from './ApprovalPanel.module.css'
 
-/**
- * Render one pending approval and its optional Tool-owned detail.
- * @param props - selector-matched request and standard Slot props.
- * @returns The approval composer takeover.
- */
-export function ApprovalPanel(props: ApprovalComposerProps) {
-  const approval = props.matched
-  const detail = approval.callId === undefined
-    ? null
-    : props.renderSlot('conversation.approval.detail', { callId: approval.callId })
-  return <ApprovalFlow key={approval.key} pending={approval} detail={detail} t={props.t} />
+const NOOP_SUBSCRIBE = () => () => {}
+const ZERO_VERSION = () => 0
+
+const RISK_COPY: Record<ApprovalRiskLevel, ApprovalKey> = {
+  low: 'risk.low',
+  medium: 'risk.medium',
+  high: 'risk.high',
 }
 
-function ApprovalFlow({ pending, detail, t }: {
-  pending: PendingApproval
-  detail: ReactNode
+function isRecommendedAllow(item: PendingApproval): boolean {
+  return (item.recommendation ?? (item.riskLevel === 'high' ? 'reject' : 'allow-once')) === 'allow-once'
+}
+
+function nonEmptyQueue(
+  primary: PendingApproval,
+  candidate?: readonly PendingApproval[],
+): readonly [PendingApproval, ...PendingApproval[]] {
+  if (candidate !== undefined && candidate.length > 0) {
+    const [first, ...rest] = candidate
+    if (first !== undefined) return [first, ...rest]
+  }
+  return [primary]
+}
+
+/**
+ * Render one pending approval or a unified multi-request DecisionTray across a
+ * session and its child subagents, with risk badges, reversibility seals, and batch actions.
+ * @param props - selector-matched request, optional queue override, and Slot props.
+ * @returns The approval decision tray takeover.
+ */
+export function ApprovalPanel(props: ApprovalComposerProps) {
+  const { matched, queue: explicitQueue, renderSlot, t } = props
+  const version = useSyncExternalStore(
+    matched.subscribeQueue ?? NOOP_SUBSCRIBE,
+    matched.queueVersion ?? ZERO_VERSION,
+    matched.queueVersion ?? ZERO_VERSION,
+  )
+  const items = useMemo(() => {
+    void version
+    if (explicitQueue !== undefined) return nonEmptyQueue(matched, explicitQueue)
+    return nonEmptyQueue(matched, matched.relatedQueue?.())
+  }, [explicitQueue, matched, version])
+
+  return (
+    <ApprovalTrayFlow
+      key={items.length > 1 ? `tray:${matched.sessionId}` : matched.key}
+      items={items}
+      renderSlot={renderSlot}
+      t={t}
+    />
+  )
+}
+
+function ApprovalTrayFlow({ items, renderSlot, t }: {
+  items: readonly [PendingApproval, ...PendingApproval[]]
+  renderSlot: ApprovalComposerProps['renderSlot']
   t: ApprovalComposerProps['t']
 }) {
-  const [answered, setAnswered] = useState(false)
-  const answer = (outcome: 'allowed-once' | 'rejected'): void => {
-    setAnswered(true)
-    void pending.answer(outcome).catch(() => { setAnswered(false) })
+  const primary = items[0]
+  const [answering, setAnswering] = useState<ReadonlySet<string>>(() => new Set())
+  const isTray = items.length > 1
+  const recommended = items.filter(item => !answering.has(item.key) && isRecommendedAllow(item))
+  const pendingItems = items.filter(item => !answering.has(item.key))
+
+  const answerOne = (item: PendingApproval, outcome: ApprovalDecision): void => {
+    setAnswering(prev => new Set([...prev, item.key]))
+    void item.answer(outcome).catch(() => {
+      setAnswering((prev) => {
+        if (!prev.has(item.key)) return prev
+        const next = new Set(prev)
+        next.delete(item.key)
+        return next
+      })
+    })
   }
+
+  const answerMany = (targets: readonly PendingApproval[], outcome: ApprovalDecision): void => {
+    if (targets.length === 0) return
+    const keys = targets.map(item => item.key)
+    setAnswering(prev => new Set([...prev, ...keys]))
+    for (const item of targets) {
+      void item.answer(outcome).catch(() => {
+        setAnswering((prev) => {
+          if (!prev.has(item.key)) return prev
+          const next = new Set(prev)
+          next.delete(item.key)
+          return next
+        })
+      })
+    }
+  }
+
   return (
-    <div className={css.root} data-approval-key={pending.key}>
+    <div className={css.root} data-approval-key={primary.key} data-tray={isTray ? 'multi' : 'single'}>
       <div className={css.card}>
-        <div className={css.strip}><span className={css.dot} />{t('waiting')}</div>
+        <div className={css.strip}>
+          <span className={css.stripLead}>
+            <span className={css.dot} />
+            {isTray ? t('tray.pendingCount', { count: items.length }) : t('waiting')}
+          </span>
+          {isTray && (
+            <div className={css.batchActions}>
+              <Button
+                variant="outline"
+                size="sm"
+                className={css.reject}
+                disabled={pendingItems.length === 0}
+                onClick={() => { answerMany(pendingItems, 'rejected') }}
+              >
+                {t('tray.rejectAll')}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={recommended.length === 0}
+                onClick={() => { answerMany(recommended, 'allowed-once') }}
+              >
+                {t('tray.allowRecommended')}
+              </Button>
+            </div>
+          )}
+        </div>
         <div
           className={css.body}
           data-approval-scroll=""
@@ -38,18 +134,93 @@ function ApprovalFlow({ pending, detail, t }: {
           role="group"
           aria-label={t('detail.aria')}
         >
-          <div className={css.headline}>{pending.reason ?? t('escalation', { toolName: pending.toolName })}</div>
-          {detail !== null && <div className={css.command}>{detail}</div>}
-          <p className={css.consequence}>{t('consequence')}</p>
+          {items.map((item) => {
+            const busy = answering.has(item.key)
+            const detail = item.callId === undefined
+              ? null
+              : renderSlot('conversation.approval.detail', { callId: item.callId })
+            const recommendReject = item.recommendation === 'reject'
+              || (item.recommendation === undefined && item.riskLevel === 'high')
+            const hasBadges = item.riskLevel !== undefined
+              || item.reversible !== undefined
+              || (isTray && item.originSessionTitle !== undefined)
+            const headline = item.summary ?? item.reason ?? t('escalation', { toolName: item.toolName })
+            return (
+              <div key={item.key} className={isTray ? css.trayItem : css.singleItem} data-risk={item.riskLevel}>
+                {hasBadges && (
+                  <div className={css.metaRow}>
+                    {item.riskLevel !== undefined && (
+                      <span className={css.riskBadge} data-risk={item.riskLevel}>
+                        {t(RISK_COPY[item.riskLevel])}
+                      </span>
+                    )}
+                    {item.reversible !== undefined && (
+                      <span className={css.seal} data-reversible={String(item.reversible)}>
+                        {t(item.reversible ? 'seal.reversible' : 'seal.irreversible')}
+                      </span>
+                    )}
+                    {isTray && item.originSessionTitle !== undefined && (
+                      <span className={css.originTag}>
+                        {t('origin.subagent', { title: item.originSessionTitle })}
+                      </span>
+                    )}
+                  </div>
+                )}
+                <div className={css.headline}>{headline}</div>
+                {item.summary !== undefined && item.reason !== undefined && item.reason !== item.summary && (
+                  <div className={css.secondaryReason}>{item.reason}</div>
+                )}
+                {detail !== null && <div className={css.command}>{detail}</div>}
+                {item.recommendation !== undefined && (
+                  <div className={css.recommendation}>
+                    {t(item.recommendation === 'allow-once' ? 'recommendation.allowOnce' : 'recommendation.reject')}
+                  </div>
+                )}
+                {!isTray && <p className={css.consequence}>{t('consequence')}</p>}
+                {isTray && (
+                  <div className={css.itemActions}>
+                    <Button
+                      variant={recommendReject ? 'primary' : 'outline'}
+                      size="sm"
+                      className={recommendReject ? undefined : css.reject}
+                      disabled={busy}
+                      onClick={() => { answerOne(item, 'rejected') }}
+                    >
+                      {t('reject')}
+                    </Button>
+                    <Button
+                      variant={recommendReject ? 'outline' : 'primary'}
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => { answerOne(item, 'allowed-once') }}
+                    >
+                      {t('allowOnce')}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </div>
-        <div className={css.actionRow}>
-          <Button variant="outline" className={css.reject} disabled={answered} onClick={() => { answer('rejected') }}>
-            {t('reject')}
-          </Button>
-          <Button variant="primary" disabled={answered} onClick={() => { answer('allowed-once') }}>
-            {t('allowOnce')}
-          </Button>
-        </div>
+        {!isTray && (
+          <div className={css.actionRow}>
+            <Button
+              variant="outline"
+              className={css.reject}
+              disabled={answering.has(primary.key)}
+              onClick={() => { answerOne(primary, 'rejected') }}
+            >
+              {t('reject')}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={answering.has(primary.key)}
+              onClick={() => { answerOne(primary, 'allowed-once') }}
+            >
+              {t('allowOnce')}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   )

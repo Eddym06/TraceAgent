@@ -19,6 +19,7 @@ import { en, NS, es } from './locales.ts'
 import { registerTrajectoryAssistantDefinition } from './trajectory-assistant-definition.ts'
 import { registerTrajectoryCheckpointDefinition } from './trajectory-checkpoint-definition.ts'
 import { registerTrajectoryCompactionDefinitions } from './trajectory-compaction-definition.ts'
+import { registerTrajectoryControlDefinitions } from './trajectory-control-definition.ts'
 import { registerTrajectoryMessageDefinitions } from './trajectory-message-definitions.ts'
 import { registerTrajectoryRequestHeaderDefinition } from './trajectory-request-header-definition.ts'
 import {
@@ -72,6 +73,7 @@ export function apply(ctx: Context): void {
   registerTrajectoryCheckpointDefinition(ctx)
   registerTrajectoryToolDefinition(ctx)
   registerTrajectoryCompactionDefinitions(ctx)
+  registerTrajectoryControlDefinitions(ctx)
   registerTrajectoryConversationView(ctx)
   ctx.uiSession.provide({
     hooks: ['trajectory'],

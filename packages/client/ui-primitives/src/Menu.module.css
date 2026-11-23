@@ -34,7 +34,7 @@
   left: 0;
   z-index: 100;
   min-width: 218px;
-  max-width: 360px;
+  max-width: min(460px, calc(100vw - 24px));
 }
 
 /* Portal mode: fixed in the viewport, coordinates supplied inline from the

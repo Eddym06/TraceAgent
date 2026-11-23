@@ -15,7 +15,7 @@ import type { Scoped } from '@eddym06/traceagent-scope'
 import type { Message } from '@eddym06/traceagent-llm'
 import { SESSION_FORMAT_VERSION, SessionLogOffset, SessionSeq } from './types.ts'
 import type { TypertLookup } from '@eddym06/traceagent-typert-protocol'
-import type { CreateSessionOptions, EpochHeader, PrepareSessionOptions, RequestContext, SessionEvent, SessionEventMap, SessionEventType, SessionHeader, SessionId, SessionSeedEventState, SurfaceIntent, SurfaceEventType } from './types.ts'
+import type { CreateSessionOptions, EpochHeader, NonSurfaceAppendOptions, PrepareSessionOptions, RequestContext, SessionEvent, SessionEventMap, SessionEventType, SessionHeader, SessionId, SessionSeedEventState, SurfaceEventType, SurfaceIntent, SurfaceOp } from './types.ts'
 import { deriveEventMessage, SurfaceManager, validateSessionEventData, validateSurfaceMetadata } from './surface.ts'
 import type { SessionSurface } from './surface.ts'
 import { foldRequestHeader } from './request-header.ts'
@@ -710,13 +710,22 @@ export class Session {
   append<T extends SessionEventType>(
     type: T,
     data: SessionEventMap[T],
-    ...opts: T extends SurfaceEventType ? [opts: SurfaceIntent<T>] : []
+    ...opts: T extends SurfaceEventType ? [opts: SurfaceIntent<T>] : [opts?: NonSurfaceAppendOptions]
   ): SessionEvent<T> {
-    const surfaceOpts: SurfaceIntent | undefined = opts[0]
-    const surfaceMetadata = {
-      ...surfaceOpts?.sourceEventSeqs === undefined ? {} : { sourceEventSeqs: surfaceOpts.sourceEventSeqs },
-      ...surfaceOpts?.surfaceOp === undefined ? {} : { surfaceOp: surfaceOpts.surfaceOp },
-    }
+    const unpack = (raw: {
+      readonly sourceEventSeqs?: readonly SessionSeq[] | undefined
+      readonly surfaceOp?: SurfaceOp | undefined
+      readonly ignorable?: boolean | undefined
+    } | undefined) => ({
+      surfaceMetadata: {
+        ...raw?.sourceEventSeqs === undefined ? {} : { sourceEventSeqs: raw.sourceEventSeqs },
+        ...raw?.surfaceOp === undefined ? {} : { surfaceOp: raw.surfaceOp },
+      },
+      ignorableMetadata: !isMessageEventType(type) && raw?.ignorable === true
+        ? { ignorable: true as const }
+        : {},
+    })
+    const { surfaceMetadata, ignorableMetadata } = unpack(opts[0])
     const dataSnapshot = snapshotJsonValue(data)
     if (dataSnapshot === undefined) {
       throw new Error(`session event "${type}" carries non-JSON-serializable data`)
@@ -734,6 +743,7 @@ export class Session {
       seq: SessionSeq(this.log.length),
       time: Date.now(),
       data: dataSnapshot,
+      ...ignorableMetadata,
       ...(surfaceMetadataSnapshot as { surfaceOp?: unknown; sourceEventSeqs?: unknown }),
     } as unknown as SessionEvent<T>)
     validateSessionEventData(event, `session event "${type}" at seq ${event.seq}`)

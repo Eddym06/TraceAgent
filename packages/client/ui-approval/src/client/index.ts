@@ -12,7 +12,7 @@ import { ApprovalCommand } from './ApprovalCommand.tsx'
 import { ApprovalDecisionNotice } from './ApprovalDecisionNotice.tsx'
 import { ApprovalPanel } from './ApprovalPanel.tsx'
 import { approvalDecisionDefinition } from './approval-decision.ts'
-import { PendingApproval } from './contract/slots.ts'
+import { ApprovalQueueStore, PendingApproval } from './contract/slots.ts'
 import { en, es } from './locales.ts'
 
 export type {
@@ -20,8 +20,10 @@ export type {
   ApprovalDecision,
   ApprovalDetailOwnerProps,
   ApprovalPresentationRequest,
-  PendingApproval,
+  ApprovalRecommendation,
+  ApprovalRiskLevel,
 } from './contract/slots.ts'
+export { ApprovalQueueStore, PendingApproval } from './contract/slots.ts'
 export type { ApprovalKey } from './locales.ts'
 
 /** Required services: Agent scopes, Remote Events, Session UI, Conversation, Slot registry, and copy. */
@@ -42,18 +44,35 @@ async function answerApproval(
   request: ClientApprovalRequest,
   next: ClientApprovalNext,
   registerPendingInteraction: PendingInteractionPublisher<PendingApproval>,
+  queueStore: ApprovalQueueStore,
 ): Promise<ClientApprovalOutcome> {
   const sessionId = ctx.sessions.scopeOf(owner)
   if (sessionId === undefined) return next()
-  const pending = new PendingApproval(sessionId, {
+  const summaryTitle = ctx.sessions.list.getSnapshot().byId[sessionId]?.displayTitle
+  const raw = request as ClientApprovalRequest & { readonly summary?: string }
+  const recommendation = request.recommendation === 'allow'
+    ? 'allow-once'
+    : request.recommendation === 'deny'
+      ? 'reject'
+      : undefined
+  const pending: PendingApproval = new PendingApproval(sessionId, {
     toolName: request.toolName,
     ...(request.callId === undefined
       ? {}
       : { callId: request.callId }),
     ...(request.reason === undefined ? {} : { reason: request.reason }),
+    ...(request.risk === undefined ? {} : { riskLevel: request.risk }),
+    ...(request.reversible === undefined ? {} : { reversible: request.reversible }),
+    ...(raw.summary === undefined ? {} : { summary: raw.summary }),
+    ...(recommendation === undefined ? {} : { recommendation }),
+    ...(summaryTitle === undefined || summaryTitle === '' ? {} : { originSessionTitle: summaryTitle }),
+    relatedQueue: () => queueStore.forRoot(pending, ctx.sessions.list.getSnapshot().byId),
+    subscribeQueue: queueStore.subscribe,
+    queueVersion: queueStore.getVersion,
     ...(request.signal === undefined ? {} : { signal: request.signal }),
   })
   const completed = Promise.withResolvers<void>()
+  const removeQueue = queueStore.add(pending)
   const remove = registerPendingInteraction(pending, async () => {
     pending.delegate()
     await completed.promise
@@ -66,6 +85,7 @@ async function answerApproval(
       throw error
     }
   } finally {
+    removeQueue()
     remove()
     completed.resolve()
   }
@@ -87,6 +107,7 @@ export function apply(ctx: ClientContext): void {
   ctx.slots.inject('conversation.approval.detail', () => ctx.slots.register({
     name: 'conversation.approval.detail',
   }, ApprovalCommand))
+  const queueStore = new ApprovalQueueStore()
   const registerPendingInteraction = ctx.uiSession.registerPendingInteraction<PendingApproval>(
     () => 0,
   )
@@ -101,6 +122,6 @@ export function apply(ctx: ClientContext): void {
     },
   }, ApprovalPanel))
   ctx.remote.$on('approval/request', function (request, next) {
-    return answerApproval(ctx, this, request, next, registerPendingInteraction)
+    return answerApproval(ctx, this, request, next, registerPendingInteraction, queueStore)
   })
 }

@@ -9,6 +9,21 @@
  * @module @eddym06/traceagent-permission-presets/types
  */
 
+/** Three-level autonomy dial mode projected alongside permission presets. */
+export type AutonomyDialLevel = 'stepwise' | 'guided' | 'autonomous'
+
+/** Per-turn resource limits and warning threshold projected for the session. */
+export interface TurnLimitsSpec {
+  /** Maximum turn duration in minutes, when configured. */
+  readonly minutes?: number
+  /** Maximum model steps per turn, when configured. */
+  readonly steps?: number
+  /** Maximum estimated turn cost in USD, when configured. */
+  readonly usd?: number
+  /** Fraction of any configured limit (0.5..0.95, default 0.8) that triggers a one-time warning. */
+  readonly warnAt: number
+}
+
 /** The select-option shape a presentation layer advertises for one preset (or for the derived `custom` state). */
 export interface PresetOption {
   /** Stable option value: the table key, or `custom`. */
@@ -29,6 +44,10 @@ export interface PermissionSelect {
   options: PresetOption[]
   /** The effective current value: a preset table key, or `custom`. */
   currentValue: string
+  /** Effective autonomy dial level for this session, when explicitly configured. */
+  autonomy?: AutonomyDialLevel
+  /** Active per-turn limits for this session, when configured. */
+  limits?: TurnLimitsSpec
 }
 
 declare module '@eddym06/traceagent-session-projection/types' {

@@ -21,6 +21,11 @@
   background: var(--ta-warn-soft);
 }
 
+.notice[data-outcome='allowed-once'] {
+  border-color: var(--ta-ok-2);
+  background: var(--ta-ok-soft);
+}
+
 .mark {
   flex: 0 0 auto;
   width: 8px;

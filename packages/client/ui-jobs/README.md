@@ -25,7 +25,7 @@ This package renders the background-job surface of the Web GUI: the Background T
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount this plugin alongside the runtime; the Background Tasks block then appears in the Overview menu whenever the session has at least one job. Live rows come first by start time, then settled rows by finish time, each showing a status glyph, the label, and an elapsed duration that ticks once per second while live and freezes at completion. A click opens the row in place to show the full command, the state with the producer's detail, and the kind.
+Mount this plugin alongside the runtime; the Background Tasks block then appears in the Overview menu whenever the session has at least one job. Live rows come first by start time, then settled rows by finish time, each showing a status glyph, the label, and an elapsed duration that ticks once per second while live and freezes at completion. A click opens the row in place to show the full command, the state with the producer's detail, and the kind. When `uiSession` is available, the plugin also observes `pendingInteractions` and issues a deduplicated browser `Notification` per pending approval key when the page is hidden, unfocused, or viewing another session.
 
 On phones the conversation header renders its `conversation.session.header.mobile` list, where this plugin registers a **Background** chip: a pill with a spinner and the live count that opens a bottom sheet listing the same jobs plus the running subagents of the session, each with an elapsed clock and a Stop button. Jobs stop through `jobKill`; a subagent stops through its own conversation cancel. Subagents carry no start time on the wire, so their clock counts from the moment the chip first saw them.
 

@@ -21,6 +21,33 @@ import css from './ContextBody.module.css'
 const RADIUS = 23
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
+const COLOR_STOPS: readonly { readonly at: number; readonly rgb: readonly [number, number, number] }[] = [
+  { at: 0, rgb: [148, 155, 168] },   // normal neutral
+  { at: 25, rgb: [34, 211, 238] },   // cyan
+  { at: 50, rgb: [52, 211, 153] },   // green
+  { at: 75, rgb: [250, 204, 21] },   // yellow
+  { at: 95, rgb: [239, 68, 68] },    // red
+]
+
+function interpolateGaugeColor(percent: number): string {
+  const clamped = Math.max(0, Math.min(100, percent))
+  for (let index = 1; index < COLOR_STOPS.length; index++) {
+    const prev = COLOR_STOPS[index - 1]
+    const next = COLOR_STOPS[index]
+    if (prev === undefined || next === undefined) continue
+    if (clamped <= next.at) {
+      const t = (clamped - prev.at) / (next.at - prev.at)
+      const r = Math.round(prev.rgb[0] + (next.rgb[0] - prev.rgb[0]) * t)
+      const g = Math.round(prev.rgb[1] + (next.rgb[1] - prev.rgb[1]) * t)
+      const b = Math.round(prev.rgb[2] + (next.rgb[2] - prev.rgb[2]) * t)
+      return `rgb(${r} ${g} ${b})`
+    }
+  }
+  const last = COLOR_STOPS[COLOR_STOPS.length - 1]
+  if (last === undefined) return 'rgb(239 68 68)'
+  return `rgb(${last.rgb[0]} ${last.rgb[1]} ${last.rgb[2]})`
+}
+
 /** Legend rows, in bar-segment order; each color class carries the shared swatch/segment tint. */
 const ROWS = [
   { key: 'systemTokens', label: 'body.system', color: css.colorSystem },
@@ -58,6 +85,8 @@ export function Occupancy({ useProjection, t }: Pick<ContextProps, 'useProjectio
   const context = contextOccupancy(pressure)
   if (context === null) return <p className={css.hint}>{t('body.empty')}</p>
   const { percent } = context
+  const ringEndColor = interpolateGaugeColor(percent)
+  const ringStartColor = interpolateGaugeColor(Math.max(0, percent - 18))
   // The bar's overall length stays the provider-exact percent; the heuristic breakdown only proportions its
   // colored parts. A zero-width part is dropped: `.segment`'s min-width would paint a sliver at 0%.
   const total = breakdown === undefined ? 0 : breakdown.systemTokens + breakdown.toolsTokens + breakdown.messageTokens
@@ -75,12 +104,19 @@ export function Occupancy({ useProjection, t }: Pick<ContextProps, 'useProjectio
           role="img"
           aria-label={t('body.aria', { percent: `${percent}%` })}
         >
+          <defs>
+            <linearGradient id="ta-context-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={ringStartColor} />
+              <stop offset="100%" stopColor={ringEndColor} />
+            </linearGradient>
+          </defs>
           <circle className={css.track} cx="28" cy="28" r={RADIUS} />
           <circle
             className={css.fill}
             cx="28"
             cy="28"
             r={RADIUS}
+            stroke="url(#ta-context-ring-grad)"
             strokeDasharray={`${CIRCUMFERENCE * percent / 100} ${CIRCUMFERENCE}`}
             transform="rotate(-90 28 28)"
           />

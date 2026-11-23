@@ -46,9 +46,12 @@ export function SessionDigestCard({
     })
   }
   if (digest.verification !== 'none') {
+    const verificationLabel = digest.verification === 'passed' || digest.verification === 'failed'
+      ? `${t(VERIFICATION_KEYS[digest.verification])} (${t('activity.verification.inferred')})`
+      : t(VERIFICATION_KEYS[digest.verification])
     metrics.push({
       key: 'verification',
-      label: t(VERIFICATION_KEYS[digest.verification]),
+      label: verificationLabel,
       ...(digest.verification === 'failed'
         ? { tone: 'error' as const }
         : digest.verification === 'unverified'

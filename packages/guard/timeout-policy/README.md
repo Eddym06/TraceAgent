@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package to give tool calls their configured cooperative time limits and return a clear timeout error to the model after cancellation settles. Calls that finish in time are unchanged. A tool that ignores or slowly handles cancellation can keep the caller waiting because the package cannot hard-stop downstream work. Each tool supplies its own limit; the package has no configuration and is enabled in the `dsh` base bundle.
+Use this package to give tool calls their configured cooperative time limits and enforce optional per-turn wall-clock, step-count, and USD budgets. Tool calls without a declared limit pass through untouched, and sessions without configured turn limits emit no limit events. When a tool deadline fires, it returns a `TOOL_TIMEOUT` error to the model after cancellation settles; when a turn budget reaches 100%, the turn records a `guard/limit-event` (`ignorable: true`) and cancels via `agent.cancel(..., { keepInbox: true })` so queued inbox messages survive.
 
 ## Table of Contents
 
@@ -33,13 +33,19 @@ Choose it when the model calls tools that can take a long time, those tools hono
 
 ### Setting it up
 
-Mount the plugin with no configuration:
+Mount the plugin with no configuration or supply optional `defaultLimits` / fallback `modelPricing`:
 
 ```yaml
 - name: '@eddym06/traceagent-tool-call-timeout-policy'
+  config:
+    defaultLimits:
+      minutes: 30
+      steps: 100
+      usd: 2.5
+      warnAt: 0.8
 ```
 
-The limit is set where the tool is configured. For example, `dsh-tool-web`'s `fetchTimeoutMs`/`searchTimeoutMs` settings (default 30,000 ms) put the limit on `web_fetch` and `web_search`. Tools without a limit — the shipped `bash`, `read`, `write`, and `edit` — are never cut off. The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-web) lists the tool settings that produce limits.
+Tool call limits come from each tool's configuration (`fetchTimeoutMs`/`searchTimeoutMs` in `dsh-tool-web`, default 30,000 ms). Session `/limits` events (`guard/limits`) override `defaultLimits` per session, including clearing limits explicitly. Per-turn limits warn once per metric when `current / limit >= warnAt` (`guard/limit-event` with `stage: 'warn'`) and stop the turn at 100% (`stage: 'reached'`) using `agent.cancel({ kind: 'hook', reason }, { keepInbox: true })`. The generated [configuration catalog](../../../docs/config-catalog.md) lists the full schema.
 
 ### What you get
 
@@ -76,7 +82,7 @@ Multiple `tools/execute` listeners compose by Cordis registration order, which c
 
 | File | Role |
 |---|---|
-| [`src/index.ts`](src/index.ts) | Plugin entry: `TOOL_TIMEOUT`, `name`/`inject`/`apply`, the `tools/execute` wrapper |
+| [`src/index.ts`](src/index.ts) | Plugin entry: `TOOL_TIMEOUT`, `Config`, `name`/`inject`/`apply`, `tools/execute` wrapper, and per-turn limit enforcer (`guard/limit-event`) |
 | — | No runtime invariant companion is published; this stateless policy plugin owns no package-local event history or mutable data relation beyond the seam it intercepts. |
 
 </details>

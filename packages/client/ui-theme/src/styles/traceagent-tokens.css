@@ -109,12 +109,12 @@ body {
 
 /* ---- Light ------------------------------------------------------------- */
 body {
-  --ta-canvas: var(--ta-ref-graphite-50);
-  --ta-surface-1: var(--ta-ref-neutral-0);
-  --ta-surface-2: var(--ta-ref-graphite-75);
-  --ta-surface-3: var(--ta-ref-graphite-150);
-  --ta-sunken: var(--ta-ref-graphite-100);
-  --ta-overlay: var(--ta-ref-graphite-200);
+  --ta-canvas: #f3f4f7;
+  --ta-surface-1: #ffffff;
+  --ta-surface-2: #eceef3;
+  --ta-surface-3: #e3e6ed;
+  --ta-sunken: #e9ecf2;
+  --ta-overlay: #dfe3eb;
   --ta-layer-2: var(--ta-surface-1);
   --ta-layer-3: var(--ta-surface-1);
 
@@ -139,14 +139,14 @@ body {
   --ta-active: oklch(0.3 0.05 265 / 0.1);
   --ta-hover-accent: oklch(0.3 0.05 265 / 0.14);
 
-  --ta-accent: var(--ta-ref-teal-500);
-  --ta-accent-hover: var(--ta-ref-teal-600);
-  --ta-accent-strong: oklch(0.45 0.12 205);
-  --ta-accent-soft: var(--ta-ref-teal-50);
-  --ta-accent-soft-2: var(--ta-ref-teal-100);
-  /* Links and file references: the violet end of the brand gradient, so they read apart from the teal accent. */
-  --ta-link: oklch(0.5 0.17 272);
-  --ta-focus: oklch(0.55 0.14 205);
+  --ta-accent: #3f4451;
+  --ta-accent-hover: #2d313b;
+  --ta-accent-strong: #272b34;
+  --ta-accent-soft: #ebedf2;
+  --ta-accent-soft-2: #dfe2ea;
+  /* Links and file references: muted slate-indigo contrast against neutral graphite. */
+  --ta-link: oklch(0.46 0.08 260);
+  --ta-focus: #4a5060;
   /* The one keyboard-focus color: every palette and high-contrast block redefines --ta-focus, so the ring follows it. */
   --ta-focus-ring: var(--ta-focus);
 
@@ -201,21 +201,21 @@ body {
   --ta-toolbar-hover: oklch(0.4 0.02 265 / 0.6);
   --ta-ring-width: 2px;
 
-  /* The composer's resting outline and travelling beam: a signal trace from teal through green to lime. */
-  --ta-beam-a: oklch(0.6 0.12 200);
-  --ta-beam-b: oklch(0.64 0.15 158);
-  --ta-beam-c: oklch(0.76 0.16 122);
-  --ta-beam-glow: oklch(0.64 0.15 170 / 0.45);
+  /* The composer's resting outline and travelling beam: a neutral graphite-to-silver trace. */
+  --ta-beam-a: oklch(0.46 0.015 260);
+  --ta-beam-b: oklch(0.58 0.012 260);
+  --ta-beam-c: oklch(0.72 0.01 260);
+  --ta-beam-glow: oklch(0.5 0.015 260 / 0.35);
 }
 
 /* ---- Dark -------------------------------------------------------------- */
 body[data-ds-dark-theme] {
-  --ta-canvas: var(--ta-ref-graphite-925);
-  --ta-surface-1: var(--ta-ref-graphite-875);
-  --ta-surface-2: var(--ta-ref-graphite-825);
-  --ta-surface-3: var(--ta-ref-graphite-800);
-  --ta-sunken: var(--ta-ref-graphite-950);
-  --ta-overlay: var(--ta-ref-graphite-725);
+  --ta-canvas: #111318;
+  --ta-surface-1: #171a21;
+  --ta-surface-2: #1e222b;
+  --ta-surface-3: #262b36;
+  --ta-sunken: #0d0f13;
+  --ta-overlay: #2f3542;
   --ta-layer-2: var(--ta-surface-2);
   --ta-layer-3: var(--ta-surface-3);
 
@@ -237,13 +237,13 @@ body[data-ds-dark-theme] {
   --ta-active: oklch(1 0 0 / 0.12);
   --ta-hover-accent: oklch(1 0 0 / 0.2);
 
-  --ta-accent: var(--ta-ref-teal-300);
-  --ta-accent-hover: oklch(0.84 0.1 200);
-  --ta-accent-strong: var(--ta-ref-teal-200);
-  --ta-accent-soft: var(--ta-ref-teal-900);
-  --ta-accent-soft-2: var(--ta-ref-teal-800);
-  --ta-link: oklch(0.8 0.11 275);
-  --ta-focus: var(--ta-ref-teal-250);
+  --ta-accent: #c8cdd6;
+  --ta-accent-hover: #e0e4ec;
+  --ta-accent-strong: #f0f2f6;
+  --ta-accent-soft: #232730;
+  --ta-accent-soft-2: #2d323e;
+  --ta-link: oklch(0.78 0.08 260);
+  --ta-focus: #b4bac6;
 
   --ta-ok: var(--ta-ref-green-300);
   --ta-ok-2: var(--ta-ref-green-200);
@@ -280,10 +280,10 @@ body[data-ds-dark-theme] {
   --ta-elevation-1: 0 1px 2px oklch(0 0 0 / 0.4), inset 0 1px 0 oklch(1 0 0 / 0.06);
   --ta-elevation-2: 0 8px 24px -6px oklch(0 0 0 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.06);
 
-  --ta-beam-a: oklch(0.8 0.12 200);
-  --ta-beam-b: oklch(0.82 0.15 158);
-  --ta-beam-c: oklch(0.88 0.16 122);
-  --ta-beam-glow: oklch(0.82 0.14 170 / 0.55);
+  --ta-beam-a: oklch(0.66 0.015 260);
+  --ta-beam-b: oklch(0.78 0.012 260);
+  --ta-beam-c: oklch(0.9 0.01 260);
+  --ta-beam-glow: oklch(0.78 0.012 260 / 0.42);
 }
 
 /* ---- High contrast ------------------------------------------------------
@@ -299,8 +299,8 @@ body[data-ta-contrast='high'] {
   --ta-line-3: oklch(0.22 0.03 265 / 0.74);
   --ta-line-4: oklch(0.2 0.03 265 / 0.9);
   --ta-line-control: oklch(0.2 0.03 265 / 0.9);
-  --ta-accent: var(--ta-ref-teal-650);
-  --ta-accent-strong: oklch(0.34 0.13 205);
+  --ta-accent: var(--ta-ref-graphite-800);
+  --ta-accent-strong: var(--ta-ref-neutral-900);
   --ta-link: oklch(0.36 0.17 272);
   --ta-focus: oklch(0.38 0.16 255);
   --ta-ring-width: 3px;
@@ -325,8 +325,8 @@ body[data-ds-dark-theme][data-ta-contrast='high'] {
   --ta-line-3: oklch(1 0 0 / 0.66);
   --ta-line-4: oklch(1 0 0 / 0.82);
   --ta-line-control: oklch(1 0 0 / 0.82);
-  --ta-accent: var(--ta-ref-teal-150);
-  --ta-accent-strong: oklch(0.92 0.09 200);
+  --ta-accent: var(--ta-ref-neutral-100);
+  --ta-accent-strong: var(--ta-ref-neutral-0);
   --ta-link: oklch(0.88 0.1 275);
   --ta-focus: oklch(0.9 0.14 100);
   --ta-state-waiting-fill: var(--ta-ref-amber-100);

@@ -15,6 +15,7 @@
   color: var(--ta-ink);
   background: var(--dsl-code-block-background);
   border-radius: var(--dsl-code-block-border-radius);
+  box-shadow: inset 0 0 0 0.5px var(--ta-line-2);
 }
 
 .block:not(:last-child) {
@@ -25,7 +26,6 @@
   position: sticky;
   top: 0;
   z-index: 6;
-  background-color: var(--ta-canvas);
   border-top-left-radius: var(--dsl-code-block-border-radius);
   border-top-right-radius: var(--dsl-code-block-border-radius);
 }
@@ -38,6 +38,7 @@
   align-items: center;
   gap: 12px;
   font: var(--dsl-code-block-banner-font);
+  border-bottom: 0.5px solid var(--ta-line-1);
   border-top-left-radius: var(--dsl-code-block-border-radius);
   border-top-right-radius: var(--dsl-code-block-border-radius);
 }

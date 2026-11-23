@@ -197,7 +197,7 @@ describe('narration while the Turn runs', () => {
     expect(isProcessMember(speaks('Reading the config first', [{ kind: 'tool-call' }]), running)).toBe(false)
   })
 
-  it('still folds reasoning-only and blank steps, and settled Turns fold narration as before', () => {
+  it('still folds reasoning-only and blank steps, and keeps narration visible after settlement', () => {
     const thought: ActivityNodeLike = {
       key: 't', kind: 'assistant-step', anchorSeq: 7, data: { blocks: [{ kind: 'reasoning', text: 'hmm' }] },
     }
@@ -206,7 +206,8 @@ describe('narration while the Turn runs', () => {
     expect(isNarrationStep({ kind: 'user', data: {} })).toBe(false)
     expect(isNarrationStep({ kind: 'assistant-step', data: null })).toBe(false)
     expect(isProcessMember(thought, running)).toBe(true)
-    expect(isProcessMember(speaks('Reading the config first'), { startSeq: 1, endSeq: 20 })).toBe(true)
+    expect(isProcessMember(thought, { startSeq: 1, endSeq: 20 })).toBe(true)
+    expect(isProcessMember(speaks('Reading the config first'), { startSeq: 1, endSeq: 20 })).toBe(false)
   })
 })
 
@@ -218,6 +219,29 @@ describe('item facts for the timeline', () => {
     expect(activityItemFromNode(fine).errorText).toBeUndefined()
     const bare = tool('bash', { command: 'x' }, { kind: 'tool-result', isError: true })
     expect(activityItemFromNode(bare).errorText).toBeUndefined()
+  })
+
+  it('detects non-zero shell exit codes, signals, and timeouts even when isError is false', () => {
+    const failedExit = tool('bash', { command: 'pnpm test' }, {
+      kind: 'tool-result', isError: false, content: [{ kind: 'text', text: 'FAIL foo.spec.ts\n[exit code: 1]' }],
+    })
+    expect(activityItemFromNode(failedExit)).toMatchObject({ status: 'error', errorText: 'FAIL foo.spec.ts' })
+
+    const zeroExit = tool('pwsh', { command: 'pnpm test' }, {
+      kind: 'tool-result', isError: false, content: [{ kind: 'text', text: 'PASS\n[exit code: 0]' }],
+    })
+    expect(activityItemFromNode(zeroExit)).toMatchObject({ status: 'ok' })
+    expect(activityItemFromNode(zeroExit).errorText).toBeUndefined()
+
+    const killed = tool('bash', { command: 'sleep 9' }, {
+      kind: 'tool-result', isError: false, content: [{ kind: 'text', text: '[killed by signal: SIGTERM]' }],
+    })
+    expect(activityItemFromNode(killed).status).toBe('error')
+
+    const timedOut = tool('bash', { command: 'sleep 9' }, {
+      kind: 'tool-result', isError: false, content: [{ kind: 'text', text: 'partial\n[timed out after 5000ms]' }],
+    })
+    expect(activityItemFromNode(timedOut).status).toBe('error')
   })
 
   it('marks a step that speaks without reasoning as narration', () => {

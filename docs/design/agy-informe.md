@@ -200,3 +200,23 @@ Se añadió la nota [2026-11-20-hilo-token-system-catalog-and-gates.md](../../.a
 | `node docs/design/scripts/axe-audit.mjs --out docs/design/axe/despues.json` | Verde (`EXIT: 0`) | `32` corridas completas en puerto `3190`: `critical: 0`, `serious: 0`, `moderate: 116`, `minor: 0`. |
 
 **No verificado / fuera de alcance en Windows:** `pnpm run test:snapshot` falla en Windows (`win32`) por la diferencia de entorno `pwsh` frente a las cabeceras `bash` grabadas en macOS/Linux (`packages/test-support/session-snapshot/src/suite.ts:1527`), por lo que no debe refrescarse ni darse por verde en este sistema operativo; tampoco se usaron los puertos `3080`, `4005` ni `5175` ni se realizó `git push` o `merge`.
+
+## Fase 5 — Control con backend ligero (2026-11-21)
+
+Se completó la Fase 5 ([IDENTIDAD-TRACEAGENT §14](IDENTIDAD-TRACEAGENT.md#estado-de-la-fase-5-verificado-2026-11-21) y [nota de agente](../../.agents/notes/implemented/feature/2026-11-21-phase5-autonomy-dial-limits-decision-tray-and-verification.md)) sobre `core/session` (`NonSurfaceAppendOptions` con `ignorable: true`), `interaction/user-approval`, `interaction/permission-presets`, `guard/timeout-policy`, `ui-conversation`, `ui-approval`, `ui-chat`, `ui-goal`, `ui-jobs` y `ui-trajectory` manteniendo intactos `core/agent-loop` y `SESSION_FORMAT_VERSION`. En cliente (`approval-decision` / `ui-approval` y `ui-trajectory`), `oxlint` detectó además un desajuste silencioso previo respecto a Host `user-approval` (`risk` y `recommendation: 'allow' | 'deny'`), corregido antes de la batería final.
+
+| Comando | Resultado | Alcance y detalle |
+| --- | --- | --- |
+| `pnpm exec oxlint` (paquetes tocados) | Verde (`EXIT: 0`) | `0 warnings and 0 errors` en `347 files` (`90 rules`). |
+| `pnpm run typecheck` | Verde (`EXIT: 0`) | `build:lib:host && typecheck:contracts-ready` completos en verde. |
+| `pnpm run build:lib:client` | Verde (`EXIT: 0`) | Compilación de clientes y `tsdown` en verde. |
+| `pnpm run build:web` | Verde (`EXIT: 0`) | Bundle Vite de `apps/web` completado en `13.01 s`. |
+| `vitest run --coverage` (`core/session`, `user-approval`, `permission-presets`, `timeout-policy`) | Verde (`EXIT: 0`) | `22` archivos / `605` pruebas en verde; `100%` Stmts/Branch/Funcs/Lines en archivos fuente modificados (`index.ts`, `invariant.ts`, `known-event-types.ts`). Nota: `preparation.ts` (`87.5%`) y `repair.ts` (`97.77%`) en `core/session` requieren la corrida global de repo para alcanzar su 100%. |
+| `vitest run` (`ui-conversation`, `ui-chat`, `ui-goal`, `ui-approval`, `ui-jobs`, `ui-trajectory`) | Verde (`EXIT: 0`) | `103` archivos / `1 300` pruebas en verde. |
+| `pnpm run verify-client-ui-i18n` | Verde (`EXIT: 0`) | `750 Client UI source file(s) use locale-owned copy.` |
+| `pnpm run lint:css` | Verde (`EXIT: 0`) | `lint:css ok (366 baseline violations <= 366 allowed)`. |
+| `gen-tokens-doc.mjs --check`, `export-dtcg.mjs --check`, `contrast.mjs current` | Verde (`EXIT: 0`) | `TOKENS.md ok (81 lines <= 250)` y `tokens/hilo.tokens.json ok`. |
+| `pnpm run verify:workspace` y `pnpm run verify-client-packages` | Verde (`EXIT: 0`) | `verify-workspace: ok` y `59` paquetes cliente conformes. |
+| `pnpm run verify-persistence-catalog` | Verde (`EXIT: 0`) | `docs/persistence-catalog.md` y `packages/core/session/src/known-event-types.ts` al día. |
+
+**Estado de compuertas globales ajenas a Fase 5:** `verify-config-catalog` falló solo por 4 campos previos sin JSDoc en `packages/session/session-checkpoint-policy/src/index.ts:104`, `gen-cordis-catalog`/`gen-cordis-api` fallaron por `packages/browser/tool-browser/src/session.ts:188:3`, y `verify-export-jsdoc`, `verify-package-invariants` y `verify-package-dependencies` solo listaron violaciones previas en archivos no modificados; ningún archivo tocado en Fase 5 presentó fallos en esas comprobaciones. Tampoco se volvió a ejecutar `pnpm run test:snapshot` en Windows por la restricción documentada `pwsh` vs `bash`.

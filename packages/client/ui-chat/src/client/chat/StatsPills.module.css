@@ -84,3 +84,29 @@ button.pill[aria-expanded='true'] {
     padding-top: 2px;
   }
 }
+
+.limitPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 1px 8px;
+  border-radius: var(--ta-radius-pill);
+  font-size: var(--ta-text-xs);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.limitPill[data-stage='warn'] {
+  color: var(--ta-warn);
+  background: var(--ta-warn-soft);
+  border: 0.5px solid var(--ta-warn-2);
+}
+
+.limitPill[data-stage='reached'] {
+  color: var(--ta-err);
+  background: var(--ta-err-soft);
+  border: 0.5px solid var(--ta-err-soft);
+  font-weight: 500;
+}

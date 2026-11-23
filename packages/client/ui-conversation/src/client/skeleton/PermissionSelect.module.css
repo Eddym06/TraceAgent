@@ -243,3 +243,80 @@
 :global(html[data-presentation='mobile']) .trigger:has(.triggerIcon) .chevron {
   display: none;
 }
+
+.limitsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.limitsValue {
+  font-size: var(--ta-text-xs);
+  color: var(--ta-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.limitsForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.limitsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.limitField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.limitLabel {
+  font-size: var(--ta-text-xs);
+  font-weight: 500;
+  color: var(--ta-ink-2);
+}
+
+.limitInput {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 0.5px solid var(--ta-line-control);
+  border-radius: var(--ta-radius-sm);
+  background: var(--ta-canvas);
+  color: var(--ta-ink);
+  font-size: var(--ta-text-sm);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.limitInput:focus {
+  border-color: var(--ta-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ta-accent) 18%, transparent);
+}
+
+.limitsError {
+  color: var(--ta-err);
+  font-size: var(--ta-text-xs);
+}
+
+.limitsFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.limitsActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}

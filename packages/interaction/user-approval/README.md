@@ -31,21 +31,23 @@ Compose this service when sensitive tool actions should pause for a human or mac
 
 Answerers are `approval/request` waterfall listeners: return an outcome to answer for an owned agent, or call `next()` to delegate. Agent-scoped listeners receive only that agent's requests, and a deployment composes one terminal answerer — sibling listener order is not a policy-priority mechanism. Without a terminal answerer, requests resolve `unavailable` and fail closed; the service itself never prompts a human.
 
-### Setting the policy
+### Setting the policy and autonomy dial
 
-The effective policy is the one set for the session, falling back to the configured default. `ask` (the default) delegates to the composed answerers; `never` rejects every request deterministically before interactive dispatch — the strict headless stance for CI and unattended runs.
+The effective policy is the one set for the session, falling back to the configured default. `ask` (the default) delegates to the composed answerers; `never` rejects every request deterministically before interactive dispatch — the strict headless stance for CI and unattended runs. The autonomy dial (`autonomy`: `stepwise`, `guided`, or `autonomous`) governs risk gating while `policy` is `ask`: `guided` (default) auto-approves `low`-risk requests and prompts on `medium`/`high`; `autonomous` auto-approves `low` and `medium` while always prompting on `high`; `stepwise` prompts on every risk level.
 
 ```yaml
 - name: '@eddym06/traceagent-user-approval'
   config:
     policy: ask
+    autonomy: guided
 ```
 
 | Field | Default | Meaning |
 |---|---|---|
 | `policy` | `ask` | Default for sessions without an `approval/policy` override |
+| `autonomy` | `guided` | Default autonomy dial for sessions without an `approval/autonomy` override |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-user-approval) is the exhaustive source for every accepted field and its JSDoc. `setPolicy(agent, policy)` switches a live agent and queues a "changed by the user" message for its next model step; `setApprovalPolicy(session, policy)` is the direct durable write path used by session initialization.
+The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-user-approval) is the exhaustive source for every accepted field and its JSDoc. `setPolicy(agent, policy)` and `setAutonomy(agent, level)` switch a live agent and queue a "changed by the user" message for its next model step; `setApprovalPolicy(session, policy)` and `setAutonomyLevel(session, level)` are the direct durable write paths.
 
 ### Requesting a decision
 

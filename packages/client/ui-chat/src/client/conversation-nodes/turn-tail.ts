@@ -24,6 +24,8 @@ declare module '@eddym06/traceagent-client-ui-conversation/client' {
   interface ConversationTurnDataMap {
     /** Closing Assistant and footer facts derived for this completed Turn. */
     'turn-tail': TurnTailChatData
+    /** Live budget warning or limit crossing folded from `'guard/limit-event'`. */
+    'turn-limit': import('../contract/chat-nodes.ts').TurnLimitAlert
   }
 }
 
@@ -201,10 +203,74 @@ export const turnTailDefinition: ConversationNodeDefinition<TurnTailState> = {
   },
 }
 
+interface TurnLimitState {
+  readonly turn: number
+  readonly alert?: import('../contract/chat-nodes.ts').TurnLimitAlert
+}
+
+function parseGuardLimitAlert(
+  event: ConversationMatch['event'],
+): import('../contract/chat-nodes.ts').TurnLimitAlert | undefined {
+  if ((event.type as string) !== 'guard/limit-event') return undefined
+  const raw = (event as { data?: unknown }).data
+  if (typeof raw !== 'object' || raw === null) return undefined
+  const rec = raw as Record<string, unknown>
+  const { turn, metric, stage, current, limit, warnAt } = rec
+  if (
+    typeof turn !== 'number'
+    || (metric !== 'minutes' && metric !== 'steps' && metric !== 'usd')
+    || (stage !== 'warn' && stage !== 'reached')
+    || typeof current !== 'number'
+    || typeof limit !== 'number'
+    || typeof warnAt !== 'number'
+  ) {
+    return undefined
+  }
+  return { turn, metric, stage, current, limit, warnAt }
+}
+
+/** Turn-level budget alert Definition folding `'guard/limit-event'` onto `turn.data`. */
+export const turnLimitDefinition: ConversationNodeDefinition<TurnLimitState> = {
+  kind: 'turn-limit',
+  target: 'chat',
+  match: (event) => {
+    if (event.type === 'turn/start') return { id: String(event.data.turn), role: 'start' }
+    if ((event.type as string) === 'guard/limit-event') {
+      const alert = parseGuardLimitAlert(event)
+      if (alert !== undefined) return { id: String(alert.turn), role: 'update' }
+    }
+    return null
+  },
+  start: (_context, match) => {
+    if (match.event.type !== 'turn/start') throw new Error('turn-limit start requires turn/start')
+    return { turn: match.event.data.turn }
+  },
+  update: (context, match) => {
+    const next = parseGuardLimitAlert(match.event)
+    if (next === undefined) return context.state
+    const prev = context.state.alert
+    if (prev?.stage === 'reached' && next.stage === 'warn') return context.state
+    return { ...context.state, alert: next }
+  },
+  publication: match => (match.event.type as string) === 'guard/limit-event' ? 'immediate' : 'none',
+  buildLocationData: (context, scope) => {
+    const state = context.state
+    if (scope !== 'turn' || state?.alert === undefined) return null
+    return {
+      kind: 'turn',
+      turn: state.turn,
+      key: 'turn-limit',
+      value: state.alert,
+    }
+  },
+  buildViewNode: () => null,
+}
+
 /**
- * Register completed-Turn footer data and its Chat node contribution.
+ * Register completed-Turn footer data, turn-limit alerts, and Chat node contributions.
  * @param ctx - owning UI Conversation context.
  */
 export function registerTurnTailConversationNode(ctx: Context): void {
   ctx.uiConversation.events.register(turnTailDefinition)
+  ctx.uiConversation.events.register(turnLimitDefinition)
 }

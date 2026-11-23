@@ -57,42 +57,48 @@
   min-width: 0;
 }
 
-/* A running Turn's status pill stays in view just above the composer. The row spans the column, so only
-   the pill itself takes the pointer. */
-.flowItem[data-turn-process-live] {
-  position: sticky;
-  bottom: calc(var(--dsh-composer-height, 152px) + 8px);
-  z-index: 3;
-  pointer-events: none;
-}
-
-.flowItem[data-turn-process-live] > * {
-  pointer-events: auto;
-}
-
 /* A closed process reads as one summary immediately followed by its answer.
-   Expanded process rows return to the ordinary 16px rhythm. */
+   Expanded process rows hang off a fine, fading vertical trace rail so
+   internal steps stay visually distinct from spoken agent replies. */
 .flowItem[data-turn-process-answer] {
   --dsh-chat-flow-gap: 8px;
 }
 
-/* Detail cards shown under an expanded activity group hang off the timeline
-   hairline that the group rows draw. */
 .flowItem[data-turn-process-member]:not([hidden]) {
   --dsh-chat-flow-gap: 4px;
 
   position: relative;
-  padding-left: 22px;
+  padding-left: 18px;
 }
 
-.flowItem[data-turn-process-member]:not([hidden])::before {
+.flowItem[data-turn-process-member]:not([hidden]):not(:empty)::before {
   content: '';
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 7px;
-  width: 0.5px;
+  top: -4px;
+  bottom: -4px;
+  left: 6px;
+  width: 1px;
   background: var(--ta-line-2);
+  pointer-events: none;
+}
+
+.flowItem[data-turn-process-member]:not([hidden]):not(:empty)::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  background: var(--ta-ink-4);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flowItem {
+    animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-enter) both;
+  }
 }
 
 /* A keyed renderer may intentionally decline its row after dispatch (the
@@ -128,11 +134,11 @@
   white-space: nowrap;
   background: linear-gradient(
     90deg,
-    var(--dsw-static-deepseek-500) 0%,
-    var(--dsw-static-deepseek-500) 40%,
-    var(--dsw-static-deepseek-200) 50%,
-    var(--dsw-static-deepseek-500) 60%,
-    var(--dsw-static-deepseek-500) 100%
+    var(--ta-ink-3) 0%,
+    var(--ta-ink-3) 40%,
+    var(--ta-ink) 50%,
+    var(--ta-ink-3) 60%,
+    var(--ta-ink-3) 100%
   );
   background-position: 100% 0;
   background-size: 250% 100%;
@@ -236,17 +242,37 @@
   padding: 0;
   border: 0;
   --dsw-elevation-stroke-color: var(--ta-line-3);
-  border-radius: 100px;
+  border-radius: 999px;
   corner-shape: round;
   color: var(--ta-ink);
-  background: var(--ta-surface-1);
-  box-shadow: var(--dsw-elevation-panel);
+  background: var(--ta-glass-bg);
+  -webkit-backdrop-filter: var(--ta-glass-blur);
+  backdrop-filter: var(--ta-glass-blur);
+  box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
   cursor: pointer;
   pointer-events: auto;
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 140ms ease,
+    box-shadow 180ms ease;
+  animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
 }
 
 .toBottom:hover {
-  background: var(--ta-surface-2);
+  background: color-mix(in srgb, var(--ta-glass-bg) 85%, var(--ta-ink) 10%);
+  transform: translateY(-1px) scale(1.06);
+}
+
+.toBottom:active {
+  transform: scale(0.92);
+  transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toBottom {
+    transition: none;
+    animation: none;
+  }
 }
 
 /* Host open-path refusal: same dialog family as the workspace folder error. */
@@ -264,18 +290,7 @@
   white-space: nowrap;
 }
 
-/* Phones: tighter horizontal gutters give the transcript, code blocks and tool cards 36px more width,
-   and expanded process member rows match the 1px mobile activity rail. */
+/* Phones: tighter horizontal gutters give the transcript, code blocks and tool cards 36px more width. */
 :global(html[data-presentation='mobile']) .scroll {
   padding: 12px 14px 20px;
-}
-
-:global(html[data-presentation='mobile']) .flowItem[data-turn-process-member]:not([hidden]) {
-  padding-left: 24px;
-}
-
-:global(html[data-presentation='mobile']) .flowItem[data-turn-process-member]:not([hidden])::before {
-  left: 7px;
-  width: 1px;
-  background: var(--ta-line-2);
 }

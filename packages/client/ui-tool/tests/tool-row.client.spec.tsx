@@ -102,7 +102,7 @@ describe('tool-call-model', () => {
   it('gives the pwsh shell row the bash family treatment with its own title', () => {
     const m = toolRowModel('pwsh', running())
     expect(m.variant).toBe('bash')
-    expect(t(m.titleKey)).toBe('Pwsh')
+    expect(t(m.titleKey)).toBe('Terminal')
   })
 
   it('derives state across running/ok/error/interrupted', () => {

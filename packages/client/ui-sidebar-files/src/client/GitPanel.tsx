@@ -254,8 +254,16 @@ export function GitPanel({
           )}
         </span>
         <span className={css.headerActions}>
-          <HeaderButton label={t('git.action.pull')} onClick={() => { sync(tab.id, 'pull', signal) }} disabled={view.busy} icon={<IconDownloadOutline16 />} />
-          <HeaderButton label={t('git.action.push')} onClick={() => { sync(tab.id, 'push', signal) }} disabled={view.busy} icon={<IconRightUpOutline16 />} />
+          <HeaderButton label={t('git.action.pull')} onClick={() => { sync(tab.id, 'pull', signal) }} disabled={view.busy} icon={(
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2.5v8.2M4.75 7.5 8 10.75 11.25 7.5M3.5 13h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )} />
+          <HeaderButton label={t('git.action.push')} onClick={() => { sync(tab.id, 'push', signal) }} disabled={view.busy} icon={(
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 10.75V2.5M4.75 5.75 8 2.5l3.25 3.25M3.5 13h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )} />
           <HeaderButton label={t('reload')} onClick={() => { refresh(tab.id, signal) }} disabled={view.busy} icon={<IconRefreshOutline16 />} />
         </span>
       </div>
@@ -359,7 +367,7 @@ function Section({ title, count, action, busy, data, children }: {
   children: ReactNode[]
 }): ReactNode {
   const [scrollTop, setScrollTop] = useState(0)
-  const rowHeight = 38
+  const rowHeight = 28
   const start = Math.min(Math.max(0, count - 8), Math.max(0, Math.floor(scrollTop / rowHeight) - 2))
   const end = Math.min(count, start + 12)
   return (

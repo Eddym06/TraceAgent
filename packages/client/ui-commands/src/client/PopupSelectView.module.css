@@ -9,7 +9,7 @@
   bottom: calc(100% + 4px);
   left: 0;
   z-index: 100;
-  padding: 4px;
+  padding: var(--ta-menu-padding, 4px);
   display: flex;
   flex-direction: column;
   min-width: min(220px, 100%);
@@ -25,11 +25,28 @@
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   border: 0;
-  border-radius: 20px;
-  background: var(--ta-layer-3);
+  border-radius: var(--ta-menu-radius, 20px);
+  background: var(--ta-menu-bg, var(--ta-layer-3));
   --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
   outline: none;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .card {
+    background: var(--ta-glass-bg);
+    -webkit-backdrop-filter: var(--ta-glass-blur);
+    backdrop-filter: var(--ta-glass-blur);
+    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .card {
+    background: var(--ta-menu-bg, var(--ta-layer-3));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .viewport {
@@ -43,8 +60,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  min-height: var(--ta-menu-item-height, 40px);
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border-radius: var(--ta-menu-item-radius, var(--ta-radius-md));
   cursor: pointer;
   font-size: var(--ta-text-sm);
   color: var(--ta-ink);

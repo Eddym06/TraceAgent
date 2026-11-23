@@ -62,10 +62,15 @@
   height: calc(28px + var(--dsh-content-font-delta, 0px));
   padding: 6px;
   border: none;
-  border-radius: 28px;
+  border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--ta-ink-3);
   cursor: pointer;
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 /* The 15px action glyphs follow the same px delta as the text they serve;
@@ -78,6 +83,21 @@
 .action:hover {
   background: var(--ta-hover);
   color: var(--ta-ink-2);
+}
+
+.action:active:not([data-unavailable]) {
+  transform: scale(0.92);
+  transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action {
+    transition: none;
+  }
+
+  .action:active:not([data-unavailable]) {
+    transform: none;
+  }
 }
 
 /* Unavailable stays focusable and hoverable so Tooltip can explain why. */

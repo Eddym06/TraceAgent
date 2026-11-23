@@ -34,6 +34,8 @@ export const en = {
   'notify.killed': 'Job cancelled: {label}',
   'notify.title': 'TraceAgent',
   'notify.turnDone': 'Finished: {title}',
+  'notify.approvalNeeded': 'Approval needed ({toolName}): {title}',
+  'notify.approvalTool': 'Approval needed: {toolName}',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -67,6 +69,8 @@ export const es: Record<keyof typeof en, string> = {
   'notify.killed': 'Tarea cancelada: {label}',
   'notify.title': 'TraceAgent',
   'notify.turnDone': 'Finalizado: {title}',
+  'notify.approvalNeeded': 'Aprobación necesaria ({toolName}): {title}',
+  'notify.approvalTool': 'Aprobación necesaria: {toolName}',
 }
 
 /** Key domain of the `job` namespace (en is the source of truth). */

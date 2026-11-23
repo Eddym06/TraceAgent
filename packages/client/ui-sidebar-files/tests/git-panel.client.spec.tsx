@@ -193,11 +193,11 @@ describe('GitPanel', () => {
     await flush()
     const diff = view.container.querySelector('[data-git-diff="text"]')
     expect(diff).not.toBeNull()
-    expect(diff?.querySelector('[data-diff-line="add"]')?.textContent).toBe('+new')
-    expect(diff?.querySelector('[data-diff-line="del"]')?.textContent).toBe('-old')
-    // The gutter numbers each side of the file; a hunk header has no line of its own.
-    expect([...diff!.querySelectorAll('[data-line-number="old"]')].map(node => node.textContent)).toEqual(['', '1', ''])
-    expect([...diff!.querySelectorAll('[data-line-number="new"]')].map(node => node.textContent)).toEqual(['', '', '1'])
+    expect(diff?.querySelector('[data-diff-line="add"]')?.textContent).toBe('new')
+    expect(diff?.querySelector('[data-diff-line="del"]')?.textContent).toBe('old')
+    // The gutter numbers each side of the file without noisy hunk headers.
+    expect([...diff!.querySelectorAll('[data-line-number="old"]')].map(node => node.textContent)).toEqual(['1', ''])
+    expect([...diff!.querySelectorAll('[data-line-number="new"]')].map(node => node.textContent)).toEqual(['', '1'])
     // Clicking the row again closes the diff.
     fireEvent.click(view.container.querySelector('[data-git-path="fresh.ts"] button[aria-expanded]')!)
     expect(view.container.querySelector('[data-git-diff]')).toBeNull()

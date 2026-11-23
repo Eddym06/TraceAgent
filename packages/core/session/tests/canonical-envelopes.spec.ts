@@ -334,4 +334,12 @@ describe('canonical event-local surface metadata', () => {
     expectTypeOf<Extract<SurfaceOp, { op: 'replace' }>['startSeq']>().toEqualTypeOf<SessionSeq>()
     expectTypeOf<Extract<SurfaceOp, { op: 'replace' }>['endSeq']>().toEqualTypeOf<SessionSeq>()
   })
+
+  it('appends ignorable: true on non-surface events when requested and omits it otherwise', () => {
+    const session = Session.create(id)
+    const required = session.append('step/start', { turn: 1, step: 1 })
+    const optional = session.append('step/end', { turn: 1, step: 1 }, { ignorable: true })
+    expect('ignorable' in required).toBe(false)
+    expect(optional.ignorable).toBe(true)
+  })
 })

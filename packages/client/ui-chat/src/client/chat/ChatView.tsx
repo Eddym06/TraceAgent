@@ -12,10 +12,11 @@ import type { ChatViewSlotProps, OpenFileOptions } from '../contract/slots.ts'
 import type { ChatSnapshot } from '../contract/snapshot.ts'
 import { PendingSteeringBubble, PendingSubmissionBubble } from './MessageItem.tsx'
 import { ChatNodeSeat } from './ChatNodeSeat.tsx'
+import { deriveTurnSegments } from './turn-segments.ts'
 import { TurnNavigator } from './TurnNavigator.tsx'
 import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
 import { formatRunDuration } from './message-chrome.ts'
-import { LIVE_CLOCK_FROM_MS, LiveActivityStatus, useTurnElapsedMs } from './LiveActivityStatus.tsx'
+import { LIVE_CLOCK_FROM_MS, useTurnElapsedMs } from './LiveActivityStatus.tsx'
 import { useModelPricing } from './pricing-store.ts'
 import { buildOtherSessionsDigest, buildSessionDigest, useSessionAwaySince } from './session-digest.ts'
 import { SessionDigestCard } from './SessionDigestCard.tsx'
@@ -197,14 +198,47 @@ function TurnStatus({ startTime, quiet, t }: {
   )
 }
 
-type ChatNodeListProps = Omit<ComponentProps<typeof ChatNodeSeat>, 'nodeKey'> & {
+type ChatNodeListProps = Omit<
+  ComponentProps<typeof ChatNodeSeat>,
+  'nodeKey' | 'segmentId' | 'segmentPrimary' | 'segmentIndexInSegment' | 'segmentOpen' | 'segmentPill' | 'onToggleSegment'
+> & {
   readonly order: readonly string[]
 }
 
 const ChatNodeList = memo(function ChatNodeList({ order, ...seatProps }: ChatNodeListProps) {
-  return order.map(nodeKey => (
-    <ChatNodeSeat key={nodeKey} nodeKey={nodeKey} {...seatProps} />
-  ))
+  const nodeStore = seatProps.useChat(snapshot => snapshot.nodes)
+  const [openSegments, setOpenSegments] = useState<ReadonlySet<string>>(() => new Set())
+  const toggleSegment = useCallback((segmentId: string) => {
+    setOpenSegments((previous) => {
+      const next = new Set(previous)
+      if (next.has(segmentId)) next.delete(segmentId)
+      else next.add(segmentId)
+      return next
+    })
+  }, [])
+  const segments = useMemo(
+    () => deriveTurnSegments(order, nodeStore, seatProps.compactTranscript, seatProps.historyIncomplete),
+    [order, nodeStore, seatProps.compactTranscript, seatProps.historyIncomplete],
+  )
+  return order.map((nodeKey) => {
+    const memberInfo = segments.byMemberKey.get(nodeKey)
+    const pill = segments.pillBeforeKey.get(nodeKey)
+    const segmentId = memberInfo?.segment.id ?? pill?.id
+    const segmentOpen = segmentId !== undefined && openSegments.has(segmentId)
+    return (
+      <ChatNodeSeat
+        key={nodeKey}
+        nodeKey={nodeKey}
+        segmentId={memberInfo?.segment.id}
+        segmentPrimary={memberInfo?.segment.primary}
+        segmentIndexInSegment={memberInfo?.indexInSegment}
+        segmentOpen={segmentOpen}
+        segmentPill={pill}
+        onToggleSegment={toggleSegment}
+        {...seatProps}
+      />
+    )
+  })
 })
 
 function parseTurnViewFocus(focus: string): number | undefined {
@@ -266,20 +300,55 @@ export function ChatView({
   // Workspace root off the session list row: path summaries display relative to it.
   const cwd = useSessions(s => s.byId[sessionId]?.cwd)
   const running = useSession(s => s.running)
+  const wasRunningRef = useRef(false)
+  useEffect(() => {
+    const wasRunning = wasRunningRef.current
+    wasRunningRef.current = running
+    if (!wasRunning || running || typeof document === 'undefined' || !document.hidden) return
+    const originalTitle = document.title.replace(/^✓\s+/, '')
+    document.title = `✓ ${originalTitle}`
+    const clearBadge = () => {
+      if (!document.hidden) {
+        document.title = document.title.replace(/^✓\s+/, '')
+        document.removeEventListener('visibilitychange', clearBadge)
+      }
+    }
+    document.addEventListener('visibilitychange', clearBadge)
+    try {
+      const AudioCtx = window.AudioContext
+      if (typeof AudioCtx === 'function') {
+        const ctx = new AudioCtx()
+        const now = ctx.currentTime
+        const gain = ctx.createGain()
+        gain.gain.setValueAtTime(0.035, now)
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35)
+        gain.connect(ctx.destination)
+        const osc = ctx.createOscillator()
+        osc.type = 'sine'
+        osc.frequency.setValueAtTime(523.25, now)
+        osc.frequency.setValueAtTime(659.25, now + 0.11)
+        osc.connect(gain)
+        osc.start(now)
+        osc.stop(now + 0.36)
+        osc.onended = () => { void ctx.close().catch(() => undefined) }
+      }
+    } catch {
+      // Autoplay or AudioContext restrictions in background tabs are non-fatal.
+    }
+    return () => { document.removeEventListener('visibilitychange', clearBadge) }
+  }, [running])
   const openState = useSession(s => s.openState)
   const openError = useSession(s => s.openError)
   const hasMore = useSession(s => s.hasMore)
   const loadingOlder = useSession(s => s.loadingOlder)
   const compactTranscript = useTranscriptView(mode => mode === 'compact')
-  // The Turn's process control stays under the user's message and names the running action, so the generic status
-  // line steps aside and ChatView draws the live strip at the end of the flow instead.
   // Unloaded older history does not hide the pill of a Turn whose own start is loaded.
   const liveControlKey = compactTranscript ? (() => {
     const key = order.findLast(candidate => nodeStore.get(candidate)?.kind === 'turn-process')
     const location = key === undefined ? undefined : nodeStore.get(key)?.location
-    const running = (location?.kind === 'turn' || location?.kind === 'step') && location.turn.status !== 'closed'
+    const active = (location?.kind === 'turn' || location?.kind === 'step') && location.turn.status !== 'closed'
       && (!hasMore || location.turn.start !== undefined)
-    return running ? key : undefined
+    return active ? key : undefined
   })() : undefined
   const livePill = liveControlKey !== undefined
   const inspectCall = useCallback((callId: string) => {
@@ -930,9 +999,6 @@ export function ChatView({
           {/* Turn-level loading signal: rides the whole running turn (first-token
               wait, tool execution, streaming) so it never flickers per step. */}
           {running && <TurnStatus startTime={runningTurnStart} quiet={livePill} t={t} />}
-          {running && liveControlKey !== undefined && (
-            <LiveActivityStatus controlKey={liveControlKey} startTime={runningTurnStart} useChat={useChat} t={t} />
-          )}
           {pendingSteering.map(item => (
             <PendingSteeringBubble
               key={item.id}

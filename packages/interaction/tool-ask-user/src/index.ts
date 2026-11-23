@@ -13,7 +13,8 @@ import '@eddym06/traceagent-user-questions'
 export const name = 'tool-ask-user'
 export const inject = ['tools', 'userQuestions']
 
-const description = 'Ask the user a concise question when you need confirmation, a choice, or missing information before proceeding. '
+const description = 'Default tool for asking the user anything: use this whenever you need confirmation, clarification, missing information, or a choice before proceeding or finishing. '
+  + 'The turn pauses until the user answers, and returns their selection or custom reply. '
   + 'Send one or more questions, each with a stable id that will be echoed in the answer.'
 
 export function apply(ctx: Context): void {

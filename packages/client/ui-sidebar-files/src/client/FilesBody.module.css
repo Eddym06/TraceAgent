@@ -221,8 +221,13 @@
   line-height: 1;
   background: transparent;
   border: none;
-  border-radius: 28px;
+  border-radius: 999px;
+  corner-shape: round;
   cursor: pointer;
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .tool svg {
@@ -233,6 +238,21 @@
 .tool:hover {
   color: var(--ta-ink);
   background: var(--ta-hover);
+}
+
+.tool:active {
+  transform: scale(0.92);
+  transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool {
+    transition: none;
+  }
+
+  .tool:active {
+    transform: none;
+  }
 }
 
 /* The folder sheet before the chip's text; the chip's title row centres it
@@ -377,13 +397,14 @@
   margin: 0 10px 10px;
 }
 
-/* While a diff is open it is the point of the pane: the tree gives it most of the height. */
+/* While a diff is open it is the point of the pane: give the diff generous editor-like height. */
 .root[data-files-diff-open] .body {
-  flex: 0 1 30%;
+  flex: 0 1 24%;
 }
 
 .root[data-files-diff-open] .diffPanel {
-  flex: 1 1 0;
+  flex: 1 1 76%;
+  min-height: 360px;
 }
 
 /* The edited files, listed above the tree so none has to be hunted for. */

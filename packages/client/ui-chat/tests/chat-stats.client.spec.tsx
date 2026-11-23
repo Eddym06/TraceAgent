@@ -5,9 +5,14 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import type {
   AssistantMessageNode, ChatSnapshot, LegacyConversationSlice, ToolResultNode,
 } from '@eddym06/traceagent-client-ui-chat/client'
+import { createSnapshotStore } from '@eddym06/traceagent-client-store'
 import { bindSnapshotSelector, makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import { en as commonEn } from '@eddym06/traceagent-client-locale/src/locales/en.ts'
-import { StatsPills, deriveStats, formatDuration, type StatsPillsProps } from '../src/client/chat/StatsPills.tsx'
+import {
+  StatsPills, deriveSessionCostUsd, deriveStats, formatDuration, type StatsPillsProps,
+} from '../src/client/chat/StatsPills.tsx'
+import { bindModelPricing } from '../src/client/chat/pricing-store.ts'
+import { turnLimitDefinition } from '../src/client/conversation-nodes/turn-tail.ts'
 import { formatTokens } from '../src/client/chat/token-format.ts'
 import { en } from '../src/client/locale.ts'
 import { chatSnapshotFixture } from './chat-snapshot-fixture.client.ts'
@@ -523,5 +528,125 @@ describe('StatsPills turn clock', () => {
       />,
     )
     expect(clockOf(view)!.textContent).toBe('0:02')
+  })
+})
+
+describe('StatsPills USD cost and turn limit warning/reached pill', () => {
+  it('computes live session USD cost across priced assistant steps and exposes it in UsagePill and dialog', () => {
+    const pricedNode: AssistantMessageNode = {
+      ...assistant(1, 1, { inputTokens: 1000, outputTokens: 500, cacheReadTokens: 200, cacheWriteTokens: 100 }),
+      provenance: { provider: 'deepseek', model: 'deepseek-chat' },
+    }
+    const pricing = {
+      'deepseek/deepseek-chat': { inputPerMTok: 100, outputPerMTok: 200, cacheReadPerMTok: 10, cacheWritePerMTok: 20 },
+    }
+    expect(deriveSessionCostUsd([pricedNode], {})).toBeUndefined()
+    expect(deriveSessionCostUsd([assistant(1, 1, { inputTokens: 10, outputTokens: 5 })], pricing)).toBeUndefined()
+    // 1000*100 + 200*10 + 100*20 + 500*200 = 204_000 micros = $0.204
+    expect(deriveSessionCostUsd([pricedNode], pricing)).toBeCloseTo(0.204, 6)
+
+    const pricingStore = createSnapshotStore(pricing)
+    const unbind = bindModelPricing(pricingStore)
+    try {
+      const { source } = makeSource({ nodes: [pricedNode] })
+      const view = render(
+        <StatsPills
+          useChat={bindSnapshotSelector(source)}
+          useProjection={(key: string) => (key === 'tokenUsage'
+            ? { uncachedInputTokens: 1000, outputTokens: 500, cacheReadTokens: 200, cacheWriteTokens: 100 }
+            : undefined)}
+          sessionId="cost-session"
+          t={tEn}
+        />,
+      )
+      const pill = view.getByRole('button')
+      expect(pill.textContent).toContain('0.20 USD')
+      fireEvent.click(pill)
+      expect(view.getByText('Estimated cost')).toBeTruthy()
+      expect(view.getAllByText('0.20 USD').length).toBeGreaterThanOrEqual(1)
+    } finally {
+      unbind()
+    }
+  })
+
+  it('renders single amber warn and red reached limit pills from timeline turn-limit data', () => {
+    const base = chatSnapshotFixture({ nodes: [assistant(1, 1)] })
+    const turn1 = base.timeline.turns.get(1)!
+    const warnSnap: ChatSnapshot = {
+      ...base,
+      timeline: {
+        ...base.timeline,
+        turns: new Map([
+          [1, {
+            ...turn1,
+            data: {
+              ...turn1.data,
+              get: (key: string) => {
+                if (key === 'turn-limit') {
+                  return { turn: 1, metric: 'steps', stage: 'warn', current: 8, limit: 10, warnAt: 0.8 }
+                }
+                return (turn1.data as unknown as ReadonlyMap<string, unknown>).get(key)
+              },
+            } as typeof turn1.data,
+          }],
+        ]),
+      },
+    }
+    const source = createSnapshotStore(warnSnap)
+    const view = render(
+      <StatsPills
+        useChat={bindSnapshotSelector(source)}
+        useProjection={() => undefined}
+        sessionId="limit-session"
+        t={tEn}
+      />,
+    )
+    const warnStatus = view.getByRole('status')
+    expect(warnStatus.getAttribute('data-stage')).toBe('warn')
+    expect(warnStatus.textContent).toBe('Near limit (80%): 8/10 steps')
+
+    const reachedSnap: ChatSnapshot = {
+      ...base,
+      timeline: {
+        ...base.timeline,
+        turns: new Map([
+          [1, {
+            ...turn1,
+            data: {
+              ...turn1.data,
+              get: (key: string) => {
+                if (key === 'turn-limit') {
+                  return { turn: 1, metric: 'usd', stage: 'reached', current: 2.5, limit: 2.5, warnAt: 0.8 }
+                }
+                return (turn1.data as unknown as ReadonlyMap<string, unknown>).get(key)
+              },
+            } as typeof turn1.data,
+          }],
+        ]),
+      },
+    }
+    act(() => { source.set(reachedSnap) })
+    const statuses = view.getAllByRole('status')
+    expect(statuses).toHaveLength(1)
+    expect(statuses[0]!.getAttribute('data-stage')).toBe('reached')
+    expect(statuses[0]!.textContent).toBe('Limit reached: $2.50/$2.50')
+  })
+
+  it('folds guard/limit-event in turnLimitDefinition and keeps reached over warn', () => {
+    const startEvent = { type: 'turn/start', seq: 1, time: 1, data: { turn: 1 } } as const
+    const warnEvent = {
+      type: 'guard/limit-event', seq: 2, time: 2,
+      data: { turn: 1, metric: 'minutes', stage: 'warn', current: 8, limit: 10, warnAt: 0.8 },
+    }
+    const reachedEvent = {
+      type: 'guard/limit-event', seq: 3, time: 3,
+      data: { turn: 1, metric: 'minutes', stage: 'reached', current: 10, limit: 10, warnAt: 0.8 },
+    }
+    expect(turnLimitDefinition.match(startEvent as never)).toEqual({ id: '1', role: 'start' })
+    expect(turnLimitDefinition.match(warnEvent as never)).toEqual({ id: '1', role: 'update' })
+    let state = turnLimitDefinition.start({} as never, { event: startEvent, role: 'start', location: { kind: 'turn' } } as never, {} as never)
+    state = turnLimitDefinition.update({ state } as never, { event: reachedEvent } as never)
+    state = turnLimitDefinition.update({ state } as never, { event: warnEvent } as never)
+    expect(state.alert?.stage).toBe('reached')
   })
 })

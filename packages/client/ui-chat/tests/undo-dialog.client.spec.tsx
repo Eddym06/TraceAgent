@@ -105,6 +105,34 @@ describe('undo dialog plan', () => {
     expect(screen.getByText('Observed during a shell command; writer unknown')).toBeDefined()
   })
 
+  it('auto-continues resend and hides partial/untracked banners when a shell turn changed zero files', async () => {
+    const emptyReport = report({ applied: [] })
+    const call = vi.fn<UndoTurnsCall>(async () => emptyReport)
+    const onUndone = vi.fn()
+    harness(call, {
+      turns: [{ turn: 1, state: 'partial', reasons: [], untrackedTools: ['pwsh'] }],
+      autoEmpty: true,
+      onUndone,
+    })
+    await waitFor(() => { expect(onUndone).toHaveBeenCalledWith({ from: 1, through: 1 }) })
+    expect(call).toHaveBeenCalledWith({ sessionId: 's1', fromTurn: 1, dryRun: true })
+    expect(call).toHaveBeenCalledWith({ sessionId: 's1', fromTurn: 1 })
+
+    cleanup()
+    const manualCall = vi.fn<UndoTurnsCall>(async () => emptyReport)
+    harness(manualCall, {
+      turns: [{ turn: 1, state: 'partial', reasons: [], untrackedTools: ['pwsh'] }],
+    })
+    await ready(manualCall)
+    expect(screen.getByText('Nothing to undo')).toBeDefined()
+    expect(
+      screen.queryByText('Some changes in these turns were not recorded, so a few files may stay as they are.'),
+    ).toBeNull()
+    expect(
+      screen.queryByText('Changes involving pwsh may not be fully recorded; some may remain after undo.'),
+    ).toBeNull()
+  })
+
   it('renders the same plan with no counts when the host measured nothing', async () => {
     const call = vi.fn<UndoTurnsCall>(async () => report())
     harness(call)

@@ -7,16 +7,25 @@
 import { randomUUID } from 'node:crypto'
 import { Context, Service } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
+import { z as zod } from 'zod'
 import type { Agent } from '@eddym06/traceagent-agent'
 import { createUserMessage, type ToolCallId } from '@eddym06/traceagent-llm'
 import { scopeTarget } from '@eddym06/traceagent-scope'
 import type { Session } from '@eddym06/traceagent-session'
 import { SessionSeq } from '@eddym06/traceagent-session'
+import type {} from '@eddym06/traceagent-session-projection'
 import type {} from '@eddym06/traceagent-system-prompt'
 
 declare module '@eddym06/cordis' {
   interface Context {
     approval: ApprovalService
+  }
+}
+
+declare module '@eddym06/traceagent-session-projection/types' {
+  interface SessionProjectionStateMap {
+    /** Latest logged autonomy dial override for the session, or null when unset. */
+    approvalAutonomy: AutonomyLevel | null
   }
 }
 
@@ -39,13 +48,65 @@ declare module '@eddym06/traceagent-session/types' {
 }
 
 import { ApprovalRequestId } from './types.ts'
-import type { ApprovalOutcome, ApprovalRequestEvent } from './types.ts'
+import type {
+  ApprovalOutcome, ApprovalRecommendation, ApprovalRequestEvent, AutonomyLevel, RiskLevel,
+} from './types.ts'
 
 export { ApprovalRequestId } from './types.ts'
-export type { ApprovalOutcome } from './types.ts'
+export type { ApprovalOutcome, ApprovalRecommendation, AutonomyLevel, RiskLevel } from './types.ts'
 
 /** Every {@link ApprovalOutcome}, for runtime normalization of answerer returns. */
 const OUTCOMES: readonly ApprovalOutcome[] = ['allowed-once', 'rejected', 'cancelled', 'unavailable']
+
+/** Every {@link RiskLevel}, in ascending order of consequence. */
+export const RISK_LEVELS: readonly RiskLevel[] = ['low', 'medium', 'high']
+
+/** Every {@link AutonomyLevel}, from most interactive to most autonomous. */
+export const AUTONOMY_LEVELS: readonly AutonomyLevel[] = ['stepwise', 'guided', 'autonomous']
+
+const HIGH_RISK_TOOLS: ReadonlySet<string> = new Set(['browser_cdp', 'browser_eval', 'browser_upload'])
+const LOW_RISK_TOOLS: ReadonlySet<string> = new Set(['read', 'read_image', 'grep', 'glob', 'web_search', 'web_fetch'])
+const HIGH_RISK_PATTERN = new RegExp(
+  String.raw`\b(?:rm\s+-r|rmdir|del\s+|Remove-Item|git\s+(?:push|reset\s+--hard|clean)|`
+  + String.raw`curl|wget|Invoke-WebRequest|ssh|scp|drop\s+table|danger-full-access)\b|outside the workspace`,
+  'i',
+)
+const IRREVERSIBLE_PATTERN = /\b(?:git\s+push|rm\s+-rf|irreversible)\b|outside the workspace/i
+
+/** Classified risk, reversibility, and recommendation metadata for one approval request. */
+export interface ClassifiedApprovalMetadata {
+  /** Classified risk level. */
+  readonly risk: RiskLevel
+  /** Whether the operation is reversible via workspace checkpointing. */
+  readonly reversible: boolean
+  /** Default recommendation when safe to suggest. */
+  readonly recommendation?: ApprovalRecommendation
+}
+
+/**
+ * Classify risk, reversibility, and suggested decision for an approval request when omitted by the caller.
+ * @param req - request metadata carrying tool name, optional reason, and optional caller overrides.
+ * @returns normalized risk, reversibility flag, and optional recommendation.
+ */
+export function classifyApprovalRequest(
+  req: Pick<ApprovalRequestEvent, 'toolName' | 'reason' | 'risk' | 'reversible' | 'recommendation'>,
+): ClassifiedApprovalMetadata {
+  const reason = req.reason ?? ''
+  const risk: RiskLevel = req.risk ?? (
+    HIGH_RISK_TOOLS.has(req.toolName) || HIGH_RISK_PATTERN.test(reason)
+      ? 'high'
+      : LOW_RISK_TOOLS.has(req.toolName)
+        ? 'low'
+        : 'medium'
+  )
+  const reversible = req.reversible ?? (risk !== 'high' && !IRREVERSIBLE_PATTERN.test(reason))
+  const recommendation = req.recommendation ?? (risk !== 'high' && reversible ? 'allow' : undefined)
+  return {
+    risk,
+    reversible,
+    ...(recommendation === undefined ? {} : { recommendation }),
+  }
+}
 
 /**
  * A session's approval policy — what happens to an {@link ApprovalService}
@@ -82,6 +143,28 @@ function hasOpenTurn(session: Session): boolean {
     if (type === 'turn/end') return false
   }
   return false
+}
+
+const autonomyCache = new WeakMap<Session, AutonomyLevel>()
+
+const autonomyStateSchema = zod.union([
+  zod.literal('stepwise'),
+  zod.literal('guided'),
+  zod.literal('autonomous'),
+]).nullable() as unknown as zod.ZodType<AutonomyLevel | null>
+
+/**
+ * Append the sole durable representation of a session autonomy dial override. Invalid
+ * values throw before the log changes; consumers fold the new value on each read.
+ * @param session - the session the autonomy override belongs to.
+ * @param level - the autonomy level in effect until the next switch.
+ */
+export function setAutonomyLevel(session: Session, level: AutonomyLevel): void {
+  if (!AUTONOMY_LEVELS.includes(level)) {
+    throw new TypeError('autonomy level must be one of "stepwise", "guided", or "autonomous"')
+  }
+  autonomyCache.set(session, level)
+  session.append('approval/autonomy', { level }, { ignorable: true })
 }
 
 /**
@@ -133,6 +216,17 @@ export interface Config {
    * prompting (the deterministic CI/unattended stance).
    */
   readonly policy?: ApprovalPolicy
+  /**
+   * The deployment's default {@link AutonomyLevel} for sessions without an
+   * `approval/autonomy` override — `'guided'` (default) asks on medium/high risk,
+   * `'stepwise'` asks before writes/commands, and `'autonomous'` auto-approves low/medium risk.
+   */
+  readonly autonomy?: AutonomyLevel
+}
+
+interface DecisionOutcome {
+  readonly outcome: ApprovalOutcome
+  readonly autoApprovedBy?: AutonomyLevel
 }
 
 /**
@@ -143,12 +237,27 @@ export interface Config {
 export class ApprovalService extends Service {
   static Config: z<Config> = z.object({
     policy: z.union(['ask', 'never'] as const).default('ask'),
+    autonomy: z.union(['stepwise', 'guided', 'autonomous'] as const),
   })
 
   constructor(ctx: Context, public config: Config) {
     super(ctx, 'approval')
 
     const effective = (agent: Agent): ApprovalPolicy => this.effectivePolicy(agent.session)
+
+    ctx.on('session/event', (session, event) => {
+      if (event.type === 'approval/autonomy') autonomyCache.set(session, event.data.level)
+    }, { global: true })
+
+    ctx.inject(['sessionProjections'], (projectionCtx) => {
+      projectionCtx.sessionProjections.register({
+        key: 'approvalAutonomy',
+        stateVersion: 1,
+        stateSchema: autonomyStateSchema,
+        init: () => null,
+        apply: (state, event) => (event.type === 'approval/autonomy' ? event.data.level : state),
+      })
+    })
 
     // The complete current value travels after retained history, so switching
     // policy does not rewrite the stable system-prompt cache prefix.
@@ -188,6 +297,24 @@ export class ApprovalService extends Service {
   }
 
   /**
+   * Switch one live agent's autonomy dial level and queue the transition for its next model step.
+   * @param agent - the live agent whose autonomy level is changing.
+   * @param level - the new effective autonomy level.
+   */
+  setAutonomy(agent: Agent, level: AutonomyLevel): void {
+    const previous = this.effectiveAutonomy(agent.session)
+    if (previous === level) return
+    setAutonomyLevel(agent.session, level)
+    agent.inject(createUserMessage({
+      content: [{
+        type: 'text',
+        text: `The autonomy level changed from "${previous}" to "${level}" (changed by the user).`,
+      }],
+      source: { kind: 'plugin', plugin: 'user-approval' },
+    }))
+  }
+
+  /**
    * Ask the composed answerers to decide one readonly same-process request.
    * The service borrows the request, agent, session, and live signal directly.
    * The request requires an open turn because the audit pair must be enclosed
@@ -214,16 +341,31 @@ export class ApprovalService extends Service {
         + 'Ask from inside the turn that needs the decision.',
       )
     }
+    const hasExplicitMetadata = this.overrideAutonomyOf(session) !== undefined
+      || this.config.autonomy !== undefined
+      || req.risk !== undefined
+      || req.reversible !== undefined
+      || req.recommendation !== undefined
+    const classified = classifyApprovalRequest(req)
     const id = ApprovalRequestId(randomUUID())
     session.append('approval/asked', {
       id,
       toolName: req.toolName,
       ...req.callId !== undefined ? { callId: req.callId } : {},
       ...req.reason !== undefined ? { reason: req.reason } : {},
+      ...hasExplicitMetadata ? {
+        risk: classified.risk,
+        reversible: classified.reversible,
+        ...(classified.recommendation === undefined ? {} : { recommendation: classified.recommendation }),
+      } : {},
     })
-    const outcome = await this.decide(req, session)
-    session.append('approval/decided', { id, outcome })
-    return outcome
+    const decision = await this.decide(req, session, classified, hasExplicitMetadata)
+    session.append('approval/decided', {
+      id,
+      outcome: decision.outcome,
+      ...(decision.autoApprovedBy === undefined ? {} : { autoApprovedBy: decision.autoApprovedBy }),
+    })
+    return decision.outcome
   }
 
   /**
@@ -235,6 +377,26 @@ export class ApprovalService extends Service {
    */
   private effectivePolicy(session: Session): ApprovalPolicy {
     return this.overrideOf(session) ?? this.config.policy ?? 'ask'
+  }
+
+  /**
+   * Resolve the session's effective autonomy dial level (`stepwise`, `guided`, or `autonomous`).
+   * @param session - session whose log and deployment defaults apply.
+   * @returns the active autonomy level.
+   */
+  effectiveAutonomy(session: Session): AutonomyLevel {
+    return this.overrideAutonomyOf(session) ?? this.config.autonomy ?? 'guided'
+  }
+
+  /**
+   * Read the session autonomy override without applying the configured default.
+   * @param session - session whose log supplies the override.
+   * @returns the last logged autonomy level, or `undefined` without one.
+   */
+  overrideAutonomyOf(session: Session): AutonomyLevel | undefined {
+    const projected = this.ctx.get('sessionProjections')?.stateOf(session, 'approvalAutonomy')
+    if (projected !== undefined && projected !== null) return projected
+    return autonomyCache.get(session)
   }
 
   /**
@@ -255,24 +417,46 @@ export class ApprovalService extends Service {
    * Dispatch the waterfall, contained and raced against the request signal.
    * @param req - the borrowed public request.
    * @param session - the request agent's session used for policy lookup.
-   * @returns the normalized closed outcome.
+   * @param classified - resolved risk, reversibility, and recommendation metadata.
+   * @param enrichDispatch - whether to attach classified metadata when forwarding.
+   * @returns the normalized closed decision outcome.
    */
-  private async decide(req: ApprovalRequest, session: Session): Promise<ApprovalOutcome> {
+  private async decide(
+    req: ApprovalRequest,
+    session: Session,
+    classified: ClassifiedApprovalMetadata,
+    enrichDispatch: boolean,
+  ): Promise<DecisionOutcome> {
     const signal = req.signal
-    if (signal?.aborted) return 'cancelled'
+    if (signal?.aborted) return { outcome: 'cancelled' }
     // The 'never' policy is decided HERE, before any dispatch: a listener
     // registered with `prepend: true` after this service mounts would sit
     // ahead of any gate LISTENER, so a listener-shaped gate cannot keep the
     // documented promise that 'never' rejects deterministically regardless
     // of registration order — only the service's own request path can.
-    if (this.effectivePolicy(session) === 'never') return 'rejected'
+    if (this.effectivePolicy(session) === 'never') return { outcome: 'rejected' }
+    const autonomy = this.effectiveAutonomy(session)
+    if (
+      (autonomy === 'guided' && classified.risk === 'low')
+      || (autonomy === 'autonomous' && classified.risk !== 'high')
+    ) {
+      return { outcome: 'allowed-once', autoApprovedBy: autonomy }
+    }
+    const dispatched: ApprovalRequest = enrichDispatch
+      ? {
+        ...req,
+        risk: classified.risk,
+        reversible: classified.reversible,
+        ...(classified.recommendation === undefined ? {} : { recommendation: classified.recommendation }),
+      }
+      : req
     // Enter the promise chain BEFORE dispatching: a listener that throws
     // SYNCHRONOUSLY (before its first await) must land in the same rejection
     // path as an async one — `Promise.resolve(call())` would let it escape
     // the containment into the caller.
     const answer: Promise<ApprovalOutcome> = Promise.resolve().then(
       () => this.ctx.waterfall(
-        scopeTarget(req.agent, req.agent), 'approval/request', req,
+        scopeTarget(req.agent, req.agent), 'approval/request', dispatched,
         () => Promise.resolve<ApprovalOutcome>('unavailable'),
       ),
     ).then(
@@ -283,20 +467,21 @@ export class ApprovalService extends Service {
       // tool call open — the seam contains its callbacks.
       () => 'unavailable',
     )
-    if (signal === undefined) return answer
-    return await new Promise<ApprovalOutcome>((resolve) => {
+    if (signal === undefined) return { outcome: await answer }
+    const outcome = await new Promise<ApprovalOutcome>((resolve) => {
       const onAbort = () => {
         signal.removeEventListener('abort', onAbort)
         resolve('cancelled')
       }
       signal.addEventListener('abort', onAbort, { once: true })
-      void answer.then((outcome) => {
+      void answer.then((resolved) => {
         signal.removeEventListener('abort', onAbort)
         // After an abort won the race this resolve is a settled-promise no-op:
         // the late answer is discarded by construction.
-        resolve(outcome)
+        resolve(resolved)
       })
     })
+    return { outcome }
   }
 }
 

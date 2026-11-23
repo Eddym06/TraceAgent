@@ -10,10 +10,16 @@ import type { SettingsScope } from '@eddym06/traceagent-client-ui-settings/clien
 import type {
   BusyEnterBehavior, ComposerSubmitGesture, InputSubmitMode,
 } from '../contract/composer-submission.ts'
-import { BUSY_ENTER_FIELD, DEFAULT_BUSY_ENTER_BEHAVIOR } from '../../submission-settings.ts'
+import {
+  BUSY_ENTER_FIELD,
+  DEFAULT_BUSY_ENTER_BEHAVIOR,
+  DEFAULT_SEND_BUTTON_ANIMATION,
+  SEND_BUTTON_ANIMATION_FIELD,
+  type SendButtonAnimation,
+} from '../../submission-settings.ts'
 import type { ConversationSettings } from '../../submission-settings.ts'
 
-export { DEFAULT_BUSY_ENTER_BEHAVIOR } from '../../submission-settings.ts'
+export { DEFAULT_BUSY_ENTER_BEHAVIOR, DEFAULT_SEND_BUTTON_ANIMATION } from '../../submission-settings.ts'
 
 /**
  * Resolve one submission gesture against the busy-Enter preference. Plain
@@ -46,6 +52,8 @@ export function resolveSubmitMode(
 export class ComposerSubmissionPolicy {
   /** Reactive preference source for the composer bar and the Settings row. */
   readonly busyEnter: SnapshotStore<BusyEnterBehavior> = createSnapshotStore(DEFAULT_BUSY_ENTER_BEHAVIOR)
+  /** Reactive preference source for the composer's working Stop button animation. */
+  readonly sendButtonAnimation: SnapshotStore<SendButtonAnimation> = createSnapshotStore(DEFAULT_SEND_BUTTON_ANIMATION)
   private readonly host: SettingsScope<ConversationSettings> | undefined
 
   /**
@@ -74,12 +82,28 @@ export class ComposerSubmissionPolicy {
   }
 
   /**
+   * Change the visual animation inside the working Stop button; the live value
+   * publishes before the durable write starts.
+   * @param style - chosen animation preset.
+   */
+  setSendButtonAnimation(style: SendButtonAnimation): void {
+    if (this.sendButtonAnimation.getSnapshot() === style) return
+    this.sendButtonAnimation.set(style)
+    void this.host?.set(SEND_BUTTON_ANIMATION_FIELD, style)
+  }
+
+  /**
    * Adopt the scope's accepted durable behavior without writing it back.
    * @param host - the constructor-narrowed scope driving this adoption.
    */
   private adopt(host: SettingsScope<ConversationSettings>): void {
     const section = host.getSnapshot().value
-    if (section === undefined || this.busyEnter.getSnapshot() === section.busyEnter) return
-    this.busyEnter.set(section.busyEnter)
+    if (section === undefined) return
+    if (this.busyEnter.getSnapshot() !== section.busyEnter) {
+      this.busyEnter.set(section.busyEnter)
+    }
+    if (section.sendButtonAnimation !== undefined && this.sendButtonAnimation.getSnapshot() !== section.sendButtonAnimation) {
+      this.sendButtonAnimation.set(section.sendButtonAnimation)
+    }
   }
 }

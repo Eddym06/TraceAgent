@@ -223,13 +223,16 @@ describe('agent-memory plugin composition', () => {
 
     await ctx.agentMemory.remember('/workspace/a', 'saved after the first check')
 
-    // Later steps and turns never re-inject, even once something exists.
+    // Mid-turn steps never inject, while the next turn's step 1 injects updated memory once.
     const laterStep = await enter(1, 2)
     if (laterStep.kind !== 'enter') throw new Error('expected step entry')
     expect(laterStep.messages).toHaveLength(1)
     const laterTurn = await enter(2, 1)
     if (laterTurn.kind !== 'enter') throw new Error('expected step entry')
-    expect(laterTurn.messages).toHaveLength(1)
+    expect(laterTurn.messages).toHaveLength(2)
+    const unchangedTurn = await enter(3, 1)
+    if (unchangedTurn.kind !== 'enter') throw new Error('expected step entry')
+    expect(unchangedTurn.messages).toHaveLength(1)
 
     await root.dispose()
   })

@@ -73,7 +73,8 @@
 }
 
 .title {
-  font-weight: 400;
+  font-weight: 500;
+  color: var(--ta-ink);
 }
 
 .sep {
@@ -164,33 +165,36 @@
 
 /* Expanded body + Inspect pill wrapper (sibling of .row: clicks never toggle). */
 .bodyWrap {
+  position: relative;
   display: flex;
   flex-direction: column;
 }
 
-/* Hover-revealed jump to the trajectory record: a small pill in real flow
-   under the expanded body's bottom-left corner (it reserves its line, so
-   revealing never shifts layout); revealed by hovering anywhere on the tool
-   call — title row included — or by keyboard focus. */
+/* Hover-revealed jump to the trajectory record: a floating glass pill in the
+   top-right corner of the expanded body so it reserves zero dead vertical line;
+   revealed by hovering anywhere on the tool call or by keyboard focus. */
 .inspectButton {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 2;
   display: inline-flex;
-  align-self: flex-start;
   align-items: center;
   gap: 4px;
-  margin: 4px 0 2px 4px;
+  margin: 0;
   padding: 2px 8px;
   border: 0.5px solid var(--ta-line-3);
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
-  /* Base background, not bg-overlay: the overlay token is a raised dark
-     surface and reads too heavy for a quiet in-flow affordance. */
-  background: var(--ta-canvas);
+  background: var(--ta-glass-bg);
+  -webkit-backdrop-filter: var(--ta-glass-blur);
+  backdrop-filter: var(--ta-glass-blur);
   color: var(--ta-ink-2);
   font-size: var(--ta-text-2xs);
   line-height: 16px;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 100ms ease;
+  transition: opacity 120ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .root:hover .inspectButton,
@@ -198,10 +202,23 @@
   opacity: 1;
 }
 
-/* Solid hover fill (a translucent token would let content bleed through). */
 .inspectButton:hover {
   background: var(--ta-surface-2);
   color: var(--ta-ink);
+}
+
+.inspectButton:active {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspectButton {
+    transition: none;
+  }
+
+  .inspectButton:active {
+    transform: none;
+  }
 }
 
 /* Expanded-body scroll wrapper for the run_code CodeBlock; the IN/OUT card

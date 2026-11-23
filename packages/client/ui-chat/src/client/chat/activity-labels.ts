@@ -2,7 +2,7 @@
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import type { ChatKey } from '../locale.ts'
 import type { ActivityGroup, ActivityItem, ActivityKind, ActivityStatus } from './activity-groups.ts'
-import type { VerificationState } from './verification.ts'
+import type { VerificationResult, VerificationState } from './verification.ts'
 
 type Translate = ChatViewSlotProps['t']
 
@@ -79,11 +79,18 @@ export function summaryText(t: Translate, kind: ActivityKind, count: number): st
 /**
  * The closed-Turn verification phrase.
  * @param t - chat locale seat.
- * @param state - the Turn's verification state.
+ * @param state - the Turn's verification state or structured verification assessment.
  * @returns one phrase, or none when the Turn changed no file and ran no check.
  */
-export function verificationText(t: Translate, state: VerificationState): string[] {
-  return state === 'none' ? [] : [t(VERIFICATION_KEYS[state])]
+export function verificationText(t: Translate, state: VerificationState | VerificationResult): string[] {
+  const result = typeof state === 'string'
+    ? { state, invalidatedBySubsequentEdit: false }
+    : state
+  if (result.state === 'none') return []
+  if (result.state === 'unverified') {
+    return [t(result.invalidatedBySubsequentEdit ? 'activity.verification.stale' : 'activity.verification.unverified')]
+  }
+  return [t(VERIFICATION_KEYS[result.state])]
 }
 
 /**

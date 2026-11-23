@@ -51,9 +51,9 @@ The plugin config defines the preset table and the default for fresh sessions. E
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-permission-presets) is the exhaustive source for every accepted field and its JSDoc. The name `custom` is reserved for the derived not-a-preset state and cannot name a table entry. Mounting requires a confining bash executor (one that reports a `sandboxMode`) and the approval service.
 
-### Switching presets
+### Switching presets, autonomy, and turn limits
 
-Switching to a preset changes only the knobs whose effective value differs; selecting the preset already in effect changes nothing. The current value resolves as the still-matching last recorded selection, else the first matching table entry, else `custom`. Users switch through the `/permission` command: a bare invocation reports the current preset and the available table, and a preset argument switches to it.
+Switching to a preset changes only the knobs whose effective value differs; selecting the preset already in effect changes nothing. The current value resolves as the still-matching last recorded selection, else the first matching table entry, else `custom`. Users switch through `/permission` (presets), `/autonomy` (`stepwise`, `guided`, or `autonomous` dial levels), and `/limits` (`minutes`, `steps`, `usd`, `warn` threshold, or `clear`). Under `stepwise` autonomy and `ask` approval policy, a `tools/pre-execute` gate requires interactive approval before mutating or shell-execution tools run.
 
 ### What users see
 

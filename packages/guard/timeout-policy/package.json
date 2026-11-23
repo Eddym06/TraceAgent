@@ -26,14 +26,32 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
+  "dependencies": {
+    "@eddym06/schemastery": "workspace:^"
+  },
   "peerDependencies": {
+    "@eddym06/traceagent-agent": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^",
     "@eddym06/traceagent-timeout": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/cordis": "workspace:^"
   },
+  "peerDependenciesMeta": {
+    "@eddym06/traceagent-agent": { "optional": true },
+    "@eddym06/traceagent-llm": { "optional": true },
+    "@eddym06/traceagent-session": { "optional": true },
+    "@eddym06/traceagent-settings": { "optional": true }
+  },
   "devDependencies": {
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-agent-loop": "workspace:^",
+    "@eddym06/traceagent-agent-loop-testkit": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-settings": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/traceagent-timeout": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/cordis": "workspace:^"

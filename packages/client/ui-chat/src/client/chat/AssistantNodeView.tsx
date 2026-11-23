@@ -27,12 +27,6 @@ export const AssistantNodeView = memo(function AssistantNodeView({
         && turnProcess.spec.answerStep === data.step
         && turnProcess.spec.inlineReasoning
         && !turnProcess.open))
-  // Once opened, the answer's own thinking row joins the timeline above the answer text.
-  const timelineReasoning = turnProcess !== undefined
-    && turnProcess.foldable
-    && turnProcess.open
-    && turnProcess.spec.answerStep === data.step
-    && turnProcess.spec.inlineReasoning
   const revealProcess = useCallback(() => { turnProcess?.setOpen(true) }, [turnProcess])
   return (
     <AssistantMarkdown
@@ -41,7 +35,6 @@ export const AssistantNodeView = memo(function AssistantNodeView({
       interrupted={data.status === 'interrupted'}
       renderMessageImages={renderMessageImages}
       reasoningHidden={reasoningHidden}
-      reasoningInTimeline={timelineReasoning}
       revealProcess={revealProcess}
       mentions={mentions}
       openFile={openFile}

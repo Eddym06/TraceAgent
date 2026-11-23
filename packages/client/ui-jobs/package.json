@@ -54,6 +54,7 @@
     "@eddym06/traceagent-client-test-runtime": "workspace:^",
     "@eddym06/traceagent-client-ui-conversation": "workspace:^",
     "@eddym06/traceagent-client-ui-primitives": "workspace:^",
+    "@eddym06/traceagent-client-ui-session": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-right": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-terminal": "workspace:^",
     "@eddym06/traceagent-client-ui-slots": "workspace:^",

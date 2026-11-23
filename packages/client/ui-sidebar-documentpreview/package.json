@@ -50,6 +50,7 @@
     "@eddym06/traceagent-api-gateway": "workspace:^",
     "@eddym06/traceagent-api-remotes": "workspace:^",
     "@eddym06/traceagent-api-workspace-files": "workspace:^",
+    "@eddym06/traceagent-api-workspace-git": "workspace:^",
     "@eddym06/traceagent-client-locale": "workspace:^",
     "@eddym06/traceagent-client-resources": "workspace:^",
     "@eddym06/traceagent-client-store": "workspace:^",

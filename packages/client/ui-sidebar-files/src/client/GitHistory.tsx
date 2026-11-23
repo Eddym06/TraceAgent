@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Tooltip, IconCloseOutline16 } from '@eddym06/traceagent-client-ui-primitives'
+import { Tooltip, IconCloseOutline16, IconCopyOutline16, IconCheckOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import type { TranslateNS } from '@eddym06/traceagent-client-ui-slots'
 import type { GitPanelTab } from './git-store.ts'
 import { layoutHistory } from './git-graph.ts'
@@ -17,6 +17,15 @@ export function GitHistory({ view, t, select, close, load }: {
   const rows = useMemo(() => layoutHistory(view.history), [view.history])
   const width = Math.max(24, ...rows.map(row => row.width))
   const selected = view.history.find(entry => entry.hash === view.selectedCommit)
+  const [copiedHash, setCopiedHash] = useState<string | null>(null)
+  const copyCommitHash = (hash: string): void => {
+    void navigator.clipboard.writeText(hash).then(() => {
+      setCopiedHash(hash)
+      window.setTimeout(() => {
+        setCopiedHash(current => (current === hash ? null : current))
+      }, 1400)
+    }).catch(() => undefined)
+  }
   return <section className={css.history} data-git-history aria-label={t('git.history.title')}>
     <div className={css.sectionHeader}>
       <span className={css.sectionTitle}>{t('git.history.title')}</span>
@@ -30,7 +39,19 @@ export function GitHistory({ view, t, select, close, load }: {
     {view.historyLoaded && rows.length === 0 && view.historyError === null && <p className={css.clean}>{t('git.history.empty')}</p>}
     {view.selectedCommit !== null && <div className={css.commitDetails} data-git-commit-details>
       <div className={css.detailHeader}>
-        <code title={view.selectedCommit}>{view.selectedCommit.slice(0, 12)}</code>
+        <span className={css.detailHashGroup}>
+          <code title={view.selectedCommit}>{view.selectedCommit.slice(0, 12)}</code>
+          <button
+            type="button"
+            className={css.copyHash}
+            data-copied={copiedHash === view.selectedCommit || undefined}
+            aria-label={view.selectedCommit}
+            title={view.selectedCommit}
+            onClick={() => { if (view.selectedCommit !== null) copyCommitHash(view.selectedCommit) }}
+          >
+            {copiedHash === view.selectedCommit ? <IconCheckOutline16 /> : <IconCopyOutline16 />}
+          </button>
+        </span>
         <button type="button" className={css.tool} aria-label={t('git.history.close')} onClick={close}><IconCloseOutline16 /></button>
       </div>
       {selected !== undefined && <p className={css.detailMeta}>{selected.author} · {selected.date}</p>}

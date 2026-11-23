@@ -213,16 +213,20 @@ describe('GoalBar', () => {
   it('blocked goal: "受阻的目标" with the block reason as the strip tooltip', () => {
     const actions = makeActions()
     const goal = makeGoal({ phase: 'blocked', blockedReason: { code: 'stalled', message: 'No progress in 3 rounds' } })
-    render(<GoalBar goal={goal} {...actions} t={t} />)
+    const { container } = render(<GoalBar goal={goal} {...actions} t={t} />)
     expect(screen.getByText('Blocked Goal')).toBeTruthy()
     expect(screen.getByText('Blocked Goal').closest('[title]')?.getAttribute('title')).toBe('No progress in 3 rounds')
+    expect(container.querySelector('[data-goal-bar]')?.getAttribute('data-phase')).toBe('blocked')
+    expect(container.querySelector('[data-blocked-reason]')?.textContent).toBe('No progress in 3 rounds')
   })
 
   it('blocked goal without a reason carries no tooltip', () => {
     const actions = makeActions()
-    render(<GoalBar goal={makeGoal({ phase: 'blocked' })} {...actions} t={t} />)
+    const { container } = render(<GoalBar goal={makeGoal({ phase: 'blocked' })} {...actions} t={t} />)
     expect(screen.getByText('Blocked Goal')).toBeTruthy()
     expect(screen.getByText('Blocked Goal').closest('[title]')).toBeNull()
+    expect(container.querySelector('[data-goal-bar]')?.getAttribute('data-phase')).toBe('blocked')
+    expect(container.querySelector('[data-blocked-reason]')).toBeNull()
   })
 
   it('keeps the edit draft open and reports a failed save', async () => {

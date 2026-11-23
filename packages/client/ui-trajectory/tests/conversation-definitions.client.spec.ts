@@ -14,6 +14,11 @@ import type { StreamChunk } from '@eddym06/traceagent-llm'
 import { registerTrajectoryAssistantDefinition } from '../src/client/trajectory-assistant-definition.ts'
 import { registerTrajectoryCheckpointDefinition } from '../src/client/trajectory-checkpoint-definition.ts'
 import { registerTrajectoryCompactionDefinitions } from '../src/client/trajectory-compaction-definition.ts'
+import {
+  registerTrajectoryControlDefinitions,
+  trajectoryApprovalAutoDefinition,
+  trajectoryLimitEventDefinition,
+} from '../src/client/trajectory-control-definition.ts'
 import type { TrajectorySnapshot } from '../src/client/trajectory-contract.ts'
 import { registerTrajectoryMessageDefinitions } from '../src/client/trajectory-message-definitions.ts'
 import { registerTrajectoryRequestHeaderDefinition } from '../src/client/trajectory-request-header-definition.ts'
@@ -40,6 +45,7 @@ registerTrajectoryAssistantDefinition(registrationContext)
 registerTrajectoryCheckpointDefinition(registrationContext)
 registerTrajectoryToolDefinition(registrationContext)
 registerTrajectoryCompactionDefinitions(registrationContext)
+registerTrajectoryControlDefinitions(registrationContext)
 
 class TestEventDefinitions {
   entries(): readonly ConversationNodeDefinition[] {
@@ -982,5 +988,84 @@ describe('Trajectory conversation Definitions', () => {
       { kind: 'user', seq: 12 },
       { kind: 'steering', seq: 16 },
     ])
+  })
+
+  it('projects auto-approved escalations and limit events as notice entries without emitting manual approvals', () => {
+    const current = snapshot(assembler([
+      at(1, 'turn/start', { turn: 1 }),
+      at(2, 'approval/asked', {
+        id: 'manual-1',
+        toolName: 'bash',
+        summary: 'Interactive bash',
+        risk: 'high',
+      }),
+      at(3, 'approval/decided', { id: 'manual-1', outcome: 'allowed-once' }),
+      at(4, 'approval/asked', {
+        id: 'auto-1',
+        toolName: 'edit',
+        summary: 'Patch typo',
+        risk: 'low',
+      }),
+      at(5, 'approval/decided', {
+        id: 'auto-1',
+        outcome: 'allowed-once',
+        autoApprovedBy: 'guided',
+      }),
+      at(6, 'guard/limit-event', {
+        turn: 1,
+        metric: 'usd',
+        stage: 'warn',
+        current: 0.4,
+        limit: 0.5,
+        warnAt: 0.8,
+      }),
+      at(7, 'guard/limit-event', {
+        turn: 1,
+        metric: 'steps',
+        stage: 'reached',
+        current: 20,
+        limit: 20,
+        warnAt: 0.8,
+      }),
+      at(8, 'turn/end', { turn: 1, reason: { kind: 'completed' } }),
+    ]))
+
+    const notices = current.eventNodes.filter(node => node.kind === 'context')
+    expect(notices).toHaveLength(3)
+    expect(notices.map(node => ({
+      seq: node.seq,
+      form: node.form,
+      provenance: node.provenance,
+      text: node.content[0]?.type === 'text' ? node.content[0].text : '',
+    }))).toEqual([
+      {
+        seq: 5,
+        form: 'notice',
+        provenance: { role: 'inject', label: 'user-approval' },
+        text: 'Auto-approved (guided): edit [low] — Patch typo',
+      },
+      {
+        seq: 6,
+        form: 'notice',
+        provenance: { role: 'inject', label: 'timeout-policy' },
+        text: 'Turn limit warn (usd): $0.4000 / $0.5000',
+      },
+      {
+        seq: 7,
+        form: 'notice',
+        provenance: { role: 'inject', label: 'timeout-policy' },
+        text: 'Turn limit reached (steps): 20 / 20',
+      },
+    ])
+
+    const wrongEvent = at(99, 'turn/start', { turn: 9 }).event
+    const invalidMatch = { event: wrongEvent, role: 'start', location: { kind: 'session' } } as never
+    expect(() => trajectoryApprovalAutoDefinition.start({} as never, invalidMatch, {} as never))
+      .toThrow('trajectory-approval-auto start requires approval/asked')
+    expect(() => trajectoryLimitEventDefinition.start({} as never, invalidMatch, {} as never))
+      .toThrow('trajectory-limit-event start requires guard/limit-event')
+    expect(trajectoryApprovalAutoDefinition.match(
+      at(100, 'approval/asked', { id: '', toolName: 'edit' }).event,
+    )).toBeNull()
   })
 })

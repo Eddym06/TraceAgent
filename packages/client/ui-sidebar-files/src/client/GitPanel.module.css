@@ -86,9 +86,13 @@
   color: var(--ta-ink-2);
   background: transparent;
   border: none;
-  border-radius: 28px;
+  border-radius: 999px;
+  corner-shape: round;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .tool svg {
@@ -99,6 +103,11 @@
 .tool:hover:not(:disabled) {
   color: var(--ta-ink);
   background: var(--ta-hover);
+}
+
+.tool:active:not(:disabled) {
+  transform: scale(0.92);
+  transition-duration: 90ms;
 }
 
 .tool:disabled {
@@ -117,12 +126,17 @@
 
 .notice[data-git-notice='info'] {
   color: var(--ta-ok);
-  background: var(--ta-ok-2);
+  background: var(--ta-ok-soft);
+  border: 1px solid color-mix(in srgb, var(--ta-ok) 32%, transparent);
 }
 
 .notice[data-git-notice='error'] {
-  color: var(--ta-err);
-  background: var(--ta-err-2);
+  color: var(--ta-ink);
+  background: color-mix(in srgb, var(--ta-err) 14%, var(--ta-surface-2));
+  border: 1px solid color-mix(in srgb, var(--ta-err) 38%, transparent);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.45;
 }
 
 /* The commit-message box and its button. */
@@ -131,7 +145,7 @@
   flex: 0 0 auto;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 16px;
+  padding: 10px 12px;
 }
 
 .message {
@@ -222,7 +236,8 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
   background: var(--ta-hover);
-  border-radius: 9px;
+  border-radius: 999px;
+  corner-shape: round;
 }
 
 .sectionAction {
@@ -239,7 +254,15 @@
   border-radius: var(--ta-radius-sm);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 120ms ease, background 120ms ease;
+  transition:
+    opacity 120ms ease,
+    background-color 140ms ease,
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rowAction:active:not(:disabled) {
+  transform: scale(0.92);
+  transition-duration: 90ms;
 }
 
 .sectionAction svg { width: 14px; height: 14px; }
@@ -263,11 +286,11 @@
    appear on hover, and the status letter always shows. */
 .rowLine {
   box-sizing: border-box;
-  height: 38px;
+  height: 28px;
   display: flex;
   align-items: center;
   padding: 0 4px 0 8px;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .rowLine:hover,
@@ -281,7 +304,7 @@
   gap: 6px;
   align-items: center;
   min-width: 0;
-  padding: 5px 2px;
+  padding: 2px 2px;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -330,7 +353,15 @@
   border-radius: var(--ta-radius-sm);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 120ms ease, background 120ms ease;
+  transition:
+    opacity 120ms ease,
+    background-color 140ms ease,
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rowAction:active:not(:disabled) {
+  transform: scale(0.92);
+  transition-duration: 90ms;
 }
 
 .rowAction svg { width: 14px; height: 14px; }
@@ -362,7 +393,7 @@
 
 .mark[data-git-kind='added'],
 .mark[data-git-kind='untracked'] { color: var(--ta-ok); }
-.mark[data-git-kind='modified'] { color: var(--ta-warn); }
+.mark[data-git-kind='modified'] { color: var(--ta-warn-label, var(--ta-warn)); }
 .mark[data-git-kind='deleted'],
 .mark[data-git-kind='conflicted'] { color: var(--ta-err); }
 .mark[data-git-kind='renamed'] { color: var(--ta-accent); }
@@ -400,14 +431,14 @@
 
 .changeCounter { display: flex; justify-content: space-between; gap: 8px; color: var(--ta-ink-3); font-size: var(--ta-text-2xs); font-variant-numeric: tabular-nums; }
 .changeScroll { max-height: 304px; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
-.fold { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 10px 8px; color: var(--ta-ink-2); background: transparent; border: 0; border-top: 0.5px solid var(--ta-line-2); font: inherit; font-size: var(--ta-text-2xs); cursor: pointer; }
+.fold { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 6px; padding: 6px 8px; color: var(--ta-ink-2); background: transparent; border: 0; border-top: 0.5px solid var(--ta-line-2); font: inherit; font-size: var(--ta-text-2xs); cursor: pointer; }
 .fold .sectionCount { margin-left: auto; }
 .foldArrow { font-size: 16px; transition: transform 160ms ease; }
 .foldArrow[data-collapsed='true'] { transform: rotate(-90deg); }
 .history { padding-bottom: 12px; }
 .graphScroll { overflow-x: auto; }
 .graph { padding: 4px 0; }
-.commitRow { display: flex; align-items: center; width: 100%; height: 54px; padding: 0 8px; color: inherit; font: inherit; text-align: left; background: transparent; border: 0; border-radius: 8px; cursor: pointer; transition: background 140ms ease; }
+.commitRow { display: flex; align-items: center; width: 100%; height: calc(40px * var(--ta-density, 1)); padding: 0 8px; color: inherit; font: inherit; text-align: left; background: transparent; border: 0; border-radius: 8px; cursor: pointer; transition: background 140ms ease; }
 .commitRow:hover, .commitRow[aria-pressed='true'] { background: var(--ta-hover); }
 .graphLines { flex: none; overflow: visible; }
 .graphLines path { fill: none; stroke-width: 1.6; }
@@ -429,6 +460,26 @@
 .historyError { padding: 8px; color: var(--ta-err); overflow-wrap: anywhere; }
 .commitDetails { margin: 8px; padding: 10px; background: var(--ta-surface-2); border: 0.5px solid var(--ta-line-3); border-radius: var(--ta-radius-md); animation: detailEnter 160ms ease; }
 .detailHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.detailHashGroup { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.copyHash {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--ta-ink-3);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.copyHash svg { width: 13px; height: 13px; }
+.copyHash:hover { color: var(--ta-ink); background: var(--ta-hover); }
+.copyHash:active { transform: scale(0.88); }
+.copyHash[data-copied] { color: var(--ta-ok); animation: copyPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes copyPop { from { transform: scale(0.75); } to { transform: scale(1); } }
 .detailMeta { margin: 4px 0; color: var(--ta-ink-3); font-size: var(--ta-text-2xs); overflow-wrap: anywhere; }
 .detailMessage { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .commitFiles { max-height: 228px; overflow: auto; padding: 0; list-style: none; font-size: var(--ta-text-2xs); }
@@ -441,8 +492,9 @@
 @media (hover: none) { .rowAction, .sectionAction { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .tool, .commit, .rowAction, .sectionAction, .commitRow, .foldArrow, .graphLines circle { transition: none; }
-  .commitDetails { animation: none; }
+  .tool, .commit, .rowAction, .sectionAction, .commitRow, .foldArrow, .graphLines circle, .copyHash { transition: none; }
+  .commitDetails, .copyHash[data-copied] { animation: none; }
+  .tool:active:not(:disabled), .rowAction:active:not(:disabled), .copyHash:active { transform: none; }
 }
 
 /* Measured line counts beside a row or in the header: small, tabular, never

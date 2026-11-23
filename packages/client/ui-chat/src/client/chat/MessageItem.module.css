@@ -130,20 +130,31 @@
   grid-area: 1 / 1;
   align-items: center;
   justify-content: center;
+  transition: opacity 150ms var(--ta-ease-out), transform 150ms var(--ta-ease-spring-snappy);
 }
 
 .compactionDisclosureIcon {
   opacity: 0;
+  transform: scale(0.84);
 }
 
 .compactionButton:not(:disabled):hover .compactionContextIcon,
 .compactionButton:not(:disabled):focus-visible .compactionContextIcon {
   opacity: 0;
+  transform: scale(0.84);
 }
 
 .compactionButton:not(:disabled):hover .compactionDisclosureIcon,
 .compactionButton:not(:disabled):focus-visible .compactionDisclosureIcon {
   opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compactionContextIcon,
+  .compactionDisclosureIcon {
+    transition: none;
+  }
 }
 
 .compactionTitle {
@@ -299,7 +310,7 @@
 
 .maxTokensTitle {
   margin-right: 6px;
-  color: var(--ta-warn);
+  color: var(--ta-warn-label, var(--ta-warn));
   font-weight: 600;
 }
 

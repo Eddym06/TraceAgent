@@ -272,6 +272,37 @@
   cursor: pointer;
   touch-action: none;
   user-select: none;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tab:not(.tabQuiet):active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+@keyframes dockkit-tab-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(2px);
+  }
+}
+
+@keyframes dockkit-tab-sheen {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(130%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tab {
+    animation: dockkit-tab-in 180ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
 }
 
 /* A flex row with a 5px gap, so an embedder's leading glyph (`renderTabTitle`)
@@ -325,12 +356,19 @@
   line-height: 1;
   background: transparent;
   border: none;
-  border-radius: 20px;
+  border-radius: 999px;
+  corner-shape: round;
   cursor: pointer;
   opacity: 0;
+  transform: scale(0.75);
   /* Hidden means untouchable too: without this a touch press on the chip's
      trailing 20px would close the tab instead of activating it. */
   pointer-events: none;
+  transition:
+    opacity 150ms ease,
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 /* Shown while the chip is hovered or holds focus, and always on the active
@@ -339,7 +377,13 @@
 .tab:focus-within .tabClose,
 .tabActive .tabClose {
   opacity: 1;
+  transform: scale(1);
   pointer-events: auto;
+}
+
+.tabClose:active {
+  transform: scale(0.92);
+  transition-duration: 90ms;
 }
 
 /* The chip's height and corner, so it reads as one more capsule in the row. */
@@ -357,6 +401,15 @@
   border: none;
   border-radius: 12px;
   cursor: pointer;
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.addTab:active {
+  transform: scale(0.92);
+  transition-duration: 90ms;
 }
 
 .addTab:hover {
@@ -375,8 +428,19 @@
 
 /* The active chip is the filled capsule, in the tag fill; the rest are bare text. */
 .tabActive {
+  overflow: hidden;
   color: var(--ta-ink);
   background: var(--ta-surface-3);
+  box-shadow: inset 0 0 0 0.5px var(--ta-line-2);
+}
+
+.tabActive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 12%) 50%, transparent 70%);
+  pointer-events: none;
+  animation: dockkit-tab-sheen 480ms var(--ta-ease-out) both;
 }
 
 /* A pane's lone unclosable chip is a label, not a choice: no capsule, no
@@ -417,8 +481,13 @@
   line-height: 1;
   background: transparent;
   border: none;
-  border-radius: 28px;
+  border-radius: 999px;
+  corner-shape: round;
   cursor: pointer;
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .iconButton svg {
@@ -430,9 +499,36 @@
   background: var(--ta-hover);
 }
 
+.iconButton:active:not(:disabled) {
+  transform: scale(0.92);
+  transition-duration: 90ms;
+}
+
 .iconButton:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab,
+  .tabClose,
+  .addTab,
+  .iconButton {
+    transition: none;
+    animation: none;
+  }
+
+  .tabActive::after {
+    animation: none;
+    display: none;
+  }
+
+  .tab:not(.tabQuiet):active,
+  .tabClose:active,
+  .addTab:active,
+  .iconButton:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 /*

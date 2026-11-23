@@ -224,3 +224,25 @@
   opacity: 0.4;
   cursor: default;
 }
+
+.card[data-phase='blocked'] {
+  border-color: var(--ta-err-soft);
+}
+
+.dock[data-phase='paused'] .card {
+  border-color: var(--ta-warn-2);
+}
+
+.blockedReason {
+  flex: 0 1 260px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: var(--ta-radius-pill);
+  background: var(--ta-err-soft);
+  color: var(--ta-err);
+  font-size: var(--ta-text-xs);
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

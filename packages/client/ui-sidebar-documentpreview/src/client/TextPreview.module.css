@@ -199,6 +199,25 @@
   background: var(--ta-hover);
 }
 
+.diffToggle {
+  gap: 5px;
+  font-size: var(--ta-text-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.diffToggle[aria-pressed='true'] {
+  background: var(--ta-hover);
+  color: var(--ta-ink);
+}
+
+.diffAdded {
+  color: var(--ta-ok);
+}
+
+.diffRemoved {
+  color: var(--ta-err);
+}
+
 /* The type's 16px sheet before the chip's text; the chip's title row centres
    it on the text's line and spaces it. */
 .titleIcon {

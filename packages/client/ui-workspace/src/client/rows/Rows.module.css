@@ -108,6 +108,7 @@
 
 /* Compact one-line Workspace row after removing the session-count subtitle. */
 .projectRow {
+  position: relative;
   height: 34px;
   align-items: center;
   box-sizing: border-box;
@@ -162,10 +163,32 @@
 }
 
 
-/* Project leading slot: folder by default, expand arrow on row hover. */
-.projectRow .chevron { display: none; }
-.projectRow:hover .chevron { display: inline-flex; }
-.projectRow:hover .folder { display: none; }
+/* Project leading slot: folder stays in flex flow; chevron overlays it on hover. */
+.projectRow .folder {
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.projectRow .chevron {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  opacity: 0;
+  transform: translateY(-50%) scale(0.82);
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.projectRow:hover .chevron,
+.projectRow:focus-within .chevron {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+
+.projectRow:hover .folder,
+.projectRow:focus-within .folder {
+  opacity: 0;
+  transform: scale(0.82);
+}
 
 /* Expand arrow (filled triangle): points right closed, rotates to point down open. */
 .arrow {

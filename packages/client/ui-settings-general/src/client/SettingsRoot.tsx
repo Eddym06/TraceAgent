@@ -28,7 +28,7 @@ const RECOVERY_CONFIRMATION_MS = 2_000
 function navIcon(id: string) {
   if (id === 'models') return <IconDataOutline16 className={css.navIcon} size={16} />
   if (id === 'agent-presets') return <IconAgentPresetOutline16 className={css.navIcon} size={16} />
-  if (id === 'plugins') return <IconPersonalizationOutline16 className={css.navIcon} size={16} />
+  if (id === 'plugins' || id === 'personalization') return <IconPersonalizationOutline16 className={css.navIcon} size={16} />
   if (id === 'agent-memory') return <IconListPenOutline16 className={css.navIcon} size={16} />
   return <IconSettingsOutline16 className={css.navIcon} size={16} />
 }

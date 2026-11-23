@@ -43,11 +43,13 @@
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-scope": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
     "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
-    "@eddym06/schemastery": "workspace:^"
+    "@eddym06/schemastery": "workspace:^",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@eddym06/traceagent-agent": "workspace:^",
@@ -56,6 +58,7 @@
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-scope": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
     "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/cordis": "workspace:^"
   }

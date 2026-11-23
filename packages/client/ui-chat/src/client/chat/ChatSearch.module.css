@@ -16,6 +16,23 @@
   max-width: calc(100% - 16px);
 }
 
+@supports (backdrop-filter: blur(1px)) {
+  .overlay {
+    background: var(--ta-glass-bg);
+    -webkit-backdrop-filter: var(--ta-glass-blur);
+    backdrop-filter: var(--ta-glass-blur);
+    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .overlay {
+    background: var(--ta-surface-1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 .input {
   border: none;
   outline: none;

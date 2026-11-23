@@ -20,6 +20,7 @@ import type {
 } from './input.ts'
 import type { createConversationStore } from '../stores.ts'
 import type { BusyEnterBehavior } from './composer-submission.ts'
+import type { SendButtonAnimation } from '../../submission-settings.ts'
 import type { ConversationSnapshot } from './snapshot.ts'
 import type { ViewTab } from './views.ts'
 import type { AwayDigestCoordinator } from '../skeleton/away-digest.ts'
@@ -340,6 +341,8 @@ export interface ComposerBarInjected {
      * and the primary Send button use while the addressed agent is busy.
      */
     busyEnter: ObservableSnapshot<BusyEnterBehavior>
+    /** Live visual animation style for the working Stop button. */
+    sendButtonAnimation: ObservableSnapshot<SendButtonAnimation>
     /** Live per-draft upload states for file-kind drafts. */
     fileUploads: ObservableSnapshot<DraftFileUploads>
     notices: ObservableSnapshot<InputNotice | null>

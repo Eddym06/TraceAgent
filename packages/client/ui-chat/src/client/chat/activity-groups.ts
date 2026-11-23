@@ -204,18 +204,36 @@ function errorTextOf(content: readonly BlockLike[] | undefined): string | undefi
   return undefined
 }
 
+const SHELL_EXIT_CODE_RE = /(?:^|\r?\n)\[exit code: (\d+)\]\s*$/
+const SHELL_SIGNAL_RE = /(?:^|\r?\n)\[killed by signal: ([^\]\r\n]+)\]\s*$/
+const SHELL_TIMEOUT_RE = /\[timed out after (\d+)ms\]/
+
+function hasShellFailure(content: ToolRootLike['content']): boolean {
+  if (content === undefined) return false
+  const text = content
+    .map(block => block.text ?? '')
+    .filter(piece => piece.length > 0)
+    .join('\n')
+  if (text === '') return false
+  const exitMatch = SHELL_EXIT_CODE_RE.exec(text)
+  if (exitMatch !== null && Number(exitMatch[1]) !== 0) return true
+  return SHELL_SIGNAL_RE.test(text) || SHELL_TIMEOUT_RE.test(text)
+}
+
 function toolItem(key: string, root: ToolRootLike): ActivityItem {
   const settled = root.kind === 'tool-result'
   const name = root.name ?? root.call?.name ?? ''
   const argsRaw = root.argsRaw ?? root.call?.argsRaw ?? ''
   const kind = toolKind(name)
   const target = targetOf(kind, argsRaw)
-  const delta = settled && root.isError !== true ? deltaOf(root.meta) : { added: 0, removed: 0 }
-  const errorText = settled && root.isError === true ? errorTextOf(root.content) : undefined
+  const shellFailed = settled && root.isError !== true && kind === 'command' && hasShellFailure(root.content)
+  const failed = settled && (root.isError === true || shellFailed)
+  const delta = settled && !failed ? deltaOf(root.meta) : { added: 0, removed: 0 }
+  const errorText = failed ? errorTextOf(root.content) : undefined
   return {
     key,
     kind,
-    status: !settled ? 'running' : root.isError === true ? 'error' : 'ok',
+    status: !settled ? 'running' : failed ? 'error' : 'ok',
     ...(target === undefined ? {} : { target }),
     ...(kind === 'tool' && name !== '' ? { tool: name } : {}),
     ...(errorText === undefined ? {} : { errorText }),
@@ -284,12 +302,10 @@ export interface ProcessRange {
 export function isProcessMember(node: ActivityNodeLike, range: ProcessRange): boolean {
   if (TURN_PROCESS_INDEPENDENT_KINDS.has(node.kind) || node.processIndependent === true || node.anchorSeq === undefined) return false
   if (node.anchorSeq < range.startSeq) return false
-  // While the Turn runs, a step that speaks stays in the flow: the agent is talking to the reader.
-  // A retry notice is live status and stays too. Settled Turns fold them under the pill.
-  if (range.endSeq === null) {
-    return node.key !== range.keepKey && node.kind !== 'model-retry' && !isNarrationStep(node)
-  }
-  return node.anchorSeq < range.endSeq
+  if (range.endSeq !== null && node.anchorSeq >= range.endSeq) return false
+  // Narration steps that speak to the reader stay visible in the chat both while running and once settled;
+  // only pure reasoning steps and tool calls fold under the discrete pill.
+  return node.key !== range.keepKey && node.kind !== 'model-retry' && !isNarrationStep(node)
 }
 
 /**

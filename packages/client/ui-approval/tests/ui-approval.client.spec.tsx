@@ -16,12 +16,13 @@ import {
 } from '../src/client/ApprovalDecisionNotice.tsx'
 import { ApprovalPanel } from '../src/client/ApprovalPanel.tsx'
 import type {
-  ApprovalDecisionChatData, DeniedApprovalOutcome,
+  ApprovalAutoApprovedBy, ApprovalDecisionChatData, DeniedApprovalOutcome,
 } from '../src/client/approval-decision.ts'
 import { approvalDecisionDefinition } from '../src/client/approval-decision.ts'
 import type { ApprovalComposerProps } from '../src/client/contract/slots.ts'
-import { PendingApproval } from '../src/client/contract/slots.ts'
+import { ApprovalQueueStore, PendingApproval } from '../src/client/contract/slots.ts'
 import { apply, inject } from '../src/client/index.ts'
+import { en as approvalMessages } from '../src/client/locales.ts'
 import { apply as nodeApply } from '../src/index.ts'
 
 type ApprovalListener = (
@@ -30,6 +31,10 @@ type ApprovalListener = (
     toolName: string
     callId?: string
     reason?: string
+    risk?: 'low' | 'medium' | 'high'
+    reversible?: boolean
+    summary?: string
+    recommendation?: 'allow' | 'deny'
     signal?: AbortSignal
   },
   next: () => Promise<'unavailable'>,
@@ -62,7 +67,9 @@ interface PluginBench {
   }
 }
 
-function setupPlugin(): PluginBench {
+function setupPlugin(
+  sessionsById: Readonly<Record<string, { readonly parentId?: SessionId; readonly displayTitle?: string }>> = {},
+): PluginBench {
   const ctx = new Context()
   let listener: ApprovalListener | undefined
   type Registration = {
@@ -104,7 +111,13 @@ function setupPlugin(): PluginBench {
       return () => {}
     },
   } as never)
-  ctx.provide('sessions', { scopeOf } as never)
+  ctx.provide('sessions', {
+    scopeOf,
+    list: {
+      getSnapshot: () => ({ byId: sessionsById }),
+      subscribe: () => () => {},
+    },
+  } as never)
   ctx.provide('uiSession', { registerPendingInteraction } as never)
   ctx.provide('uiConversation', {
     events: { register: vi.fn((definition: ConversationNodeDefinition) => {
@@ -379,11 +392,22 @@ describe('approval Remote Event consumer', () => {
   })
 })
 
+function formatCopy(template: string, params?: Record<string, unknown>): string {
+  if (params === undefined) return template
+  let out = template
+  for (const [k, v] of Object.entries(params)) {
+    out = out.replaceAll(`{${k}}`, String(v))
+  }
+  return out
+}
+
 function panelProps(
   pending: PendingApproval,
   renderSlot: ApprovalComposerProps['renderSlot'] = vi.fn(() => null),
+  queue?: readonly PendingApproval[],
 ): ApprovalComposerProps {
   const messages: Record<string, string> = {
+    ...approvalMessages,
     waiting: 'Waiting',
     'detail.aria': 'Approval details',
     escalation: `Tool ${pending.toolName} asks`,
@@ -393,8 +417,9 @@ function panelProps(
   }
   return {
     matched: pending,
+    ...(queue === undefined ? {} : { queue }),
     renderSlot,
-    t: (key: string) => messages[key] ?? key,
+    t: (key: string, params?: Record<string, unknown>) => formatCopy(messages[key] ?? key, params),
   } as unknown as ApprovalComposerProps
 }
 
@@ -459,13 +484,18 @@ function askedAt(seq: number, data: { id: string; toolName: string; callId?: str
   }
 }
 
-function decidedAt(seq: number, id: string, outcome: string): ConversationMatch {
+function decidedAt(
+  seq: number,
+  id: string,
+  outcome: string,
+  autoApprovedBy?: ApprovalAutoApprovedBy,
+): ConversationMatch {
   return {
     event: {
       type: 'approval/decided',
       seq,
       time: seq * 10,
-      data: { id, outcome },
+      data: autoApprovedBy === undefined ? { id, outcome } : { id, outcome, autoApprovedBy },
     } as SessionEvent,
     role: 'update',
     location: LOCATION,
@@ -581,21 +611,10 @@ describe('approval-decision Conversation Definition', () => {
 })
 
 describe('ApprovalDecisionNotice', () => {
-  const messages: Record<string, string> = {
-    'outcome.rejected.title': 'Approval rejected',
-    'outcome.rejected.detail': '{toolName} did not run with elevated access.',
-    'outcome.cancelled.title': 'Approval cancelled',
-    'outcome.cancelled.detail': '{toolName} did not run; the request was withdrawn before a decision.',
-    'outcome.unavailable.title': 'Approval unavailable',
-    'outcome.unavailable.detail': 'No one answered the request, so {toolName} did not run.',
-  }
   const noticeProps = (data: ApprovalDecisionChatData): ApprovalDecisionNoticeProps => ({
     node: { kind: 'approval-decision', data },
-    t: (key: string, params?: Record<string, unknown>) => {
-      const toolName = params?.toolName
-      return (messages[key] ?? key)
-        .replace('{toolName}', typeof toolName === 'string' ? toolName : '')
-    },
+    t: (key: string, params?: Record<string, unknown>) =>
+      formatCopy(approvalMessages[key as keyof typeof approvalMessages] ?? key, params),
   }) as unknown as ApprovalDecisionNoticeProps
 
   const cases: readonly {
@@ -615,6 +634,244 @@ describe('ApprovalDecisionNotice', () => {
     expect(screen.getByText(title)).toBeTruthy()
     expect(screen.getByText(detail)).toBeTruthy()
     cleanup()
+  })
+
+  it.each<{ by: ApprovalAutoApprovedBy; label: string }>([
+    { by: 'guided', label: 'Guided' },
+    { by: 'autonomous', label: 'Autonomous' },
+    { by: 'policy', label: 'Policy' },
+  ])('renders auto-approved $by notice cleanly', ({ by, label }) => {
+    render(<ApprovalDecisionNotice {...noticeProps({ toolName: 'edit', outcome: 'allowed-once', autoApprovedBy: by })} />)
+    const notice = screen.getByRole('status')
+    expect(notice.getAttribute('data-outcome')).toBe('allowed-once')
+    expect(notice.getAttribute('data-auto-approved')).toBe(by)
+    expect(screen.getByText(`Auto-approved (${label})`)).toBeTruthy()
+    expect(screen.getByText(`edit ran under ${label} mode without manual confirmation.`)).toBeTruthy()
+    cleanup()
+  })
+})
+
+describe('approvalDecisionDefinition auto-approved notices', () => {
+  const reader: Parameters<typeof approvalDecisionDefinition.start>[2] = {
+    previous: () => undefined,
+  }
+
+  it.each<ApprovalAutoApprovedBy>(['guided', 'autonomous', 'policy'])(
+    'emits an approval-decision notice when allowed-once carries autoApprovedBy=%s',
+    (by) => {
+      const start = askedAt(10, { id: 'auto-1', toolName: 'bash', callId: 'call-auto' })
+      const decided = decidedAt(11, 'auto-1', 'allowed-once', by)
+      const context = contextFor(start)
+      const state = approvalDecisionDefinition.start(context, start, reader)
+      const next = approvalDecisionDefinition.update({ ...context, state }, decided)
+      const node = approvalDecisionDefinition.buildViewNode?.({
+        ...context,
+        matches: [start, decided],
+        state: next,
+      })
+      expect(node).toMatchObject({
+        anchorSeq: 11,
+        visibility: 'visible',
+        data: { toolName: 'bash', callId: 'call-auto', outcome: 'allowed-once', autoApprovedBy: by },
+      })
+    },
+  )
+})
+
+describe('ApprovalQueueStore and DecisionTray', () => {
+  it('groups approvals across root and multi-level descendant child sessions cleanly', () => {
+    const store = new ApprovalQueueStore()
+    const listener = vi.fn()
+    const unsubscribe = store.subscribe(listener)
+    expect(store.getVersion()).toBe(0)
+
+    const rootItem = new PendingApproval(id('s1'), { toolName: 'edit', riskLevel: 'low', reversible: true })
+    const childItem = new PendingApproval(id('s1-child'), { toolName: 'bash', riskLevel: 'medium', reversible: false })
+    const grandchildItem = new PendingApproval(id('s1-grandchild'), { toolName: 'write', riskLevel: 'high' })
+    const unrelated = new PendingApproval(id('s2'), { toolName: 'bash' })
+
+    const rmRoot = store.add(rootItem)
+    const rmChild = store.add(childItem)
+    const rmGrandchild = store.add(grandchildItem)
+    const rmUnrelated = store.add(unrelated)
+    expect(store.getVersion()).toBe(4)
+    expect(listener).toHaveBeenCalledTimes(4)
+    expect(store.getSnapshot()).toEqual([rootItem, childItem, grandchildItem, unrelated])
+
+    const grouped = store.forRoot(rootItem, {
+      s1: {},
+      's1-child': { parentId: id('s1') },
+      's1-grandchild': { parentId: id('s1-child') },
+      s2: {},
+    })
+    expect(grouped).toEqual([rootItem, childItem, grandchildItem])
+
+    rmChild()
+    rmChild()
+    expect(store.getVersion()).toBe(5)
+    expect(store.getSnapshot()).toEqual([rootItem, grandchildItem, unrelated])
+
+    unsubscribe()
+    rmRoot()
+    rmGrandchild()
+    rmUnrelated()
+    expect(listener).toHaveBeenCalledTimes(5)
+  })
+
+  it('forwards risk metadata, origin title, and live relatedQueue in scoped requests', async () => {
+    const bench = setupPlugin({
+      s1: { displayTitle: 'Main session' },
+      's1-child': { parentId: id('s1'), displayTitle: 'Research worker' },
+    })
+    const parentScope = createScope(bench.ctx, id('s1'))
+    const childScope = createScope(bench.ctx, id('s1-child'))
+    await Promise.all([parentScope.fiber.await(), childScope.fiber.await()])
+
+    const p1 = bench.listener.call(parentScope.ctx, {
+      toolName: 'edit',
+      reason: 'edit src/index.ts',
+      risk: 'low',
+      reversible: true,
+      summary: 'Update src/index.ts',
+      recommendation: 'allow',
+    }, () => Promise.resolve('unavailable'))
+
+    const p2 = bench.listener.call(childScope.ctx, {
+      toolName: 'bash',
+      reason: 'rm -rf tmp',
+      risk: 'high',
+      reversible: false,
+      summary: 'Remove temp directory',
+      recommendation: 'deny',
+    }, () => Promise.resolve('unavailable'))
+
+    const [first, second] = bench.pending.getSnapshot()
+    expect(first).toBeDefined()
+    expect(second).toBeDefined()
+    expect(first!.riskLevel).toBe('low')
+    expect(first!.reversible).toBe(true)
+    expect(first!.summary).toBe('Update src/index.ts')
+    expect(first!.recommendation).toBe('allow-once')
+    expect(second!.riskLevel).toBe('high')
+    expect(second!.recommendation).toBe('reject')
+    expect(second!.originSessionTitle).toBe('Research worker')
+    expect(first!.relatedQueue?.()).toEqual([first, second])
+    expect(first!.queueVersion?.()).toBe(2)
+
+    await first!.answer('allowed-once')
+    await second!.answer('rejected')
+    await expect(p1).resolves.toBe('allowed-once')
+    await expect(p2).resolves.toBe('rejected')
+    await Promise.all([parentScope.fiber.dispose(), childScope.fiber.dispose()])
+  })
+
+  it('renders single-item metadata badges and reversible/irreversible seals', () => {
+    const pending = new PendingApproval(id('s1'), {
+      toolName: 'edit',
+      riskLevel: 'low',
+      reversible: true,
+      summary: 'Patch config.ts',
+      reason: 'Need updated timeout value',
+      recommendation: 'allow-once',
+    })
+    const { container } = render(<ApprovalPanel {...panelProps(pending)} />)
+    expect(container.querySelector('[data-tray]')?.getAttribute('data-tray')).toBe('single')
+    expect(screen.getByText('Low risk')).toBeTruthy()
+    expect(screen.getByText('↺ checkpoint')).toBeTruthy()
+    expect(screen.getByText('Patch config.ts')).toBeTruthy()
+    expect(screen.getByText('Need updated timeout value')).toBeTruthy()
+    expect(screen.getByText('Recommended: allow once')).toBeTruthy()
+    cleanup()
+
+    const highRisk = new PendingApproval(id('s1'), {
+      toolName: 'bash',
+      riskLevel: 'high',
+      reversible: false,
+      recommendation: 'reject',
+    })
+    render(<ApprovalPanel {...panelProps(highRisk)} />)
+    expect(screen.getByText('High risk')).toBeTruthy()
+    expect(screen.getByText('irreversible')).toBeTruthy()
+    expect(screen.getByText('Recommended: review carefully')).toBeTruthy()
+  })
+
+  it('renders a multi-request DecisionTray where Allow recommended excludes high-risk items and Reject all settles remaining items', async () => {
+    const lowItem = new PendingApproval(id('s1'), {
+      toolName: 'edit',
+      riskLevel: 'low',
+      reversible: true,
+      summary: 'Edit safe file',
+      recommendation: 'allow-once',
+    })
+    const mediumItem = new PendingApproval(id('s1-sub'), {
+      toolName: 'bash',
+      riskLevel: 'medium',
+      reversible: false,
+      summary: 'Run unit tests',
+      originSessionTitle: 'Subagent worker',
+    })
+    const highItem = new PendingApproval(id('s1'), {
+      toolName: 'bash',
+      riskLevel: 'high',
+      reversible: false,
+      summary: 'Force push main',
+      recommendation: 'reject',
+    })
+
+    const store = new ApprovalQueueStore()
+    store.add(lowItem)
+    store.add(mediumItem)
+    store.add(highItem)
+
+    const wiredPrimary = new PendingApproval(id('s1'), {
+      toolName: lowItem.toolName,
+      riskLevel: 'low',
+      reversible: true,
+      summary: 'Edit safe file',
+      recommendation: 'allow-once',
+      relatedQueue: () => [lowItem, mediumItem, highItem],
+      subscribeQueue: store.subscribe,
+      queueVersion: store.getVersion,
+    })
+
+    const { container } = render(<ApprovalPanel {...panelProps(wiredPrimary, vi.fn(() => null), [lowItem, mediumItem, highItem])} />)
+    expect(container.querySelector('[data-tray]')?.getAttribute('data-tray')).toBe('multi')
+    expect(screen.getByText('3 approvals pending')).toBeTruthy()
+    expect(screen.getByText('From Subagent worker')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Allow recommended' }))
+    await expect(lowItem.result).resolves.toBe('allowed-once')
+    await expect(mediumItem.result).resolves.toBe('allowed-once')
+
+    const rejectAll = screen.getByRole<HTMLButtonElement>('button', { name: 'Reject all' })
+    expect(rejectAll.disabled).toBe(false)
+    fireEvent.click(rejectAll)
+    await expect(highItem.result).resolves.toBe('rejected')
+  })
+
+  it('re-enables tray actions if answering one item rejects with an error', async () => {
+    const flaky = new PendingApproval(id('s1'), {
+      toolName: 'edit',
+      riskLevel: 'low',
+      reversible: true,
+    })
+    const second = new PendingApproval(id('s1'), {
+      toolName: 'bash',
+      riskLevel: 'high',
+      recommendation: 'reject',
+    })
+    const rejectAnswer = vi.spyOn(flaky, 'answer').mockRejectedValueOnce(new Error('network glitch'))
+
+    render(<ApprovalPanel {...panelProps(flaky, vi.fn(() => null), [flaky, second])} />)
+    const allowRecommended = screen.getByRole<HTMLButtonElement>('button', { name: 'Allow recommended' })
+    fireEvent.click(allowRecommended)
+    expect(rejectAnswer).toHaveBeenCalledWith('allowed-once')
+
+    await waitFor(() => {
+      expect(screen.getAllByRole<HTMLButtonElement>('button', { name: 'Allow once' })[0]!.disabled).toBe(false)
+    })
+    await flaky.answer('rejected')
+    await second.answer('rejected')
   })
 })
 

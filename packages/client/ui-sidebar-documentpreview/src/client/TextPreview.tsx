@@ -17,9 +17,13 @@ import type { ObservableSnapshot } from '@eddym06/traceagent-client-store'
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore } from '@eddym06/traceagent-client-ui-slots'
 import { FileTypeIcon, IconRefreshOutline16, Menu, Tooltip, classifyFileType } from '@eddym06/traceagent-client-ui-primitives'
 import { pathPartsOf } from '@eddym06/traceagent-util-workspace-path'
+import type { RemoteResult } from '@eddym06/traceagent-api-remotes/client'
+import type { WorkspaceGitDiff } from '@eddym06/traceagent-api-workspace-git/types'
+import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { TextInjected } from './face.ts'
 import { failureLine } from './failure-line.ts'
 import { IconNowrapFill16, IconWrapFill16 } from './icons.tsx'
+import { InlineDiffView } from './InlineDiffView.tsx'
 import { LoadingIndicator } from './LoadingIndicator.tsx'
 import { hostFileOf } from './rpc.ts'
 import type { TextStore } from './store.ts'
@@ -58,6 +62,7 @@ function usePathClipped(
 
 /** Private registration inputs; the framework binds the registry source to useDocumentPreviews. */
 export interface TextPreviewInjected extends TextInjected {
+  readonly readDiff?: (sessionId: SessionId, path: string, signal: AbortSignal) => Promise<RemoteResult<WorkspaceGitDiff>>
   readonly hooks: { readonly documentPreviews: ObservableSnapshot<readonly DocumentPreviewDefinition[]> }
 }
 
@@ -76,7 +81,7 @@ export type TextPreviewProps =
  */
 export function TextPreview({
   useTabInfo, useResource, useStore, actions, loadPage, reloadPages,
-  loadAll, reloadAll, useDocumentPreviews, renderSlot, t,
+  loadAll, reloadAll, readDiff, useDocumentPreviews, renderSlot, t,
 }: TextPreviewProps): ReactNode {
   const { tab } = useTabInfo()
   const { navigation, signal } = tab
@@ -99,8 +104,28 @@ export function TextPreview({
   const pathRef = useRef<HTMLDivElement | null>(null)
   const pathTextRef = useRef<HTMLSpanElement | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [gitDiff, setGitDiff] = useState<WorkspaceGitDiff | undefined>(undefined)
+  const [showDiff, setShowDiff] = useState(true)
   const displayPath = meta.value?.absolutePath ?? current?.complete?.absolutePath ?? file.path
   usePathClipped(pathRef, pathTextRef, displayPath, state !== undefined)
+
+  useEffect(() => {
+    setGitDiff(undefined)
+    setShowDiff(true)
+    if (!canRead || readDiff === undefined) return undefined
+    const controller = new AbortController()
+    const onAbort = (): void => { controller.abort() }
+    signal.addEventListener('abort', onAbort, { once: true })
+    void readDiff(file.sessionId, file.path, controller.signal).then((result) => {
+      if (!controller.signal.aborted && result.ok && result.value.available) {
+        setGitDiff(result.value)
+      }
+    })
+    return () => {
+      signal.removeEventListener('abort', onAbort)
+      controller.abort()
+    }
+  }, [canRead, readDiff, file.sessionId, file.path, meta.value?.version, signal])
   // Every tab of this type is a `file` resource address, so its params are the
   // `file` type's; the union is narrowed on the one field read, not validated.
   const line = navigation.params !== undefined && 'line' in navigation.params ? navigation.params.line : undefined
@@ -236,6 +261,21 @@ export function TextPreview({
             <span className={css.pathName}>{name}</span>
           </span>
         </div>
+        {gitDiff !== undefined && gitDiff.kind === 'text' && gitDiff.patch !== '' && (
+          <Tooltip label={t(showDiff ? 'diff.hide' : 'diff.show', { added: gitDiff.added, removed: gitDiff.removed })} side="bottom" delayMs={500}>
+            <button
+              type="button"
+              className={clsx(css.tool, css.viewerTool, css.diffToggle)}
+              aria-pressed={showDiff}
+              data-textpreview-tool="diff"
+              onClick={() => { setShowDiff(value => !value) }}
+            >
+              <span>{t('diff.label')}</span>
+              <span className={css.diffAdded}>+{gitDiff.added}</span>
+              <span className={css.diffRemoved}>−{gitDiff.removed}</span>
+            </button>
+          </Tooltip>
+        )}
         <Menu
           open={menuOpen}
           anchor={(
@@ -294,15 +334,21 @@ export function TextPreview({
             && body.scrollTop + body.clientHeight >= body.scrollHeight - 1) loadNext()
         }}
       >
-        {!hasContent && current?.failure === undefined && (
-          <LoadingIndicator className={css.statusLine} label={t('loading')} />
-        )}
-        {content !== undefined && renderSlot('sidebar.right.tab.document', {
-          resourceAddress: tab.contentId, content, wrap: state.wrap, scrollportRef: bindScrollport,
-        }, {
-          entryKey: selected.id, hookContext: useTabInfo,
-          fallback: <p className={css.statusLine}>{t('rendererUnavailable', { name: selected.title() })}</p>,
-        })}
+        {gitDiff !== undefined && gitDiff.kind === 'text' && gitDiff.patch !== '' && showDiff
+          ? <InlineDiffView diff={gitDiff} truncatedLabel={t('diff.truncated')} />
+          : (
+            <>
+              {!hasContent && current?.failure === undefined && (
+                <LoadingIndicator className={css.statusLine} label={t('loading')} />
+              )}
+              {content !== undefined && renderSlot('sidebar.right.tab.document', {
+                resourceAddress: tab.contentId, content, wrap: state.wrap, scrollportRef: bindScrollport,
+              }, {
+                entryKey: selected.id, hookContext: useTabInfo,
+                fallback: <p className={css.statusLine}>{t('rendererUnavailable', { name: selected.title() })}</p>,
+              })}
+            </>
+          )}
         {current?.failure !== undefined && (hasContent
           ? (
             <p className={css.statusLine} data-textpreview-failed={current.failure.code}>
