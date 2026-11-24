@@ -47,17 +47,19 @@ When your repository needs different rules, mount the plugin with configuration:
 | `mutatingTools` | `write`, `edit`, `replace_lines`, `delete`, `multi_file_edit`, `ast_replace`, `move_file`, `copy_file` | Tools whose successful calls change files |
 | `shellTools` | `bash`, `pwsh` | Shell tools whose `command` argument can run a check |
 | `verificationTools` | `run_tests` | Tools whose successful call is itself a check; may be empty |
-| `verificationPatterns` | common test, type-check, lint and build commands | Regular expressions, tested case-insensitively; a command matching one counts as a check |
+| `verificationPatterns` | common test, type-check, lint and build commands, plus syntax-only checks (`node --check`, `python -m py_compile`, `python -m compileall`) | Regular expressions, tested case-insensitively; a command matching one counts as a check |
+| `onlyWithProjectChecks` | `true` | Remind only when the workspace root shows a way to check; a folder with none ends quietly |
+| `checkMarkers` | `package.json`, `pyproject.toml`, `pytest.ini`, `tox.ini`, `noxfile.py`, `setup.cfg`, `Cargo.toml`, `go.mod`, `Makefile`, `deno.json`, `deno.jsonc`, `composer.json`, `pom.xml`, `build.gradle`, `build.gradle.kts`, `Gemfile` | Files whose presence in the workspace root means the project can be checked. A `package.json` counts only when its `scripts` define a `test`, `lint`, `typecheck`, `type-check`, `check`, `build`, `verify` or `ci` step other than the `npm init` placeholder |
 | `ignoredPaths` | prose documents (`.md`, `.mdx`, `.markdown`, `.txt`, `.rst`, `.adoc`) | Changed paths that need no verification |
 | `maxReminders` | `1` | Reminders per user turn |
 | `maxListedPaths` | `5` | Paths named in the reminder before it counts the rest |
 | `hint` | empty | Text appended to the reminder, for example the exact commands of your repository |
 
-Invalid configuration fails at startup, never as a silent change of behavior: an invalid regular expression, an empty `mutatingTools` or `shellTools` list, or a count that is not an integer of at least 1. The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-verify-before-finish) lists every accepted value.
+Invalid configuration fails at startup, never as a silent change of behavior: an invalid regular expression, an empty `mutatingTools` or `shellTools` list, an empty `checkMarkers` list while `onlyWithProjectChecks` is on, or a count that is not an integer of at least 1. The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-verify-before-finish) lists every accepted value.
 
 ### What you get
 
-A model that edits a file and then answers without running a check receives one reminder and gets another step to run the project's checks or to say plainly that it could not. A model that ran a test, type check, lint or build after its last change never sees the reminder. A check that ran and failed still counts as run: the model saw the output, so asking again would not help.
+A model that edits a file and then answers without running a check receives one reminder and gets another step to run the project's checks or to say plainly that it could not. A model that ran a test, type check, lint or build after its last change never sees the reminder. A check that ran and failed still counts as run: the model saw the output, so asking again would not help. In a folder with nothing to run, such as a loose script with no manifest, the reminder stays silent: there is no project check to ask for, and the model's own answer says what it ran.
 
 -----
 
@@ -71,7 +73,7 @@ A model that edits a file and then answers without running a check receives one 
 
 - **Advisory, not veto.** The plugin never blocks a call or a turn. It adds one steering message at the point the loop would end, and the model decides what to do with it.
 - **At turn end, not per edit.** The per-edit validation in [`edit-validation`](../edit-validation/README.md) rolls back a change when a check fails. That is right for a check that must hold after every edit, and wrong for a multi-file rename, whose intermediate states are broken. This gate looks only at the end of the turn, when the work is meant to be consistent.
-- **Observe the tool pipeline, run nothing.** Detection reads `tools/post-execute`; the plugin spawns no process.
+- **Observe the tool pipeline, run nothing.** Detection reads `tools/post-execute`; the plugin spawns no process. When `onlyWithProjectChecks` is on it also reads the workspace root's marker files, once per reminder decision, through the optional `fs` service; without that service, a session folder, or a readable one, it reminds as if checks existed.
 
 ### Detection
 
@@ -84,7 +86,7 @@ Each agent has one record, kept in a `WeakMap` and cleared by a new user message
 
 ### Delivery
 
-On `agent/turn-stopping`, when the record holds unverified paths and fewer than `maxReminders` reminders went out, the plugin calls `agent.steer()` with a user message whose source is `{ kind: 'plugin', plugin: 'verify-before-finish', form: 'notice', summary: '<n> unverified change(s)' }`. The loop sees a pending next-step message and does not end the turn, so the model takes one more step. The message is appended to the session log like any other message.
+On `agent/turn-stopping`, when the record holds unverified paths, fewer than `maxReminders` reminders went out, and the workspace shows a way to check (or `onlyWithProjectChecks` is off), the plugin calls `agent.steer()` with a user message whose source is `{ kind: 'plugin', plugin: 'verify-before-finish', form: 'notice', summary: '<n> unverified change(s)' }`. The loop sees a pending next-step message and does not end the turn, so the model takes one more step. The message is appended to the session log like any other message.
 
 ### Source map
 

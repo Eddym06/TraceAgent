@@ -8,6 +8,8 @@ export type PluginsSettingsLocaleKey =
   | 'bashTitle' | 'bashDescription' | 'bashTimeoutMs' | 'bashTimeoutMsHint'
   | 'bashMaxOutputBytes' | 'bashMaxOutputBytesHint'
   | 'agentLoopTitle' | 'agentLoopDescription' | 'agentLoopMaxParallel' | 'agentLoopMaxParallelHint'
+  | 'todoReminderTitle' | 'todoReminderDescription' | 'todoReminderAfter' | 'todoReminderAfterHint'
+  | 'todoReminderMax' | 'todoReminderMaxHint'
   | 'webSearchTitle' | 'webSearchDescription'
   | 'webSearchApiKey' | 'webSearchApiKeyHint' | 'webSearchApiKeySet' | 'webSearchApiKeyUnset'
   | 'webSearchBaseUrl' | 'webSearchBaseUrlHint' | 'webSearchMaxUses' | 'webSearchMaxUsesHint'
@@ -47,6 +49,12 @@ export const en: Record<PluginsSettingsLocaleKey, string> = {
   agentLoopDescription: 'How the agent dispatches tool calls.',
   agentLoopMaxParallel: 'Parallel tool calls',
   agentLoopMaxParallelHint: 'Upper bound on parallel-safe calls running at once within one step.',
+  todoReminderTitle: 'Plan reminder',
+  todoReminderDescription: 'Nudges the agent to keep its task list current while it works.',
+  todoReminderAfter: 'Calls before a reminder',
+  todoReminderAfterHint: 'Tool calls without a task list update, while tasks remain unfinished, before the agent is reminded. 0 turns the reminder off.',
+  todoReminderMax: 'Reminders in a row',
+  todoReminderMaxHint: 'How many reminders the agent may ignore before it is left alone until it updates the list or you write again. 0 turns the reminder off.',
   webSearchTitle: 'Web search',
   webSearchDescription: 'The DeepSeek search provider.',
   webSearchApiKey: 'API key',
@@ -103,6 +111,12 @@ export const es: Record<PluginsSettingsLocaleKey, string> = {
   agentLoopDescription: 'Cómo despacha el agente las llamadas a herramientas.',
   agentLoopMaxParallel: 'Llamadas a herramientas en paralelo',
   agentLoopMaxParallelHint: 'Límite superior de llamadas seguras para paralelizar que se ejecutan a la vez dentro de un paso.',
+  todoReminderTitle: 'Aviso del plan',
+  todoReminderDescription: 'Empuja al agente a mantener su lista de tareas al día mientras trabaja.',
+  todoReminderAfter: 'Llamadas antes de un aviso',
+  todoReminderAfterHint: 'Llamadas a herramientas sin actualizar la lista de tareas, mientras queden tareas sin terminar, antes de avisar al agente. 0 desactiva el aviso.',
+  todoReminderMax: 'Avisos seguidos',
+  todoReminderMaxHint: 'Cuántos avisos puede ignorar el agente antes de dejarlo en paz hasta que actualice la lista o tú escribas de nuevo. 0 desactiva el aviso.',
   webSearchTitle: 'Búsqueda web',
   webSearchDescription: 'El proveedor de búsqueda de DeepSeek.',
   webSearchApiKey: 'Clave de API',

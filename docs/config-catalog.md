@@ -1892,7 +1892,7 @@ export interface PresetSpec {
 
 Depends on: [`ApprovalPolicy`](subsystems/approval.md) · [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/interaction/permission-presets/src/index.ts:144`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:248`](../packages/interaction/permission-presets/src/index.ts)
 
 <a id="eddym06traceagent-persona"></a>
 
@@ -2236,12 +2236,33 @@ export interface ChangeJournalConfig {
   root?: string
   /** Storage caps; defaults are documented by the journal package. */
   limits?: ChangeJournalLimits
+  /** Directory names and model extensions excluded from journal content capture. */
+  exclusions?: JournalExclusions
+  /** Bounds for temporary before/after snapshots around synchronous shell tools. */
+  externalSnapshot?: {
+    /** Whether synchronous shell tools get a temporary before/after snapshot. */
+    enabled?: boolean
+    /** Most bytes one snapshot may capture before it stops. */
+    maxBytes?: number
+    /** Most files one snapshot may capture before it stops. */
+    maxFiles?: number
+    /** Most snapshots that may be taken at the same time. */
+    maxConcurrent?: number
+  }
   /**
    * Tool coverage overrides keyed by model-facing tool name. Shipped defaults
    * classify every tool this repository registers; an unlisted tool counts as
    * `tool-not-tracked`.
    */
   untracked?: Record<string, ToolTracking>
+}
+
+/** Configuration for paths whose contents should not be retained in the journal. */
+export interface JournalExclusions {
+  /** Directory names excluded at any depth; replaces the defaults when supplied. */
+  directories?: readonly string[]
+  /** Case-insensitive file extensions including their leading dot; replaces the defaults when supplied. */
+  extensions?: readonly string[]
 }
 
 /** Coverage classification of one tool. */
@@ -2257,7 +2278,7 @@ export type ToolTracking =
 
 Depends on: [`ChangeJournalLimits`](../packages/session/workspace-change-journal/src/index.ts)
 
-Source: [`packages/session/session-checkpoint-policy/src/index.ts:44`](../packages/session/session-checkpoint-policy/src/index.ts)
+Source: [`packages/session/session-checkpoint-policy/src/index.ts:45`](../packages/session/session-checkpoint-policy/src/index.ts)
 
 <a id="eddym06traceagent-session-log-deepseek"></a>
 
@@ -3176,6 +3197,48 @@ export interface Config {
 
 Source: [`packages/browser/tool-browser/src/index.ts:46`](../packages/browser/tool-browser/src/index.ts)
 
+<a id="eddym06traceagent-tool-call-timeout-policy"></a>
+
+## `@eddym06/traceagent-tool-call-timeout-policy`
+
+Requires: `tools`
+
+```ts config-catalog
+/** Plugin configuration for `@eddym06/traceagent-tool-call-timeout-policy`. */
+export interface Config {
+  /** Default per-turn budgets applied until a session appends `'guard/limits'`. */
+  defaultLimits?: TurnLimitsConfig | undefined
+  /** Fallback USD pricing table (`provider/model` or `model`) when UI chat pricing is unset. */
+  modelPricing?: Record<string, TurnLimitModelPrice> | undefined
+}
+
+/** Optional per-turn budget defaults configured for this plugin instance. */
+export interface TurnLimitsConfig {
+  /** Maximum elapsed wall-clock minutes for a single turn. */
+  minutes?: number | undefined
+  /** Maximum agent steps executed in a single turn. */
+  steps?: number | undefined
+  /** Maximum estimated USD spent within a single turn. */
+  usd?: number | undefined
+  /** Warning threshold fraction in `[0.5, 0.95]` (`0.8` by default). */
+  warnAt?: number | undefined
+}
+
+/** USD per million tokens for one model route; omitted cache rates default to the input rate. */
+export interface TurnLimitModelPrice {
+  /** USD cost per million uncached input tokens. */
+  inputPerMTok: number
+  /** USD cost per million output tokens (inclusive of reasoning tokens). */
+  outputPerMTok: number
+  /** Optional USD cost per million cache-read input tokens. */
+  cacheReadPerMTok?: number | undefined
+  /** Optional USD cost per million cache-write input tokens. */
+  cacheWritePerMTok?: number | undefined
+}
+```
+
+Source: [`packages/guard/timeout-policy/src/index.ts:71`](../packages/guard/timeout-policy/src/index.ts)
+
 <a id="eddym06traceagent-tool-fs"></a>
 
 ## `@eddym06/traceagent-tool-fs`
@@ -3554,10 +3617,21 @@ export interface Config {
    * rejected.
    */
   allowParallelInProgress: boolean
+  /**
+   * Tool calls without a `todo_write` after which a list that still has unfinished tasks earns one
+   * reminder; `0` turns the reminder off (default {@link DEFAULT_STALE_AFTER_CALLS}). A user may
+   * override it at runtime in the `todo-reminder` settings namespace.
+   */
+  staleAfterCalls?: number
+  /**
+   * Reminders in a row the model may ignore before it is left alone until its next `todo_write` or user
+   * message (default {@link DEFAULT_MAX_STALE_REMINDERS}); `0` also turns the reminder off.
+   */
+  maxStaleReminders?: number
 }
 ```
 
-Source: [`packages/todo/tool-todo/src/index.ts:31`](../packages/todo/tool-todo/src/index.ts)
+Source: [`packages/todo/tool-todo/src/index.ts:38`](../packages/todo/tool-todo/src/index.ts)
 
 <a id="eddym06traceagent-tool-web"></a>
 
@@ -3671,6 +3745,12 @@ export interface Config {
    * prompting (the deterministic CI/unattended stance).
    */
   readonly policy?: ApprovalPolicy
+  /**
+   * The deployment's default {@link AutonomyLevel} for sessions without an
+   * `approval/autonomy` override — `'guided'` (default) asks on medium/high risk,
+   * `'stepwise'` asks before writes/commands, and `'autonomous'` auto-approves low/medium risk.
+   */
+  readonly autonomy?: AutonomyLevel
 }
 
 /**
@@ -3684,9 +3764,12 @@ export interface Config {
  *   the policy whose outcome is knowable without asking.
  */
 export type ApprovalPolicy = 'ask' | 'never'
+
+/** Three-level autonomy dial governing which risk levels require interactive approval. */
+export type AutonomyLevel = 'stepwise' | 'guided' | 'autonomous'
 ```
 
-Source: [`packages/interaction/user-approval/src/index.ts:128`](../packages/interaction/user-approval/src/index.ts)
+Source: [`packages/interaction/user-approval/src/index.ts:211`](../packages/interaction/user-approval/src/index.ts)
 
 <a id="eddym06traceagent-verify-before-finish"></a>
 
@@ -3716,10 +3799,21 @@ export interface Config {
   maxListedPaths?: number
   /** Deployment text appended to the reminder, for example the exact check commands of a repository. */
   hint?: string
+  /**
+   * Whether the reminder fires only in a workspace that shows a way to check (default true). When the workspace
+   * root has none of the `checkMarkers`, there is nothing to ask the model to run, so the turn ends quietly.
+   * Without a filesystem service or a session folder the gate cannot look and reminds as before.
+   */
+  onlyWithProjectChecks?: boolean
+  /**
+   * Files in the workspace root whose presence means the project can be checked (default: common manifests). A
+   * `package.json` counts only when its `scripts` define a test, lint, type-check or build step.
+   */
+  checkMarkers?: string[]
 }
 ```
 
-Source: [`packages/guard/verify-before-finish/src/index.ts:25`](../packages/guard/verify-before-finish/src/index.ts)
+Source: [`packages/guard/verify-before-finish/src/index.ts:28`](../packages/guard/verify-before-finish/src/index.ts)
 
 <a id="eddym06traceagent-web"></a>
 
@@ -4040,7 +4134,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-subprocess-local` ([`packages/subprocess/subprocess-local/src/index.ts`](../packages/subprocess/subprocess-local/src/index.ts))
 - `@eddym06/traceagent-terminal` ([`packages/terminal/terminal/src/index.ts`](../packages/terminal/terminal/src/index.ts))
 - `@eddym06/traceagent-tool-ask-user` — requires `tools` · `userQuestions` ([`packages/interaction/tool-ask-user/src/index.ts`](../packages/interaction/tool-ask-user/src/index.ts))
-- `@eddym06/traceagent-tool-call-timeout-policy` — requires `tools` ([`packages/guard/timeout-policy/src/index.ts`](../packages/guard/timeout-policy/src/index.ts))
 - `@eddym06/traceagent-tool-cordis` — requires `tools` · `systemPrompt` · `dynamicCordisRunner` · `cordisInspect` ([`packages/extensions/tool-cordis/src/index.ts`](../packages/extensions/tool-cordis/src/index.ts))
 - `@eddym06/traceagent-tool-extras` — requires `tools` · `subprocess` · `fs` ([`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts))
 - `@eddym06/traceagent-tool-multi-file-edit` — requires `tools` · `fs` · `executionSafety` · `systemPrompt` · `editValidation` ([`packages/fs/tool-multi-file-edit/src/index.ts`](../packages/fs/tool-multi-file-edit/src/index.ts))

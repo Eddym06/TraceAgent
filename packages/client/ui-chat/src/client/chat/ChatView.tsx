@@ -222,8 +222,8 @@ const ChatNodeList = memo(function ChatNodeList({ order, ...seatProps }: ChatNod
     setSegmentChoice(previous => new Map(previous).set(segmentId, open))
   }, [])
   const segments = useMemo(
-    () => deriveTurnSegments(order, nodeStore, seatProps.compactTranscript, seatProps.historyIncomplete),
-    [order, nodeStore, seatProps.compactTranscript, seatProps.historyIncomplete],
+    () => deriveTurnSegments(order, nodeStore, seatProps.compactTranscript),
+    [order, nodeStore, seatProps.compactTranscript],
   )
   // The pills are siblings of the node seats, not part of one: a pill must outlive its last step's seat
   // while older history loads or that node is momentarily absent, or the segment would lose its trace.
@@ -360,12 +360,11 @@ export function ChatView({
   const hasMore = useSession(s => s.hasMore)
   const loadingOlder = useSession(s => s.loadingOlder)
   const compactTranscript = useTranscriptView(mode => mode === 'compact')
-  // Unloaded older history does not hide the pill of a Turn whose own start is loaded.
+  // Unloaded older history does not hide the live status of a running Turn, even when its own start is not loaded.
   const liveControlKey = compactTranscript ? (() => {
     const key = order.findLast(candidate => nodeStore.get(candidate)?.kind === 'turn-process')
     const location = key === undefined ? undefined : nodeStore.get(key)?.location
     const active = (location?.kind === 'turn' || location?.kind === 'step') && location.turn.status !== 'closed'
-      && (!hasMore || location.turn.start !== undefined)
     return active ? key : undefined
   })() : undefined
   const livePill = liveControlKey !== undefined

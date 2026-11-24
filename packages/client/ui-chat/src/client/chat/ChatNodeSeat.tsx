@@ -78,19 +78,16 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
       actions.setTurnProcessOpen(processSpec.turn, processSpec.answerStep ?? LIVE_ANSWER_STEP, open)
     }
   }, [actions, processSpec])
-  // Older history that is not loaded does not make this Turn incomplete: once its own
-  // start is in the window, everything after it is too, because the window is the log's tail.
-  const turnComplete = !historyIncomplete || turnStartSeq(routedNode) !== undefined
+  // The window is the log's tail, so a Turn whose start is not loaded still has its latest steps. They fold
+  // like any other: leaving them loose made the pills vanish while older history loaded.
   const processWindowReady = processSpec !== undefined
     && processPresentation !== undefined
     && compactTranscript
     && processPresentation.turnClosed
-    && turnComplete
   // While the Turn runs, its steps fold under the discrete pill just like settled Turns.
   const live = processSpec !== undefined
     && processPresentation !== undefined
     && compactTranscript
-    && turnComplete
     && !processPresentation.turnClosed
   const nodeStore = useChat(snapshot => snapshot.nodes)
   const turnKeys = useChat(snapshot => processSpec !== undefined && live

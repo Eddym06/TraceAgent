@@ -38,7 +38,6 @@ export function deriveTurnSegments(
   order: readonly string[],
   nodeStore: Pick<ChatNodeStore, 'get'>,
   compactTranscript: boolean,
-  historyIncomplete: boolean,
 ): TurnSegmentsResult {
   const byMemberKey = new Map<string, { readonly segment: TurnSegment; readonly indexInSegment: number }>()
   const pillAfterKey = new Map<string, TurnSegment>()
@@ -68,8 +67,8 @@ export function deriveTurnSegments(
     const location = control.location
     if (location.kind !== 'turn' && location.kind !== 'step') continue
     const spec = control.data
-    const turnComplete = !historyIncomplete || turnStartSeq(control) !== undefined
-    if (!turnComplete) continue
+    // A Turn whose start lies in unloaded older history still folds the steps that are loaded: leaving them
+    // loose makes the pills vanish while the page loads, and they return once the rest arrives.
 
     const turnClosed = location.turn.status === 'closed'
     const live = !turnClosed

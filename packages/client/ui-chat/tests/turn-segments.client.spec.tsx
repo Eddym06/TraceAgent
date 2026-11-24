@@ -46,7 +46,7 @@ describe('deriveTurnSegments', () => {
       { key: 'a2', kind: 'assistant-step', anchorSeq: 10, location: loc, data: { step: 3, blocks: [{ kind: 'text', text: 'Final answer' }] } } as unknown as ChatNode,
     ]
     const store = new Map(nodes.map(n => [n.key, n]))
-    const result = deriveTurnSegments(nodes.map(n => n.key), store, true, false)
+    const result = deriveTurnSegments(nodes.map(n => n.key), store, true)
 
     expect(result.primaryByTurn.get(1)?.memberKeys).toEqual(['t1'])
     expect(result.pillAfterKey.get('t1')?.id).toBe('1:0')
@@ -55,5 +55,30 @@ describe('deriveTurnSegments', () => {
     expect(result.pillAfterKey.get('t3')?.memberKeys).toEqual(['t2', 't3'])
     expect(result.byMemberKey.get('t2')?.indexInSegment).toBe(0)
     expect(result.byMemberKey.get('t3')?.indexInSegment).toBe(1)
+  })
+
+  it('still folds the loaded steps of a running Turn whose start is not in the loaded history', () => {
+    const open = { ...turnLocation(2, false) }
+    const loc = { ...open, turn: { ...open.turn, start: undefined } }
+    const nodes: ChatNode[] = [
+      {
+        key: 'tp2',
+        kind: 'turn-process',
+        anchorSeq: 150,
+        location: loc,
+        data: {
+          turn: 2, controlAnchorSeq: 150, processStartSeq: 150, answerAnchorSeq: null, answerStep: null,
+          inlineReasoning: false, messageCount: 0, toolCallCount: 2, subagentCount: 0,
+        },
+      } as unknown as ChatNode,
+      { key: 'r1', kind: 'tool-call', anchorSeq: 151, location: loc, data: { callId: 'c1', name: 'read', argsRaw: '{}', status: 'settled' } } as unknown as ChatNode,
+      { key: 'r2', kind: 'tool-call', anchorSeq: 152, location: loc, data: { callId: 'c2', name: 'edit', argsRaw: '{}', status: 'running' } } as unknown as ChatNode,
+    ]
+    const store = new Map(nodes.map(n => [n.key, n]))
+    const result = deriveTurnSegments(nodes.map(n => n.key), store, true)
+
+    expect(result.primaryByTurn.get(2)?.memberKeys).toEqual(['r1', 'r2'])
+    expect(result.primaryByTurn.get(2)?.live).toBe(true)
+    expect(result.pillAfterKey.get('r2')?.id).toBe('2:0')
   })
 })

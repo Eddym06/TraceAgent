@@ -44,8 +44,16 @@ Choose it when one agent session should own the task list — the common shape f
 | Field | Default | Meaning |
 |---|---|---|
 | `allowParallelInProgress` | required | Whether several todos may be `in_progress` at once; also selects the active-status clause of the model description |
+| `staleAfterCalls` | `8` | Tool calls without a `todo_write`, while a task is unfinished, before the model gets one reminder; `0` turns the reminder off |
+| `maxStaleReminders` | `2` | Reminders the model may ignore in a row before it is left alone until its next `todo_write` or user message; `0` turns the reminder off |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-todo) is the exhaustive source for the accepted field.
+The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-todo) is the exhaustive source for the accepted fields. A count that is not an integer of at least 0 fails at load.
+
+### Keeping the list current
+
+Models tend to write the plan once and update it only at the end. The package counts the calls an agent makes after its last `todo_write` while at least one task is not completed. When the count reaches `staleAfterCalls` it adds one notice to that call's result: how many calls the list has been still, the task in progress, and the instruction to mark finished work `completed` and the next task `in_progress`. A `todo_write` restarts the count and the ignored-reminder tally; a user message does too, and a list with every task completed, or none, is never reminded. After `maxStaleReminders` reminders in a row the model is left alone.
+
+Users can change both numbers at runtime in Settings, under Plugins, in the **Plan reminder** card (settings namespace `todo-reminder`). A saved value overrides the composition value for the next call; resetting a field returns to the composition value. The reminder is advisory: it never blocks a call or edits the list.
 
 ### What each call does
 
@@ -149,6 +157,20 @@ Token growth scales with every full list the model submits, and those call argum
 #### KV Cache effect
 
 Append-only; newly visible content follows the reusable request prefix and does not invalidate existing KV-cache entries.
+
+### Stale-list reminder
+
+#### What the model sees
+
+When the list goes stale, the result of the call that reached the threshold carries one plugin notice: `Your todo list has not changed in <n> tool calls and still has unfinished tasks (in progress: <id> "<content>"). Update it now with todo_write: mark what you finished as completed and the next task as in_progress, or add or remove tasks if the plan changed. Keep it current as you work instead of leaving the updates for the end.` With no task in progress the parenthesis reads `next: <id> "<content>"`. The notice is a logged `user/message` with source `{ kind: 'plugin', plugin: 'tool-todo', form: 'notice' }`.
+
+#### Token effect
+
+About 60 tokens per reminder, at most `maxStaleReminders` per stretch of work; zero when the model keeps its list current.
+
+#### KV Cache effect
+
+Append-only, like every notice; it follows the reusable request prefix.
 
 ## Known Limitations and Deferred Work
 

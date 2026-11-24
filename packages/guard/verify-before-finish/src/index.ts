@@ -6,6 +6,7 @@
  * @module @eddym06/traceagent-verify-before-finish
  */
 
+import { basename, join } from 'node:path'
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { Agent, PreStepDecision } from '@eddym06/traceagent-agent'
@@ -13,6 +14,8 @@ import { createUserMessage } from '@eddym06/traceagent-llm'
 import type { ContentBlock, MessageSource } from '@eddym06/traceagent-llm'
 // Type-only: the `tools/*` events this gate listens to merge into the cordis `Events` map.
 import type {} from '@eddym06/traceagent-tools'
+// Type-only: the optional `ctx.fs` service the gate reads project manifests through.
+import type {} from '@eddym06/traceagent-fs'
 
 export const name = 'verify-before-finish'
 
@@ -39,6 +42,17 @@ export interface Config {
   maxListedPaths?: number
   /** Deployment text appended to the reminder, for example the exact check commands of a repository. */
   hint?: string
+  /**
+   * Whether the reminder fires only in a workspace that shows a way to check (default true). When the workspace
+   * root has none of the `checkMarkers`, there is nothing to ask the model to run, so the turn ends quietly.
+   * Without a filesystem service or a session folder the gate cannot look and reminds as before.
+   */
+  onlyWithProjectChecks?: boolean
+  /**
+   * Files in the workspace root whose presence means the project can be checked (default: common manifests). A
+   * `package.json` counts only when its `scripts` define a test, lint, type-check or build step.
+   */
+  checkMarkers?: string[]
 }
 
 const DEFAULT_MUTATING_TOOLS = ['write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'ast_replace', 'move_file', 'copy_file']
@@ -51,6 +65,9 @@ const DEFAULT_VERIFICATION_PATTERNS = [
   String.raw`\b(vitest|jest|mocha|pytest|tox|nox|tsc|eslint|oxlint|ruff|mypy|pyright|flake8|rubocop|phpunit)\b`,
   String.raw`\bnode\s+(\S+\s+)*--test\b`,
   String.raw`\bpython3?\s+-m\s+(pytest|unittest|mypy|ruff|pyright)\b`,
+  // Syntax-only checks: cheap, and the only ones a loose script has.
+  String.raw`\bnode\s+(\S+\s+)*--check\b`,
+  String.raw`\bpython3?\s+-m\s+(py_compile|compileall)\b`,
   String.raw`\bcargo\s+(test|check|build|clippy|nextest)\b`,
   String.raw`\bgo\s+(test|vet|build)\b`,
   String.raw`\b(dotnet|mvn|gradle|gradlew)\s+(test|build|verify|check)\b`,
@@ -59,6 +76,16 @@ const DEFAULT_VERIFICATION_PATTERNS = [
 ]
 
 const DEFAULT_IGNORED_PATHS = [String.raw`\.(md|mdx|markdown|txt|rst|adoc)$`]
+
+const DEFAULT_CHECK_MARKERS = [
+  'package.json', 'pyproject.toml', 'pytest.ini', 'tox.ini', 'noxfile.py', 'setup.cfg', 'Cargo.toml', 'go.mod',
+  'Makefile', 'deno.json', 'deno.jsonc', 'composer.json', 'pom.xml', 'build.gradle', 'build.gradle.kts', 'Gemfile',
+]
+
+/** The `package.json` scripts that count as a check. */
+const CHECK_SCRIPT = /^(test|tests|lint|typecheck|type-check|check|build|verify|ci)(:|$)/i
+/** The placeholder `npm init` writes as the test script; it checks nothing. */
+const PLACEHOLDER_TEST = /no test specified/i
 
 export const Config: z<Config> = z.object({
   mutatingTools: z.array(z.string()).default(DEFAULT_MUTATING_TOOLS),
@@ -69,6 +96,8 @@ export const Config: z<Config> = z.object({
   maxReminders: z.number().default(1),
   maxListedPaths: z.number().default(5),
   hint: z.string().default(''),
+  onlyWithProjectChecks: z.boolean().default(true),
+  checkMarkers: z.array(z.string()).default(DEFAULT_CHECK_MARKERS),
 })
 
 /**
@@ -89,6 +118,29 @@ interface TurnState {
 
 /** Placeholder for a mutation whose arguments name no path. */
 const UNKNOWN_PATH = '(unknown path)'
+
+/** Largest `package.json` read, in bytes; a larger one is read truncated and counts as defining checks. */
+const MANIFEST_BYTES = 256 * 1024
+
+/**
+ * Whether a `package.json` defines at least one real check script.
+ * @param text - the manifest's text.
+ * @returns false for a manifest with no scripts, only non-check scripts, or only the `npm init` test placeholder;
+ *   true when the text does not parse, because an unreadable manifest tells nothing.
+ */
+function packageDefinesChecks(text: string): boolean {
+  let manifest: unknown
+  try {
+    manifest = JSON.parse(text)
+  } catch {
+    // Unparsable JSON: the manifest says nothing about checks, so the gate keeps reminding.
+    return true
+  }
+  const scripts = (manifest as { scripts?: unknown } | null)?.scripts
+  if (typeof scripts !== 'object' || scripts === null) return false
+  return Object.entries(scripts).some(([name, command]) =>
+    CHECK_SCRIPT.test(name) && !(typeof command === 'string' && PLACEHOLDER_TEST.test(command)))
+}
 
 /**
  * Compile every pattern, naming the config key and the pattern when one is invalid.
@@ -192,8 +244,37 @@ export function apply(ctx: Context, config: Config): void {
   const maxReminders = positiveInteger('maxReminders', config.maxReminders as number)
   const maxListedPaths = positiveInteger('maxListedPaths', config.maxListedPaths as number)
   const hint = (config.hint as string).trim()
+  const onlyWithProjectChecks = config.onlyWithProjectChecks as boolean
+  const checkMarkers = config.checkMarkers as string[]
+  if (onlyWithProjectChecks && checkMarkers.length === 0) {
+    throw new Error('verify-before-finish: `checkMarkers` must not be empty while `onlyWithProjectChecks` is on')
+  }
 
   const states = new WeakMap<Agent, TurnState>()
+
+  /**
+   * Whether the agent's workspace shows a way to check. Unknown counts as yes, so the gate behaves as it did
+   * before when it cannot look (no filesystem service, no session folder, an unreadable folder).
+   */
+  async function projectHasChecks(agent: Agent, signal: AbortSignal): Promise<boolean> {
+    const fs = ctx.get('fs')
+    const cwd = agent.session.header.cwd
+    if (fs === undefined || cwd === undefined || cwd.length === 0) return true
+    try {
+      for (const marker of checkMarkers) {
+        const target = await fs.resolve(join(cwd, marker), { signal })
+        const info = await fs.stat(target, signal)
+        if (info?.type !== 'file') continue
+        if (basename(marker) !== 'package.json') return true
+        const bytes = await fs.readBytes(target, signal, MANIFEST_BYTES)
+        if (packageDefinesChecks(new TextDecoder().decode(bytes))) return true
+      }
+      return false
+    } catch {
+      // An unreadable folder or manifest tells nothing about the project; reminding is the safe answer.
+      return true
+    }
+  }
 
   /** The agent's state for the current user turn, created on first use. */
   function stateOf(agent: Agent): TurnState {
@@ -247,9 +328,11 @@ export function apply(ctx: Context, config: Config): void {
     return next()
   })
 
-  ctx.on('agent/turn-stopping', ({ agent }) => {
+  ctx.on('agent/turn-stopping', async ({ agent, signal }) => {
     const state = states.get(agent)
     if (state === undefined || state.paths.size === 0 || state.verified || state.reminders >= maxReminders) return
+    // A project with nothing to run gives the reminder nothing to ask for; the model's own answer says what it ran.
+    if (onlyWithProjectChecks && !(await projectHasChecks(agent, signal))) return
     state.reminders++
     const listed = [...state.paths].slice(0, maxListedPaths)
     const omitted = state.paths.size - listed.length

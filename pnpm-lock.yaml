@@ -7492,6 +7492,12 @@ importers:
       '@eddym06/traceagent-agent-loop-testkit':
         specifier: workspace:^
         version: link:../../test-support/agent-loop-testkit
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../../fs/fs-local
       '@eddym06/traceagent-llm':
         specifier: workspace:^
         version: link:../../llm/llm
@@ -11660,6 +11666,9 @@ importers:
       '@eddym06/traceagent-session-projection':
         specifier: workspace:^
         version: link:../../session/session-projection
+      '@eddym06/traceagent-settings':
+        specifier: workspace:^
+        version: link:../../settings/settings
       '@eddym06/traceagent-system-prompt':
         specifier: workspace:^
         version: link:../../core/system-prompt

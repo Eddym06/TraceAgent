@@ -101,7 +101,16 @@ export interface ChangeJournalConfig {
   /** Directory names and model extensions excluded from journal content capture. */
   exclusions?: JournalExclusions
   /** Bounds for temporary before/after snapshots around synchronous shell tools. */
-  externalSnapshot?: { enabled?: boolean; maxBytes?: number; maxFiles?: number; maxConcurrent?: number }
+  externalSnapshot?: {
+    /** Whether synchronous shell tools get a temporary before/after snapshot. */
+    enabled?: boolean
+    /** Most bytes one snapshot may capture before it stops. */
+    maxBytes?: number
+    /** Most files one snapshot may capture before it stops. */
+    maxFiles?: number
+    /** Most snapshots that may be taken at the same time. */
+    maxConcurrent?: number
+  }
   /**
    * Tool coverage overrides keyed by model-facing tool name. Shipped defaults
    * classify every tool this repository registers; an unlisted tool counts as
