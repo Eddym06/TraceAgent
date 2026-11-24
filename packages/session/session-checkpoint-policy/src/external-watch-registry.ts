@@ -76,9 +76,9 @@ export interface ExternalWatchRegistryOptions {
   /** Watcher source; defaults are supplied by the caller. */
   readonly backend: WatchBackend
   /** Called for each record any tracker appends. */
-  readonly onRecord?: (sessionId: string, record: ExternalChangeRecord) => void
+  readonly onRecord: (sessionId: string, record: ExternalChangeRecord) => void
   /** Diagnostic sink. */
-  readonly warn?: (message: string) => void
+  readonly warn: (message: string) => void
   /** Wall clock; defaults to `Date.now`. */
   readonly now?: () => number
 }
@@ -139,7 +139,7 @@ export interface ExternalWatchRegistry {
  */
 export function createExternalWatchRegistry(options: ExternalWatchRegistryOptions): ExternalWatchRegistry {
   const now = options.now ?? Date.now
-  const warn = options.warn ?? (() => {})
+  const warn = options.warn
   const trackers = new Map<string, { tracker: ExternalWatchTracker; root: string; used: number }>()
   const starting = new Map<string, Promise<ExternalWatchTracker | undefined>>()
   const activities = new Map<string, ActivityTracker>()
@@ -192,7 +192,7 @@ export function createExternalWatchRegistry(options: ExternalWatchRegistryOption
       exclusions: options.exclusions,
       announceStart: hadEarlierActivity,
       context: since => activity(sessionId).snapshot(since, turns.get(sessionId)),
-      onRecord: (record) => { options.onRecord?.(sessionId, record) },
+      onRecord: (record) => { options.onRecord(sessionId, record) },
       warn,
       now,
     })

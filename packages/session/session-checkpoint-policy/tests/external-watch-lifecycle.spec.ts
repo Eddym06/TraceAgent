@@ -11,9 +11,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createExternalTimeline } from '@eddym06/traceagent-workspace-change-journal'
 import type { ExternalChangeRecord, ExternalTimeline } from '@eddym06/traceagent-workspace-change-journal'
 import { createWorkerWatchBackend } from '../src/external-watch-backend.ts'
-import type { WatchBackend, WatchBatch, WatchHandle, WatchHandlers } from '../src/external-watch-backend.ts'
+import type { WatchBackend, WatchBatch, WatchHandle } from '../src/external-watch-backend.ts'
 import { createExternalWatchTracker, resolveExternalWatchConfig } from '../src/external-watch.ts'
-import { cleanupHomes, killable, last, makeHome, makeRig, SESSION, sha, sleep } from './external-watch-kit.ts'
+import { cleanupHomes, killable, last, makeHome, makeRig, scripted, SESSION, sha, sleep } from './external-watch-kit.ts'
 
 afterEach(cleanupHomes)
 
@@ -21,54 +21,6 @@ const exclusions = { directories: ['node_modules'], extensions: ['.safetensors']
 
 function realBackend(): WatchBackend {
   return createWorkerWatchBackend({ batchMs: 20, maxBatchPaths: 5000, excludedDirectories: exclusions.directories, stopTimeoutMs: 3000 })
-}
-
-/** A scripted watcher: the test decides which batches, errors, and exits the tracker sees. */
-function scripted(): {
-  backend: WatchBackend
-  starts: number
-  current(): { handlers: WatchHandlers; handle: WatchHandle & { alive: boolean; answers: boolean } }
-  failures: { count: number }
-} {
-  const state = {
-    starts: 0,
-    handlers: undefined as WatchHandlers | undefined,
-    handle: undefined as (WatchHandle & { alive: boolean; answers: boolean }) | undefined,
-    failures: { count: 0 },
-  }
-  const backend: WatchBackend = {
-    async start(_root, handlers) {
-      state.starts += 1
-      if (state.failures.count > 0) {
-        state.failures.count -= 1
-        throw new Error('scripted start failure')
-      }
-      const handle = {
-        alive: true,
-        answers: true,
-        async flush() {
-          return handle.answers
-        },
-        async stop() {
-          handle.alive = false
-        },
-      }
-      state.handlers = handlers
-      state.handle = handle
-      return handle
-    },
-  }
-  return {
-    backend,
-    get starts() {
-      return state.starts
-    },
-    current: () => ({
-      handlers: state.handlers as WatchHandlers,
-      handle: state.handle as WatchHandle & { alive: boolean; answers: boolean },
-    }),
-    failures: state.failures,
-  }
 }
 
 const batch = (overrides: Partial<WatchBatch> = {}): WatchBatch => ({ paths: [], overflow: false, rootEvent: false, ...overrides })

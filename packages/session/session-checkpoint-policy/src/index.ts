@@ -673,6 +673,10 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       warn: (message) => { ctx.logger.warn('%s', message) },
     })
     inPlaceChangeJournal = tracker
+    // Readers of the external timeline (review surfaces, diagnostics) and the live watchers.
+    if (externalTimeline !== undefined && externalWatchers !== undefined) {
+      ctx.provide('workspaceExternalChanges' as never, { timeline: externalTimeline, watchers: externalWatchers } as never)
+    }
     workspaceUndo = undo
     ctx.provide('workspaceUndo' as never, workspaceUndo as never)
     // The same journal the undo engine restores feeds the Files pane's change

@@ -199,6 +199,8 @@ interface OpenTurn {
   readonly observed: Map<string, FsObservation>
   /** Journal-relative paths this turn captured, to tell which external changes affect its undo. */
   readonly touched: Set<string>
+  /** Journal-relative paths the external watcher reported outside a shell command during this turn. */
+  readonly externalSeen: Set<string>
   readonly onState: ((state: TurnUndoState) => void) | undefined
   state: TurnUndoState
 }
@@ -407,6 +409,7 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
           untrackedTools: [],
           observed: new Map(),
           touched: new Set(),
+          externalSeen: new Set(),
           onState,
           state,
         })
@@ -420,6 +423,8 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
       if (open === undefined || open.turn !== turn) return undefined
       turns.delete(sessionId)
       if (open.handle === undefined) return open.state
+      // The shell comparison may journal a path after the watcher reported it.
+      for (const key of open.externalSeen) if (open.touched.has(key)) mark(open, EXTERNAL_CHANGE_DURING_TURN)
       try {
         const record = await open.handle.seal({ read: async path => await options.readAfter(open.root, path, open.observed.get(path)) })
         const state = turnUndoState(turn, [...record.limits, ...open.reasons], record.untrackedTools ?? open.untrackedTools)
@@ -465,7 +470,11 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
         if (unrecovered) mark(open, EXTERNAL_COVERAGE_INCOMPLETE)
         return
       }
-      if (record.path !== undefined && open.touched.has(touchedKey(record.path))) mark(open, EXTERNAL_CHANGE_DURING_TURN)
+      // A change during a shell command is already covered by the command's own coverage reason.
+      if (record.path === undefined || record.phase === 'shell') return
+      const key = touchedKey(record.path)
+      open.externalSeen.add(key)
+      if (open.touched.has(key)) mark(open, EXTERNAL_CHANGE_DURING_TURN)
     },
     noteExternalCoverage(sessionId) {
       const open = turns.get(sessionId)

@@ -47,8 +47,7 @@ describe('external timeline storage', () => {
     const timeline = createExternalTimeline({ root: await home() })
     const first = record({ kind: 'created', afterHash: hash, size: 12, entry: 'file', turn: 2, tools: ['bash'], phase: 'shell' })
     const second = record({ kind: 'deleted', path: 'old/b.txt', beforeHash: hash })
-    const gap = record({ kind: 'gap', path: undefined, gap: 'watcher-overflow', reconciled: true })
-    delete (gap as { path?: string }).path
+    const gap: ExternalChangeRecord = { v: 1, at: 1000, kind: 'gap', source: 'watch', phase: 'idle', gap: 'watcher-overflow', reconciled: true }
     expect(await timeline.append('session-1', [first, second])).toEqual({ written: 2, dropped: 0 })
     expect(await timeline.append('session-1', [gap])).toEqual({ written: 1, dropped: 0 })
     expect((await timeline.read('session-1')).records).toEqual([first, second, gap])
@@ -68,10 +67,10 @@ describe('external timeline storage', () => {
     const timeline = createExternalTimeline({
       root,
       files: {
-        mkdir: async (...args) => {
+        mkdir: (async (...args: Parameters<typeof mkdir>) => {
           if (broken) throw new Error('read-only volume')
           return await mkdir(...args)
-        },
+        }) as typeof mkdir,
         readFile,
         appendFile,
       },

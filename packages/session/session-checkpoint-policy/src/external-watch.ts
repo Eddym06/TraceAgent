@@ -152,9 +152,11 @@ export interface ExternalWatchTrackerOptions {
   /** Called for each record appended to the timeline. */
   readonly onRecord?: (record: ExternalChangeRecord) => void
   /** Diagnostic sink. */
-  readonly warn?: (message: string) => void
+  readonly warn: (message: string) => void
   /** Wall clock; defaults to `Date.now`. */
   readonly now?: () => number
+  /** Filesystem calls; omission uses the host filesystem. */
+  readonly files?: ExternalWatchFiles
 }
 
 /** One running watcher and its index for one session. */
@@ -197,6 +199,10 @@ export interface ExternalWatchTracker {
   readonly indexedFiles: number
   /** Whether the baseline walk finished and covered the whole workspace. */
   readonly indexComplete: boolean
+  /** Whether the baseline walk ended, whether or not it covered the whole workspace. */
+  readonly baselineFinished: boolean
+  /** Whether a watcher thread is running now; false before `start`, during a restart, and after `stop`. */
+  readonly running: boolean
   /** Stop the watcher, wait for its thread and the processing queue, and release timers. */
   stop(): Promise<void>
 }
@@ -207,6 +213,8 @@ interface IndexEntry {
   readonly size: number
   readonly sig: string
   readonly hash?: string
+  /** The agent's own write produced this state; an event that finds it unchanged is the write's echo. */
+  readonly own?: true
 }
 
 interface WalkResult {
@@ -215,6 +223,12 @@ interface WalkResult {
 }
 
 const READ_CHUNK = 64 * 1024
+
+/** Scheduling delay, beyond `batchMs`, within which a watcher report may still describe an earlier write. */
+const LATE_EVENT_MS = 250
+
+/** Delivery time from the operating system to the watcher thread that remains after the baseline barrier. */
+const BASELINE_SETTLE_MS = 100
 
 /** Outcome of reading a file for its hash. */
 interface HashResult {
@@ -248,6 +262,24 @@ function stateOf(stats: BigIntStats): { type: ExternalEntryType; size: number; s
 
 const MISSING_CODES = new Set(['ENOENT', 'ENOTDIR'])
 
+/** Case is folded on the platforms whose default filesystems ignore it. */
+const FILESYSTEM_IGNORES_CASE = ['win32', 'darwin'].includes(process.platform)
+
+/** Settle a promise whose failure has already been reported or cannot matter. */
+const ignore = (): undefined => undefined
+
+/** Filesystem calls the tracker performs; substituting them reaches failures the host filesystem cannot produce on demand. */
+export interface ExternalWatchFiles {
+  /** Read metadata without following links. */
+  readonly lstat: typeof lstat
+  /** List a directory with entry types. */
+  readonly readdir: typeof readdir
+  /** Open a file for reading. */
+  readonly open: typeof open
+  /** Resolve a path to its canonical form. */
+  readonly realpath: typeof realpath
+}
+
 /**
  * Create the tracker for one session's workspace.
  * @param options - session, root, timeline, backend, and settings.
@@ -256,8 +288,9 @@ const MISSING_CODES = new Set(['ENOENT', 'ENOTDIR'])
 export function createExternalWatchTracker(options: ExternalWatchTrackerOptions): ExternalWatchTracker {
   const config = options.config
   const now = options.now ?? Date.now
-  const warn = options.warn ?? (() => {})
-  const caseInsensitive = options.caseInsensitive ?? (process.platform === 'win32' || process.platform === 'darwin')
+  const warn = options.warn
+  const fsOps = options.files ?? { lstat, readdir, open, realpath }
+  const caseInsensitive = options.caseInsensitive ?? FILESYSTEM_IGNORES_CASE
   const logicalRoot = resolve(options.root)
   let root = logicalRoot
   let rootIdentity: string | undefined
@@ -269,6 +302,7 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
   let stopping = false
   let started = false
   let baselineDone = false
+  let baselineFinishedAt = 0
   let indexIsComplete = true
   let failed = false
   let lost = false
@@ -293,11 +327,15 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
   const excludedDirectory = (path: string, isDirectory: boolean): boolean =>
     isExcludedJournalPath(isDirectory ? `${path}/placeholder` : path, { directories: options.exclusions.directories, extensions: [] })
 
+  /** Serialize `task` after every earlier task; a failure rejects its caller and never stalls the queue. */
   function enqueue<T>(task: () => Promise<T> | T): Promise<T> {
     const run = queue.then(task)
-    queue = run.catch(() => undefined)
+    queue = run.catch(ignore)
     return run
   }
+
+  /** Report a failed background task; the queue itself keeps running. */
+  const reportFailure = (what: string) => (error: unknown): void => { warn(`external change ${what} failed: ${String(error)}`) }
 
   const contextAt = (since: number): WatchContext => options.context?.(since) ?? { phase: 'idle' }
 
@@ -336,39 +374,62 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
     return { ...baseRecord('watch', context), kind: 'gap', gap: reason, ...reconciled === undefined ? {} : { reconciled } }
   }
 
+  /** One change record: what the entry is now, what it was, and the hashes known on each side. */
+  function changeRecord(
+    source: 'watch' | 'reconcile',
+    context: WatchContext,
+    kind: ExternalChangeKind,
+    entry: IndexEntry,
+    previous: IndexEntry | undefined,
+    hashed: HashResult,
+  ): ExternalChangeRecord {
+    return {
+      ...baseRecord(source, context),
+      kind,
+      path: entry.path,
+      entry: entry.type,
+      ...previous?.hash === undefined ? {} : { beforeHash: previous.hash },
+      ...hashed.hash === undefined ? {} : { afterHash: hashed.hash },
+      size: entry.size,
+      ...hashed.skipped === undefined ? {} : { hashSkipped: hashed.skipped },
+    }
+  }
+
   /** Read and hash a file while checking that it does not change under the read. */
   async function hashFile(path: string): Promise<HashResult> {
     if (excludedExtension(path)) return { skipped: 'excluded-extension' }
     for (let attempt = 0; attempt < 2; attempt += 1) {
       let file
       try {
-        file = await open(absolute(path), 'r')
+        file = await fsOps.open(absolute(path), 'r')
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code
-        if (code !== undefined && MISSING_CODES.has(code)) return {}
-        return { skipped: 'unreadable' }
+        return code !== undefined && MISSING_CODES.has(code) ? {} : { skipped: 'unreadable' }
       }
       try {
         const before = await file.stat({ bigint: true })
+        // The path was replaced by something that is not a file between the `lstat` and the open.
         if (!before.isFile()) return {}
         if (before.size > BigInt(config.maxHashBytes)) return { skipped: 'too-large', state: stateOf(before) }
         const digest = createHash('sha256')
         const buffer = Buffer.allocUnsafe(READ_CHUNK)
         let position = 0
-        for (;;) {
-          const { bytesRead } = await file.read(buffer, 0, READ_CHUNK, position)
-          if (bytesRead === 0) break
+        let bytesRead = 1
+        while (bytesRead > 0 && position <= config.maxHashBytes) {
+          const chunk = await file.read(buffer, 0, READ_CHUNK, position)
+          bytesRead = chunk.bytesRead
           digest.update(buffer.subarray(0, bytesRead))
           position += bytesRead
-          if (position > config.maxHashBytes) return { skipped: 'too-large', state: stateOf(before) }
         }
+        // The file grew past the cap while it was being read.
+        if (position > config.maxHashBytes) return { skipped: 'too-large', state: stateOf(before) }
         const after = await file.stat({ bigint: true })
         if (stateOf(after).sig === stateOf(before).sig) return { hash: digest.digest('hex'), state: stateOf(after) }
       } catch {
         // The file was locked, removed, or denied between the open and the read; it is reported as unreadable.
         return { skipped: 'unreadable' }
       } finally {
-        await file.close().catch(() => undefined)
+        await file.close().catch(ignore)
       }
     }
     return { skipped: 'unstable' }
@@ -376,7 +437,7 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
 
   async function statPath(path: string): Promise<ReturnType<typeof stateOf> | undefined | 'error'> {
     try {
-      return stateOf(await lstat(absolute(path), { bigint: true }))
+      return stateOf(await fsOps.lstat(absolute(path), { bigint: true }))
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code
       return code !== undefined && MISSING_CODES.has(code) ? undefined : 'error'
@@ -392,17 +453,16 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
     while (level.length > 0 && progress.complete) {
       const next: string[] = []
       await mapLimit(level, config.ioConcurrency, async (dir) => {
-        if (!progress.complete) return
         let names
         try {
-          names = await readdir(absolute(dir), { withFileTypes: true })
+          names = await fsOps.readdir(absolute(dir), { withFileTypes: true })
         } catch (error) {
+          // A directory that vanished is gone, not unread; any other failure leaves part of the workspace unseen.
           const code = (error as NodeJS.ErrnoException).code
           if (code === undefined || !MISSING_CODES.has(code)) progress.complete = false
           return
         }
         await mapLimit(names, config.ioConcurrency, async (dirent) => {
-          if (!progress.complete) return
           const path = dir === '' ? dirent.name : `${dir}/${dirent.name}`
           const isDirectory = dirent.isDirectory()
           if (excludedDirectory(path, isDirectory)) return
@@ -410,6 +470,8 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
             progress.complete = false
             return
           }
+          // Reserved before the await, so concurrent lanes cannot overshoot the budget together.
+          if (!isDirectory) progress.files += 1
           const state = await statPath(path)
           if (state === undefined) return
           if (state === 'error') {
@@ -417,7 +479,6 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
             return
           }
           if (state.type === 'directory') next.push(path)
-          else progress.files += 1
           entries.set(keyOf(path), { path, type: state.type, size: state.size, sig: state.sig })
         })
       })
@@ -435,7 +496,7 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
   async function checkRoot(): Promise<boolean> {
     let identity: string | undefined
     try {
-      const stats = await lstat(logicalRoot, { bigint: true })
+      const stats = await fsOps.lstat(logicalRoot, { bigint: true })
       identity = `${stats.dev}:${stats.ino}`
     } catch {
       // A missing or unreadable root is the condition being reported, so the error carries nothing more.
@@ -444,124 +505,106 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
     return identity !== undefined && identity === rootIdentity
   }
 
-  /** Classify one path against the index; returns the record it produced, if any. */
+  function kindFor(previous: IndexEntry | undefined, type: ExternalEntryType, unsure: boolean): ExternalChangeKind {
+    if (previous === undefined) return unsure || !indexIsComplete ? 'changed' : 'created'
+    return previous.type === type ? 'modified' : 'type-changed'
+  }
+
+  /** Remove everything indexed below a directory, reporting each file it held up to the batch cap. */
+  function forgetBelow(key: string, source: 'watch' | 'reconcile', context: WatchContext, out: ExternalChangeRecord[], report: boolean): void {
+    let files = 0
+    let reported = 0
+    for (const childKey of below(key)) {
+      const child = index.get(childKey) as IndexEntry
+      index.delete(childKey)
+      if (!report || child.type === 'directory') continue
+      files += 1
+      if (reported >= config.maxBatchPaths) continue
+      reported += 1
+      out.push(changeRecord(source, context, 'deleted', child, child, {}))
+    }
+    if (files > reported) out.push(gapRecord('fanout-truncated', context))
+  }
+
+  /** Classify one path against the index, appending the record it produces to `out`. */
   async function classify(path: string, source: 'watch' | 'reconcile', context: WatchContext, unsure: boolean, out: ExternalChangeRecord[]): Promise<void> {
     const key = keyOf(path)
-    if (key === '' || excludedDirectory(path, false)) return
-    if (inflight.has(key)) return
+    if (key === '' || excludedDirectory(path, false) || inflight.has(key)) return
     const previous = index.get(key)
     const state = await statPath(path)
     if (state === 'error') {
       out.push({ ...baseRecord(source, context), kind: 'changed', path, hashSkipped: 'unreadable' })
       return
     }
-    const base = baseRecord(source, context)
     if (state === undefined) {
       if (previous === undefined) return
       index.delete(key)
-      if (previous.type === 'directory') {
-        const children = below(key)
-        let emitted = 0
-        for (const childKey of children) {
-          const child = index.get(childKey) as IndexEntry
-          index.delete(childKey)
-          if (child.type === 'directory') continue
-          if (emitted >= config.maxBatchPaths) continue
-          emitted += 1
-          out.push({ ...base, kind: 'deleted', path: child.path, entry: child.type, ...child.hash === undefined ? {} : { beforeHash: child.hash }, size: child.size })
-        }
-        if (children.length > emitted) out.push(gapRecord('fanout-truncated', context))
-      }
-      out.push({ ...base, kind: 'deleted', path, entry: previous.type, ...previous.hash === undefined ? {} : { beforeHash: previous.hash }, size: previous.size })
+      if (previous.type === 'directory') forgetBelow(key, source, context, out, true)
+      out.push(changeRecord(source, context, 'deleted', previous, previous, {}))
       return
     }
+    const current: IndexEntry = { path, type: state.type, size: state.size, sig: state.sig }
     if (state.type === 'directory') {
       if (previous?.type === 'directory') return
-      for (const childKey of previous === undefined ? [] : below(key)) index.delete(childKey)
-      index.set(key, { path, type: 'directory', size: 0, sig: state.sig })
-      out.push({ ...base, kind: previous === undefined ? (unsure || !indexIsComplete ? 'changed' : 'created') : 'type-changed', path, entry: 'directory' })
+      forgetBelow(key, source, context, out, false)
+      index.set(key, current)
+      out.push(changeRecord(source, context, kindFor(previous, 'directory', unsure), current, previous, {}))
       await scanCreated(path, source, context, unsure, out)
       return
     }
-    if (previous?.type === 'directory') for (const childKey of below(key)) index.delete(childKey)
+    if (previous?.type === 'directory') forgetBelow(key, source, context, out, true)
     if (state.type !== 'file') {
-      if (previous !== undefined && previous.sig === state.sig && previous.type === state.type) return
-      index.set(key, { path, type: state.type, size: state.size, sig: state.sig })
-      out.push({ ...base, kind: kindFor(previous, state.type, unsure), path, entry: state.type, size: state.size })
+      if (previous?.sig === state.sig && previous.type === state.type) return
+      index.set(key, current)
+      out.push(changeRecord(source, context, kindFor(previous, state.type, unsure), current, previous, {}))
       return
     }
-    // A regular file.
     if (previous?.type === 'file' && previous.sig === state.sig) {
       // Equal metadata is not proof of equal content: a coarse mtime clock or a restored timestamp
       // hides a same-size rewrite. A file whose hash is known is rehashed to settle it.
-      if (previous.hash === undefined && !unsure) return
-      const rehash = await hashFile(path)
+      if (previous.own === true) return
       if (unsure) {
         // The baseline may already hold the post-change state, so an event seen before it finished is reported as unproven.
-        index.set(key, { path, type: 'file', size: state.size, sig: state.sig, ...rehash.hash === undefined ? {} : { hash: rehash.hash } })
-        out.push({ ...base, kind: 'changed', path, entry: 'file', ...rehash.hash === undefined ? {} : { afterHash: rehash.hash }, size: state.size, ...rehash.skipped === undefined ? {} : { hashSkipped: rehash.skipped } })
+        const proof = await hashFile(path)
+        index.set(key, { ...current, ...proof.hash === undefined ? {} : { hash: proof.hash } })
+        out.push(changeRecord(source, context, 'changed', current, previous, proof))
         return
       }
+      if (previous.hash === undefined) return
+      const rehash = await hashFile(path)
       if (rehash.hash === undefined || rehash.hash === previous.hash) return
-      index.set(key, { path, type: 'file', size: state.size, sig: state.sig, hash: rehash.hash })
-      out.push({ ...base, kind: 'modified', path, entry: 'file', ...previous.hash === undefined ? {} : { beforeHash: previous.hash }, afterHash: rehash.hash, size: state.size })
+      index.set(key, { ...current, hash: rehash.hash })
+      out.push(changeRecord(source, context, 'modified', current, previous, rehash))
       return
     }
     const hashed = await hashFile(path)
-    const settled = hashed.state ?? state
-    index.set(key, {
-      path,
-      type: 'file',
-      size: settled.size,
-      sig: settled.sig,
-      ...hashed.hash === undefined ? {} : { hash: hashed.hash },
-    })
+    const settled: IndexEntry = { ...current, ...hashed.state ?? {}, ...hashed.hash === undefined ? {} : { hash: hashed.hash } }
+    index.set(key, settled)
     // A touch or a rewrite of identical bytes moved the metadata but not the content.
     if (!unsure && hashed.hash !== undefined && previous?.type === 'file' && previous.hash === hashed.hash) return
-    out.push({
-      ...base,
-      kind: kindFor(previous, 'file', unsure),
-      path,
-      entry: 'file',
-      ...previous?.type === 'file' && previous.hash !== undefined ? { beforeHash: previous.hash } : {},
-      ...hashed.hash === undefined ? {} : { afterHash: hashed.hash },
-      size: settled.size,
-      ...hashed.skipped === undefined ? {} : { hashSkipped: hashed.skipped },
-    })
+    out.push(changeRecord(source, context, kindFor(previous, 'file', unsure), settled, previous, hashed))
   }
 
-  function kindFor(previous: IndexEntry | undefined, type: ExternalEntryType, unsure: boolean): ExternalChangeKind {
-    if (previous === undefined) return unsure || !indexIsComplete ? 'changed' : 'created'
-    if (previous.type !== type) return 'type-changed'
-    return 'modified'
+  /** Index `entry` with the hash read for it, if any. */
+  async function adopt(entry: IndexEntry): Promise<{ settled: IndexEntry; hashed: HashResult }> {
+    const hashed: HashResult = entry.type === 'file' ? await hashFile(entry.path) : {}
+    const settled: IndexEntry = { ...entry, ...hashed.state ?? {}, ...hashed.hash === undefined ? {} : { hash: hashed.hash } }
+    index.set(keyOf(entry.path), settled)
+    return { settled, hashed }
   }
 
   /** A directory appeared (created, or moved in already populated): index and report its contents. */
   async function scanCreated(directory: string, source: 'watch' | 'reconcile', context: WatchContext, unsure: boolean, out: ExternalChangeRecord[]): Promise<void> {
     const result = await walk(directory, Date.now() + config.maxWalkMs)
-    const files = [...result.entries.values()].filter(entry => entry.path !== directory && entry.type !== 'directory')
-    for (const entry of result.entries.values()) {
-      if (entry.path !== directory && entry.type === 'directory') index.set(keyOf(entry.path), entry)
-    }
+    const found = [...result.entries.values()].filter(entry => entry.path !== directory)
+    for (const entry of found) if (entry.type === 'directory') index.set(keyOf(entry.path), entry)
+    const files = found.filter(entry => entry.type !== 'directory')
     let emitted = 0
     await mapLimit(files, config.ioConcurrency, async (entry) => {
-      const hashed: HashResult = entry.type === 'file' ? await hashFile(entry.path) : {}
-      const settled = hashed.state ?? entry
-      index.set(keyOf(entry.path), {
-        path: entry.path, type: entry.type, size: settled.size, sig: settled.sig,
-        ...hashed.hash === undefined ? {} : { hash: hashed.hash },
-      })
+      const { settled, hashed } = await adopt(entry)
       if (emitted >= config.maxBatchPaths) return
       emitted += 1
-      out.push({
-        ...baseRecord(source, context),
-        kind: unsure || !indexIsComplete ? 'changed' : 'created',
-        path: entry.path,
-        entry: entry.type,
-        ...hashed.hash === undefined ? {} : { afterHash: hashed.hash },
-        size: settled.size,
-        ...hashed.skipped === undefined ? {} : { hashSkipped: hashed.skipped },
-      })
+      out.push(changeRecord(source, context, unsure || !indexIsComplete ? 'changed' : 'created', settled, undefined, hashed))
     })
     if (files.length > emitted) out.push(gapRecord('fanout-truncated', context))
     if (!result.complete) out.push(gapRecord('reconcile-incomplete', context, false))
@@ -571,37 +614,25 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
   async function reconcile(context: WatchContext): Promise<boolean> {
     const result = await walk('', Date.now() + config.maxWalkMs)
     const out: ExternalChangeRecord[] = []
-    const base = baseRecord('reconcile', context)
+    const changed: Array<{ entry: IndexEntry; previous: IndexEntry | undefined }> = []
     for (const [key, entry] of result.entries) {
       const previous = index.get(key)
-      if (entry.type === 'directory') {
-        if (previous === undefined) index.set(key, entry)
-        continue
+      if (entry.type === 'directory' && previous === undefined) {
+        // A directory that appeared is indexed; the files below it are reported on their own.
+        index.set(key, entry)
+      } else if (previous?.type !== entry.type || (entry.type !== 'directory' && previous.sig !== entry.sig)) {
+        changed.push({ entry, previous })
       }
-      if (previous?.type === entry.type && previous.sig === entry.sig) continue
-      const hashed: HashResult = entry.type === 'file' ? await hashFile(entry.path) : {}
-      const settled = hashed.state ?? entry
-      index.set(key, {
-        path: entry.path, type: entry.type, size: settled.size, sig: settled.sig,
-        ...hashed.hash === undefined ? {} : { hash: hashed.hash },
-      })
-      out.push({
-        ...base,
-        kind: previous === undefined ? (indexIsComplete ? 'created' : 'changed') : previous.type === entry.type ? 'modified' : 'type-changed',
-        path: entry.path,
-        entry: entry.type,
-        ...previous?.hash === undefined ? {} : { beforeHash: previous.hash },
-        ...hashed.hash === undefined ? {} : { afterHash: hashed.hash },
-        size: settled.size,
-        ...hashed.skipped === undefined ? {} : { hashSkipped: hashed.skipped },
-      })
     }
+    await mapLimit(changed, config.ioConcurrency, async ({ entry, previous }) => {
+      const { settled, hashed } = await adopt(entry)
+      out.push(changeRecord('reconcile', context, kindFor(previous, entry.type, false), settled, previous, hashed))
+    })
     if (result.complete) {
       for (const [key, entry] of [...index]) {
         if (result.entries.has(key)) continue
         index.delete(key)
-        if (entry.type === 'directory') continue
-        out.push({ ...base, kind: 'deleted', path: entry.path, entry: entry.type, ...entry.hash === undefined ? {} : { beforeHash: entry.hash }, size: entry.size })
+        if (entry.type !== 'directory') out.push(changeRecord('reconcile', context, 'deleted', entry, entry, {}))
       }
     }
     changes += out.length
@@ -612,37 +643,31 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
   /** Close a gap: verify, then say whether verification recovered the missing changes. */
   async function closeGap(reason: ExternalGapReason): Promise<void> {
     const context = contextAt(now())
-    let complete = false
-    try {
-      complete = await reconcile(context)
-    } catch (error) {
-      warn(`external change verification failed: ${String(error)}`)
-    }
+    const complete = await reconcile(context)
     openGaps = Math.max(0, openGaps - 1)
     if (complete) {
       await append([gapRecord(reason, context, true)])
-    } else {
-      // Verification could not cover the workspace, so the interval stays incomplete.
-      openGaps += 1
-      await append([gapRecord('reconcile-incomplete', context, false)])
+      return
     }
+    // Verification could not cover the workspace, so the interval stays incomplete.
+    openGaps += 1
+    await append([gapRecord('reconcile-incomplete', context, false)])
   }
 
   async function processBatch(batch: WatchBatch, receivedAt: number, unsure: boolean): Promise<void> {
     if (stopping) return
-    const context = contextAt(receivedAt - config.batchMs - 250)
-    if (batch.rootEvent || rootLost) {
-      if (!await checkRoot()) {
-        if (!rootLost) {
-          rootLost = true
-          openGaps += 1
-          await append([gapRecord('root-unavailable', context)])
-          scheduleRestart('root-unavailable')
-        }
-        return
+    const context = contextAt(receivedAt - config.batchMs - LATE_EVENT_MS)
+    if ((batch.rootEvent || rootLost) && !await checkRoot()) {
+      if (!rootLost) {
+        rootLost = true
+        openGaps += 1
+        await append([gapRecord('root-unavailable', context)])
+        scheduleRestart('root-unavailable')
       }
-      if (rootLost) return
+      return
     }
+    // The root answers again with its old identity, but a restart is pending: it re-establishes the watcher and verifies.
+    if (rootLost) return
     const out: ExternalChangeRecord[] = []
     if (batch.overflow) {
       openGaps += 1
@@ -650,12 +675,7 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
       await closeGap('watcher-overflow')
     }
     await mapLimit([...new Set(batch.paths)], config.ioConcurrency, async (path) => {
-      try {
-        await classify(path, 'watch', context, unsure, out)
-      } catch (error) {
-        warn(`external change classification failed for ${JSON.stringify(path)}: ${String(error)}`)
-        out.push({ ...baseRecord('watch', context), kind: 'changed', path, hashSkipped: 'unreadable' })
-      }
+      await classify(path, 'watch', context, unsure, out)
     })
     changes += out.filter(record => record.kind !== 'gap').length
     await append(out)
@@ -671,22 +691,24 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
     restarts += 1
     restartTimer = setTimeout(() => {
       restartTimer = undefined
-      void enqueue(() => restart(reason)).catch((error: unknown) => { warn(`external watcher restart failed: ${String(error)}`) })
+      void enqueue(() => restart(reason)).catch(reportFailure('watcher restart'))
     }, config.restartDelayMs * 2 ** (restarts - 1))
     restartTimer.unref()
   }
 
   async function restart(reason: ExternalGapReason): Promise<void> {
+    // A stop issued after the restart timer fired, but before this task ran, wins.
+    /* v8 ignore next -- a race between the restart timer and stop(); the timer is cleared by stop() in every other ordering */
     if (stopping) return
     const old = handle
     handle = undefined
     generation += 1
-    if (old !== undefined) await old.stop().catch(() => undefined)
+    await old?.stop().catch(ignore)
     let identity: string | undefined
     try {
-      const stats = await lstat(logicalRoot, { bigint: true })
+      const stats = await fsOps.lstat(logicalRoot, { bigint: true })
       identity = `${stats.dev}:${stats.ino}`
-      root = await realpath(logicalRoot)
+      root = await fsOps.realpath(logicalRoot)
     } catch {
       // The root is still absent; the next attempt reports the same condition.
       identity = undefined
@@ -726,8 +748,11 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
       onBatch: (batch) => {
         if (owner !== generation || stopping) return
         const receivedAt = now()
-        const unsure = !baselineDone || !indexIsComplete
-        void enqueue(() => processBatch(batch, receivedAt, unsure)).catch((error: unknown) => { warn(`external change batch failed: ${String(error)}`) })
+        // A write the baseline walk may already have seen can still be in flight from the operating
+        // system when the walk ends; the barrier in `buildBaseline` drains the watcher thread, and this
+        // margin covers the delivery that remains.
+        const unsure = !baselineDone || !indexIsComplete || receivedAt - BASELINE_SETTLE_MS < baselineFinishedAt
+        void enqueue(() => processBatch(batch, receivedAt, unsure)).catch(reportFailure('batch'))
       },
       onError: (message) => { if (owner === generation) onLoss(`watcher error: ${message}`) },
       onExit: (reason) => { if (owner === generation) onLoss(reason) },
@@ -736,13 +761,15 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
 
   async function buildBaseline(): Promise<void> {
     const result = await walk('', Date.now() + config.maxWalkMs)
-    // Entries the watcher already classified while the walk ran keep their newer state.
+    // Entries the agent's own writes already placed in the index keep their newer state.
     for (const [key, entry] of result.entries) if (!index.has(key)) index.set(key, entry)
     indexIsComplete = result.complete
+    // Events the watcher already coalesced describe writes the walk may have seen: they arrive while
+    // `baselineDone` is still false and are classified as unproven.
+    if (handle !== undefined) await handle.flush(config.flushTimeoutMs)
     baselineDone = true
-    if (!result.complete) {
-      await append([gapRecord('index-incomplete', contextAt(now()), false)])
-    }
+    baselineFinishedAt = now()
+    if (!result.complete) await append([gapRecord('index-incomplete', contextAt(now()), false)])
   }
 
   function settle(): void {
@@ -751,8 +778,7 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
     for (const [key] of expired) inflight.delete(key)
     const receivedAt = now()
     const batch: WatchBatch = { paths: expired.map(([, entry]) => entry.path), overflow: false, rootEvent: false }
-    void enqueue(() => processBatch(batch, receivedAt, false))
-      .catch((error: unknown) => { warn(`external change settle failed: ${String(error)}`) })
+    void enqueue(() => processBatch(batch, receivedAt, false)).catch(reportFailure('settle'))
   }
 
   /** Root-relative path of a host path, or `undefined` when it lies outside the workspace. */
@@ -771,9 +797,9 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
       if (started) return
       started = true
       try {
-        const stats = await lstat(logicalRoot, { bigint: true })
+        const stats = await fsOps.lstat(logicalRoot, { bigint: true })
         rootIdentity = `${stats.dev}:${stats.ino}`
-        root = await realpath(logicalRoot)
+        root = await fsOps.realpath(logicalRoot)
         handle = await options.backend.start(root, handlersFor(generation))
       } catch (error) {
         // A tracker that never established its watcher reports failed coverage instead of looking complete.
@@ -786,7 +812,7 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
       void enqueue(buildBaseline).catch((error: unknown) => {
         indexIsComplete = false
         baselineDone = true
-        warn(`external change baseline failed: ${String(error)}`)
+        reportFailure('baseline')(error)
       })
     },
     mutating(hostPath) {
@@ -801,13 +827,9 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
       void enqueue(async () => {
         inflight.delete(key)
         const state = await statPath(path)
-        if (state === undefined) {
-          index.delete(key)
-          return
-        }
-        if (state === 'error') return
-        index.set(key, { path, type: state.type, size: state.size, sig: state.sig })
-      }).catch((error: unknown) => { warn(`external change absorb failed: ${String(error)}`) })
+        if (state === undefined) index.delete(key)
+        else if (state !== 'error') index.set(key, { path, type: state.type, size: state.size, sig: state.sig, own: true })
+      }).catch(reportFailure('absorb'))
     },
     noteHash(path, hash) {
       const key = keyOf(path)
@@ -815,7 +837,7 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
         const entry = index.get(key)
         // A hash the tracker read itself is newer than the journal's, so it is never replaced.
         if (entry?.type === 'file' && entry.hash === undefined) index.set(key, { ...entry, hash })
-      }).catch((error: unknown) => { warn(`external change hash note failed: ${String(error)}`) })
+      }).catch(reportFailure('hash note'))
     },
     async flush() {
       let drained = true
@@ -852,6 +874,12 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
     get indexComplete() {
       return baselineDone && indexIsComplete
     },
+    get baselineFinished() {
+      return baselineDone
+    },
+    get running() {
+      return handle?.alive === true
+    },
     async stop() {
       stopping = true
       generation += 1
@@ -859,7 +887,7 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
       if (settleTimer !== undefined) clearInterval(settleTimer)
       const current = handle
       handle = undefined
-      await current?.stop().catch(() => undefined)
+      await current?.stop().catch(ignore)
       await queue
       inflight.clear()
       index.clear()

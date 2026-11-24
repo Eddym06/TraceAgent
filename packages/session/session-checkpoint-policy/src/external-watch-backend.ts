@@ -68,6 +68,11 @@ export interface WorkerWatchOptions {
   readonly excludedDirectories: readonly string[]
   /** Longest wait for the worker thread to exit after `stop()` before terminating it. */
   readonly stopTimeoutMs: number
+  /**
+   * Replaces the built-in watcher script. It receives `workerData` with `root`, `batchMs`, `maxBatchPaths`
+   * and `excluded`, and speaks the same messages. Only tests that need a worker that fails or hangs set it.
+   */
+  readonly source?: string
 }
 
 // The worker source is a string so it survives bundling: a bundled build has no
@@ -154,7 +159,7 @@ parentPort.on('message', message => {
 export function createWorkerWatchBackend(options: WorkerWatchOptions): WatchBackend {
   return {
     start(root, handlers) {
-      const worker = new Worker(WORKER_SOURCE, {
+      const worker = new Worker(options.source ?? WORKER_SOURCE, {
         eval: true,
         workerData: {
           root,
