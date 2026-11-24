@@ -176,7 +176,8 @@ function updateProcessState(state: TurnProcessState, event: ConversationEvent): 
     messageCountByStep.set(event.data.step, (messageCountByStep.get(event.data.step) ?? 0) + 1)
     current = { ...current, messageCountByStep, messageCount: current.messageCount + 1 }
   }
-  if (event.type === 'tool/call') {
+  // The follow-up offer is its own card, not a step of the work, so it is not counted as a tool call.
+  if (event.type === 'tool/call' && event.data.name !== 'propose_next_actions') {
     const subagent = isSubagentDelegationTool(event.data.name)
     current = {
       ...current,

@@ -186,6 +186,16 @@ describe('activity groups', () => {
   })
 })
 
+describe('the follow-up offer is not process work', () => {
+  it('never folds a propose_next_actions tool call into the process, while other calls still fold', () => {
+    const running = { startSeq: 1, endSeq: null }
+    const offer = tool('propose_next_actions', { question: 'Creo el sketch?' })
+    expect(isProcessMember(offer, running)).toBe(false)
+    expect(isProcessMember(offer, { startSeq: 1, endSeq: 1000 })).toBe(false)
+    expect(isProcessMember(tool('read', { path: 'a' }), running)).toBe(true)
+  })
+})
+
 describe('narration while the Turn runs', () => {
   const speaks = (text: string, extra: unknown[] = []): ActivityNodeLike => ({
     key: 'say', kind: 'assistant-step', anchorSeq: 7, data: { blocks: [{ kind: 'text', text }, ...extra] },

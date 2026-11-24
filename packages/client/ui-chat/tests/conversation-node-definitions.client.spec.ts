@@ -449,6 +449,34 @@ describe('built-in conversation node Definitions', () => {
     })
   })
 
+  it('does not count the follow-up offer as a Tool call of the process', () => {
+    const value = assembler([
+      at(1, 'turn/start', { turn: 1 }),
+      at(2, 'step/start', { turn: 1, step: 1 }),
+      at(3, 'tool/call', {
+        turn: 1, step: 1, callId: 'call-read', name: 'read', arguments: '{}',
+      }),
+      at(4, 'tool/result', {
+        turn: 1, step: 1, message: toolResult('call-read', 'read done'),
+      }, { surfaceOp: 'append' }),
+      at(5, 'tool/call', {
+        turn: 1, step: 1, callId: 'call-offer', name: 'propose_next_actions', arguments: '{}',
+      }),
+      at(6, 'tool/result', {
+        turn: 1, step: 1, message: toolResult('call-offer', 'offer recorded'),
+      }, { surfaceOp: 'append' }),
+      at(7, 'step/end', { turn: 1, step: 1 }),
+      at(8, 'step/start', { turn: 1, step: 2 }),
+      at(9, 'assistant/message', {
+        turn: 1, step: 2, message: assistantMessage('message-2', 'final answer'),
+      }, { surfaceOp: 'append' }),
+      at(10, 'step/end', { turn: 1, step: 2 }),
+      at(11, 'turn/end', { turn: 1, reason: { kind: 'completed' } }),
+    ])
+    const process = snapshot(value).timeline.turns.get(1)?.data.get('turn-process')
+    expect(process).toMatchObject({ toolCallCount: 1, subagentCount: 0 })
+  })
+
   it('orders the opening User before its process control and later steering', () => {
     const steering = textMessage('steer-1', 'change direction')
     const value = assembler([

@@ -31,15 +31,21 @@ interface Options {
   readonly latestTurn?: number
   readonly sendAction?: NextActionsCardProps['sendAction']
   readonly data?: NextActionsChatData
-  /** Kinds of the nodes the Turn recorded after the offer, in order. */
-  readonly laterNodes?: readonly string[]
+  /** Nodes the Turn recorded after the offer, in order: a kind, or a kind with its data. */
+  readonly laterNodes?: readonly LaterNode[]
 }
+
+/** A node recorded after the offer; `data` is needed when the card reads its blocks. */
+type LaterNode = string | { readonly kind: string; readonly data?: unknown }
 
 const CARD_SEQ = 10
 
 /** The snapshot slice the card reads: its Turn's nodes, where `laterNodes` come after the offer. */
-function snapshotOf(turn: number, nodes: readonly string[] = []) {
-  const store = new Map<string, unknown>(nodes.map((kind, index) => [`n${String(index)}`, { kind, anchorSeq: CARD_SEQ + 1 + index }]))
+function snapshotOf(turn: number, nodes: readonly LaterNode[] = []) {
+  const store = new Map<string, unknown>(nodes.map((node, index) => {
+    const spec = typeof node === 'string' ? { kind: node } : node
+    return [`n${String(index)}`, { kind: spec.kind, data: spec.data, anchorSeq: CARD_SEQ + 1 + index }]
+  }))
   store.set('card', { kind: 'next-actions', anchorSeq: CARD_SEQ })
   return {
     timeline: { turnOrder: [turn], turns: new Map() },
@@ -97,11 +103,39 @@ describe('NextActionsCard', () => {
   })
 
   it('steps aside when the agent keeps working after the offer, and stays when only the footer follows', () => {
-    renderCard({ laterNodes: ['assistant-step'] })
+    renderCard({ laterNodes: [{ kind: 'assistant-step', data: { blocks: [{ kind: 'tool-call' }] } }] })
     expect(screen.queryByText(DATA.question)).toBeNull()
     cleanup()
     renderCard({ laterNodes: ['turn-tail', 'turn-process'] })
     expect(screen.getByRole('button', { name: 'Sí, crearlo' })).toBeTruthy()
+  })
+
+  it('stays visible when a later text-only assistant-step follows as the closing message', () => {
+    renderCard({ laterNodes: [{ kind: 'assistant-step', data: { blocks: [{ kind: 'text', text: 'Listo.' }] } }] })
+    expect(screen.getByRole('button', { name: 'Sí, crearlo' })).toBeTruthy()
+  })
+
+  it('stays visible when the closing text-only step is followed by the footer', () => {
+    renderCard({
+      laterNodes: [
+        { kind: 'assistant-step', data: { blocks: [{ kind: 'text', text: 'Listo.' }] } },
+        'turn-tail',
+      ],
+    })
+    expect(screen.getByRole('button', { name: 'Sí, crearlo' })).toBeTruthy()
+  })
+
+  it('is hidden when a later assistant-step carries a tool-call block', () => {
+    renderCard({
+      laterNodes: [{ kind: 'assistant-step', data: { blocks: [{ kind: 'text', text: 'Reviso.' }, { kind: 'tool-call' }] } }],
+    })
+    expect(screen.queryByText(DATA.question)).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('is hidden when a later next-actions node supersedes it', () => {
+    renderCard({ laterNodes: ['next-actions'] })
+    expect(screen.queryByText(DATA.question)).toBeNull()
   })
 
   it('stays non-actionable while its turn is still open', () => {

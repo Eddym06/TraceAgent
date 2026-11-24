@@ -158,7 +158,6 @@ describe('deriveTurnSegments', () => {
 
     const offering = buildTurn('propose_next_actions')
     const offerResult = deriveTurnSegments(offering.keys, offering.store, true, false)
-    expect(offerResult.primaryByTurn.get(5)?.memberKeys).toEqual(['q5'])
-    expect(offerResult.primaryByTurn.get(5)?.live).toBe(false)
+    expect(offerResult.primaryByTurn.get(5)).toBeUndefined()
   })
 })

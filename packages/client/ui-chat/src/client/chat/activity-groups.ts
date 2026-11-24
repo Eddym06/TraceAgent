@@ -300,6 +300,8 @@ export interface ProcessRange {
  */
 export function isProcessMember(node: ActivityNodeLike, range: ProcessRange): boolean {
   if (TURN_PROCESS_INDEPENDENT_KINDS.has(node.kind) || node.processIndependent === true || node.anchorSeq === undefined) return false
+  // The follow-up offer renders as its own card, so its tool row never joins a process pill.
+  if (node.kind === 'tool-call' && (record(node.data)?.root as ToolRootLike | undefined)?.name === 'propose_next_actions') return false
   if (node.anchorSeq < range.startSeq) return false
   if (range.endSeq !== null && node.anchorSeq >= range.endSeq) return false
   // Narration steps that speak to the reader stay visible in the chat both while running and once settled;

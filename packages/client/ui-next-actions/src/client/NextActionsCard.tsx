@@ -50,15 +50,18 @@ export function NextActionsCard({ node, sessionId, sendAction, useChat, t }: Nex
   const turnOpen = useChat(chat => chat.timeline.turns.get(data.turn)?.status === 'open')
   // An offer is the end of its Turn. When the agent keeps working after it (a verification reminder, a
   // follow-up tool call), the card is no longer last and would sit in the middle of the answer, so it
-  // steps aside; the agent offers again once it finishes.
+  // steps aside; the agent offers again once it finishes. A later offer replaces this one. A closing
+  // message with no tool call is how a Turn always ends after a tool result, so it does not count.
   const workContinued = useChat(chat => chat.locations.getTurn(data.turn).some((key) => {
     const other = chat.nodes.get(key)
-    return other !== undefined
-      && other.anchorSeq > node.anchorSeq
-      && other.kind !== 'next-actions'
-      && other.kind !== 'turn-tail'
-      && other.kind !== 'turn-process'
-      && other.kind !== 'context'
+    if (other === undefined || other.anchorSeq <= node.anchorSeq) return false
+    if (other.kind === 'next-actions') return true
+    if (other.kind === 'turn-tail' || other.kind === 'turn-process' || other.kind === 'context') return false
+    if (other.kind === 'assistant-step') {
+      const blocks = (other.data as { readonly blocks?: readonly { readonly kind?: string }[] }).blocks
+      return blocks?.some(block => block.kind === 'tool-call') === true
+    }
+    return true
   }))
   const actionable = newestTurn
     && !turnOpen

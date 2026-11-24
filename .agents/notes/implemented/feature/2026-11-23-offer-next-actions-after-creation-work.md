@@ -14,6 +14,8 @@ The guard rails stay: the card is the last call of a completed turn, at most one
 
 A later real run wrote its suggestions as a text line instead of a card. The bundled `working-agreement-ta`, `ui-ux-agent-ta` and `backend-data-ta` report templates asked for a `Sugerencias (opcional, máx. 5)` line, and the model followed the template. Those skills now send suggestions to `propose_next_actions` when the tool exists, and keep the text line only for sessions without it.
 
+The same run exposed two client faults. The card hid itself whenever any later node existed, but a Turn always ends with a closing text step after the tool result, so a successful offer vanished once that text arrived. `NextActionsCard` now ignores a later assistant step with no tool call, and a later offer replaces an earlier one. The `propose_next_actions` call also counted as a tool call in the process pill (`1 tool call` for a Turn that only offered); it is excluded from `toolCallCount` and from process membership, because the card is its own node.
+
 ## Consequences
 
 - The persona text and the tool schema description changed, so the generated tool catalog and any recorded session that includes them need regeneration.
