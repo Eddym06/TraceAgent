@@ -13,6 +13,27 @@ export {
   writeUndoRecovery,
 } from './recovery.ts'
 export type { UndoRecoveryFile, UndoRecoveryRecord } from './recovery.ts'
+export {
+  createExternalTimeline,
+  DEFAULT_MAX_EXTERNAL_RECORDS,
+  EXTERNAL_TIMELINE_DIRECTORY,
+  EXTERNAL_TIMELINE_FILE,
+  EXTERNAL_TIMELINE_VERSION,
+  isExternalChangeRecord,
+} from './external.ts'
+export type {
+  ExternalAppendResult,
+  ExternalChangeKind,
+  ExternalChangeRecord,
+  ExternalEntryType,
+  ExternalGapReason,
+  ExternalHashSkip,
+  ExternalPhase,
+  ExternalTimeline,
+  ExternalTimelineConfig,
+  ExternalTimelineFiles,
+  ExternalTimelineRead,
+} from './external.ts'
 export { UndoApplyError, UndoUnavailableError } from './undo.ts'
 export {
   CHANGE_JOURNAL_AFTER_READ_FAILED,
@@ -66,6 +87,7 @@ export type {
   ResolvedChangeJournalLimits,
   SealOptions,
   UndoConflict,
+  UndoConflictExternal,
   UndoRecoveryOutcome,
   UndoRestoredFile,
   UndoTurnsReport,

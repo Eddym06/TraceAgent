@@ -13,8 +13,8 @@ import { TOOL_ABORTED_BEFORE_DISPATCH, type ToolExecutionResult } from '@eddym06
 import type { PreStepDecision } from '@eddym06/traceagent-agent'
 import { dshHomePath } from '@eddym06/traceagent-home-paths'
 import { runWithFsMutationActor } from '@eddym06/traceagent-fs'
-import { createChangeJournal, resolveChangeJournalLimits } from '@eddym06/traceagent-workspace-change-journal'
-import type { ChangeJournalLimits } from '@eddym06/traceagent-workspace-change-journal'
+import { createChangeJournal, createExternalTimeline, resolveChangeJournalLimits } from '@eddym06/traceagent-workspace-change-journal'
+import type { ChangeJournal, ChangeJournalLimits, ExternalTimeline, UndoConflictExternal } from '@eddym06/traceagent-workspace-change-journal'
 import { createBranchViewRegistry, hasExcludedAssets, hasExcludedNodeModules, hasExternalWorkspaceSymlink, measureWorkspace, WorkspaceSymlinkOutsideRootError } from '@eddym06/traceagent-workspace-branch-view'
 import type { BranchView, BranchViewRegistry, BranchViewSpareConfig, IoLimiter } from '@eddym06/traceagent-workspace-branch-view'
 import { createCheckpointStore, CheckpointInstabilityError, LeaseUnsupportedError } from '@eddym06/traceagent-workspace-checkpoint-store'
@@ -24,8 +24,13 @@ import { createResourceGovernor, resolveResourceConfig } from './resource-govern
 import type { ResourceConfig } from './resource-governor.ts'
 import { CHANGE_JOURNAL_DISABLED, CHANGE_JOURNAL_IO, createFileSystemStateReader, createInPlaceChangeJournal, resolveJournalExclusions } from './change-journal.ts'
 import type { InPlaceChangeJournal, JournalExclusions } from './change-journal.ts'
-import { createWorkspaceUndo } from './undo.ts'
-import { resolveToolTracking, untrackedToolReason } from './untracked-tools.ts'
+import { createWorkspaceUndo, externalKey } from './undo.ts'
+import { createWorkerWatchBackend } from './external-watch-backend.ts'
+import { createExternalWatchRegistry } from './external-watch-registry.ts'
+import type { ExternalWatchRegistry } from './external-watch-registry.ts'
+import { resolveExternalWatchConfig } from './external-watch.ts'
+import type { ExternalWatchConfig } from './external-watch.ts'
+import { resolveToolTracking, SHELL_NOT_TRACKED, untrackedToolReason } from './untracked-tools.ts'
 import type { ToolTracking } from './untracked-tools.ts'
 import type { WorkspaceUndoTarget } from '@eddym06/traceagent-workspace-change-journal'
 import { captureExternalSnapshot, externalPathSkipped } from './external-snapshot.ts'
@@ -34,6 +39,9 @@ export * from './resource-governor.ts'
 export * from './change-journal.ts'
 export * from './undo.ts'
 export * from './untracked-tools.ts'
+export * from './external-watch.ts'
+export * from './external-watch-backend.ts'
+export * from './external-watch-registry.ts'
 
 /** Cordis plugin name used by Loader diagnostics. */
 export const name = 'session-checkpoint-policy'
@@ -111,6 +119,11 @@ export interface ChangeJournalConfig {
     /** Most snapshots that may be taken at the same time. */
     maxConcurrent?: number
   }
+  /**
+   * Watcher for changes the file tools did not make: shell commands, other processes,
+   * editors, and the user. Off by default; see {@link ExternalWatchConfig}.
+   */
+  externalWatch?: ExternalWatchConfig
   /**
    * Tool coverage overrides keyed by model-facing tool name. Shipped defaults
    * classify every tool this repository registers; an unlisted tool counts as
@@ -567,12 +580,23 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   if (!Number.isSafeInteger(externalSnapshot.maxConcurrent) || externalSnapshot.maxConcurrent < 1) {
     throw new Error('changeJournal.externalSnapshot.maxConcurrent must be a positive integer')
   }
+  const externalWatch = resolveExternalWatchConfig(
+    config.changeJournal?.externalWatch,
+    'session-checkpoint-policy.changeJournal.externalWatch',
+    journalLimits.maxFileBytes,
+  )
+  if (externalWatch.enabled && config.changeJournal?.enabled === false) {
+    throw new Error('session-checkpoint-policy.changeJournal.externalWatch.enabled requires changeJournal.enabled')
+  }
   const toolTracking = resolveToolTracking(
     config.changeJournal?.untracked,
     'session-checkpoint-policy.changeJournal.untracked',
   )
   let inPlaceChangeJournal: InPlaceChangeJournal | undefined
   let workspaceUndo: WorkspaceUndoTarget | undefined
+  let changeJournal: ChangeJournal | undefined
+  let externalTimeline: ExternalTimeline | undefined
+  let externalWatchers: ExternalWatchRegistry | undefined
   const externalBySession = new Map<SessionId, Awaited<ReturnType<typeof captureExternalSnapshot>>>()
   const externalByRoot = new Map<string, Set<{ overlap: boolean }>>()
   let externalActive = 0
@@ -585,6 +609,24 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
         : join(config.storePath, '..', 'change-journal')),
       limits: journalLimits,
     })
+    changeJournal = journal
+    if (externalWatch.enabled) {
+      externalTimeline = createExternalTimeline({ root: journal.root, maxRecordsPerSession: externalWatch.maxRecordsPerSession })
+      externalWatchers = createExternalWatchRegistry({
+        timeline: externalTimeline,
+        config: externalWatch,
+        exclusions: journalExclusions,
+        backend: createWorkerWatchBackend({
+          batchMs: externalWatch.batchMs,
+          maxBatchPaths: externalWatch.maxBatchPaths,
+          excludedDirectories: journalExclusions.directories,
+          stopTimeoutMs: externalWatch.flushTimeoutMs,
+        }),
+        onRecord: (sessionId, record) => { tracker.noteExternalRecord(sessionId as SessionId, record) },
+        warn: (message) => { ctx.logger.warn('%s', message) },
+      })
+    }
+    const timeline = externalTimeline
     const reader = createFileSystemStateReader(() => ctx.get('fs'), journalLimits.maxFileBytes)
     // The tracker and the undo service reference each other. Both factories only store
     // their callbacks and run them later (when a turn opens or an undo starts), so the
@@ -597,7 +639,19 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       warn: (message) => { ctx.logger.warn('%s', message) },
       // A restore is a workspace observation no tool made: the Files pane's
       // change feed is what refreshes a tree after an undo rewrites files.
+      ...timeline === undefined ? {} : {
+        externalChanges: async (sessionId: string, sinceMs: number) => {
+          const latest = new Map<string, UndoConflictExternal>()
+          for (const record of (await timeline.read(sessionId)).records) {
+            if (record.kind === 'gap' || record.path === undefined || record.at < sinceMs) continue
+            latest.set(externalKey(record.path), { at: record.at, change: record.kind, phase: record.phase })
+          }
+          return latest
+        },
+      },
       observe: (target, state, version) => {
+        // The restore is the agent's own write, never an external one.
+        externalWatchers?.absorb(target.displayPath)
         if (state === 'present' && version !== undefined) ctx.emit('fs/observed', target, { kind: 'present', version }, undefined)
         else ctx.emit('fs/observed', target, { kind: 'absent' }, undefined)
       },
@@ -609,6 +663,13 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       readAfter: async (root, path, expected) => await reader.after(root, path, expected),
       whenReady: async () => { await undo.ready() },
       claimTurn: async sessionId => await undo.claimTurn(sessionId),
+      onSealed: (sessionId, record) => {
+        const watcher = externalWatchers?.get(sessionId)
+        if (watcher === undefined) return
+        for (const entry of record.entries) {
+          if (entry.afterHash !== undefined) watcher.noteHash(entry.path, entry.afterHash)
+        }
+      },
       warn: (message) => { ctx.logger.warn('%s', message) },
     })
     inPlaceChangeJournal = tracker
@@ -624,7 +685,9 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   } catch (error) {
     ctx.logger.warn('change journal unavailable: %s', error)
   }
-  ctx.effect(() => () => {
+  ctx.effect(() => async () => {
+    // Watcher threads stop first, so no late record reaches a tracker that was already closed.
+    await externalWatchers?.stopAll()
     inPlaceChangeJournal?.close()
     externalBySession.clear()
     externalByRoot.clear()
@@ -641,25 +704,49 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       checkpoint.undo = inPlaceChangeJournal === undefined
         ? { journalTurn: turn, state: 'unavailable', reasons: [config.changeJournal?.enabled === false ? CHANGE_JOURNAL_DISABLED : CHANGE_JOURNAL_IO] }
         : await inPlaceChangeJournal.open(agent.session.id, turn, cwd, (state) => { checkpoint.undo = state })
+      if (inPlaceChangeJournal !== undefined && externalWatchers !== undefined) {
+        externalWatchers.setTurn(agent.session.id, turn)
+        // The watcher is up before the turn's first tool runs; the baseline index finishes in the background.
+        const earlier = externalWatchers.get(agent.session.id) === undefined && changeJournal !== undefined
+          && (await changeJournal.list(agent.session.id).catch(() => [])).length > 0
+        const watcher = await externalWatchers.ensure(agent.session.id, cwd, earlier)
+        if (watcher === undefined) inPlaceChangeJournal.noteExternalCoverage(agent.session.id)
+      }
     }
     return checkpoint
   })
   ctx.on('agent/turn-ending', async ({ agent, turn }) => {
     try {
+      const watcher = externalWatchers?.get(agent.session.id)
+      if (inPlaceChangeJournal !== undefined && externalWatchers !== undefined && inPlaceChangeJournal.isInPlace(agent.session.id)) {
+        // Records for this turn must be in the timeline, and its coverage known, before the turn seals.
+        const flushed = await watcher?.flush()
+        if (flushed === undefined || !flushed.drained || flushed.coverage !== 'complete') {
+          inPlaceChangeJournal.noteExternalCoverage(agent.session.id)
+        }
+      }
       if (inPlaceChangeJournal !== undefined) await inPlaceChangeJournal.seal(agent.session.id, turn)
     } finally {
+      externalWatchers?.setTurn(agent.session.id, undefined)
       externalBySession.delete(agent.session.id)
     }
   })
   ctx.on('fs/before-mutate', async (target, kind, actor) => {
+    externalWatchers?.mutating(target.displayPath)
     if (inPlaceChangeJournal !== undefined) await inPlaceChangeJournal.capture(actor, target, kind)
   })
   ctx.on('fs/observed', (target, observation, actor) => {
     inPlaceChangeJournal?.observe(actor, target, observation)
   })
   ctx.on('fs/after-mutate', (target, observation, actor) => {
+    externalWatchers?.absorb(target.displayPath)
     inPlaceChangeJournal?.observe(actor, target, observation)
   })
+  ctx.on('session/disposed', (session) => {
+    void externalWatchers?.stop(session.id).catch((error: unknown) => {
+      ctx.logger.warn('external change watcher stop failed: %s', error)
+    })
+  }, { global: true })
   if (config.warmNewSessions ?? true) {
     // A user still typing the first message is time to build the session's view.
     ctx.on('session/created', (session) => {
@@ -687,6 +774,11 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     // partial even if it then fails.
     const untrackedReason = untrackedToolReason(exec.name, toolTracking)
     if (untrackedReason !== undefined) inPlaceChangeJournal.noteUntrackedTool(sessionId, exec.name, untrackedReason)
+    const endActivity = externalWatchers?.activity(sessionId).begin(
+      exec.name,
+      exec.name === 'bash' || exec.name === 'pwsh' || untrackedReason === SHELL_NOT_TRACKED,
+      untrackedReason !== undefined,
+    )
     const files = ctx.get('fs')
     const root = exec.agent.session.header.cwd
     const isShell = exec.name === 'bash' || exec.name === 'pwsh'
@@ -776,6 +868,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
         if (running?.size === 0) externalByRoot.delete(rootKey)
       }
       if (snapshotReserved) externalActive -= 1
+      endActivity?.()
       inPlaceChangeJournal.unregisterActor(exec)
     }
   })

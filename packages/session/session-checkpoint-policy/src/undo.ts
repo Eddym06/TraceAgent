@@ -66,6 +66,7 @@ import type {
   JournalRestorationRecord,
   JournalTurnRecord,
   UndoConflict,
+  UndoConflictExternal,
   UndoRecoveryOutcome,
   UndoRecoveryRecord,
   UndoRestoredFile,
@@ -99,6 +100,22 @@ export interface WorkspaceUndoOptions {
    * @param state - the state the restore left behind.
    */
   readonly observe?: (target: FsTarget, state: 'present' | 'absent', version?: FsVersion) => void
+  /**
+   * Latest external change per path since `sinceMs`, keyed by {@link externalKey}. Supplying it
+   * lets a conflict name the change that explains it; omission leaves conflicts unannotated.
+   */
+  readonly externalChanges?: (sessionId: string, sinceMs: number) => Promise<ReadonlyMap<string, UndoConflictExternal>>
+}
+
+/**
+ * Comparison key of a journal path against the watcher's spelling of it: tools type a path,
+ * the watcher reports it as stored, and Windows and macOS do not distinguish case.
+ * @param path - journal-relative path.
+ * @returns the key.
+ */
+export function externalKey(path: string): string {
+  const normalized = path.normalize('NFC')
+  return process.platform === 'win32' || process.platform === 'darwin' ? normalized.toLowerCase() : normalized
 }
 
 /** One path's final plan: the prior state to restore and the state expected now. */
@@ -811,7 +828,7 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
         // either resumes and deletes its record or discards an unreadable one.
         const outcome = await retryRecovery(request.sessionId)
         if (outcome !== undefined) return reportAfterRecovery(request, outcome)
-        return await run(request)
+        return await annotateExternal(request, await run(request))
       } finally {
         release()
       }
@@ -876,6 +893,31 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
       modeRestored: false,
       dryRun: request.dryRun ?? false,
       recovered: outcome,
+    }
+  }
+
+  /**
+   * Attach the watcher's latest observation to each conflict it can explain. A
+   * failure to read the timeline leaves the report unchanged: the annotation
+   * explains a conflict, it never decides one.
+   */
+  async function annotateExternal(request: UndoTurnsRequest, result: UndoTurnsReport): Promise<UndoTurnsReport> {
+    if (options.externalChanges === undefined || result.conflicts.length === 0) return result
+    let latest: ReadonlyMap<string, UndoConflictExternal>
+    try {
+      const since = (await options.journal.read(request.sessionId, request.fromTurn))?.startedAt ?? 0
+      latest = await options.externalChanges(request.sessionId, since)
+    } catch (error) {
+      options.warn?.(`external change timeline unavailable for undo conflicts: ${String(error)}`)
+      return result
+    }
+    const explained = new Set([UNDO_REASON_CONFLICT, UNDO_REASON_RECREATED, UNDO_REASON_SHELL_ORIGIN_UNKNOWN])
+    return {
+      ...result,
+      conflicts: result.conflicts.map((conflict) => {
+        const external = explained.has(conflict.reason) ? latest.get(externalKey(conflict.path)) : undefined
+        return external === undefined ? conflict : { ...conflict, external }
+      }),
     }
   }
 

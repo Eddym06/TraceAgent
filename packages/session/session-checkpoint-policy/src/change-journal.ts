@@ -15,7 +15,7 @@ import {
   MAX_UNTRACKED_TOOLS_PER_TURN,
   normalizeJournalPath,
 } from '@eddym06/traceagent-workspace-change-journal'
-import type { ChangeJournal, ChangeJournalTurn, PriorFileState } from '@eddym06/traceagent-workspace-change-journal'
+import type { ChangeJournal, ChangeJournalTurn, ExternalChangeRecord, JournalTurnRecord, PriorFileState } from '@eddym06/traceagent-workspace-change-journal'
 import {
   CODE_EXEC_NOT_TRACKED,
   MCP_NOT_TRACKED,
@@ -35,6 +35,12 @@ export const CHANGE_JOURNAL_IO = 'change-journal-io'
 
 /** The deployment turned the change journal off, so in-place turns carry no undo. */
 export const CHANGE_JOURNAL_DISABLED = 'change-journal-disabled'
+
+/** The external change watcher saw a file this turn had journaled change outside the file tools. */
+export const EXTERNAL_CHANGE_DURING_TURN = 'external-change-detected'
+
+/** The external change watcher could not promise to list every change during the turn. */
+export const EXTERNAL_COVERAGE_INCOMPLETE = 'external-coverage-incomplete'
 
 /** Directories and model formats omitted from automatic prior-content capture. */
 export const DEFAULT_EXCLUDED_DIRECTORIES = ['node_modules', '.venv', 'venv', '__pycache__', '.git', '.hg', '.svn'] as const
@@ -85,6 +91,8 @@ const PARTIAL_REASONS = new Set([
   MCP_NOT_TRACKED,
   SUBAGENT_NOT_TRACKED,
   TOOL_NOT_TRACKED,
+  EXTERNAL_CHANGE_DURING_TURN,
+  EXTERNAL_COVERAGE_INCOMPLETE,
 ])
 
 /** Whether `reason` describes incomplete but still restorable coverage. */
@@ -189,6 +197,8 @@ interface OpenTurn {
   readonly reasons: Set<string>
   readonly untrackedTools: string[]
   readonly observed: Map<string, FsObservation>
+  /** Journal-relative paths this turn captured, to tell which external changes affect its undo. */
+  readonly touched: Set<string>
   readonly onState: ((state: TurnUndoState) => void) | undefined
   state: TurnUndoState
 }
@@ -210,6 +220,8 @@ export interface InPlaceChangeJournalOptions {
   readPrior(target: FsTarget): Promise<PriorFileState>
   /** Read a journal-relative path at seal time. */
   readAfter(root: string, path: string, expected?: FsObservation): Promise<PriorFileState>
+  /** Called with the sealed record once `seal` persisted it, so watchers can learn the after hashes. */
+  onSealed?(sessionId: SessionId, record: JournalTurnRecord): void
   /** Diagnostic sink for unattributable events and failed journal operations. */
   warn?(message: string): void
   /** Resolves once a startup undo recovery finished; never rejects. */
@@ -271,6 +283,18 @@ export interface InPlaceChangeJournal {
    * @param reason - coverage reason the tool's classification assigns.
    */
   noteUntrackedTool(sessionId: SessionId, name: string, reason: string): void
+  /**
+   * React to a record of the external change watcher: a change to a path this
+   * turn journaled, or a gap in the watcher's coverage, marks the turn partial.
+   * @param sessionId - session whose watcher produced the record.
+   * @param record - the timeline record.
+   */
+  noteExternalRecord(sessionId: SessionId, record: ExternalChangeRecord): void
+  /**
+   * Mark the open turn as lacking complete external change coverage.
+   * @param sessionId - session running in place.
+   */
+  noteExternalCoverage(sessionId: SessionId): void
   /** Record a pre-command state detected by a bounded external comparison. */
   captureExternal(sessionId: SessionId, path: string, prior: PriorFileState): Promise<void>
   /**
@@ -285,6 +309,12 @@ export interface InPlaceChangeJournal {
   observe(actor: object | undefined, target: FsTarget, observation: FsObservation): void
   /** Drop every attribution and open turn without performing I/O. */
   close(): void
+}
+
+/** Comparison key of a journal path: the watcher spells a path as stored, a tool as typed. */
+function touchedKey(path: string): string {
+  const normalized = path.normalize('NFC')
+  return process.platform === 'win32' || process.platform === 'darwin' ? normalized.toLowerCase() : normalized
 }
 
 /** Describe a thrown value without assuming it is an `Error`. */
@@ -376,6 +406,7 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
           reasons,
           untrackedTools: [],
           observed: new Map(),
+          touched: new Set(),
           onState,
           state,
         })
@@ -394,6 +425,11 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
         const state = turnUndoState(turn, [...record.limits, ...open.reasons], record.untrackedTools ?? open.untrackedTools)
         open.state = state
         open.onState?.(state)
+        try {
+          options.onSealed?.(sessionId, record)
+        } catch (error) {
+          options.warn?.(`change journal turn ${turn} sealed listener failed: ${messageOf(error)}`)
+        }
         return state
       } catch (error) {
         options.warn?.(`change journal turn ${turn} could not seal: ${messageOf(error)}`)
@@ -421,9 +457,24 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
         options.warn?.(`change journal turn ${open.turn} could not record tool ${name}: ${messageOf(error)}`)
       })
     },
+    noteExternalRecord(sessionId, record) {
+      const open = turns.get(sessionId)
+      if (open?.handle === undefined) return
+      if (record.kind === 'gap') {
+        const unrecovered = record.reconciled === false || record.gap === 'watcher-failed' || record.gap === 'root-unavailable'
+        if (unrecovered) mark(open, EXTERNAL_COVERAGE_INCOMPLETE)
+        return
+      }
+      if (record.path !== undefined && open.touched.has(touchedKey(record.path))) mark(open, EXTERNAL_CHANGE_DURING_TURN)
+    },
+    noteExternalCoverage(sessionId) {
+      const open = turns.get(sessionId)
+      if (open?.handle !== undefined) mark(open, EXTERNAL_COVERAGE_INCOMPLETE)
+    },
     async captureExternal(sessionId, path, prior) {
       const open = turns.get(sessionId)
       if (open?.handle === undefined) return
+      open.touched.add(touchedKey(normalizeJournalPath(path)))
       await open.handle.capture(normalizeJournalPath(path), prior, { origin: 'shell-comparison' })
       if (open.handle.limited) mark(open, CHANGE_JOURNAL_LIMIT)
     },
@@ -450,6 +501,7 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
         ? { kind: 'too-large', size: 0 }
         : () => options.readPrior(target))
       owner?.pending.add(path)
+      open.touched.add(touchedKey(path))
       if (open.handle.limited) mark(open, CHANGE_JOURNAL_LIMIT)
     },
     observe(actor, target, observation) {

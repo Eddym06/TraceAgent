@@ -396,6 +396,22 @@ export interface UndoConflict {
   readonly reason: string
   /** Backend code or size that explains the reason, when one is available. */
   readonly detail?: string
+  /**
+   * Latest change the external watcher saw on this path since the selected turns
+   * began, when the watcher ran. It explains a `content-changed`, `recreated` or
+   * `shell-origin-unknown` conflict; it never identifies the writer.
+   */
+  readonly external?: UndoConflictExternal
+}
+
+/** The watcher observation attached to an {@link UndoConflict}. */
+export interface UndoConflictExternal {
+  /** Wall-clock time the watcher observed the change. */
+  readonly at: number
+  /** What the watcher concluded about the path. */
+  readonly change: 'created' | 'modified' | 'changed' | 'deleted' | 'type-changed'
+  /** What the agent was doing at that moment. */
+  readonly phase: 'idle' | 'tool' | 'shell'
 }
 
 /** Request to restore the workspace to its state before a suffix of turns. */
