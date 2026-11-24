@@ -15,6 +15,7 @@ import { PendingSteeringBubble, PendingSubmissionBubble } from './MessageItem.ts
 import { ChatNodeSeat } from './ChatNodeSeat.tsx'
 import { TurnSegmentPill } from './TurnSegmentPill.tsx'
 import { deriveTurnSegments } from './turn-segments.ts'
+import { placeOffersLast } from './closing-offers.ts'
 import { TurnNavigator } from './TurnNavigator.tsx'
 import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
 import { formatRunDuration } from './message-chrome.ts'
@@ -223,13 +224,14 @@ const ChatNodeList = memo(function ChatNodeList({ order, running, ...seatProps }
   const toggleSegment = useCallback((segmentId: string, open: boolean) => {
     setSegmentChoice(previous => new Map(previous).set(segmentId, open))
   }, [])
+  const shown = useMemo(() => placeOffersLast(order, nodeStore), [order, nodeStore])
   const segments = useMemo(
-    () => deriveTurnSegments(order, nodeStore, seatProps.compactTranscript, running),
-    [order, nodeStore, seatProps.compactTranscript, running],
+    () => deriveTurnSegments(shown, nodeStore, seatProps.compactTranscript, running),
+    [shown, nodeStore, seatProps.compactTranscript, running],
   )
   // The pills are siblings of the node seats, not part of one: a pill must outlive its last step's seat
   // while older history loads or that node is momentarily absent, or the segment would lose its trace.
-  return order.flatMap((nodeKey) => {
+  return shown.flatMap((nodeKey) => {
     const memberInfo = segments.byMemberKey.get(nodeKey)
     const pill = segments.pillAfterKey.get(nodeKey)
     const segment = memberInfo?.segment

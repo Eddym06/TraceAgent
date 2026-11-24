@@ -16,6 +16,8 @@ A later real run wrote its suggestions as a text line instead of a card. The bun
 
 The same run exposed two client faults. The card hid itself whenever any later node existed, but a Turn always ends with a closing text step after the tool result, so a successful offer vanished once that text arrived. `NextActionsCard` now ignores a later assistant step with no tool call, and a later offer replaces an earlier one. The `propose_next_actions` call also counted as a tool call in the process pill (`1 tool call` for a Turn that only offered); it is excluded from `toolCallCount` and from process membership, because the card is its own node.
 
+Letting the closing text stay after the card put the card above that text, because the offer is anchored at its tool call. `ChatNodeList` now orders each Turn's offers last, before the Turn's tail (`placeOffersLast`), so the card is the final item of the Turn.
+
 ## Consequences
 
 - The persona text and the tool schema description changed, so the generated tool catalog and any recorded session that includes them need regeneration.
