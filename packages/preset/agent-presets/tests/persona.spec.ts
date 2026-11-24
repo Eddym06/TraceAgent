@@ -71,6 +71,7 @@ describe('the shipped personas', () => {
     expect(withTools).toContain('move_file to rename or move')
     expect(withTools).toContain('run_tests runs the project test suite')
     expect(withTools).toContain('end the turn with propose_next_actions offering one to three concrete next steps')
+    expect(withTools).toContain('a shell cat or Get-Content does not count, so read the file with read first')
 
     const withoutTools = Persona.personaText('agent', everyTool(false))
     expect(withoutTools).not.toContain('lsp')

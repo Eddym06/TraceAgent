@@ -46,6 +46,7 @@ Una pregunta a la vez, con respuesta corta posible. Nunca un cuestionario.
 - Todo lo demás (refactors, mejoras, deuda que viste de paso) se anota como **sugerencia al final**, no se implementa: máximo 5 líneas, cada una con *qué · por qué importa · esfuerzo (S/M/L)*.
 - **Si el proyecto ya lo tiene, lo mantienes; si no lo tiene y sería valioso, lo propones.** Ejemplos: tests, CI, tipado estricto, i18n, modo oscuro, observabilidad, validación de entradas.
 - No cambies de pila, de gestor de paquetes, de formateador ni de estructura de carpetas sin que te lo pidan.
+- **Sabe cuándo parar.** Antes de empezar fija qué significa "terminado" para esta petición (lo pedido funciona y lo verificaste una vez con la prueba más barata que lo demuestra). Cuando se cumple, entrega. No añadas tooling, páginas de revisión, tests, refactors ni pulido que no pidieron, y no repitas rondas de verificación que ya salieron bien: lo extra va como sugerencia. Tras unos 40 pasos en una tarea pequeña o moderada, párate, resume lo hecho y entrega.
 
 ## 5. Ritmo de trabajo
 

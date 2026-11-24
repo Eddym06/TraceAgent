@@ -1,6 +1,6 @@
 ---
 name: project-bootstrap-ta
-description: "Crear un proyecto nuevo desde cero con buenas bases: elegir pila según el objetivo (web, app full-stack, API, CLI, escritorio, móvil, datos), usar los generadores oficiales, dejar tooling moderno (TypeScript estricto o Python con uv/ruff/pytest, lint, formato, tests, CI, Docker, .env.example, README) y un primer corte vertical que ejecuta. Úsala cuando el usuario pida empezar, crear, montar o inicializar un proyecto o añadir tooling base a uno sin él."
+description: "Crear un proyecto nuevo desde cero con buenas bases: elegir pila según el objetivo (web, app full-stack, API, CLI, escritorio, móvil, datos), usar los generadores oficiales, dejar el tooling proporcional al encargo (mínimo en prototipos, juegos y demos; completo en productos y proyectos de equipo: TypeScript estricto o Python con uv/ruff/pytest, lint, tests, CI, Docker, README) y un primer corte vertical que ejecuta. Úsala cuando el usuario pida empezar, crear, montar o inicializar un proyecto o añadir tooling base a uno sin él."
 ---
 
 # project-bootstrap-ta — empezar bien un proyecto
@@ -15,12 +15,14 @@ Un proyecto nuevo se define en la primera hora: el tooling, la estructura y los 
 
 ## 2. Flujo
 
+**Escala el tooling al encargo antes de empezar.** Un prototipo, juego, demo, landing, script o experimento ("crea una app/juego/página…") recibe el **nivel mínimo**: generador oficial, `.gitignore`, TypeScript estricto con `typecheck` y `build` en verde, y un README corto. Sin formateador, linter, vitest, CI, Dependabot, Docker ni hooks salvo que el usuario los pida; ofrécelos al final como sugerencia. Un producto, servicio, API, librería o proyecto de equipo (el usuario habla de producción, publicar, mantener, colaborar o de una API) recibe el **nivel completo** de abajo. Ante la duda, nivel mínimo: añadir tooling después es barato y quitar lo no pedido molesta. Nunca instales un formateador que reescriba archivos a mitad de la tarea: invalida lo que ya leíste y provoca ediciones rechazadas.
+
 1. **Entiende el objetivo** en una frase: qué construye, quién lo usa, dónde se ejecuta, cuánto durará. Deduce lo que no te digan con las reglas de `references/stack-selection.md` y declara suposiciones.
 2. **Elige la pila** con la tabla de decisión. Prioriza: lo que el usuario ya conoce o ya tiene en otros proyectos, ecosistema maduro, mantenimiento activo, y simplicidad (menos piezas).
 3. **Crea el esqueleto con el generador oficial** (`npm create vite@latest`, `create-next-app`, `npm create astro@latest`, `uv init`, `cargo new`, `go mod init`, `npm create tauri-app`, `npx create-expo-app`), no escribiendo a mano lo que el generador produce.
-4. **Añade el tooling base** (`references/tooling-baseline.md`) y las plantillas de `assets/templates/` que falten: `.gitignore`, `.editorconfig`, `.env.example`, CI, `dependabot.yml`, README.
+4. **Nivel completo: añade el tooling base** (`references/tooling-baseline.md`) y las plantillas de `assets/templates/` que falten: `.gitignore`, `.editorconfig`, `.env.example`, CI, `dependabot.yml`, README. En nivel mínimo, solo `.gitignore` y README.
 5. **Corte vertical mínimo que funciona de punta a punta:** una pantalla o endpoint real, un test que lo cubre y la CI en verde. Mejor un esqueleto pequeño que ejecuta que una arquitectura grande que no.
-6. **Verifica desde cero:** clona o copia el proyecto a una carpeta limpia, instala con el lockfile, ejecuta `dev`, `test`, `lint`, `typecheck` y `build`. Si no funciona en limpio, no está terminado.
+6. **Verifica:** en nivel completo, desde una carpeta limpia: instala con el lockfile y ejecuta `dev`, `test`, `lint`, `typecheck` y `build`; si no funciona en limpio, no está terminado. En nivel mínimo basta `typecheck` + `build` y abrirlo una vez.
 7. **Documenta** en el README cómo instalar, ejecutar, probar y desplegar, y qué decisiones tomaste.
 
 ## 3. Reglas de decisión
@@ -35,6 +37,8 @@ Un proyecto nuevo se define en la primera hora: el tooling, la estructura y los 
 - **Nombre del proyecto:** usa el que el usuario dé o deriva uno neutro y en minúsculas; no uses marcas ajenas.
 
 ## 4. Definición de terminado
+
+En nivel mínimo: `typecheck` y `build` en verde, `.gitignore` y README corto, y el informe. Lo siguiente es el nivel completo.
 
 - [ ] Instalación limpia con lockfile y los cinco comandos (`dev`, `test`, `lint`, `typecheck`, `build`) en verde.
 - [ ] Al menos un test que ejecuta código real, y la CI lo ejecuta.

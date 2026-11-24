@@ -17,7 +17,8 @@
 2. **Ejecuta `assets/audit-snippet.js`** en la página (herramienta de JavaScript del navegador) en cada viewport. Corrige todo lo que devuelva salvo falsos positivos que puedas justificar.
 3. **Puntúa con la rúbrica** de la sección 3, criterio por criterio, anotando la evidencia concreta (qué elemento, qué valor).
 4. **Elige los 3 defectos de mayor impacto** (los 0 primero, luego los 1 que más pesen) y arréglalos. No dispares cambios en todas direcciones.
-5. **Vuelve a capturar y puntúa.** Máximo 3 iteraciones; si tras la tercera queda un criterio en 0, repórtalo como limitación conocida con la causa.
+5. **Vuelve a capturar y puntúa.** Máximo 2 iteraciones de corrección en una tarea normal (3 en un rediseño completo); si queda un criterio en 0, repórtalo como limitación conocida con la causa. **Detente** en cuanto no haya ningún 0 y la suma sea al menos 70 % de la máxima: pulir más es gold-plating y se ofrece como sugerencia.
+   - Las capturas y comprobaciones son herramientas temporales: **no crees páginas de vista previa, arneses ni scripts de revisión dentro del proyecto** (como un `preview.html` con varios viewports). Usa el emulador de tamaño del navegador o capturas separadas, y si generas algo auxiliar, bórralo antes de entregar.
 6. **Compara con una referencia** cuando exista: capturas del propio proyecto, el sistema de diseño del usuario o `assets/examples/` de esta skill (¿tu pantalla está al nivel de `gallery-light.png`?).
 
 ## 3. Rúbrica (0 = falla · 1 = aceptable · 2 = sólido)
