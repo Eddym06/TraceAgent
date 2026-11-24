@@ -89,7 +89,12 @@ export function NextActionsCard({ node, sessionId, sendAction, useChat, t }: Nex
                 disabled={outcome.kind === 'sending'}
                 onClick={() => { choose(choice) }}
               >
-                {choice.label}
+                <span>{choice.label}</span>
+                {choice.decline !== true && index === 0 && (
+                  <svg className={css.arrow} viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3.5 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
               </button>
             ))}
           </div>

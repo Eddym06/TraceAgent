@@ -18,7 +18,7 @@ function isActive(item: ActivityItem): boolean {
 interface TurnSegmentPillProps {
   readonly segment: TurnSegment
   readonly open: boolean
-  readonly onToggle: (segmentId: string) => void
+  readonly onToggle: (segmentId: string, open: boolean) => void
   readonly t: ChatViewSlotProps['t']
 }
 
@@ -51,11 +51,12 @@ export const TurnSegmentPill = memo(function TurnSegmentPill({
       data-state={state}
       data-live={segment.live || undefined}
       data-turn-segment={segment.id}
+      data-up=""
       aria-expanded={open}
       onClick={(event) => {
         event.currentTarget.focus()
         pinDuringLayout(event.currentTarget)
-        onToggle(segment.id)
+        onToggle(segment.id, !open)
       }}
     >
       {segment.live && <TraceGlyph className={css.spark} mode="loader" size={30} />}

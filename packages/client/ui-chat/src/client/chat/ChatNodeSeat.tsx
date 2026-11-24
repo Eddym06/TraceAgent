@@ -7,6 +7,7 @@ import { LIVE_ANSWER_STEP } from '../contract/store.ts'
 import { storedTurnProcessEntry } from '../stores.ts'
 import { isProcessMember, liveAnswerKey, type ProcessRange } from './activity-groups.ts'
 import type { TurnSegment } from './turn-segments.ts'
+import { TurnSegmentPill } from './TurnSegmentPill.tsx'
 import { useRevealAnimation } from './use-reveal-animation.ts'
 import { useSearchableHidden } from './searchable-hidden.ts'
 import css from './ChatView.module.css'
@@ -22,8 +23,12 @@ interface ChatNodeSeatProps extends ChatNodeOwnerProps {
   readonly segmentPrimary?: boolean | undefined
   readonly segmentIndexInSegment?: number | undefined
   readonly segmentOpen?: boolean | undefined
+  /** Set on the last member of a segment: the pill that hangs after it. */
   readonly segmentPill?: TurnSegment | undefined
-  readonly onToggleSegment?: ((segmentId: string) => void) | undefined
+  readonly segmentPillOpen?: boolean | undefined
+  /** The Turn has at least one process segment, so its own top pill stands down. */
+  readonly turnHasSegments?: boolean | undefined
+  readonly onToggleSegment?: ((segmentId: string, open: boolean) => void) | undefined
   readonly useStore: ChatViewSlotProps['useStore']
   readonly actions: ChatViewSlotProps['actions']
   readonly renderSlot: ChatViewSlotProps['renderSlot']
@@ -54,7 +59,7 @@ function turnOf(node: ChatNode | undefined): number | undefined {
 /** Subscribe, apply Turn-process visibility, and dispatch one stable Context key. */
 export const ChatNodeSeat = memo(function ChatNodeSeat({
   nodeKey, useChatNode, useChatNodeProcess, useChat, historyIncomplete, compactTranscript,
-  segmentIndexInSegment,
+  segmentIndexInSegment, segmentOpen, segmentPill, segmentPillOpen, turnHasSegments, onToggleSegment,
   cwd, sessionId, openFile, openSkill, inspectCall, forkAt, resubmit, undoTurns,
   loadImage, renderMessageImages, fileMentions, useStore, actions, renderSlot, t,
 }: ChatNodeSeatProps) {
@@ -129,8 +134,10 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     }, [
     foldable, live, processOpen, processSpec, setOpen,
   ])
+  // The Turn's top pill gives way to the segment pills that sit where the work happened, and to the live
+  // strip while the Turn runs, so the status is always next to the newest content instead of scrolling away.
   const controllerInactive = routedNode?.kind === 'turn-process'
-    && !foldable
+    && (!foldable || turnHasSegments === true || live)
   // The running Turn's candidate answer sits as close to the pill as the settled answer will.
   const liveAnswer = live
     && routedNode?.kind === 'assistant-step'
@@ -146,7 +153,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     && routedNode?.kind === 'context'
     && (routedNode.location.kind === 'turn' || routedNode.location.kind === 'step')
     && routedNode.location.turn.status !== 'closed'
-  const memberOpen = processOpen
+  const memberOpen = processOpen || segmentOpen === true
   const processHidden = controllerInactive || earlyContext || routedNode?.kind === 'context'
     || (foldable && processMember && !memberOpen)
   const revealProcess = useCallback(() => {
@@ -181,28 +188,41 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
   // distribute an object containing a union into a union of objects itself.
   const routedOwner = { ...owner, node: routedNode } as RoutedChatNodeOwner
   return (
-    <div
-      ref={wrapperRef}
-      className={css.flowItem}
-      data-chat-anchor-key={routedNode.key}
-      data-chat-flow-key={routedNode.key}
-      data-chat-flow-kind={routedNode.kind}
-      data-chat-turn={turn}
-      data-turn-process-member={processMember || undefined}
-      data-turn-process-hidden={processHidden || undefined}
-      data-turn-process-answer={compactAnswer || undefined}
-    >
-      {renderSlot('conversation.chat.node', routedOwner, {
-        entryKey: routedNode.kind,
-        hookContext: turnData,
-        fallback: (
-          <JsonBlock
-            label={t('message.unknownSurface', { type: routedNode.kind })}
-            payload={routedNode.data}
-            truncatedLabel={total => t('json.truncated', { total })}
+    <>
+      <div
+        ref={wrapperRef}
+        className={css.flowItem}
+        data-chat-anchor-key={routedNode.key}
+        data-chat-flow-key={routedNode.key}
+        data-chat-flow-kind={routedNode.kind}
+        data-chat-turn={turn}
+        data-turn-process-member={processMember || undefined}
+        data-turn-process-hidden={processHidden || undefined}
+        data-turn-process-answer={compactAnswer || undefined}
+        data-segment-open={(processMember && memberOpen) || undefined}
+      >
+        {renderSlot('conversation.chat.node', routedOwner, {
+          entryKey: routedNode.kind,
+          hookContext: turnData,
+          fallback: (
+            <JsonBlock
+              label={t('message.unknownSurface', { type: routedNode.kind })}
+              payload={routedNode.data}
+              truncatedLabel={total => t('json.truncated', { total })}
+            />
+          ),
+        })}
+      </div>
+      {segmentPill !== undefined && onToggleSegment !== undefined && (
+        <div className={css.flowItem} data-segment-pill={segmentPill.id}>
+          <TurnSegmentPill
+            segment={segmentPill}
+            open={segmentPillOpen === true}
+            onToggle={onToggleSegment}
+            t={t}
           />
-        ),
-      })}
-    </div>
+        </div>
+      )}
+    </>
   )
 })

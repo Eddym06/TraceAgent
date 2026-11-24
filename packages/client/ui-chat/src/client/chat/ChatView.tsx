@@ -9,7 +9,8 @@ import type {
 import type { SessionSeq } from '@eddym06/traceagent-session/types'
 import { Button, IconChevronDownOutline14, Modal } from '@eddym06/traceagent-client-ui-primitives'
 import type { ChatViewSlotProps, OpenFileOptions } from '../contract/slots.ts'
-import type { ChatSnapshot } from '../contract/snapshot.ts'
+import type { ChatNode } from '../contract/chat-nodes.ts'
+import type { ChatNodeStore, ChatSnapshot } from '../contract/snapshot.ts'
 import { PendingSteeringBubble, PendingSubmissionBubble } from './MessageItem.tsx'
 import { ChatNodeSeat } from './ChatNodeSeat.tsx'
 import { deriveTurnSegments } from './turn-segments.ts'
@@ -200,21 +201,25 @@ function TurnStatus({ startTime, quiet, t }: {
 
 type ChatNodeListProps = Omit<
   ComponentProps<typeof ChatNodeSeat>,
-  'nodeKey' | 'segmentId' | 'segmentPrimary' | 'segmentIndexInSegment' | 'segmentOpen' | 'segmentPill' | 'onToggleSegment'
+  | 'nodeKey' | 'segmentId' | 'segmentPrimary' | 'segmentIndexInSegment' | 'segmentOpen' | 'segmentPill'
+  | 'segmentPillOpen' | 'turnHasSegments' | 'onToggleSegment'
 > & {
   readonly order: readonly string[]
 }
 
+/** The Turn number a keyed node belongs to, or -1 for a node outside every Turn. */
+function turnOfKey(nodeStore: ChatNodeStore, key: string): number {
+  const location = (nodeStore.get(key) as ChatNode | undefined)?.location
+  return location?.kind === 'turn' || location?.kind === 'step' ? location.turn.turn : -1
+}
+
 const ChatNodeList = memo(function ChatNodeList({ order, ...seatProps }: ChatNodeListProps) {
   const nodeStore = seatProps.useChat(snapshot => snapshot.nodes)
-  const [openSegments, setOpenSegments] = useState<ReadonlySet<string>>(() => new Set())
-  const toggleSegment = useCallback((segmentId: string) => {
-    setOpenSegments((previous) => {
-      const next = new Set(previous)
-      if (next.has(segmentId)) next.delete(segmentId)
-      else next.add(segmentId)
-      return next
-    })
+  // The reader's own open or closed choice per segment; without one, the segment that is still running
+  // stays open so its steps and diffs appear as they happen, and it folds once the agent speaks again.
+  const [segmentChoice, setSegmentChoice] = useState<ReadonlyMap<string, boolean>>(() => new Map())
+  const toggleSegment = useCallback((segmentId: string, open: boolean) => {
+    setSegmentChoice(previous => new Map(previous).set(segmentId, open))
   }, [])
   const segments = useMemo(
     () => deriveTurnSegments(order, nodeStore, seatProps.compactTranscript, seatProps.historyIncomplete),
@@ -222,18 +227,21 @@ const ChatNodeList = memo(function ChatNodeList({ order, ...seatProps }: ChatNod
   )
   return order.map((nodeKey) => {
     const memberInfo = segments.byMemberKey.get(nodeKey)
-    const pill = segments.pillBeforeKey.get(nodeKey)
-    const segmentId = memberInfo?.segment.id ?? pill?.id
-    const segmentOpen = segmentId !== undefined && openSegments.has(segmentId)
+    const pill = segments.pillAfterKey.get(nodeKey)
+    const segment = memberInfo?.segment
+    const segmentOpen = segment !== undefined && (segmentChoice.get(segment.id) ?? segment.live)
+    const pillOpen = pill !== undefined && (segmentChoice.get(pill.id) ?? pill.live)
     return (
       <ChatNodeSeat
         key={nodeKey}
         nodeKey={nodeKey}
-        segmentId={memberInfo?.segment.id}
-        segmentPrimary={memberInfo?.segment.primary}
+        segmentId={segment?.id}
+        segmentPrimary={segment?.primary}
         segmentIndexInSegment={memberInfo?.indexInSegment}
         segmentOpen={segmentOpen}
         segmentPill={pill}
+        segmentPillOpen={pillOpen}
+        turnHasSegments={segments.primaryByTurn.has(turnOfKey(nodeStore, nodeKey))}
         onToggleSegment={toggleSegment}
         {...seatProps}
       />

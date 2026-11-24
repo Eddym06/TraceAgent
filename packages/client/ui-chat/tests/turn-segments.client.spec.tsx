@@ -18,7 +18,7 @@ function turnLocation(turn: number, closed: boolean) {
 }
 
 describe('deriveTurnSegments', () => {
-  it('splits tool-call segments around intermediate agent narration and places secondary pills', () => {
+  it('splits tool-call segments around intermediate agent narration and hangs each pill after its last step', () => {
     const loc = turnLocation(1, true)
     const nodes: ChatNode[] = [
       { key: 'u1', kind: 'user', anchorSeq: 1, location: loc, data: { content: 'hi' } } as unknown as ChatNode,
@@ -49,8 +49,10 @@ describe('deriveTurnSegments', () => {
     const result = deriveTurnSegments(nodes.map(n => n.key), store, true, false)
 
     expect(result.primaryByTurn.get(1)?.memberKeys).toEqual(['t1'])
-    expect(result.pillBeforeKey.get('t2')?.id).toBe('1:1')
-    expect(result.pillBeforeKey.get('t2')?.memberKeys).toEqual(['t2', 't3'])
+    expect(result.pillAfterKey.get('t1')?.id).toBe('1:0')
+    expect(result.pillAfterKey.has('t2')).toBe(false)
+    expect(result.pillAfterKey.get('t3')?.id).toBe('1:1')
+    expect(result.pillAfterKey.get('t3')?.memberKeys).toEqual(['t2', 't3'])
     expect(result.byMemberKey.get('t2')?.indexInSegment).toBe(0)
     expect(result.byMemberKey.get('t3')?.indexInSegment).toBe(1)
   })

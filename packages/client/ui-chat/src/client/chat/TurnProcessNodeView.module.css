@@ -121,6 +121,15 @@
   transform: rotate(0deg);
 }
 
+/* A pill that hangs below its steps unfolds them upward: the arrow turns up once they are shown. */
+.root[data-up] .chevron {
+  transform: rotate(0deg);
+}
+
+.root[data-up][data-open] .chevron {
+  transform: rotate(180deg);
+}
+
 @keyframes dsh-activity-line-in {
   from {
     opacity: 0;

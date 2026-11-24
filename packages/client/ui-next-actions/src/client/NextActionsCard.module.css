@@ -1,8 +1,11 @@
 /* One suggested next step: the offer, its choices, and the outcome of a pick.
    The card borrows the composer card's elevated surface (same tokens, same
-   shadow) so it reads as a place to act, not as part of the transcript prose. */
+   shadow) so it reads as a place to act, not as part of the transcript prose.
+   While an offer is open it carries a soft accent edge and rises in; once it is
+   answered or stale it settles to a flat, quiet row. */
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -10,11 +13,34 @@
   box-sizing: border-box;
   padding: 0 0 14px;
   --dsw-elevation-stroke-color: var(--ta-line-1);
-  border-radius: 16px;
-  background: var(--ta-surface-1);
-  box-shadow: var(--dsw-elevation-panel);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ta-accent) 5%, transparent), transparent 56%),
+    var(--ta-surface-1);
+  box-shadow:
+    var(--dsw-elevation-panel),
+    inset 0 1px 0 var(--ta-sheen);
   color: var(--ta-ink);
   overflow: hidden;
+  transition:
+    background-color var(--ta-dur-base) var(--ta-ease-out),
+    box-shadow var(--ta-dur-base) var(--ta-ease-out);
+}
+
+/* The accent edge: a hairline that fades across the top, only while the offer can still be taken. */
+.card:not([data-done])::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--ta-accent) 55%, transparent) 30%,
+    color-mix(in srgb, var(--ta-accent) 20%, transparent) 70%,
+    transparent
+  );
+  pointer-events: none;
 }
 
 .card * {
@@ -35,12 +61,12 @@
 
 .dot {
   flex: 0 0 auto;
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: var(--ta-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ta-accent) 14%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ta-accent) 16%, transparent);
 }
 
 .card[data-done] .dot {
@@ -51,6 +77,8 @@
 .eyebrow {
   color: var(--ta-ink-3);
   font-size: var(--ta-text-xs);
+  font-weight: 500;
+  letter-spacing: 0.01em;
   line-height: 18px;
 }
 
@@ -62,12 +90,15 @@
   margin: 0;
   font-size: var(--ta-text-body);
   line-height: 22px;
-  font-weight: 500;
+  font-weight: 550;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 
 .card[data-done] .question {
   color: var(--ta-ink-2);
+  font-weight: 500;
 }
 
 .detail {
@@ -75,6 +106,7 @@
   color: var(--ta-ink-3);
   font-size: var(--ta-text-sm);
   line-height: 20px;
+  text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 
@@ -87,6 +119,10 @@
 }
 
 .action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
   border: 0;
   border-radius: var(--ta-radius-md);
   padding: 7px 14px;
@@ -95,7 +131,21 @@
   font-weight: 500;
   line-height: 20px;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+  transition:
+    background-color var(--ta-dur-fast) var(--ta-ease-out),
+    border-color var(--ta-dur-fast) var(--ta-ease-out),
+    box-shadow var(--ta-dur-fast) var(--ta-ease-out),
+    opacity var(--ta-dur-fast) var(--ta-ease-out),
+    transform var(--ta-dur-fast) var(--ta-ease-spring-snappy);
+}
+
+.action:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.action:focus-visible {
+  outline: var(--ta-ring-width, 2px) solid var(--ta-focus-ring);
+  outline-offset: 2px;
 }
 
 .action:disabled {
@@ -106,10 +156,12 @@
 .action[data-kind='primary'] {
   background: var(--ta-ink);
   color: var(--ta-on-ink);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.14), inset 0 1px 0 oklch(1 0 0 / 0.12);
 }
 
 .action[data-kind='primary']:hover:not(:disabled) {
-  opacity: 0.88;
+  opacity: 0.9;
+  box-shadow: 0 6px 14px -6px oklch(0 0 0 / 0.35), inset 0 1px 0 oklch(1 0 0 / 0.14);
 }
 
 .action[data-kind='secondary'] {
@@ -121,6 +173,18 @@
 .action[data-kind='secondary']:hover:not(:disabled) {
   background: var(--ta-hover);
   color: var(--ta-ink);
+}
+
+/* The arrow on the recommended choice nudges forward on hover, which says "go" without extra text. */
+.arrow {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transition: transform var(--ta-dur-fast) var(--ta-ease-spring-snappy);
+}
+
+.action:hover:not(:disabled) .arrow {
+  transform: translateX(2px);
 }
 
 .status {
@@ -158,8 +222,43 @@
   }
 }
 
+/* The card rises in once, and its choices follow in a short stagger; never on a settled card. */
+@media (prefers-reduced-motion: no-preference) {
+  .card:not([data-done]) {
+    animation: ta-next-card-in var(--ta-dur-slow, 320ms) var(--ta-ease-spring-snappy) both;
+  }
+
+  .card:not([data-done]) .action {
+    animation: ta-next-action-in var(--ta-dur-base) var(--ta-ease-out) both;
+  }
+
+  .card:not([data-done]) .action:nth-child(2) {
+    animation-delay: 50ms;
+  }
+
+  .card:not([data-done]) .action:nth-child(3) {
+    animation-delay: 100ms;
+  }
+}
+
+@keyframes ta-next-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+@keyframes ta-next-action-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .action {
+  .card,
+  .action,
+  .arrow {
     transition: none;
   }
 }
@@ -181,11 +280,6 @@
   text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
-  transition: transform 100ms ease, background-color 120ms ease, opacity 120ms ease;
-}
-
-:global(html[data-presentation='mobile']) .action:active:not(:disabled) {
-  transform: scale(0.98);
 }
 
 :global(html[data-presentation='mobile']) .status {

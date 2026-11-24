@@ -19,7 +19,8 @@ export interface TurnSegment {
 /** Derived process segment lookup maps for one Chat render pass. */
 export interface TurnSegmentsResult {
   readonly byMemberKey: ReadonlyMap<string, { readonly segment: TurnSegment; readonly indexInSegment: number }>
-  readonly pillBeforeKey: ReadonlyMap<string, TurnSegment>
+  /** Each segment's pill hangs after its last member, so opening it reveals the steps above it. */
+  readonly pillAfterKey: ReadonlyMap<string, TurnSegment>
   readonly primaryByTurn: ReadonlyMap<number, TurnSegment>
 }
 
@@ -40,10 +41,10 @@ export function deriveTurnSegments(
   historyIncomplete: boolean,
 ): TurnSegmentsResult {
   const byMemberKey = new Map<string, { readonly segment: TurnSegment; readonly indexInSegment: number }>()
-  const pillBeforeKey = new Map<string, TurnSegment>()
+  const pillAfterKey = new Map<string, TurnSegment>()
   const primaryByTurn = new Map<number, TurnSegment>()
 
-  if (!compactTranscript) return { byMemberKey, pillBeforeKey, primaryByTurn }
+  if (!compactTranscript) return { byMemberKey, pillAfterKey, primaryByTurn }
 
   // Group ordered keys per Turn first so liveAnswerKey can inspect the whole Turn.
   const keysByTurn = new Map<number, string[]>()
@@ -115,12 +116,13 @@ export function deriveTurnSegments(
 
     for (const segment of builtSegments) {
       if (segment.primary) primaryByTurn.set(turn, segment)
-      else pillBeforeKey.set(segment.firstMemberKey, segment)
+      const lastMemberKey = segment.memberKeys.at(-1)
+      if (lastMemberKey !== undefined) pillAfterKey.set(lastMemberKey, segment)
       segment.memberKeys.forEach((memberKey, indexInSegment) => {
         byMemberKey.set(memberKey, { segment, indexInSegment })
       })
     }
   }
 
-  return { byMemberKey, pillBeforeKey, primaryByTurn }
+  return { byMemberKey, pillAfterKey, primaryByTurn }
 }
