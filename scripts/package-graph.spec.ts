@@ -71,9 +71,9 @@ describe('renderModuleGraph', () => {
     const outputs = computeModuleGraphOutputs(root)
 
     expect([...outputs.keys()]).toEqual(['docs/module-graph.md'])
-    expect(() => assertNoFrozenChineseOutputs('fixture', ['docs/a.md', 'docs/a.zh.md']))
+    expect(() => { assertNoFrozenChineseOutputs('fixture', ['docs/a.md', 'docs/a.zh.md']) })
       .toThrow('refusing to write or check frozen Chinese artifact(s): docs/a.zh.md')
-    expect(() => assertNoFrozenChineseOutputs('fixture', ['docs/a.i18n.yaml'])).toThrow('docs/a.i18n.yaml')
+    expect(() => { assertNoFrozenChineseOutputs('fixture', ['docs/a.i18n.yaml']) }).toThrow('docs/a.i18n.yaml')
     expect(isFrozenChineseArtifact('docs/subsystems/x.md')).toBe(false)
   })
 
