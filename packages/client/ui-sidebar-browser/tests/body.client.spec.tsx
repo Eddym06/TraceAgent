@@ -134,7 +134,7 @@ describe('BrowserBody links', () => {
       window.dispatchEvent(new MessageEvent('message', {
         data: { type: 'ta-open-external', url },
         origin: window.location.origin,
-        source: frameWindow as MessageEventSource,
+        source: frameWindow as unknown as MessageEventSource,
       }))
     }
     ask('https://example.com/page')

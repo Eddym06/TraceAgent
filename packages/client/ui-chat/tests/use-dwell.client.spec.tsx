@@ -92,7 +92,7 @@ describe('liveHoldMs', () => {
 })
 
 describe('useLiveDwell', () => {
-  const pair = (kind: LivePair['kind'], label = kind): LivePair => ({ kind, label })
+  const pair = (kind: LivePair['kind'], label: string = kind): LivePair => ({ kind, label })
   const mountLive = (initial: LivePair) =>
     renderHook(({ value }) => useLiveDwell(value, true), { initialProps: { value: initial } })
 
