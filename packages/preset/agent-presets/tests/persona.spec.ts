@@ -70,7 +70,7 @@ describe('the shipped personas', () => {
     expect(withTools).toContain('schedule_create')
     expect(withTools).toContain('move_file to rename or move')
     expect(withTools).toContain('run_tests runs the project test suite')
-    expect(withTools).toContain('propose_next_actions is only for optional next-step suggestions')
+    expect(withTools).toContain('end the turn with propose_next_actions offering one to three concrete next steps')
 
     const withoutTools = Persona.personaText('agent', everyTool(false))
     expect(withoutTools).not.toContain('lsp')

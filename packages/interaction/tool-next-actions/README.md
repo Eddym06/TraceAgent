@@ -27,7 +27,7 @@ Compose this plugin wherever the model should be able to offer a next step: it r
 
 ### When the model calls it
 
-The tool is for a short or moderate task that has ended or paused with a concrete follow-up only the user can choose. The model decides whether to offer it at all; a task it is still working through has nothing to choose. Put the recommended action first and write each prompt as the instruction the model would want to receive:
+The tool is for a finished turn that created, built, or changed something and left a concrete follow-up the user can start with one click: a specific improvement, missing tests, or a release step. The tool description and the persona bullet both tell the model to offer it by default after that kind of work and to skip it for plain answers, explanations, trivial edits, and when nothing useful remains. A task the model is still working through has nothing to choose. Put the recommended action first and write each prompt as the instruction the model would want to receive:
 
 ```json
 {

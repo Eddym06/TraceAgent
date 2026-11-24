@@ -26,9 +26,11 @@ const MAX_LABEL = 48
 /** Longest accepted action prompt, in characters. */
 const MAX_PROMPT = 1000
 
-const description = 'Offer the user an optional end-of-turn follow-up card ONLY after you have finished the requested work. '
+const description = 'Offer the user an optional end-of-turn follow-up card after you have finished the requested work. '
+  + 'Offer it by default when the turn created, built, or changed something (an app, page, feature, fix, or document) and a concrete next step remains that one click can start: improve a specific weak spot you noticed, add a missing feature, write tests, or prepare it for release. '
+  + 'Skip it for plain answers, explanations, trivial edits, and when nothing useful remains. '
   + 'Never use this to ask a question, request clarification, confirm a decision, or pause mid-task: use ask_user_question for all questions and user decisions. '
-  + 'Call it at most once as the very last call of a completed turn, only when a genuinely useful optional next step remains (skip it when the answer is complete on its own). '
+  + 'Call it at most once, as the very last call of a completed turn. '
   + 'Each action\'s prompt is a new standalone user message sent if clicked, not an answer to a question.'
 
 /** One validated action of the offer. */

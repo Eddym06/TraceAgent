@@ -257,7 +257,7 @@ ${block([
     ? '- Ask the user: use ask_user_question as your default tool whenever you need clarification, confirmation, or a choice before continuing.'
     : false,
   has('propose_next_actions')
-    ? '- Suggest follow-ups (end of turn only): propose_next_actions is only for optional next-step suggestions after a process or task is completely finished and only if helpful. Never use it instead of ask_user_question when you need an answer or decision. Each action\'s prompt is the complete message the user sends by picking it, with the recommended action first.'
+    ? '- Suggest follow-ups (end of turn only): after you finish a task that created or changed something (an app, page, feature, fix, or document), end the turn with propose_next_actions offering one to three concrete next steps the user can start with one click, recommended first: a specific improvement you noticed, missing tests, or the step that makes it ready to release. Skip it for plain answers, explanations, trivial edits, and when nothing useful remains. Never use it mid-task or instead of ask_user_question when you need an answer or decision. Each action\'s prompt is the complete message the user sends by picking it.'
     : false,
 ])}`
 }

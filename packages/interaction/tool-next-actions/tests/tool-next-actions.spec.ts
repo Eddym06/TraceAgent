@@ -42,6 +42,8 @@ describe('propose_next_actions tool', () => {
       },
     })
     expect(schema?.description).toContain('Offer the user an optional end-of-turn follow-up card')
+    expect(schema?.description).toContain('Offer it by default when the turn created, built, or changed something')
+    expect(schema?.description).toContain('use ask_user_question for all questions and user decisions')
   })
 
   it('records the offer and returns at once instead of waiting for an answer', async () => {

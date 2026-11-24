@@ -55,7 +55,7 @@ This table connects model-visible tool names to the plugin package and service s
 
 ### `ask_user_question`
 
-Ask the user a concise question when you need confirmation, a choice, or missing information before proceeding. Send one or more questions, each with a stable id that will be echoed in the answer.
+Default tool for asking the user anything: use this whenever you need confirmation, clarification, missing information, or a choice before proceeding or finishing. The turn pauses until the user answers, and returns their selection or custom reply. Send one or more questions, each with a stable id that will be echoed in the answer.
 
 ```json
 {
@@ -129,7 +129,7 @@ ask_user_question pauses the tool call until the active UI provider returns a hu
 
 ### `propose_next_actions`
 
-Offer the user one optional next step and finish. Call it as the last call of a turn, once the work you were asked for is done or paused, when a concrete follow-up remains and only the user can choose it. Do not call it while you are still working, and do not use it to ask permission for a step you could take yourself. Each action's prompt is the message the user sends you by choosing that action: write a complete instruction, not a confirmation.
+Offer the user an optional end-of-turn follow-up card after you have finished the requested work. Offer it by default when the turn created, built, or changed something (an app, page, feature, fix, or document) and a concrete next step remains that one click can start: improve a specific weak spot you noticed, add a missing feature, write tests, or prepare it for release. Skip it for plain answers, explanations, trivial edits, and when nothing useful remains. Never use this to ask a question, request clarification, confirm a decision, or pause mid-task: use ask_user_question for all questions and user decisions. Call it at most once, as the very last call of a completed turn. Each action's prompt is a new standalone user message sent if clicked, not an answer to a question.
 
 ```json
 {
@@ -137,7 +137,7 @@ Offer the user one optional next step and finish. Call it as the last call of a 
   "properties": {
     "question": {
       "type": "string",
-      "description": "The next step you offer, phrased as the user's choice. One line, no restatement of finished work."
+      "description": "Short heading for the optional follow-up suggestion (one line, no restatement of finished work). Not for questions that block the current task."
     },
     "detail": {
       "type": "string",
@@ -1652,7 +1652,7 @@ A fixed foreground workflow starts one fresh structured child per round; the mod
 
 ### `skill`
 
-Load the full instructions for an available skill. Call this with the exact skill name from the session skill catalog before acting on a task that names or clearly matches that skill.
+Load the full instructions for an available skill before planning or editing. Call this with the exact skill name from the session skill catalog whenever the task falls in a domain a listed skill describes, or names a skill. If a loaded skill links playbooks or references under its resourceBase directory, read the ones the task needs before implementing.
 
 ```json
 {
