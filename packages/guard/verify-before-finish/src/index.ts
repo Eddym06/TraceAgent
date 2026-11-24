@@ -260,6 +260,7 @@ export function apply(ctx: Context, config: Config): void {
       + 'If you already verified the change another way, say what you ran. '
       + 'If no check exists or you cannot run one, say so in your answer instead of implying the change was verified.'
       + ' Your last reply is already shown, so add only what the check changed instead of repeating it.'
+      + ' If you offered next steps with propose_next_actions this turn, offer them again as your very last call after the checks: that offer is hidden once more work follows it.'
       + (hint === '' ? '' : ` ${hint}`)
     agent.steer(createUserMessage({
       content: [{ type: 'text', text }],

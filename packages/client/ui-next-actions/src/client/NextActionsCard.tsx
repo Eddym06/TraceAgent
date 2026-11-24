@@ -48,6 +48,18 @@ export function NextActionsCard({ node, sessionId, sendAction, useChat, t }: Nex
   // stays non-actionable so it never competes with an active question prompt.
   const newestTurn = useChat(chat => chat.timeline.turnOrder.at(-1) === data.turn)
   const turnOpen = useChat(chat => chat.timeline.turns.get(data.turn)?.status === 'open')
+  // An offer is the end of its Turn. When the agent keeps working after it (a verification reminder, a
+  // follow-up tool call), the card is no longer last and would sit in the middle of the answer, so it
+  // steps aside; the agent offers again once it finishes.
+  const workContinued = useChat(chat => chat.locations.getTurn(data.turn).some((key) => {
+    const other = chat.nodes.get(key)
+    return other !== undefined
+      && other.anchorSeq > node.anchorSeq
+      && other.kind !== 'next-actions'
+      && other.kind !== 'turn-tail'
+      && other.kind !== 'turn-process'
+      && other.kind !== 'context'
+  }))
   const actionable = newestTurn
     && !turnOpen
     && (outcome.kind === 'idle' || outcome.kind === 'sending' || outcome.kind === 'failed')
@@ -66,6 +78,8 @@ export function NextActionsCard({ node, sessionId, sendAction, useChat, t }: Nex
       (error: unknown) => { setOutcome({ kind: 'failed', reason: reasonOf(error) }) },
     )
   }
+
+  if (workContinued) return null
 
   return (
     <section className={css.card} data-done={done || undefined} data-outcome={outcome.kind}>

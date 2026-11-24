@@ -150,7 +150,7 @@ describe('when the gate reminds', () => {
     const ctx = await harness({ config: { hint: '  Checks here: pnpm run typecheck.  ' } })
     const { agent } = await run(ctx, [edit('c1'), textResponse('done'), textResponse('ok')])
 
-    expect(reminders(agent)[0]!.text.endsWith('instead of repeating it. Checks here: pnpm run typecheck.')).toBe(true)
+    expect(reminders(agent)[0]!.text.endsWith('hidden once more work follows it. Checks here: pnpm run typecheck.')).toBe(true)
   })
 
   it('treats a move or copy as a change at its destination', async () => {

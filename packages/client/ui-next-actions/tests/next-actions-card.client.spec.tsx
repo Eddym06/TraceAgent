@@ -31,17 +31,33 @@ interface Options {
   readonly latestTurn?: number
   readonly sendAction?: NextActionsCardProps['sendAction']
   readonly data?: NextActionsChatData
+  /** Kinds of the nodes the Turn recorded after the offer, in order. */
+  readonly laterNodes?: readonly string[]
+}
+
+const CARD_SEQ = 10
+
+/** The snapshot slice the card reads: its Turn's nodes, where `laterNodes` come after the offer. */
+function snapshotOf(turn: number, nodes: readonly string[] = []) {
+  const store = new Map<string, unknown>(nodes.map((kind, index) => [`n${String(index)}`, { kind, anchorSeq: CARD_SEQ + 1 + index }]))
+  store.set('card', { kind: 'next-actions', anchorSeq: CARD_SEQ })
+  return {
+    timeline: { turnOrder: [turn], turns: new Map() },
+    locations: { getTurn: () => [...store.keys()] },
+    nodes: store,
+  }
 }
 
 function renderCard(options: Options = {}) {
   const sendAction = options.sendAction ?? vi.fn(() => Promise.resolve())
   const data = options.data ?? DATA
   const props = {
-    node: { kind: 'next-actions', data },
+    node: { kind: 'next-actions', data, anchorSeq: CARD_SEQ },
     sessionId: SESSION,
     sendAction,
     t,
     useChat: (selector: (snapshot: unknown) => unknown) => selector({
+      ...snapshotOf(data.turn, options.laterNodes),
       timeline: { turnOrder: [options.latestTurn ?? data.turn], turns: new Map() },
     }),
   } as unknown as NextActionsCardProps
@@ -80,14 +96,23 @@ describe('NextActionsCard', () => {
     expect(screen.getByText('Responde en el chat para continuar')).toBeTruthy()
   })
 
+  it('steps aside when the agent keeps working after the offer, and stays when only the footer follows', () => {
+    renderCard({ laterNodes: ['assistant-step'] })
+    expect(screen.queryByText(DATA.question)).toBeNull()
+    cleanup()
+    renderCard({ laterNodes: ['turn-tail', 'turn-process'] })
+    expect(screen.getByRole('button', { name: 'Sí, crearlo' })).toBeTruthy()
+  })
+
   it('stays non-actionable while its turn is still open', () => {
     const sendAction = vi.fn(() => Promise.resolve())
     const props = {
-      node: { kind: 'next-actions', data: DATA },
+      node: { kind: 'next-actions', data: DATA, anchorSeq: CARD_SEQ },
       sessionId: SESSION,
       sendAction,
       t,
       useChat: (selector: (snapshot: unknown) => unknown) => selector({
+        ...snapshotOf(DATA.turn),
         timeline: {
           turnOrder: [DATA.turn],
           turns: new Map([[DATA.turn, { status: 'open' }]]),
