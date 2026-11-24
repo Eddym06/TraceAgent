@@ -121,15 +121,6 @@
   transform: rotate(0deg);
 }
 
-/* A pill that hangs below its steps unfolds them upward: the arrow turns up once they are shown. */
-.root[data-up] .chevron {
-  transform: rotate(0deg);
-}
-
-.root[data-up][data-open] .chevron {
-  transform: rotate(180deg);
-}
-
 /* A settled segment pill reads as a quiet chip between messages: hairline edge, no fill until hovered. */
 .root[data-up]:not([data-live]):not([data-open]) {
   box-shadow: inset 0 0 0 0.5px var(--ta-line-1);

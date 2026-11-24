@@ -15,6 +15,8 @@ Status: implemented
 - The viewer applies each event inside `try/catch`. A failed event, or an event that arrives with no snapshot to build on, drops the player and asks again from the latest snapshot (cursor 0, at most once every 2 s). A watchdog does the same when a browser is open and nothing is drawn for 3 s. `TabLog.pull` treats a cursor past its log as a restart and no longer waits.
 - The agent's page is centred at its true proportions and the touch layer follows it, so clicks keep the page coordinates the agent uses. The chrome gains a favicon-initial tab strip, a floating address bar with a load line, a floating action pill over the page, and three buttons: copy address, open in the user's own browser (`ta-open-external`, http(s) only), and the agent activity timeline.
 - The new viewer strings are English and Spanish; the frozen `zh` entry falls back to English for them.
+- A real run showed a segment pill still reading `Asking…` after the agent went idle, with the final paragraph below it, although the log held `turn/end`. `deriveTurnSegments` now marks the last segment live only while the agent runs (`running`) as well as while the Turn is open, and anchors the last segment's pill after the Turn's last model paragraph, so the pill sits at the bottom and paragraphs stay above it.
+- Segment pills start closed in the compact transcript. The chevron points right when closed and down when open, for every pill; the earlier up-pointing variant is removed. The normal transcript draws no segment pills.
 
 ## Consequences
 

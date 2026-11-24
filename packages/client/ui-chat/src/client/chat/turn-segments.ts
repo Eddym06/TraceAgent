@@ -29,15 +29,29 @@ function turnStartSeq(node: ChatNode | undefined): number | undefined {
   return location?.kind === 'turn' || location?.kind === 'step' ? location.turn.start?.seq : undefined
 }
 
+function byKeyHasMember(segments: readonly TurnSegment[], key: string): boolean {
+  return segments.some(segment => segment.memberKeys.includes(key))
+}
+
+function lastMemberAnchor(nodes: readonly ChatNode[], key: string | undefined): number | undefined {
+  return key === undefined ? undefined : nodes.find(node => node.key === key)?.anchorSeq
+}
+
 /**
  * Partition foldable process members of each compact Turn into contiguous segments
  * separated by agent narration steps, so every group of steps before an agent
  * comment gets its own discrete collapsible pill.
+ * @param order - Chat node keys in display order.
+ * @param nodeStore - lookup for each key's node.
+ * @param compactTranscript - segments exist only in the compact transcript.
+ * @param running - whether the agent runs now; only then can the last segment be live.
+ * @returns the segment lookup maps.
  */
 export function deriveTurnSegments(
   order: readonly string[],
   nodeStore: Pick<ChatNodeStore, 'get'>,
   compactTranscript: boolean,
+  running: boolean,
 ): TurnSegmentsResult {
   const byMemberKey = new Map<string, { readonly segment: TurnSegment; readonly indexInSegment: number }>()
   const pillAfterKey = new Map<string, TurnSegment>()
@@ -111,12 +125,22 @@ export function deriveTurnSegments(
         flush(false)
       }
     }
-    flush(live)
+    // Live only while the agent really runs: a Turn whose close event has not reached this view yet must not
+    // keep showing a running action once the session is idle.
+    flush(live && running)
+
+    // The Turn's last pill hangs below everything the model said, so its paragraphs always sit above it.
+    const lastContent = turnNodes.findLast(node => node.kind !== 'turn-process'
+      && (byKeyHasMember(builtSegments, node.key) || isNarrationStep(node)))
 
     for (const segment of builtSegments) {
       if (segment.primary) primaryByTurn.set(turn, segment)
+      const isLast = segment === builtSegments.at(-1)
       const lastMemberKey = segment.memberKeys.at(-1)
-      if (lastMemberKey !== undefined) pillAfterKey.set(lastMemberKey, segment)
+      const anchorKey = isLast && lastContent !== undefined && lastContent.anchorSeq >= (lastMemberAnchor(turnNodes, lastMemberKey) ?? 0)
+        ? lastContent.key
+        : lastMemberKey
+      if (anchorKey !== undefined) pillAfterKey.set(anchorKey, segment)
       segment.memberKeys.forEach((memberKey, indexInSegment) => {
         byMemberKey.set(memberKey, { segment, indexInSegment })
       })

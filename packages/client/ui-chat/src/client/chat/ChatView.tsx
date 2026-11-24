@@ -205,6 +205,8 @@ type ChatNodeListProps = Omit<
   'nodeKey' | 'segmentId' | 'segmentPrimary' | 'segmentIndexInSegment' | 'segmentOpen' | 'turnHasSegments' | 'onOpenSegment'
 > & {
   readonly order: readonly string[]
+  /** Whether the agent is running now; a segment shows a live action only while it is. */
+  readonly running: boolean
 }
 
 /** The Turn number a keyed node belongs to, or -1 for a node outside every Turn. */
@@ -213,17 +215,17 @@ function turnOfKey(nodeStore: ChatNodeStore, key: string): number {
   return location?.kind === 'turn' || location?.kind === 'step' ? location.turn.turn : -1
 }
 
-const ChatNodeList = memo(function ChatNodeList({ order, ...seatProps }: ChatNodeListProps) {
+const ChatNodeList = memo(function ChatNodeList({ order, running, ...seatProps }: ChatNodeListProps) {
   const nodeStore = seatProps.useChat(snapshot => snapshot.nodes)
-  // The reader's own open or closed choice per segment; without one, the segment that is still running
-  // stays open so its steps and diffs appear as they happen, and it folds once the agent speaks again.
+  // The reader's own open or closed choice per segment; without one, every segment starts closed in the
+  // compact transcript, and its chevron reveals all of its steps.
   const [segmentChoice, setSegmentChoice] = useState<ReadonlyMap<string, boolean>>(() => new Map())
   const toggleSegment = useCallback((segmentId: string, open: boolean) => {
     setSegmentChoice(previous => new Map(previous).set(segmentId, open))
   }, [])
   const segments = useMemo(
-    () => deriveTurnSegments(order, nodeStore, seatProps.compactTranscript),
-    [order, nodeStore, seatProps.compactTranscript],
+    () => deriveTurnSegments(order, nodeStore, seatProps.compactTranscript, running),
+    [order, nodeStore, seatProps.compactTranscript, running],
   )
   // The pills are siblings of the node seats, not part of one: a pill must outlive its last step's seat
   // while older history loads or that node is momentarily absent, or the segment would lose its trace.
@@ -238,7 +240,7 @@ const ChatNodeList = memo(function ChatNodeList({ order, ...seatProps }: ChatNod
         segmentId={segment?.id}
         segmentPrimary={segment?.primary}
         segmentIndexInSegment={memberInfo?.indexInSegment}
-        segmentOpen={segment !== undefined && (segmentChoice.get(segment.id) ?? segment.live)}
+        segmentOpen={segment !== undefined && (segmentChoice.get(segment.id) ?? false)}
         turnHasSegments={segments.primaryByTurn.has(turnOfKey(nodeStore, nodeKey))}
         onOpenSegment={toggleSegment}
         {...seatProps}
@@ -250,7 +252,7 @@ const ChatNodeList = memo(function ChatNodeList({ order, ...seatProps }: ChatNod
       <div key={`${pill.id}:pill`} className={css.flowItem} data-segment-pill={pill.id}>
         <TurnSegmentPill
           segment={pill}
-          open={segmentChoice.get(pill.id) ?? pill.live}
+          open={segmentChoice.get(pill.id) ?? false}
           onToggle={toggleSegment}
           t={seatProps.t}
         />
@@ -989,6 +991,7 @@ export function ChatView({
           )}
           <ChatNodeList
             order={order}
+            running={running}
             useChatNode={useChatNode}
             useChatNodeProcess={useChatNodeProcess}
             useChat={useChat}

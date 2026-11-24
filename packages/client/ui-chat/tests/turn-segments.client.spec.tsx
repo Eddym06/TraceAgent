@@ -46,13 +46,15 @@ describe('deriveTurnSegments', () => {
       { key: 'a2', kind: 'assistant-step', anchorSeq: 10, location: loc, data: { step: 3, blocks: [{ kind: 'text', text: 'Final answer' }] } } as unknown as ChatNode,
     ]
     const store = new Map(nodes.map(n => [n.key, n]))
-    const result = deriveTurnSegments(nodes.map(n => n.key), store, true)
+    const result = deriveTurnSegments(nodes.map(n => n.key), store, true, false)
 
     expect(result.primaryByTurn.get(1)?.memberKeys).toEqual(['t1'])
     expect(result.pillAfterKey.get('t1')?.id).toBe('1:0')
     expect(result.pillAfterKey.has('t2')).toBe(false)
-    expect(result.pillAfterKey.get('t3')?.id).toBe('1:1')
-    expect(result.pillAfterKey.get('t3')?.memberKeys).toEqual(['t2', 't3'])
+    expect(result.pillAfterKey.has('t3')).toBe(false)
+    // The last pill hangs after the final narration step, below everything the model said.
+    expect(result.pillAfterKey.get('a2')?.id).toBe('1:1')
+    expect(result.pillAfterKey.get('a2')?.memberKeys).toEqual(['t2', 't3'])
     expect(result.byMemberKey.get('t2')?.indexInSegment).toBe(0)
     expect(result.byMemberKey.get('t3')?.indexInSegment).toBe(1)
   })
@@ -75,10 +77,58 @@ describe('deriveTurnSegments', () => {
       { key: 'r2', kind: 'tool-call', anchorSeq: 152, location: loc, data: { callId: 'c2', name: 'edit', argsRaw: '{}', status: 'running' } } as unknown as ChatNode,
     ]
     const store = new Map(nodes.map(n => [n.key, n]))
-    const result = deriveTurnSegments(nodes.map(n => n.key), store, true)
+    const result = deriveTurnSegments(nodes.map(n => n.key), store, true, true)
 
     expect(result.primaryByTurn.get(2)?.memberKeys).toEqual(['r1', 'r2'])
     expect(result.primaryByTurn.get(2)?.live).toBe(true)
     expect(result.pillAfterKey.get('r2')?.id).toBe('2:0')
+  })
+
+  it('has no live segment for an open Turn when the agent is not running', () => {
+    const loc = turnLocation(3, false)
+    const nodes: ChatNode[] = [
+      {
+        key: 'tp3',
+        kind: 'turn-process',
+        anchorSeq: 301,
+        location: loc,
+        data: {
+          turn: 3, controlAnchorSeq: 301, processStartSeq: 301, answerAnchorSeq: null, answerStep: null,
+          inlineReasoning: false, messageCount: 0, toolCallCount: 1, subagentCount: 0,
+        },
+      } as unknown as ChatNode,
+      { key: 'r3', kind: 'tool-call', anchorSeq: 302, location: loc, data: { callId: 'c3', name: 'read', argsRaw: '{}', status: 'settled' } } as unknown as ChatNode,
+    ]
+    const store = new Map(nodes.map(n => [n.key, n]))
+    const idle = deriveTurnSegments(nodes.map(n => n.key), store, true, false)
+    expect(idle.primaryByTurn.get(3)?.memberKeys).toEqual(['r3'])
+    expect(idle.primaryByTurn.get(3)?.live).toBe(false)
+
+    const running = deriveTurnSegments(nodes.map(n => n.key), store, true, true)
+    expect(running.primaryByTurn.get(3)?.live).toBe(true)
+  })
+
+  it('anchors the last pill on the final narration step when narration follows the last tool member', () => {
+    const loc = turnLocation(4, true)
+    const nodes: ChatNode[] = [
+      {
+        key: 'tp4',
+        kind: 'turn-process',
+        anchorSeq: 401,
+        location: loc,
+        data: {
+          turn: 4, controlAnchorSeq: 401, processStartSeq: 402, answerAnchorSeq: 405, answerStep: 2,
+          inlineReasoning: false, messageCount: 1, toolCallCount: 1, subagentCount: 0,
+        },
+      } as unknown as ChatNode,
+      { key: 't4', kind: 'tool-call', anchorSeq: 402, location: loc, data: { callId: 'c4', name: 'read', argsRaw: '{}', status: 'settled' } } as unknown as ChatNode,
+      { key: 'a4', kind: 'assistant-step', anchorSeq: 404, location: loc, data: { step: 2, blocks: [{ kind: 'text', text: 'Closing remark' }] } } as unknown as ChatNode,
+    ]
+    const store = new Map(nodes.map(n => [n.key, n]))
+    const result = deriveTurnSegments(nodes.map(n => n.key), store, true, false)
+
+    expect(result.pillAfterKey.has('t4')).toBe(false)
+    expect(result.pillAfterKey.get('a4')?.memberKeys).toEqual(['t4'])
+    expect(result.pillAfterKey.get('a4')?.id).toBe('4:0')
   })
 })

@@ -1805,7 +1805,7 @@ describe('ChatView', () => {
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
   })
 
-  it('keeps a foldable closed Turn fully visible while history is partial', () => {
+  it('folds a closed Turn while history is partial, keeping its steps folded', () => {
     const h = makeHarness({
       nodes: [
         user(1, 'question'),
@@ -1819,9 +1819,10 @@ describe('ChatView', () => {
     const view = render(<h.ChatView {...h.props} />)
     const contextRow = view.container.querySelector<HTMLElement>('[data-chat-flow-kind="context"]')
 
-    expect(turnProcessControl(view.container)).toBeNull()
+    const partialToggle = turnProcessControl(view.container)
+    expect(partialToggle).not.toBeNull()
+    expect(partialToggle?.getAttribute('aria-expanded')).toBe('false')
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
-    expect(contextRow?.hasAttribute('data-turn-process-member')).toBe(false)
 
     act(() => { h.set({ hasMore: false }) })
     const toggle = turnProcessControl(view.container)!
@@ -1829,13 +1830,17 @@ describe('ChatView', () => {
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
   })
 
-  it('withholds process controls for partial history and folds final-page groups', () => {
+  it('hides the live process row while history is partial and folds final-page groups', () => {
     const h = makeHarness({
       nodes: [user(9, 'visible question'), assistant(10, 'visible answer', 2)],
       hasMore: true,
     })
     const view = render(<h.ChatView {...h.props} />)
-    expect(turnProcessControl(view.container)).toBeNull()
+    // Turn 2 is still running with no loaded steps: its live pill exists, but its flow row stays hidden
+    // while older history is partial.
+    const livePill = turnProcessControl(view.container)
+    expect(livePill?.getAttribute('data-live')).toBe('true')
+    expect(livePill?.closest('[data-chat-flow-kind]')?.getAttribute('hidden')).toBe('until-found')
 
     act(() => {
       h.set({
@@ -1978,20 +1983,20 @@ describe('ChatView', () => {
     expect(view.container.querySelector('[data-live-activity]')).toBeNull()
     expect(pill.closest('[data-turn-process-hidden]')).not.toBeNull()
     expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(0)
-    // The running segment is open by default, so its steps show as they happen.
+    // A live segment starts closed; its steps show once the reader opens it.
     const livePill = view.container.querySelector<HTMLButtonElement>('[data-turn-segment]')!
     expect(livePill.getAttribute('data-live')).toBe('true')
-    expect(livePill.getAttribute('aria-expanded')).toBe('true')
-    const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
-    expect(calls.map(call => call.getAttribute('hidden'))).toEqual([null, null])
-
-    fireEvent.click(livePill)
     expect(livePill.getAttribute('aria-expanded')).toBe('false')
+    const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
     expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
 
     fireEvent.click(livePill)
     expect(livePill.getAttribute('aria-expanded')).toBe('true')
     expect(calls.map(call => call.getAttribute('hidden'))).toEqual([null, null])
+
+    fireEvent.click(livePill)
+    expect(livePill.getAttribute('aria-expanded')).toBe('false')
+    expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
   })
 
   it('keeps the live pill when older history is not loaded, because the running Turn itself is', () => {
@@ -2009,8 +2014,8 @@ describe('ChatView', () => {
     expect(pill.getAttribute('data-state')).toBe('running')
     expect(pill.textContent).toContain('Thinking')
     const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
-    // The running Turn's live segment is open by default, so its tool rows stay visible.
-    expect(calls.map(call => call.getAttribute('hidden'))).toEqual([null, null])
+    // The running Turn's live segment starts closed, so its tool rows stay folded until the reader opens it.
+    expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
     expect(view.getByRole('status').hasAttribute('data-quiet')).toBe(true)
   })
   it('withholds assistant IconActions while the turn is still running', () => {
