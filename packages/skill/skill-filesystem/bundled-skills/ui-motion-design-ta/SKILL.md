@@ -1,9 +1,9 @@
 ---
 name: ui-motion-design-ta
-description: "Animación, motion design, scroll, 3D/WebGL y pulido interactivo para webs y apps. Elige la herramienta correcta (CSS, WAAPI, Motion/Framer, GSAP, Anime.js, Lenis, Three.js/R3F, Rive, Lottie, View Transitions) y define curvas, duraciones, física e interrupciones con accesibilidad y rendimiento. Úsala cuando la tarea pida animaciones, transiciones, microinteracciones, scroll storytelling, 3D o 'que se sienta vivo'."
+description: "Animación, motion design, scroll, 3D/WebGL e interactividad (juegos, canvas, simulaciones, arrastre, sonido) para webs y apps. Elige la herramienta (CSS, WAAPI, Motion, GSAP, Three.js, canvas, Rive, Lottie, View Transitions) y define curvas, física e interrupciones con accesibilidad y rendimiento. Úsala cuando pidan animaciones, microinteracciones, scroll, 3D, un juego, algo interactivo o 'que se sienta vivo'."
 ---
 
-# ui-motion-design-ta — Movimiento, scroll y 3D en proyectos reales
+# ui-motion-design-ta — Movimiento, interactividad y 3D en proyectos reales
 
 El movimiento comunica estado y continuidad; no decora. Trabajas en el proyecto de otra persona: respeta sus librerías y su tono, y elige tú la técnica sin pedir permiso. Para layout, tokens, accesibilidad general y verificación carga también `ui-ux-agent-ta`.
 
@@ -76,8 +76,11 @@ Son valores por defecto; manda el proyecto cuando pida otra cosa.
 | Microinteracciones, tabs con indicador, presencia, morph de iconos, escalonados, View Transitions, toasts y drawers | `ui-recipes.md` |
 | Scroll storytelling, GSAP, Lenis, Anime.js, texto y SVG | `scroll-and-timelines.md` |
 | 3D, shaders, R3F, Spline, Rive, Lottie | `three-webgl.md` |
+| **Juegos, canvas, simulaciones, arrastre, sonido, game feel, entrada táctil** | `interactive-and-games.md` |
 
-Carga solo el que necesites, con tu herramienta de lectura desde el `resourceBase` de esta skill. Material de partida: `assets/motion.css` (curvas, duraciones, entrada escalonada, salida, morph, revelado por scroll, hover con puntero fino y reduced-motion); copia lo que falte si el proyecto no tiene lenguaje de movimiento. Reglas generales de trabajo (autonomía, alcance, seguridad): skill `working-agreement-ta`.
+Carga solo el que necesites, con tu herramienta de lectura desde el `resourceBase` de esta skill. Material de partida: `assets/motion.css` (curvas, duraciones, entrada escalonada, salida, morph, revelado por scroll, hover con puntero fino y reduced-motion) y `assets/game-loop.js` (bucle de paso fijo, canvas nítido, entrada unificada, PRNG con semilla, pool de objetos, efectos de sonido sintetizados y sacudida de cámara); copia lo que falte si el proyecto no lo tiene.
+
+**Cuando te pidan un juego o algo jugable**, aunque sea con una frase vaga: léete `interactive-and-games.md` entero, elige una dirección visual única (con `ui-ux-agent-ta`), define estados (inicio, jugando, pausa, fin), añade al menos dos canales de respuesta por acción importante, controles táctiles y sonido silenciable, y verifica con capturas en móvil y escritorio antes de entregar. Reglas generales de trabajo (autonomía, alcance, seguridad): skill `working-agreement-ta`.
 
 ## 7. Antes de entregar
 
