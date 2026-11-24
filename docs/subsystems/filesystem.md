@@ -572,6 +572,32 @@ abstract editText( target: FsTarget, edit: FsEditRequest, expected?: { version: 
  * @returns nothing; an absent target rejects with `FS_NOT_FOUND`.
  */
 abstract remove( target: FsTarget, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<void>
+
+/**
+ * Create one directory and any missing parents. An existing directory is a
+ * success: the call is idempotent, so a retry after a timeout cannot fail on
+ * its own earlier effect. A path that exists as anything but a directory is
+ * refused. Backends that cannot create directories keep this default.
+ * @param target - the resolved directory path to create.
+ * @param signal - aborts before the directory is created.
+ * @param sandboxPolicy - the per-call mode and workspace root a sandboxing
+ *   backend fences the creation by; the bare backend ignores it.
+ * @returns whether this call created the directory (`false` when it already existed).
+ * @throws an `FsError` with `FS_UNSUPPORTED` on a backend without directory creation.
+ */
+makeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<boolean>
+
+/**
+ * Remove one EMPTY directory, never a populated one and never through a
+ * symbolic link. Backends that cannot remove directories keep this default.
+ * @param target - the resolved directory to remove.
+ * @param signal - aborts before the directory is removed.
+ * @param sandboxPolicy - the per-call mode and workspace root a sandboxing
+ *   backend fences the removal by; the bare backend ignores it.
+ * @returns nothing; an absent target rejects with `FS_NOT_FOUND`, a populated one with `FS_NOT_EMPTY`.
+ * @throws an `FsError` with `FS_UNSUPPORTED` on a backend without directory removal.
+ */
+removeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<void>
 ```
 
 Types: [SandboxExecutionPolicy](sandbox.md)
@@ -581,6 +607,25 @@ Source: [`packages/fs/fs/src/index.ts`](../../packages/fs/fs/src/index.ts)
 <a id="fs-events"></a>
 
 ### `fs/*` events
+
+<a id="fsafter-mutate--emit"></a>
+
+#### `fs/after-mutate` — emit
+
+Synchronous best-effort report of the version a backend mutation produced.
+
+```ts cordis-catalog
+/**
+ * Synchronous best-effort report of the version a backend mutation produced.
+ * @param target - the resolved target that was mutated.
+ * @param observation - the version and content the mutation produced.
+ * @param actor - the opaque tool-execution context from the ambient mutation scope.
+ * @mode emit
+ */
+'fs/after-mutate'(target: FsTarget, observation: FsObservation, actor: object | undefined): void
+```
+
+Source: [`packages/fs/fs/src/index.ts`](../../packages/fs/fs/src/index.ts)
 
 <a id="fsbefore-mutate--parallel"></a>
 

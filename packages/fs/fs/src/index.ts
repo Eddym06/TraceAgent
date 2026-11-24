@@ -94,7 +94,13 @@ declare module '@eddym06/cordis' {
      * @mode parallel
      */
     'fs/before-mutate'(target: FsTarget, kind: FsMutationKind, actor: object | undefined): Promise<void> | void
-    /** Synchronous best-effort report of the version a backend mutation produced. */
+    /**
+     * Synchronous best-effort report of the version a backend mutation produced.
+     * @param target - the resolved target that was mutated.
+     * @param observation - the version and content the mutation produced.
+     * @param actor - the opaque tool-execution context from the ambient mutation scope.
+     * @mode emit
+     */
     'fs/after-mutate'(target: FsTarget, observation: FsObservation, actor: object | undefined): void
   }
 }

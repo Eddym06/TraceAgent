@@ -111,9 +111,9 @@ export class TrafficRing<T> {
 /** Per-tab buffers plus the listeners that fill them. */
 export class TabTraffic {
   /** Console messages, oldest first. */
-  readonly console = new TrafficRing<ConsoleEntry>(CONSOLE_CAP)
+  readonly console: TrafficRing<ConsoleEntry> = new TrafficRing<ConsoleEntry>(CONSOLE_CAP)
   /** Requests, oldest first. */
-  readonly network = new TrafficRing<NetworkEntry>(NETWORK_CAP)
+  readonly network: TrafficRing<NetworkEntry> = new TrafficRing<NetworkEntry>(NETWORK_CAP)
   private readonly started = new Map<Request, { entry: NetworkEntry; at: number }>()
   private unread = 0
 

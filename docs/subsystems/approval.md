@@ -112,6 +112,13 @@ Approval service that applies session policy before answerers and logs every ask
 setPolicy(agent: Agent, policy: ApprovalPolicy): void
 
 /**
+ * Switch one live agent's autonomy dial level and queue the transition for its next model step.
+ * @param agent - the live agent whose autonomy level is changing.
+ * @param level - the new effective autonomy level.
+ */
+setAutonomy(agent: Agent, level: AutonomyLevel): void
+
+/**
  * Ask the composed answerers to decide one readonly same-process request.
  * The service borrows the request, agent, session, and live signal directly.
  * The request requires an open turn because the audit pair must be enclosed
@@ -130,6 +137,20 @@ setPolicy(agent: Agent, policy: ApprovalPolicy): void
  *   append commit point.
  */
 async request(req: ApprovalRequest): Promise<ApprovalOutcome>
+
+/**
+ * Resolve the session's effective autonomy dial level (`stepwise`, `guided`, or `autonomous`).
+ * @param session - session whose log and deployment defaults apply.
+ * @returns the active autonomy level.
+ */
+effectiveAutonomy(session: Session): AutonomyLevel
+
+/**
+ * Read the session autonomy override without applying the configured default.
+ * @param session - session whose log supplies the override.
+ * @returns the last logged autonomy level, or `undefined` without one.
+ */
+overrideAutonomyOf(session: Session): AutonomyLevel | undefined
 
 /**
  * Read the session override without applying the configured default.

@@ -472,11 +472,28 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'agent', description: 'the live agent whose policy is changing.' }, { name: 'policy', description: 'the new effective policy.' }],
       },
       {
+        signature: 'setAutonomy(agent: Agent, level: AutonomyLevel): void',
+        description: 'Switch one live agent\'s autonomy dial level and queue the transition for its next model step.',
+        parameters: [{ name: 'agent', description: 'the live agent whose autonomy level is changing.' }, { name: 'level', description: 'the new effective autonomy level.' }],
+      },
+      {
         signature: 'async request(req: ApprovalRequest): Promise<ApprovalOutcome>',
         description: 'Ask the composed answerers to decide one readonly same-process request. The service borrows the request, agent, session, and live signal directly. The request requires an open turn because the audit pair must be enclosed by the durable log\'s commit/replay boundary; an idle ask rejects before appending anything. The answerer phase always produces an outcome: an aborted signal yields `\'cancelled\'`, a missing or throwing answerer yields `\'unavailable\'` (fail closed), and a rogue non-vocabulary return value is normalized to `\'unavailable\'`. A failure that prevents either audit append from committing still rejects because returning an unlogged decision would violate the pair. Session contains post-commit observer failures, so an authoritative append cannot reject the request or suppress its matching audit event.',
         parameters: [{ name: 'req', description: 'the pending decision (agent, tool identity, reason, signal).' }],
         returns: 'the closed outcome; `\'allowed-once\'` is the only grant.',
         throws: ['when no turn is open or either audit event fails before the session append commit point.'],
+      },
+      {
+        signature: 'effectiveAutonomy(session: Session): AutonomyLevel',
+        description: 'Resolve the session\'s effective autonomy dial level (`stepwise`, `guided`, or `autonomous`).',
+        parameters: [{ name: 'session', description: 'session whose log and deployment defaults apply.' }],
+        returns: 'the active autonomy level.',
+      },
+      {
+        signature: 'overrideAutonomyOf(session: Session): AutonomyLevel | undefined',
+        description: 'Read the session autonomy override without applying the configured default.',
+        parameters: [{ name: 'session', description: 'session whose log supplies the override.' }],
+        returns: 'the last logged autonomy level, or `undefined` without one.',
       },
       {
         signature: 'overrideOf(session: Session): ApprovalPolicy | undefined',
@@ -1150,6 +1167,20 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Remove one regular file. The target is deleted as itself, never through a link: a target whose path entry is a symbolic link, a directory, or any other non-regular entry is refused rather than followed or recursed into.',
         parameters: [{ name: 'target', description: 'the resolved target to remove.' }, { name: 'expected', description: 'the version guard; omit for an unconditional removal.' }, { name: 'signal', description: 'aborts before the unlink takes effect.' }, { name: 'sandboxPolicy', description: 'the per-call mode and workspace root this removal runs under; a sandboxing backend fences the removal by it, the bare backend ignores it. Omit to leave the backend its own default.' }],
         returns: 'nothing; an absent target rejects with `FS_NOT_FOUND`.',
+      },
+      {
+        signature: 'makeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<boolean>',
+        description: 'Create one directory and any missing parents. An existing directory is a success: the call is idempotent, so a retry after a timeout cannot fail on its own earlier effect. A path that exists as anything but a directory is refused. Backends that cannot create directories keep this default.',
+        parameters: [{ name: 'target', description: 'the resolved directory path to create.' }, { name: 'signal', description: 'aborts before the directory is created.' }, { name: 'sandboxPolicy', description: 'the per-call mode and workspace root a sandboxing backend fences the creation by; the bare backend ignores it.' }],
+        returns: 'whether this call created the directory (`false` when it already existed).',
+        throws: ['an `FsError` with `FS_UNSUPPORTED` on a backend without directory creation.'],
+      },
+      {
+        signature: 'removeDir(target: FsTarget, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy): Promise<void>',
+        description: 'Remove one EMPTY directory, never a populated one and never through a symbolic link. Backends that cannot remove directories keep this default.',
+        parameters: [{ name: 'target', description: 'the resolved directory to remove.' }, { name: 'signal', description: 'aborts before the directory is removed.' }, { name: 'sandboxPolicy', description: 'the per-call mode and workspace root a sandboxing backend fences the removal by; the bare backend ignores it.' }],
+        returns: 'nothing; an absent target rejects with `FS_NOT_FOUND`, a populated one with `FS_NOT_EMPTY`.',
+        throws: ['an `FsError` with `FS_UNSUPPORTED` on a backend without directory removal.'],
       },
     ],
   },
@@ -3629,6 +3660,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'inspection', description: 'committed canonical prefix, including the feedback as its last event.' }],
   },
   {
+    name: 'fs/after-mutate',
+    mode: 'emit',
+    signature: '\'fs/after-mutate\'(target: FsTarget, observation: FsObservation, actor: object | undefined): void',
+    summary: 'Synchronous best-effort report of the version a backend mutation produced.',
+    description: 'Synchronous best-effort report of the version a backend mutation produced.',
+    parameters: [{ name: 'target', description: 'the resolved target that was mutated.' }, { name: 'observation', description: 'the version and content the mutation produced.' }, { name: 'actor', description: 'the opaque tool-execution context from the ambient mutation scope.' }],
+  },
+  {
     name: 'fs/before-mutate',
     mode: 'parallel',
     signature: '\'fs/before-mutate\'(target: FsTarget, kind: FsMutationKind, actor: object | undefined): Promise<void> | void',
@@ -4018,7 +4057,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ApprovalRequestEvent',
-    declaration: 'export interface ApprovalRequestEvent {\n    readonly agent: Agent;\n    readonly toolName: string;\n    readonly callId?: ToolCallId;\n    readonly reason?: string;\n    readonly signal?: AbortSignal;\n}',
+    declaration: 'export interface ApprovalRequestEvent {\n    readonly agent: Agent;\n    readonly toolName: string;\n    readonly callId?: ToolCallId;\n    readonly reason?: string;\n    readonly signal?: AbortSignal;\n    readonly risk?: RiskLevel;\n    readonly reversible?: boolean;\n    readonly recommendation?: ApprovalRecommendation;\n}',
   },
   {
     name: 'AskUserQuestionAnswer',
@@ -4141,6 +4180,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type AuthorizationStatus = \'authorized\' | \'cancelled\';',
   },
   {
+    name: 'AutonomyDialLevel',
+    declaration: 'export type AutonomyDialLevel = \'stepwise\' | \'guided\' | \'autonomous\';',
+  },
+  {
+    name: 'AutonomyLevel',
+    declaration: 'export type AutonomyLevel = \'stepwise\' | \'guided\' | \'autonomous\';',
+  },
+  {
     name: 'BackendRegistry',
     declaration: 'export class BackendRegistry {\n    register(name: string, backend: StorageBackend): () => void;\n    get(name: string): StorageBackend;\n    names(): string[];\n}',
   },
@@ -4186,7 +4233,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BrowserManager',
-    declaration: 'export class BrowserManager {\n    readonly sessions: Map<string, BrowserSession>;\n    constructor(readonly config: BrowserConfig);\n    engine(): BrowserEngine | undefined;\n    async session(sessionId: string): Promise<BrowserSession>;\n    peek(sessionId: string): BrowserSession | undefined;\n    async openForUser(sessionId: string, url: string): Promise<\'busy\' | \'opened\'>;\n    async userInput(sessionId: string, input: UserInput): Promise<\'none\' | \'busy\' | \'done\'>;\n    setUserControl(sessionId: string, on: boolean): boolean;\n    ended(sessionId: string): EndedBrowserSession | undefined;\n    async closeSession(sessionId: string): Promise<void>;\n    async dispose(): Promise<void>;\n}',
+    declaration: 'export class BrowserManager {\n    readonly sessions: Map<string, BrowserSession>;\n    constructor(readonly config: BrowserConfig);\n    engine(): BrowserEngine | undefined;\n    async session(sessionId: string): Promise<BrowserSession>;\n    peek(sessionId: string): BrowserSession | undefined;\n    async openForUser(sessionId: string, url: string): Promise<\'busy\' | \'opened\'>;\n    async userInput(sessionId: string, input: UserInput): Promise<\'none\' | \'busy\' | \'done\'>;\n    async navigateAction(sessionId: string, action: \'back\' | \'forward\' | \'reload\'): Promise<\'none\' | \'busy\' | \'done\'>;\n    async inspectAt(sessionId: string, x: number, y: number): Promise<\'none\' | \'busy\' | {\n        readonly element: InspectedElement | null;\n    }>;\n    setUserControl(sessionId: string, on: boolean): boolean;\n    ended(sessionId: string): EndedBrowserSession | undefined;\n    async closeSession(sessionId: string): Promise<void>;\n    async dispose(): Promise<void>;\n}',
   },
   {
     name: 'BrowserPolicy',
@@ -4194,7 +4241,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BrowserSession',
-    declaration: 'export class BrowserSession {\n    readonly tabs: Map<string, Tab>;\n    active: Tab | undefined;\n    readonly actions: BrowserActionEntry[];\n    readonly visitedHosts: Set<string>;\n    readonly viewport: {\n        width: number;\n        height: number;\n    };\n    constructor(readonly id: string, readonly context: BrowserContext, private readonly config: BrowserConfig, private readonly dir: string | undefined, private readonly onIdle: (session: BrowserSession) => void);\n    async init(): Promise<void>;\n    async tab(): Promise<Tab>;\n    async newTab(): Promise<Tab>;\n    syncPages(): void;\n    touch(): void;\n    get userControl(): boolean;\n    setUserControl(on: boolean): void;\n    async userInput(input: UserInput): Promise<\'busy\' | \'done\'>;\n    beginAction(tool: string, label: string, tab: Tab): number;\n    finishAction(seq: number, state: \'waiting\' | \'done\' | \'unchanged\' | \'error\', ms: number, tab: Tab | undefined, detail?: string): void;\n    tabCounts(): {\n        count: number;\n        active: number;\n    };\n    status(): BrowserStatus;\n    ended(): EndedBrowserSession;\n    async close(): Promise<void>;\n}',
+    declaration: 'export class BrowserSession {\n    readonly tabs: Map<string, Tab>;\n    active: Tab | undefined;\n    readonly actions: BrowserActionEntry[];\n    readonly visitedHosts: Set<string>;\n    readonly viewport: {\n        width: number;\n        height: number;\n    };\n    constructor(readonly id: string, readonly context: BrowserContext, private readonly config: BrowserConfig, private readonly dir: string | undefined, private readonly onIdle: (session: BrowserSession) => void);\n    async init(): Promise<void>;\n    async tab(): Promise<Tab>;\n    async newTab(): Promise<Tab>;\n    syncPages(): void;\n    touch(): void;\n    get userControl(): boolean;\n    setUserControl(on: boolean): void;\n    async userInput(input: UserInput): Promise<\'busy\' | \'done\'>;\n    async navigateAction(action: \'back\' | \'forward\' | \'reload\'): Promise<\'busy\' | \'done\'>;\n    async inspectAt(x: number, y: number): Promise<\'busy\' | {\n        readonly element: InspectedElement | null;\n    }>;\n    drainHuman(): readonly HumanAction[];\n    beginAction(tool: string, label: string, tab: Tab): number;\n    finishAction(seq: number, state: \'waiting\' | \'done\' | \'unchanged\' | \'error\', ms: number, tab: Tab | undefined, detail?: string): void;\n    tabCounts(): {\n        count: number;\n        active: number;\n    };\n    status(): BrowserStatus;\n    ended(): EndedBrowserSession;\n    async close(): Promise<void>;\n}',
   },
   {
     name: 'BrowserStatus',
@@ -4307,6 +4354,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ConfinedSandboxMode',
     declaration: 'export type ConfinedSandboxMode = Exclude<SandboxMode, \'danger-full-access\'>;',
+  },
+  {
+    name: 'ConsoleEntry',
+    declaration: 'export interface ConsoleEntry {\n    readonly level: string;\n    readonly text: string;\n    readonly url?: string;\n    readonly line?: number;\n}',
   },
   {
     name: 'ContentBlockMap',
@@ -4797,6 +4848,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface Grid {\n    readonly cols: number;\n    readonly rows: number;\n    readonly width: number;\n    readonly height: number;\n    readonly cellW: number;\n    readonly cellH: number;\n}',
   },
   {
+    name: 'HumanAction',
+    declaration: 'export interface HumanAction {\n    readonly kind: \'click\' | \'scroll\' | \'type\' | \'press\';\n    readonly detail: string;\n    readonly chars?: number;\n    readonly key?: string;\n    readonly url: string;\n}',
+  },
+  {
     name: 'ImageAttachmentLimits',
     declaration: 'export interface ImageAttachmentLimits {\n    maxImageBytes: number;\n    maxImagesPerMessage: number;\n    maxMessageImageBytes: number;\n    maxImagePixels: number;\n    maxImageDimension: number;\n    mediaTypes: readonly ImageMediaType[];\n}',
   },
@@ -4827,6 +4882,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'IndexInjectionPlacement',
     declaration: 'export type IndexInjectionPlacement = \'head\' | \'body\';',
+  },
+  {
+    name: 'InspectedElement',
+    declaration: 'export interface InspectedElement {\n    readonly tag: string;\n    readonly id: string;\n    readonly classes: readonly string[];\n    readonly selector: string;\n    readonly text: string;\n    readonly html: string;\n    readonly rect: {\n        readonly x: number;\n        readonly y: number;\n        readonly width: number;\n        readonly height: number;\n    };\n}',
   },
   {
     name: 'InspectorId',
@@ -4946,7 +5005,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'KnobState',
-    declaration: 'export interface KnobState {\n    preset: string | null;\n    sandbox: SandboxMode | null;\n    approval: ApprovalPolicy | null;\n}',
+    declaration: 'export interface KnobState {\n    preset: string | null;\n    sandbox: SandboxMode | null;\n    approval: ApprovalPolicy | null;\n    autonomy?: AutonomyDialLevel | null;\n    limits?: TurnLimitsSpec | null;\n}',
   },
   {
     name: 'KvFacet',
@@ -5233,6 +5292,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ModelReasoningEffort {\n    readonly id: string;\n    readonly name: string;\n    readonly description?: string;\n}',
   },
   {
+    name: 'NetworkEntry',
+    declaration: 'export interface NetworkEntry {\n    readonly method: string;\n    readonly url: string;\n    readonly type: string;\n    status?: number;\n    failure?: string;\n    durationMs?: number;\n    bytes?: number;\n    response?: Response;\n}',
+  },
+  {
+    name: 'NonSurfaceAppendOptions',
+    declaration: 'export interface NonSurfaceAppendOptions {\n    readonly ignorable?: true;\n}',
+  },
+  {
     name: 'ObjectJsonSchema',
     declaration: 'export type ObjectJsonSchema = JsonSchemaNode & {\n    type: \'object\';\n};',
   },
@@ -5250,7 +5317,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'PermissionSelect',
-    declaration: 'export interface PermissionSelect {\n    options: PresetOption[];\n    currentValue: string;\n}',
+    declaration: 'export interface PermissionSelect {\n    options: PresetOption[];\n    currentValue: string;\n    autonomy?: AutonomyDialLevel;\n    limits?: TurnLimitsSpec;\n}',
   },
   {
     name: 'PostToolDecision',
@@ -5461,6 +5528,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ResumeAgentOptions {\n    readonly resumeSessionId: SessionId;\n    readonly parentAgent?: Agent;\n    readonly agentOptions?: AgentOptions;\n    readonly signal?: AbortSignal;\n    readonly setup?: AgentSetup;\n}',
   },
   {
+    name: 'RiskLevel',
+    declaration: 'export type RiskLevel = \'low\' | \'medium\' | \'high\';',
+  },
+  {
     name: 'RollbackFailure',
     declaration: 'export interface RollbackFailure {\n    readonly path: string;\n    readonly reason: string;\n}',
   },
@@ -5554,7 +5625,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'Session',
-    declaration: 'export class Session {\n    get surface(): SessionSurface;\n    readonly header: SessionHeader;\n    readonly inheritedEventCount: SessionLogOffset;\n    get id(): SessionId;\n    readonly firstLiveSeq: SessionLogOffset;\n    static create(id: SessionId, seed?: readonly SessionEvent[], header?: SessionHeader, inheritedEventCount?: SessionLogOffset): Session;\n    static fromRestore(id: SessionId, seed: readonly SessionEvent[], header: SessionHeader, inheritedEventCount: SessionLogOffset, eventState: SessionSeedEventState): Session;\n    eventAt(seq: SessionSeq): SessionEvent | undefined;\n    snapshotEvents(fromSeq: SessionLogOffset = SessionLogOffset(0), toSeqExclusive: SessionLogOffset = this.seq): readonly SessionEvent[];\n    ownEvents(): readonly SessionEvent[];\n    isOwnSeq(seq: SessionSeq): boolean;\n    get seq(): SessionLogOffset;\n    append<T extends SessionEventType>(type: T, data: SessionEventMap[T], ...opts: T extends SurfaceEventType ? [\n        opts: SurfaceIntent<T>\n    ] : [\n    ]): SessionEvent<T>;\n    requestHeader(): EpochHeader | undefined;\n    requestContext(): RequestContext | undefined;\n    deriveMessages(): Message[];\n    deriveEventMessage(event: SessionEvent): Message | null;\n}',
+    declaration: 'export class Session {\n    get surface(): SessionSurface;\n    readonly header: SessionHeader;\n    readonly inheritedEventCount: SessionLogOffset;\n    get id(): SessionId;\n    readonly firstLiveSeq: SessionLogOffset;\n    static create(id: SessionId, seed?: readonly SessionEvent[], header?: SessionHeader, inheritedEventCount?: SessionLogOffset): Session;\n    static fromRestore(id: SessionId, seed: readonly SessionEvent[], header: SessionHeader, inheritedEventCount: SessionLogOffset, eventState: SessionSeedEventState): Session;\n    eventAt(seq: SessionSeq): SessionEvent | undefined;\n    snapshotEvents(fromSeq: SessionLogOffset = SessionLogOffset(0), toSeqExclusive: SessionLogOffset = this.seq): readonly SessionEvent[];\n    ownEvents(): readonly SessionEvent[];\n    isOwnSeq(seq: SessionSeq): boolean;\n    get seq(): SessionLogOffset;\n    append<T extends SessionEventType>(type: T, data: SessionEventMap[T], ...opts: T extends SurfaceEventType ? [\n        opts: SurfaceIntent<T>\n    ] : [\n        opts?: NonSurfaceAppendOptions\n    ]): SessionEvent<T>;\n    requestHeader(): EpochHeader | undefined;\n    requestContext(): RequestContext | undefined;\n    deriveMessages(): Message[];\n    deriveEventMessage(event: SessionEvent): Message | null;\n}',
   },
   {
     name: 'SessionAccess',
@@ -6478,7 +6549,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'Tab',
-    declaration: 'export class Tab {\n    readonly log: TabLog;\n    elems: ReadonlyMap<number, Elem>;\n    memory: Memory | undefined;\n    readonly bases: FrameBases;\n    readonly frameCounter: {\n        next: number;\n    };\n    readonly notes: string[];\n    lastObservation: Observation | undefined;\n    title: string;\n    pendingDialog: Dialog | undefined;\n    pendingAction: {\n        readonly seq: number;\n        readonly started: number;\n    } | undefined;\n    grid: Grid | undefined;\n    constructor(readonly id: string, readonly page: Page, log: TabLog);\n    get main(): Frame;\n    captureDialog(dialog: Dialog): void;\n    waitForDialog(signal: AbortSignal): Promise<Dialog | undefined>;\n    async resolveDialog(action: \'accept\' | \'dismiss\', promptText?: string): Promise<void>;\n    async cdp(): Promise<CDPSession>;\n    drainNotes(): string[];\n    async settle(signal: AbortSignal, expectNavigation: boolean, navigated: () => boolean): Promise<void>;\n    async observe(): Promise<Observation | undefined>;\n    async fullView(scope: Scope, maxChars: number, tabs: {\n        count: number;\n        active: number;\n    }): Promise<string>;\n    async afterAction(tabs: {\n        count: number;\n        active: number;\n    }, maxChars: number): Promise<string>;\n    async element(id: number): Promise<{\n        handle: ElementHandle;\n        elem: Elem;\n    }>;\n    async showPointer(x: number, y: number, box: {\n        x: number;\n        y: number;\n        w: number;\n        h: number;\n    } | undefined, label: s /* …truncated — full shape in source */',
+    declaration: 'export class Tab {\n    readonly log: TabLog;\n    elems: ReadonlyMap<number, Elem>;\n    memory: Memory | undefined;\n    readonly bases: FrameBases;\n    readonly frameCounter: {\n        next: number;\n    };\n    readonly notes: string[];\n    readonly traffic: TabTraffic;\n    lastObservation: Observation | undefined;\n    title: string;\n    pendingDialog: Dialog | undefined;\n    pendingAction: {\n        readonly seq: number;\n        readonly started: number;\n    } | undefined;\n    grid: Grid | undefined;\n    constructor(readonly id: string, readonly page: Page, log: TabLog);\n    get main(): Frame;\n    captureDialog(dialog: Dialog): void;\n    waitForDialog(signal: AbortSignal): Promise<Dialog | undefined>;\n    async resolveDialog(action: \'accept\' | \'dismiss\', promptText?: string): Promise<void>;\n    async cdp(): Promise<CDPSession>;\n    drainNotes(): string[];\n    async settle(signal: AbortSignal, expectNavigation: boolean, navigated: () => boolean): Promise<void>;\n    async observe(): Promise<Observation | undefined>;\n    async fullView(scope: Scope, maxChars: number, tabs: {\n        count: number;\n        active: number;\n    }): Promise<string>;\n    async afterAction(tabs: {\n        count: number;\n        active: number;\n    }, maxChars: number): Promise<string>;\n    async element(id: number): Promise<{\n        handle: ElementHandle;\n        elem: Elem;\n    }>;\n    async showPointer(x: number, y: number, box: {\n        x: number;\n        y: number;\n        w: number;\n        h: n /* …truncated — full shape in source */',
   },
   {
     name: 'TableKeyOf',
@@ -6491,6 +6562,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'TabLog',
     declaration: 'export class TabLog {\n    constructor(readonly tabId: string, private readonly dir: string | undefined, private readonly memoryBudgetBytes: number, private readonly diskBudgetBytes: number);\n    static restore(tabId: string, file: string): TabLog | undefined;\n    get next(): number;\n    push(batch: readonly RecordedEvent[]): void;\n    annotate(tag: string, payload: unknown): void;\n    async pull(since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull>;\n    history(): ReplayPull;\n    close(): void;\n}',
+  },
+  {
+    name: 'TabTraffic',
+    declaration: 'export class TabTraffic {\n    readonly console: TrafficRing<ConsoleEntry>;\n    readonly network: TrafficRing<NetworkEntry>;\n    log(level: string, text: string, location?: {\n        url: string;\n        line: number;\n    }): void;\n    unreadProblems(): number;\n    consoleRead(): void;\n    clearConsole(): void;\n    begin(request: Request): void;\n    settle(response: Response): void;\n    fail(request: Request, failure: string): void;\n}',
   },
   {
     name: 'TeamId',
@@ -6741,6 +6816,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ToolSchema {\n    name: string;\n    description: string;\n    parameters: Record<string, unknown>;\n}',
   },
   {
+    name: 'TrafficRing',
+    declaration: 'export class TrafficRing<T> {\n    constructor(readonly cap: number);\n    push(value: T): number;\n    entries(): Array<{\n        readonly n: number;\n        readonly value: T;\n    }>;\n    at(n: number): T | undefined;\n    clear(): void;\n}',
+  },
+  {
     name: 'TransactionState',
     declaration: 'export type TransactionState = \'active\' | \'committed\' | \'rolled_back\' | \'rollback_failed\';',
   },
@@ -6755,6 +6834,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'TurnEndReasonMap',
     declaration: 'export interface TurnEndReasonMap {\n    completed: {\n        kind: \'completed\';\n    };\n    aborted: {\n        kind: \'aborted\';\n        reason: TurnEndCancelCause;\n    };\n    blocked: {\n        kind: \'blocked\';\n    };\n    error: {\n        kind: \'error\';\n        error: LlmFailure;\n    };\n    \'max-tokens\': {\n        kind: \'max-tokens\';\n    };\n    interrupted: {\n        kind: \'interrupted\';\n    };\n}',
+  },
+  {
+    name: 'TurnLimitsSpec',
+    declaration: 'export interface TurnLimitsSpec {\n    readonly minutes?: number;\n    readonly steps?: number;\n    readonly usd?: number;\n    readonly warnAt: number;\n}',
   },
   {
     name: 'TurnUndoState',
@@ -6858,7 +6941,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'UndoConflict',
-    declaration: 'export interface UndoConflict {\n    readonly path: string;\n    readonly reason: string;\n    readonly detail?: string;\n}',
+    declaration: 'export interface UndoConflict {\n    readonly path: string;\n    readonly reason: string;\n    readonly detail?: string;\n    readonly external?: UndoConflictExternal;\n}',
+  },
+  {
+    name: 'UndoConflictExternal',
+    declaration: 'export interface UndoConflictExternal {\n    readonly at: number;\n    readonly change: \'created\' | \'modified\' | \'changed\' | \'deleted\' | \'type-changed\';\n    readonly phase: \'idle\' | \'tool\' | \'shell\';\n}',
   },
   {
     name: 'UndoRecoveryOutcome',
@@ -6866,7 +6953,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'UndoRestoredFile',
-    declaration: 'export interface UndoRestoredFile {\n    readonly path: string;\n    readonly action: \'restored\' | \'removed\';\n    readonly linesAdded?: number;\n    readonly linesRemoved?: number;\n}',
+    declaration: 'export interface UndoRestoredFile {\n    readonly path: string;\n    readonly action: \'restored\' | \'removed\';\n    readonly origin?: \'shell-comparison\';\n    readonly linesAdded?: number;\n    readonly linesRemoved?: number;\n}',
   },
   {
     name: 'UndoTimelineTurn',

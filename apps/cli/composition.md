@@ -68,6 +68,10 @@ flowchart LR
   cfg --> plugin_dsh_base_session_telemetry_otel
   plugin_dsh_base_subprocess["subprocess<br/>@eddym06/traceagent-subprocess-local"]
   cfg --> plugin_dsh_base_subprocess
+  plugin_dsh_base_lsp_seam["lsp-seam<br/>@eddym06/traceagent-lsp"]
+  cfg --> plugin_dsh_base_lsp_seam
+  plugin_dsh_base_lsp_defaults["lsp-defaults<br/>@eddym06/traceagent-lsp-defaults"]
+  cfg --> plugin_dsh_base_lsp_defaults
   plugin_dsh_base_execution_safety["execution-safety<br/>@eddym06/traceagent-execution-safety"]
   cfg --> plugin_dsh_base_execution_safety
   plugin_dsh_base_edit_validation["edit-validation<br/>@eddym06/traceagent-edit-validation"]
@@ -220,6 +224,8 @@ flowchart LR
 | `session-projection-cache` | `@eddym06/traceagent-session-projection-cache` |
 | `session-telemetry-otel` | `@eddym06/traceagent-session-telemetry-otel` |
 | `subprocess` | `@eddym06/traceagent-subprocess-local` |
+| `lsp-seam` | `@eddym06/traceagent-lsp` |
+| `lsp-defaults` | `@eddym06/traceagent-lsp-defaults` |
 | `execution-safety` | `@eddym06/traceagent-execution-safety` |
 | `edit-validation` | `@eddym06/traceagent-edit-validation` |
 | `sandbox` | `@eddym06/traceagent-sandbox-local` |

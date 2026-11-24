@@ -185,7 +185,7 @@ export class Tab {
   /** One-line notices (dialogs, downloads, console errors) to show with the next result. */
   readonly notes: string[] = []
   /** Bounded console and request records for this tab. */
-  readonly traffic = new TabTraffic()
+  readonly traffic: TabTraffic = new TabTraffic()
   lastObservation: Observation | undefined
   title: string = ''
   pendingDialog: Dialog | undefined
