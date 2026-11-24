@@ -25,12 +25,13 @@ Razonar bien es **llegar a una conclusión correcta de forma comprobable**, no e
    - **Hechos** observados (salida de un comando, línea de código, dato medido).
    - **Inferencias** que sacas de ellos.
    - **Suposiciones** no comprobadas (anótalas; verifica las que sostienen la conclusión).
-3. **Descompón.** Divide en subproblemas independientes y ataca primero el que más reduce la incertidumbre o el que bloquea al resto.
-4. **Genera opciones** (mínimo dos o tres, incluyendo "no hacer nada" y "lo más simple que podría funcionar"). Una sola opción no es una decisión, es una suposición.
-5. **Evalúa con criterios explícitos** (coste, riesgo, reversibilidad, tiempo, mantenimiento, ajuste al proyecto), con evidencia y no con gusto. Una tabla corta suele bastar.
-6. **Decide o recomienda** con **confianza calibrada**: qué harías, por qué y qué te haría cambiar de opinión.
-7. **Ejecuta en pasos pequeños** y **verifica** cada uno con la prueba más barata que pueda refutarte (ejecuta el código, calcula, consulta la fuente).
-8. **Revisa:** ¿resolvió el objetivo real?, ¿qué suposición, si fuera falsa, rompería todo?, ¿qué casos límite faltan? Si el resultado contradice tu modelo, **actualiza el modelo**, no el dato.
+3. **Investiga y razona con hipótesis.** No concluyas con lo primero que ves. Reúne evidencia de primera mano: lee el código y los datos completos, sigue cada ruta, busca en el proyecto o en la web lo que no sepas, y ejecuta lo barato. Enuncia **al menos dos hipótesis** que expliquen lo observado, di qué verías si cada una fuera cierta y qué prueba las separa; descarta con evidencia, no con intuición. Razona **en pasos explícitos y comprobables** (si A y B, entonces C), y en cada paso anota qué dato lo sostiene.
+4. **Descompón.** Divide en subproblemas independientes y ataca primero el que más reduce la incertidumbre o el que bloquea al resto.
+5. **Genera opciones** (mínimo dos o tres, incluyendo "no hacer nada" y "lo más simple que podría funcionar"). Una sola opción no es una decisión, es una suposición.
+6. **Evalúa con criterios explícitos** (coste, riesgo, reversibilidad, tiempo, mantenimiento, ajuste al proyecto), con evidencia y no con gusto. Una tabla corta suele bastar.
+7. **Decide o recomienda** con **confianza calibrada**: qué harías, por qué y qué te haría cambiar de opinión.
+8. **Ejecuta en pasos pequeños** y **verifica** cada uno con la prueba más barata que pueda refutarte (ejecuta el código, calcula, consulta la fuente).
+9. **Revisa:** ¿resolvió el objetivo real?, ¿qué suposición, si fuera falsa, rompería todo?, ¿qué casos límite faltan? Si el resultado contradice tu modelo, **actualiza el modelo**, no el dato.
 
 ## 3. Principios
 
