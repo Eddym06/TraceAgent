@@ -39,6 +39,7 @@ export * from './resource-governor.ts'
 export * from './change-journal.ts'
 export * from './undo.ts'
 export * from './untracked-tools.ts'
+export * from './path-key.ts'
 export * from './external-watch.ts'
 export * from './external-watch-backend.ts'
 export * from './external-watch-registry.ts'
@@ -747,9 +748,11 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     inPlaceChangeJournal?.observe(actor, target, observation)
   })
   ctx.on('session/disposed', (session) => {
+    /* v8 ignore start -- the tracker contains its own stop failures; the catch only guards a defect from becoming an unhandled rejection */
     void externalWatchers?.stop(session.id).catch((error: unknown) => {
       ctx.logger.warn('external change watcher stop failed: %s', error)
     })
+    /* v8 ignore stop */
   }, { global: true })
   if (config.warmNewSessions ?? true) {
     // A user still typing the first message is time to build the session's view.

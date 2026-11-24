@@ -258,10 +258,10 @@ export function createExternalTimeline(config: ExternalTimelineConfig): External
   return {
     root,
     append(sessionId, records) {
-      // Appends for one session run in order; a failed append must not poison the next.
+      // Appends for one session run in order; the tail never rejects, so a failed append cannot poison the next.
       const previous = tails.get(sessionId) ?? Promise.resolve()
-      const run = previous.then(() => appendNow(sessionId, records), () => appendNow(sessionId, records))
-      tails.set(sessionId, run.catch(() => undefined))
+      const run = previous.then(() => appendNow(sessionId, records))
+      tails.set(sessionId, run.then(() => undefined, () => undefined))
       return run
     },
     read,

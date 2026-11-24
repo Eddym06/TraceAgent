@@ -328,3 +328,42 @@ describe('disposal', () => {
     expect(watching?.watchers.get(SESSION)).toBeUndefined()
   })
 })
+
+describe('coverage the watcher cannot promise', () => {
+  it('marks a turn whose watcher could not start because the workspace root is gone', async () => {
+    const rig = await harness({
+      calls: [{ name: 'noop', arguments: {} }],
+      externalWatch: { enabled: true },
+    })
+    await rm(rig.workspace, { recursive: true })
+    await runTurn(rig, 'go')
+    expect(endEvent(rig.agent, 1)?.data.undo).toMatchObject({ state: 'partial', reasons: ['external-coverage-incomplete'] })
+    expect(services(rig.ctx)?.watchers.get(SESSION)).toBeUndefined()
+  })
+
+  it('marks a turn whose external timeline could not be written', async () => {
+    const rig = await harness({
+      calls: [{ name: 'bash', arguments: { name: 'unrecorded.txt', text: 'x' } }],
+      externalWatch: { enabled: true },
+    })
+    // A file where the timeline directory belongs makes every append fail.
+    await mkdir(join(rig.journalRoot, SESSION), { recursive: true })
+    await writeFile(join(rig.journalRoot, SESSION, 'external'), 'not a directory')
+    await runTurn(rig, 'run it')
+    const undo = endEvent(rig.agent, 1)?.data.undo
+    expect(undo?.reasons).toContain('external-coverage-incomplete')
+    expect(undo?.reasons).toContain('shell-not-tracked')
+  })
+
+  it('still starts the watcher when the journal cannot list the session\'s earlier turns', async () => {
+    const rig = await harness({
+      calls: [{ name: 'noop', arguments: {} }],
+      externalWatch: { enabled: true },
+    })
+    await mkdir(join(rig.journalRoot, SESSION), { recursive: true })
+    await writeFile(join(rig.journalRoot, SESSION, 'turns'), 'not a directory')
+    await runTurn(rig, 'go')
+    expect(endEvent(rig.agent, 1)?.data.undo).toMatchObject({ state: 'unavailable' })
+    expect(services(rig.ctx)?.watchers.get(SESSION)?.running).toBe(true)
+  })
+})

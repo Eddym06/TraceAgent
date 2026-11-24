@@ -58,6 +58,14 @@ export interface WatchBackend {
   start(root: string, handlers: WatchHandlers): Promise<WatchHandle>
 }
 
+/** Messages the worker thread posts to the main thread. */
+type WorkerMessage =
+  | { readonly type: 'ready' }
+  | { readonly type: 'failed'; readonly message?: string }
+  | { readonly type: 'batch'; readonly paths?: string[]; readonly overflow?: boolean; readonly rootEvent?: boolean }
+  | { readonly type: 'error'; readonly message?: string }
+  | { readonly type: 'flushed'; readonly id: number }
+
 /** Options of {@link createWorkerWatchBackend}. */
 export interface WorkerWatchOptions {
   /** Coalescing window, in milliseconds. */
@@ -212,7 +220,7 @@ export function createWorkerWatchBackend(options: WorkerWatchOptions): WatchBack
             clearTimeout(timer)
           },
         }
-        worker.on('message', (message: { type: string; paths?: string[]; overflow?: boolean; rootEvent?: boolean; message?: string; id?: number }) => {
+        worker.on('message', (message: WorkerMessage) => {
           if (message.type === 'ready') {
             ready = true
             resolve(handle)
@@ -223,7 +231,7 @@ export function createWorkerWatchBackend(options: WorkerWatchOptions): WatchBack
             handlers.onBatch({ paths: message.paths ?? [], overflow: message.overflow === true, rootEvent: message.rootEvent === true })
           } else if (message.type === 'error') {
             handlers.onError(message.message ?? 'watcher error')
-          } else if (message.type === 'flushed' && message.id !== undefined) {
+          } else {
             flushWaiters.get(message.id)?.()
             flushWaiters.delete(message.id)
           }

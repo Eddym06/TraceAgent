@@ -18,6 +18,7 @@ import type { TurnUndoState } from '@eddym06/traceagent-session'
 import { createChangeJournal } from '@eddym06/traceagent-workspace-change-journal'
 import type { ChangeJournal, ExternalChangeRecord, JournalTurnRecord } from '@eddym06/traceagent-workspace-change-journal'
 import { EXTERNAL_CHANGE_DURING_TURN, EXTERNAL_COVERAGE_INCOMPLETE, createInPlaceChangeJournal } from '../src/change-journal.ts'
+import { pathKey } from '../src/path-key.ts'
 import { createWorkspaceUndo, externalKey } from '../src/undo.ts'
 
 const SESSION = SessionId('marks-session')
@@ -160,6 +161,15 @@ describe('the sealed-turn listener', () => {
   })
 })
 
+describe('path keys', () => {
+  it('meets typed and stored spellings at one key, and keeps case apart when the filesystem does', () => {
+    expect(pathKey('Src/Ñandú.TXT', true)).toBe(pathKey('src/ñandú.txt', true))
+    expect(pathKey('Src/a.txt', false)).not.toBe(pathKey('src/a.txt', false))
+    expect(pathKey('cafe\u0301.txt', false)).toBe(pathKey('caf\u00e9.txt', false))
+    expect(externalKey('A.TXT') === externalKey('a.txt')).toBe(process.platform === 'win32' || process.platform === 'darwin')
+  })
+})
+
 describe('undo conflicts and the external timeline', () => {
   async function undoRig(externalChanges: (sessionId: string, since: number) => Promise<ReadonlyMap<string, { at: number; change: 'modified'; phase: 'idle' }>>) {
     const home = await mkdtemp(join(tmpdir(), 'ta-marks-undo-'))
@@ -185,13 +195,26 @@ describe('undo conflicts and the external timeline', () => {
     await writeFile(join(workspace, 'a.txt'), 'agent')
     await turn.seal({ read: async () => ({ kind: 'file', bytes: new TextEncoder().encode('agent') }) })
     await writeFile(join(workspace, 'a.txt'), 'someone else')
-    return { undo, warn }
+    const replaceWithDirectory = async (): Promise<void> => {
+      await rm(join(workspace, 'a.txt'))
+      await mkdir(join(workspace, 'a.txt'))
+    }
+    return { undo, warn, replaceWithDirectory }
   }
 
   it('annotates a conflict with the latest watcher observation for the path, in any case spelling', async () => {
     const { undo } = await undoRig(async () => new Map([[externalKey('A.TXT'), { at: 5, change: 'modified' as const, phase: 'idle' as const }]]))
     const report = await undo.undo({ sessionId: 's1', fromTurn: 1, dryRun: true })
     expect(report.conflicts).toEqual([{ path: 'a.txt', reason: 'content-changed', external: { at: 5, change: 'modified', phase: 'idle' } }])
+  })
+
+  it('does not annotate a conflict the watcher cannot explain', async () => {
+    const { undo, replaceWithDirectory } = await undoRig(async () => new Map([[externalKey('a.txt'), { at: 5, change: 'modified' as const, phase: 'idle' as const }]]))
+    await replaceWithDirectory()
+    const report = await undo.undo({ sessionId: 's1', fromTurn: 1, dryRun: true })
+    expect(report.conflicts).toHaveLength(1)
+    expect(report.conflicts[0]?.reason).not.toBe('content-changed')
+    expect(report.conflicts[0]?.external).toBeUndefined()
   })
 
   it('leaves a conflict unannotated when the watcher saw nothing for it', async () => {

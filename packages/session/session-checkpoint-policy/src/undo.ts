@@ -23,6 +23,7 @@ import { createHash } from 'node:crypto'
 import { runWithSuppressedFsMutations } from '@eddym06/traceagent-fs'
 import type { FileSystem, FsPathInfo, FsVersion, FsTarget } from '@eddym06/traceagent-fs'
 import { countChangedLines } from '@eddym06/traceagent-workspace-checkpoint-store'
+import { pathKey } from './path-key.ts'
 import {
   CHANGE_JOURNAL_AFTER_READ_FAILED,
   CHANGE_JOURNAL_AFTER_UNREADABLE,
@@ -114,8 +115,7 @@ export interface WorkspaceUndoOptions {
  * @returns the key.
  */
 export function externalKey(path: string): string {
-  const normalized = path.normalize('NFC')
-  return process.platform === 'win32' || process.platform === 'darwin' ? normalized.toLowerCase() : normalized
+  return pathKey(path)
 }
 
 /** One path's final plan: the prior state to restore and the state expected now. */
@@ -905,6 +905,8 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     if (options.externalChanges === undefined || result.conflicts.length === 0) return result
     let latest: ReadonlyMap<string, UndoConflictExternal>
     try {
+      // The turn exists: the undo that produced this report selected it.
+      /* v8 ignore next -- the selected turn was read moments ago; the default only guards a record deleted in between */
       const since = (await options.journal.read(request.sessionId, request.fromTurn))?.startedAt ?? 0
       latest = await options.externalChanges(request.sessionId, since)
     } catch (error) {

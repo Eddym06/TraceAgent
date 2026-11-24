@@ -25,6 +25,7 @@ import type {
 } from '@eddym06/traceagent-workspace-change-journal'
 import type { JournalExclusions } from './change-journal.ts'
 import { isExcludedJournalPath } from './change-journal.ts'
+import { FILESYSTEM_IGNORES_CASE, pathKey } from './path-key.ts'
 import type { WatchBackend, WatchBatch, WatchHandle } from './external-watch-backend.ts'
 
 /** Settings of the external change watcher; every field is validated at load. */
@@ -262,9 +263,6 @@ function stateOf(stats: BigIntStats): { type: ExternalEntryType; size: number; s
 
 const MISSING_CODES = new Set(['ENOENT', 'ENOTDIR'])
 
-/** Case is folded on the platforms whose default filesystems ignore it. */
-const FILESYSTEM_IGNORES_CASE = ['win32', 'darwin'].includes(process.platform)
-
 /** Settle a promise whose failure has already been reported or cannot matter. */
 const ignore = (): undefined => undefined
 
@@ -315,10 +313,7 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
   let restartTimer: NodeJS.Timeout | undefined
   let settleTimer: NodeJS.Timeout | undefined
 
-  const keyOf = (path: string): string => {
-    const normalized = path.normalize('NFC')
-    return caseInsensitive ? normalized.toLowerCase() : normalized
-  }
+  const keyOf = (path: string): string => pathKey(path, caseInsensitive)
   const absolute = (path: string): string => join(root, ...path.split('/'))
   const excludedExtension = (path: string): boolean => {
     const name = path.toLowerCase()
@@ -761,8 +756,8 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
 
   async function buildBaseline(): Promise<void> {
     const result = await walk('', Date.now() + config.maxWalkMs)
-    // Entries the agent's own writes already placed in the index keep their newer state.
-    for (const [key, entry] of result.entries) if (!index.has(key)) index.set(key, entry)
+    // The baseline runs first in the queue, so no write of the agent has been absorbed into the index yet.
+    for (const [key, entry] of result.entries) index.set(key, entry)
     indexIsComplete = result.complete
     // Events the watcher already coalesced describe writes the walk may have seen: they arrive while
     // `baselineDone` is still false and are classified as unproven.

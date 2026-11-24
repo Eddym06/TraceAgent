@@ -15,6 +15,7 @@ import {
   MAX_UNTRACKED_TOOLS_PER_TURN,
   normalizeJournalPath,
 } from '@eddym06/traceagent-workspace-change-journal'
+import { pathKey } from './path-key.ts'
 import type { ChangeJournal, ChangeJournalTurn, ExternalChangeRecord, JournalTurnRecord, PriorFileState } from '@eddym06/traceagent-workspace-change-journal'
 import {
   CODE_EXEC_NOT_TRACKED,
@@ -313,12 +314,6 @@ export interface InPlaceChangeJournal {
   close(): void
 }
 
-/** Comparison key of a journal path: the watcher spells a path as stored, a tool as typed. */
-function touchedKey(path: string): string {
-  const normalized = path.normalize('NFC')
-  return process.platform === 'win32' || process.platform === 'darwin' ? normalized.toLowerCase() : normalized
-}
-
 /** Describe a thrown value without assuming it is an `Error`. */
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -472,7 +467,7 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
       }
       // A change during a shell command is already covered by the command's own coverage reason.
       if (record.path === undefined || record.phase === 'shell') return
-      const key = touchedKey(record.path)
+      const key = pathKey(record.path)
       open.externalSeen.add(key)
       if (open.touched.has(key)) mark(open, EXTERNAL_CHANGE_DURING_TURN)
     },
@@ -483,7 +478,7 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
     async captureExternal(sessionId, path, prior) {
       const open = turns.get(sessionId)
       if (open?.handle === undefined) return
-      open.touched.add(touchedKey(normalizeJournalPath(path)))
+      open.touched.add(pathKey(normalizeJournalPath(path)))
       await open.handle.capture(normalizeJournalPath(path), prior, { origin: 'shell-comparison' })
       if (open.handle.limited) mark(open, CHANGE_JOURNAL_LIMIT)
     },
@@ -510,7 +505,7 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
         ? { kind: 'too-large', size: 0 }
         : () => options.readPrior(target))
       owner?.pending.add(path)
-      open.touched.add(touchedKey(path))
+      open.touched.add(pathKey(path))
       if (open.handle.limited) mark(open, CHANGE_JOURNAL_LIMIT)
     },
     observe(actor, target, observation) {

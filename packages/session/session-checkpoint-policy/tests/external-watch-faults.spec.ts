@@ -128,6 +128,35 @@ describe('the worker-thread backend', () => {
     await handle.stop()
   })
 
+  it('does not report an error that the worker raises while it is being stopped', async () => {
+    const source = `
+      const { parentPort } = require('node:worker_threads')
+      parentPort.postMessage({ type: 'ready' })
+      parentPort.on('message', () => { throw new Error('crash while stopping') })
+    `
+    const events: string[] = []
+    const handle = await createWorkerWatchBackend({ ...options, source }).start('.', handlers(events))
+    await handle.stop()
+    expect(handle.alive).toBe(false)
+    expect(events).toEqual([])
+  })
+
+  it('releases a flush that is waiting when the worker exits', async () => {
+    const source = `
+      const { parentPort } = require('node:worker_threads')
+      parentPort.postMessage({ type: 'ready' })
+      parentPort.on('message', (message) => { if (message.type === 'flush') process.exit(0) })
+    `
+    const handle = await createWorkerWatchBackend({ ...options, source }).start('.', handlers([]))
+    expect(await handle.flush(5000)).toBe(false)
+    expect(handle.alive).toBe(false)
+  })
+
+  it('rejects with a default message when the worker reports a failure without one', async () => {
+    const source = "require('node:worker_threads').parentPort.postMessage({ type: 'failed' })"
+    await expect(createWorkerWatchBackend({ ...options, source }).start('.', handlers([]))).rejects.toThrow('watcher failed to start')
+  })
+
   it('terminates a worker that ignores the stop request', async () => {
     const source = `
       require('node:worker_threads').parentPort.postMessage({ type: 'ready' })
@@ -448,6 +477,82 @@ describe('scripted batches', () => {
     const deadline = Date.now() + 5000
     while (!rig.warnings.some(message => message.includes('settle failed')) && Date.now() < deadline) await sleep(50)
     expect(rig.warnings.some(message => message.includes('settle failed'))).toBe(true)
+  })
+})
+
+describe('entries that are neither files, directories, nor links', () => {
+  it('records a device or pipe as an entry of type other without reading it', async () => {
+    const script = scripted()
+    const rig = await makeRig({
+      backend: script.backend,
+      files: withFaults({
+        lstat: (async (path: string, ...rest: unknown[]) => {
+          if (path.endsWith('pipe.dat')) {
+            return { isFile: () => false, isDirectory: () => false, isSymbolicLink: () => false, size: 0n, mtimeNs: 1n, ino: 77n }
+          }
+          return await (lstat as (...args: unknown[]) => Promise<unknown>)(path, ...rest)
+        }) as unknown as typeof lstat,
+      }),
+    })
+    script.current().handlers.onBatch({ paths: ['pipe.dat'], overflow: false, rootEvent: false })
+    const records = await rig.until(list => list.some(record => record.path === 'pipe.dat'))
+    expect(last(records, 'pipe.dat')).toMatchObject({ kind: 'created', entry: 'other' })
+    expect(last(records, 'pipe.dat')?.afterHash).toBeUndefined()
+  })
+})
+
+describe('events for paths whose state the index already holds', () => {
+  it('ignores an event for an indexed file whose metadata did not change', async () => {
+    const script = scripted()
+    const home = await makeHome()
+    await writeFile(join(home.root, 'quiet.txt'), 'quiet')
+    const rig = await makeRig({ workspace: home, backend: script.backend })
+    script.current().handlers.onBatch({ paths: ['quiet.txt'], overflow: false, rootEvent: false })
+    await rig.tracker.flush()
+    expect(await rig.records()).toEqual([])
+  })
+
+  it('reports an excluded extension seen before the baseline finished without a hash', async () => {
+    const script = scripted()
+    const home = await makeHome()
+    for (let index = 0; index < 300; index += 1) await writeFile(join(home.root, `seed${index}.txt`), String(index))
+    await writeFile(join(home.root, 'early.safetensors'), 'tensor')
+    const rig = await makeRig({ workspace: home, backend: script.backend, start: false })
+    await rig.tracker.start()
+    script.current().handlers.onBatch({ paths: ['early.safetensors'], overflow: false, rootEvent: false })
+    await rig.indexed()
+    const records = await rig.until(list => list.some(record => record.path === 'early.safetensors'))
+    expect(last(records, 'early.safetensors')).toMatchObject({ kind: 'changed', hashSkipped: 'excluded-extension' })
+  })
+
+  it('ignores batches from a watcher that was replaced and from one that was stopped', async () => {
+    const script = scripted()
+    const rig = await makeRig({ backend: script.backend, config: { restartDelayMs: 10 } })
+    const first = script.current().handlers
+    first.onExit('replaced')
+    await rig.until(list => list.some(record => record.gap === 'watcher-died' && record.reconciled === true))
+    await writeFile(join(rig.root, 'from-stale.txt'), 'x')
+    first.onBatch({ paths: ['from-stale.txt'], overflow: false, rootEvent: false })
+    await rig.tracker.flush()
+    expect((await rig.records()).some(record => record.path === 'from-stale.txt')).toBe(false)
+    const second = script.current().handlers
+    await rig.tracker.stop()
+    second.onBatch({ paths: ['from-stale.txt'], overflow: false, rootEvent: false })
+    expect((await rig.records()).some(record => record.path === 'from-stale.txt')).toBe(false)
+  })
+
+  it('does not schedule a restart for a root loss once the tracker has failed', async () => {
+    const home = await makeHome()
+    const script = scripted()
+    const rig = await makeRig({ workspace: home, backend: script.backend, config: { maxRestarts: 0, restartDelayMs: 5 } })
+    script.current().handlers.onExit('first')
+    await rig.until(list => list.some(record => record.gap === 'watcher-failed'))
+    await rm(home.root, { recursive: true })
+    script.current().handlers.onBatch({ paths: [], overflow: false, rootEvent: true })
+    await rig.until(list => list.some(record => record.gap === 'root-unavailable'))
+    await sleep(60)
+    expect(script.starts).toBe(1)
+    expect(rig.tracker.coverage()).toBe('failed')
   })
 })
 
