@@ -2250,6 +2250,11 @@ export interface ChangeJournalConfig {
     maxConcurrent?: number
   }
   /**
+   * Watcher for changes the file tools did not make: shell commands, other processes,
+   * editors, and the user. Off by default; see {@link ExternalWatchConfig}.
+   */
+  externalWatch?: ExternalWatchConfig
+  /**
    * Tool coverage overrides keyed by model-facing tool name. Shipped defaults
    * classify every tool this repository registers; an unlisted tool counts as
    * `tool-not-tracked`.
@@ -2265,6 +2270,38 @@ export interface JournalExclusions {
   extensions?: readonly string[]
 }
 
+/** Settings of the external change watcher; every field is validated at load. */
+export interface ExternalWatchConfig {
+  /** Whether in-place sessions run the watcher (default false). Requires the change journal. */
+  enabled?: boolean
+  /** Milliseconds the watcher thread coalesces events before it reports them (default 100). */
+  batchMs?: number
+  /** Distinct paths one batch may hold before it reports overflow and a verification walk runs (default 5000). */
+  maxBatchPaths?: number
+  /** Files the in-memory index may hold; a larger workspace is indexed partially (default 100000). */
+  maxIndexFiles?: number
+  /** Longest a verification or baseline walk may run, in milliseconds (default 60000). */
+  maxWalkMs?: number
+  /** Largest file the tracker hashes; defaults to the change journal's `maxFileBytes`. */
+  maxHashBytes?: number
+  /** Records one session's timeline keeps (default 5000). */
+  maxRecordsPerSession?: number
+  /** Watchers that may run at once; the least recently used idle one stops first (default 4). */
+  maxWatchers?: number
+  /** Restarts after a watcher failure before the session reports failed coverage (default 5). */
+  maxRestarts?: number
+  /** Milliseconds before a restart attempt (default 1000). */
+  restartDelayMs?: number
+  /** Longest wait for the watcher thread and the processing queue at a turn boundary, in milliseconds (default 2000). */
+  flushTimeoutMs?: number
+  /** Longest wait for the first watcher to establish when a session starts, in milliseconds (default 1000). */
+  startTimeoutMs?: number
+  /** Filesystem calls allowed at once while walking and hashing (default 8). */
+  ioConcurrency?: number
+  /** Milliseconds a tool mutation may stay unfinished before its path is checked again (default 5000). */
+  ownWriteSettleMs?: number
+}
+
 /** Coverage classification of one tool. */
 export type ToolTracking =
   | 'fs-tracked'
@@ -2278,7 +2315,7 @@ export type ToolTracking =
 
 Depends on: [`ChangeJournalLimits`](../packages/session/workspace-change-journal/src/index.ts)
 
-Source: [`packages/session/session-checkpoint-policy/src/index.ts:45`](../packages/session/session-checkpoint-policy/src/index.ts)
+Source: [`packages/session/session-checkpoint-policy/src/index.ts:54`](../packages/session/session-checkpoint-policy/src/index.ts)
 
 <a id="eddym06traceagent-session-log-deepseek"></a>
 

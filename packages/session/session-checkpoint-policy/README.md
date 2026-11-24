@@ -105,6 +105,18 @@ A turn whose process died before sealing never becomes `turn-open` forever: star
 
 A mutation that reaches the filesystem without an owning open in-place turn — the user saving a file from the editor, or any writer the tracker cannot attribute — marks every open turn partially tracked with `unattributed-mutation`. That is deliberately conservative: the restore may be incomplete, so the state says so instead of promising a full undo.
 
+### External change watcher
+
+`changeJournal.externalWatch.enabled` (default `false`) starts one recursive watcher per in-place session. It reports changes that no `ctx.fs` tool made: shell commands, other processes, an external editor, the user. The watcher runs in a worker thread so a burst of events (a package install) does not stall the event loop. Each reported path is compared with an in-memory index (size, nanosecond mtime, inode, and a SHA-256 where one was read) and appended to the session's external timeline, `<journal root>/<session>/external/changes-v1.jsonl`, with the entry type, the hash before (when known) and after, and the agent phase: `shell` while a command ran, `tool` while another tool ran, `idle` otherwise. The writer is never identified; `idle` does not prove that no process the agent started was running.
+
+The agent's own writes are absorbed: `fs/before-mutate` marks the path in flight, `fs/after-mutate` and undo restores record its new state in the index, so the echo of the write is not a change. An external write that lands between those two events is absorbed too.
+
+Event loss is never silent. A watcher overflow, a worker that dies or stops answering, a deleted or moved root, and an index above `maxIndexFiles` each append a `gap` record and start a bounded verification walk (excluded directories skipped, links never followed, `maxWalkMs`). The walk appends what it finds with `source: "reconcile"`, then a second `gap` record with `reconciled: true`, or `reconciled: false` when it could not cover the workspace. A dead watcher restarts with doubling delay up to `maxRestarts`, then coverage is `failed`.
+
+A turn becomes partial with `external-change-detected` when the watcher saw, outside a shell command, a change to a path the turn journaled, and with `external-coverage-incomplete` when coverage was degraded at the turn's end or no watcher could start. Neither reason makes a turn unrestorable. An undo conflict (`content-changed`, `recreated`, `shell-origin-unknown`) carries `external: { at, change, phase }` from the latest record since the turn began, and the review dialog appends the phase to the reason. The service `workspaceExternalChanges` exposes `{ timeline, watchers }`.
+
+Excluded directories (`node_modules`, `.venv`, the model-asset extensions of the journal exclusions) are neither indexed nor reported; an excluded extension outside them is reported without a hash.
+
 ### Tool coverage
 
 Direct mutation hooks cover `ctx.fs`; every tool is classified before it runs and a turn records the tools that may write elsewhere. The name lands in the turn record (`untrackedTools`, at most 20) and in its logged `undo` state, and an undo report repeats it in `untracked`.
@@ -185,6 +197,14 @@ Successful checkpoints add no tokens and do not change the request. Recovery add
 The repair result is appended after the reusable prefix, so it does not invalidate earlier cache entries.
 
 ## Known Limitations and Deferred Work
+
+- The external change watcher is off by default and has not run in a production session. It never identifies a writer: Windows offers no cheap per-file writer identity, so `phase` only says what the agent was doing; a change within 250 ms after a tool ended is attributed to that tool.
+- A write by another process between the agent's `fs/before-mutate` and the tracker's absorption of the result is absorbed as the agent's own; a rewrite with the same size, the same nanosecond mtime and the same inode is seen only when a hash is already known for the path.
+- Links, junctions and directories outside the workspace are not watched or followed; a link is one index entry. Windows 8.3 short names, FIFOs and devices are indexed by metadata only.
+- Changes made while no watcher ran (before a restart, between a dispose and the next start) are not recoverable; the next start appends a `watch-started` gap. After `maxRestarts` failures a session stays without coverage until it is reopened.
+- The timeline keeps no file bytes: an external overwrite cannot be restored from it, and the agent's own version of an overwritten file is not stored. Only the hash is kept.
+- Neither the timeline nor the new turn reasons reach the model.
+- Event-loss behavior of `fs.watch` on Linux and macOS was not measured; only Windows was.
 
 <a id="known-limitations-and-deferred-work"></a>
 

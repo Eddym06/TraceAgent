@@ -39,6 +39,10 @@ An entry may carry `origin: 'shell-comparison'` when a caller detected the path 
 A turn's `undone` marker may carry `restorationId`, the restoration that consumed it. Both the marker and the restoration are metadata: a turn's captured bytes are never rewritten, so the state before a turn stays readable after its undo. `markRedone` clears the marker, which makes the turn undoable again.
 
 
+## External change timeline
+
+`createExternalTimeline({ root, maxRecordsPerSession })` keeps `<root>/<session>/external/changes-v1.jsonl`, an append-only JSON-lines file of changes that no file tool made, deleted together with the session by `removeSession`. It never changes a turn record, so undo eligibility is unaffected. Each line is `{ v: 1, at, kind, source, phase, path?, entry?, beforeHash?, afterHash?, size?, hashSkipped?, turn?, tools?, gap?, reconciled? }`; `kind` is `created`, `modified`, `changed` (exists now, earlier state unknown), `deleted`, `type-changed` or `gap`. A batch starts on a fresh line, so a torn line left by a killed process is skipped and counted in `malformed`. At the cap the last slot holds a `timeline-full` gap and later appends are refused. `UndoConflict.external` carries the latest record for a conflicted path.
+
 ## Limits
 
 `maxFileBytes` (default 32 MiB), `maxFilesPerTurn` (default 2000), and `maxBytesPerSession` (default 1 GiB) bound the journal. A file above the byte caps, or a turn past its file or session cap, records `change-journal-limit` and leaves the mutation in place. This asymmetry is deliberate: the user already chose to work in a large workspace, so a mutation that cannot be captured must still succeed, but the turn reports that it cannot be restored completely. The journal root consumes up to `maxBytesPerSession` per session; lower the caps or delete `change-journal/<sessionId>` to reclaim space.

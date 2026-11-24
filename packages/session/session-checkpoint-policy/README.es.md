@@ -90,6 +90,18 @@ Un turno cuyo proceso murió antes de sellarlo no queda como `turn-open` para si
 
 Una mutación que llega al sistema de ficheros sin un turno en el lugar abierto que la posea — el usuario guardando un archivo desde el editor, o cualquier escritor que el rastreador no pueda atribuir — marca todos los turnos abiertos con cobertura parcial y el motivo `unattributed-mutation`. Es deliberadamente conservador: la restauración puede ser incompleta, así que el estado lo dice en vez de prometer un undo completo.
 
+### Vigilante de cambios externos
+
+`changeJournal.externalWatch.enabled` (por defecto `false`) arranca un vigilante recursivo por sesión que trabaja en el sitio. Informa de cambios que ninguna herramienta de `ctx.fs` hizo: comandos de shell, otros procesos, un editor externo o el usuario. Corre en un hilo de trabajo para que una ráfaga de eventos (una instalación de paquetes) no bloquee el bucle de eventos. Cada ruta informada se compara con un índice en memoria (tamaño, mtime en nanosegundos, inodo y un SHA-256 cuando se leyó) y se añade a la línea de tiempo externa de la sesión, `<raíz del diario>/<sesión>/external/changes-v1.jsonl`, con el tipo de entrada, el hash anterior (si se conoce) y el posterior, y la fase del agente: `shell` mientras corría un comando, `tool` mientras corría otra herramienta, `idle` en otro caso. Nunca se identifica al escritor; `idle` no prueba que no hubiera un proceso iniciado por el agente.
+
+Las escrituras del propio agente se absorben: `fs/before-mutate` marca la ruta en curso y `fs/after-mutate` y las restauraciones de Deshacer registran su nuevo estado en el índice, de modo que el eco no cuenta como cambio. Una escritura externa entre esos dos eventos también se absorbe.
+
+La pérdida de eventos nunca es silenciosa. Un desbordamiento, un hilo que muere o deja de responder, una raíz borrada o movida y un índice por encima de `maxIndexFiles` añaden un registro `gap` e inician una verificación acotada (directorios excluidos omitidos, enlaces sin seguir, `maxWalkMs`). La verificación añade lo que encuentra con `source: "reconcile"` y luego otro `gap` con `reconciled: true`, o `reconciled: false` si no pudo cubrir el espacio de trabajo. Un vigilante muerto se reinicia con espera creciente hasta `maxRestarts`; después la cobertura es `failed`.
+
+Un turno pasa a parcial con `external-change-detected` cuando el vigilante vio, fuera de un comando de shell, un cambio en una ruta que el turno registró, y con `external-coverage-incomplete` si la cobertura estaba degradada al final del turno o no pudo arrancar ningún vigilante. Ninguna razón impide restaurar el turno. Un conflicto de Deshacer (`content-changed`, `recreated`, `shell-origin-unknown`) lleva `external: { at, change, phase }` del último registro desde que empezó el turno, y el diálogo de revisión añade la fase a la razón. El servicio `workspaceExternalChanges` expone `{ timeline, watchers }`.
+
+Los directorios excluidos (`node_modules`, `.venv` y las extensiones de activos de modelos) no se indexan ni se informan; una extensión excluida fuera de ellos se informa sin hash.
+
 ### Cobertura de herramientas
 
 Los hooks de mutación directa cubren `ctx.fs`; cada herramienta se clasifica antes de ejecutarse y el turno guarda las que pueden escribir por otra vía. El nombre queda en el registro del turno (`untrackedTools`, como máximo 20) y en su estado `undo` registrado, y el informe del undo lo repite en `untracked`.
@@ -178,6 +190,14 @@ Los checkpoints exitosos no añaden tokens y no cambian la petición. La recuper
 El resultado de reparación se añade después del prefijo reutilizable, así que no invalida entradas de caché anteriores.
 
 ## Limitaciones conocidas y trabajo pendiente
+
+- El vigilante de cambios externos está desactivado por defecto y no ha corrido en una sesión de producción. No identifica al escritor (Windows no ofrece una identidad de escritor por archivo barata): \`phase\` solo dice qué hacía el agente; un cambio hasta 250 ms después de que termine una herramienta se atribuye a ella.
+- Una escritura de otro proceso entre \`fs/before-mutate\` del agente y la absorción del resultado se absorbe como propia; una reescritura con el mismo tamaño, mtime en nanosegundos e inodo solo se ve si ya se conocía un hash de la ruta.
+- Los enlaces, uniones y directorios fuera del espacio de trabajo no se vigilan ni se siguen; un enlace es una entrada del índice. Los nombres cortos 8.3, las tuberías y los dispositivos se indexan solo por metadatos.
+- Los cambios hechos sin vigilante (antes de un reinicio, entre un cierre y el siguiente arranque) no se recuperan; el siguiente arranque añade un hueco \`watch-started\`. Tras \`maxRestarts\` fallos la sesión queda sin cobertura hasta reabrirla.
+- La línea de tiempo no guarda bytes: una sobrescritura externa no puede restaurarse desde ella y la versión del agente del archivo sobrescrito no se guarda. Solo se conserva el hash.
+- Ni la línea de tiempo ni las nuevas razones de turno llegan al modelo.
+- El comportamiento de \`fs.watch\` ante pérdida de eventos en Linux y macOS no se midió; solo Windows.
 
 <a id="known-limitations-and-deferred-work"></a>
 

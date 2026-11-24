@@ -26,6 +26,8 @@ export interface UndoReportConflict {
   readonly reason: string
   /** Backend code or size that explains the reason. */
   readonly detail?: string
+  /** Latest change the external watcher saw on this path; it explains the conflict but never names the writer. */
+  readonly external?: { readonly at: number; readonly change: string; readonly phase: 'idle' | 'tool' | 'shell' }
 }
 
 /** Result of one undo request. */

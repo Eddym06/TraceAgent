@@ -536,7 +536,9 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
                     describeRemoved={describeRemoved}
                     tone="conflict"
                     badge={t('undo.badge.conflict')}
-                    note={reasonText(conflict.reason, t)}
+                    note={conflict.external === undefined
+                      ? reasonText(conflict.reason, t)
+                      : `${reasonText(conflict.reason, t)} (${t(`undo.external.${conflict.external.phase}`)})`}
                   />
                 ))}
               </ul>
