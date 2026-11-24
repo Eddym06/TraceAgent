@@ -40,7 +40,7 @@ interface Recorded {
   component: unknown
 }
 
-async function boot() {
+async function boot(workspaceGit?: { diff: ReturnType<typeof vi.fn> }) {
   const ctx = new Context()
   const tabs = new SidebarRightTabRegistry(ctx)
   const registered: Recorded[] = []
@@ -70,7 +70,7 @@ async function boot() {
   ctx.provide('sidebarRightTabs', tabs as never)
   ctx.provide('slots', slots as never)
   ctx.provide('locale', locale as never)
-  ctx.provide('remote', { workspaceFiles } as never)
+  ctx.provide('remote', { workspaceFiles, ...(workspaceGit === undefined ? {} : { workspaceGit }) } as never)
   ctx.provide('remote.workspaceFiles', workspaceFiles as never)
   const fiber = ctx.plugin({ inject: [...inject], apply })
   onTestFinished(async () => { await fiber.dispose() })
@@ -128,5 +128,26 @@ describe('ui-sidebar-documentpreview apply', () => {
     await workspaceFiles.readAll.mock.results[0]?.value
     expect(workspaceFiles.readAll).toHaveBeenCalledExactlyOnceWith(FILE.sessionId, FILE.path, controller.signal)
     expect(instance.getSnapshot().byTab[TAB_ID]?.complete?.data).toEqual(new Uint8Array([0, 1, 255]))
+  })
+
+  it('does not require the Git Remote and reads the diff only when it is mounted', async () => {
+    expect(inject).not.toContain('remote.workspaceGit')
+    const diff = { ok: true, value: { available: true, path: FILE.path, kind: 'text', patch: '+x', added: 1, removed: 0, truncated: false } }
+    const withGit = await boot({ diff: vi.fn().mockResolvedValue(diff) })
+    const withoutGit = await boot()
+    const controller = new AbortController()
+    for (const [booted, expected] of [[withGit, diff], [withoutGit, undefined]] as const) {
+      const registration = booted.registered.find(entry => entry.component === TextPreview)
+      if (registration === undefined) throw new Error('missing preview registration')
+      const instance = (registration.store as TextStore).create()
+      const makeFace = registration.inject as (...args: unknown[]) => { readDiff: (...args: unknown[]) => Promise<unknown> }
+      const face = makeFace(SESSION, instance.actions)
+      const result = await face.readDiff(SESSION, FILE.path, controller.signal)
+      if (expected === undefined) {
+        expect(result).toEqual({ ok: true, value: { available: false, path: FILE.path, kind: 'unchanged', patch: '', added: 0, removed: 0, truncated: false } })
+      } else {
+        expect(result).toBe(expected)
+      }
+    }
   })
 })

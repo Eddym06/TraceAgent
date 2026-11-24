@@ -17,7 +17,7 @@ import type {} from '@eddym06/traceagent-client-resources/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-session/client'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
-import type {} from '@eddym06/traceagent-api-gateway/client'
+import type { ClientRemote } from '@eddym06/traceagent-api-gateway/client'
 import type {} from '@eddym06/traceagent-api-workspace-files/remote'
 import type {} from '@eddym06/traceagent-api-workspace-git/remote'
 import type { WorkspaceFileParams } from '@eddym06/traceagent-api-workspace-files/client'
@@ -75,9 +75,16 @@ declare module '@eddym06/traceagent-client-ui-slots' {
 
 /**
  * Required browser services: the tab registry, the slot registry, copy, and the
- * Remote carrier with its `workspaceFiles` namespace.
+ * Remote carrier with its `workspaceFiles` namespace. `workspaceGit` is not
+ * declared: an assembly that does not mount it still gets the preview, with an
+ * unavailable diff.
  */
-export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote.workspaceFiles', 'remote.workspaceGit']
+export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote.workspaceFiles']
+
+/** The `workspaceGit` namespace, absent when the Client assembly did not mount it. */
+function optionalWorkspaceGit(remote: ClientRemote): ClientRemote['workspaceGit'] | undefined {
+  return remote.workspaceGit
+}
 
 /**
  * Client plugin body: register the type, its dictionaries, its body, and its chip title.
@@ -104,11 +111,12 @@ export function apply(ctx: ClientContext): void {
       },
       inject: (sessionId, actions): TextPreviewInjected => ({
         ...face(sessionId, actions),
-        readDiff: (targetSessionId, path, signal) => (
-          ctx.remote.workspaceGit === undefined
+        readDiff: (targetSessionId, path, signal) => {
+          const git = optionalWorkspaceGit(ctx.remote)
+          return git === undefined
             ? Promise.resolve({ ok: true, value: { available: false, path, kind: 'unchanged', patch: '', added: 0, removed: 0, truncated: false } })
-            : ctx.remote.workspaceGit.diff(targetSessionId, path, signal)
-        ),
+            : git.diff(targetSessionId, path, signal)
+        },
         hooks: { documentPreviews: source },
       }),
     },
