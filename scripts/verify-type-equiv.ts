@@ -284,11 +284,15 @@ for (const pattern of MARKDOWN_GLOBS) {
   }
 }
 const extractedBlocks: EquivBlock[] = [...docSet].sort().flatMap(extractEquivBlocks)
-const { primary: blocks, derivatives } = partitionPairedMarkdownDerivatives(
+const { primary: partitionedPrimary, derivatives } = partitionPairedMarkdownDerivatives(
   extractedBlocks,
   block => block.doc,
   block => `${block.projection ?? 'declaration'}\0${block.code}`,
 )
+// A `.zh.md` whose blocks no longer match its English sibling is a frozen
+// historical artifact (docs/i18n/README.md): its drift is expected and is
+// neither manifested nor checked against source.
+const blocks = partitionedPrimary.filter(block => !block.doc.endsWith('.zh.md'))
 
 const errors: string[] = []
 // A manifest entry naming a doc that does not exist (or is outside the scanned

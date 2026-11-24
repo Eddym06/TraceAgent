@@ -18,6 +18,10 @@ Status: implemented
 - A real run showed a segment pill still reading `Asking…` after the agent went idle, with the final paragraph below it, although the log held `turn/end`. `deriveTurnSegments` now marks the last segment live only while the agent runs (`running`) as well as while the Turn is open, and anchors the last segment's pill after the Turn's last model paragraph, so the pill sits at the bottom and paragraphs stay above it.
 - Segment pills start closed in the compact transcript. The chevron of a pill that hangs below its steps points right when closed and up when open. `propose_next_actions` no longer counts as the `ask` kind, so `Asking…` names only `ask_user_question`, and a pending question keeps the segment live while the agent waits idle for the answer. The normal transcript draws no segment pills.
 
+## Alternatives considered
+
+No alternatives were recorded when this was decided. The note records these choices: a longer per-action hold, capped at 5 s and three queued actions, instead of showing every action; and a resync from the latest snapshot at cursor 0, at most once every 2 s, instead of retrying the same batch (see Consequences for what each costs).
+
 ## Consequences
 
 - A hold of two seconds can leave the pill behind the real tool by up to two actions' worth; that is the intended trade for readability.

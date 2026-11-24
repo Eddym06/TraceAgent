@@ -18,6 +18,10 @@ The same run exposed two client faults. The card hid itself whenever any later n
 
 Letting the closing text stay after the card put the card above that text, because the offer is anchored at its tool call. `ChatNodeList` now orders each Turn's offers last, before the Turn's tail (`placeOffersLast`), so the card is the final item of the Turn.
 
+## Alternatives considered
+
+No alternatives were recorded when this was decided. The note shows one choice: the card is offered by default after creation work through prompt and template wording, with no code that forces or enforces an offer (see Consequences). A new system-prompt section was avoided by reusing the existing conditional persona bullet.
+
 ## Consequences
 
 - The persona text and the tool schema description changed, so the generated tool catalog and any recorded session that includes them need regeneration.

@@ -13,6 +13,14 @@ Status: implemented
 - Both numbers are configuration fields and a user-owned settings namespace, `todo-reminder`, registered through `installSection` like `agent-loop`. Settings has a **Plan reminder** card in the Plugins section. Zero turns the reminder off.
 - `verify-before-finish` reads the workspace root through the optional `fs` service and reminds only when a marker file exists (`onlyWithProjectChecks`, `checkMarkers`). A `package.json` counts only when its scripts define a check other than the `npm init` placeholder. When it cannot look (no `fs`, no session folder, an unreadable folder or manifest) it reminds as before. `node --check`, `python -m py_compile` and `python -m compileall` count as verifications; running a script does not.
 
+## Alternatives considered
+
+**A text-only prompt change.** Tried first; the model ignored it, so the harness counts calls and adds a notice to the tool result.
+
+**Marking tasks automatically.** Cannot work, because the harness cannot tell which task finished.
+
+No other alternatives were recorded when this was decided.
+
 ## Consequences
 
 - `tool-todo` now has runtime and type dependencies on `llm` and `settings`, added to its manifest and tsconfig references; `verify-before-finish` gains `fs`. The lockfile needs the matching workspace entries.

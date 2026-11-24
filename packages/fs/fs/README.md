@@ -11,8 +11,6 @@ English | [中文](README.zh.md)
 
 Use `dsh-fs` when an application needs consistent filesystem operations across host, confined, or remote execution environments. It lets consumers resolve stable file identities, map shared host files where supported, perform bounded text and byte reads, list directories, and apply atomic text writes and literal edits. Version guards are optional, so a backend works without policy enforcement; callers can supply a guard to reject a mutation after the file changes. Choose `fs-local`, `fs-sandbox`, or `fs-e2b` for the required execution environment. Model-facing filesystem tools are provided separately by `dsh-tool-fs`.
 
-Backends may report a completed file mutation through `fs/after-mutate` with its resulting observation and ambient actor. The report is best effort and cannot turn an already published write into a failed operation; consumers must not assume every backend emits it.
-
 ## Table of Contents
 
 - [Use this package](#use-this-package)
@@ -26,6 +24,8 @@ Backends may report a completed file mutation through `fs/after-mutate` with its
 
 <a id="use-this-package"></a>
 ## Use this package
+
+Backends may report a completed file mutation through `fs/after-mutate` with its resulting observation and ambient actor. The report is best effort and cannot turn an already published write into a failed operation; consumers must not assume every backend emits it.
 
 You rarely load `dsh-fs` directly: you mount a backend that registers as `ctx.fs`, then either call the service from your own plugin or let the `dsh-tool-fs` tools call it for you. This page serves the two audiences that do touch it — deployments choosing a backend, and developers implementing or consuming the contract.
 

@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-tool-lsp` exposes two read-only tools. The `lsp` tool has six operations: definition, references, implementations, and hover answer about a cursor; `getDiagnostics` and `getFileOutline` answer about a whole file. Cursor requests use one-based UTF-16 positions, and navigation results are bounded and labeled when locations are omitted. The `impact` tool walks references outward from a cursor and names the symbols a change reaches, nearest first. Both need a session workspace root and a provider for the file's extension; the shipped base composition mounts [dsh-lsp-defaults](../lsp-defaults/README.md) for TypeScript, and a deployment can replace it with its own `dsh-lsp-stdio` servers. Choose them when textual search is ambiguous or symbol relationships matter.
+`dsh-tool-lsp` exposes two read-only tools. The `lsp` tool has six operations: definition, references, implementations, and hover answer about a cursor; `getDiagnostics` and `getFileOutline` answer about a whole file. Cursor requests use one-based UTF-16 positions; navigation results are bounded and labeled. The `impact` tool walks references outward from a cursor and names the symbols a change reaches, nearest first. Both need a session workspace root and a provider for the file's extension; the shipped base composition mounts [dsh-lsp-defaults](../lsp-defaults/README.md) for TypeScript, and a deployment can replace it with its own `dsh-lsp-stdio` servers. Choose them when text search is ambiguous.
 
 ## Table of Contents
 

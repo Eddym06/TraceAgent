@@ -10,16 +10,9 @@ English | [中文](README.zh.md)
 
 Use this package to render a browser chat from recorded Session conversations, including historical images, localized actions, and restored scroll position. Compact display folds completed-turn process rows while keeping the final answer and independently useful context visible; packed historical Assistant runs remain collapsed. Local transcript and steering submissions appear immediately, remain in their original surface, and disappear atomically when authoritative Session records arrive, while queued submissions stay outside Chat. The package does not assemble or modify model requests.
 
-File-mention providers receive the viewed Session ID with the closing-turn owner, so links into inherited history can address the fork itself.
-
-Editing or re-running a message starts a fork before that turn. A fully tracked in-place suffix with no files to restore is consumed automatically; other in-place changes require the undo review, and conflicts remain protected. The source conversation is retained.
-
-Opening or cancelling the message editor leaves workspace files unchanged; undo review starts only when the edited text is sent.
-
-Undo review labels a path observed during a shell comparison as having an unknown writer; the label does not attribute concurrent changes to the shell.
-
 ## Table of Contents
 
+- [Mentions, edits and undo review](#mentions-edits-and-undo-review)
 - [Reference previews](#reference-previews)
 - [System prompt row](#system-prompt-row)
 - [Turn token usage](#turn-token-usage)
@@ -31,6 +24,17 @@ Undo review labels a path observed during a shell comparison as having an unknow
 - [Dev Note](#dev-note)
 
 -----
+
+<a id="mentions-edits-and-undo-review"></a>
+## Mentions, edits and undo review
+
+File-mention providers receive the viewed Session ID with the closing-turn owner, so links into inherited history can address the fork itself.
+
+Editing or re-running a message starts a fork before that turn. A fully tracked in-place suffix with no files to restore is consumed automatically; other in-place changes require the undo review, and conflicts remain protected. The source conversation is retained.
+
+Opening or cancelling the message editor leaves workspace files unchanged; undo review starts only when the edited text is sent.
+
+Undo review labels a path observed during a shell comparison as having an unknown writer; the label does not attribute concurrent changes to the shell.
 
 <a id="reference-previews"></a>
 ## Reference previews
