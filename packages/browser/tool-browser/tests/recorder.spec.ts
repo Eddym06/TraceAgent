@@ -65,6 +65,16 @@ describe('TabLog', () => {
     expect(second.events).toHaveLength(1)
   })
 
+  it('restarts from the newest snapshot, without waiting, when the cursor is past the log', async () => {
+    const log = new TabLog('t1', undefined, 1e6, 1e6)
+    log.push([ev(META, 1), ev(FULL, 2), ev(INCR, 3)])
+    const started = Date.now()
+    const pulled = await log.pull(50, 20_000)
+    expect(Date.now() - started).toBeLessThan(1000)
+    expect(pulled).toMatchObject({ reset: true, next: 3 })
+    expect(pulled.events.map(e => e.timestamp)).toEqual([1, 2, 3])
+  })
+
   it('starts a fresh pull at the newest full snapshot and its meta event', async () => {
     const log = new TabLog('t1', undefined, 1e6, 1e6)
     log.push([ev(META, 1), ev(FULL, 2), ev(INCR, 3), ev(META, 4), ev(FULL, 5), ev(INCR, 6)])

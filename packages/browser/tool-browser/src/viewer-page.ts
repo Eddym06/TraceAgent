@@ -39,10 +39,17 @@ const EN = {
   sendComment: 'Send to agent', cancel: 'Cancel', elementEmpty: 'No element found at that spot.',
 }
 
+/** Text of the address-bar actions added after the first three languages shipped; `zh` falls back to English. */
+const EXTRA = {
+  en: { copyUrl: 'Copy address', copied: 'Copied', openExternal: 'Open in your browser', activityToggle: 'Agent activity' },
+  es: { copyUrl: 'Copiar dirección', copied: 'Copiado', openExternal: 'Abrir en tu navegador', activityToggle: 'Actividad del agente' },
+}
+
 /** The page's text per language; every language lists every key. */
-export const VIEWER_STRINGS: Record<ViewerLang, typeof EN> = {
-  en: EN,
+export const VIEWER_STRINGS: Record<ViewerLang, typeof EN & typeof EXTRA.en> = {
+  en: { ...EN, ...EXTRA.en },
   es: {
+    ...EXTRA.es,
     live: 'En vivo', replay: 'Repetición', closed: 'Cerrado', reconnecting: 'Reconectando', backToLive: 'Volver al directo',
     following: 'Siguiendo al agente', inspecting: 'Viendo otra pestaña', watching: 'Viendo un momento grabado',
     clickToControl: 'Haz clic en la página para tomar el control. El agente se pausa mientras tanto.',
@@ -58,6 +65,7 @@ export const VIEWER_STRINGS: Record<ViewerLang, typeof EN> = {
     sendComment: 'Enviar al agente', cancel: 'Cancelar', elementEmpty: 'No se encontró ningún elemento ahí.',
   },
   zh: {
+    ...EXTRA.en,
     live: '实时', replay: '回放', closed: '已关闭', reconnecting: '重新连接中', backToLive: '回到实时',
     following: '正在跟随智能体', inspecting: '正在查看其他标签页', watching: '正在查看录制的片段',
     clickToControl: '点击页面即可接管，接管期间智能体会暂停。',
@@ -149,6 +157,7 @@ body{background:var(--bg);color:var(--text);font:13px/1.4 ui-sans-serif,system-u
 .pick-send{height:28px;padding:0 12px;border-radius:7px;border:0;background:var(--accent);color:#fff;font:600 12px inherit;cursor:pointer}
 .pick-send:disabled{opacity:.45;cursor:default}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.stage:not(:empty){box-shadow:0 18px 48px rgba(0,0,0,.35)}
 .stage .replayer-wrapper{box-shadow:none}
 .stage iframe{border:0;background:#fff}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--faint);text-align:center;padding:16px;transition:opacity .25s}
@@ -266,6 +275,39 @@ button:focus-visible,.row:focus-visible,input:focus-visible{outline:2px solid va
   .speed[data-s="4"]{display:none}
   .row .t{display:none}
 }
+/* Chrome of a modern browser: a soft tab strip, a floating address bar with a load line, and the agent's
+   current action floating over the page instead of sitting in a separate row. */
+.app{position:relative;background:radial-gradient(ellipse 80% 46% at 50% -14%,color-mix(in srgb,var(--accent) 15%,transparent),transparent 72%),var(--bg)}
+.top{padding:10px 12px 0;gap:10px}
+.badge{height:24px;padding:0 11px;background:color-mix(in srgb,var(--panel) 80%,transparent);backdrop-filter:blur(10px);border-color:var(--line2)}
+.tabs{gap:6px}
+.tab{height:28px;padding:0 12px 0 6px;border-radius:9px;gap:7px;font-size:12px;border-color:transparent}
+.tab[aria-selected=true]{background:color-mix(in srgb,var(--panel) 92%,transparent);border-color:var(--line2);box-shadow:0 6px 18px -10px rgba(0,0,0,.5)}
+.tab b{width:17px;height:17px;border-radius:6px;display:grid;place-items:center;background:var(--raised);color:var(--dim);font:700 9.5px/1 inherit;font-family:inherit;text-transform:uppercase}
+.tab[aria-selected=true] b{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.tab[data-agent=true]:not([aria-selected=true]) b{box-shadow:0 0 0 1.5px var(--ok)}
+.mode{height:26px;padding:0 12px;border-radius:999px;background:color-mix(in srgb,var(--panel) 80%,transparent);border-color:var(--line2)}
+.bar{position:relative;height:42px;margin:10px 12px 0;padding:0 8px;gap:4px;border-radius:15px;background:color-mix(in srgb,var(--panel) 86%,transparent);backdrop-filter:blur(14px);border-color:var(--line2);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 34px -18px rgba(0,0,0,.55)}
+.nav-btn{width:30px;height:30px;border-radius:10px}
+.sep{flex:none;width:1px;height:18px;margin:0 4px;background:var(--line2)}
+.url-pill{height:30px;padding:0 12px;border-radius:999px;background:color-mix(in srgb,var(--raised) 92%,transparent);border-color:var(--line);transition:border-color .18s ease,box-shadow .18s ease}
+.url-pill:hover{border-color:var(--line2)}
+.bar[data-busy=true] .url-pill{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.spin{display:none}
+.bar::after{content:'';position:absolute;left:16px;right:16px;bottom:-1px;height:2px;border-radius:2px;opacity:0;background:linear-gradient(90deg,transparent,var(--accent),var(--accent2),transparent) -60% 0/50% 100% no-repeat;transition:opacity .2s ease}
+.bar[data-busy=true]::after{opacity:1;animation:loadline 1.1s ease-in-out infinite}
+@keyframes loadline{to{background-position:160% 0}}
+.stagehost{position:relative;flex:1 1 auto;min-height:0;display:flex;margin:10px 12px 0}
+.stagehost .stagewrap{margin:0;width:100%;border-radius:15px}
+.pill{position:absolute;left:50%;bottom:14px;z-index:12;margin:0;max-width:calc(100% - 28px);height:30px;padding:0 14px;border-radius:999px;transform:translateX(-50%);background-color:color-mix(in srgb,var(--panel) 84%,transparent);backdrop-filter:blur(12px);box-shadow:0 12px 30px -10px rgba(0,0,0,.55);animation:pillin .24s cubic-bezier(.16,1,.3,1)}
+.pill[data-run=true]{animation:pillin .24s cubic-bezier(.16,1,.3,1),flow 3s linear infinite}
+.pill[hidden]{display:none}
+@keyframes pillin{from{opacity:0;transform:translate(-50%,8px) scale(.96)}}
+.toolbar{margin:8px 14px 10px}
+.zoom{border-radius:999px;padding:2px 3px}
+body[data-activity=true] .list{display:block;position:absolute;left:12px;right:12px;bottom:56px;max-height:46%;z-index:18;margin:0;padding:10px;border-radius:15px;background:color-mix(in srgb,var(--panel) 95%,transparent);backdrop-filter:blur(16px);border:1px solid var(--line2);box-shadow:var(--shadow)}
+.toast{position:absolute;left:50%;top:12px;z-index:30;transform:translateX(-50%);padding:5px 12px;border-radius:999px;font-size:11.5px;font-weight:600;color:var(--text);background:var(--panel);border:1px solid var(--line2);box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .18s ease}
+.toast[data-show=true]{opacity:1}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
     scroll-behavior:auto!important;transition-duration:.01ms!important}
@@ -291,7 +333,7 @@ const SCRIPT = String.raw`
     browser_close: 'M6 6l12 12M18 6L6 18',
     browser_dialog: 'M4 5h16v12H8l-4 3zM8 10h8M8 13h5'
   }
-  var st = { tab: '', cursor: 0, mode: 'live', ended: false, player: null, vp: { width: 1280, height: 800 }, actions: [], seen: {}, tabs: [], active: '', follow: true, zoom: 1, t0: 0, replay: null, raf: 0, speed: 1, busyUntil: 0, url: '', connected: true }
+  var st = { tab: '', cursor: 0, mode: 'live', ended: false, player: null, vp: { width: 1280, height: 800 }, actions: [], seen: {}, tabs: [], active: '', follow: true, zoom: 1, t0: 0, replay: null, raf: 0, speed: 1, busyUntil: 0, url: '', connected: true, lost: false, lastSync: 0 }
 
   function svg(tool) {
     var d = ICONS[tool] || ICONS.browser_click
@@ -299,6 +341,15 @@ const SCRIPT = String.raw`
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
   function hostOf(u) { try { var x = new URL(u); return x.host + (x.pathname === '/' ? '' : x.pathname) } catch (e) { return u || 'blank' } }
+  function initialOf(t) { var s = String(t.title || hostOf(t.url) || '?').replace(/^www\./i, '').trim(); return (s.charAt(0) || '?').toUpperCase() }
+  var toastTimer = 0, pillTimer = 0
+  function toast(text) {
+    var el = $('#toast')
+    el.textContent = text
+    el.setAttribute('data-show', 'true')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(function () { el.setAttribute('data-show', 'false') }, 1600)
+  }
   function fmtMs(ms) { return ms < 1000 ? ms + 'ms' : (ms / 1000).toFixed(1) + 's' }
   function fmtClock(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) }
 
@@ -327,11 +378,24 @@ const SCRIPT = String.raw`
     var h = stageWrap.clientHeight - 2
     var base = Math.min(1, w / st.vp.width)
     var k = base * st.zoom
-    canvasEl.style.width = Math.max(w, Math.round(st.vp.width * k)) + 'px'
-    canvasEl.style.height = Math.max(h, Math.round(st.vp.height * k)) + 'px'
+    // The agent's page sits centred in the pane at its true proportions; the touch layer follows it exactly,
+    // so a click lands on the page coordinates the agent would use.
+    var sw = Math.round(st.vp.width * k), sh = Math.round(st.vp.height * k)
+    var cw = Math.max(w, sw), ch = Math.max(h, sh)
+    st.ox = Math.round((cw - sw) / 2)
+    st.oy = Math.round((ch - sh) / 2)
+    canvasEl.style.width = cw + 'px'
+    canvasEl.style.height = ch + 'px'
     stageEl.style.width = st.vp.width + 'px'
     stageEl.style.height = st.vp.height + 'px'
+    stageEl.style.left = st.ox + 'px'
+    stageEl.style.top = st.oy + 'px'
     stageEl.style.transform = 'scale(' + k + ')'
+    var touchEl = $('#touch')
+    touchEl.style.left = st.ox + 'px'
+    touchEl.style.top = st.oy + 'px'
+    touchEl.style.width = sw + 'px'
+    touchEl.style.height = sh + 'px'
     $('#zoom-value').textContent = Math.round(k * 100) + '%'
     if (st.picked && st.picked.rect) drawPickBox(st.picked.rect, k)
   }
@@ -374,8 +438,8 @@ const SCRIPT = String.raw`
     var box = $('#pick-box')
     if (!rect) { box.style.display = 'none'; return }
     box.style.display = 'block'
-    box.style.left = Math.round(rect.x * k) + 'px'
-    box.style.top = Math.round(rect.y * k) + 'px'
+    box.style.left = Math.round(rect.x * k + (st.ox || 0)) + 'px'
+    box.style.top = Math.round(rect.y * k + (st.oy || 0)) + 'px'
     box.style.width = Math.max(4, Math.round(rect.width * k)) + 'px'
     box.style.height = Math.max(4, Math.round(rect.height * k)) + 'px'
   }
@@ -417,6 +481,30 @@ const SCRIPT = String.raw`
   $('#nav-back').addEventListener('click', function () { navCmd('back') })
   $('#nav-fwd').addEventListener('click', function () { navCmd('forward') })
   $('#nav-reload').addEventListener('click', function () { navCmd('reload') })
+  $('#copy-url').addEventListener('click', function () {
+    if (!st.url) return
+    var done = function () { toast(V.t.copied) }
+    var fallback = function () {
+      var ta = document.createElement('textarea')
+      ta.value = st.url
+      ta.style.cssText = 'position:fixed;opacity:0'
+      document.body.appendChild(ta)
+      ta.select()
+      try { document.execCommand('copy'); done() } catch (err) {}
+      document.body.removeChild(ta)
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(st.url).then(done, fallback)
+    else fallback()
+  })
+  $('#open-ext').addEventListener('click', function () {
+    if (/^https?:\/\//i.test(st.url)) parent.postMessage({ type: 'ta-open-external', url: st.url }, location.origin)
+  })
+  $('#activity-btn').addEventListener('click', function () {
+    var on = document.body.getAttribute('data-activity') !== 'true'
+    document.body.setAttribute('data-activity', on ? 'true' : 'false')
+    this.setAttribute('aria-pressed', on ? 'true' : 'false')
+    $('#list').setAttribute('aria-hidden', on ? 'false' : 'true')
+  })
 
   // Using the page: the viewer is a live browser, so the first click, scroll or key over it takes control
   // and what the user does goes to the agent's browser, in the page's own coordinates. The agent's tools
@@ -524,7 +612,7 @@ const SCRIPT = String.raw`
   function renderTabs() {
     var el = $('#tabs')
     el.innerHTML = st.tabs.map(function (t) {
-      return '<button class="tab" role="tab" data-id="' + esc(t.id) + '" data-agent="' + (t.id === st.active) + '" aria-selected="' + (t.id === st.tab) + '" title="' + (t.id === st.active ? 'Agent tab: ' : '') + esc(t.title || hostOf(t.url)) + '"><b></b><span>' + esc(t.title || hostOf(t.url)) + '</span></button>'
+      return '<button class="tab" role="tab" data-id="' + esc(t.id) + '" data-agent="' + (t.id === st.active) + '" aria-selected="' + (t.id === st.tab) + '" title="' + (t.id === st.active ? 'Agent tab: ' : '') + esc(t.title || hostOf(t.url)) + '"><b>' + esc(initialOf(t)) + '</b><span>' + esc(t.title || hostOf(t.url)) + '</span></button>'
     }).join('')
     var a = st.tabs.filter(function (t) { return t.id === st.tab })[0]
     if (a) setUrl(a.url)
@@ -555,6 +643,10 @@ const SCRIPT = String.raw`
     pill.setAttribute('data-ok', last.ok)
     $('#pill-txt').textContent = last.label
     $('#pill-ms').textContent = fmtMs(last.ms)
+    // The agent's current action floats over the page while it runs and for a moment after, then steps aside.
+    pill.hidden = false
+    clearTimeout(pillTimer)
+    if (!running) pillTimer = setTimeout(function () { pill.hidden = true }, 3500)
     $('#bar').setAttribute('data-busy', last.tool === 'browser_navigate' && running)
     stageWrap.setAttribute('data-active', running)
     $('#pill-ico').innerHTML = ''
@@ -587,9 +679,20 @@ const SCRIPT = String.raw`
         continue
       }
       if (st.mode !== 'live') continue
-      if (!st.player) newPlayer([], true)
-      emptyEl.hidden = true
-      st.player.addEvent(e)
+      try {
+        if (!st.player) {
+          // A live player starts from the page's own snapshot; a later event cannot be applied to nothing.
+          if (e.type !== 4 && e.type !== 2) { st.lost = true; continue }
+          newPlayer([], true)
+        }
+        emptyEl.hidden = true
+        st.player.addEvent(e)
+      } catch (err) {
+        // One event that cannot be applied must not freeze the view: drop the player and ask for a fresh snapshot.
+        st.lost = true
+        destroyPlayer()
+        emptyEl.hidden = false
+      }
     }
   }
 
@@ -609,6 +712,7 @@ const SCRIPT = String.raw`
           if (d.reset && st.mode === 'live') { destroyPlayer(); emptyEl.hidden = false }
           if (d.events && d.events.length) ingest(d.events)
           st.cursor = d.next || st.cursor
+          if (st.lost && Date.now() - st.lastSync > 2000) { st.lost = false; st.lastSync = Date.now(); st.cursor = 0 }
           setTimeout(loop, d.events && d.events.length ? 0 : 150)
         })
         .catch(function () { if (ctl.signal.aborted) return; st.connected = false; setMode(st.mode); setTimeout(loop, 1200) })
@@ -628,6 +732,8 @@ const SCRIPT = String.raw`
       if (s.viewport && (!st.player)) { st.vp = s.viewport; fit() }
       renderTabs()
       if (!s.open && !st.player) emptyEl.hidden = false
+      // Watchdog: a browser is open but nothing is on screen, so ask again from the latest snapshot.
+      if (s.open && st.mode === 'live' && !st.player && Date.now() - st.lastSync > 3000) { st.lastSync = Date.now(); st.cursor = 0; poll() }
     }).catch(function () { st.connected = false; setMode(st.mode) })
   }
 
@@ -761,11 +867,19 @@ export function viewerPage(config: ViewerConfig): string {
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
       <div class="url" id="url">about:blank</div><i class="spin"></i>
     </div>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="nav-btn" id="copy-url" type="button" title="${e(t.copyUrl)}" aria-label="${e(t.copyUrl)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg></button>
+    <button class="nav-btn" id="open-ext" type="button" title="${e(t.openExternal)}" aria-label="${e(t.openExternal)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg></button>
+    <button class="nav-btn" id="activity-btn" type="button" aria-pressed="false" title="${e(t.activityToggle)}" aria-label="${e(t.activityToggle)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg></button>
     <button class="nav-btn" id="pick-btn" type="button" aria-pressed="false" title="${e(t.pickElement)}" aria-label="${e(t.pickElement)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="M13 13l6 6"/></svg></button>
   </div>
-  <div class="stagewrap" id="stagewrap">
-    <div class="canvas" id="canvas"><div class="stage" id="stage"></div><div class="pick-box" id="pick-box"></div><div class="touch" id="touch" tabindex="0" aria-label="${e(t.takenTitle)}"></div></div>
-    <div class="empty" id="empty"><div class="orbit"><i></i><i></i><i></i><b></b></div><p>${e(t.empty)}</p></div>
+  <div class="stagehost">
+    <div class="stagewrap" id="stagewrap">
+      <div class="canvas" id="canvas"><div class="stage" id="stage"></div><div class="pick-box" id="pick-box"></div><div class="touch" id="touch" tabindex="0" aria-label="${e(t.takenTitle)}"></div></div>
+      <div class="empty" id="empty"><div class="orbit"><i></i><i></i><i></i><b></b></div><p>${e(t.empty)}</p></div>
+    </div>
+    <div class="pill" id="pill" data-run="false" data-ok="" hidden><span class="dot"></span><span class="txt" id="pill-txt">${e(t.waiting)}</span><span class="ms" id="pill-ms"></span><span id="pill-ico"></span></div>
+    <div class="toast" id="toast" role="status" data-show="false"></div>
   </div>
   <div class="pick-popover" id="pick-popover" data-open="false">
     <div class="pick-head"><span class="pick-tag" id="pick-tag"></span></div>
@@ -786,7 +900,6 @@ export function viewerPage(config: ViewerConfig): string {
     <button class="speed" data-s="4" aria-pressed="false" type="button">4x</button>
     <button class="golive" id="golive" type="button">${e(t.live)}</button>
   </div>
-  <div class="pill" id="pill" data-run="false" data-ok="" style="display:none"><span class="dot"></span><span class="txt" id="pill-txt">${e(t.waiting)}</span><span class="ms" id="pill-ms"></span><span id="pill-ico"></span></div>
   <div class="list" id="list" aria-hidden="true"><h4>${e(t.activity)}</h4><div class="none">${e(t.none)}</div></div>
 </div>
 <script>window.__V=${cfg}</script>

@@ -89,8 +89,10 @@ export function createBrowserBody(
       const onMessage = (event: MessageEvent<unknown>): void => {
         if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return
         const data = event.data as { type?: unknown; url?: unknown; comment?: unknown; element?: unknown } | null
-        if (data?.type === 'ta-open-failed' && typeof data.url === 'string') {
-          window.open(data.url, '_blank', 'noopener,noreferrer')
+        // `ta-open-failed`: the agent browser refused an address the user asked for. `ta-open-external`: the user
+        // pressed "Open in your browser" on the viewer. Both hand an http(s) address to the user's own browser.
+        if ((data?.type === 'ta-open-failed' || data?.type === 'ta-open-external') && typeof data.url === 'string') {
+          if (/^https?:\/\//i.test(data.url)) window.open(data.url, '_blank', 'noopener,noreferrer')
           return
         }
         if (

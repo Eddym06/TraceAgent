@@ -1421,7 +1421,11 @@ describe('ChatView', () => {
       turnEnds: new Map([[1, 6]]),
     })
     const view = render(<h.ChatView {...h.props} />)
-    const toggle = view.getByRole('button', { name: /^Worked / })
+    // With process segments the Turn's own pill stands down (its wrapper is hidden); its counts still describe the Turn.
+    const toggle = turnProcessControl(view.container)!
+    expect(toggle.closest('[data-turn-process-hidden]')).not.toBeNull()
+    const segmentPill = view.getByRole('button', { name: /ran 1 command/ })
+    expect(segmentPill.getAttribute('aria-expanded')).toBe('false')
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(toggle.getAttribute('data-turn-process-tool-calls')).toBe('1')
     expect(toggle.getAttribute('data-turn-process-messages')).toBe('1')
@@ -1437,14 +1441,15 @@ describe('ChatView', () => {
     expect(members[1]?.textContent).toContain('subagent:b')
     expect(view.getByText('final answer')).toBeTruthy()
 
-    // Opening the discrete pill reveals the process rows directly without group headers or TurnChanges.
-    fireEvent.click(toggle)
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    // Opening the segment pill reveals the process rows directly without group headers or TurnChanges.
+    fireEvent.click(segmentPill)
+    expect(segmentPill.getAttribute('aria-expanded')).toBe('true')
     expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(0)
     expect(view.container.querySelector('[data-turn-changes]')).toBeNull()
     expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null])
 
-    fireEvent.click(toggle)
+    fireEvent.click(segmentPill)
+    expect(segmentPill.getAttribute('aria-expanded')).toBe('false')
     expect(members.map(member => member.getAttribute('hidden')))
       .toEqual(['until-found', 'until-found'])
     fireEvent(members[1]!, new Event('beforematch'))
@@ -1452,12 +1457,12 @@ describe('ChatView', () => {
     expect(members.map(member => member.getAttribute('hidden'))).toEqual([null, null])
 
     act(() => { h.set({ nodes: [user(1, 'question'), first] }) })
-    expect(view.getByRole('button', { name: /^Worked / }).getAttribute('aria-expanded')).toBe('false')
+    expect(turnProcessControl(view.container)?.getAttribute('aria-expanded')).toBe('false')
     expect(view.getByText('earlier reply')).toBeTruthy()
     act(() => { h.set({
       nodes: [user(1, 'question'), first, toolResult(3, 'a'), toolResult(4, 'b', 'subagent'), second],
     }) })
-    const renewedToggle = view.getByRole('button', { name: /^Worked / })
+    const renewedToggle = turnProcessControl(view.container)!
     expect(renewedToggle.getAttribute('aria-expanded')).toBe('true')
     expect(view.getByText('earlier reply')).toBeTruthy()
   })
@@ -1586,15 +1591,18 @@ describe('ChatView', () => {
       turnEnds: new Map([[1, 4]]),
     })
     const view = render(<h.ChatView {...h.props} />)
-    const toggle = view.getByRole('button', { name: 'Thought for a while' })
+    // The visible segment pill carries the fallback title; the Turn's own pill (hidden) keeps the counts.
+    const segmentPill = view.getByRole('button', { name: 'Thought for a while' })
+    const toggle = turnProcessControl(view.container)!
     const contextRow = view.container.querySelector<HTMLElement>('[data-chat-flow-kind="context"]')
 
+    expect(segmentPill.getAttribute('aria-expanded')).toBe('false')
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(toggle.getAttribute('data-turn-process-tool-calls')).toBe('0')
     expect(toggle.getAttribute('data-turn-process-messages')).toBe('0')
     expect(toggle.getAttribute('data-turn-process-subagents')).toBe('0')
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
-    fireEvent.click(toggle)
+    fireEvent.click(segmentPill)
     expandGroups(view.container)
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
   })
@@ -1968,12 +1976,21 @@ describe('ChatView', () => {
     expect(pill.getAttribute('data-state')).toBe('running')
     expect(pill.textContent).toContain('Thinking')
     expect(view.container.querySelector('[data-live-activity]')).toBeNull()
+    expect(pill.closest('[data-turn-process-hidden]')).not.toBeNull()
     expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(0)
+    // The running segment is open by default, so its steps show as they happen.
+    const livePill = view.container.querySelector<HTMLButtonElement>('[data-turn-segment]')!
+    expect(livePill.getAttribute('data-live')).toBe('true')
+    expect(livePill.getAttribute('aria-expanded')).toBe('true')
     const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
+    expect(calls.map(call => call.getAttribute('hidden'))).toEqual([null, null])
+
+    fireEvent.click(livePill)
+    expect(livePill.getAttribute('aria-expanded')).toBe('false')
     expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
 
-    fireEvent.click(pill)
-    expect(pill.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(livePill)
+    expect(livePill.getAttribute('aria-expanded')).toBe('true')
     expect(calls.map(call => call.getAttribute('hidden'))).toEqual([null, null])
   })
 
@@ -1992,7 +2009,8 @@ describe('ChatView', () => {
     expect(pill.getAttribute('data-state')).toBe('running')
     expect(pill.textContent).toContain('Thinking')
     const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
-    expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
+    // The running Turn's live segment is open by default, so its tool rows stay visible.
+    expect(calls.map(call => call.getAttribute('hidden'))).toEqual([null, null])
     expect(view.getByRole('status').hasAttribute('data-quiet')).toBe(true)
   })
   it('withholds assistant IconActions while the turn is still running', () => {

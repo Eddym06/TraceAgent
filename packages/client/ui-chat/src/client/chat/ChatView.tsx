@@ -13,6 +13,7 @@ import type { ChatNode } from '../contract/chat-nodes.ts'
 import type { ChatNodeStore, ChatSnapshot } from '../contract/snapshot.ts'
 import { PendingSteeringBubble, PendingSubmissionBubble } from './MessageItem.tsx'
 import { ChatNodeSeat } from './ChatNodeSeat.tsx'
+import { TurnSegmentPill } from './TurnSegmentPill.tsx'
 import { deriveTurnSegments } from './turn-segments.ts'
 import { TurnNavigator } from './TurnNavigator.tsx'
 import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
@@ -201,8 +202,7 @@ function TurnStatus({ startTime, quiet, t }: {
 
 type ChatNodeListProps = Omit<
   ComponentProps<typeof ChatNodeSeat>,
-  | 'nodeKey' | 'segmentId' | 'segmentPrimary' | 'segmentIndexInSegment' | 'segmentOpen' | 'segmentPill'
-  | 'segmentPillOpen' | 'turnHasSegments' | 'onToggleSegment'
+  'nodeKey' | 'segmentId' | 'segmentPrimary' | 'segmentIndexInSegment' | 'segmentOpen' | 'turnHasSegments' | 'onOpenSegment'
 > & {
   readonly order: readonly string[]
 }
@@ -225,27 +225,37 @@ const ChatNodeList = memo(function ChatNodeList({ order, ...seatProps }: ChatNod
     () => deriveTurnSegments(order, nodeStore, seatProps.compactTranscript, seatProps.historyIncomplete),
     [order, nodeStore, seatProps.compactTranscript, seatProps.historyIncomplete],
   )
-  return order.map((nodeKey) => {
+  // The pills are siblings of the node seats, not part of one: a pill must outlive its last step's seat
+  // while older history loads or that node is momentarily absent, or the segment would lose its trace.
+  return order.flatMap((nodeKey) => {
     const memberInfo = segments.byMemberKey.get(nodeKey)
     const pill = segments.pillAfterKey.get(nodeKey)
     const segment = memberInfo?.segment
-    const segmentOpen = segment !== undefined && (segmentChoice.get(segment.id) ?? segment.live)
-    const pillOpen = pill !== undefined && (segmentChoice.get(pill.id) ?? pill.live)
-    return (
+    const seat = (
       <ChatNodeSeat
         key={nodeKey}
         nodeKey={nodeKey}
         segmentId={segment?.id}
         segmentPrimary={segment?.primary}
         segmentIndexInSegment={memberInfo?.indexInSegment}
-        segmentOpen={segmentOpen}
-        segmentPill={pill}
-        segmentPillOpen={pillOpen}
+        segmentOpen={segment !== undefined && (segmentChoice.get(segment.id) ?? segment.live)}
         turnHasSegments={segments.primaryByTurn.has(turnOfKey(nodeStore, nodeKey))}
-        onToggleSegment={toggleSegment}
+        onOpenSegment={toggleSegment}
         {...seatProps}
       />
     )
+    if (pill === undefined) return [seat]
+    return [
+      seat,
+      <div key={`${pill.id}:pill`} className={css.flowItem} data-segment-pill={pill.id}>
+        <TurnSegmentPill
+          segment={pill}
+          open={segmentChoice.get(pill.id) ?? pill.live}
+          onToggle={toggleSegment}
+          t={seatProps.t}
+        />
+      </div>,
+    ]
   })
 })
 

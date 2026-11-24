@@ -12,12 +12,10 @@ import { formatRunDuration } from './message-chrome.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
 import { assessVerification } from './verification.ts'
 import { useActivityNodes } from './use-activity-nodes.ts'
-import { useDwell } from './use-dwell.ts'
+import { useLiveDwell } from './use-dwell.ts'
 import css from './TurnProcessNodeView.module.css'
 
 const LEAVE_MS = 220
-/** The shortest time one action stays on the live pill, so a quick action can still be read. */
-const LIVE_MIN_MS = 800
 /** How long the pill says `Failed` after a tool in a running Turn fails. */
 const FAILED_FLASH_MS = 2800
 
@@ -104,7 +102,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   }, [live, failedFlash, items, verification, spec, node.location, t])
   const liveKindNow = liveKindOf(items.findLast(isActive))
   const pair = useMemo(() => ({ label, kind: liveKindNow }), [label, liveKindNow])
-  const dwelled = useDwell(pair, LIVE_MIN_MS, live && !failedFlash)
+  const dwelled = useLiveDwell(pair, live && !failedFlash)
   const leaving = useLeavingText(dwelled.label, live)
 
   if (!turnProcess.foldable) return null

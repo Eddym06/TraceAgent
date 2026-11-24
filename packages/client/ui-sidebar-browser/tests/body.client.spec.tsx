@@ -126,6 +126,26 @@ describe('BrowserBody links', () => {
     expect(open).toHaveBeenCalledTimes(1)
     open.mockRestore()
   })
+
+  it('opens the page in the user\'s own browser when the viewer asks, but only for http(s) addresses', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const { frameWindow, unmount } = mount()
+    const ask = (url: unknown) => {
+      window.dispatchEvent(new MessageEvent('message', {
+        data: { type: 'ta-open-external', url },
+        origin: window.location.origin,
+        source: frameWindow as MessageEventSource,
+      }))
+    }
+    ask('https://example.com/page')
+    expect(open).toHaveBeenCalledWith('https://example.com/page', '_blank', 'noopener,noreferrer')
+    ask('javascript:alert(1)')
+    ask('file:///C:/secret.txt')
+    ask(7)
+    expect(open).toHaveBeenCalledTimes(1)
+    unmount()
+    open.mockRestore()
+  })
 })
 
 describe('link requests', () => {

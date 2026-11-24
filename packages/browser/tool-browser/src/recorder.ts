@@ -154,7 +154,7 @@ export class TabLog {
    * @returns the events, the next cursor, and whether the client must reset its player.
    */
   async pull(since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull> {
-    if (since >= this.next && waitMs > 0) {
+    if (since === this.next && waitMs > 0) {
       await new Promise<void>((resolve) => {
         const finish = (): void => { clearTimeout(timer); this.waiters.delete(waiter); signal?.removeEventListener('abort', finish); resolve() }
         const waiter: Waiter = { wake: finish }
@@ -165,7 +165,8 @@ export class TabLog {
     }
     let from = since
     let reset = false
-    if (since <= 0 || since < this.base) {
+    // A cursor beyond the log belongs to an earlier log of this tab (the browser reopened): start over from the latest snapshot.
+    if (since <= 0 || since < this.base || since > this.next) {
       from = this.startOfLatestSnapshot()
       reset = true
     }

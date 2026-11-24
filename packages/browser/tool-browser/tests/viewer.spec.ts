@@ -427,7 +427,8 @@ describe('viewer', () => {
       // Nothing to take: no hidden mode, the page itself is the control.
       expect(await view.locator('#banner').isVisible()).toBe(false)
       expect(await view.locator('#touch').isVisible()).toBe(true)
-      const box = await view.locator('#canvas').boundingBox()
+      // The touch layer sits exactly over the agent's page, which is centred in the pane at its true proportions.
+      const box = await view.locator('#touch').boundingBox()
       const target = await page.locator('#add').boundingBox()
       if (box === null || target === null) throw new Error('no boxes to click')
       const scale = box.width / 1280

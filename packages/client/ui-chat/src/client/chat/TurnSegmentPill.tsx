@@ -6,10 +6,8 @@ import { ActivityKindIcon } from './ActivityKindIcon.tsx'
 import { liveKindOf, liveText, summaryText } from './activity-labels.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
 import type { TurnSegment } from './turn-segments.ts'
-import { useDwell } from './use-dwell.ts'
+import { useLiveDwell } from './use-dwell.ts'
 import css from './TurnProcessNodeView.module.css'
-
-const LIVE_MIN_MS = 800
 
 function isActive(item: ActivityItem): boolean {
   return item.status === 'running' || item.status === 'pending'
@@ -40,7 +38,7 @@ export const TurnSegmentPill = memo(function TurnSegmentPill({
   }, [segment.live, segment.items, t])
   const liveKindNow = liveKindOf(segment.items.findLast(isActive))
   const pair = useMemo(() => ({ label, kind: liveKindNow }), [label, liveKindNow])
-  const dwelled = useDwell(pair, LIVE_MIN_MS, segment.live)
+  const dwelled = useLiveDwell(pair, segment.live)
 
   const state = attention.pending ? 'pending' : attention.error ? 'error' : segment.live ? 'running' : 'ok'
   return (

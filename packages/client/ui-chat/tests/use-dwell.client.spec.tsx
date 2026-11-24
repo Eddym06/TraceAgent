@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { useDwell } from '../src/client/chat/use-dwell.ts'
+import { liveHoldMs, useDwell, useLiveDwell, type LivePair } from '../src/client/chat/use-dwell.ts'
 
 beforeEach(() => { vi.useFakeTimers() })
 afterEach(() => { vi.useRealTimers() })
@@ -75,5 +75,71 @@ describe('useDwell', () => {
     view.rerender({ value: 'b', on: true })
     view.unmount()
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('liveHoldMs', () => {
+  it('keeps thinking and generic work short, a terminal command at one second, and every other action at two', () => {
+    expect(liveHoldMs({ label: '', kind: 'reasoning' })).toBe(800)
+    expect(liveHoldMs({ label: '', kind: 'tool' })).toBe(800)
+    expect(liveHoldMs({ label: '', kind: 'other' })).toBe(800)
+    expect(liveHoldMs({ label: '', kind: 'command' })).toBe(1000)
+    expect(liveHoldMs({ label: '', kind: 'test' })).toBe(1000)
+    for (const kind of ['read', 'search', 'web', 'browser', 'edit', 'create', 'subagent', 'memory', 'plan'] as const) {
+      expect(liveHoldMs({ label: '', kind })).toBe(2000)
+    }
+  })
+})
+
+describe('useLiveDwell', () => {
+  const pair = (kind: LivePair['kind'], label = kind): LivePair => ({ kind, label })
+  const mountLive = (initial: LivePair) =>
+    renderHook(({ value }) => useLiveDwell(value, true), { initialProps: { value: initial } })
+
+  it('keeps a quick action on screen for two seconds even when the tools run ahead', () => {
+    const view = mountLive(pair('read'))
+    view.rerender({ value: pair('edit') })
+    wait(1999)
+    expect(view.result.current.kind).toBe('read')
+    wait(1)
+    expect(view.result.current.kind).toBe('edit')
+  })
+
+  it('moves on from a terminal command after one second', () => {
+    const view = mountLive(pair('command'))
+    view.rerender({ value: pair('read') })
+    wait(1000)
+    expect(view.result.current.kind).toBe('read')
+  })
+
+  it('treats a repeated action as one step and shows the next action after the hold', () => {
+    const view = mountLive(pair('read', 'a'))
+    view.rerender({ value: pair('read', 'b') })
+    view.rerender({ value: pair('read', 'c') })
+    view.rerender({ value: pair('edit') })
+    wait(2000)
+    expect(view.result.current.kind).toBe('edit')
+  })
+
+  it('lets repeats extend a step but never past five seconds while another action waits', () => {
+    const view = mountLive(pair('read', 'a'))
+    for (let step = 1; step <= 3; step += 1) {
+      wait(1500)
+      view.rerender({ value: pair('read', `r${String(step)}`) })
+    }
+    view.rerender({ value: pair('edit') })
+    wait(499)
+    expect(view.result.current.kind).toBe('read')
+    wait(1)
+    expect(view.result.current.kind).toBe('edit')
+  })
+
+  it('keeps repeating the same action until a new one appears', () => {
+    const view = mountLive(pair('read', 'a'))
+    wait(8000)
+    view.rerender({ value: pair('read', 'b') })
+    wait(8000)
+    expect(view.result.current.kind).toBe('read')
+    expect(view.result.current.label).toBe('b')
   })
 })
