@@ -22,6 +22,33 @@ export interface TranslationPairingRecord {
 
 const META_LINE = /^([^:#]+\.md): ([0-9a-f]{40})$/
 
+const FROZEN_CHINESE_ARTIFACT = /\.(?:zh\.md|i18n\.yaml)$/
+
+/**
+ * Whether a path is a frozen Chinese counterpart or its consistency record.
+ * Generators neither write nor compare these files ([policy](../docs/i18n/README.md)).
+ *
+ * @param path - Repository-relative path using `/` or `\` separators.
+ * @returns True for `*.zh.md` and `*.i18n.yaml`.
+ */
+export function isFrozenChineseArtifact(path: string): boolean {
+  return FROZEN_CHINESE_ARTIFACT.test(path)
+}
+
+/**
+ * Fail when a generator would emit a frozen Chinese artifact.
+ *
+ * @param generator - Generator name used as the error prefix.
+ * @param paths - Repository-relative paths the generator is about to write or check.
+ * @returns Nothing; throws when any path is a frozen Chinese artifact.
+ */
+export function assertNoFrozenChineseOutputs(generator: string, paths: Iterable<string>): void {
+  const frozen = [...paths].filter(isFrozenChineseArtifact)
+  if (frozen.length > 0) {
+    throw new Error(`${generator}: refusing to write or check frozen Chinese artifact(s): ${frozen.join(', ')}.`)
+  }
+}
+
 /**
  * Derive the counterpart and consistency-record paths from an English document.
  *

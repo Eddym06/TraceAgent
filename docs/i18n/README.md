@@ -52,7 +52,7 @@ The gate's limit, stated plainly: **it checks classification and, for a live pai
 
 **Scope**: the root `CONTRIBUTING.md`, `BRAND_GUIDELINES.md`, and `SAFETY.md` documents, every non-vendor README, and every active document under `.agents/notes/**`, `docs/**`, and `python/**`. README matching is case-insensitive on the basename and covers future directories without another manifest edit. Dependency and ignored build-output trees and the archived `.agents/notes/archived/` tree are discovery exclusions.
 
-Generated English references and graphs are the English source of truth, and their freshness gates enforce that independently. Their Chinese counterparts are frozen, so regeneration that changes English leaves the Chinese side behind — that divergence is expected and goes unreported. Generated English sources omit the language switcher that ordinary authored sources carry, because adding it would make the generator stale; frozen Chinese counterparts keep whatever switcher they have.
+Generated English references and graphs are the English source of truth, and their freshness gates enforce that independently. Generators never write or check `*.zh.md` or `*.i18n.yaml` files ([rule](../../scripts/translation-pairing-record.ts)). Their Chinese counterparts are frozen, so regeneration that changes English leaves the Chinese side behind — that divergence is expected and goes unreported. Generated English sources omit the language switcher that ordinary authored sources carry, because adding it would make the generator stale; frozen Chinese counterparts keep whatever switcher they have.
 
 **Excluded** (never paired, and the gate rejects a `.zh.md` or `.i18n.yaml` for them):
 

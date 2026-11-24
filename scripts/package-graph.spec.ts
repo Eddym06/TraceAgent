@@ -1,9 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { renderModuleGraph } from './gen-module-graph.ts'
+import { computeModuleGraphOutputs, renderModuleGraph, writeModuleGraph } from './gen-module-graph.ts'
 import { collectPackageGraph } from './package-graph.ts'
+import { assertNoFrozenChineseOutputs, isFrozenChineseArtifact } from './translation-pairing-record.ts'
 
 const roots: string[] = []
 
@@ -52,21 +53,38 @@ describe('collectPackageGraph', () => {
 })
 
 describe('renderModuleGraph', () => {
-  it('renders the same peer edge in both generated languages', () => {
+  it('renders the peer edge in the English graph only', () => {
     const packages = [
       { short: 'provider', name: '@eddym06/traceagent-provider', group: 'core', rel: 'packages/core/provider', deps: [] },
       { short: 'consumer', name: '@eddym06/traceagent-consumer', group: 'core', rel: 'packages/core/consumer', deps: ['provider'] },
     ]
 
-    const english = renderModuleGraph(packages, 'en')
-    const chinese = renderModuleGraph(packages, 'zh')
+    const english = renderModuleGraph(packages)
 
     expect(english).toContain('# Shared-instance dependency graph')
-    expect(chinese).toContain('# 共享实例依赖关系图')
-    expect(chinese).toContain('[English](module-graph.md) | 中文')
-    for (const output of [english, chinese]) {
-      expect(output).toContain('pkg_consumer --> pkg_provider')
-      expect(output).toContain('| [`consumer`](../packages/core/consumer) | `core` | [`provider`](../packages/core/provider) |')
-    }
+    expect(english).toContain('pkg_consumer --> pkg_provider')
+    expect(english).toContain('| [`consumer`](../packages/core/consumer) | `core` | [`provider`](../packages/core/provider) |')
+  })
+
+  it('never emits or checks frozen Chinese artifacts', () => {
+    const root = fixture({ consumer: ['provider'], provider: [] })
+    const outputs = computeModuleGraphOutputs(root)
+
+    expect([...outputs.keys()]).toEqual(['docs/module-graph.md'])
+    expect(() => assertNoFrozenChineseOutputs('fixture', ['docs/a.md', 'docs/a.zh.md']))
+      .toThrow('refusing to write or check frozen Chinese artifact(s): docs/a.zh.md')
+    expect(() => assertNoFrozenChineseOutputs('fixture', ['docs/a.i18n.yaml'])).toThrow('docs/a.i18n.yaml')
+    expect(isFrozenChineseArtifact('docs/subsystems/x.md')).toBe(false)
+  })
+
+  it('leaves a pre-existing frozen counterpart untouched when writing', () => {
+    const root = fixture({ consumer: ['provider'], provider: [] })
+    mkdirSync(join(root, 'docs'), { recursive: true })
+    writeFileSync(join(root, 'docs/module-graph.zh.md'), 'frozen\n')
+    writeFileSync(join(root, 'docs/module-graph.i18n.yaml'), 'frozen\n')
+
+    expect(writeModuleGraph(root)).toEqual(['docs/module-graph.md'])
+    expect(readFileSync(join(root, 'docs/module-graph.zh.md'), 'utf8')).toBe('frozen\n')
+    expect(readFileSync(join(root, 'docs/module-graph.i18n.yaml'), 'utf8')).toBe('frozen\n')
   })
 })

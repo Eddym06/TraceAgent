@@ -20,4 +20,4 @@ After pairing, `scripts/verify-type-equiv.ts` drops every non-derivative `.zh.md
 
 - An English type block can change without touching its frozen Chinese copy.
 - A drifted `.zh.md` block is no longer checked against source at all; its staleness is expected and unreported.
-- `gen-cordis-catalog --check` and `gen-module-graph --check` still report their own frozen `.zh.md` outputs as stale; this note does not change them.
+- `gen-cordis-catalog` and `gen-module-graph` no longer emit or check frozen Chinese outputs ([note](2026-11-24-generators-skip-frozen-chinese-artifacts.md)).
