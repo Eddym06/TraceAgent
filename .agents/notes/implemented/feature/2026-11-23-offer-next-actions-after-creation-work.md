@@ -12,6 +12,8 @@ The tool description and the persona bullet now name the trigger: a finished tur
 
 The guard rails stay: the card is the last call of a completed turn, at most one per turn, and never a substitute for `ask_user_question`. The guidance sits in the existing persona bullet, which is already conditional on the tool being present, so no new system-prompt section or order key was added.
 
+A later real run wrote its suggestions as a text line instead of a card. The bundled `working-agreement-ta`, `ui-ux-agent-ta` and `backend-data-ta` report templates asked for a `Sugerencias (opcional, máx. 5)` line, and the model followed the template. Those skills now send suggestions to `propose_next_actions` when the tool exists, and keep the text line only for sessions without it.
+
 ## Consequences
 
 - The persona text and the tool schema description changed, so the generated tool catalog and any recorded session that includes them need regeneration.

@@ -69,5 +69,5 @@ Contrato: <rutas o funciones nuevas/cambiadas; compatibilidad>
 Datos: <tablas, restricciones, índices; migración y su reversibilidad>
 Pruebas: <qué se cubre y resultado>
 Riesgos / suposiciones: <carga esperada, decisiones, lo no verificado>
-Sugerencias (máx. 5): <qué · por qué · esfuerzo>
+Sugerencias: <con propose_next_actions disponible, omite esta línea y ofrécelas en la tarjeta; sin la herramienta, hasta 5 como qué · por qué · esfuerzo>
 ```

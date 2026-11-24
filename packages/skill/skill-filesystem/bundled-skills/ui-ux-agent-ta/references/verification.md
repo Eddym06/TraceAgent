@@ -46,7 +46,7 @@ Hecho: <qué cambió, archivos principales>
 Verificado: <comandos y navegador, viewports, temas, teclado>
 No verificado: <lo que faltó y por qué>
 Dependencias: <añadidas o ninguna>
-Sugerencias (opcional, máx. 5): <qué · por qué · S/M/L>
+Sugerencias: <con propose_next_actions disponible, omite esta línea y ofrécelas en la tarjeta; sin la herramienta, hasta 5 como qué · por qué · S/M/L>
 ```
 
 Sé concreto y breve: el usuario quiere saber qué se hizo, qué puede confiar y qué decidir.
