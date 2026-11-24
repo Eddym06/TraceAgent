@@ -28,7 +28,7 @@ function node(key: string, kind: string, location: ReturnType<typeof turnLocatio
 
 function storeOf(nodes: ChatNode[]): NodeStore {
   const map = new Map(nodes.map(n => [n.key, n]))
-  return { get: (key: string) => map.get(key) } as unknown as NodeStore
+  return { get: (key: string) => map.get(key) }
 }
 
 describe('placeOffersLast', () => {
