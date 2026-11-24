@@ -16,7 +16,7 @@ Status: implemented
 - The agent's page is centred at its true proportions and the touch layer follows it, so clicks keep the page coordinates the agent uses. The chrome gains a favicon-initial tab strip, a floating address bar with a load line, a floating action pill over the page, and three buttons: copy address, open in the user's own browser (`ta-open-external`, http(s) only), and the agent activity timeline.
 - The new viewer strings are English and Spanish; the frozen `zh` entry falls back to English for them.
 - A real run showed a segment pill still reading `Asking…` after the agent went idle, with the final paragraph below it, although the log held `turn/end`. `deriveTurnSegments` now marks the last segment live only while the agent runs (`running`) as well as while the Turn is open, and anchors the last segment's pill after the Turn's last model paragraph, so the pill sits at the bottom and paragraphs stay above it.
-- Segment pills start closed in the compact transcript. The chevron points right when closed and down when open, for every pill; the earlier up-pointing variant is removed. The normal transcript draws no segment pills.
+- Segment pills start closed in the compact transcript. The chevron of a pill that hangs below its steps points right when closed and up when open. `propose_next_actions` no longer counts as the `ask` kind, so `Asking…` names only `ask_user_question`, and a pending question keeps the segment live while the agent waits idle for the answer. The normal transcript draws no segment pills.
 
 ## Consequences
 

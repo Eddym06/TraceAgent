@@ -98,7 +98,6 @@ const TOOL_KINDS: Readonly<Record<string, ActivityKind>> = {
   run_code: 'command',
   todo_write: 'plan',
   ask_user_question: 'ask',
-  propose_next_actions: 'ask',
 }
 
 /** Tool families named by prefix, so new tools of a family classify without a table entry. */

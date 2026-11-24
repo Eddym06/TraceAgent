@@ -127,7 +127,12 @@ export function deriveTurnSegments(
     }
     // Live only while the agent really runs: a Turn whose close event has not reached this view yet must not
     // keep showing a running action once the session is idle.
-    flush(live && running)
+    // A question to the user leaves the agent idle until it is answered; that wait is still live.
+    const waitingOnUser = currentMembers.some((member) => {
+      const item = activityItemFromNode(member)
+      return item.kind === 'ask' && (item.status === 'running' || item.status === 'pending')
+    })
+    flush(live && (running || waitingOnUser))
 
     // The Turn's last pill hangs below everything the model said, so its paragraphs always sit above it.
     const lastContent = turnNodes.findLast(node => node.kind !== 'turn-process'

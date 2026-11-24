@@ -22,7 +22,7 @@ interface TurnSegmentPillProps {
 
 /**
  * Discrete collapsible pill for a secondary process segment inside a multi-comment Turn,
- * collapsed by default, its chevron pointing right; opening it shows every step of the segment and turns the chevron down.
+ * collapsed by default, its chevron pointing right; opening it shows every step of the segment above it and turns the chevron up.
  */
 export const TurnSegmentPill = memo(function TurnSegmentPill({
   segment, open, onToggle, t,

@@ -131,4 +131,34 @@ describe('deriveTurnSegments', () => {
     expect(result.pillAfterKey.get('a4')?.memberKeys).toEqual(['t4'])
     expect(result.pillAfterKey.get('a4')?.id).toBe('4:0')
   })
+
+  it('keeps an open Turn live while a question to the user is pending, but not for a pending next-actions offer', () => {
+    const buildTurn = (toolName: string) => {
+      const loc = turnLocation(5, false)
+      const nodes: ChatNode[] = [
+        {
+          key: 'tp5',
+          kind: 'turn-process',
+          anchorSeq: 501,
+          location: loc,
+          data: {
+            turn: 5, controlAnchorSeq: 501, processStartSeq: 501, answerAnchorSeq: null, answerStep: null,
+            inlineReasoning: false, messageCount: 0, toolCallCount: 1, subagentCount: 0,
+          },
+        } as unknown as ChatNode,
+        { key: 'q5', kind: 'tool-call', anchorSeq: 502, location: loc, data: { root: { kind: 'tool-call', name: toolName, argsRaw: '{}' } } } as unknown as ChatNode,
+      ]
+      return { keys: nodes.map(n => n.key), store: new Map(nodes.map(n => [n.key, n])) }
+    }
+
+    const asking = buildTurn('ask_user_question')
+    const askResult = deriveTurnSegments(asking.keys, asking.store, true, false)
+    expect(askResult.primaryByTurn.get(5)?.memberKeys).toEqual(['q5'])
+    expect(askResult.primaryByTurn.get(5)?.live).toBe(true)
+
+    const offering = buildTurn('propose_next_actions')
+    const offerResult = deriveTurnSegments(offering.keys, offering.store, true, false)
+    expect(offerResult.primaryByTurn.get(5)?.memberKeys).toEqual(['q5'])
+    expect(offerResult.primaryByTurn.get(5)?.live).toBe(false)
+  })
 })
