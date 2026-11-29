@@ -195,7 +195,10 @@ export function SidebarRoot({
             type="button"
             className={clsx(css.iconButton, css.toggle)}
             aria-label={collapsed ? t('toggle.open') : t('toggle.collapse')}
-            onClick={() => { toggleSidebar() }}
+            onClick={(event) => {
+              event.stopPropagation()
+              toggleSidebar()
+            }}
           >
             {!wide && (
               <span className={css.railMark} aria-hidden="true">
