@@ -66,12 +66,12 @@
 
 .chevron {
   flex: none;
-  transform: rotate(180deg);
+  transform: rotate(-90deg);
   transition: transform var(--ta-dur-base) var(--ta-ease-out);
 }
 
 .root[data-expanded] .chevron {
-  transform: none;
+  transform: rotate(-180deg);
 }
 
 .actions {
