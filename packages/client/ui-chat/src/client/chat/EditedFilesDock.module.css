@@ -2,7 +2,7 @@
 .root {
   box-sizing: border-box;
   width: min(var(--dsh-composer-card-max-width), calc(100% - 2 * var(--dsh-composer-side-clearance)));
-  margin: 0 auto -22px;
+  margin: 0 auto;
   padding-bottom: 22px;
   border-radius: 22px 22px 0 0;
   corner-shape: round;

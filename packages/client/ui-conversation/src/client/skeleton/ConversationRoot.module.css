@@ -378,6 +378,7 @@
 .composerStack:has([data-edited-files]) .composerDock {
   position: relative;
   z-index: 0;
+  margin-bottom: -22px;
 }
 
 .composerStack:has([data-edited-files]) [data-composer-card] {
@@ -391,6 +392,11 @@
   gap: var(--dsh-composer-stack-gap);
   max-height: 42vh;
   overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.composerDock::-webkit-scrollbar {
+  display: none;
 }
 
 /* Common seat for the composer chain (fallback + elected overlay siblings). */
