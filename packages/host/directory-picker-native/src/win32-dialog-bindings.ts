@@ -47,6 +47,12 @@ const COINIT_APARTMENTTHREADED = 0x2
 const CLSCTX_INPROC_SERVER = 0x1
 const SIGDN_FILESYSPATH = 0x80058000 | 0
 /**
+ * Rights the dialog thread needs on the input desktop: naming it, and owning a
+ * window there once the thread is assigned to it.
+ */
+const DESKTOP_READOBJECTS = 0x0001
+const DESKTOP_CREATEWINDOW = 0x0002
+/**
  * Thread DPI awareness contexts, best first: per-monitor-v2 (Windows 10
  * 1703+), per-monitor (1607+), then system-aware. `SetThreadDpiAwarenessContext`
  * returns NULL for an unsupported context instead of throwing, so the caller
@@ -105,7 +111,10 @@ export async function loadWin32DialogBindings(): Promise<Win32DialogBindings> {
   const coCreateInstance = ole32.func('__stdcall', 'CoCreateInstance', 'int32', ['void *', 'void *', 'uint32', 'void *', 'void *'])
   const coTaskMemFree = ole32.func('__stdcall', 'CoTaskMemFree', 'void', ['void *'])
   const getCurrentThreadId = kernel32.func('__stdcall', 'GetCurrentThreadId', 'uint32', [])
+  const getLastError = kernel32.func('__stdcall', 'GetLastError', 'uint32', [])
   const keybdEvent = user32.func('__stdcall', 'keybd_event', 'void', ['uint8', 'uint8', 'uint32', 'uintptr'])
+  const openInputDesktop = user32.func('__stdcall', 'OpenInputDesktop', 'void *', ['uint32', 'int', 'uint32'])
+  const setThreadDesktop = user32.func('__stdcall', 'SetThreadDesktop', 'int', ['void *'])
 
   const protoShow = koffi.proto('int32 __stdcall DshDialogShow(void *self, void *owner)')
   const protoSetOptions = koffi.proto('int32 __stdcall DshDialogSetOptions(void *self, uint32 options)')
@@ -122,6 +131,21 @@ export async function loadWin32DialogBindings(): Promise<Win32DialogBindings> {
   }
 
   return {
+    switchToOperatorDesktop: () => {
+      // The dialog is created on the thread's desktop. Opening the desktop that
+      // receives operator input and assigning this windowless thread to it moves
+      // the dialog onto the operator's screen, which needs no privilege beyond
+      // the session's own user. The handle stays open: Windows refuses
+      // CloseDesktop for a desktop assigned to one of the process's threads, and
+      // this process ends with the pick.
+      const input = openInputDesktop(0, 0, DESKTOP_READOBJECTS | DESKTOP_CREATEWINDOW)
+      if (input === null || input === undefined) {
+        throw new Error(`cannot open the operator's desktop: OpenInputDesktop failed (error ${getLastError() as number})`)
+      }
+      if (setThreadDesktop(input) === 0) {
+        throw new Error(`cannot move the dialog thread to the operator's desktop: SetThreadDesktop failed (error ${getLastError() as number})`)
+      }
+    },
     setThreadDpiAwareness: () => {
       let setContext: KoffiFunction
       try {

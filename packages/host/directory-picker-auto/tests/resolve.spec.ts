@@ -30,9 +30,10 @@ describe('resolveDirectoryPickerBackend', () => {
     expect(resolveDirectoryPickerBackend({ ...attended, ssh: true })).toBe('browse')
   })
 
-  it('resolves browse when the host desktop does not receive operator input', () => {
-    // A host launched on an isolated desktop (an agent sandbox, a service
-    // station) opens the OS chooser where nobody can answer it.
+  it('resolves browse when the host cannot put its chooser on the operator desktop', () => {
+    // No access to the desktop that receives input (a locked session, another
+    // user's desktop, a non-interactive window station): a dialog opened in
+    // place would land where nobody can answer it.
     expect(resolveDirectoryPickerBackend({ ...attended, interactiveDesktop: false })).toBe('browse')
     expect(resolveDirectoryPickerBackend({ ...attended, platform: 'win32', interactiveDesktop: false })).toBe('browse')
   })

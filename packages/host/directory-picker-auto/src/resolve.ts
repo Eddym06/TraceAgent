@@ -29,8 +29,9 @@ export interface DirectoryPickerHostFacts {
   /** Whether a Linux chooser binary the native backend can drive (zenity/kdialog) is on PATH; consulted only when `platform` is linux. */
   linuxChooser: boolean
   /**
-   * Whether the host process's desktop is the one that receives operator input;
-   * an OS chooser opens on that desktop only. Always true off Windows.
+   * Whether a native chooser can reach the desktop that receives operator
+   * input: the host process is already on that desktop, or its dialog thread
+   * can be assigned to it. Always true off Windows.
    */
   interactiveDesktop: boolean
 }
@@ -43,13 +44,13 @@ const present = (value: string | undefined): boolean => value !== undefined && v
  * the operator can see the host display and the native backend can serve it:
  * a loopback-only bind (an all-interfaces bind admits remote browsers no OS
  * chooser can reach), no SSH launch (under SSH port-forwarding the chooser
- * would open on the unattended server), a process desktop that receives
- * operator input (Windows isolates agent and service desktops, where the
- * chooser would open unseen), and a servable display session — assumed on
- * darwin/win32, requiring `DISPLAY`/`WAYLAND_DISPLAY` plus a chooser binary on
- * linux, and never true elsewhere (the native backend drives exactly
- * darwin/win32/linux). Anything ambiguous resolves to `browse`, which works
- * everywhere.
+ * would open on the unattended server), a process that can put its chooser on
+ * the desktop receiving operator input (Windows isolates agent and service
+ * desktops, where a dialog created in place would never be seen), and a
+ * servable display session — assumed on darwin/win32, requiring
+ * `DISPLAY`/`WAYLAND_DISPLAY` plus a chooser binary on linux, and never true
+ * elsewhere (the native backend drives exactly darwin/win32/linux). Anything
+ * ambiguous resolves to `browse`, which works everywhere.
  * @param facts - the sampled host facts.
  * @returns the backend kind to mount.
  */

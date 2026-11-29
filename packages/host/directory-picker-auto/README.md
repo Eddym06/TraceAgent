@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-host-directory-picker-auto` picks the right directory-picking interaction for every boot: it resolves the host's situation once at boot and mounts the matching backend — [native](../directory-picker-native/README.md) or [browse](../directory-picker-browse/README.md) — together with its browser half, as real Loader entries in the in-memory root tree. The resolution is one pure boot-time sample: `native` requires a loopback-only bind, a non-SSH launch, a host desktop that receives operator input, and a servable display session; anything ambiguous resolves to `browse`, which works everywhere. Pinning an interaction means composing that backend directly. The mounted capability stays stable for the service lifetime, as the seam requires.
+`dsh-host-directory-picker-auto` picks the right directory-picking interaction for every boot: it resolves the host's situation once at boot and mounts the matching backend — [native](../directory-picker-native/README.md) or [browse](../directory-picker-browse/README.md) — together with its browser half, as real Loader entries in the in-memory root tree. The resolution is one pure boot-time sample: `native` requires a loopback-only bind, a non-SSH launch, a Windows host whose chooser can reach the operator's desktop, and a servable display session; anything ambiguous resolves to `browse`, which works everywhere. Pinning an interaction means composing that backend directly. The mounted capability stays stable for the service lifetime, as the seam requires.
 
 ## Table of Contents
 
@@ -29,7 +29,7 @@ Compose this plugin instead of a concrete backend when the same composition must
 
 ### How the choice is made
 
-`native` requires every signal that the operator can see the host display and the native backend can serve it: a loopback-only bind (read from the injected `webServer`; an all-interfaces bind admits remote browsers no OS chooser can reach), no SSH launch (the shared [launch-environment](../../util/launch-environment/README.md) predicate ignores project/user `.env` values and checks only inherited non-empty `SSH_CONNECTION`/`SSH_TTY`), a host desktop that receives operator input (on Windows the boot process's own desktop must be the session's input desktop — an OS dialog is created on the desktop of the process that opens it, so a host started from an isolated agent desktop or a non-interactive window station would open the chooser where nobody can answer it; every other platform counts as reachable), and a servable display session — assumed on darwin and win32; on linux, `DISPLAY`/`WAYLAND_DISPLAY` plus a zenity or kdialog binary on `PATH`; never on any other platform. Anything ambiguous resolves to `browse`, which works everywhere.
+`native` requires every signal that the operator can see the host display and the native backend can serve it: a loopback-only bind (read from the injected `webServer`; an all-interfaces bind admits remote browsers no OS chooser can reach), no SSH launch (the shared [launch-environment](../../util/launch-environment/README.md) predicate ignores project/user `.env` values and checks only inherited non-empty `SSH_CONNECTION`/`SSH_TTY`), a Windows host that can put its chooser on the desktop receiving operator input (an OS dialog is created on the desktop of the thread that opens it, and Windows isolates agent and service desktops; the boot sample accepts a host already on that desktop, or one whose input desktop opens with the rights the native backend needs to move its windowless dialog thread there — every other platform counts as reachable), and a servable display session — assumed on darwin and win32; on linux, `DISPLAY`/`WAYLAND_DISPLAY` plus a zenity or kdialog binary on `PATH`; never on any other platform. Anything ambiguous resolves to `browse`, which works everywhere.
 
 ### What you get
 
@@ -61,7 +61,7 @@ The chooser is a pure decision plus a mount: `resolveDirectoryPickerBackend` sam
 |---|---|
 | Bind host is not `127.0.0.1` | `browse` |
 | `SSH_CONNECTION` or `SSH_TTY` present | `browse` |
-| The host desktop is not the session's input desktop (Windows) | `browse` |
+| The operator's input desktop cannot be opened (Windows) | `browse` |
 | darwin or win32 | `native` |
 | linux with a chooser binary and a display | `native` |
 | anything else | `browse` |
@@ -72,7 +72,7 @@ The chooser is a pure decision plus a mount: `resolveDirectoryPickerBackend` sam
 |---|---|
 | [`src/index.ts`](src/index.ts) | Plugin entry: `BACKEND_PACKAGES`/`SURFACE_PACKAGES` maps, `apply` mount and unmount |
 | [`src/resolve.ts`](src/resolve.ts) | `resolveDirectoryPickerBackend` — the pure boot-time decision |
-| [`src/desktop.ts`](src/desktop.ts) | Windows operator-desktop sample: the process desktop against the session's input desktop |
+| [`src/desktop.ts`](src/desktop.ts) | Windows operator-desktop sample: the process desktop against the session's input desktop, else whether that desktop opens with dialog rights |
 | [`src/probe.ts`](src/probe.ts) | Host probes: `hasLinuxChooserBinary`, `canExecute` |
 
 </details>
@@ -109,7 +109,7 @@ These limits define when the boot-time sample can misjudge the host. They are cu
 
 - **Detection infers operator location from launch context, which no launch-side signal can prove** — a tmux session detached from its SSH launch loses the `SSH_*` markers; a Darwin process outside an Aqua session still counts as displayed; and a workstation-local launch later reached through `ssh -L` arrives from `127.0.0.1`, resolves `native`, and opens the chooser on the unattended workstation. A wrong `native` choice degrades to the backend's existing retryable failure dialog, and composing `-browse` directly selects the safe interaction for such deployments.
 - **The Linux chooser probe reads `PATH` only** — a zenity/kdialog reachable some other way (shell alias, non-PATH install) still resolves `browse`; installing either binary on `PATH` restores `native` eligibility at the next boot.
-- **The Windows desktop sample reads the boot process's own desktop** — a session switch after boot (`tscon`, a reconnected RDP session) changes which desktop receives input, while the mounted backend keeps the boot choice until the next restart.
+- **The Windows desktop sample reads the input desktop at boot** — a session switch after boot (`tscon`, a reconnected RDP session) changes which desktop receives input, while the mounted backend keeps the boot choice until the next restart; the native backend re-opens the input desktop on every pick, so a boot that could open it keeps working across such a switch, and one that could not needs a restart to gain `native`.
 - **Boot-time only** — one resolution serves every client of the boot; per-connection adaptivity (native for a local browser, browse for a remote one, same server) would need a per-client capability and the wire advertisement the seam does not carry, and waits for a deployment that serves both at once.
 
 <a id="dev-note"></a>

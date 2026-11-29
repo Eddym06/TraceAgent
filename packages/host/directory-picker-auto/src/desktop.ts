@@ -1,15 +1,19 @@
 /**
  * Boot-time reachability sample for the native chooser: an OS dialog is created
- * on the desktop of the process that opens it, so a host process assigned to any
+ * on the desktop of the thread that opens it, so a host process assigned to any
  * other desktop (an isolated agent desktop, a non-interactive window station)
- * opens a chooser no operator ever sees — the pick stays pending while the UI
- * waits for a window that is not on the operator's screen. Sampling that fact
- * once at boot lets the resolver keep the working in-app browser instead.
+ * would open a chooser no operator ever sees — the pick stays pending while the
+ * UI waits for a window that is not on the operator's screen. The native backend
+ * moves its dialog thread onto the desktop that receives input before creating
+ * the window; sampling once at boot whether that move is possible keeps the
+ * working in-app browser where it is not.
  * @module @eddym06/traceagent-host-directory-picker-auto/desktop
  */
 
-/** `OpenInputDesktop` right needed only to name the input desktop. */
+/** `OpenInputDesktop` right needed to name a desktop. */
 const DESKTOP_READOBJECTS = 0x0001
+/** `OpenInputDesktop` right a dialog thread needs to own a window on that desktop. */
+const DESKTOP_CREATEWINDOW = 0x0002
 /** `GetUserObjectInformation` index of a desktop name. */
 const UOI_NAME = 2
 /** Desktop name buffer in bytes; every real name is far shorter than this. */
@@ -37,12 +41,17 @@ export interface DesktopProbeBindings {
    * @returns the desktop name, or null when it cannot be opened.
    */
   inputDesktopName(): string | null
+  /**
+   * Whether the input desktop opens with the rights a dialog thread needs to be
+   * assigned to it, which is what the native backend does before creating the
+   * dialog. Off Windows this fact is never sampled.
+   * @returns whether the input desktop was opened with window-creation rights.
+   */
+  canOpenInputDesktop(): boolean
 }
 
 /**
- * Whether a window opened by this process lands on the desktop an operator sees.
- * A failed sample counts as unreachable: the in-app browser still works, while
- * an unseen native dialog would wait forever.
+ * Whether the process's own desktop is the one an operator sees.
  * @param names - sampled desktop names.
  * @returns true only when both names resolved and describe the same desktop.
  */
@@ -64,9 +73,13 @@ export function sampleDesktopReachability(
 ): boolean {
   if (platform !== 'win32') return true
   try {
-    return desktopReceivesInput({ own: bindings.ownDesktopName(), input: bindings.inputDesktopName() })
+    // Already on the operator's desktop: the dialog lands where they can see it.
+    if (desktopReceivesInput({ own: bindings.ownDesktopName(), input: bindings.inputDesktopName() })) return true
+    // Another desktop still reaches the operator while a thread may be assigned
+    // to the input desktop; the native backend makes exactly that move.
+    return bindings.canOpenInputDesktop()
   } catch {
-    // No usable Koffi/user32 surface is the same evidence as no matching name: nothing proves the dialog is visible.
+    // No usable Koffi/user32 surface is the same evidence as an unreachable desktop: nothing proves the dialog is visible.
     return false
   }
 }
@@ -103,17 +116,20 @@ async function loadWin32DesktopBindings(): Promise<DesktopProbeBindings> {
     const bytes = written.readUInt32LE(0)
     return buffer.subarray(0, Math.max(0, bytes - UTF16_TERMINATOR_BYTES)).toString('utf16le')
   }
+  /** Open the input desktop with the rights the dialog thread needs, then release the probe's handle. */
+  const withInputDesktop = <T>(sample: (desktop: unknown) => T): T => {
+    const input = openInputDesktop(0, 0, DESKTOP_READOBJECTS | DESKTOP_CREATEWINDOW)
+    try {
+      return sample(input)
+    } finally {
+      // GetThreadDesktop returns a borrowed handle; only the opened input desktop is released here.
+      if (input !== null && input !== undefined) closeDesktop(input)
+    }
+  }
   return {
     ownDesktopName: () => nameOf(getThreadDesktop(getCurrentThreadId())),
-    inputDesktopName: () => {
-      const input = openInputDesktop(0, 0, DESKTOP_READOBJECTS)
-      try {
-        return nameOf(input)
-      } finally {
-        // GetThreadDesktop returns a borrowed handle; only the opened input desktop is released here.
-        if (input !== null && input !== undefined) closeDesktop(input)
-      }
-    },
+    inputDesktopName: () => withInputDesktop(nameOf),
+    canOpenInputDesktop: () => withInputDesktop(input => input !== null && input !== undefined),
   }
 }
 /* v8 ignore stop */

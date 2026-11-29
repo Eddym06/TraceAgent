@@ -14,6 +14,7 @@ const E_FAIL = 0x80004005 | 0
 
 interface FakeWorld {
   bindings: Win32DialogBindings
+  switchDesktop: ReturnType<typeof vi.fn>
   dpi: ReturnType<typeof vi.fn>
   pressAlt: ReturnType<typeof vi.fn>
   createDialog: ReturnType<typeof vi.fn>
@@ -27,7 +28,11 @@ interface FakeWorld {
   }
 }
 
-function world(overrides: Partial<Win32FolderDialog> = {}, coInit = 0): FakeWorld {
+function world(
+  overrides: Partial<Win32FolderDialog> = {},
+  coInit = 0,
+  switchDesktop = vi.fn(),
+): FakeWorld {
   const dialog = {
     setOptions: vi.fn(() => 0),
     setTitle: vi.fn(() => 0),
@@ -41,6 +46,7 @@ function world(overrides: Partial<Win32FolderDialog> = {}, coInit = 0): FakeWorl
   const createDialog = vi.fn(() => dialog)
   const uninitialize = vi.fn()
   const bindings: Win32DialogBindings = {
+    switchToOperatorDesktop: switchDesktop,
     setThreadDpiAwareness: dpi,
     coInitializeSta: vi.fn(() => coInit),
     coUninitialize: uninitialize,
@@ -48,14 +54,16 @@ function world(overrides: Partial<Win32FolderDialog> = {}, coInit = 0): FakeWorl
     currentThreadId: vi.fn(() => 4242),
     pressAltForForeground: pressAlt,
   }
-  return { bindings, dpi, pressAlt, createDialog, uninitialize, dialog: dialog as FakeWorld['dialog'] }
+  return { bindings, switchDesktop, dpi, pressAlt, createDialog, uninitialize, dialog: dialog as FakeWorld['dialog'] }
 }
 
 describe('runFolderDialog', () => {
-  it('sequences DPI, STA, options, title, show, result extraction, and apartment teardown', () => {
-    const { bindings, dpi, pressAlt, dialog, uninitialize } = world()
+  it('sequences the operator desktop, DPI, STA, options, title, show, result extraction, and apartment teardown', () => {
+    const { bindings, switchDesktop, dpi, pressAlt, dialog, uninitialize } = world()
     const showing = vi.fn()
     expect(runFolderDialog(bindings, 'Pick', showing)).toBe('C:\\picked\\目录')
+    expect(switchDesktop).toHaveBeenCalledOnce()
+    expect(switchDesktop.mock.invocationCallOrder[0]).toBeLessThan(dpi.mock.invocationCallOrder[0] as number)
     expect(dpi).toHaveBeenCalledOnce()
     expect(uninitialize).toHaveBeenCalledOnce()
     expect(dialog.release.mock.invocationCallOrder[0]).toBeLessThan(uninitialize.mock.invocationCallOrder[0] as number)
@@ -68,6 +76,15 @@ describe('runFolderDialog', () => {
     expect(showing.mock.invocationCallOrder[0]).toBeLessThan(pressAlt.mock.invocationCallOrder[0] as number)
     expect(pressAlt.mock.invocationCallOrder[0]).toBeLessThan(dialog.show.mock.invocationCallOrder[0] as number)
     expect(dialog.release).toHaveBeenCalledOnce()
+  })
+
+  it('fails before any native window call when the operator desktop is unreachable', () => {
+    const switchDesktop = vi.fn(() => { throw new Error("cannot open the operator's desktop: OpenInputDesktop failed (error 5)") })
+    const { bindings, createDialog, uninitialize } = world({}, 0, switchDesktop)
+    expect(() => runFolderDialog(bindings, 'Pick', vi.fn())).toThrow('cannot open the operator')
+    expect(createDialog).not.toHaveBeenCalled()
+    // Nothing was initialized, so nothing is paired with CoUninitialize.
+    expect(uninitialize).not.toHaveBeenCalled()
   })
 
   it('maps the cancelled HRESULT to null and still releases the dialog and apartment', () => {

@@ -49,6 +49,16 @@ export interface Win32FolderDialog {
 /** The thread-level native surface the dialog sequencing runs against. */
 export interface Win32DialogBindings {
   /**
+   * Move the calling thread's windows onto the desktop that receives operator
+   * input. Windows creates a dialog on the desktop of the thread that opens it,
+   * so a host started from an agent sandbox — or any other desktop the operator
+   * does not see — would open the chooser where nobody can answer it. A thread
+   * that owns no windows may be assigned to another desktop of its window
+   * station, which needs `DESKTOP_CREATEWINDOW` on that desktop. Call before
+   * creating any window.
+   */
+  switchToOperatorDesktop(): void
+  /**
    * Opt the calling thread into the best supported DPI awareness
    * (per-monitor-v2, then per-monitor, then system-aware), checking each
    * call's result. Best-effort on purpose: a host accepting none of them
@@ -107,9 +117,9 @@ function check(hr: number, what: string): number {
 }
 
 /**
- * Run one modal folder-picker conversation on the calling thread: DPI opt-in,
- * STA init, dialog creation, `Show`, and result extraction, releasing the
- * dialog on every path.
+ * Run one modal folder-picker conversation on the calling thread: operator
+ * desktop, DPI opt-in, STA init, dialog creation, `Show`, and result
+ * extraction, releasing the dialog on every path.
  * @param bindings - the native surface (koffi-backed in production, fakes in tests).
  * @param title - the dialog title text.
  * @param onShowing - called with the native thread id immediately before the
@@ -121,6 +131,7 @@ export function runFolderDialog(
   title: string,
   onShowing: (threadId: number) => void,
 ): string | null {
+  bindings.switchToOperatorDesktop()
   bindings.setThreadDpiAwareness()
   check(bindings.coInitializeSta(), 'CoInitializeEx')
   // From here the apartment is initialized (S_OK or S_FALSE) and must be

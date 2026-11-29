@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-An operator at the host's display picks a workspace directory through a native OS chooser: `dsh-host-directory-picker-native` opens one platform directory chooser per pick and resolves the chosen absolute path (`null` on cancel). macOS drives `osascript`, Linux uses Zenity with a KDialog fallback, and Windows opens the modern `IFileOpenDialog` in a spawned child process. Only viable when the operator sits at the host's display — remote deployments compose the [browse backend](../directory-picker-browse/README.md) instead. One composition row also registers the matching browser-side interaction in the workspace flow, so it selects both sides.
+An operator at the host's display picks a workspace directory through a native OS chooser: `dsh-host-directory-picker-native` opens one platform directory chooser per pick and resolves the chosen absolute path (`null` on cancel). macOS drives `osascript`, Linux uses Zenity with a KDialog fallback, and Windows opens the modern `IFileOpenDialog` in a spawned child process whose thread it first moves onto the desktop receiving operator input, so an agent-desktop launch still shows the chooser to the operator. Remote deployments compose the [browse backend](../directory-picker-browse/README.md) instead. One composition row registers both the backend and its browser-side interaction.
 
 ## Table of Contents
 
@@ -53,7 +53,7 @@ The backend is a thin service over a platform chooser: `NativeDirectoryPicker` r
 
 ### Platform mechanics
 
-Platform tools run without a shell: `osascript` on macOS, and Zenity with a KDialog fallback on Linux; the caller's abort terminates the native process. Windows opens the modern `IFileOpenDialog` in a spawned child process — a koffi-driven COM conversation on the child's main thread with the best thread DPI awareness the host accepts (per-monitor-v2 first), aborted by posting `WM_CLOSE` to the dialog thread. Immediately before `Show`, the child synthesizes one Alt press through `keybd_event`, which lets the dialog activate as the foreground window even when a background host process spawned the child.
+Platform tools run without a shell: `osascript` on macOS, and Zenity with a KDialog fallback on Linux; the caller's abort terminates the native process. Windows opens the modern `IFileOpenDialog` in a spawned child process — a koffi-driven COM conversation on the child's main thread, which first moves itself onto the desktop that receives operator input (`OpenInputDesktop` then `SetThreadDesktop`, legal because the thread owns no window yet), then opts into the best thread DPI awareness the host accepts (per-monitor-v2 first); the pick is aborted by posting `WM_CLOSE` to the dialog thread. Immediately before `Show`, the child synthesizes one Alt press through `keybd_event`, which lets the dialog activate as the foreground window even when a background host process spawned the child.
 
 ### Source map
 
@@ -99,7 +99,7 @@ These limits define when the native interaction is unavailable or fragile. They 
 - **Linux requires desktop tooling** — with neither Zenity nor KDialog installed, `pick` rejects with an actionable error; it does not fall back to a typed-path prompt (the browse backend is that fallback at the composition level).
 - **Windows has no mechanism fallback** — the child-process picker through packaged koffi is the only native tier, so a COM refusal or dialog crash surfaces the failure; the browse backend remains the fallback at the composition level.
 - **Windows foreground grant relies on injected input** - the child synthesizes an Alt press before `Show` so the dialog can take the foreground from a background host; where synthesized input is suppressed (secure desktops, restricted remote sessions, an elevated foreground window), the dialog may still open behind other windows. The technique is validated on Windows 11 only.
-- **A host on an isolated desktop cannot show the chooser** - the dialog is created on the desktop of the process that opens it, so a host started from an agent sandbox desktop or a non-interactive window station opens it where no operator can answer it and the pick stays pending. The [adaptive chooser](../directory-picker-auto/README.md) detects that boot fact and mounts the browse backend instead; composed directly, this backend keeps waiting.
+- **A Windows host cannot always reach the operator's desktop** - the dialog is created on the desktop of the thread that opens it, so the child moves its thread onto the desktop that receives operator input before creating the window; that move needs `OpenInputDesktop` with `DESKTOP_CREATEWINDOW` and a thread that owns no window yet. Where the input desktop cannot be opened — a locked session, another user's desktop, a non-interactive window station — `pick` rejects with the failing call and error code instead of opening a chooser nobody sees. The [adaptive chooser](../directory-picker-auto/README.md) samples the same capability at boot and mounts the browse backend when it is missing; composed directly, this backend reports the failure.
 
 <a id="dev-note"></a>
 ### Dev Note

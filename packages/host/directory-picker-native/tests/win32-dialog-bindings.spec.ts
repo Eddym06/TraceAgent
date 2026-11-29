@@ -26,6 +26,14 @@ interface ComWorld {
   /** Contexts `SetThreadDpiAwarenessContext` accepts; others return NULL. */
   supportedDpiContexts: number[]
   enumThrows: boolean
+  /** Whether `OpenInputDesktop` returns no desktop. */
+  openInputFails: boolean
+  /** Whether `SetThreadDesktop` refuses the assignment. */
+  assignFails: boolean
+  /** Access masks requested from `OpenInputDesktop`, in order. */
+  openedInput: number[]
+  /** Desktops handed to `SetThreadDesktop`, in order. */
+  assigned: unknown[]
   path: string
   titles: string[]
   options: number[]
@@ -48,6 +56,7 @@ function comWorld(overrides: Partial<ComWorld> = {}): ComWorld {
   return {
     coInitHr: 0, coCreateHr: 0, showHr: 0, getResultHr: 0, getDisplayNameHr: 0,
     hasThreadDpi: true, supportedDpiContexts: [-4], enumThrows: false,
+    openInputFails: false, assignFails: false, openedInput: [], assigned: [],
     path: 'C:\\选中\\directory',
     titles: [], options: [], dpiContexts: [], freed: [], released: [], posted: [],
     str16PointerSizes: [],
@@ -121,6 +130,15 @@ function installFakeKoffi(world: ComWorld, options: {
             }
             case 'CoTaskMemFree': return (ptr: unknown) => { world.freed.push(ptr) }
             case 'GetCurrentThreadId': return () => 31337
+            case 'GetLastError': return () => 5
+            case 'OpenInputDesktop': return (_flags: number, _inherit: number, access: number) => {
+              world.openedInput.push(access)
+              return world.openInputFails ? null : { kind: 'desktop' }
+            }
+            case 'SetThreadDesktop': return (desktop: unknown) => {
+              world.assigned.push(desktop)
+              return world.assignFails ? 0 : 1
+            }
             case 'keybd_event': return (vk: number, _scan: number, flags: number, _extra: unknown) => {
               world.keyEvents.push({ vk, flags })
               world.nativeOrder.push(flags === 0 ? 'alt-down' : 'alt-up')
@@ -193,6 +211,10 @@ describe('loadWin32DialogBindings over the fake COM world', () => {
     const showing = vi.fn()
 
     expect(runFolderDialog(bindings, '选择工作区目录', showing)).toBe('C:\\选中\\directory')
+    // The dialog thread moves onto the input desktop with window-creation rights
+    // before any window exists.
+    expect(world.openedInput).toEqual([0x0001 | 0x0002])
+    expect(world.assigned).toHaveLength(1)
     expect(world.dpiContexts).toEqual([-4])
     expect(world.titles).toEqual(['选择工作区目录'])
     expect(world.options).toHaveLength(1)
@@ -291,8 +313,7 @@ describe('loadWin32DialogBindings over the fake COM world', () => {
     expect(preThreadDpi.dpiContexts).toEqual([])
   })
 
-  it('surfaces creation and extraction failures as HRESULT errors', async () => {
-    const creationWorld = comWorld({ coCreateHr: E_FAIL })
+  it('surfaces creation and extraction failures as HRESULT errors', async () => {    const creationWorld = comWorld({ coCreateHr: E_FAIL })
     installFakeKoffi(creationWorld)
     let bindings = await (await loadBindingsModule()).loadWin32DialogBindings()
     expect(() => bindings.createFolderDialog()).toThrow('CoCreateInstance(FileOpenDialog) failed: HRESULT 0x80004005')
@@ -371,6 +392,7 @@ describe('the worker entry over a mocked process boundary', () => {
     const { posted } = installBoundary()
     vi.doMock('../src/win32-dialog-bindings.ts', () => ({
       loadWin32DialogBindings: async () => ({
+        switchToOperatorDesktop: () => undefined,
         setThreadDpiAwareness: () => undefined,
         coInitializeSta: () => 0,
         coUninitialize: () => undefined,

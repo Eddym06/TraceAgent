@@ -257,10 +257,10 @@ describe('real Loader composition', () => {
     expect(entryNames(ctx)).not.toContain(NATIVE_SURFACE)
   })
 
-  it('mounts the browse backend when the host desktop receives no operator input', { timeout: 60_000 }, async () => {
+  it('mounts the browse backend when the host cannot reach the operator desktop', { timeout: 60_000 }, async () => {
     stubAttendedHost()
-    // An isolated desktop: the OS chooser would open where no operator can
-    // answer it, leaving the pick pending with no window on the client's screen.
+    // No access to the desktop that receives input: the OS chooser could only
+    // open where no operator can answer it, leaving the pick pending.
     desktopControl.reachable = false
     const { ctx } = await loadComposition('127.0.0.1')
 
