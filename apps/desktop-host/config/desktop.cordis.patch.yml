@@ -4,10 +4,24 @@
   disabled: true
 
 - id: webserver
-  disabled: true
+  inject: []
+  config:
+    host: '127.0.0.1'
+    port: 0
+    compression: gzip
+    compressionLevel: 1
 
 - id: web-runtime
-  disabled: true
+  inject: []
+  config:
+    openBrowser: false
+    printUrl: false
+    surfaceContext: false
+    trustedHosts: []
+
+- id: remote-access
+  inject: []
+  config: {}
 
 - id: client-hmr
   disabled: true
