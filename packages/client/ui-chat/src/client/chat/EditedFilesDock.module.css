@@ -11,6 +11,25 @@
     inset 0.5px 0 0 var(--ta-line-2),
     inset -0.5px 0 0 var(--ta-line-2),
     inset 0 0.5px 0 var(--ta-line-2);
+  /* Cut out the exact 22px rounded-top silhouette of the composer below so the
+     dock wraps the outer corners cleanly without bleeding behind the glass. */
+  mask-image:
+    linear-gradient(#000, #000),
+    radial-gradient(22px circle at 100% 100%, #000 99%, transparent 100%),
+    linear-gradient(#000, #000),
+    radial-gradient(22px circle at 0% 100%, #000 99%, transparent 100%);
+  mask-position:
+    0 0,
+    0 100%,
+    22px 100%,
+    100% 100%;
+  mask-size:
+    100% 100%,
+    22px 22px,
+    calc(100% - 44px) 22px,
+    22px 22px;
+  mask-repeat: no-repeat;
+  mask-composite: subtract;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-out);
   /* Elevated surface: the file list scrolls, so its thumb takes the l2 pair. */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
