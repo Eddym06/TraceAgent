@@ -1629,7 +1629,7 @@ describe('command launcher chrome and control seats', () => {
     fireEvent.click(trigger)
     const items = view.getAllByRole('menuitem')
     expect(items.map(o => o.textContent)).toEqual([
-      'Read Only', 'Workspace Write', 'Full access', 'Sandbox',
+      'Read Only', 'Workspace Write', 'Full access', 'Sandbox', 'Turn limitsOff',
     ])
     fireEvent.click(items[1]!)
     // Optimistic pick + disable until admission resolves (command stub resolves true).
@@ -1714,7 +1714,7 @@ describe('command launcher chrome and control seats', () => {
     expect(trigger.getAttribute('aria-label')).toContain('Project Files')
     fireEvent.click(trigger)
     expect(view.getAllByRole('menuitem').map(item => item.textContent))
-      .toEqual(['Review Only', 'Project Files', 'Operator Mode', 'Custom Mode', '__proto__', 'Sandbox'])
+      .toEqual(['Review Only', 'Project Files', 'Operator Mode', 'Custom Mode', '__proto__', 'Sandbox', 'Turn limitsOff'])
   })
 
   it('requires explicit risk acknowledgement before submitting full access', async () => {
@@ -2042,7 +2042,7 @@ describe('command launcher chrome and control seats', () => {
     expect((live.view.getByLabelText(/^Access mode/) as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('switches autonomy level via /autonomy command and configures/clears turn limits via the modal', async () => {
+  it('omits the standalone autonomy dial and configures/clears turn limits from the access menu', async () => {
     const command = vi.fn(() => Promise.resolve(true))
     const permissions = {
       options: [
@@ -2050,24 +2050,14 @@ describe('command launcher chrome and control seats', () => {
         { value: 'danger-full-access', name: 'danger-full-access' },
       ],
       currentValue: 'workspace-write',
-      autonomy: 'guided' as const,
+      autonomy: 'autonomous' as const,
       limits: { minutes: 30, steps: 100, usd: 2.5, warnAt: 0.8 },
     }
     const { view } = bench({ permissions, command })
-    fireEvent.click(view.getByLabelText(/^Autonomy/))
-    const stepwiseItem = view.getByRole('menuitem', { name: 'Step-by-step' })
-    expect(view.getByRole('menuitem', { name: 'Guided' }).className).toContain('selected')
-    fireEvent.click(stepwiseItem)
-    expect(command).toHaveBeenCalledWith('/autonomy stepwise')
-    await act(async () => {})
+    expect(view.queryByLabelText(/^Autonomy/)).toBeNull()
 
-    // Clicking the already-selected autonomy level is a no-op.
-    fireEvent.click(view.getByLabelText(/^Autonomy/))
-    fireEvent.click(view.getByRole('menuitem', { name: 'Guided' }))
-    expect(command).toHaveBeenCalledTimes(1)
-
-    // Open Turn limits modal, test validation errors, submit valid limits, then clear.
-    fireEvent.click(view.getByLabelText(/^Autonomy/))
+    // Open Turn limits modal from the access menu, test validation errors, submit valid limits, then clear.
+    fireEvent.click(view.getByLabelText(/Workspace Write/))
     fireEvent.click(view.getByRole('menuitem', { name: /^Turn limits/ }))
     const minutesInput = view.getByLabelText('Minutes') as HTMLInputElement
     const stepsInput = view.getByLabelText('Steps') as HTMLInputElement
@@ -2104,7 +2094,7 @@ describe('command launcher chrome and control seats', () => {
     expect(command).toHaveBeenCalledWith('/limits minutes=15 steps=100 usd=2.5 warn=85')
     await act(async () => {})
 
-    fireEvent.click(view.getByLabelText(/^Autonomy/))
+    fireEvent.click(view.getByLabelText(/Workspace Write/))
     fireEvent.click(view.getByRole('menuitem', { name: /^Turn limits/ }))
     fireEvent.click(view.getByRole('button', { name: 'Clear limits' }))
     expect(command).toHaveBeenCalledWith('/limits clear')

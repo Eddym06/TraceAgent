@@ -248,9 +248,10 @@ export function AppFrame({
     actions.setRightbar(rightbarBase.current - dx)
   }, [actions])
   const productTitle = process.env.DSH_CLIENT_TITLE ?? t('brand.localBuild')
+  const mobileDrawerWidth = Math.min(340, Math.floor(viewport * 0.84))
   const sidebar = useMemo(() => renderSlot('sidebar', mobile
-    ? { collapsed: false, width: 340 }
-    : { collapsed: sidebarCollapsed, width: cols.sidebar }), [renderSlot, mobile, sidebarCollapsed, cols.sidebar])
+    ? { collapsed: false, width: mobileDrawerWidth }
+    : { collapsed: sidebarCollapsed, width: cols.sidebar }), [renderSlot, mobile, mobileDrawerWidth, sidebarCollapsed, cols.sidebar])
   const main = useMemo(() => (
     <MainPanel usePanelInfo={usePanelInfo} renderSlot={renderSlot} />
   ), [usePanelInfo, renderSlot])

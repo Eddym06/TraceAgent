@@ -24,7 +24,7 @@
 - id: persona
   name: '@eddym06/traceagent-agent-presets/persona'
   config:
-    mode: ask
+    mode: manual
     suffix: Your working directory is {{cwd}}.
 
 - id: agent-instructions

@@ -15,6 +15,7 @@
   overflow: visible;
   pointer-events: none;
   border-radius: 22px;
+  corner-shape: round;
 }
 
 /* One-pixel top-edge reflection line cut out of a filled rounded box by a mask. */
@@ -22,6 +23,7 @@
   position: absolute;
   inset: 0;
   border-radius: 22px;
+  corner-shape: round;
   padding: 1px;
   background: linear-gradient(
     180deg,

@@ -82,7 +82,7 @@ export interface AgentPresetOption {
 }
 
 /** Modes exposed in the TraceAgent session controls. */
-export const TRACEAGENT_MODE_IDS = new Set(['ask', 'plan', 'agent', 'creator'])
+export const TRACEAGENT_MODE_IDS = new Set(['manual', 'plan', 'agent', 'creator'])
 
 /** Keep retired built-ins out of the session mode menu. */
 export function modeOptions(options: readonly AgentPresetOption[]): AgentPresetOption[] {

@@ -21,11 +21,11 @@ import { presetDisplayText } from './locales.ts'
 import css from './ModeSelect.module.css'
 
 /** Modes that share one tool catalog, so a started conversation may move between them. */
-const SWITCHABLE = new Set(['ask', 'plan', 'agent'])
+const SWITCHABLE = new Set(['manual', 'plan', 'agent'])
 /** Retired preset ids a stored session may still report, and their replacement. */
-const LEGACY: Readonly<Record<string, string>> = { standard: 'agent', ptc: 'agent', minimal: 'ask', cordis: 'creator' }
+const LEGACY: Readonly<Record<string, string>> = { standard: 'agent', ptc: 'agent', minimal: 'manual', ask: 'manual', cordis: 'creator' }
 /** Menu order of the shipped modes; other presets follow. */
-const ORDER = ['ask', 'plan', 'agent', 'creator']
+const ORDER = ['manual', 'plan', 'agent', 'creator']
 /** Menu id of the bottom entry that opens the instructions editor. */
 const CUSTOMIZE = '__customize__'
 /** Access value whose mode must be acknowledged before it is applied. */
@@ -174,12 +174,22 @@ export function ModeSelect({
             onClick={() => { setOpen(!open) }}
           >
             <span className={css.icon} aria-hidden>
-              {ModeIcon({ id: current, size: 15 }) ?? <IconAgentPresetOutline16 size={15} />}
+              {ModeIcon({ id: current, size: 18 }) ?? <IconAgentPresetOutline16 size={16} />}
             </span>
             <span className={css.chevron} aria-hidden><IconChevronDownOutline14 /></span>
           </button>
         }
       />
+      {current === 'plan' && started && options.some(o => o.id === 'agent') && (
+        <button
+          type="button"
+          className={css.implementBtn}
+          disabled={busy}
+          onClick={() => { apply('agent') }}
+        >
+          {t('implementPlan')}
+        </button>
+      )}
       <Modal
         open={customizing}
         onClose={() => { setCustomizing(false) }}

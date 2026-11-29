@@ -30,6 +30,35 @@
   color: var(--ta-err);
 }
 
+.implementBtn {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--ta-accent) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ta-accent) 14%, transparent);
+  color: var(--ta-accent);
+  font: inherit;
+  font-size: var(--ta-text-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 100ms ease;
+}
+
+.implementBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ta-accent) 22%, transparent);
+}
+
+.implementBtn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.implementBtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .icon,
 .chevron {
   display: inline-flex;

@@ -130,6 +130,23 @@ describe('memory tools', () => {
     expect(value(await execute(test, 'memory_list', {}))).toEqual([])
   })
 
+  it('global notes are shared across workspaces and found by id without naming the scope', async () => {
+    const a = await harness('/workspace/a')
+    const created = value(await execute(a, 'memory_remember', { text: 'user wants Spanish', scope: 'global' })) as {
+      id: string
+      scope: string
+    }
+    expect(created.scope).toBe('global')
+    const local = value(await execute(a, 'memory_remember', { text: 'only here' })) as { scope: string }
+    expect(local.scope).toBe('workspace')
+    const listed = value(await execute(a, 'memory_list', {})) as Array<{ scope: string }>
+    expect(listed.map(entry => entry.scope).sort()).toEqual(['global', 'workspace'])
+
+    const updated = value(await execute(a, 'memory_remember', { text: 'user wants Spanish, informal', id: created.id })) as { scope: string }
+    expect(updated.scope).toBe('global')
+    expect(value(await execute(a, 'memory_forget', { id: created.id }))).toEqual({ id: created.id, deleted: true })
+  })
+
   it('memory_remember with id overwrites in place', async () => {
     const test = await harness('/workspace/a')
     const created = value(await execute(test, 'memory_remember', { text: 'draft' })) as { id: string }
@@ -208,7 +225,7 @@ describe('memory tools', () => {
     expect(test.ctx.tools.get('memory_remember')?.presentCall?.({ text: 'x'.repeat(80) }))
       .toEqual({ card: 'generic', title: `Remember: ${'x'.repeat(60)}`, kind: 'other', rawInput: { text: 'x'.repeat(80) } })
     expect(test.ctx.tools.get('memory_list')?.presentCall?.({}))
-      .toEqual({ card: 'generic', title: 'List workspace memory', kind: 'read' })
+      .toEqual({ card: 'generic', title: 'List memory', kind: 'read' })
     expect(test.ctx.tools.get('memory_forget')?.presentCall?.({ id: 'entry-1' }))
       .toEqual({ card: 'generic', title: 'Forget memory entry entry-1', kind: 'other', rawInput: { id: 'entry-1' } })
   })

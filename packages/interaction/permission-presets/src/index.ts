@@ -238,10 +238,50 @@ function applyPermissionEvent(
   }
 }
 
+/** Actions that always prompt for confirmation even in autonomous Agent mode. */
+export interface ConfirmBeforeRules {
+  /** Prompt before running `git push`. */
+  gitPush: boolean
+  /** Prompt before deleting files (`delete` tool or destructive shell delete). */
+  deleteFiles: boolean
+  /** Prompt before running shell commands (`bash` / `pwsh`). */
+  externalCommands: boolean
+}
+
+const DEFAULT_CONFIRM_BEFORE: ConfirmBeforeRules = {
+  gitPush: true,
+  deleteFiles: false,
+  externalCommands: false,
+}
+
+function confirmRuleReason(
+  toolName: string,
+  args: unknown,
+  rules: Partial<ConfirmBeforeRules> | undefined,
+): string | undefined {
+  const effective = { ...DEFAULT_CONFIRM_BEFORE, ...rules }
+  const commandText = typeof (args as { command?: unknown } | undefined)?.command === 'string'
+    ? (args as { command: string }).command
+    : ''
+  const isShell = toolName === 'bash' || toolName === 'pwsh'
+  if (effective.gitPush && isShell && /\bgit\s+push\b/i.test(commandText)) {
+    return 'Confirmation required before running git push (Settings -> Permission)'
+  }
+  if (effective.deleteFiles && (toolName === 'delete' || (isShell && /\b(rm|rmdir|del|erase|remove-item)\b/i.test(commandText)))) {
+    return 'Confirmation required before deleting files (Settings -> Permission)'
+  }
+  if (effective.externalCommands && isShell) {
+    return 'Confirmation required before running shell commands (Settings -> Permission)'
+  }
+  return undefined
+}
+
 /** User setting resolved when a new session receives its initial permission. */
 export interface PermissionSettings {
   /** Preset pinned into a newly created session. */
   defaultPreset: string
+  /** Actions that always prompt for confirmation even in autonomous Agent mode. */
+  confirmBefore?: ConfirmBeforeRules
 }
 
 /** The {@link PermissionPresetService} config: preset table and composition default. */
@@ -306,7 +346,7 @@ export class PermissionPresetService extends Service {
       throw new Error('permission: composed sandbox and approval defaults match no preset; configure defaultPreset explicitly')
     }
     this.resolve(defaultPreset)
-    const baseSettings: PermissionSettings = { defaultPreset }
+    const baseSettings: PermissionSettings = { defaultPreset, confirmBefore: DEFAULT_CONFIRM_BEFORE }
     this.defaultSettings = () => baseSettings
     const presetChoices = this.names.map((name) => {
       const choice = z.const(name)
@@ -315,6 +355,11 @@ export class PermissionPresetService extends Service {
     })
     const settingsSchema: z<PermissionSettings> = z.object({
       defaultPreset: z.union(presetChoices).required(),
+      confirmBefore: z.object({
+        gitPush: z.boolean().default(true),
+        deleteFiles: z.boolean().default(false),
+        externalCommands: z.boolean().default(false),
+      }).default(DEFAULT_CONFIRM_BEFORE),
     })
     ctx.inject(['settings'], (settingsCtx) => {
       settingsCtx.settings.installSection(ctx, PERMISSION_SETTINGS_NAMESPACE, settingsSchema, baseSettings, {
@@ -354,9 +399,19 @@ export class PermissionPresetService extends Service {
       wire: { viewSchema: selectSchema, view: state => this.selectFor(state) },
     })
     ctx.on('tools/pre-execute', async (exec, next) => {
-      if (exec.agent === undefined || !STEPWISE_GATED_TOOLS.has(exec.name)) return next()
+      if (exec.agent === undefined) return next()
       const state = this.permissionState(exec.agent.session)
-      if (this.effectiveApproval(state) !== 'ask' || this.effectiveAutonomy(state) !== 'stepwise') return next()
+      if (this.effectiveApproval(state) !== 'ask') return next()
+      const ruleReason = confirmRuleReason(exec.name, exec.arguments, this.defaultSettings().confirmBefore)
+      if (ruleReason !== undefined) {
+        const decision = await next()
+        return decision.kind === 'allow' ? { kind: 'ask', reason: ruleReason } : decision
+      }
+      if (!STEPWISE_GATED_TOOLS.has(exec.name)) return next()
+      const projectionValues = this.ctx.sessionProjections.snapshot(exec.agent.session).values as Record<string, unknown>
+      const manualStepwise = projectionValues.agentPreset === 'manual' && state.autonomy === null
+      const effectiveAutonomy = manualStepwise ? 'stepwise' : this.effectiveAutonomy(state)
+      if (effectiveAutonomy !== 'stepwise') return next()
       const decision = await next()
       return decision.kind === 'allow'
         ? { kind: 'ask', reason: `step-by-step autonomy requires approval before running ${exec.name}` }
@@ -533,7 +588,7 @@ export class PermissionPresetService extends Service {
   }
 
   private effectiveAutonomy(state: KnobState): AutonomyLevel {
-    return state.autonomy ?? this.ctx.approval.config.autonomy ?? 'guided'
+    return state.autonomy ?? this.ctx.approval.config.autonomy ?? 'autonomous'
   }
 
   /** Resolve the preset for one folded knob state (the shared mathematics of `current` and the projection unit). */

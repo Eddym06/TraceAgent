@@ -54,3 +54,11 @@ Superficie completa de Cordis: [Cross-session agent notebook](../../../docs/subs
 ### Nota para desarrollo
 
 El almacén y las herramientas del agente son puntos de entrada separados: el host monta un único almacén y cada composición de agente raíz monta las herramientas que lo consultan.
+
+## Cuándo guarda el modelo
+
+Hay dos cuadernos. El del workspace (por defecto) guarda decisiones del proyecto, restricciones, datos no obvios y propuestas o trabajo en curso, para que otras sesiones de ese workspace arranquen con el contexto. El global (`scope: "global"`) lo comparten todos los workspaces y guarda preferencias duraderas del usuario y datos de su entorno. Ambos se inyectan en el turno 1 paso 1, en bloques separados, y el modelo localiza una entrada por id en cualquiera de los dos.
+
+La persona de cada modo incluido lleva una sección `Memory` (`memoryBlock` en `packages/preset/agent-presets/src/persona.ts`). Indica al modelo que juzgue por sí mismo qué necesitaría una sesión posterior, porque el trabajo es sobre todo autónomo, y nombra los disparadores: frases tipo "recuerda" o repeticiones del usuario, correcciones y enfoques confirmados, datos del proyecto o del entorno que el repositorio no muestra, propuestas del usuario y callejones sin salida descartados por el propio modelo. Un `memory_remember` correcto devuelve un segundo bloque de texto que pide al modelo decir en una línea qué guardó, en qué cuaderno, y que el usuario puede pedirle olvidarlo.
+
+Un agente raíz que no ha guardado nada recibe un único aviso `[MEMORY REMINDER]` en el paso 1 del turno `reminderAfterTurns` (campo de configuración, 3 por defecto, `0` lo desactiva). Guardar una nota, o recibir el aviso, lo termina para ese agente. El aviso es un mensaje de plugin en el log de sesión y añade unas decenas de tokens una vez por sesión.

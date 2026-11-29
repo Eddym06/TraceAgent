@@ -18,6 +18,13 @@ export const MAX_ENTRIES_PER_SCOPE = 40
 /** Longest `text` a single entry may hold. */
 export const MAX_ENTRY_TEXT_LENGTH = 2000
 
+/**
+ * Scope string of the global notebook shared by every workspace. It starts with
+ * a NUL character, which no `header.cwd` path can contain, so it never equals a
+ * workspace scope and needs no schema change.
+ */
+export const GLOBAL_MEMORY_SCOPE = '\u0000global'
+
 /** One entry as handed back to a caller: id plus the durable fields. */
 export interface MemoryEntry {
   readonly id: MemoryEntryId
@@ -32,7 +39,7 @@ export class MemoryEntryNotFoundError extends Error {
    * @param id - The id that named no entry.
    */
   constructor(readonly id: string) {
-    super(`memory entry '${id}' does not exist in this workspace`)
+    super(`memory entry '${id}' does not exist in this memory scope`)
     this.name = 'MemoryEntryNotFoundError'
   }
 }
@@ -40,7 +47,7 @@ export class MemoryEntryNotFoundError extends Error {
 /** `remember` refused a new entry because the scope already holds the maximum. */
 export class MemoryCapacityError extends Error {
   constructor() {
-    super(`this workspace already holds the maximum of ${String(MAX_ENTRIES_PER_SCOPE)} memory entries`)
+    super(`this memory scope already holds the maximum of ${String(MAX_ENTRIES_PER_SCOPE)} memory entries`)
     this.name = 'MemoryCapacityError'
   }
 }

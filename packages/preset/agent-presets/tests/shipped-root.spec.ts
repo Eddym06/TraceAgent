@@ -89,7 +89,7 @@ describe('the shipped preset root', () => {
     const ctx = await roster({ includeUserRoot: false })
 
     const listed = await ctx.agentPresets.list()
-    expect(listed.map(preset => preset.id).sort()).toEqual(['agent', 'ask', 'creator', 'plan'])
+    expect(listed.map(preset => preset.id).sort()).toEqual(['agent', 'creator', 'manual', 'plan'])
     expect(listed.every(preset => preset.trust === 'system')).toBe(true)
     // Not `broken === undefined`: health asks whether each row's package is
     // installed above the base, and the shipped rows name packages the
@@ -127,7 +127,7 @@ describe('the shipped preset root', () => {
   })
 
   it('enables web_fetch in each tool-bearing Web app preset', async () => {
-    for (const id of ['creator', 'ask', 'plan', 'agent']) {
+    for (const id of ['creator', 'manual', 'plan', 'agent']) {
       const entries = await shippedEntries(id)
       const toolWeb: unknown = entries.find((entry: unknown) =>
         typeof entry === 'object' && entry !== null && 'id' in entry && entry.id === 'tool-web')
@@ -140,7 +140,7 @@ describe('the shipped preset root', () => {
   })
 
   it('keeps the workflow tool and Ralph infrastructure in every shipped mode', async () => {
-    for (const id of ['agent', 'ask', 'plan', 'creator']) {
+    for (const id of ['agent', 'manual', 'plan', 'creator']) {
       const entries = await shippedEntries(id)
       expect(findEntry(entries, 'tool-workflow')?.disabled, id).not.toBe(true)
       expect(findEntry(entries, 'workflow-worker-thread')?.disabled, id).not.toBe(true)
@@ -153,8 +153,8 @@ describe('the shipped modes', () => {
   it('publish their name and the access they seed', async () => {
     const ctx = await roster({ includeUserRoot: false })
     const rows = new Map((await ctx.agentPresets.list()).map(preset => [preset.id, preset]))
-    expect(['ask', 'plan', 'agent', 'creator'].map(id => [id, rows.get(id)?.name, rows.get(id)?.access])).toEqual([
-      ['ask', 'Ask', 'read-only'],
+    expect(['manual', 'plan', 'agent', 'creator'].map(id => [id, rows.get(id)?.name, rows.get(id)?.access])).toEqual([
+      ['manual', 'Manual', 'workspace-write'],
       ['plan', 'Plan', 'workspace-write'],
       ['agent', 'Agent', 'default'],
       ['creator', 'Creator', 'danger-full-access'],

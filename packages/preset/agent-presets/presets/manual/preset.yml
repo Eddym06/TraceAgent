@@ -1,0 +1,4 @@
+name: Manual
+description: Step-by-step agent that works alongside you and asks permission before edits or commands.
+order: 1
+access: workspace-write

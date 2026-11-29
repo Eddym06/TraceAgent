@@ -879,11 +879,11 @@ ${text.slice(0, MAX_MODE_INSTRUCTION_CHARS)}`
 
 /** Retired preset ids and the mode that replaced each. */
 const LEGACY_PRESETS: Readonly<Record<string, string>> = {
-  standard: 'agent', ptc: 'agent', minimal: 'ask', cordis: 'creator',
+  standard: 'agent', ptc: 'agent', minimal: 'manual', ask: 'manual', cordis: 'creator',
 }
 
 /** Shipped modes that share one tool catalog, so a started session may switch between them. */
-const SWITCHABLE_MODES: ReadonlySet<string> = new Set(['ask', 'plan', 'agent'])
+const SWITCHABLE_MODES: ReadonlySet<string> = new Set(['manual', 'plan', 'agent'])
 
 /** The composition file identity one standing generation was mounted from. */
 interface CompositionStamp {

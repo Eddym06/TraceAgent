@@ -15,7 +15,7 @@ import clsx from 'clsx'
 import {
   ConnectionIndicator,
   IconAgentPresetOutline16, IconCloseOutline16, IconDataOutline16,
-  IconListPenOutline16, IconPersonalizationOutline16, IconSettingsOutline16,
+  IconListPenOutline16, IconPersonalizationOutline16, IconSettingsOutline16, Portal,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { ConnectionIndicatorState } from '@eddym06/traceagent-client-ui-primitives'
 import type { SettingsRootComponentProps, SettingsSectionRow } from './shell-contract.ts'
@@ -248,14 +248,16 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
         />
       </div>
       {open && (
-        <SettingsPanel
-          rows={rows}
-          renderSlot={renderSlot}
-          activeId={activeId}
-          onSelect={setActiveId}
-          onClose={close}
-          origin={origin}
-        />
+        <Portal>
+          <SettingsPanel
+            rows={rows}
+            renderSlot={renderSlot}
+            activeId={activeId}
+            onSelect={setActiveId}
+            onClose={close}
+            origin={origin}
+          />
+        </Portal>
       )}
       {/* Dialog chrome and `#root` inert ownership live inside each step's
           visible branch. A step still deciding (private facts loading)

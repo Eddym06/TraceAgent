@@ -14,6 +14,11 @@ export const en = {
   'confirm.acknowledge': 'I understand the risks and want to continue',
   'confirm.cancel': 'Cancel',
   'confirm.enable': 'Enable Full access',
+  'rules.title': 'Always ask before',
+  'rules.description': 'Require confirmation even when running in autonomous Agent mode',
+  'rules.gitPush': 'Running git push',
+  'rules.deleteFiles': 'Deleting files',
+  'rules.externalCommands': 'Running shell commands',
 } satisfies Record<string, string>
 
 /** The settings.permission namespace key union. */
@@ -33,6 +38,11 @@ export const es: Record<PermissionSettingsKey, string> = {
   'confirm.acknowledge': 'Entiendo los riesgos y quiero continuar',
   'confirm.cancel': 'Cancelar',
   'confirm.enable': 'Activar el acceso completo',
+  'rules.title': 'Preguntar siempre antes de',
+  'rules.description': 'Pedir confirmación aunque estés trabajando en modo Agente autónomo',
+  'rules.gitPush': 'Ejecutar git push',
+  'rules.deleteFiles': 'Borrar archivos',
+  'rules.externalCommands': 'Ejecutar comandos de terminal',
 }
 
 /** English dictionary for the current-session popup gate. */
@@ -45,6 +55,11 @@ export const accessEn = {
   'confirm.acknowledge': 'I understand the risks and want to continue',
   'confirm.cancel': 'Cancel',
   'confirm.enable': 'Enable Full access',
+  'rules.title': 'Always ask before',
+  'rules.description': 'Require confirmation even when running in autonomous Agent mode',
+  'rules.gitPush': 'Running git push',
+  'rules.deleteFiles': 'Deleting files',
+  'rules.externalCommands': 'Running shell commands',
 } satisfies Record<string, string>
 
 /** Current-session popup-gate key union. */
@@ -60,4 +75,9 @@ export const accessEs: Record<PermissionAccessKey, string> = {
   'confirm.acknowledge': 'Entiendo los riesgos y quiero continuar',
   'confirm.cancel': 'Cancelar',
   'confirm.enable': 'Activar el acceso completo',
+  'rules.title': 'Preguntar siempre antes de',
+  'rules.description': 'Pedir confirmación aunque estés trabajando en modo Agente autónomo',
+  'rules.gitPush': 'Ejecutar git push',
+  'rules.deleteFiles': 'Borrar archivos',
+  'rules.externalCommands': 'Ejecutar comandos de terminal',
 }

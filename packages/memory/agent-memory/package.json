@@ -40,7 +40,8 @@
     "@eddym06/cordis": "workspace:^"
   },
   "dependencies": {
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "@eddym06/schemastery": "workspace:^"
   },
   "devDependencies": {
     "@eddym06/cordis-plugin-loader": "workspace:^",

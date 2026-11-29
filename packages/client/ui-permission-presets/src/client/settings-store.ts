@@ -27,6 +27,19 @@ export interface PermissionDefaultOption {
   label: string
 }
 
+/** Confirmation rules that always prompt even in autonomous Agent mode. */
+export type ConfirmBeforeState = {
+  gitPush: boolean
+  deleteFiles: boolean
+  externalCommands: boolean
+}
+
+const DEFAULT_CONFIRM_BEFORE: ConfirmBeforeState = {
+  gitPush: true,
+  deleteFiles: false,
+  externalCommands: false,
+}
+
 /** Permission settings-row snapshot. */
 export interface PermissionSettingsState {
   status: 'idle' | 'loading' | 'ready' | 'saving' | 'unavailable' | 'error'
@@ -34,6 +47,7 @@ export interface PermissionSettingsState {
   writable: boolean
   currentValue: string
   options: readonly PermissionDefaultOption[]
+  confirmBefore?: ConfirmBeforeState
   revision: number
 }
 
@@ -52,8 +66,10 @@ interface ConstChoice {
 export function permissionDefaultOf(view: SettingsNamespaceView, schema: SettingsSchemaService): {
   currentValue: string
   options: PermissionDefaultOption[]
+  confirmBefore: ConfirmBeforeState
 } {
-  const value = (view.value as { defaultPreset?: unknown } | null)?.defaultPreset
+  const raw = view.value as { defaultPreset?: unknown; confirmBefore?: Partial<ConfirmBeforeState> } | null
+  const value = raw?.defaultPreset
   if (typeof value !== 'string') throw new Error('permission settings has no defaultPreset value')
   const node = schema.nodeAtPath(schema.rehydrate(view.schema), ['defaultPreset'])
   if (node === undefined) throw new Error('permission settings schema has no defaultPreset field')
@@ -74,7 +90,12 @@ export function permissionDefaultOf(view: SettingsNamespaceView, schema: Setting
   if (options.length === 0 || !options.some(option => option.id === value)) {
     throw new Error('permission settings schema does not advertise its current preset')
   }
-  return { currentValue: value, options }
+  const confirmBefore: ConfirmBeforeState = {
+    gitPush: raw?.confirmBefore?.gitPush ?? DEFAULT_CONFIRM_BEFORE.gitPush,
+    deleteFiles: raw?.confirmBefore?.deleteFiles ?? DEFAULT_CONFIRM_BEFORE.deleteFiles,
+    externalCommands: raw?.confirmBefore?.externalCommands ?? DEFAULT_CONFIRM_BEFORE.externalCommands,
+  }
+  return { currentValue: value, options, confirmBefore }
 }
 
 /** Controller deriving the row from the shared mirror and writing the default through it. */
@@ -160,6 +181,40 @@ export class PermissionPresetSettingsController {
     this.describeFace.acceptView(response.value)
   }
 
+  /** Persist one confirmation-rule toggle under `confirmBefore`. */
+  async setConfirmRule(rule: keyof ConfirmBeforeState, enabled: boolean): Promise<void> {
+    const state = this.store.getSnapshot()
+    const view = this.describeFace.getSnapshot().view?.namespaces
+      .find(entry => entry.ns === PERMISSION_SETTINGS_NS)
+    if (view === undefined || !state.writable || this.saving) return
+    const nextRules: ConfirmBeforeState = {
+      ...DEFAULT_CONFIRM_BEFORE,
+      ...state.confirmBefore,
+      [rule]: enabled,
+    }
+    this.saving = true
+    this.store.update((draft) => {
+      draft.status = 'saving'
+      draft.error = null
+    })
+    let response
+    try {
+      response = await this.ctx.remote.settings.mutate(
+        PERMISSION_SETTINGS_NS,
+        [{ op: 'set', path: ['confirmBefore'], value: nextRules }],
+        view.revision,
+      )
+    } finally {
+      this.saving = false
+    }
+    if (this.disposed) return
+    if (!response.ok) {
+      this.fail(response.error)
+      return
+    }
+    this.describeFace.acceptView(response.value)
+  }
+
   /** Stop following the mirror; later publishes leave the snapshot alone. */
   dispose(): void {
     this.disposed = true
@@ -206,6 +261,7 @@ export class PermissionPresetSettingsController {
         state.writable = writable
         state.currentValue = resolved.currentValue
         state.options = resolved.options
+        state.confirmBefore = resolved.confirmBefore
         state.revision = view.revision
       })
     } catch (error) {

@@ -88,14 +88,14 @@ function fakeApi(
 describe('the agent-preset roster store', () => {
   it('offers the four shipped modes and custom ones, never a retired built-in', () => {
     const options = [
-      { id: 'ask', trust: 'system' as const },
+      { id: 'manual', trust: 'system' as const },
       { id: 'standard', trust: 'system' as const },
       { id: 'plan', trust: 'system' as const },
       { id: 'agent', trust: 'system' as const },
       { id: 'creator', trust: 'system' as const },
       { id: 'mine', trust: 'user' as const },
     ]
-    expect(modeOptions(options).map(option => option.id)).toEqual(['ask', 'plan', 'agent', 'creator', 'mine'])
+    expect(modeOptions(options).map(option => option.id)).toEqual(['manual', 'plan', 'agent', 'creator', 'mine'])
   })
 
   it('derives the display options from one roster call', async () => {

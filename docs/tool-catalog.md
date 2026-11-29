@@ -1477,7 +1477,7 @@ Registered only inside live root Agent scopes created after the opt-in Schedule 
 
 ### `memory_forget`
 
-Delete one durable memory entry by the exact id from memory_remember or memory_list. An id that does not exist (already deleted, or from a different workspace) returns deleted: false rather than an error.
+Delete one durable memory entry by the exact id from memory_remember or memory_list. An id that does not exist (already deleted, or from a different workspace; global entries are found too) returns deleted: false rather than an error.
 
 ```json
 {
@@ -1498,7 +1498,7 @@ Source: [`packages/memory/agent-memory/src/tools.ts`](../packages/memory/agent-m
 
 ### `memory_list`
 
-List every durable memory entry saved for the current workspace, most recently updated first, each with the exact id memory_remember and memory_forget expect. Memories are also shown to you automatically at the start of a session, so call this mainly to get exact ids to update or delete.
+List the durable memory entries of the global notebook and of the current workspace (each entry says which), most recently updated first, each with the exact id memory_remember and memory_forget expect. Memories are also shown to you automatically at the start of a session, so call this mainly to get exact ids to update or delete.
 
 ```json
 {
@@ -1511,7 +1511,7 @@ Source: [`packages/memory/agent-memory/src/tools.ts`](../packages/memory/agent-m
 
 ### `memory_remember`
 
-Save or update one durable note for the current workspace, kept across sessions and automatically re-shown to you at the start of every future session opened in this same workspace — you do not need to repeat it yourself. Use it for facts worth remembering beyond this conversation: a standing preference, a decision and why it was made, a constraint, or a fact about this project that is not obvious from the code or git history. Do not use it for anything already recorded in the repository or derivable from it. Keep text short and self-contained (at most 2000 characters); prefer several short entries over one long one. Pass id (from memory_list) to overwrite an existing entry in place instead of creating a new one. Each workspace holds at most 40 entries; delete one with memory_forget before adding another once full.
+Save or update one durable note, kept across sessions and automatically re-shown to you at the start of every future session — you do not need to repeat it yourself. There are two notebooks. scope "workspace" (default) is for this project: decisions and why, constraints, non-obvious facts, and what the user proposed or what is in progress, so that other sessions here have the context. scope "global" is shared by every workspace: the lasting preferences of the user, facts about their machine or environment, and rules that apply everywhere. Use it for what is worth remembering beyond this conversation and judge for yourself what that is, as the user will rarely say so. Do not use it for anything already recorded in the repository or derivable from it. Keep text short and self-contained (at most 2000 characters); prefer several short entries over one long one. Pass id (from memory_list) to overwrite an existing entry in place instead of creating a new one. Each notebook holds at most 40 entries; delete one with memory_forget before adding another once full.
 
 ```json
 {
@@ -1524,6 +1524,14 @@ Save or update one durable note for the current workspace, kept across sessions 
     "id": {
       "type": "string",
       "description": "An existing entry id (from memory_list) to overwrite instead of creating a new one."
+    },
+    "scope": {
+      "type": "string",
+      "description": "Notebook for a new entry: workspace (default) or global. Ignored when id is given.",
+      "enum": [
+        "workspace",
+        "global"
+      ]
     }
   },
   "required": [

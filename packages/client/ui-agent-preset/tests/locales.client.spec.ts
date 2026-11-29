@@ -8,7 +8,7 @@ const translate = (bundle: typeof en) => (key: keyof typeof en): string => bundl
 describe('preset display copy', () => {
   it.each([
     ['agent', 'presetAgentName', 'presetAgentDescription'],
-    ['ask', 'presetAskName', 'presetAskDescription'],
+    ['manual', 'presetAskName', 'presetAskDescription'],
     ['plan', 'presetPlanName', 'presetPlanDescription'],
     ['creator', 'presetCreatorName', 'presetCreatorDescription'],
   ] as const)('localizes the shipped %s preset in English and Chinese', (id, nameKey, descriptionKey) => {

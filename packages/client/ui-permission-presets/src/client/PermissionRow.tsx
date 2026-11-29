@@ -25,6 +25,8 @@ export interface PermissionRowInjected {
   load: () => Promise<void>
   /** Persist one advertised preset. */
   select: (preset: string) => Promise<void>
+  /** Persist one confirmation-rule toggle under `confirmBefore`. */
+  setConfirmRule?: (rule: 'gitPush' | 'deleteFiles' | 'externalCommands', enabled: boolean) => Promise<void>
 }
 
 /** Full component props. */
@@ -38,7 +40,7 @@ export type PermissionRowProps =
  * @param props - composed slot props.
  * @returns the row, or null when the host does not expose permission settings.
  */
-export function PermissionRow({ load, select, usePermission, t }: PermissionRowProps) {
+export function PermissionRow({ load, select, setConfirmRule, usePermission, t }: PermissionRowProps) {
   const state = usePermission(snapshot => snapshot)
   const [open, setOpen] = useState(false)
   const [confirmingFullAccess, setConfirmingFullAccess] = useState(false)
@@ -62,45 +64,74 @@ export function PermissionRow({ load, select, usePermission, t }: PermissionRowP
     displayPermissionPreset(option.id, option.label, t)
   const label = selected !== undefined ? optionLabel(selected) : (busy ? t('loading') : t('unavailable'))
   const description: string = state.error ?? t('description')
+  const confirmBefore = state.confirmBefore ?? { gitPush: true, deleteFiles: false, externalCommands: false }
+  const ruleItems: readonly { key: 'gitPush' | 'deleteFiles' | 'externalCommands'; label: string }[] = [
+    { key: 'gitPush', label: t('rules.gitPush') },
+    { key: 'deleteFiles', label: t('rules.deleteFiles') },
+    { key: 'externalCommands', label: t('rules.externalCommands') },
+  ]
 
   return (
     <>
-      <div className={css.row}>
-        <div className={css.rowText}>
-          <div className={css.title}>{t('title')}</div>
-          <div className={css.desc} role={state.error === null ? undefined : 'alert'}>{description}</div>
+      <div className={css.group}>
+        <div className={css.row}>
+          <div className={css.rowText}>
+            <div className={css.title}>{t('title')}</div>
+            <div className={css.desc} role={state.error === null ? undefined : 'alert'}>{description}</div>
+          </div>
+          <Menu
+            open={open}
+            onClose={() => { setOpen(false) }}
+            items={state.options.map(option => ({ id: option.id, label: optionLabel(option) }))}
+            selectedId={state.currentValue}
+            onSelect={(id) => {
+              setOpen(false)
+              if (id === state.currentValue) return
+              if (id === FULL_ACCESS_PRESET) {
+                setAcknowledged(false)
+                setConfirmingFullAccess(true)
+                return
+              }
+              void select(id)
+            }}
+            align="end"
+            portal
+            anchor={(
+              <button
+                type="button"
+                className={css.selector}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                disabled={busy || !state.writable || state.options.length === 0}
+                onClick={() => { setOpen(value => !value) }}
+              >
+                {label}
+                <IconChevronDownOutline14 className={css.chevron} />
+              </button>
+            )}
+          />
         </div>
-        <Menu
-          open={open}
-          onClose={() => { setOpen(false) }}
-          items={state.options.map(option => ({ id: option.id, label: optionLabel(option) }))}
-          selectedId={state.currentValue}
-          onSelect={(id) => {
-            setOpen(false)
-            if (id === state.currentValue) return
-            if (id === FULL_ACCESS_PRESET) {
-              setAcknowledged(false)
-              setConfirmingFullAccess(true)
-              return
-            }
-            void select(id)
-          }}
-          align="end"
-          portal
-          anchor={(
-            <button
-              type="button"
-              className={css.selector}
-              aria-haspopup="menu"
-              aria-expanded={open}
-              disabled={busy || !state.writable || state.options.length === 0}
-              onClick={() => { setOpen(value => !value) }}
-            >
-              {label}
-              <IconChevronDownOutline14 className={css.chevron} />
-            </button>
-          )}
-        />
+        {setConfirmRule !== undefined && state.status === 'ready' && (
+          <div className={css.rulesBlock}>
+            <div className={css.rulesHeader}>
+              <div className={css.rulesTitle}>{t('rules.title')}</div>
+              <div className={css.desc}>{t('rules.description')}</div>
+            </div>
+            <div className={css.rulesList}>
+              {ruleItems.map(rule => (
+                <label key={rule.key} className={css.ruleToggle}>
+                  <input
+                    type="checkbox"
+                    checked={confirmBefore[rule.key]}
+                    disabled={busy || !state.writable}
+                    onChange={(event) => { void setConfirmRule(rule.key, event.target.checked) }}
+                  />
+                  <span>{rule.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
       <RiskConfirmation
         open={confirmingFullAccess}

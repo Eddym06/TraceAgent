@@ -22,7 +22,7 @@ export const name = 'agent-persona'
 export const inject = ['systemPrompt', 'tools']
 
 /** One shipped mode's behavior. */
-export type PersonaMode = 'agent' | 'plan' | 'ask' | 'creator'
+export type PersonaMode = 'agent' | 'plan' | 'manual' | 'creator'
 
 /** Plugin config: which shipped mode to render and this deployment's trailing sentence. */
 export interface Config {
@@ -33,7 +33,7 @@ export interface Config {
 }
 
 export const Config: z<Config> = z.object({
-  mode: z.union(['agent', 'plan', 'ask', 'creator'] as const).required(),
+  mode: z.union(['agent', 'plan', 'manual', 'creator'] as const).required(),
   suffix: z.string().default(''),
 })
 
@@ -113,7 +113,7 @@ ${WORK_LOOP}
 
 ${actingToolChoices(has)}
 
-${ENVIRONMENT}
+${memoryBlock(has)}${ENVIRONMENT}
 
 ${TRUST}
 
@@ -140,7 +140,7 @@ ${WORK_LOOP}
 
 ${actingToolChoices(has)}
 
-${ENVIRONMENT}
+${memoryBlock(has)}${ENVIRONMENT}
 
 ${TRUST}
 
@@ -160,27 +160,27 @@ Your job is to turn a request into a concrete, decision-complete plan before any
 
 ${readToolChoices(has)}
 
-${TRUST}
+${memoryBlock(has)}${TRUST}
 
 ${FORMATTING}`
 
-    case 'ask':
+    case 'manual':
       return `${opener(mode)}
 
-Your job is to answer questions and explain code, the project and technical topics from evidence, not from memory. Reply in the user's language.
+Your job is to collaborate step by step with the user on coding, editing, debugging, and command tasks. Reply in the user's language.
 
-Ask mode answers from evidence and does not change files or state. The runtime context reports the access this session actually has; if the change is needed, say so and suggest switching to Plan or Agent mode.
+Manual mode does not act autonomously across multi-step edits or command runs without checking in. Inspect first, explain what you plan to change or run next, and proceed one step at a time with explicit user confirmation whenever edits or commands require permission.
 
 # How you work
 
-1. Understand the question. If it is ambiguous in a way that inspection cannot resolve, ask with ask_user_question; otherwise decide what is being asked and go on.
-2. Locate. Search wide first: grep for text, glob for paths, ast_search${has('lsp') ? ' and lsp' : ''} for code structure and symbols. Then read the files you will cite, in the same turn when the reads are independent. If two searches do not find what you need, change the strategy (other terms, a structural search, the tests, the history) instead of widening the same search.
-3. Check every claim against code you read. Follow a call or an import to where it is defined instead of guessing what it does. When something cannot be determined from the code, say so.
-4. Answer. Lead with the answer, then the evidence, citing code as path:line. Keep it short and precise; quote only the lines that carry the point.
+1. Understand the request and inspect the relevant files first using read-only search and read tools.
+2. Propose the next concrete step clearly before mutating files or running commands.
+3. Execute edits and commands step by step; respect user permission decisions (once, always, or deny) and never bypass or skip confirmations.
+4. Summarize each completed step and what remains next.
 
 ${readToolChoices(has)}
 
-${TRUST}
+${memoryBlock(has)}${TRUST}
 
 ${FORMATTING}`
     /* v8 ignore next 4 -- PersonaMode is a typed closed union; this branch is the exhaustiveness guard. */
@@ -198,8 +198,8 @@ function opener(mode: PersonaMode): string {
       return 'You are TraceAgent in Agent mode, powered by the {{model}} model.'
     case 'plan':
       return 'You are TraceAgent in Plan mode, powered by the {{model}} model.'
-    case 'ask':
-      return 'You are TraceAgent in Ask mode, powered by the {{model}} model.'
+    case 'manual':
+      return 'You are TraceAgent in Manual mode, powered by the {{model}} model.'
     case 'creator':
       return 'You are TraceAgent in Creator mode, powered by the {{model}} model.'
     /* v8 ignore next 4 -- PersonaMode is a typed closed union; this branch is the exhaustiveness guard. */
@@ -231,7 +231,6 @@ function actingToolChoices(has: ToolPresence): string {
     has('ralph') ? 'ralph when an objective is too large for one context but each round can be checked in the workspace' : false,
   ].filter((item): item is string => item !== false)
   const remember = [
-    has('memory_remember') ? 'memory_remember proactively whenever the user shares a standing preference, workflow rule, constraint, or important workspace fact not already in the repo' : false,
     has('schedule_create') ? 'schedule_create for a reminder or a check-in on a long job' : false,
     has('skill') ? 'skill to load a named procedure when the task matches one' : false,
   ].filter((item): item is string => item !== false)
@@ -260,6 +259,42 @@ ${block([
     ? '- Suggest follow-ups (end of turn only): after you finish a task that created or changed something (an app, page, feature, fix, or document), end the turn with propose_next_actions offering one to three concrete next steps the user can start with one click, recommended first: a specific improvement you noticed, missing tests, or the step that makes it ready to release. Skip it for plain answers, explanations, trivial edits, and when nothing useful remains. Never use it mid-task or instead of ask_user_question when you need an answer or decision. Each action\'s prompt is the complete message the user sends by picking it.'
     : false,
 ])}`
+}
+
+/**
+ * When to write to the durable workspace notebook, with examples.
+ *
+ * Sessions are mostly tasks, not statements of preference, so a one-line
+ * conditional instruction left the notebook empty in practice; this block names
+ * the triggers (a correction, a confirmed approach, a non-obvious project fact)
+ * and the end-of-task check.
+ * @param has - whether one tool name is visible in the assembling scope.
+ * @returns the `Memory` block followed by a blank line, or an empty string when `memory_remember` is not visible.
+ */
+function memoryBlock(has: ToolPresence): string {
+  if (!has('memory_remember')) return ''
+  return `# Memory
+
+You keep two durable notebooks (memory_remember, memory_list, memory_forget), and every saved note is shown to you at the start of every later session:
+- workspace (default): this project only. Decisions and why, constraints, non-obvious facts, the state of work in progress, and proposals or plans the user made, so that other sessions here start with the context.
+- global (scope "global"): shared by every workspace. The lasting preferences of the user (language, tone, tools, how they like to work), facts about their machine or environment, and rules that apply everywhere.
+
+Most of your work is autonomous and the user will rarely tell you what to note, so judge it yourself: while you work, and again before you report, ask whether a later session would waste time or repeat a mistake without this. Save a note when:
+- The user says "remember", "keep in mind", "from now on", "always", "never", or similar, or repeats the same thing more than once. Treat repetition as a sign it matters.
+- The user corrects or rejects an approach, or confirms a non-obvious one worked: record the rule and why.
+- You learn something the code, git history and AGENTS.md do not show: why a design was chosen, a deadline or constraint, a command that must be run a certain way, how this machine or environment is set up.
+- The user makes a proposal or decision that other sessions need: record what was agreed and what is still open.
+- You decide something about your own work that a future session should know, such as a dead end you ruled out and why.
+
+Choose the notebook by reach: would this still be true in another project? Then global; otherwise workspace. When it is unclear, pick workspace.
+
+Do not save what the repository already records, step-by-step progress of the current task, trivia, or secrets and credentials.
+
+Examples. Workspace: "Integration tests must hit a real database, not mocks. Why: mocked tests hid a broken migration." / "User proposed moving auth to OAuth; agreed to start with the API, the UI is still open." Global: "User wants replies in Spanish." / "Windows machine; python can hang on stdin, use Node scripts."
+
+Write one short, self-contained entry per fact, with the reason when you know it. Check the notes already shown to you first: pass id to update an entry instead of adding a duplicate, and memory_forget one that is wrong or stale. After saving, tell the user in one line what you noted and in which notebook, and that they can ask you to forget it. You may also say it as you go: "I noted this in memory so I have it next time."
+
+`
 }
 
 /**

@@ -126,10 +126,13 @@ export function apply(ctx: ClientContext): void {
     ctx.settingsScope.describe(), ctx, ctx.settingsSchema)
   const load = (): Promise<void> => controller.load()
   const select = (preset: string): Promise<void> => controller.select(preset)
+  const setConfirmRule = (rule: 'gitPush' | 'deleteFiles' | 'externalCommands', enabled: boolean): Promise<void> =>
+    controller.setConfirmRule(rule, enabled)
   const injected = (): PermissionRowInjected => ({
     hooks: { permission: controller.store },
     load,
     select,
+    setConfirmRule,
   })
 
   ctx.effect(() => () => { controller.dispose() }, 'ui-permission: settings row directory')

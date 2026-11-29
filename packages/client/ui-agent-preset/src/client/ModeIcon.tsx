@@ -14,10 +14,9 @@ const PATHS: Readonly<Record<string, ReactNode>> = {
       <path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" />
     </>
   ),
-  ask: (
+  manual: (
     <>
-      <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
-      <path d="M10 9.5a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.5M12 15.2h.01" />
+      <path d="M5 7h8M17 7h2M13 5v4M5 12h2M11 12h8M7 10v4M5 17h10M19 17h0M15 15v4" />
     </>
   ),
   creator: (

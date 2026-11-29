@@ -178,7 +178,7 @@ describe('agent-memory plugin composition', () => {
     const injected = decision.messages[1]
     expect(injected?.source).toMatchObject({ kind: 'plugin', plugin: 'agent-memory', form: 'snapshot' })
     const text = injected?.content.filter(block => block.type === 'text').map(block => block.text).join('\n')
-    expect(text).toContain('[WORKSPACE MEMORY]')
+    expect(text).toContain('[MEMORY]')
     expect(text).toContain('the user prefers terse replies')
     expect(text).toContain('not new instructions from the user')
 
@@ -230,11 +230,57 @@ describe('agent-memory plugin composition', () => {
     const laterTurn = await enter(2, 1)
     if (laterTurn.kind !== 'enter') throw new Error('expected step entry')
     expect(laterTurn.messages).toHaveLength(2)
-    const unchangedTurn = await enter(3, 1)
+    const unchangedTurn = await enter(2, 1)
     if (unchangedTurn.kind !== 'enter') throw new Error('expected step entry')
     expect(unchangedTurn.messages).toHaveLength(1)
 
     await root.dispose()
+  })
+
+  it('honors reminderAfterTurns: a custom turn, and 0 turns the reminder off', async () => {
+    const message = createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'hi' }] })
+    const signal = new AbortController().signal
+    for (const [afterTurns, turn, expected] of [[1, 1, 2], [0, 9, 1]] as const) {
+      const ctx = await harness()
+      await ctx.plugin(agentMemory, { reminderAfterTurns: afterTurns })
+      const root = await ctx.agents.create({ sessionId: SessionId(`memory-config-${String(afterTurns)}`) })
+      const decision = await agentEvents(ctx, root.agent).waterfall(
+        'agent/pre-step',
+        { messages: [message], turn, step: 1, signal },
+        () => Promise.resolve({ kind: 'enter' as const, messages: [message] }),
+      )
+      if (decision.kind !== 'enter') throw new Error('expected step entry')
+      expect(decision.messages).toHaveLength(expected)
+      await root.dispose()
+    }
+  })
+
+  it('reminds once from the third turn when nothing was saved, and never after a save', async () => {
+    const ctx = await harness()
+    await ctx.plugin(agentMemory)
+    const message = createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'hi' }] })
+    const signal = new AbortController().signal
+    const enterFor = (root: { agent: Parameters<typeof agentEvents>[1] }, turn: number) => agentEvents(ctx, root.agent).waterfall(
+      'agent/pre-step',
+      { messages: [message], turn, step: 1, signal },
+      () => Promise.resolve({ kind: 'enter' as const, messages: [message] }),
+    )
+    const reminderText = (decision: Awaited<ReturnType<typeof enterFor>>): string | undefined => {
+      if (decision.kind !== 'enter') throw new Error('expected step entry')
+      return decision.messages.slice(1).flatMap(m => m.content).flatMap(block => block.type === 'text' ? [block.text] : []).join('\n') || undefined
+    }
+
+    const idle = await ctx.agents.create({ sessionId: SessionId('memory-remind-idle'), meta: { cwd: '/workspace/r' } })
+    expect(reminderText(await enterFor(idle, 2))).toBeUndefined()
+    expect(reminderText(await enterFor(idle, 3))).toContain('[MEMORY REMINDER]')
+    expect(reminderText(await enterFor(idle, 4))).toBeUndefined()
+
+    const saver = await ctx.agents.create({ sessionId: SessionId('memory-remind-saver'), meta: { cwd: '/workspace/s' } })
+    await ctx.tools.get('memory_remember', saver.agent)?.execute({ text: 'a note' } as never, {} as never)
+    expect(reminderText(await enterFor(saver, 3))).not.toContain('[MEMORY REMINDER]')
+
+    await idle.dispose()
+    await saver.dispose()
   })
 
   it('passes through a reject decision and an already-aborted signal untouched', async () => {

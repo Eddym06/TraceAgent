@@ -52,6 +52,7 @@ describe('permission settings store', () => {
   it('derives dynamic options and host labels from the descriptor schema', () => {
     expect(resolveDefault(view('read-only'))).toEqual({
       currentValue: 'read-only',
+      confirmBefore: { gitPush: true, deleteFiles: false, externalCommands: false },
       options: [
         { id: 'read-only', label: 'Read Only' },
         { id: 'workspace-write', label: 'Workspace' },
@@ -64,7 +65,7 @@ describe('permission settings store', () => {
         2: { type: 'object', dict: { defaultPreset: 1 } },
       },
     }
-    expect(resolveDefault(view('read-only', 0, single))).toEqual({
+    expect(resolveDefault(view('read-only', 0, single))).toMatchObject({
       currentValue: 'read-only',
       options: [{ id: 'read-only', label: 'Read Only' }],
     })

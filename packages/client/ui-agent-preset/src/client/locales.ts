@@ -23,6 +23,7 @@ export type AgentPresetSettingsKey =
   | 'customizeMenu' | 'customizeTitle' | 'customizeIntro' | 'customizeClose'
   | 'customizeCancel' | 'customizeSave' | 'customizePlaceholder' | 'customizeFailed'
   | 'agentWarnTitle' | 'agentWarnDescription' | 'agentWarnAcknowledge' | 'agentWarnCancel' | 'agentWarnConfirm'
+  | 'implementPlan'
 
 /** English copy. */
 export const en: Record<AgentPresetSettingsKey, string> = {
@@ -32,16 +33,16 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   headerHint: 'The agent preset this session runs, fixed when it started',
   nav: 'Agent presets',
   sectionIntro:
-    'Choose Ask, Plan, Agent, or Creator for each new task. You can also create custom modes from any of these presets.',
+    'Choose Manual, Plan, Agent, or Creator for each new task. You can also create custom modes from any of these presets.',
   builtIn: 'Built-in',
   setDefault: 'Set as default',
   view: 'View',
   presetAgentName: 'Agent',
   presetAgentDescription:
     'Autonomous lead agent: explores, edits, runs commands, uses skills and MCP servers, and delegates to subagents. Reach is set by the access selector.',
-  presetAskName: 'Ask',
+  presetAskName: 'Manual',
   presetAskDescription:
-    'Read-only answers and explanations. Investigates the code and the web without changing anything.',
+    'Step-by-step agent that works alongside you and asks permission before edits or commands.',
   presetPlanName: 'Plan',
   presetPlanDescription:
     'Explores the project and produces a decision-complete plan before any change is made.',
@@ -89,7 +90,7 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   showPicker: 'Allow switching Agent modes',
   showPickerBeta: 'Beta',
   showPickerDescription:
-    'Choose Ask, Plan, Agent, or Creator for a new task. Existing conversations keep the mode they started with.',
+    'Choose Manual, Plan, Agent, or Creator for a new task. Existing conversations keep the mode they started with.',
   enablePickerToSetDefault: 'Turn on Agent mode selection to choose a default',
   enablePickerToCreate: 'Turn on Agent mode selection to start Creator mode',
   modeSwitchFailed: 'Could not switch mode.',
@@ -107,6 +108,7 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   agentWarnAcknowledge: 'I understand the risks',
   agentWarnCancel: 'Cancel',
   agentWarnConfirm: 'Switch mode',
+  implementPlan: 'Implement',
 }
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -116,14 +118,14 @@ export const es: Record<AgentPresetSettingsKey, string> = {
   seatHint: 'Preajuste de agente para la sesión que vas a iniciar',
   headerHint: 'El preajuste de agente que usa esta sesión, fijado al iniciarla',
   nav: 'Preajustes de agente',
-  sectionIntro: 'Elige Ask, Plan, Agent o Creator para cada tarea nueva. También puedes crear modos personalizados a partir de cualquiera de estos preajustes.',
+  sectionIntro: 'Elige Manual, Plan, Agent o Creator para cada tarea nueva. También puedes crear modos personalizados a partir de cualquiera de estos preajustes.',
   builtIn: 'Integrado',
   setDefault: 'Establecer como predeterminado',
   view: 'Ver',
   presetAgentName: 'Agent',
   presetAgentDescription: 'Agente principal autónomo: explora, edita, ejecuta comandos, usa habilidades y servidores MCP, y delega en subagentes. El alcance lo define el selector de acceso.',
-  presetAskName: 'Ask',
-  presetAskDescription: 'Respuestas y explicaciones de solo lectura. Investiga el código y la web sin cambiar nada.',
+  presetAskName: 'Manual',
+  presetAskDescription: 'Agente paso a paso que trabaja junto a ti y pide permiso antes de editar archivos o ejecutar comandos.',
   presetPlanName: 'Plan',
   presetPlanDescription: 'Explora el proyecto y produce un plan completo para decidir antes de hacer cualquier cambio.',
   presetCreatorName: 'Creator',
@@ -165,7 +167,7 @@ export const es: Record<AgentPresetSettingsKey, string> = {
   deleting: 'Eliminando…',
   showPicker: 'Permitir cambiar el modo de Agent',
   showPickerBeta: 'Beta',
-  showPickerDescription: 'Elige Ask, Plan, Agent o Creator para una tarea nueva. Las conversaciones existentes conservan el modo con el que empezaron.',
+  showPickerDescription: 'Elige Manual, Plan, Agent o Creator para una tarea nueva. Las conversaciones existentes conservan el modo con el que empezaron.',
   enablePickerToSetDefault: 'Activa la selección de modo de Agent para elegir un predeterminado',
   enablePickerToCreate: 'Activa la selección de modo de Agent para iniciar el modo Creator',
   modeSwitchFailed: 'No se pudo cambiar de modo.',
@@ -183,6 +185,7 @@ export const es: Record<AgentPresetSettingsKey, string> = {
   agentWarnAcknowledge: 'Entiendo los riesgos',
   agentWarnCancel: 'Cancelar',
   agentWarnConfirm: 'Cambiar de modo',
+  implementPlan: 'Implementar',
 }
 
 // The resolution itself is the shared fold in `dsh-agent-presets/display`,

@@ -41,7 +41,7 @@ interface PresetLocaleKeys {
 
 const BUILT_IN_PRESET_KEYS: Readonly<Partial<Record<string, PresetLocaleKeys>>> = {
   agent: { name: 'presetAgentName', description: 'presetAgentDescription' },
-  ask: { name: 'presetAskName', description: 'presetAskDescription' },
+  manual: { name: 'presetAskName', description: 'presetAskDescription' },
   plan: { name: 'presetPlanName', description: 'presetPlanDescription' },
   creator: { name: 'presetCreatorName', description: 'presetCreatorDescription' },
 }

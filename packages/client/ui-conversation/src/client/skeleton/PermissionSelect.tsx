@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import clsx from 'clsx'
-import type { AutonomyDialLevel, PermissionSelect as PermissionSelectValue, TurnLimitsSpec } from '@eddym06/traceagent-permission-presets/client'
+import type { PermissionSelect as PermissionSelectValue, TurnLimitsSpec } from '@eddym06/traceagent-permission-presets/client'
 import {
   Button, IconChevronDownOutline14, IconFolderOpenOutline16, IconTrashOutline16, Menu, Modal, RiskConfirmation,
   SHIELD_OUTLINE_PATH, SHIELD_OUTLINE_STROKE,
@@ -16,38 +16,8 @@ const FULL_ACCESS = 'danger-full-access'
 const SANDBOX = 'workspace-write'
 /** Menu row id of the Sandbox switch (never a preset name). */
 const SANDBOX_ROW = '__sandbox'
-/** Prefix for autonomy dial menu item ids. */
-const AUTONOMY_PREFIX = '__autonomy:'
 /** Menu row id that opens the per-turn limits modal. */
 const LIMITS_ROW = '__limits'
-
-const AUTONOMY_LEVELS: readonly AutonomyDialLevel[] = ['stepwise', 'guided', 'autonomous']
-
-const AUTONOMY_LABELS: Record<AutonomyDialLevel, 'access.autonomy.stepwise' | 'access.autonomy.guided' | 'access.autonomy.autonomous'> = {
-  stepwise: 'access.autonomy.stepwise',
-  guided: 'access.autonomy.guided',
-  autonomous: 'access.autonomy.autonomous',
-}
-
-const AUTONOMY_ICONS: Record<AutonomyDialLevel, ReactNode> = {
-  stepwise: (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-      <rect x="2.75" y="3.5" width="2" height="9" rx="1" fill="currentColor" />
-      <path d="M6.5 4.2C6.5 3.62 7.13 3.26 7.63 3.55L13.1 6.75C13.6 7.04 13.6 7.76 13.1 8.05L7.63 11.25C7.13 11.54 6.5 11.18 6.5 10.6V4.2Z" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
-    </svg>
-  ),
-  guided: (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-      <circle cx="8" cy="8" r="5.75" stroke="currentColor" strokeWidth="1.35" />
-      <path d="M10.4 5.6L8.95 8.95L5.6 10.4L7.05 7.05L10.4 5.6Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
-    </svg>
-  ),
-  autonomous: (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-      <path d="M9.2 2L4.2 8.7H8L6.8 14L11.8 7.3H8L9.2 2Z" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
-    </svg>
-  ),
-}
 
 type Translate = ComposerBarProps['t']
 
@@ -136,10 +106,8 @@ export interface PermissionSelectProps {
 
 export function PermissionSelect({ value, grants, locked, command, t }: PermissionSelectProps) {
   const [pick, setPick] = useState<string | null>(null)
-  const [autonomyPick, setAutonomyPick] = useState<AutonomyDialLevel | null>(null)
   const [limitsBusy, setLimitsBusy] = useState(false)
   const [open, setOpen] = useState(false)
-  const [autonomyOpen, setAutonomyOpen] = useState(false)
   const [grantsOpen, setGrantsOpen] = useState(false)
   const [confirmation, setConfirmation] = useState<string | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
@@ -151,8 +119,7 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
   const [limitsError, setLimitsError] = useState<string | null>(null)
 
   const pendingValue = pick ?? value?.currentValue
-  const pendingAutonomy = autonomyPick ?? value?.autonomy ?? 'guided'
-  const busy = pick !== null || autonomyPick !== null || limitsBusy || confirmation !== null
+  const busy = pick !== null || limitsBusy || confirmation !== null
   // Sandbox on = any confined preset; off = Full access. The switch only
   // exists while the host offers the confined preset it switches to.
   const sandboxOn = pendingValue !== FULL_ACCESS
@@ -176,17 +143,8 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
     submit(id)
   }, [submit, value?.currentValue])
 
-  const submitAutonomy = useCallback((level: AutonomyDialLevel): void => {
-    setAutonomyOpen(false)
-    if (level === (autonomyPick ?? value?.autonomy ?? 'guided')) return
-    setAutonomyPick(level)
-    void command(`/autonomy ${level}`)
-      .catch(() => false)
-      .then(() => { setAutonomyPick(null) })
-  }, [autonomyPick, command, value?.autonomy])
-
   const openLimitsModal = useCallback((): void => {
-    setAutonomyOpen(false)
+    setOpen(false)
     const active = value?.limits
     setMinutesDraft(active?.minutes !== undefined ? String(active.minutes) : '')
     setStepsDraft(active?.steps !== undefined ? String(active.steps) : '')
@@ -255,7 +213,6 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
   useEffect(() => {
     if (!locked && value !== undefined) return
     setOpen(false)
-    setAutonomyOpen(false)
     setGrantsOpen(false)
     setLimitsOpen(false)
     setAcknowledged(false)
@@ -304,40 +261,30 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
       }
     })
 
-  const currentAutonomy = pendingAutonomy
-  const currentAutonomyLabel = t(AUTONOMY_LABELS[currentAutonomy])
   const limitsBadge = formatLimitsBadge(value.limits, t)
 
-  const accessFooter: MenuEntry[] = hasSandbox
-    ? [{
-      id: SANDBOX_ROW,
-      disabled: locked || busy,
-      label: (
-        <span className={css.sandboxRow}>
-          <span className={css.sandboxLabel}>{t('input.sandbox')}</span>
-          <span
-            role="switch"
-            aria-checked={sandboxOn}
-            aria-label={t('input.sandbox')}
-            aria-keyshortcuts="Control+Alt+S Meta+Alt+S"
-            title={`${t(sandboxOn ? 'input.sandboxOn' : 'input.sandboxOff')} · ${t('input.sandboxShortcut')}`}
-            className={clsx(css.sandboxTrack, sandboxOn && css.sandboxOn)}
-          >
-            <span className={css.sandboxThumb} />
+  const accessFooter: MenuEntry[] = [
+    ...(hasSandbox
+      ? [{
+        id: SANDBOX_ROW,
+        disabled: locked || busy,
+        label: (
+          <span className={css.sandboxRow}>
+            <span className={css.sandboxLabel}>{t('input.sandbox')}</span>
+            <span
+              role="switch"
+              aria-checked={sandboxOn}
+              aria-label={t('input.sandbox')}
+              aria-keyshortcuts="Control+Alt+S Meta+Alt+S"
+              title={`${t(sandboxOn ? 'input.sandboxOn' : 'input.sandboxOff')} · ${t('input.sandboxShortcut')}`}
+              className={clsx(css.sandboxTrack, sandboxOn && css.sandboxOn)}
+            >
+              <span className={css.sandboxThumb} />
+            </span>
           </span>
-        </span>
-      ),
-    } satisfies MenuEntry]
-    : []
-
-  const autonomyItems: MenuEntry[] = AUTONOMY_LEVELS.map((level): MenuEntry => ({
-    id: `${AUTONOMY_PREFIX}${level}`,
-    disabled: locked || busy,
-    icon: AUTONOMY_ICONS[level],
-    label: t(AUTONOMY_LABELS[level]),
-  }))
-
-  const autonomyFooter: MenuEntry[] = [
+        ),
+      } satisfies MenuEntry]
+      : []),
     { type: 'separator', id: '__limits_sep' },
     {
       id: LIMITS_ROW,
@@ -392,6 +339,7 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
         footer={accessFooter}
         onSelect={(id) => {
           if (id === SANDBOX_ROW) { toggleSandbox(); return }
+          if (id === LIMITS_ROW) { openLimitsModal(); return }
           choose(id)
         }}
         onClose={() => { setOpen(false) }}
@@ -410,7 +358,6 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
             disabled={locked || busy}
             onClick={() => {
               setGrantsOpen(false)
-              setAutonomyOpen(false)
               setOpen(!open)
             }}
           >
@@ -418,42 +365,6 @@ export function PermissionSelect({ value, grants, locked, command, t }: Permissi
               ? <span className={css.triggerIcon} aria-hidden>{permissionGlyph(currentValue)}</span>
               : <span className={css.triggerLabel}>{currentLabel}</span>}
             <span className={clsx(css.chevron, open && css.chevronOpen)} aria-hidden>
-              <IconChevronDownOutline14 />
-            </span>
-          </button>
-        }
-      />
-      <Menu
-        open={autonomyOpen}
-        items={autonomyItems}
-        selectedId={`${AUTONOMY_PREFIX}${currentAutonomy}`}
-        footer={autonomyFooter}
-        onSelect={(id) => {
-          if (id === LIMITS_ROW) { openLimitsModal(); return }
-          if (id.startsWith(AUTONOMY_PREFIX)) {
-            submitAutonomy(id.slice(AUTONOMY_PREFIX.length) as AutonomyDialLevel)
-          }
-        }}
-        onClose={() => { setAutonomyOpen(false) }}
-        side="top"
-        portal
-        autoFocus
-        anchor={
-          <button
-            type="button"
-            className={css.trigger}
-            data-autonomy={currentAutonomy}
-            aria-label={`${t('access.autonomy.heading')}: ${currentAutonomyLabel}`}
-            title={`${t('access.autonomy.heading')}: ${currentAutonomyLabel} · ${limitsBadge}`}
-            disabled={locked || busy}
-            onClick={() => {
-              setGrantsOpen(false)
-              setOpen(false)
-              setAutonomyOpen(!autonomyOpen)
-            }}
-          >
-            <span className={css.triggerIcon} aria-hidden>{AUTONOMY_ICONS[currentAutonomy]}</span>
-            <span className={clsx(css.chevron, autonomyOpen && css.chevronOpen)} aria-hidden>
               <IconChevronDownOutline14 />
             </span>
           </button>

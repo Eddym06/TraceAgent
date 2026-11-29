@@ -17,11 +17,11 @@
  */
 
 /** Bezel width in CSS pixels: how far from the edge the lens bends. */
-const MAX_BEZEL = 28
+const MAX_BEZEL = 20
 /** Peak shift as a multiple of the bezel width. */
-const STRENGTH = 2
+const STRENGTH = 1.15
 /** Peak opacity of the edge glow. */
-const GLOW = 0.3
+const GLOW = 0.22
 const MAX_FILTERS = 64
 const RESIZE_DEBOUNCE_MS = 140
 
@@ -67,8 +67,9 @@ export function buildLensMap(width: number, height: number, radius: number, beze
       const depth = -outside
       let shiftX = 0
       let shiftY = 0
-      if (depth >= 0 && depth < bezel) {
-        const falloff = (1 - depth / bezel) ** 2
+      if (depth > -0.5 && depth < bezel) {
+        const edgeAA = Math.max(0, Math.min(1, (depth + 0.5) / 1.5))
+        const falloff = edgeAA * (1 - Math.max(0, depth) / bezel) ** 2
         // Inward: the edge shows what lies deeper inside the pane.
         shiftX = -nx * falloff
         shiftY = -ny * falloff
@@ -108,7 +109,10 @@ export function buildEdgeGlow(width: number, height: number, radius: number, bez
       data[at] = 255
       data[at + 1] = 255
       data[at + 2] = 255
-      data[at + 3] = depth >= 0 && depth < bezel ? 255 * peak * (1 - depth / bezel) ** 3 : 0
+      const edgeAA = Math.max(0, Math.min(1, (depth + 0.5) / 1.5))
+      data[at + 3] = depth > -0.5 && depth < bezel
+        ? 255 * peak * edgeAA * (1 - Math.max(0, depth) / bezel) ** 3
+        : 0
     }
   }
   return data

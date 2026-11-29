@@ -19,7 +19,7 @@ afterEach(() => {
 })
 
 describe('ModeIcon', () => {
-  it.each(['agent', 'plan', 'ask', 'creator'])('draws a glyph for %s', (id) => {
+  it.each(['agent', 'plan', 'manual', 'creator'])('draws a glyph for %s', (id) => {
     const { container } = render(<>{ModeIcon({ id, size: 14 })}</>)
     const svg = container.querySelector('svg')!
     expect(svg.getAttribute('width')).toBe('14')
@@ -39,7 +39,7 @@ const ROSTER: AgentPresetSettingsState = {
     { id: 'creator', trust: 'system' },
     { id: 'agent', trust: 'system' },
     { id: 'plan', trust: 'system' },
-    { id: 'ask', trust: 'system', access: 'read-only' },
+    { id: 'manual', trust: 'system', access: 'workspace-write' },
     { id: 'mine', trust: 'user', name: 'Mine', access: 'danger-full-access' },
   ],
 }
@@ -85,14 +85,14 @@ describe('ModeSelect', () => {
     expect(screen.getByRole('button', { name: 'Mode: Agent' })).toBeTruthy()
     cleanup()
     mount({ current: 'minimal' })
-    expect(screen.getByRole('button', { name: 'Mode: Ask' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mode: Manual' })).toBeTruthy()
   })
 
-  it('lists the four modes with glyphs in menu order and switches without a prompt for ask', async () => {
+  it('lists the four modes with glyphs in menu order and switches without a prompt for manual', async () => {
     const view = mount({ current: 'agent' })
     fireEvent.click(screen.getByRole('button', { name: 'Mode: Agent' }))
     const items = screen.getAllByRole('menuitem')
-    expect(items.map(item => item.textContent)).toEqual(expect.arrayContaining(['Ask', 'Plan', 'Agent', 'Creator']))
+    expect(items.map(item => item.textContent)).toEqual(expect.arrayContaining(['Manual', 'Plan', 'Agent', 'Creator']))
     expect(items.slice(0, 4).every(item => item.querySelector('svg') !== null)).toBe(true)
     fireEvent.click(items.find(item => item.textContent === 'Plan')!)
     await waitFor(() => { expect(view.select).toHaveBeenCalledWith('s1', 'plan') })
@@ -103,7 +103,7 @@ describe('ModeSelect', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mode: Agent' }))
     const labels = screen.getAllByRole('menuitem').map(item => item.textContent)
     expect(labels).not.toContain('Creator')
-    expect(labels).toEqual(expect.arrayContaining(['Ask', 'Plan', 'Agent']))
+    expect(labels).toEqual(expect.arrayContaining(['Manual', 'Plan', 'Agent']))
   })
 
   it('does nothing when the current mode is chosen again', () => {
@@ -137,12 +137,12 @@ describe('ModeSelect', () => {
   it('shows the host refusal and a generic failure on the trigger', async () => {
     mount({ current: 'plan', select: async () => 'Mode is locked' })
     fireEvent.click(screen.getByRole('button', { name: 'Mode: Plan' }))
-    fireEvent.click(screen.getAllByRole('menuitem').find(item => item.textContent === 'Ask')!)
+    fireEvent.click(screen.getAllByRole('menuitem').find(item => item.textContent === 'Manual')!)
     await waitFor(() => { expect(screen.getByRole('button', { name: 'Mode: Plan' }).getAttribute('title')).toBe('Plan · Mode is locked') })
     cleanup()
     mount({ current: 'plan', select: async () => { throw new Error('down') } })
     fireEvent.click(screen.getByRole('button', { name: 'Mode: Plan' }))
-    fireEvent.click(screen.getAllByRole('menuitem').find(item => item.textContent === 'Ask')!)
+    fireEvent.click(screen.getAllByRole('menuitem').find(item => item.textContent === 'Manual')!)
     await waitFor(() => { expect(screen.getByRole('button', { name: 'Mode: Plan' }).getAttribute('title')).toBe(`Plan · ${en.modeSwitchFailed}`) })
   })
 

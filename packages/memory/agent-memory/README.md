@@ -97,3 +97,11 @@ Injected once at the start of the session, so it sits in the reusable prefix; la
 No companion is published because the store and its tools run against a real storage domain, and this package's specs assert the tool results and the injected block directly.
 
 The store and agent tools are separate entry points: the host mounts one store, and each root-agent composition mounts the tools that read it.
+
+## When the model saves
+
+There are two notebooks. The workspace notebook (default) holds project decisions, constraints, non-obvious facts, and proposals or work in progress, so other sessions in that workspace start with the context. The global notebook (`scope: "global"`) is shared by every workspace and holds lasting user preferences and facts about the user's environment. Both are injected at turn 1 step 1, in separate blocks, and the model finds an entry by id in either one.
+
+The persona of each shipped mode carries a `Memory` section (`memoryBlock` in `packages/preset/agent-presets/src/persona.ts`). It tells the model to judge for itself what a later session would need, since the work is mostly autonomous, and names the triggers: "remember"-style phrases or repetition by the user, corrections and confirmed approaches, project or environment facts the repository does not show, user proposals, and the model's own ruled-out dead ends. A successful `memory_remember` returns a second text block asking the model to tell the user in one line what it saved, in which notebook, and that they can ask it to forget the entry.
+
+A root agent that has saved nothing receives one `[MEMORY REMINDER]` notice at step 1 of turn `reminderAfterTurns` (config field, default 3, `0` disables). Saving a note, or receiving the notice, ends it for that agent. The notice is a plugin-sourced message in the session log and adds a few dozen tokens once per session.

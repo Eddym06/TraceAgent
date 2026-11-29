@@ -55,6 +55,7 @@
   border: 0;
   --dsw-elevation-stroke-color: transparent;
   border-radius: 22px;
+  corner-shape: round;
   background: transparent;
   /* Light theme only: a layered, soft cast shadow and a faint hairline so the clear glass reads as a pane
      on a pale page (dark keeps its rim); it also keeps the card visible if the lens is not applied. */

@@ -10,6 +10,7 @@ import { defineTool } from '@eddym06/traceagent-tools'
 import type { GenericCallView } from '@eddym06/traceagent-tools'
 import {
   AgentMemoryStore,
+  GLOBAL_MEMORY_SCOPE,
   MAX_ENTRIES_PER_SCOPE,
   MAX_ENTRY_TEXT_LENGTH,
   MemoryCapacityError,
@@ -23,6 +24,7 @@ const ENTRY_VIEW_SCHEMA = {
   additionalProperties: false,
   properties: {
     id: { type: 'string', required: true },
+    scope: { type: 'string', required: true, enum: ['workspace', 'global'] },
     text: { type: 'string', required: true },
     createdAt: { type: 'string', required: true },
     updatedAt: { type: 'string', required: true },
@@ -59,32 +61,43 @@ const FORGET_OUTPUT_SCHEMA = {
 } as const
 
 const REMEMBER_DESCRIPTION =
-  'Save or update one durable note for the current workspace, kept across sessions and automatically '
-  + 're-shown to you at the start of every future session opened in this same workspace — you do not '
-  + 'need to repeat it yourself. Use it for facts worth remembering beyond this conversation: a '
-  + 'standing preference, a decision and why it was made, a constraint, or a fact about this project '
-  + 'that is not obvious from the code or git history. Do not use it for anything already recorded in '
-  + `the repository or derivable from it. Keep text short and self-contained (at most ${String(MAX_ENTRY_TEXT_LENGTH)} `
+  'Save or update one durable note, kept across sessions and automatically re-shown to you at the start of '
+  + 'every future session — you do not need to repeat it yourself. There are two notebooks. scope "workspace" '
+  + '(default) is for this project: decisions and why, constraints, non-obvious facts, and what the user '
+  + 'proposed or what is in progress, so that other sessions here have the context. scope "global" is shared by '
+  + 'every workspace: the lasting preferences of the user, facts about their machine or environment, and rules that '
+  + 'apply everywhere. Use it for what is worth remembering beyond this conversation and judge for yourself '
+  + 'what that is, as the user will rarely say so. Do not use it for anything already recorded in the '
+  + `repository or derivable from it. Keep text short and self-contained (at most ${String(MAX_ENTRY_TEXT_LENGTH)} `
   + 'characters); prefer several short entries over one long one. Pass id (from memory_list) to overwrite '
-  + `an existing entry in place instead of creating a new one. Each workspace holds at most ${String(MAX_ENTRIES_PER_SCOPE)} `
+  + `an existing entry in place instead of creating a new one. Each notebook holds at most ${String(MAX_ENTRIES_PER_SCOPE)} `
   + 'entries; delete one with memory_forget before adding another once full.'
 
+/** Line appended to a successful save: makes the model tell the user what was saved and how to undo it. */
+const REMEMBER_CONFIRMATION = (id: string): string =>
+  `Saved. In your reply, tell the user in one line what you saved. They can undo it by asking you to forget it (memory_forget id ${id}).`
+
 const LIST_DESCRIPTION =
-  'List every durable memory entry saved for the current workspace, most recently updated first, each '
-  + 'with the exact id memory_remember and memory_forget expect. Memories are also shown to you '
+  'List the durable memory entries of the global notebook and of the current workspace (each entry says which), '
+  + 'most recently updated first, each with the exact id memory_remember and memory_forget expect. Memories are also shown to you '
   + 'automatically at the start of a session, so call this mainly to get exact ids to update or delete.'
 
 const FORGET_DESCRIPTION =
   'Delete one durable memory entry by the exact id from memory_remember or memory_list. An id that does '
-  + 'not exist (already deleted, or from a different workspace) returns deleted: false rather than an error.'
+  + 'not exist (already deleted, or from a different workspace; global entries are found too) returns deleted: false rather than an error.'
 
 /** Pure generic pending card. */
 function present(title: string, kind: 'read' | 'other', rawInput?: unknown): GenericCallView {
   return { card: 'generic', title, kind, ...rawInput === undefined ? {} : { rawInput } }
 }
 
-function entryView(entry: MemoryEntry): { id: string; text: string; createdAt: string; updatedAt: string } {
-  return { id: entry.id, text: entry.text, createdAt: entry.createdAt, updatedAt: entry.updatedAt }
+type NotebookKind = 'workspace' | 'global'
+
+function entryView(
+  entry: MemoryEntry,
+  scope: NotebookKind,
+): { id: string; scope: NotebookKind; text: string; createdAt: string; updatedAt: string } {
+  return { id: entry.id, scope, text: entry.text, createdAt: entry.createdAt, updatedAt: entry.updatedAt }
 }
 
 /** Stable error for failures not safe to expose. */
@@ -99,12 +112,20 @@ function internalError(): { code: 'internal_error'; message: string } {
  * @param ctx - Context owning the memory store.
  * @param toolCtx - Exact agent-scoped context receiving the definitions.
  * @param agent - Exact live owner whose session's cwd selects the scope.
+ * @param onSaved - Called after each successful `memory_remember`, so the owner can stop prompting for a note.
  * @returns Idempotent aggregate disposer for the three registrations.
  */
-export function registerAgentMemoryTools(ctx: Context, toolCtx: Context, agent: Agent): () => void {
+export function registerAgentMemoryTools(ctx: Context, toolCtx: Context, agent: Agent, onSaved?: () => void): () => void {
   const disposers: Array<() => void> = []
   const scope = (): string => agent.session.header.cwd ?? ''
   const store = (): AgentMemoryStore => ctx.agentMemory
+  const scopeOf = (kind: NotebookKind): string => kind === 'global' ? GLOBAL_MEMORY_SCOPE : scope()
+  /** Notebook holding `id`: workspace first, then global; `undefined` when neither does. */
+  const ownerOf = (id: string): NotebookKind | undefined => {
+    if (store().list(scope()).some(entry => entry.id === id)) return 'workspace'
+    if (store().list(GLOBAL_MEMORY_SCOPE).some(entry => entry.id === id)) return 'global'
+    return undefined
+  }
 
   try {
     disposers.push(toolCtx.tools.register(defineTool({
@@ -113,12 +134,22 @@ export function registerAgentMemoryTools(ctx: Context, toolCtx: Context, agent: 
       parameters: {
         text: { type: 'string', required: true, description: 'The note to save.' },
         id: { type: 'string', description: 'An existing entry id (from memory_list) to overwrite instead of creating a new one.' },
+        scope: { type: 'string', enum: ['workspace', 'global'], description: 'Notebook for a new entry: workspace (default) or global. Ignored when id is given.' },
       },
-      output: { schema: REMEMBER_OUTPUT_SCHEMA, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
+      output: {
+        schema: REMEMBER_OUTPUT_SCHEMA,
+        render: (_args, value) => [
+          { type: 'text', text: JSON.stringify(value) },
+          ...'text' in value ? [{ type: 'text' as const, text: REMEMBER_CONFIRMATION(value.id) }] : [],
+        ],
+      },
       presentCall: args => present(`Remember: ${args.text.slice(0, 60)}`, 'other', args),
       async execute(args) {
         try {
-          return entryView(await store().remember(scope(), args.text, args.id))
+          const kind: NotebookKind = args.id === undefined ? args.scope ?? 'workspace' : ownerOf(args.id) ?? 'workspace'
+          const saved = entryView(await store().remember(scopeOf(kind), args.text, args.id), kind)
+          onSaved?.()
+          return saved
         } catch (error: unknown) {
           if (error instanceof MemoryTextInvalidError) return { code: 'invalid_text', message: error.message } as const
           if (error instanceof MemoryEntryNotFoundError) return { code: 'not_found', message: error.message } as const
@@ -133,9 +164,12 @@ export function registerAgentMemoryTools(ctx: Context, toolCtx: Context, agent: 
       description: LIST_DESCRIPTION,
       parameters: {},
       output: { schema: LIST_OUTPUT_SCHEMA, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
-      presentCall: () => present('List workspace memory', 'read'),
+      presentCall: () => present('List memory', 'read'),
       execute() {
-        return Promise.resolve(store().list(scope()).map(entryView))
+        return Promise.resolve([
+          ...store().list(GLOBAL_MEMORY_SCOPE).map(entry => entryView(entry, 'global')),
+          ...store().list(scope()).map(entry => entryView(entry, 'workspace')),
+        ])
       },
     })))
 
@@ -148,7 +182,8 @@ export function registerAgentMemoryTools(ctx: Context, toolCtx: Context, agent: 
       output: { schema: FORGET_OUTPUT_SCHEMA, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
       presentCall: args => present(`Forget memory entry ${args.id}`, 'other', args),
       async execute(args) {
-        return { id: args.id, deleted: await store().forget(scope(), args.id) }
+        const kind = ownerOf(args.id)
+        return { id: args.id, deleted: kind === undefined ? false : await store().forget(scopeOf(kind), args.id) }
       },
     })))
   } catch (error) {

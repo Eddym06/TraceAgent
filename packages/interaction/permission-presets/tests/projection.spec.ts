@@ -226,7 +226,7 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
     const { agent } = await agentFor(ctx, session)
 
     expect((await ctx.commands.execute(agent, '/autonomy', [], new AbortController().signal))?.result)
-      .toEqual({ kind: 'success', text: 'current autonomy guided (available: stepwise, guided, autonomous)' })
+      .toEqual({ kind: 'success', text: 'current autonomy autonomous (available: stepwise, guided, autonomous)' })
     expect((await ctx.commands.execute(agent, '/autonomy invalid', [], new AbortController().signal))?.result)
       .toEqual({ kind: 'error', text: 'unknown autonomy "invalid" (available: stepwise, guided, autonomous)' })
 

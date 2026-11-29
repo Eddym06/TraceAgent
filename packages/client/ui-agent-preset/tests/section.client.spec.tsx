@@ -25,7 +25,7 @@ const READY: AgentPresetSectionState = {
   showPicker: true,
   policySaving: false,
   rows: [
-    { id: 'ask', trust: 'system', isDefault: false, name: 'Ask' },
+    { id: 'manual', trust: 'system', isDefault: false, name: 'Manual' },
     { id: 'plan', trust: 'system', isDefault: false, name: 'Plan' },
     { id: 'agent', trust: 'system', isDefault: true, name: 'Agent' },
     { id: 'standard', trust: 'system', isDefault: false, name: 'Standard mode' },
@@ -96,7 +96,7 @@ describe('the preset list', () => {
 
     // Display copy is what a picker reads; the id stays visible as the key the
     // composition and the session header actually carry.
-    expect(screen.getByText('Ask')).toBeTruthy()
+    expect(screen.getByText('Manual')).toBeTruthy()
     expect(screen.getByText('Plan')).toBeTruthy()
     expect(screen.getByText('Agent')).toBeTruthy()
     expect(screen.queryByText('Standard mode')).toBeNull()

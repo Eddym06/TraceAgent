@@ -5,7 +5,7 @@ import type { Scope, ScopeKey } from '@eddym06/traceagent-scope'
 import SystemPrompt, { renderPrompt } from '@eddym06/traceagent-system-prompt'
 import * as Persona from '../src/persona.ts'
 
-const MODES: readonly Persona.PersonaMode[] = ['agent', 'plan', 'ask', 'creator']
+const MODES: readonly Persona.PersonaMode[] = ['agent', 'plan', 'manual', 'creator']
 
 /**
  * Mint a scope whose holders can reach the prompt registry and the tool registry.
@@ -53,10 +53,10 @@ describe('the shipped personas', () => {
     }
   })
 
-  it('describes Ask mode from the access the session actually has', () => {
-    const text = Persona.personaText('ask', everyTool(true))
-    expect(text).toContain('The runtime context reports the access this session actually has')
-    expect(text).not.toContain('Ask mode is read-only')
+  it('describes Manual mode as collaborative step-by-step execution', () => {
+    const text = Persona.personaText('manual', everyTool(true))
+    expect(text).toContain('step by step')
+    expect(text).toContain('explicit user confirmation')
   })
 
   it('names a tool only when the scope can call it', () => {
@@ -110,7 +110,7 @@ describe('the shipped personas', () => {
     expect(agent.match(/- Move and inspect paths:/g)).toHaveLength(1)
     expect(agent.match(/- Check your work:/g)).toHaveLength(1)
 
-    for (const mode of ['plan', 'ask'] as const) {
+    for (const mode of ['plan', 'manual'] as const) {
       const text = Persona.personaText(mode, only('file_info'))
       expect(text).toContain('file_info to check whether a path exists and what it is')
       expect(text).not.toContain('move_file')
@@ -155,9 +155,9 @@ describe('the shipped personas', () => {
   })
 
   it('drops the citation clause when neither web tool is visible', () => {
-    const ask = Persona.personaText('ask', only('read_document'))
-    expect(ask).toContain('read_document for PDF, Office and HTML')
-    expect(ask).not.toContain('Cite the URL')
+    const manual = Persona.personaText('manual', only('read_document'))
+    expect(manual).toContain('read_document for PDF, Office and HTML')
+    expect(manual).not.toContain('Cite the URL')
   })
 
   it('points the Creator mode at the current harness home', () => {
@@ -173,9 +173,9 @@ describe('the shipped personas', () => {
     ctx.provide('tools', { get: () => undefined } as never)
     const scope = await mintScope(ctx)
 
-    const fiber = await scope.ctx.plugin(Persona, { mode: 'ask', suffix: 'Trailing sentence.' })
+    const fiber = await scope.ctx.plugin(Persona, { mode: 'manual', suffix: 'Trailing sentence.' })
     const prompt = renderPrompt(await ctx.systemPrompt.assemble({ scope: scopeKey(scope) }))
-    expect(prompt).toContain('You are TraceAgent in Ask mode, powered by the test-model model.')
+    expect(prompt).toContain('You are TraceAgent in Manual mode, powered by the test-model model.')
     expect(prompt).toContain('Trailing sentence.')
     expect(prompt).not.toContain('Deployment persona.')
     expect(prompt).not.toContain('lsp for')
@@ -183,7 +183,7 @@ describe('the shipped personas', () => {
     await fiber.dispose()
     const after = renderPrompt(await ctx.systemPrompt.assemble({ scope: scopeKey(scope) }))
     expect(after).toContain('Deployment persona.')
-    expect(after).not.toContain('You are TraceAgent in Ask mode')
+    expect(after).not.toContain('You are TraceAgent in Manual mode')
   })
 
   it('reports tool visibility through the assembling scope', async () => {
