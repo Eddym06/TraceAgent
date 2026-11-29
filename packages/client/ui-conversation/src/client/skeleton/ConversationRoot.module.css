@@ -377,13 +377,8 @@
 
 .composerStack:has([data-edited-files]) .composerDock {
   position: relative;
-  z-index: 0;
+  z-index: 2;
   margin-bottom: -22px;
-}
-
-.composerStack:has([data-edited-files]) [data-composer-card] {
-  position: relative;
-  z-index: 1;
 }
 
 .composerDock {
@@ -481,6 +476,21 @@
      region and the fade band never stretches. The 0px stop is bg-base at
      zero alpha (not white, which the figma export hardcodes) so both themes
      fade from their own base. */
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ta-canvas) 0%, transparent) 0px,
+    var(--ta-canvas) 36px
+  );
+}
+
+/* When dock cards (Plan, Goal, EditedFiles) sit above the composer, move the
+   36px transcript fade down to the input wrapper so text still reaches and
+   refracts through the composer's liquid-glass lens. */
+.root[data-phase='active'] .composerSeat:has(.composerDock > *) {
+  background: transparent;
+}
+
+.root[data-phase='active'] .composerSeat:has(.composerDock > *) .composerStack > :not(.composerDock) > * {
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--ta-canvas) 0%, transparent) 0px,
