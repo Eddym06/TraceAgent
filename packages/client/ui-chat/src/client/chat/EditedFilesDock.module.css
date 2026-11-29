@@ -29,7 +29,7 @@
     calc(100% - 44px) 22px,
     22px 22px;
   mask-repeat: no-repeat;
-  mask-composite: subtract;
+  mask-composite: subtract, add, add;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-out);
   /* Elevated surface: the file list scrolls, so its thumb takes the l2 pair. */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
