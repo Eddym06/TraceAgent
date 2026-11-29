@@ -1,8 +1,9 @@
-/* Edited-files bar: attached seamlessly above the composer as a top extension. */
+/* Edited-files bar: tucks seamlessly beneath the composer's rounded top corners. */
 .root {
   box-sizing: border-box;
   width: min(var(--dsh-composer-card-max-width), calc(100% - 2 * var(--dsh-composer-side-clearance)));
-  margin: 0 auto;
+  margin: 0 auto -22px;
+  padding-bottom: 22px;
   border-radius: 22px 22px 0 0;
   corner-shape: round;
   background: var(--ta-layer-2);
@@ -46,7 +47,7 @@
 
 .chevron {
   flex: none;
-  transform: rotate(-90deg);
+  transform: rotate(180deg);
   transition: transform var(--ta-dur-base) var(--ta-ease-out);
 }
 
@@ -78,11 +79,11 @@
 
 .list {
   margin: 0;
-  padding: 4px 8px 8px;
+  padding: 8px 8px 4px;
   list-style: none;
   max-height: 340px;
   overflow-y: auto;
-  border-top: 0.5px solid var(--ta-line-2);
+  border-bottom: 0.5px solid var(--ta-line-2);
 }
 
 .rowWrap {

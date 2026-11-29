@@ -375,9 +375,14 @@
   gap: 0;
 }
 
+.composerStack:has([data-edited-files]) .composerDock {
+  position: relative;
+  z-index: 0;
+}
+
 .composerStack:has([data-edited-files]) [data-composer-card] {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .composerDock {

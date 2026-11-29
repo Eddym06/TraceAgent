@@ -184,30 +184,6 @@ export const EditedFilesDock = memo(function EditedFilesDock({
     <>
       {pending.length > 0 && (
         <div className={css.root} data-edited-files data-expanded={expanded || undefined}>
-          <div className={css.bar}>
-            <button
-              type="button"
-              className={css.summary}
-              aria-expanded={expanded}
-              aria-label={t('review.toggle')}
-              onClick={() => { if (mobile) setSheet(true); else setExpanded(value => !value) }}
-            >
-              <IconChevronDownOutline14 className={css.chevron} />
-              <span>{t('review.summary', { count: pending.length })}</span>
-              <span className={css.delta}>
-                <span className={css.added}>+{added}</span>
-                <span className={css.removed}>−{removed}</span>
-              </span>
-            </button>
-            <div className={css.actions}>
-              <Button size="sm" variant="outline" onClick={() => { setIsland(pending.map(file => file.path)) }}>
-                {t('review.undo')}
-              </Button>
-              <Button size="sm" variant="primary" onClick={() => { decisions.keep(turn, pending.map(file => file.path)) }}>
-                {t('review.keep')}
-              </Button>
-            </div>
-          </div>
           {expanded && (
             <ul className={css.list}>
               {pending.map((file) => {
@@ -248,6 +224,30 @@ export const EditedFilesDock = memo(function EditedFilesDock({
               })}
             </ul>
           )}
+          <div className={css.bar}>
+            <button
+              type="button"
+              className={css.summary}
+              aria-expanded={expanded}
+              aria-label={t('review.toggle')}
+              onClick={() => { if (mobile) setSheet(true); else setExpanded(value => !value) }}
+            >
+              <IconChevronDownOutline14 className={css.chevron} />
+              <span>{t('review.summary', { count: pending.length })}</span>
+              <span className={css.delta}>
+                <span className={css.added}>+{added}</span>
+                <span className={css.removed}>−{removed}</span>
+              </span>
+            </button>
+            <div className={css.actions}>
+              <Button size="sm" variant="outline" onClick={() => { setIsland(pending.map(file => file.path)) }}>
+                {t('review.undo')}
+              </Button>
+              <Button size="sm" variant="primary" onClick={() => { decisions.keep(turn, pending.map(file => file.path)) }}>
+                {t('review.keep')}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
       {mobile && (
