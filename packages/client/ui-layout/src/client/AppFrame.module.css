@@ -201,7 +201,7 @@
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 30;
-  width: min(84vw, 340px);
+  width: min(74vw, 272px);
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   overflow: hidden;

@@ -276,7 +276,7 @@ export function apply(ctx: Context): void {
 
   ctx.slots.inject('conversation.input.dock', () =>
     ctx.slots.register({
-      name: 'conversation.input.dock', id: 'edited-files', order: 5, locale: NS,
+      name: 'conversation.input.dock', id: 'edited-files', order: 50, locale: NS,
       inject: (sessionId: SessionId): EditedFilesInjected => ({
         decisions: reviewDecisions(sessionId),
         revert: async (turn, paths) => {

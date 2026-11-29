@@ -371,6 +371,15 @@
   gap: var(--dsh-composer-stack-gap);
 }
 
+.composerStack:has([data-edited-files]) {
+  gap: 0;
+}
+
+.composerStack:has([data-edited-files]) [data-composer-card] {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
 .composerDock {
   display: flex;
   flex-direction: column;
@@ -601,17 +610,23 @@
   height: auto;
 }
 
-/* Phone hero: an identity block (glowing mark, headline) over a flat one-line composer; the mode lives in the composer. */
+/* Phone hero: anchor the composer stack toward the bottom so opening the virtual
+   keyboard keeps the composer docked above it instead of jumping to the top. */
+:global(html[data-presentation='mobile']) .root[data-phase='hero'] .scrollBody {
+  justify-content: flex-end;
+}
+
 :global(html[data-presentation='mobile']) .composerHero {
-  gap: 14px;
-  padding-bottom: 12vh;
+  gap: 10px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
   width: 100%;
 }
 
 :global(html[data-presentation='mobile']) .heroWorkspaceRow {
-  justify-content: center;
-  padding: 0 12px;
-  margin-top: 0;
+  justify-content: flex-start;
+  padding: 0 var(--dsh-composer-side-clearance);
+  padding-left: calc(var(--dsh-composer-side-clearance) + 6px);
+  margin-top: 2px;
 }
 
 :global(html[data-presentation='mobile']) .heroWorkspaceRow > :first-child {

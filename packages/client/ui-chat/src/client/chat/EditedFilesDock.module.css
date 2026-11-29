@@ -1,12 +1,15 @@
-/* Edited-files bar: a quiet card above the composer; the dropdown grows upward inside the dock strip. */
+/* Edited-files bar: attached seamlessly above the composer as a top extension. */
 .root {
   box-sizing: border-box;
-  width: 100%;
-  max-width: var(--dsh-composer-card-max-width);
-  margin: 0 auto 6px;
-  border-radius: var(--ta-radius-card);
+  width: min(var(--dsh-composer-card-max-width), calc(100% - 2 * var(--dsh-composer-side-clearance)));
+  margin: 0 auto;
+  border-radius: 22px 22px 0 0;
+  corner-shape: round;
   background: var(--ta-layer-2);
-  box-shadow: inset 0 0 0 0.5px var(--ta-line-2), var(--dsw-shadow-lv1);
+  box-shadow:
+    inset 0.5px 0 0 var(--ta-line-2),
+    inset -0.5px 0 0 var(--ta-line-2),
+    inset 0 0.5px 0 var(--ta-line-2);
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-out);
   /* Elevated surface: the file list scrolls, so its thumb takes the l2 pair. */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);

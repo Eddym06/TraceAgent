@@ -345,23 +345,35 @@
   }
 }
 
-/* Phone hero: the mark leads on its own line with a soft accent glow, the headline centred under it. */
+/* Phone hero: smaller brand mark to the left of the headline on one clean row. */
+:global(html[data-presentation='mobile']) .root {
+  padding: 0 12px;
+}
+
 :global(html[data-presentation='mobile']) .headline {
-  flex-direction: column;
-  gap: 14px;
-  text-align: center;
-  font-size: 23px;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: left;
+  font-size: 20px;
   letter-spacing: -0.02em;
 }
 
 :global(html[data-presentation='mobile']) .brandMark {
-  filter: drop-shadow(0 4px 24px color-mix(in srgb, var(--ta-signal, var(--ta-accent)) 34%, transparent));
+  filter: drop-shadow(0 4px 16px color-mix(in srgb, var(--ta-signal, var(--ta-accent)) 34%, transparent));
+}
+
+:global(html[data-presentation='mobile']) .brandMark svg {
+  width: 34px;
+  height: auto;
 }
 
 :global(html[data-presentation='mobile']) .titleGroup {
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 6px;
 }
 
 :global(html[data-presentation='mobile']) .workspace {
