@@ -20,6 +20,7 @@ import type { ChildProcess } from 'node:child_process'
 import { existsSync, readFileSync, statSync, watch } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { systemPrefersSpanish } from './language.ts'
 
 /** The flags `dev` reads itself; everything else goes to the web app. */
 export interface DevOptions {
@@ -101,18 +102,7 @@ export function hasServerHalf(root: string, dir: string): boolean {
   return existsSync(config) && !readFileSync(config, 'utf8').includes('tsdown.client.ts')
 }
 
-/**
- * Whether the person running the command reads Spanish: `TRACEAGENT_LANG` decides when set, otherwise the usual
- * locale variables, otherwise the system locale.
- * @param env - the process environment.
- * @param system - the system locale, for when no variable says.
- */
-export function prefersSpanish(env: NodeJS.ProcessEnv, system: string): boolean {
-  const named = env.TRACEAGENT_LANG ?? env.LC_ALL ?? env.LC_MESSAGES ?? env.LANG
-  return /^es/iu.test(named !== undefined && named !== '' ? named : system)
-}
-
-const spanish = prefersSpanish(process.env, Intl.DateTimeFormat().resolvedOptions().locale)
+const spanish = systemPrefersSpanish()
 
 /** One message in the reader's language. */
 const say = (english: string, castellano: string): string => (spanish ? castellano : english)

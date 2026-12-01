@@ -8,17 +8,24 @@
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { loadLayeredEnv } from '@eddym06/traceagent-app-boot'
 import { parseTraceAgentArgs } from './args.ts'
+import { assertSupportedNodeVersion } from './node-version.ts'
 
 // Both the source tree (apps/cli/src) and the bundled bin (apps/cli/lib) sit
 // one directory under apps/cli, so the checked-in manifest resolves with the
 // same relative hop from either artifact.
-function readVersion(): string {
+function readManifest(): { version: string; requiredNode: string } {
   const manifest = JSON.parse(
     readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'),
-  ) as { version?: unknown }
-  return typeof manifest.version === 'string' ? manifest.version : '0.0.0'
+  ) as { version?: unknown; engines?: { node?: unknown } }
+  const requiredNode = manifest.engines?.node
+  if (typeof requiredNode !== 'string') {
+    throw new Error('traceagent: package.json declares no engines.node, so the Node.js floor cannot be checked')
+  }
+  return {
+    version: typeof manifest.version === 'string' ? manifest.version : '0.0.0',
+    requiredNode,
+  }
 }
 
 /**
@@ -26,11 +33,12 @@ function readVersion(): string {
  * @returns a promise that settles when the selected command mode finishes.
  */
 export async function runCli(): Promise<void> {
-  const invocation = parseTraceAgentArgs(process.argv.slice(2), readVersion())
+  const invocation = parseTraceAgentArgs(process.argv.slice(2), readManifest().version)
 
   switch (invocation.mode) {
     case 'profile': {
       const { runProfile } = await import('./profile-boot.ts')
+      const { loadLayeredEnv } = await import('@eddym06/traceagent-app-boot')
       await runProfile({
         environment: loadLayeredEnv('traceagent'),
         profile: invocation.profile,
@@ -65,6 +73,11 @@ export async function runCli(): Promise<void> {
       throw new Error(`traceagent: unhandled invocation mode ${JSON.stringify(invocation)}`)
   }
 }
+
+// The floor is checked before the dispatch guard below: under the versions that
+// lack `import.meta.main` that guard never runs, so without this the process
+// would exit 0 with no diagnostic at all.
+assertSupportedNodeVersion({ detected: process.versions.node, required: readManifest().requiredNode })
 
 if (import.meta.main) {
   await runCli()
