@@ -18,7 +18,7 @@ describe.skipIf(!built)('built migration verifier (plain node)', () => {
       import { Context } from '@eddym06/cordis'
       import JsonlSessionPersistence from '@eddym06/traceagent-session-persistence-jsonl'
 
-      const root = await mkdtemp(join(tmpdir(), 'dsh-built-migration-'))
+      const root = await mkdtemp(join(tmpdir(), 'ta-built-migration-'))
       const id = 'built-migration-worker'
       const directory = join(root, '_no-cwd', id)
       const ctx = new Context()

@@ -67,7 +67,7 @@
     "@eddym06/traceagent-session-persistence": "workspace:^",
     "@eddym06/traceagent-session-query": "workspace:^"
   },
-  "dsh": {
+  "ta": {
     "client": {
       "inject": [
         "@eddym06/traceagent-client-locale",

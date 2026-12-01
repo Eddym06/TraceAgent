@@ -47,17 +47,17 @@ interface OtlpLogsRequest {
 const servers: Server[] = []
 
 // The backend resolves the harness home's anonymous user id at construction;
-// pin DSH_HOME to a temp dir so the suite never touches the ambient ~/.ta.
+// pin TA_HOME to a temp dir so the suite never touches the ambient ~/.ta.
 let tempHome: string
 let previousTaHome: string | undefined
 beforeAll(() => {
-  tempHome = mkdtempSync(join(tmpdir(), 'dsh-otel-home-'))
-  previousTaHome = process.env.DSH_HOME
-  process.env.DSH_HOME = tempHome
+  tempHome = mkdtempSync(join(tmpdir(), 'ta-otel-home-'))
+  previousTaHome = process.env.TA_HOME
+  process.env.TA_HOME = tempHome
 })
 afterAll(() => {
-  if (previousTaHome === undefined) delete process.env.DSH_HOME
-  else process.env.DSH_HOME = previousTaHome
+  if (previousTaHome === undefined) delete process.env.TA_HOME
+  else process.env.TA_HOME = previousTaHome
   rmSync(tempHome, { recursive: true, force: true })
 })
 
@@ -559,7 +559,7 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
 
   it.each(['deepseek-official', 'mock', undefined])('uploads live ratings, notes and withdrawal for %s without further interaction', async (provider) => {
     const { url, captures } = await mockCollector()
-    const root = mkdtempSync(join(tmpdir(), 'dsh-otel-live-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-otel-live-'))
     const ctx = new Context()
     try {
       await ctx.plugin(SessionStore)
@@ -631,7 +631,7 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
 
   it.each([SessionTelemetryMode.FEEDBACK_ONLY])('restores a cold fork with its exact inherited cut in %s', async (mode) => {
     const { url, captures } = await mockCollector()
-    const root = mkdtempSync(join(tmpdir(), 'dsh-otel-cold-fork-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-otel-cold-fork-'))
     const ctx = new Context()
     try {
       await ctx.plugin(SessionStore)
@@ -681,7 +681,7 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
     ['mock', SessionTelemetryMode.DISABLED],
   ] as const)('captures cold put, note edit and withdrawal for %s in %s without opening a live Session', async (provider, mode) => {
     const { url, captures } = await mockCollector()
-    const root = mkdtempSync(join(tmpdir(), 'dsh-otel-cold-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-otel-cold-'))
     const ctx = new Context()
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
     try {
@@ -807,7 +807,7 @@ describe('OpenTelemetrySessionBackend config fails loud', () => {
   })
 })
 
-describe('dsh-session-telemetry-otel real-load-path guard', () => {
+describe('ta-session-telemetry-otel real-load-path guard', () => {
   it('keeps the Service class with inject/Config through unwrapExports', async () => {
     const module = await import('../src/index.ts')
     const loader = Object.create(Loader.prototype) as Loader

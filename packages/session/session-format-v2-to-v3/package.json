@@ -26,7 +26,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "ta": {
     "sessionFormatMigration": {
       "from": 2,
       "to": 3,
