@@ -342,7 +342,9 @@ async function hydrateReplayFixtures(scenario: CorpusScenario, cwd: string): Pro
   await mkdir(root, { recursive: true })
   return Promise.all((await fixtureFiles(scenario)).map(async (source) => {
     const destination = join(root, basename(source))
-    await writeFile(destination, (await readFile(source, 'utf8')).replaceAll('{{cwd}}', cwd))
+    const jsonCwd = JSON.stringify(cwd).slice(1, -1)
+    const token = source.endsWith('.jsonl') ? jsonCwd : cwd
+    await writeFile(destination, (await readFile(source, 'utf8')).replaceAll('{{cwd}}', token))
     return destination
   }))
 }
@@ -781,8 +783,9 @@ async function verifyHeaders(
 
 describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
   for (const scenario of sdkScenarios) {
-    const scenarioTest = recording
-      && (scenario.manifest.recording === 'authored' || scenario.manifest.sessionFormat !== undefined)
+    const posixOnlyOnWindows = scenario.manifest.platform === 'posix' && process.platform === 'win32'
+    const scenarioTest = posixOnlyOnWindows
+      || recording && (scenario.manifest.recording === 'authored' || scenario.manifest.sessionFormat !== undefined)
       ? it.skip
       : it
     scenarioTest(`${mode}s ${scenario.name} through traceagent --profile sdk`, async () => {
