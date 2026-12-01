@@ -18,7 +18,7 @@ import { runLoaderSmoke } from '@eddym06/traceagent-loader-smoke'
 
 const fixtureDir = new URL('./fixtures/loader/', import.meta.url)
 const driver = fileURLToPath(new URL('driver.ts', fixtureDir))
-const configPath = fileURLToPath(new URL('dsh-sdk.patch.yml', fixtureDir))
+const configPath = fileURLToPath(new URL('traceagent-sdk.patch.yml', fixtureDir))
 const childConfigPath = fileURLToPath(new URL('child.patch.yml', fixtureDir))
 const childMockPath = fileURLToPath(new URL('child-mock-llm.ts', fixtureDir))
 const repoTsconfig = fileURLToPath(new URL('../../../../tsconfig.json', import.meta.url))
@@ -51,7 +51,7 @@ async function childLaunch(failure = false): Promise<{
   childHome: string
   env: Record<string, string>
 }> {
-  const childHome = await mkdtemp(join(tmpdir(), 'dsh-sdk-subagent-home-'))
+  const childHome = await mkdtemp(join(tmpdir(), 'traceagent-sdk-subagent-home-'))
   const childPatch = join(childHome, 'child.patch.yml')
   await writeFile(childPatch, (await readFile(childConfigPath, 'utf8'))
     .replace("'./child-mock-llm.ts'", JSON.stringify(pathToFileURL(childMockPath).href)))
@@ -74,8 +74,8 @@ describe('SDK subagent routing and diagnostics through the production profile', 
     let workspace = ''
     try {
       const { stderr } = await runLoaderSmoke({
-        label: 'dsh-sdk-subagent cwd composition smoke',
-        tempDirPrefix: 'dsh-sdk-subagent-cwd-e2e-',
+        label: 'traceagent-sdk-subagent cwd composition smoke',
+        tempDirPrefix: 'traceagent-sdk-subagent-cwd-e2e-',
         binScript: driver,
         libBinScript: driver,
         configPath,
@@ -146,8 +146,8 @@ describe('SDK subagent routing and diagnostics through the production profile', 
     let events: SessionEvent[] = []
     try {
       const { stderr } = await runLoaderSmoke({
-        label: 'dsh-sdk-subagent diagnostic composition smoke',
-        tempDirPrefix: 'dsh-sdk-subagent-diagnostic-e2e-',
+        label: 'traceagent-sdk-subagent diagnostic composition smoke',
+        tempDirPrefix: 'traceagent-sdk-subagent-diagnostic-e2e-',
         binScript: driver,
         libBinScript: driver,
         configPath,

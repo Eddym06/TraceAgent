@@ -19,7 +19,7 @@ afterEach(() => {
 })
 
 function manifestPair(traceagent: object, client: object): { dshUrl: string; clientUrl: string; root: string } {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-sdk-manifests-'))
+  const root = mkdtempSync(join(tmpdir(), 'traceagent-sdk-manifests-'))
   cleanups.push(root)
   const dshPath = join(root, 'dsh-package.json')
   const clientPath = join(root, 'client-package.json')

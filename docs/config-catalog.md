@@ -2914,16 +2914,16 @@ export type CodexPermissionMode =
 
 Source: [`packages/subagent/subagent-codex/src/index.ts:36`](../packages/subagent/subagent-codex/src/index.ts)
 
-<a id="eddym06traceagent-subagent-dsh-sdk"></a>
+<a id="eddym06traceagent-subagent-traceagent-sdk"></a>
 
-## `@eddym06/traceagent-subagent-dsh-sdk`
+## `@eddym06/traceagent-subagent-sdk`
 
 Requires: `subagents`
 
 ```ts config-catalog
 /** Config: how to spawn and drive the child SDK runtime process. */
 export interface Config {
-  /** Provider name on `ctx.subagents` (default `dsh-sdk`). */
+  /** Provider name on `ctx.subagents` (default `traceagent-sdk`). */
   providerName: string
   /** Explicit TraceAgent CLI module, resolved and checked at plugin load; omission uses the SDK dependency. */
   dshBin?: string
@@ -2968,7 +2968,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/subagent/subagent-dsh-sdk/src/index.ts:34`](../packages/subagent/subagent-dsh-sdk/src/index.ts)
+Source: [`packages/subagent/subagent-traceagent-sdk/src/index.ts:34`](../packages/subagent/subagent-traceagent-sdk/src/index.ts)
 
 <a id="eddym06traceagent-subagent-fork-in-process"></a>
 

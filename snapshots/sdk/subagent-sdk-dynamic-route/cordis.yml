@@ -21,11 +21,11 @@
 
 - insert:
     - id: mock-llm
-      name: '../../../packages/subagent/subagent-dsh-sdk/tests/fixtures/loader/mock-delegating-llm.ts'
+      name: '../../../packages/subagent/subagent-traceagent-sdk/tests/fixtures/loader/mock-delegating-llm.ts'
       disabled: !!js process.env.DSH_SNAPSHOT !== 'record'
 
-    - id: subagent-dsh-sdk
-      name: '@eddym06/traceagent-subagent-dsh-sdk'
+    - id: subagent-traceagent-sdk
+      name: '@eddym06/traceagent-subagent-sdk'
       config:
         profile: sdk
         patches: !!js JSON.parse(process.env.DSH_TEST_CHILD_PATCHES ?? '[]')
@@ -43,10 +43,10 @@
           - provider: mock
             model: mock-routed
 
-    - id: tool-subagent-dsh-sdk
-      name: '../../../packages/subagent/subagent-dsh-sdk/tests/fixtures/loader/scoped-tool-subagent.ts'
+    - id: tool-subagent-traceagent-sdk
+      name: '../../../packages/subagent/subagent-traceagent-sdk/tests/fixtures/loader/scoped-tool-subagent.ts'
       config:
-        provider: dsh-sdk
+        provider: traceagent-sdk
         toolName: subagent
         enableRunInBackground: false
         agentOptions:

@@ -23,10 +23,10 @@
     enabled: true
 
 - insert:
-    - id: subagent-dsh-sdk-diagnostic
-      name: '@eddym06/traceagent-subagent-dsh-sdk'
+    - id: subagent-traceagent-sdk-diagnostic
+      name: '@eddym06/traceagent-subagent-sdk'
       config:
-        providerName: dsh-sdk-diagnostic
+        providerName: traceagent-sdk-diagnostic
         profile: sdk
         patches:
           - !!js process.env.DSH_TEST_CHILD_PATCH
@@ -36,17 +36,17 @@
         env:
           DSH_TELEMETRY_DISABLED: '1'
           DSH_TEST_CHILD_FAILURE: '1'
-    - id: tool-subagent-dsh-sdk-diagnostic
+    - id: tool-subagent-traceagent-sdk-diagnostic
       name: '@eddym06/traceagent-tool-subagent'
       config:
-        provider: dsh-sdk-diagnostic
+        provider: traceagent-sdk-diagnostic
         toolName: subagent_dsh_sdk
         backgroundMode: one-shot
         maxDepth: provider-managed
-    - id: subagent-dsh-sdk-diagnostic-background
-      name: '@eddym06/traceagent-subagent-dsh-sdk'
+    - id: subagent-traceagent-sdk-diagnostic-background
+      name: '@eddym06/traceagent-subagent-sdk'
       config:
-        providerName: dsh-sdk-diagnostic-background
+        providerName: traceagent-sdk-diagnostic-background
         profile: sdk
         patches:
           - !!js process.env.DSH_TEST_CHILD_PATCH
@@ -56,13 +56,13 @@
         env:
           DSH_TELEMETRY_DISABLED: '1'
           DSH_TEST_CHILD_FAILURE: '1'
-          FAKE_INIT_GO: .dsh-sdk-background-release
-    - id: tool-subagent-dsh-sdk-diagnostic-background
+          FAKE_INIT_GO: .traceagent-sdk-background-release
+    - id: tool-subagent-traceagent-sdk-diagnostic-background
       name: '@eddym06/traceagent-tool-subagent'
       config:
-        provider: dsh-sdk-diagnostic-background
+        provider: traceagent-sdk-diagnostic-background
         toolName: subagent_dsh_sdk_background
         backgroundMode: one-shot
         maxDepth: provider-managed
-    - id: release-dsh-sdk-background-on-job-output
-      name: '../../../apps/cli/tests/profiles/sdk/fixtures/subagent-dsh-sdk-release-on-job-output.ts'
+    - id: release-traceagent-sdk-background-on-job-output
+      name: '../../../apps/cli/tests/profiles/sdk/fixtures/subagent-traceagent-sdk-release-on-job-output.ts'

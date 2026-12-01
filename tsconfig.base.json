@@ -449,7 +449,7 @@
       "@eddym06/traceagent-subagent-acp": ["./packages/subagent/subagent-acp/src"],
       "@eddym06/traceagent-subagent-claude-code": ["./packages/subagent/subagent-claude-code/src"],
       "@eddym06/traceagent-subagent-codex": ["./packages/subagent/subagent-codex/src"],
-      "@eddym06/traceagent-subagent-dsh-sdk": ["./packages/subagent/subagent-dsh-sdk/src"],
+      "@eddym06/traceagent-subagent-sdk": ["./packages/subagent/subagent-traceagent-sdk/src"],
       "@eddym06/traceagent-subagent-fork-in-process": ["./packages/subagent/subagent-fork-in-process/src"],
       "@eddym06/traceagent-subagent-in-process-driver": ["./packages/subagent/subagent-in-process-driver/src"],
       "@eddym06/traceagent-subagent-spawn-in-process": ["./packages/subagent/subagent-spawn-in-process/src"],

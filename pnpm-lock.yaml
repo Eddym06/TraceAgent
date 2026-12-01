@@ -10826,7 +10826,7 @@ importers:
         specifier: workspace:^
         version: link:../../core/tools
 
-  packages/subagent/subagent-dsh-sdk:
+  packages/subagent/subagent-traceagent-sdk:
     dependencies:
       '@eddym06/schemastery':
         specifier: link:../../../vendor/schemastery

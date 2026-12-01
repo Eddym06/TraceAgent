@@ -90,7 +90,7 @@ It can also map repositories to different local paths:
 ```js
 const workspacePath = {
   'Eddym06/TraceAgent': '/path/to/traceagent',
-  'traceagent/dsh-sdk': '/path/to/dsh-sdk',
+  'traceagent/traceagent-sdk': '/path/to/traceagent-sdk',
 }[payload.repository.full_name]
 if (workspacePath === undefined) return null
 ```

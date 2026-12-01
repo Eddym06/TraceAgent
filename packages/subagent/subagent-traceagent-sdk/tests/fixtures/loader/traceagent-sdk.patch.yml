@@ -37,15 +37,15 @@
     - id: test-tool-subagent
       name: './scoped-tool-subagent.ts'
       config:
-        provider: dsh-sdk
+        provider: traceagent-sdk
         toolName: subagent
         agentOptions:
           maxTokens: 777
         maxDepth: 'provider-managed'
 
-    # providerName is omitted to exercise the shipped `dsh-sdk` default.
-    - id: subagent-dsh-sdk
-      name: '@eddym06/traceagent-subagent-dsh-sdk'
+    # providerName is omitted to exercise the shipped `traceagent-sdk` default.
+    - id: subagent-traceagent-sdk
+      name: '@eddym06/traceagent-subagent-sdk'
       config:
         profile: sdk
         patches: !!js JSON.parse(process.env.DSH_TEST_CHILD_PATCHES ?? '[]')

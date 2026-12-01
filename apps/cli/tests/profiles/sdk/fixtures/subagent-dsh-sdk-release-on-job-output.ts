@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs'
 import type { Context } from '@eddym06/cordis'
 
-export const name = 'subagent-dsh-sdk-release-on-job-output'
+export const name = 'subagent-traceagent-sdk-release-on-job-output'
 export const inject = ['tools']
 
 /**
@@ -14,7 +14,7 @@ export function apply(ctx: Context): void {
   ctx.on('tools/execute', async (exec, next) => {
     const delegated = next()
     if (exec.name === 'job_output') {
-      writeFileSync('.dsh-sdk-background-release', 'release\n')
+      writeFileSync('.traceagent-sdk-background-release', 'release\n')
     }
     return delegated
   }, { prepend: true })

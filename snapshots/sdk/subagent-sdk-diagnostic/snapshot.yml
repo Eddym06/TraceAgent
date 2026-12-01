@@ -1,0 +1,8 @@
+version: 1
+scenario: subagent-traceagent-sdk-diagnostic
+profile: sdk
+composition: sdk-traceagent-sdk-diagnostic
+recording: live
+header:
+  class: sdk-traceagent-sdk-diagnostic
+  pin: true
