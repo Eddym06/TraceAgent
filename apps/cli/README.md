@@ -4,6 +4,10 @@ English | [中文](README.zh.md)
 
 The `dsh` command is the sole supported Node application launcher: profiles are ordered stacks of plugin-bundle patch layers under the user's own overrides. SDK and ACP are profiles, not separate public bins. The Python runtime wheel packages this same command; the SDK defaults to `sdk`, and the minimal example selects `sdk-minimal`. [`src/args.ts`](src/args.ts) owns the command grammar, and [`src/bin.ts`](src/bin.ts) loads only the selected runner. Invalid commands, options from another mode, configuration errors, and boot failures exit nonzero.
 
+## Node.js requirement
+
+The published `traceagent` bin declares `engines.node` (`^22.19.0 || >=24.0.0`) in its own manifest and checks it before dispatching. Below the floor it writes the detected version, the required range, and where to install Node.js 24 to stderr and exits nonzero; `install.mjs` prints the same lines for a checkout. The check runs in front of the `import.meta.main` dispatch guard because that property does not exist below Node.js 22.18: without it the process would exit 0 having done nothing. [`src/node-version.ts`](src/node-version.ts) owns the range parser and the message.
+
 ## Entry modes
 
 | Command | Purpose |

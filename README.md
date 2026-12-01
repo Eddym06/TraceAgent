@@ -16,6 +16,12 @@ Review the [safety notice](SAFETY.md) before running the project.
 
 ## Run
 
+### Node.js version
+
+TraceAgent needs Node.js `^22.19.0 || >=24.0.0` and refuses anything older. The launcher prints the version it found, the range it needs, and where to install a supported one, then exits with a nonzero status; the installer prints the same lines.
+
+Windows installs Node.js 22.17 by default, which is below that floor. On 22.17 the CLI would otherwise stop before doing anything and still exit 0, so the check is what makes the failure visible. Install Node.js 24 from [nodejs.org](https://nodejs.org/en/download) or run `winget install OpenJS.NodeJS.LTS`, then open a new terminal so `PATH` finds it.
+
 ### Run from `npm`
 
 Install `Node.js`, then run:

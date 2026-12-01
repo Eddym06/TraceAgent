@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { editedSince, findRepoRoot, hasServerHalf, isServerSource, packageOfChange, parseDevArgs, prefersSpanish } from '../src/dev.ts'
+import { editedSince, findRepoRoot, hasServerHalf, isServerSource, packageOfChange, parseDevArgs } from '../src/dev.ts'
+import { prefersSpanish } from '../src/language.ts'
 
 const dirs: string[] = []
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }) })

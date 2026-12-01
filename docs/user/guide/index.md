@@ -4,6 +4,8 @@ English | [中文](index.zh.md)
 
 Start the Web UI through the [root README](../../../README.md#run); the command prints its URL. This guide begins after that server is running. The `dsh` process uses its invoking directory as the default filesystem location, but a fresh Web UI has no selected workspace until you add one.
 
+The server needs Node.js `^22.19.0 || >=24.0.0`. Windows installs Node.js 22.17 by default; the command rejects it with the detected version, the required range, and where to install Node.js 24, so a pre-22.19 runtime never looks like a working server.
+
 ## Configure a model
 
 Open **Settings → Models**, enter a [DeepSeek API key](https://platform.deepseek.com/), and save it. The model route becomes usable immediately without restarting the server.

@@ -70,14 +70,80 @@ function capture(command, commandArgs, options = {}) {
 
 // ── 1. Node and pnpm ─────────────────────────────────────────────────────────
 
+/** A dotted version as three numbers, with absent parts taken as 0. */
+function parseVersion(text) {
+  const match = /^(\d+)(?:\.(\d+))?(?:\.(\d+))?$/u.exec(text.trim())
+  if (match === null) throw new TypeError(`not a Node.js version: ${JSON.stringify(text)}`)
+  return [Number(match[1]), Number(match[2] ?? 0), Number(match[3] ?? 0)]
+}
+
+/** Compare two parsed versions. */
+const compareVersions = (left, right) => left[0] - right[0] || left[1] - right[1] || left[2] - right[2]
+
+/** The first version outside a caret range: the next minor below 1.0.0, the next major above it. */
+function caretCeiling([major, minor, patch]) {
+  if (major > 0) return [major + 1, 0, 0]
+  if (minor > 0) return [0, minor + 1, 0]
+  return [0, 0, patch + 1]
+}
+
+/** Whether one comparator (`>=22.19.0`, `^22.19.0`, `<24`, …) admits a version. */
+function satisfiesComparator(version, comparator) {
+  const match = /^(\^|>=|<=|>|<|=)?(.*)$/u.exec(comparator.trim())
+  if (match === null) throw new TypeError(`not an engines.node comparator: ${JSON.stringify(comparator)}`)
+  const operator = match[1] ?? '='
+  const bound = parseVersion(match[2] ?? '')
+  if (operator === '>=') return compareVersions(version, bound) >= 0
+  if (operator === '>') return compareVersions(version, bound) > 0
+  if (operator === '<=') return compareVersions(version, bound) <= 0
+  if (operator === '<') return compareVersions(version, bound) < 0
+  if (operator === '^') return compareVersions(version, bound) >= 0 && compareVersions(version, caretCeiling(bound)) < 0
+  if (operator === '=') return compareVersions(version, bound) === 0
+  throw new TypeError(`unhandled engines.node comparator: ${JSON.stringify(operator)}`)
+}
+
+/**
+ * Whether a Node.js version satisfies an `engines.node` range: a `||`-separated union of whitespace-separated
+ * comparator sets. This mirrors `apps/cli/src/node-version.ts`, which cannot be imported here because the
+ * installer runs before any dependency or build exists; `apps/cli/tests/node-version.spec.ts` fails when the two
+ * checks or their messages drift apart.
+ */
+function isSupportedNode(detected, required) {
+  const version = parseVersion(detected)
+  return required
+    .split('||')
+    .some(comparators => comparators.trim().split(/\s+/u).filter(text => text !== '').every(text => satisfiesComparator(version, text)))
+}
+
+/** Whether the person running the installer reads Spanish; mirrors `apps/cli/src/language.ts`. */
+function prefersSpanish() {
+  const named = [process.env.TRACEAGENT_LANG, process.env.LC_ALL, process.env.LC_MESSAGES, process.env.LANG]
+    .find(value => value !== undefined && value !== '')
+  return /^es/iu.test(named ?? Intl.DateTimeFormat().resolvedOptions().locale)
+}
+
+/** The rejection text; identical to `unsupportedNodeMessage` in `apps/cli/src/node-version.ts`. */
+function unsupportedNodeMessage(detected, required) {
+  const lines = prefersSpanish()
+    ? [
+        `traceagent: Node.js ${detected} no es compatible; esta versión necesita ${required}.`,
+        'Windows instala Node.js 22.17 por defecto, y con esa versión TraceAgent se detiene sin hacer nada.',
+        'Instala Node.js 24 desde https://nodejs.org/en/download (en Windows: winget install OpenJS.NodeJS.LTS) y vuelve a ejecutar el comando.',
+      ]
+    : [
+        `traceagent: Node.js ${detected} is not supported; this release needs ${required}.`,
+        'Windows installs Node.js 22.17 by default, and TraceAgent stops there without doing anything.',
+        'Install Node.js 24 from https://nodejs.org/en/download (on Windows: winget install OpenJS.NodeJS.LTS) and run the command again.',
+      ]
+  return lines.join('\n')
+}
+
 function checkNode() {
   step('Node')
   const engines = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).engines?.node ?? ''
-  const [major, minor] = process.versions.node.split('.').map(Number)
-  const ok = major >= 24 || (major === 22 && minor >= 19)
   say(`  Node ${process.versions.node} (needs ${engines})`)
-  if (!ok) {
-    console.error('  Node is too old. Install Node 22.19+ or 24+ from https://nodejs.org and run this again.')
+  if (!isSupportedNode(process.versions.node, engines)) {
+    console.error(unsupportedNodeMessage(process.versions.node, engines))
     process.exit(1)
   }
 }
