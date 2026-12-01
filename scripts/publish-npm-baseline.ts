@@ -211,7 +211,7 @@ class DetachedWorktree {
   ) {}
 
   static create(repositoryRoot: string, commit: string, runner: CommandRunner): DetachedWorktree {
-    const temporaryRoot = mkdtempSync(join(tmpdir(), 'dsh-npm-baseline-'))
+    const temporaryRoot = mkdtempSync(join(tmpdir(), 'ta-npm-baseline-'))
     const path = join(temporaryRoot, 'worktree')
     try {
       runner.run('git', ['worktree', 'add', '--detach', path, commit], repositoryRoot)
@@ -424,7 +424,7 @@ class ReleaseBundle {
   }
 }
 
-/** Installs one complete bundle outside the workspace and probes the shipped dsh entry. */
+/** Installs one complete bundle outside the workspace and probes the shipped ta entry. */
 class InstalledBundleSmoke {
   constructor(
     private readonly bundle: ReleaseBundle,
@@ -432,14 +432,14 @@ class InstalledBundleSmoke {
   ) {}
 
   run(): void {
-    const consumerRoot = mkdtempSync(join(tmpdir(), 'dsh-npm-consumer-'))
+    const consumerRoot = mkdtempSync(join(tmpdir(), 'ta-npm-consumer-'))
     try {
       const dependencies = Object.fromEntries(this.bundle.manifest.packages.map(pkg => [
         pkg.name,
         pathToFileURL(this.bundle.tarballPath(pkg)).href,
       ]))
       writeFileSync(resolve(consumerRoot, 'package.json'), `${JSON.stringify({
-        name: 'dsh-npm-baseline-consumer',
+        name: 'ta-npm-baseline-consumer',
         version: '0.0.0',
         private: true,
         dependencies,
@@ -457,7 +457,7 @@ class InstalledBundleSmoke {
       ], consumerRoot, npmClientEnvironment())
 
       const bin = resolve(consumerRoot, 'node_modules/@eddym06/traceagent/lib/bin.js')
-      assertPathWithin(consumerRoot, bin, 'installed dsh bin')
+      assertPathWithin(consumerRoot, bin, 'installed ta bin')
       const environment = installedArtifactEnvironment(consumerRoot)
       const version = this.runner.capture(
         process.execPath,
@@ -472,7 +472,7 @@ class InstalledBundleSmoke {
         )
       }
       this.probeWeb(bin, consumerRoot, environment)
-      console.log('publish-npm-baseline: installed dsh entry and Web startup probes passed')
+      console.log('publish-npm-baseline: installed ta entry and Web startup probes passed')
     } finally {
       rmSync(consumerRoot, { recursive: true, force: true })
     }
@@ -480,7 +480,7 @@ class InstalledBundleSmoke {
 
   private probeWeb(bin: string, consumerRoot: string, environment: NodeJS.ProcessEnv): void {
     if (process.platform === 'win32') {
-      throw new Error('installed dsh Web probe requires a POSIX host with python3')
+      throw new Error('installed ta Web probe requires a POSIX host with python3')
     }
     const result = this.runner.result(
       'python3',
@@ -489,7 +489,7 @@ class InstalledBundleSmoke {
       environment,
     )
     if (result.status !== 0) {
-      throw commandFailure('python3', ['installed-dsh-web-probe'], result)
+      throw commandFailure('python3', ['installed-ta-web-probe'], result)
     }
   }
 }
@@ -914,9 +914,9 @@ function installedArtifactEnvironment(consumerRoot: string): NodeJS.ProcessEnv {
   const environment = npmClientEnvironment()
   delete environment.NODE_OPTIONS
   delete environment.NODE_PATH
-  environment.DSH_HOME = resolve(consumerRoot, '.ta')
-  environment.DSH_AGENTS_HOME = resolve(consumerRoot, '.agents')
-  environment.DSH_TELEMETRY_DISABLED = '1'
+  environment.TA_HOME = resolve(consumerRoot, '.ta')
+  environment.TA_AGENTS_HOME = resolve(consumerRoot, '.agents')
+  environment.TA_TELEMETRY_DISABLED = '1'
   environment.DEEPSEEK_API_KEY = 'keyless-installed-web-no-call'
   environment.LANG = 'en_US.UTF-8'
   environment.LC_ALL = 'en_US.UTF-8'

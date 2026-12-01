@@ -95,7 +95,7 @@ function sourceFacts(
   manifest: Partial<PackageDependencyManifest> = {},
   role: PackageDependencyRole = 'client-host',
 ): PackageDependencyFacts {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-dependency-source-'))
+  const root = mkdtempSync(join(tmpdir(), 'ta-dependency-source-'))
   roots.push(root)
   const subject = pkg('@f/probe', 'packages/g/probe/package.json', manifest)
   for (const [path, source] of Object.entries(files)) {
@@ -107,14 +107,14 @@ function sourceFacts(
 }
 
 function generatedHostFixture(mode: 'schema' | 'object'): { root: string; manifestPath: string; source: string } {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-generated-host-dependencies-'))
+  const root = mkdtempSync(join(tmpdir(), 'ta-generated-host-dependencies-'))
   roots.push(root)
   const manifestPath = 'packages/client/probe/package.json'
   const source = `/** @typert ${mode} */\nexport interface Payload { value: string }\n`
   const manifest = {
     name: '@fixture/generated',
     type: 'module',
-    dsh: { client: {} },
+    ta: { client: {} },
     exports: {
       '.': { types: './lib/types/index.d.ts', default: './lib/index.js' },
       './typert': { types: './lib/typert.host.d.ts', default: './lib/typert.host.js' },
@@ -218,14 +218,14 @@ describe('package dependency scope', () => {
     expect(PACKAGE_DEPENDENCY_POLICY.peerRequiredHostExports['@eddym06/traceagent-typert-protocol']).toBeUndefined()
   })
 
-  it('discovers the Client directory, dsh.client declarations, and configured Host packages', () => {
+  it('discovers the Client directory, ta.client declarations, and configured Host packages', () => {
     const packages = [
       pkg('@f/static', 'packages/client/static/package.json'),
-      pkg('@f/dynamic-client', 'packages/client/dynamic/package.json', { dsh: { client: {} } }),
-      pkg('@f/dual', 'packages/api/dual/package.json', { dsh: { client: {} } }),
+      pkg('@f/dynamic-client', 'packages/client/dynamic/package.json', { ta: { client: {} } }),
+      pkg('@f/dual', 'packages/api/dual/package.json', { ta: { client: {} } }),
       pkg('@f/export-only', 'packages/api/export-only/package.json', { exports: { './client': './lib/client.js' } }),
       pkg('@f/forced-client', 'packages/api/forced/package.json'),
-      pkg('@f/excluded', 'packages/api/excluded/package.json', { dsh: { client: {} } }),
+      pkg('@f/excluded', 'packages/api/excluded/package.json', { ta: { client: {} } }),
       pkg('@f/host', 'packages/core/host/package.json'),
     ]
 
@@ -248,7 +248,7 @@ describe('package dependency scope', () => {
   it('rejects stale, redundant, overlapping, and unknown configuration', () => {
     const packages = [
       pkg('@f/client', 'packages/client/client/package.json'),
-      pkg('@f/dual', 'packages/api/dual/package.json', { dsh: { client: {} } }),
+      pkg('@f/dual', 'packages/api/dual/package.json', { ta: { client: {} } }),
       pkg('@f/host', 'packages/core/host/package.json'),
     ]
     const found = discoverPackageDependencyScope(packages, policy({
@@ -261,7 +261,7 @@ describe('package dependency scope', () => {
       expect.stringContaining('clientFaceInclude redundantly names automatically discovered package @f/dual'),
       expect.stringContaining('@f/host appears in both clientFaceInclude and clientFaceExclude'),
       expect.stringContaining('clientFaceExclude cannot exempt packages/client package @f/client'),
-      expect.stringContaining('clientFaceExclude names @f/host, which declares no dsh.client entry'),
+      expect.stringContaining('clientFaceExclude names @f/host, which declares no ta.client entry'),
       expect.stringContaining('hostPackages redundantly names Client-faced package @f/dual'),
       expect.stringContaining('unknown release package @f/missing'),
     ]))
@@ -540,7 +540,7 @@ describe('face-aware source classification', () => {
   })
 
   it('fails when a managed Host package has no Host entry', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-package-missing-host-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-package-missing-host-'))
     roots.push(root)
     const subject = pkg('@f/host', 'packages/g/host/package.json')
 
@@ -549,10 +549,10 @@ describe('face-aware source classification', () => {
   })
 
   it('counts Host values as dependencies and Client values as development inputs', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-package-faces-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-package-faces-'))
     roots.push(root)
     const subject = pkg('@f/dual', 'packages/g/dual/package.json', {
-      dsh: { client: { inject: ['@f/injected'] } },
+      ta: { client: { inject: ['@f/injected'] } },
     })
     const files = {
       'packages/g/dual/src/index.ts': [
@@ -708,7 +708,7 @@ describe('dependency sections', () => {
   })
 
   it('validates every third-party range before writing any manifest in a repair batch', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-dependency-batch-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-dependency-batch-'))
     roots.push(root)
     const valid = { ...facts({ name: '@eddym06/traceagent-first' }), manifestPath: 'first.json' }
     const base = facts({ name: '@eddym06/traceagent-second' })
@@ -933,7 +933,7 @@ describe('dependency sections', () => {
   })
 
   it('repairs owned relationships without changing unrelated dependencies', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-package-dependencies-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-package-dependencies-'))
     roots.push(root)
     const manifestPath = 'package.json'
     const manifest: PackageDependencyManifest = {

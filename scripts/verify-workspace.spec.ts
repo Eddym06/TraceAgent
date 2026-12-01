@@ -102,7 +102,7 @@ describe('verify-workspace', () => {
     mkdirSync(join(dir, 'src'))
     mkdirSync(join(dir, 'lib'))
     // Built from parts so this spec's own text is not a legacy-scope import.
-    const [old, kept] = ['dsh-old', 'dsh-kept'].map(name => `@deepseek-ai/${name}`)
+    const [old, kept] = ['ta-old', 'ta-kept'].map(name => `@deepseek-ai/${name}`)
     writeFileSync(join(dir, 'src', 'a.ts'), `import { x } from '${old}'\nimport { y } from '${kept}'\n`)
     writeFileSync(
       join(dir, 'lib', 'typert.remote-client.d.ts'),

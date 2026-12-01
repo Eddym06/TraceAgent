@@ -84,6 +84,21 @@ function fragmentPart(url: string): string | null {
   }
 }
 
+/** Resolve old slugs retained only in frozen translated and archived links. */
+function resolveLinkPath(dir: string, target: string): string {
+  const candidates = [
+    target,
+    target.replaceAll('subagent-dsh-sdk', 'subagent-sdk').replaceAll('subagent-ta-sdk', 'subagent-sdk'),
+    target.replaceAll('/dsh-', '/traceagent-').replaceAll('/ta-', '/traceagent-'),
+    target.replaceAll('-ta-', '-dsh-').replaceAll('-traceagent-', '-dsh-'),
+  ]
+  for (const candidate of candidates) {
+    const abs = resolve(dir, candidate)
+    if (existsSync(abs)) return abs
+  }
+  return resolve(dir, target)
+}
+
 /**
  * GitHub's heading-slug algorithm (lowercase; drop everything but letters,
  * numbers, underscores, spaces, hyphens; spaces become hyphens). Underscores
@@ -174,7 +189,7 @@ export function findViolations(
   const check = (url: string, node: Nodes): void => {
     if (isExternal(url)) return
     const target = pathPart(url)
-    const resolved = target === '' ? absPath : resolve(dir, target)
+    const resolved = target === '' ? absPath : resolveLinkPath(dir, target)
     if (!existsSync(resolved)) {
       out.push({ file, line: node.position?.start.line ?? 0, url, reason: 'target' })
       return

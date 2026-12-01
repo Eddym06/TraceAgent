@@ -62,7 +62,7 @@ describe('shipped agent preset synchronization', () => {
   })
 
   it('rejects a mode that omits a row `agent` declares', () => {
-    const fixture = mkdtempSync(join(tmpdir(), 'dsh-preset-parity-'))
+    const fixture = mkdtempSync(join(tmpdir(), 'ta-preset-parity-'))
     try {
       const presetRoot = join(fixture, 'packages/preset/agent-presets/presets')
       for (const [id, body] of [
@@ -85,7 +85,7 @@ describe('shipped agent preset synchronization', () => {
   })
 
   it('rejects a preset row that the host composition still runs', () => {
-    const fixture = mkdtempSync(join(tmpdir(), 'dsh-preset-plane-'))
+    const fixture = mkdtempSync(join(tmpdir(), 'ta-preset-plane-'))
     try {
       const write = (relative: string, body: string): void => {
         const full = join(fixture, relative)
@@ -122,7 +122,7 @@ describe('shipped agent preset synchronization', () => {
 
 describe('workspace Bundle discovery and product dependency closures', () => {
   it('discovers a Bundle outside packages/bundle from its manifest declaration', () => {
-    const fixture = mkdtempSync(join(tmpdir(), 'dsh-bundle-discovery-'))
+    const fixture = mkdtempSync(join(tmpdir(), 'ta-bundle-discovery-'))
     try {
       const bundleDir = join(fixture, 'packages/subagent/example')
       const plainDir = join(fixture, 'packages/bundle/plain')
@@ -130,7 +130,7 @@ describe('workspace Bundle discovery and product dependency closures', () => {
       mkdirSync(plainDir, { recursive: true })
       writeFileSync(join(bundleDir, 'package.json'), JSON.stringify({
         name: '@eddym06/traceagent-subagent-example',
-        dsh: { bundle: { patch: './cordis.patch.yml' } },
+        ta: { bundle: { patch: './cordis.patch.yml' } },
       }))
       writeFileSync(join(plainDir, 'package.json'), JSON.stringify({
         name: '@eddym06/traceagent-plain',
@@ -183,7 +183,7 @@ describe('package-owned Loader test dependency closures', () => {
   })
 
   it('requires executable package test fixtures to declare their bare imports', () => {
-    const fixture = mkdtempSync(join(tmpdir(), 'dsh-package-test-entrypoint-'))
+    const fixture = mkdtempSync(join(tmpdir(), 'ta-package-test-entrypoint-'))
     try {
       const packageDir = join(fixture, 'packages/example/owner')
       const driverDir = join(packageDir, 'tests/fixtures/loader')
@@ -216,7 +216,7 @@ describe('package-owned Loader test dependency closures', () => {
   })
 
   it('fails loud when package-owned Loader fixtures disappear from the scan', () => {
-    const fixture = mkdtempSync(join(tmpdir(), 'dsh-empty-package-test-entrypoint-'))
+    const fixture = mkdtempSync(join(tmpdir(), 'ta-empty-package-test-entrypoint-'))
     try {
       expect(packageTestFixtureDependencyErrors(fixture)).toEqual([
         'package test fixture dependency scan found no package-owned Loader configs',
@@ -229,7 +229,7 @@ describe('package-owned Loader test dependency closures', () => {
 
 describe('Cordis config root resolution', () => {
   it('returns an entry array unchanged', () => {
-    const fixture = mkdtempSync(join(tmpdir(), 'dsh-root-array-'))
+    const fixture = mkdtempSync(join(tmpdir(), 'ta-root-array-'))
     try {
       mkdirSync(join(fixture, 'cfg'), { recursive: true })
       writeFileSync(join(fixture, 'cfg', 'cordis.yml'), "- id: a\n  name: '@eddym06/traceagent-a'\n")
@@ -244,7 +244,7 @@ describe('Cordis config root resolution', () => {
   it('follows a scalar include root to the composition it names', () => {
     // The shipped ACP test profile is authored this way: its root file is one
     // relative path, and three e2e suites boot it as their `configPath`.
-    const fixture = mkdtempSync(join(tmpdir(), 'dsh-root-include-'))
+    const fixture = mkdtempSync(join(tmpdir(), 'ta-root-include-'))
     try {
       mkdirSync(join(fixture, 'profile'), { recursive: true })
       mkdirSync(join(fixture, 'shared'), { recursive: true })
@@ -260,7 +260,7 @@ describe('Cordis config root resolution', () => {
   })
 
   it('reports a root that is neither an entry array nor an include path', () => {
-    const fixture = mkdtempSync(join(tmpdir(), 'dsh-root-bad-'))
+    const fixture = mkdtempSync(join(tmpdir(), 'ta-root-bad-'))
     try {
       mkdirSync(join(fixture, 'cfg'), { recursive: true })
       writeFileSync(join(fixture, 'cfg', 'cordis.yml'), 'id: not-a-list\n')
@@ -273,7 +273,7 @@ describe('Cordis config root resolution', () => {
   })
 
   it('reports an include chain that points at a missing file', () => {
-    const fixture = mkdtempSync(join(tmpdir(), 'dsh-root-dangling-'))
+    const fixture = mkdtempSync(join(tmpdir(), 'ta-root-dangling-'))
     try {
       mkdirSync(join(fixture, 'cfg'), { recursive: true })
       writeFileSync(join(fixture, 'cfg', 'cordis.yml'), './absent.yml\n')
@@ -287,7 +287,7 @@ describe('Cordis config root resolution', () => {
   })
 
   it('reports an include cycle instead of looping', () => {
-    const fixture = mkdtempSync(join(tmpdir(), 'dsh-root-cycle-'))
+    const fixture = mkdtempSync(join(tmpdir(), 'ta-root-cycle-'))
     try {
       mkdirSync(join(fixture, 'cfg'), { recursive: true })
       writeFileSync(join(fixture, 'cfg', 'cordis.yml'), './b.yml\n')

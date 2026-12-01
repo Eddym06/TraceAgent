@@ -99,7 +99,7 @@ describe('experimental workspace constraints', () => {
   })
 })
 
-describe('dsh family version coherence', () => {
+describe('ta family version coherence', () => {
   it('rejects a package carrying a stale shared version', () => {
     expect(checkTaFamilyVersion(
       { name: '@eddym06/traceagent-http-proxy', version: '0.1.2-alpha.5' },
@@ -135,7 +135,7 @@ describe('package payload constraints', () => {
   it('includes a declared profile patch without a package-name allowlist', () => {
     expect(expectedTaPackageFiles({
       name: '@eddym06/traceagent-private-profile',
-      dsh: { bundle: { patch: './cordis.patch.yml' } },
+      ta: { bundle: { patch: './cordis.patch.yml' } },
     })).toEqual([
       'lib/index.js',
       'cordis.patch.yml',

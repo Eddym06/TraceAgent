@@ -34,7 +34,7 @@ const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies'
 /** Scope that the rebrand replaced; a specifier in it must be declared by its importer. */
 const LEGACY_SCOPE = '@deepseek-ai/'
 /** Names in {@link LEGACY_SCOPE} that are still the published name of a package. */
-const RETAINED_LEGACY_NAMES = new Set(['@deepseek-ai/dsh'])
+const RETAINED_LEGACY_NAMES = new Set(['@deepseek-ai/ta'])
 const NODE_BUILTINS = new Set(builtinModules.flatMap(name => [name, `node:${name}`]))
 
 /** One workspace member. */

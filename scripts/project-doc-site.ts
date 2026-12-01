@@ -113,6 +113,17 @@ function resolveRepositoryTarget(sourceAbs: string, rawPath: string, repoRoot: s
   let absPath = resolve(dirname(sourceAbs), decoded)
   if (existsSync(absPath)) return { absPath }
 
+  const legacyPaths = [
+    decoded.replaceAll('subagent-dsh-sdk', 'subagent-sdk').replaceAll('subagent-ta-sdk', 'subagent-sdk'),
+    decoded.replaceAll('/dsh-', '/traceagent-').replaceAll('/ta-', '/traceagent-'),
+    decoded.replaceAll('-ta-', '-dsh-').replaceAll('-traceagent-', '-dsh-'),
+  ]
+  for (const legacyPath of legacyPaths) {
+    if (legacyPath === decoded) continue
+    absPath = resolve(dirname(sourceAbs), legacyPath)
+    if (existsSync(absPath)) return { absPath }
+  }
+
   const lineMatch = decoded.match(/:(\d+)$/)
   if (lineMatch !== null) {
     const lineText = lineMatch[1]

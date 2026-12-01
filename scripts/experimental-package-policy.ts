@@ -1,4 +1,4 @@
-/** Experimental packages that publish with the dsh release family without changing names. */
+/** Experimental packages that publish with the ta release family without changing names. */
 export const PUBLIC_EXPERIMENTAL_PACKAGE_DIRECTORIES = [
   'packages/experimental/agent-team',
   'packages/experimental/agent-team-profile',
@@ -12,7 +12,7 @@ const publicExperimentalPackageDirectories = new Set<string>(PUBLIC_EXPERIMENTAL
 /**
  * Whether an experimental package is an explicit public-release exception.
  * @param directory - repository-relative package directory.
- * @returns Whether the package publishes with the dsh family.
+ * @returns Whether the package publishes with the ta family.
  */
 export function isPublicExperimentalPackageDirectory(directory: string): boolean {
   return publicExperimentalPackageDirectories.has(directory)
