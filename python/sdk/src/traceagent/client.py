@@ -25,10 +25,10 @@ NotificationFilter: TypeAlias = Callable[[Notification], bool]
 class HarnessConfig:
     """Configuration for launching the local TraceAgent SDK runtime."""
 
-    dsh_bin: str | None = None
+    ta_bin: str | None = None
     profile: str = "sdk"
     patches: tuple[str, ...] = ()
-    dsh_home: str | None = None
+    ta_home: str | None = None
     cwd: str | None = None
     env: dict[str, str] | None = None
     initialize_timeout_seconds: float = 30.0
@@ -157,7 +157,7 @@ class HarnessClient:
             )
         except TimeoutError as error:
             self.close()
-            raise TimeoutError(f"{error}\nselected dsh profile {self.config.profile!r}") from error
+            raise TimeoutError(f"{error}\nselected ta profile {self.config.profile!r}") from error
         except BaseException as error:
             self.close()
             diagnostics = self._runtime_diagnostics()
@@ -342,11 +342,11 @@ class HarnessClient:
             raise self._runtime_closed_error("Failed to write to TraceAgent runtime") from exc
 
     def _start_reader_thread(self) -> None:
-        self._reader_thread = threading.Thread(target=self._reader_loop, name="dsh-runtime-reader", daemon=True)
+        self._reader_thread = threading.Thread(target=self._reader_loop, name="ta-runtime-reader", daemon=True)
         self._reader_thread.start()
 
     def _start_stderr_thread(self) -> None:
-        self._stderr_thread = threading.Thread(target=self._stderr_loop, name="dsh-runtime-stderr", daemon=True)
+        self._stderr_thread = threading.Thread(target=self._stderr_loop, name="ta-runtime-stderr", daemon=True)
         self._stderr_thread.start()
 
     def _reader_loop(self) -> None:
@@ -456,25 +456,25 @@ class HarnessClient:
         return "\n".join(parts)
 
     def _default_launch_args(self, env: dict[str, str]) -> tuple[str, ...]:
-        if self.config.dsh_bin is None:
+        if self.config.ta_bin is None:
             try:
                 from traceagent_runtime import resolve_bundled_launch_args
             except ImportError as exc:
                 raise FileNotFoundError(
-                    "Unable to locate the bundled TraceAgent dsh runtime. "
+                    "Unable to locate the bundled TraceAgent ta runtime. "
                     "Install traceagent-runtime-bin."
                 ) from exc
             base = resolve_bundled_launch_args()
         else:
-            base = (str(Path(self.config.dsh_bin).expanduser().resolve()),)
+            base = (str(Path(self.config.ta_bin).expanduser().resolve()),)
 
-        if self.config.dsh_home is not None:
-            if not self.config.dsh_home.strip():
-                raise ValueError("HarnessConfig requires a non-empty dsh_home")
-            env["DSH_HOME"] = str(Path(self.config.dsh_home).expanduser().resolve())
-        elif not env.get("DSH_HOME", "").strip():
+        if self.config.ta_home is not None:
+            if not self.config.ta_home.strip():
+                raise ValueError("HarnessConfig requires a non-empty ta_home")
+            env["TA_HOME"] = str(Path(self.config.ta_home).expanduser().resolve())
+        elif not env.get("TA_HOME", "").strip():
             raise ValueError(
-                "HarnessConfig requires an explicit dsh_home or non-empty DSH_HOME; "
+                "HarnessConfig requires an explicit ta_home or non-empty TA_HOME; "
                 "the Python SDK never uses ~/.ta implicitly"
             )
 

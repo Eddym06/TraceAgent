@@ -1,5 +1,5 @@
 {
-  "name": "dsh-python-runtime-closure",
+  "name": "ta-python-runtime-closure",
   "description": "Dependency-only deploy root defining the TraceAgent executable shipped by the Python runtime wheel.",
   "version": "0.0.1",
   "private": true,

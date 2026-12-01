@@ -25,10 +25,10 @@ class TraceAgentConfig:
     max_tokens: int | None = None
     cwd: str | None = None
     runtime_cwd: str | None = None
-    dsh_bin: str | None = None
+    ta_bin: str | None = None
     profile: str = "sdk"
     patches: tuple[str, ...] = ()
-    dsh_home: str | None = None
+    ta_home: str | None = None
     env: dict[str, str] = field(default_factory=dict)
     initialize_timeout_seconds: float = 30.0
     request_timeout_seconds: float | None = None
@@ -75,10 +75,10 @@ class TraceAgent:
 
         self._client = HarnessClient(
             HarnessConfig(
-                dsh_bin=self.config.dsh_bin,
+                ta_bin=self.config.ta_bin,
                 profile=self.config.profile,
                 patches=self.config.patches,
-                dsh_home=self.config.dsh_home,
+                ta_home=self.config.ta_home,
                 cwd=runtime_cwd,
                 env=env,
                 initialize_timeout_seconds=self.config.initialize_timeout_seconds,

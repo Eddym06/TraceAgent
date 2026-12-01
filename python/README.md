@@ -9,11 +9,11 @@ Python packages for driving TraceAgent as a subprocess. The client SDK communica
 | Directory | Dist / module | Role |
 |---|---|---|
 | [sdk](sdk/README.md) | `traceagent-sdk` / `traceagent` | High-level turns API and lower-level JSON-RPC client |
-| [sdk-runtime](sdk-runtime/README.md) | `traceagent-runtime-bin` / `traceagent_runtime` | Bundled `dsh` CLI executable and native sidecars |
+| [sdk-runtime](sdk-runtime/README.md) | `traceagent-runtime-bin` / `traceagent_runtime` | Bundled `ta` CLI executable and native sidecars |
 
 ## Behavior
 
-The SDK starts the matching bundled `traceagent --profile sdk` runtime unless the caller selects another `dsh` executable or profile. The runnable minimal example selects the shipped standalone `sdk-minimal` profile; the same runtime also packages `traceagent web` and its frontend assets for separate CLI use. Every launch requires an explicitly selected Harness home; Python never silently reads `~/.ta`. The [SDK reference](sdk/README.md) and [runtime carrier reference](sdk-runtime/README.md) own runtime selection, profiles, patches, and external plugin management.
+The SDK starts the matching bundled `traceagent --profile sdk` runtime unless the caller selects another `ta` executable or profile. The runnable minimal example selects the shipped standalone `sdk-minimal` profile; the same runtime also packages `traceagent web` and its frontend assets for separate CLI use. Every launch requires an explicitly selected Harness home; Python never silently reads `~/.ta`. The [SDK reference](sdk/README.md) and [runtime carrier reference](sdk-runtime/README.md) own runtime selection, profiles, patches, and external plugin management.
 
 ## Contributor workflows
 

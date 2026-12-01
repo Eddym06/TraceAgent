@@ -15,8 +15,8 @@ Two runtime carriers coexist under ``runtime/``, both injected by the repo's
   selected automatically, and excluded from wheel/sdist distributions.
 
 Both carriers execute the same TraceAgent command grammar. The Python SDK selects the
-``sdk`` profile and requires an explicit Harness home; the installed ``dsh``
-console command requires ``DSH_HOME`` for the same reason.
+``sdk`` profile and requires an explicit Harness home; the installed ``ta``
+console command requires ``TA_HOME`` for the same reason.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from pathlib import Path
 
 PACKAGE_METADATA_FILENAME = "traceagent-runtime.json"
 
-RUNTIME_MODE_ENV_VAR = "DSH_RUNTIME_MODE"
+RUNTIME_MODE_ENV_VAR = "TA_RUNTIME_MODE"
 
 _PLATFORM_TAGS = {"linux": "linux", "darwin": "macos", "win32": "win"}
 _ARCH_TAGS = {"x86_64": "x64", "amd64": "x64", "arm64": "arm64", "aarch64": "arm64"}
@@ -95,7 +95,7 @@ def resolve_bundled_launch_args(mode: str | None = None) -> tuple[str, ...]:
     """The argv tuple that launches the bundled runtime.
 
     Mode selection: the explicit ``mode`` argument wins, then the
-    ``DSH_RUNTIME_MODE`` environment variable (``exe`` | ``node``), then
+    ``TA_RUNTIME_MODE`` environment variable (``exe`` | ``node``), then
     automatic resolution. Automatic resolution finds the production exe ONLY —
     the dev-only node carrier must be selected explicitly so a production
     deployment can never silently ride on a source build. Returns
@@ -157,10 +157,16 @@ def _node_launch_args() -> tuple[str, str]:
 
 
 def main() -> None:
-    """Launch the CLI with explicit DSH_HOME; wait on Windows, replace the process on POSIX."""
-    if not os.environ.get("DSH_HOME", "").strip():
+    """Launch the CLI with explicit TA_HOME; wait on Windows, replace the process on POSIX."""
+    for name, value in tuple(os.environ.items()):
+        if not name.startswith("DSH_"):
+            continue
+        preferred = "TA_" + name[len("DSH_") :]
+        if preferred not in os.environ:
+            os.environ[preferred] = value
+    if not os.environ.get("TA_HOME", "").strip():
         print(
-            "traceagent: the Python runtime command requires an explicit DSH_HOME; "
+            "traceagent: the Python runtime command requires an explicit TA_HOME; "
             "it never uses ~/.ta implicitly",
             file=sys.stderr,
         )
