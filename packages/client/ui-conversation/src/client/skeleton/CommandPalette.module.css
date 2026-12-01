@@ -14,11 +14,11 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .backdrop {
-    animation: dsh-palette-fade-in 120ms ease;
+    animation: ta-palette-fade-in 120ms ease;
   }
 }
 
-@keyframes dsh-palette-fade-in {
+@keyframes ta-palette-fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }
 }

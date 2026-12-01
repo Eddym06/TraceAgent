@@ -32,7 +32,7 @@ async function boot(mode: SandboxMode): Promise<void> {
 }
 
 beforeEach(async ({ onTestFinished }) => {
-  const directory = await mkdtemp(join(outsideTempWorkspaceParent(), '.dsh-fssbx-before-'))
+  const directory = await mkdtemp(join(outsideTempWorkspaceParent(), '.ta-fssbx-before-'))
   onTestFinished(async () => { await rm(directory, { recursive: true, force: true }) })
   base = directory
   assertWorkspaceOutsideTemp(base)

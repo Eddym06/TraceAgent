@@ -1,11 +1,11 @@
 /* One timeline row: a monochrome icon on the shared hairline, then the action, what it acted on and the
    wall time. Colour is reserved for failures; everything else is ink. */
 .root {
-  --dsh-chat-flow-gap: 2px;
+  --ta-chat-flow-gap: 2px;
 
   position: relative;
   padding-left: 22px;
-  animation: dsh-activity-row-in 180ms ease-out;
+  animation: ta-activity-row-in 180ms ease-out;
 }
 
 /* The vertical timeline hairline; member cards continue it from ChatView.module.css. */
@@ -50,7 +50,7 @@
 
 .root[data-status='running'] .lead {
   color: var(--ta-ink-2);
-  animation: dsh-activity-pulse 1.4s ease-in-out infinite;
+  animation: ta-activity-pulse 1.4s ease-in-out infinite;
 }
 
 .root[data-status='error'] .lead,
@@ -109,7 +109,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--ta-ink-2);
-  font-family: var(--dsh-font-mono, ui-monospace, monospace);
+  font-family: var(--ta-font-mono, ui-monospace, monospace);
   font-size: var(--ta-text-xs);
   text-overflow: ellipsis;
 }
@@ -233,14 +233,14 @@
   transform: rotate(0deg);
 }
 
-@keyframes dsh-activity-row-in {
+@keyframes ta-activity-row-in {
   from {
     opacity: 0;
     transform: translateY(-3px);
   }
 }
 
-@keyframes dsh-activity-pulse {
+@keyframes ta-activity-pulse {
   50% {
     opacity: 0.35;
   }

@@ -26,8 +26,8 @@
   color: var(--ta-ink);
   background: var(--ta-surface-2);
   --dsw-elevation-stroke-color: var(--ta-line-2);
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   box-shadow: var(--dsw-elevation-prominent);
   font-size: var(--ta-text-sm);
   line-height: 18px;
@@ -132,8 +132,8 @@
   min-height: 0;
   padding: 2px 20px 18px;
   overflow: auto;
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
 .section {
@@ -198,7 +198,7 @@
 
 .path {
   overflow: hidden;
-  font-family: var(--dsh-code-font-family, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
+  font-family: var(--ta-code-font-family, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
   font-size: 12.5px;
   text-overflow: ellipsis;
   white-space: nowrap;

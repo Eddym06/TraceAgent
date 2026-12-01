@@ -5,10 +5,10 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: calc(26px + var(--dsh-content-font-delta, 0px));
+  height: calc(26px + var(--ta-content-font-delta, 0px));
   color: var(--ta-ink-2);
-  font-size: var(--dsh-content-font-size, 14px);
-  line-height: calc(22px + var(--dsh-content-font-delta, 0px));
+  font-size: var(--ta-content-font-size, 14px);
+  line-height: calc(22px + var(--ta-content-font-delta, 0px));
   white-space: nowrap;
 }
 
@@ -29,7 +29,7 @@
 
 .clock {
   color: var(--ta-ink-3);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
+  font-size: var(--ta-content-font-size-secondary, 13px);
   font-variant-numeric: tabular-nums;
 }
 

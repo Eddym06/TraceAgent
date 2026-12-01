@@ -3,7 +3,7 @@
   display: flex;
   box-sizing: border-box;
   width: 100%;
-  max-width: var(--dsh-chat-content-width);
+  max-width: var(--ta-chat-content-width);
   margin: 2px auto 6px;
   gap: 10px;
   padding: 9px 14px;

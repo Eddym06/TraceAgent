@@ -51,7 +51,7 @@ Three kinds of occurrence survive by design, and the rename is written so it can
 
 ### Consequence for the local checkout
 
-`scripts/install-lefthook.mjs` verifies an ownership marker before it may replace the hooks directory, and that marker records the owner as a literal string. Renaming the string made the installer reject the marker an earlier run had written, so `pnpm install` failed until the marker was updated to the new owner. The same applies to the worktree-scoped `merge.dsh-translation-pairing.name` value, which the installer refuses to replace when it differs from the expected one.
+`scripts/install-lefthook.mjs` verifies an ownership marker before it may replace the hooks directory, and that marker records the owner as a literal string. Renaming the string made the installer reject the marker an earlier run had written, so `pnpm install` failed until the marker was updated to the new owner. The same applies to the worktree-scoped `merge.ta-translation-pairing.name` value, which the installer refuses to replace when it differs from the expected one.
 
 Both values live under `.git/`, which is never committed, so no repository state carries the old spelling. A contributor with an existing checkout hits the same refusal on their first install after this change and must update those two local values, or remove `.git/dsh-hooks` and let the installer recreate it. This is recorded rather than fixed in code because relaxing the comparison would weaken the guard that stops the installer from overwriting hooks it does not own.
 

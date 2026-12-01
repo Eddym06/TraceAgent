@@ -22,7 +22,7 @@
     maxBytes: 65536
     taHome: !!js process.cwd() + '/.dsh'
     projectRootMarkers:
-      - .dsh-project
+      - .ta-project
 
 - id: system-prompt
   name: '@eddym06/traceagent-system-prompt'

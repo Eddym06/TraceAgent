@@ -21,8 +21,8 @@
   width: min(720px, calc(100vw - 32px));
   max-height: min(80vh, 800px);
   overflow: auto;
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   padding: 20px;
   border: 0.5px solid var(--ta-line-2);
   border-radius: var(--ta-radius-lg);

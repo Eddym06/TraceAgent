@@ -228,7 +228,7 @@ describe('runScenario', () => {
     })
     await live.spawned
     await live.close()
-    const materializedRoot = join(dir, '.dsh-profile-patches')
+    const materializedRoot = join(dir, '.ta-profile-patches')
     const materialized = await readFile(await materializedPatch(materializedRoot, '0-base.cordis.yml'), 'utf8')
     expect(materialized).toContain(pathToFileURL(join(patchDir, 'plugin.mjs')).href)
     expect(materialized).toContain(pathToFileURL(join(dir, 'nested.mjs')).href)

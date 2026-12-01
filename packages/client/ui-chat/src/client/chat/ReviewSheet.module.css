@@ -127,8 +127,8 @@
 }
 
 .diff {
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   max-height: 44dvh;
   overflow: auto;
   touch-action: pan-x pan-y;

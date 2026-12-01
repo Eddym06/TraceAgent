@@ -5,7 +5,7 @@
 
 .root:not([data-expanded]) {
   contain: size layout;
-  height: calc(24px + var(--dsh-content-font-delta, 0px));
+  height: calc(24px + var(--ta-content-font-delta, 0px));
 }
 
 .row {
@@ -27,11 +27,11 @@
   background-repeat: no-repeat;
   background-size: 300px 100%;
   transform: translateX(-300px);
-  animation: dsh-reasoning-row-sweep 2.6s ease-out infinite;
+  animation: ta-reasoning-row-sweep 2.6s ease-out infinite;
   pointer-events: none;
 }
 
-@keyframes dsh-reasoning-row-sweep {
+@keyframes ta-reasoning-row-sweep {
   0% { transform: translateX(-300px); }
   90%, 100% { transform: translateX(100%); }
 }
@@ -65,8 +65,8 @@
   overflow: hidden;
   flex: 1 1 auto;
   color: var(--ta-ink-3);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
+  font-size: var(--ta-content-font-size-secondary, 13px);
+  line-height: calc(20px + var(--ta-content-font-delta-secondary, 0px));
   white-space: nowrap;
 }
 
@@ -96,7 +96,7 @@
   position: relative;
   box-sizing: border-box;
   max-height: 260px;
-  margin: 6px 0 6px calc(22px + var(--dsh-content-font-delta, 0px));
+  margin: 6px 0 6px calc(22px + var(--ta-content-font-delta, 0px));
   padding: 10px 14px 10px 16px;
   overflow-y: auto;
   border-radius: 12px;
@@ -105,14 +105,14 @@
     inset 0 0 0 0.5px var(--ta-line-2),
     inset 0 1px 0 var(--ta-sheen);
   color: var(--ta-ink-2);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
+  font-size: var(--ta-content-font-size-secondary, 13px);
+  line-height: calc(20px + var(--ta-content-font-delta-secondary, 0px));
   white-space: pre-wrap;
   word-break: break-word;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 14px), transparent 100%);
-  animation: dsh-think-open var(--ta-dur-base) var(--ta-ease-spring-snappy);
+  animation: ta-think-open var(--ta-dur-base) var(--ta-ease-spring-snappy);
 }
 
 .thinkBody::before {
@@ -133,17 +133,17 @@
   border-radius: 1px;
   vertical-align: text-bottom;
   background: var(--ta-ink-3);
-  animation: dsh-think-caret 1s steps(2, start) infinite;
+  animation: ta-think-caret 1s steps(2, start) infinite;
 }
 
-@keyframes dsh-think-open {
+@keyframes ta-think-open {
   from {
     opacity: 0;
     transform: translateY(-4px);
   }
 }
 
-@keyframes dsh-think-caret {
+@keyframes ta-think-caret {
   to { visibility: hidden; }
 }
 

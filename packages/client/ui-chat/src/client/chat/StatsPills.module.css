@@ -7,13 +7,13 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 0 6px;
-  max-width: var(--dsh-chat-content-width);
+  max-width: var(--ta-chat-content-width);
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: 4px var(--dsh-composer-side-clearance) 0px;
-  font-size: var(--dsh-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
+  padding: 4px var(--ta-composer-side-clearance) 0px;
+  font-size: var(--ta-content-font-size-secondary, 13px);
+  line-height: calc(20px + var(--ta-content-font-delta-secondary, 0px));
 }
 
 /* Dialog anchor: shrink-wraps its pill so the panel clamp measures the pill. */

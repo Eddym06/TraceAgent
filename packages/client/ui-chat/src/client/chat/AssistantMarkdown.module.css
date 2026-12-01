@@ -1,7 +1,7 @@
 /* Assistant flow body: full-width narration (figma 16/28 scaled 0.875 → 14/24
    with the markdown token ladder), block gap 16. The Settings font-size
    preference rides the body-published axis: size follows
-   --dsh-content-font-size and the line height keeps the 10px leading via the
+   --ta-content-font-size and the line height keeps the 10px leading via the
    shared px delta. IconActions sit below the body with an explicit 16px top
    margin (figma 43:32997) — separate from the body's internal gap so the
    footer spacing stays fixed when the body is a single block. */
@@ -9,8 +9,8 @@
 .root {
   display: flex;
   flex-direction: column;
-  font-size: var(--dsh-content-font-size, 14px);
-  line-height: calc(24px + var(--dsh-content-font-delta, 0px));
+  font-size: var(--ta-content-font-size, 14px);
+  line-height: calc(24px + var(--ta-content-font-delta, 0px));
   color: var(--ta-ink);
 }
 
@@ -25,22 +25,22 @@
    column, while the table content keeps starting at its normal x (the lead
    padding compensates the negative margin) — deepsuite chat TableWrapper
    parity, with 100cqw (the ChatView scroll container) standing in for its
-   JS-measured --dsl-virtual-list-width. `--dsh-table-spare` clamps to zero
+   JS-measured --dsl-virtual-list-width. `--ta-table-spare` clamps to zero
    when the transcript is narrower than the message column, so narrow
    viewports keep the plain in-column scroll with no sideways shift.
    Percentages resolve against the wrapper's containing block, so a table
    indented inside a list still reaches the same transcript edges. */
 .body :global(.md-table-wide) {
-  --dsh-table-spare: max(0px, calc((100cqw - var(--dsh-chat-content-width)) / 2));
-  --dsh-table-lead: calc(var(--dsh-table-spare) + min(var(--dsh-chat-content-width), 100cqw) - 100%);
+  --ta-table-spare: max(0px, calc((100cqw - var(--ta-chat-content-width)) / 2));
+  --ta-table-lead: calc(var(--ta-table-spare) + min(var(--ta-chat-content-width), 100cqw) - 100%);
   box-sizing: border-box;
-  width: calc(100% + var(--dsh-table-lead) + var(--dsh-table-spare));
+  width: calc(100% + var(--ta-table-lead) + var(--ta-table-spare));
   /* The base .tableScroll caps at the column (max-width: 100%); the breakout
      is exactly the case that must exceed it. It never passes the transcript,
      which would otherwise become a horizontal scroller of its own. */
-  max-width: calc(100cqw - var(--dsh-scrollbar-width, 8px));
-  margin-left: calc(-1 * var(--dsh-table-lead));
-  padding-left: var(--dsh-table-lead);
+  max-width: calc(100cqw - var(--ta-scrollbar-width, 8px));
+  margin-left: calc(-1 * var(--ta-table-lead));
+  padding-left: var(--ta-table-lead);
 }
 
 /* hidden="until-found" keeps a zero-height reasoning box in flex layout.
@@ -89,10 +89,10 @@
 /* A block that appears while the answer streams settles in; text appended to the
    block already on screen is not animated. */
 .root[data-streaming] .body > :last-child {
-  animation: dsh-stream-block-in 240ms var(--ta-ease-out);
+  animation: ta-stream-block-in 240ms var(--ta-ease-out);
 }
 
-@keyframes dsh-stream-block-in {
+@keyframes ta-stream-block-in {
   from {
     opacity: 0;
     transform: translateY(3px);

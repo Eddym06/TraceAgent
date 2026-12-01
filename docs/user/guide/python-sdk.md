@@ -61,7 +61,7 @@ Run one task with explicit workspace and home paths:
 ```sh
 python python/sdk/examples/minimal.py \
   --workspace /absolute/path/to/disposable-workspace \
-  --dsh-home /absolute/path/to/example-dsh-home \
+  --ta-home /absolute/path/to/example-dsh-home \
   --session-id example-001 \
   "Inspect the repository and fix the failing tests."
 ```
@@ -71,7 +71,7 @@ python python/sdk/examples/minimal.py \
 ```powershell
 python python/sdk/examples/minimal.py `
   --workspace C:\work\disposable-workspace `
-  --dsh-home C:\work\example-dsh-home `
+  --ta-home C:\work\example-dsh-home `
   --session-id example-001 `
   "Inspect the repository and fix the failing tests."
 ```

@@ -16,7 +16,7 @@
 :global(html[data-presentation='mobile']) .root {
   height: auto;
   min-height: 0;
-  --dsh-composer-side-clearance: 10px;
+  --ta-composer-side-clearance: 10px;
 }
 
 :global(html[data-presentation='mobile']) .widthHandle {
@@ -61,7 +61,7 @@
   background: transparent;
 
   /* Shared width axis for the whole column: one content width W
-     (--dsh-chat-content-width) for the transcript, the dock cards
+     (--ta-chat-content-width) for the transcript, the dock cards
      (todo/goal/queue: card minus four insets, 4 x 8 = 32), and business-owned
      takeover cards; the input card alone is W + 32px.
      The relation also holds when a narrow viewport shrinks everything: the
@@ -72,17 +72,17 @@
 
      W adapts to the column, not the viewport (a collapsed sidebar widens the
      column without resizing the window): the component publishes the column's
-     live width as --dsh-conversation-column-width (px, via ResizeObserver —
+     live width as --ta-conversation-column-width (px, via ResizeObserver —
      container-type would re-anchor the subtree's portal-free position:fixed
      descendants) and the clamp keeps a 680px floor (a step under the figma
      748px — the full-width reading felt wide on every screen), takes 64% of
      wider columns, and caps at 920px for line-length
-     readability. A dragged user preference (--dsh-chat-user-width, published
+     readability. A dragged user preference (--ta-chat-user-width, published
      by the width handles) replaces the adaptive term wholesale. */
-  --dsh-chat-content-width: var(--dsh-chat-user-width, clamp(720px, calc(var(--dsh-conversation-column-width, 0px) * 0.72), 1000px));
-  --dsh-composer-card-max-width: calc(var(--dsh-chat-content-width) + 32px);
-  --dsh-composer-side-clearance: 16px;
-  --dsh-composer-dock-inset: 8px;
+  --ta-chat-content-width: var(--ta-chat-user-width, clamp(720px, calc(var(--ta-conversation-column-width, 0px) * 0.72), 1000px));
+  --ta-composer-card-max-width: calc(var(--ta-chat-content-width) + 32px);
+  --ta-composer-side-clearance: 16px;
+  --ta-composer-dock-inset: 8px;
 }
 
 /* 76px with its rule: the height of the Sidebar's tab strip and header row
@@ -226,8 +226,8 @@
   background: var(--ta-surface-3);
   isolation: isolate;
   /* The selector rung is elevated, and this sheet also scrolls; its bars take the l2 elevation tokens. */
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
 .tabThumb {
@@ -300,23 +300,23 @@
   z-index: 8;
   width: min(
     40px,
-    calc((100% - var(--dsh-chat-content-width)) / 2 - 24px - 24px)
+    calc((100% - var(--ta-chat-content-width)) / 2 - 24px - 24px)
   );
   cursor: col-resize;
 }
 
 .widthHandle[data-side='left'] {
-  right: calc(50% + var(--dsh-chat-content-width) / 2 + 24px);
+  right: calc(50% + var(--ta-chat-content-width) / 2 + 24px);
 }
 
 .widthHandle[data-side='right'] {
-  left: calc(50% + var(--dsh-chat-content-width) / 2 + 24px);
+  left: calc(50% + var(--ta-chat-content-width) / 2 + 24px);
 }
 
 /* The glow: a short 3px bar riding the pointer's Y, inset 16px outward from
    the strip's inner edge (40px from the content column),
    not a full-height rule — a 24px solid core centered on the pointer
-   (published by pointermove as --dsh-width-handle-pointer-y), fading to
+   (published by pointermove as --ta-width-handle-pointer-y), fading to
    transparent over 40px each side (~104px total). A solid CORE, not a single
    solid stop: a lone peak washes out over the fade. The scrollbar hover tint,
    not a border token: this is a draggable bar and the border alphas (4-16%)
@@ -331,10 +331,10 @@
   border-radius: 3px;
   background: linear-gradient(
     to bottom,
-    transparent calc(var(--dsh-width-handle-pointer-y, 50%) - 52px),
-    var(--dsw-alias-scrollbar-hover-l1) calc(var(--dsh-width-handle-pointer-y, 50%) - 12px),
-    var(--dsw-alias-scrollbar-hover-l1) calc(var(--dsh-width-handle-pointer-y, 50%) + 12px),
-    transparent calc(var(--dsh-width-handle-pointer-y, 50%) + 52px)
+    transparent calc(var(--ta-width-handle-pointer-y, 50%) - 52px),
+    var(--dsw-alias-scrollbar-hover-l1) calc(var(--ta-width-handle-pointer-y, 50%) - 12px),
+    var(--dsw-alias-scrollbar-hover-l1) calc(var(--ta-width-handle-pointer-y, 50%) + 12px),
+    transparent calc(var(--ta-width-handle-pointer-y, 50%) + 52px)
   );
   opacity: 0;
   pointer-events: none;
@@ -364,11 +364,11 @@
 .composerStack {
   /* Horizontal geometry (card width, clearance, dock inset) rides the shared
      .root variables above so takeover siblings match the stack. */
-  --dsh-composer-stack-gap: 6px;
+  --ta-composer-stack-gap: 6px;
 
   display: flex;
   flex-direction: column;
-  gap: var(--dsh-composer-stack-gap);
+  gap: var(--ta-composer-stack-gap);
 }
 
 .composerStack:has([data-edited-files]) {
@@ -384,7 +384,7 @@
 .composerDock {
   display: flex;
   flex-direction: column;
-  gap: var(--dsh-composer-stack-gap);
+  gap: var(--ta-composer-stack-gap);
   max-height: 42vh;
   overflow-y: auto;
   scrollbar-width: none;
@@ -406,7 +406,7 @@
      the seat because it is the chain's only shared ancestor — fallback and
      elected overlay are siblings — and custom properties inherit down to
      whichever entry is mounted. */
-  --dsh-composer-text-max-height: 336px;
+  --ta-composer-text-max-height: 336px;
 }
 
 /* Active phase: header is ordinary column chrome above the scrollport (not
@@ -536,12 +536,12 @@
   /* Chat's seat rides this box's content box, which its own scrolling shortens
      by the bar's width; the overlay seat is against the padding box, so it
      must give back the same width to keep the input card in place across
-     tabs. Reads ui-theme's --dsh-scrollbar-width, which mirrors the WebKit
+     tabs. Reads ui-theme's --ta-scrollbar-width, which mirrors the WebKit
      bar's layout width. Chat reserves the engine-resolved width, so on an
      engine where the resolved width differs from this fixed 8px the card
      drifts by half the difference — accepted residual risk, recorded in
      ([decision](../../../../../../.agents/notes/archived/bug-fix/2026-08-12-composer-overlay-seat-width-compensation.md)). */
-  right: var(--dsh-scrollbar-width);
+  right: var(--ta-scrollbar-width);
   bottom: 0;
   left: 0;
 }
@@ -559,7 +559,7 @@
   padding-bottom: 32px;
   /* Card cap + both clearances: the hero input card lands at exactly the same
      width as the docked composer at every viewport. */
-  width: min(calc(var(--dsh-composer-card-max-width) + 2 * var(--dsh-composer-side-clearance)), 100%);
+  width: min(calc(var(--ta-composer-card-max-width) + 2 * var(--ta-composer-side-clearance)), 100%);
   z-index: 1;
 }
 
@@ -645,8 +645,8 @@
 
 :global(html[data-presentation='mobile']) .heroWorkspaceRow {
   justify-content: flex-start;
-  padding: 0 var(--dsh-composer-side-clearance);
-  padding-left: calc(var(--dsh-composer-side-clearance) + 6px);
+  padding: 0 var(--ta-composer-side-clearance);
+  padding-left: calc(var(--ta-composer-side-clearance) + 6px);
   margin-top: 2px;
 }
 

@@ -54,7 +54,7 @@ describe.each(SHEETS)('%s theme styles', (name) => {
     // has no fallback and does not inherit a usable value: the entire
     // declaration is thrown away, so the control renders as if the line had
     // never been written. Every theme-variable prefix the sheets actually use,
-    // not just `--dsw-`: a `--dsh-` name reads as a plausible sibling and would
+    // not just `--dsw-`: a `--ta-` name reads as a plausible sibling and would
     // otherwise slip past into an invalid declaration.
     const named = [...sheet.matchAll(/var\((--(?:ta|dsw|dsh|ds)-[a-z0-9-]+)/g)].map(match => match[1])
     // Vacuity guard: the sheet has to actually name tokens, or the filter below
@@ -83,9 +83,9 @@ describe('MessageFeedbackActions row styles', () => {
     // These buttons render inside ui-chat's MessageIconActions row; a fixed
     // 28px would leave them undersized (or overflowing) once the Settings
     // font size moves the row.
-    expect(block('MessageFeedbackActions', '.action')).toMatch(/width:\s*calc\(28px \+ var\(--dsh-content-font-delta, 0px\)\)/)
-    expect(block('MessageFeedbackActions', '.action')).toMatch(/height:\s*calc\(28px \+ var\(--dsh-content-font-delta, 0px\)\)/)
-    expect(block('MessageFeedbackActions', '.action svg')).toMatch(/width:\s*calc\(15px \+ var\(--dsh-content-font-delta, 0px\)\)/)
+    expect(block('MessageFeedbackActions', '.action')).toMatch(/width:\s*calc\(28px \+ var\(--ta-content-font-delta, 0px\)\)/)
+    expect(block('MessageFeedbackActions', '.action')).toMatch(/height:\s*calc\(28px \+ var\(--ta-content-font-delta, 0px\)\)/)
+    expect(block('MessageFeedbackActions', '.action svg')).toMatch(/width:\s*calc\(15px \+ var\(--ta-content-font-delta, 0px\)\)/)
   })
 
   it('uses the tertiary label colour for recorded rating icons', () => {

@@ -55,8 +55,8 @@
   border: 0;
   border-radius: 20px;
   background: var(--ta-layer-3);
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   --dsw-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--dsw-elevation-prominent);
 }

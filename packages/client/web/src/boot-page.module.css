@@ -1,26 +1,26 @@
 /* The framework-free boot page cannot depend on theme delivery succeeding. */
 
 .boot {
-  --dsh-boot-bg: #fff;
-  --dsh-boot-label-primary: #0f1115;
-  --dsh-boot-label-secondary: #61666b;
-  --dsh-boot-label-tertiary: #81858c;
-  --dsh-boot-border: rgb(0 0 0 / 10%);
-  --dsh-boot-brand: #0f1115;
+  --ta-boot-bg: #fff;
+  --ta-boot-label-primary: #0f1115;
+  --ta-boot-label-secondary: #61666b;
+  --ta-boot-label-tertiary: #81858c;
+  --ta-boot-border: rgb(0 0 0 / 10%);
+  --ta-boot-brand: #0f1115;
 
   height: 100%;
   display: grid;
   place-items: center;
-  background: var(--ta-canvas, var(--dsh-boot-bg));
+  background: var(--ta-canvas, var(--ta-boot-bg));
 }
 
 :global(body[data-ds-dark-theme]) .boot {
-  --dsh-boot-bg: #151517;
-  --dsh-boot-label-primary: #f9fafb;
-  --dsh-boot-label-secondary: #cfd3d6;
-  --dsh-boot-label-tertiary: #adb2b8;
-  --dsh-boot-border: rgb(255 255 255 / 12%);
-  --dsh-boot-brand: #f9fafb;
+  --ta-boot-bg: #151517;
+  --ta-boot-label-primary: #f9fafb;
+  --ta-boot-label-secondary: #cfd3d6;
+  --ta-boot-label-tertiary: #adb2b8;
+  --ta-boot-border: rgb(255 255 255 / 12%);
+  --ta-boot-brand: #f9fafb;
 }
 
 .card {
@@ -35,13 +35,13 @@
   line-height: 24px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: var(--ta-ink, var(--dsh-boot-label-primary));
+  color: var(--ta-ink, var(--ta-boot-label-primary));
 }
 
 .hint {
   font-size: var(--ta-text-xs, 12px);
   line-height: 18px;
-  color: var(--ta-ink-3, var(--dsh-boot-label-tertiary));
+  color: var(--ta-ink-3, var(--ta-boot-label-tertiary));
 }
 
 .spinner {
@@ -50,7 +50,7 @@
   height: 20px;
   border-radius: 50%;
   corner-shape: round;
-  border: 2px solid var(--ta-line-2, var(--dsh-boot-border));
+  border: 2px solid var(--ta-line-2, var(--ta-boot-border));
   animation: spin 0.8s linear infinite;
 }
 
@@ -60,7 +60,7 @@
   inset: -2px;
   border-radius: inherit;
   background: conic-gradient(
-    var(--ta-ink, var(--dsh-boot-brand)) var(--dsh-boot-arc, 72deg),
+    var(--ta-ink, var(--ta-boot-brand)) var(--ta-boot-arc, 72deg),
     transparent 0
   );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
@@ -88,7 +88,7 @@
   font-size: var(--ta-text-md, 14px);
   line-height: 22px;
   font-weight: 600;
-  color: var(--ta-ink, var(--dsh-boot-label-primary));
+  color: var(--ta-ink, var(--ta-boot-label-primary));
 }
 
 .failedItem {
@@ -106,6 +106,6 @@
   );
   font-size: var(--ta-text-xs, 12px);
   line-height: 18px;
-  color: var(--ta-ink-2, var(--dsh-boot-label-secondary));
+  color: var(--ta-ink-2, var(--ta-boot-label-secondary));
   white-space: pre-wrap;
 }

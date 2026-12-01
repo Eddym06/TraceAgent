@@ -23,7 +23,7 @@ const MAX_WARM_GROWTH_FOR_4X_FILES = 6
  */
 const MAX_WARM_TO_COLD_RATIO = 0.15
 
-const WORKER = join(import.meta.dirname, '..', '.dsh-build', 'workspace-checkpoint', 'workspace-checkpoint.worker.js')
+const WORKER = join(import.meta.dirname, '..', '.ta-build', 'workspace-checkpoint', 'workspace-checkpoint.worker.js')
 
 function median(values: readonly number[]): number {
   const sorted = [...values].sort((left, right) => left - right)

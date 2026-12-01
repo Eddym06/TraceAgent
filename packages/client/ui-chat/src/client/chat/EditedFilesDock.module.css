@@ -1,7 +1,7 @@
 /* Edited-files bar: tucks seamlessly beneath the composer's rounded top corners. */
 .root {
   box-sizing: border-box;
-  width: min(var(--dsh-composer-card-max-width), calc(100% - 2 * var(--dsh-composer-side-clearance)));
+  width: min(var(--ta-composer-card-max-width), calc(100% - 2 * var(--ta-composer-side-clearance)));
   margin: 0 auto;
   padding-bottom: 22px;
   border-radius: 22px 22px 0 0;
@@ -32,8 +32,8 @@
   mask-composite: subtract, add, add;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-out);
   /* Elevated surface: the file list scrolls, so its thumb takes the l2 pair. */
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
 .bar {
@@ -291,7 +291,7 @@
 
 /* Phones: a compact dock card above the composer with 36px action pills (44px hit height); tapping opens the review sheet. */
 :global(html[data-presentation='mobile']) .root {
-  max-width: calc(100% - 2 * var(--dsh-composer-side-clearance, 10px));
+  max-width: calc(100% - 2 * var(--ta-composer-side-clearance, 10px));
   border-radius: 16px;
 }
 

@@ -8,7 +8,7 @@
   height: 100%;
   min-height: 0;
   color: var(--ta-ink);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
+  font-size: var(--ta-content-font-size-secondary, 13px);
   line-height: 1.5;
 }
 
@@ -203,7 +203,7 @@
 .statusLine {
   margin: 0;
   color: var(--ta-ink-2);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
+  font-size: var(--ta-content-font-size-secondary, 13px);
   line-height: 1.6;
 }
 
@@ -358,7 +358,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--ta-ink-3);
-  font-family: var(--dsh-font-mono, ui-monospace, 'SF Mono', 'Cascadia Code', monospace);
+  font-family: var(--ta-font-mono, ui-monospace, 'SF Mono', 'Cascadia Code', monospace);
   font-size: var(--ta-text-2xs);
   white-space: nowrap;
   text-overflow: ellipsis;

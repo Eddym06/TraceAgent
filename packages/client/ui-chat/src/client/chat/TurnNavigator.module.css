@@ -16,7 +16,7 @@
      the scrollport; the fallbacks carry the first paint before its observer
      fires. */
   --turn-rail-band: calc(
-    var(--dsh-conversation-viewport-height, 100dvh) - var(--dsh-composer-height, 152px)
+    var(--ta-conversation-viewport-height, 100dvh) - var(--ta-composer-height, 152px)
   );
   --turn-preview-height: 100px;
 
@@ -25,7 +25,7 @@
   /* Flush with the scrollport edge: the slot sits inside the transcript's side
      padding, so the rail gives that inset back and keeps 12px of its own. It
      rides the left edge, away from the scrollbar. */
-  left: calc(12px - (var(--dsh-composer-side-clearance) + 16px));
+  left: calc(12px - (var(--ta-composer-side-clearance) + 16px));
   width: 28px;
   /* Fixed-pitch marks never compress: a ladder taller than the band scrolls
      inside this frame instead of pushing marks under the composer or above
@@ -86,7 +86,7 @@
   height: 10px;
   transform: translateY(-50%);
   transition: top 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  animation: dsh-turn-mark-enter 150ms ease-out;
+  animation: ta-turn-mark-enter 150ms ease-out;
 }
 
 /* The rail owns pointer input for the whole column, so a mark is a keyboard
@@ -131,7 +131,7 @@
 }
 
 .markBusy::before {
-  animation: dsh-turn-mark-busy 1s ease-in-out infinite;
+  animation: ta-turn-mark-busy 1s ease-in-out infinite;
 }
 
 .markActive::before {
@@ -180,7 +180,7 @@
   backdrop-filter: var(--ta-glass-blur);
   box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
   pointer-events: none;
-  animation: dsh-turn-preview-enter 120ms ease-out;
+  animation: ta-turn-preview-enter 120ms ease-out;
   transition: top 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -203,17 +203,17 @@
   -webkit-line-clamp: 3;
 }
 
-@keyframes dsh-turn-mark-enter {
+@keyframes ta-turn-mark-enter {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-@keyframes dsh-turn-preview-enter {
+@keyframes ta-turn-preview-enter {
   from { opacity: 0; transform: translateX(4px); }
   to { opacity: 1; transform: translateX(0); }
 }
 
-@keyframes dsh-turn-mark-busy {
+@keyframes ta-turn-mark-busy {
   0%,
   100% { opacity: 1; }
   50% { opacity: 0.35; }

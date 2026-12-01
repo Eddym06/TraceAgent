@@ -42,7 +42,7 @@ python/**/.pytest_cache/
 packages/**/__pycache__/
 apps/web/dist/
 .artifacts/
-.dsh-build/
+.ta-build/
 .playwright-mcp/
 .orig
 .worktrees/

@@ -33,7 +33,7 @@ The two attachment scenarios name the home in authored inputs, so `replay.overri
 
 `packages/skill/skill-filesystem/src/index.ts` keeps `join(projectRoot, '.dsh/skills')`: it is the lower-ranked compatibility root beside `<projectRoot>/.ta/skills`, documented in `docs/subsystems/skills.md`, and `skill-load` seeds it on purpose — which is why that fixture keeps `{{cwd}}/.dsh/skills` as the skill base directory while its prose fallback moves.
 
-`'.dsh-profile-patches'` and `'.dsh-snapshot-stream-ready'` are harness-owned marker names, not the home, and keep their names; `snapshots/acp/cancel` refers to the second one from its input and override files.
+`'.ta-profile-patches'` and `'.ta-snapshot-stream-ready'` are harness-owned marker names, not the home, and keep their names; `snapshots/acp/cancel` refers to the second one from its input and override files.
 
 ## Alternatives considered
 

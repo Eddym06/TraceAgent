@@ -355,7 +355,7 @@ Un replay que pasa **y** deja el árbol idéntico significa que los sidecars com
 
 ### Dos detalles del entorno POSIX, para quien repita esto
 
-1. **El marcador de propiedad de lefthook bloqueó `pnpm install` también en Linux**, con la misma causa que en Windows: el clon tenía `.git/dsh-hooks/.dsh-lefthook-owned` escrito por la ejecución anterior con la grafía antigua, y el instalador rechaza un marcador que no reconoce. Hay que actualizarlo igual en cada checkout existente (Apartado 6.5). Lo mismo vale para `merge.dsh-translation-pairing.name` con ámbito de worktree.
+1. **El marcador de propiedad de lefthook bloqueó `pnpm install` también en Linux**, con la misma causa que en Windows: el clon tenía `.git/dsh-hooks/.ta-lefthook-owned` escrito por la ejecución anterior con la grafía antigua, y el instalador rechaza un marcador que no reconoce. Hay que actualizarlo igual en cada checkout existente (Apartado 6.5). Lo mismo vale para `merge.ta-translation-pairing.name` con ámbito de worktree.
 2. **El build de Linux marca dos `bin.js` rastreados como ejecutables** (`packages/experimental/webworker-packer/bin.js` y `vendor/cordis/bin.js` pasan de `100644` a `100755`). Es un cambio de **modo, no de contenido** (`0 insertions, 0 deletions`), lo provoca el build en cualquier árbol Linux y no tiene relación con el renombrado. El checkout Windows no lo ve porque Git no registra el bit ejecutable ahí. No se commitea.
 
 **Ningún snapshot se refrescó**: el corpus commiteado pasó el replay tal cual. Refrescar era innecesario, que era la hipótesis correcta al medir el alcance del renombrado.

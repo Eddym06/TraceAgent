@@ -32,11 +32,11 @@
   background-repeat: no-repeat;
   background-size: 300px 100%;
   transform: translateX(-300px);
-  animation: dsh-skill-row-sweep 2.6s ease-out infinite;
+  animation: ta-skill-row-sweep 2.6s ease-out infinite;
   pointer-events: none;
 }
 
-@keyframes dsh-skill-row-sweep {
+@keyframes ta-skill-row-sweep {
   0% { transform: translateX(-300px); }
   90%, 100% { transform: translateX(100%); }
 }

@@ -13,13 +13,13 @@
   overflow: hidden;
   /* Elevated surface: the scrollbar thumb takes the l2 elevation tokens
      (see ui-theme styles/scrollbar.css for the rebinding contract). */
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   /* A 10px draggable rail carries a quiet 4px thumb, inset from the card's
      rounded ends. ui-theme's global scrollbar sheet renders these values. */
-  --dsh-scrollbar-width: 10px;
-  --dsh-scrollbar-thumb-border: 3px;
-  --dsh-scrollbar-track-margin: 12px;
+  --ta-scrollbar-width: 10px;
+  --ta-scrollbar-thumb-border: 3px;
+  --ta-scrollbar-track-margin: 12px;
   padding: var(--ta-menu-padding, 4px);
   display: flex;
   flex-direction: column;
@@ -235,10 +235,10 @@
   height: 20px;
   border-radius: 4px;
   background: var(--ta-skeleton);
-  animation: dsh-menu-skeleton 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;
+  animation: ta-menu-skeleton 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;
 }
 
-@keyframes dsh-menu-skeleton {
+@keyframes ta-menu-skeleton {
   0% { opacity: 1; }
   40% { opacity: 0.6; }
   80%, 100% { opacity: 1; }

@@ -137,7 +137,7 @@
   margin: 0;
   padding: 12px;
   color: var(--ta-ink-3);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
+  font-size: var(--ta-content-font-size-secondary, 13px);
 }
 
 /*

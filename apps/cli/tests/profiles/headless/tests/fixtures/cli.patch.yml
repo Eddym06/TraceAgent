@@ -18,14 +18,14 @@
 
 - id: shell-env
   config:
-    taHome: './.dsh-home'
+    taHome: './.ta-home'
 
 - id: agent-instructions
   disabled: true
 
 - id: skill-filesystem
   config:
-    taHome: './.dsh-home'
+    taHome: './.ta-home'
     agentsHome: './.agents-home'
 
 - id: session-persistence-jsonl

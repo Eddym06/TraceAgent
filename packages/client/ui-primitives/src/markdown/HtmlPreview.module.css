@@ -5,7 +5,7 @@
   overflow: hidden;
   background: #fff;
   border-radius: 0 0 var(--dsl-code-block-border-radius, 12px) var(--dsl-code-block-border-radius, 12px);
-  animation: dsh-viewer-in 320ms var(--ta-ease-out, ease-out) both;
+  animation: ta-viewer-in 320ms var(--ta-ease-out, ease-out) both;
   transition: height 420ms var(--ta-ease-out, ease-out);
 }
 
@@ -22,7 +22,7 @@
   background: #fff;
 }
 
-@keyframes dsh-viewer-in {
+@keyframes ta-viewer-in {
   from {
     opacity: 0;
     transform: translateY(6px);

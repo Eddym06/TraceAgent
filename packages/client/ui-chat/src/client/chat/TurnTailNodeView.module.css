@@ -25,7 +25,7 @@
   background: transparent;
   color: var(--ta-ink-3);
   font: inherit;
-  font-size: var(--dsh-content-font-size-secondary, 13px);
+  font-size: var(--ta-content-font-size-secondary, 13px);
   white-space: nowrap;
 }
 
