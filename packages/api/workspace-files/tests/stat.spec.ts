@@ -8,7 +8,7 @@ import { createSymlink, failureOf, openWorkspace, signal, type Harness } from '.
 let harness: Harness
 
 beforeEach(async () => {
-  harness = await openWorkspace('dsh-workspace-files-stat-')
+  harness = await openWorkspace('ta-workspace-files-stat-')
 })
 
 afterEach(async () => {

@@ -252,7 +252,7 @@ export async function runDev(args: readonly string[]): Promise<number> {
           console.log(say(`[dev] ${dir}: rebuilding the server half…`, `[dev] ${dir}: reconstruyendo la parte del servidor…`))
           const emit = await finished(run('build', 'pnpm', ['exec', 'tsc', '-b', `${dir}/tsconfig.json`], root))
           const bundle = emit === 0
-            ? await finished(run('build', 'pnpm', ['exec', 'tsdown', '--env.DSH_BUILD_FACE', 'host'], join(root, dir)))
+            ? await finished(run('build', 'pnpm', ['exec', 'tsdown', '--env.TA_BUILD_FACE', 'host'], join(root, dir)))
             : emit
           if (bundle !== 0) { console.error(say(`[dev] ${dir}: build failed; keeping the running server`, `[dev] ${dir}: falló la compilación; el servidor en marcha se mantiene`)); ok = false }
         }

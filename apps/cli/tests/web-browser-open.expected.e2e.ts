@@ -15,7 +15,7 @@ const openingMessage = 'traceagent web: opening the default browser; pass --no-o
 const tempRoots: string[] = []
 const builtArtifactsExist = existsSync(builtBin) && existsSync(frontendIndex)
 
-if (process.env.DSH_EXAMPLE_MODE === 'lib' && !builtArtifactsExist) {
+if (process.env.TA_EXAMPLE_MODE === 'lib' && !builtArtifactsExist) {
   throw new Error('traceagent web browser-open snapshot requires built CLI and Web artifacts in lib mode')
 }
 
@@ -39,7 +39,7 @@ function normalizeLocalUrl(url: string): string {
 
 describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled snapshot', () => {
   it('hands the reachable page to the default browser after the shipped tree settles', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-web-browser-open-snapshot-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-web-browser-open-snapshot-'))
     tempRoots.push(root)
     const result = await execa(process.execPath, [
       '--import', openerHook,
@@ -51,9 +51,9 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
       env: {
         ...process.env,
         DEEPSEEK_API_KEY: 'keyless-browser-open-no-call',
-        DSH_AGENTS_HOME: join(root, '.agents'),
-        DSH_HOME: join(root, '.ta'),
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_AGENTS_HOME: join(root, '.agents'),
+        TA_HOME: join(root, '.ta'),
+        TA_TELEMETRY_DISABLED: '1',
         NODE_NO_WARNINGS: '1',
         SSH_CONNECTION: '',
         SSH_TTY: '',
@@ -64,12 +64,12 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
       reject: false,
     })
     const readyUrl = /traceagent web: (http:\/\/[^\s]+)/u.exec(result.stdout)?.[1]
-    const openLine = result.stdout.split('\n').find(line => line.startsWith('dsh browser-open: '))
+    const openLine = result.stdout.split('\n').find(line => line.startsWith('ta browser-open: '))
     const opening = result.stdout.includes(openingMessage)
     if (readyUrl === undefined || openLine === undefined || !opening) {
       throw new Error(`traceagent web browser-open evidence missing\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`)
     }
-    const opened = JSON.parse(openLine.slice('dsh browser-open: '.length)) as BrowserOpenRecord
+    const opened = JSON.parse(openLine.slice('ta browser-open: '.length)) as BrowserOpenRecord
 
     expect({
       exitCode: result.exitCode,
@@ -97,7 +97,7 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
   })
 
   it('prints the launcher reason and manual URL after the Web app is ready', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-web-browser-open-failure-snapshot-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-web-browser-open-failure-snapshot-'))
     tempRoots.push(root)
     const result = await execa(process.execPath, [
       '--import', openerHook,
@@ -110,10 +110,10 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
         ...process.env,
         BROWSER_OPEN_TEST_FAILURE: 'fixture desktop unavailable',
         DEEPSEEK_API_KEY: 'keyless-browser-open-no-call',
-        DSH_AGENTS_HOME: join(root, '.agents'),
-        DSH_BROWSER_OPEN_TEST_EXIT_ON_FAILURE: '1',
-        DSH_HOME: join(root, '.ta'),
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_AGENTS_HOME: join(root, '.agents'),
+        TA_BROWSER_OPEN_TEST_EXIT_ON_FAILURE: '1',
+        TA_HOME: join(root, '.ta'),
+        TA_TELEMETRY_DISABLED: '1',
         NODE_NO_WARNINGS: '1',
         SSH_CONNECTION: '',
         SSH_TTY: '',
@@ -130,7 +130,7 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
     expect({
       diagnostic,
       exitCode: result.exitCode,
-      opened: result.stdout.includes('dsh browser-open: '),
+      opened: result.stdout.includes('ta browser-open: '),
       opening: result.stdout.includes(openingMessage),
       readyUrl: readyUrl === undefined ? undefined : normalizeLocalUrl(readyUrl),
     }).toMatchInlineSnapshot(`
@@ -145,7 +145,7 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
   })
 
   it('prints the host URL without launching a browser in a VS Code Remote SSH session', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-web-browser-open-ssh-snapshot-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-web-browser-open-ssh-snapshot-'))
     tempRoots.push(root)
     const result = await execa(process.execPath, [
       '--import', openerHook,
@@ -157,10 +157,10 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
       env: {
         ...process.env,
         DEEPSEEK_API_KEY: 'keyless-browser-open-no-call',
-        DSH_AGENTS_HOME: join(root, '.agents'),
-        DSH_BROWSER_OPEN_TEST_EXIT_ON_READY: '1',
-        DSH_HOME: join(root, '.ta'),
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_AGENTS_HOME: join(root, '.agents'),
+        TA_BROWSER_OPEN_TEST_EXIT_ON_READY: '1',
+        TA_HOME: join(root, '.ta'),
+        TA_TELEMETRY_DISABLED: '1',
         NODE_NO_WARNINGS: '1',
         SSH_CONNECTION: '10.0.0.2 55000 10.0.0.9 22',
         SSH_TTY: '',
@@ -177,7 +177,7 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
       exitCode: result.exitCode,
       opening: result.stdout.includes(openingMessage),
       readyUrl: readyUrl === undefined ? undefined : normalizeLocalUrl(readyUrl),
-      opened: result.stdout.includes('dsh browser-open: '),
+      opened: result.stdout.includes('ta browser-open: '),
       stderr: result.stderr,
     }).toMatchInlineSnapshot(`
       {
@@ -191,7 +191,7 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
   })
 
   it('rejects a project browser command before starting the Web app', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-web-browser-open-env-snapshot-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-web-browser-open-env-snapshot-'))
     tempRoots.push(root)
     writeFileSync(join(root, '.env'), 'BROWSER=./project-browser\n')
     const result = await execa(process.execPath, [
@@ -204,9 +204,9 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
       env: {
         ...process.env,
         DEEPSEEK_API_KEY: 'keyless-browser-open-no-call',
-        DSH_AGENTS_HOME: join(root, '.agents'),
-        DSH_HOME: join(root, '.ta'),
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_AGENTS_HOME: join(root, '.agents'),
+        TA_HOME: join(root, '.ta'),
+        TA_TELEMETRY_DISABLED: '1',
         NODE_NO_WARNINGS: '1',
         SSH_CONNECTION: '',
         SSH_TTY: '',
@@ -219,17 +219,17 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
 
     const diagnostic = result.stderr.split(/\r?\n/u)
       .find(line => line.startsWith('Error: traceagent: '))
-      ?.replace(/^Error: traceagent: .*[/\\]\.env/u, 'dsh: {{root}}/.env')
+      ?.replace(/^Error: traceagent: .*[/\\]\.env/u, 'ta: {{root}}/.env')
 
     expect({
       diagnostic,
       exitCode: result.exitCode,
       opening: result.stdout.includes(openingMessage),
-      opened: result.stdout.includes('dsh browser-open: '),
+      opened: result.stdout.includes('ta browser-open: '),
       ready: result.stdout.includes('traceagent web: '),
     }).toMatchInlineSnapshot(`
       {
-        "diagnostic": "dsh: {{root}}/.env sets "BROWSER", which only the launching environment may set (it decides how this process starts, where its code and instructions load from, or how it reaches the network); export BROWSER instead of putting it in a .env file",
+        "diagnostic": "ta: {{root}}/.env sets "BROWSER", which only the launching environment may set (it decides how this process starts, where its code and instructions load from, or how it reaches the network); export BROWSER instead of putting it in a .env file",
         "exitCode": 1,
         "opened": false,
         "opening": false,

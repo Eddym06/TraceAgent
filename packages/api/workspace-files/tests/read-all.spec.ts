@@ -7,7 +7,7 @@ import { createSymlink, failureOf, openWorkspace, signal, type Harness } from '.
 
 let harness: Harness
 
-beforeEach(async () => { harness = await openWorkspace('dsh-workspace-files-read-all-') })
+beforeEach(async () => { harness = await openWorkspace('ta-workspace-files-read-all-') })
 afterEach(async () => { await harness.dispose() })
 
 describe('workspaceFiles.readAll', () => {

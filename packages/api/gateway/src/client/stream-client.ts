@@ -10,7 +10,7 @@ import {
 import { Deque } from '@eddym06/traceagent-deque'
 import { randomUUID } from '@eddym06/traceagent-util-crypto'
 
-const INTERNAL_BASE = 'http://dsh.internal'
+const INTERNAL_BASE = 'http://ta.internal'
 
 /** Physical Remote stream socket failure that may be retried by a domain transport. */
 export class RemoteStreamCarrierError extends Error {

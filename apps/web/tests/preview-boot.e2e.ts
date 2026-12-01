@@ -130,7 +130,7 @@ function requirePreviewPages(): void {
  */
 function requireVfsAssets(): PreviewAssets {
   const fixtureDefinitions = previewFixtures(REPO_ROOT)
-  const directory = mkdtempSync(join(tmpdir(), 'dsh-preview-boot-'))
+  const directory = mkdtempSync(join(tmpdir(), 'ta-preview-boot-'))
   const overrides = new Map<string, string>()
   const writeAsset = (relativePath: string, bytes: Uint8Array | string): void => {
     const path = join(directory, relativePath)
@@ -373,7 +373,7 @@ async function bootPreview(origin: string, browser: Browser): Promise<void> {
           'skills/list', { request: { sessionId } },
         )
       }
-      await createDirectory('/dsh/workspace/.agents/skills', 'runtime-created')
+      await createDirectory('/ta/workspace/.agents/skills', 'runtime-created')
       // Settings and credentials both answer over the Remote carrier, so this
       // half of the sweep posts the generated endpoints directly like the
       // session read above.

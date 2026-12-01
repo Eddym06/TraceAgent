@@ -20,7 +20,7 @@ export interface DesktopPaths {
 
 /**
  * Resolve every Electron-owned path without changing the shared data roots.
- * @param taHome - Harness home shared with npm-installed dsh.
+ * @param taHome - Harness home shared with npm-installed ta.
  * @returns immutable desktop path set.
  */
 export function resolveDesktopPaths(taHome: string = resolveTaHome()): DesktopPaths {

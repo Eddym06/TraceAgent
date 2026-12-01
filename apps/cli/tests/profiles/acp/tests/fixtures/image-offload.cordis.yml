@@ -4,8 +4,8 @@
 - id: llm-deepseek
   name: '@eddym06/traceagent-llm-deepseek'
   config:
-    apiKeyEnv: DSH_SNAPSHOT_API_KEY
-    baseURL: !!js process.env.DSH_SNAPSHOT_BASE_URL
+    apiKeyEnv: TA_SNAPSHOT_API_KEY
+    baseURL: !!js process.env.TA_SNAPSHOT_BASE_URL
     thinking: disabled
     maxRequestFilesBytes: 92
     imageOffloadByteQuantum: 1
@@ -24,7 +24,7 @@
 - id: session-persistence-jsonl
   name: '@eddym06/traceagent-session-persistence-jsonl'
   config:
-    root: !!js process.env.DSH_SNAPSHOT_SESSIONS_ROOT ?? './.sessions'
+    root: !!js process.env.TA_SNAPSHOT_SESSIONS_ROOT ?? './.sessions'
     compression: none
 
 - id: agent-instructions

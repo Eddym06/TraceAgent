@@ -164,7 +164,7 @@ function uploadArtifact(
 }
 
 /**
- * Validate the completed package record, dsh version, update metadata, hashes, and target files.
+ * Validate the completed package record, ta version, update metadata, hashes, and target files.
  * @param targetName - Fixed platform and architecture selected by the upload command.
  * @param options - Optional filesystem roots and environment for tests or release automation.
  * @returns An upload plan whose mutable channel metadata is the final entry.
@@ -181,10 +181,10 @@ export async function createDesktopUploadPlan(
   const repositoryRoot = options.repositoryRoot ?? REPOSITORY_ROOT
   const appRoot = options.appRoot ?? APP_ROOT
   const artifactsRoot = options.artifactsRoot ?? desktopTargetBuildPaths(targetName).artifacts
-  const traceagentVersion = await manifestVersion(join(repositoryRoot, 'package.json'), 'dsh package')
+  const traceagentVersion = await manifestVersion(join(repositoryRoot, 'package.json'), 'ta package')
   const desktopVersion = await manifestVersion(join(appRoot, 'package.json'), 'desktop package')
   if (traceagentVersion !== desktopVersion) {
-    throw new Error(`desktop upload: desktop version ${desktopVersion} does not match current dsh version ${traceagentVersion}`)
+    throw new Error(`desktop upload: desktop version ${desktopVersion} does not match current ta version ${traceagentVersion}`)
   }
 
   const update = resolveDesktopUploadConfig(environment, target.platform, target.arch)
@@ -197,7 +197,7 @@ export async function createDesktopUploadPlan(
     || buildRecord.version !== traceagentVersion
     || buildRecord.environment !== update.environment
     || buildRecord.publicUrl !== update.publicUrl) {
-    throw new Error(`desktop upload: ${targetName} package completion record does not match dsh ${traceagentVersion} and ${update.environment} update destination`)
+    throw new Error(`desktop upload: ${targetName} package completion record does not match ta ${traceagentVersion} and ${update.environment} update destination`)
   }
 
   const metadataFilename = desktopUpdateMetadataFilename(traceagentVersion, target.platform)
@@ -212,7 +212,7 @@ export async function createDesktopUploadPlan(
   const metadata = object(metadataValue, metadataFilename)
   const metadataVersion = stringField(metadata.version, `${metadataFilename}.version`)
   if (metadataVersion !== traceagentVersion) {
-    throw new Error(`desktop upload: ${metadataFilename} version ${metadataVersion} does not match current dsh version ${traceagentVersion}`)
+    throw new Error(`desktop upload: ${metadataFilename} version ${metadataVersion} does not match current ta version ${traceagentVersion}`)
   }
   if (!Array.isArray(metadata.files) || metadata.files.length !== 1) {
     throw new Error(`desktop upload: ${metadataFilename}.files must contain exactly one target update file`)

@@ -30,7 +30,7 @@ import { desktopRuntimeFileExclusion } from './runtime-file-policy.ts'
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const BUILD_PATHS = resolveDesktopTargetBuildPaths()
 const TRACEAGENT_OUTPUT_ROOT = BUILD_PATHS.traceagent
-const BUILD_ROOT = mkdtempSync(join(tmpdir(), 'dsh-desktop-runtime-'))
+const BUILD_ROOT = mkdtempSync(join(tmpdir(), 'ta-desktop-runtime-'))
 const STORE_ROOT = join(BUILD_ROOT, 'store')
 const RUNTIME_ROOT = BUILD_PATHS.runtime
 const PNPM_BUILD_STATE = BUILD_PATHS.traceagentPnpm
@@ -46,7 +46,7 @@ function manifestVersion(path: string, subject: string): string {
 
 function desktopRelease(): DesktopRelease {
   const version = manifestVersion(join(APP_ROOT, 'package.json'), 'desktop package')
-  const traceagentVersion = manifestVersion(resolve(APP_ROOT, '..', '..', 'package.json'), 'root dsh package')
+  const traceagentVersion = manifestVersion(resolve(APP_ROOT, '..', '..', 'package.json'), 'root ta package')
   if (version !== traceagentVersion) {
     throw new Error(`desktop runtime: Electron ${version} must bind the same version of @eddym06/traceagent, found ${traceagentVersion}`)
   }

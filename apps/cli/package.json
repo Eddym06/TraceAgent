@@ -20,7 +20,7 @@
   "files": [
     "lib/*.js"
   ],
-  "dsh": {
+  "ta": {
     "configTrees": [
       {
         "mount": "config/agent-presets",

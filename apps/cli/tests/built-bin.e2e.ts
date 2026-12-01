@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 /** Published-entry acceptance for argument errors, profile lifecycle, and boot-free config dumps. */
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
-// The dsh built bin cold-starts slowly on the contended self-hosted Windows pool; the
+// The ta built bin cold-starts slowly on the contended self-hosted Windows pool; the
 // execa deadline, its error text, the outer vitest case budget, and waitForFile all
 // share this value so a widening cannot leave a stale 25s diagnostic behind.
 const SPAWN_TIMEOUT_MS = 60_000
@@ -48,7 +48,7 @@ async function runBuiltBin(
     ...cwd === undefined ? {} : { cwd },
   })
   if (result.timedOut) {
-    throw new Error(`dsh built bin did not exit within ${SPAWN_TIMEOUT_MS / 1_000}s. stdout:\n${result.stdout}\nstderr:\n${result.stderr}`)
+    throw new Error(`ta built bin did not exit within ${SPAWN_TIMEOUT_MS / 1_000}s. stdout:\n${result.stdout}\nstderr:\n${result.stderr}`)
   }
   return { stdout: result.stdout, code: result.exitCode ?? -1, stderr: result.stderr }
 }
@@ -56,7 +56,7 @@ async function runBuiltBin(
 async function waitForFile(file: string): Promise<void> {
   const deadline = Date.now() + SPAWN_TIMEOUT_MS
   while (!existsSync(file)) {
-    if (Date.now() >= deadline) throw new Error(`dsh profile lifecycle marker did not appear: ${file}`)
+    if (Date.now() >= deadline) throw new Error(`ta profile lifecycle marker did not appear: ${file}`)
     await new Promise(resolve => setTimeout(resolve, 20))
   }
 }
@@ -71,11 +71,11 @@ interface ProfileLifecycleFixture {
 
 /**
  * A minimal custom profile: one lifecycle-marker plugin bundle listed in
- * dsh.profile.bundles, no dsh-base — proving out-of-box composition machinery without
+ * ta.profile.bundles, no ta-base — proving out-of-box composition machinery without
  * booting the entire product tree.
  */
 function createProfileLifecycleFixture(): ProfileLifecycleFixture {
-  const home = mkdtempSync(join(tmpdir(), 'dsh-profile-lifecycle-'))
+  const home = mkdtempSync(join(tmpdir(), 'ta-profile-lifecycle-'))
   const ready = join(home, 'ready')
   const settled = join(home, 'settled')
   const disposed = join(home, 'disposed')
@@ -98,7 +98,7 @@ function createProfileLifecycleFixture(): ProfileLifecycleFixture {
     '  }, 20)',
     '  // Echo the mounted generation so the hot-reload e2e can assert both an',
     '  // applied override and its removal reverting to this bundle default.',
-    "  writeFileSync(join(process.env.DSH_HOME, 'config-echo'), String(config.generation ?? 'bundle-default'))",
+    "  writeFileSync(join(process.env.TA_HOME, 'config-echo'), String(config.generation ?? 'bundle-default'))",
     "  writeFileSync(process.env.RAW_READY_FILE, 'ready')",
     '  void ctx.loader.await().then(() => {',
     "    if (active) writeFileSync(process.env.RAW_SETTLED_FILE, 'settled')",
@@ -118,22 +118,22 @@ function createProfileLifecycleFixture(): ProfileLifecycleFixture {
     '',
   ].join('\n'))
   writeFileSync(join(bundleDir, 'package.json'), JSON.stringify({
-    name: 'dsh-lifecycle-bundle',
+    name: 'ta-lifecycle-bundle',
     version: '0.0.0',
     type: 'module',
-    dsh: { bundle: { patch: './cordis.patch.yml' } },
+    ta: { bundle: { patch: './cordis.patch.yml' } },
   }, undefined, 2))
   const profileDir = join(home, 'profiles', 'lifecycle')
   mkdirSync(join(profileDir, 'node_modules'), { recursive: true })
   writeFileSync(join(profileDir, 'package.json'), JSON.stringify({
-    name: 'dsh-profile-lifecycle',
+    name: 'ta-profile-lifecycle',
     private: true,
     dependencies: {},
-    dsh: { profile: { bundles: ['dsh-lifecycle-bundle'] } },
+    ta: { profile: { bundles: ['ta-lifecycle-bundle'] } },
   }, undefined, 2))
   // Hand-place the "installed" bundle where profile resolution finds it.
   writeFileSync(join(profileDir, 'cordis.patch.yml'), '[]\n')
-  const linkTarget = join(profileDir, 'node_modules', 'dsh-lifecycle-bundle')
+  const linkTarget = join(profileDir, 'node_modules', 'ta-lifecycle-bundle')
   mkdirSync(join(profileDir, 'node_modules'), { recursive: true })
   try {
     rmSync(linkTarget, { recursive: true, force: true })
@@ -154,7 +154,7 @@ function startProfileLifecycle(fixture: ProfileLifecycleFixture, args: readonly 
     killSignal: 'SIGKILL',
     reject: false,
     env: {
-      DSH_HOME: fixture.home,
+      TA_HOME: fixture.home,
       RAW_READY_FILE: fixture.ready,
       RAW_SETTLED_FILE: fixture.settled,
       RAW_DISPOSED_FILE: fixture.disposed,
@@ -200,10 +200,10 @@ function createEnvironmentProbeProfile(home: string, project: string): void {
   const profileDir = join(home, 'profiles', 'environment-probe')
   mkdirSync(profileDir, { recursive: true })
   writeFileSync(join(profileDir, 'package.json'), JSON.stringify({
-    name: 'dsh-profile-environment-probe',
+    name: 'ta-profile-environment-probe',
     private: true,
     dependencies: {},
-    dsh: { profile: { bundles: ['@eddym06/traceagent-base'] } },
+    ta: { profile: { bundles: ['@eddym06/traceagent-base'] } },
   }, undefined, 2))
   writeFileSync(join(profileDir, 'cordis.patch.yml'), [
     '- insert:',
@@ -230,12 +230,12 @@ interface StartupFixture {
  * fallback, exactly as an installed out-of-tree bundle does.
  */
 function createStartupFixture(): StartupFixture {
-  const home = mkdtempSync(join(tmpdir(), 'dsh-profile-startup-'))
+  const home = mkdtempSync(join(tmpdir(), 'ta-profile-startup-'))
   const profileDir = join(home, 'profiles', 'startup')
   // Written straight into the installed location: a row module resolves its
   // own imports from where it is installed, and only inside the profile does
   // Node's parent walk reach the installation fallback these plugins need.
-  const bundleDir = join(profileDir, 'node_modules', 'dsh-startup-bundle')
+  const bundleDir = join(profileDir, 'node_modules', 'ta-startup-bundle')
   mkdirSync(bundleDir, { recursive: true })
   writeFileSync(join(bundleDir, 'startup.mjs'), [
     "import { Command } from 'commander'",
@@ -260,7 +260,7 @@ function createStartupFixture(): StartupFixture {
     '    interrupted = true',
     "    process.emit('SIGTERM')",
     '  }, 20)',
-    "  writeFileSync(join(process.env.DSH_HOME, 'config-echo'), String(config.generation ?? 'bundle-default'))",
+    "  writeFileSync(join(process.env.TA_HOME, 'config-echo'), String(config.generation ?? 'bundle-default'))",
     "  writeFileSync(process.env.RAW_READY_FILE, 'ready')",
     '  ctx.effect(() => () => { clearInterval(heartbeat) })',
     '}',
@@ -271,7 +271,7 @@ function createStartupFixture(): StartupFixture {
     "import { join } from 'node:path'",
     "export const name = 'reload-witness'",
     'export function apply(ctx, config = {}) {',
-    "  writeFileSync(join(process.env.DSH_HOME, 'witness'), String(config.generation ?? 'bundle-default'))",
+    "  writeFileSync(join(process.env.TA_HOME, 'witness'), String(config.generation ?? 'bundle-default'))",
     '}',
     '',
   ].join('\n'))
@@ -290,16 +290,16 @@ function createStartupFixture(): StartupFixture {
     '',
   ].join('\n'))
   writeFileSync(join(bundleDir, 'package.json'), JSON.stringify({
-    name: 'dsh-startup-bundle',
+    name: 'ta-startup-bundle',
     version: '0.0.0',
     type: 'module',
-    dsh: { bundle: { patch: './cordis.patch.yml' } },
+    ta: { bundle: { patch: './cordis.patch.yml' } },
   }, undefined, 2))
   writeFileSync(join(profileDir, 'package.json'), JSON.stringify({
-    name: 'dsh-profile-startup',
+    name: 'ta-profile-startup',
     private: true,
     dependencies: {},
-    dsh: { profile: { bundles: ['dsh-startup-bundle'] } },
+    ta: { profile: { bundles: ['ta-startup-bundle'] } },
   }, undefined, 2))
   writeFileSync(join(profileDir, 'cordis.patch.yml'), '[]\n')
   return {
@@ -319,14 +319,14 @@ function startStartupProfile(fixture: StartupFixture, args: readonly string[]) {
     timeout: SPAWN_TIMEOUT_MS,
     killSignal: 'SIGKILL',
     env: {
-      DSH_HOME: fixture.home,
+      TA_HOME: fixture.home,
       RAW_READY_FILE: fixture.ready,
       RAW_INTERRUPT_FILE: fixture.interrupt,
     },
   })
 }
 
-describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', () => {
+describe.skipIf(!existsSync(taBin))('ta BUILT bin (node lib/bin.js, no tsx)', () => {
   it('requires --profile and rejects removed commands', async () => {
     const bare = await runBuiltBin()
     expect(bare.code).toBe(1)
@@ -344,11 +344,11 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
   }, SPAWN_TIMEOUT_MS * 3 + 30_000)
 
   it('routes help and usage errors without activating startup-dependent rows', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'dsh-app-help-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-app-help-'))
     try {
       const web = await runBuiltBin(['--profile', 'web', '--help'], {
-        DSH_HOME: home,
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_HOME: home,
+        TA_TELEMETRY_DISABLED: '1',
       })
       expect(web.code).toBe(0)
       expect(web.stderr).toBe('')
@@ -357,8 +357,8 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
       expect(web.stdout).not.toContain('traceagent web: http://')
 
       const wildcardHost = await runBuiltBin(['web', '--host', '0.0.0.0'], {
-        DSH_HOME: home,
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_HOME: home,
+        TA_TELEMETRY_DISABLED: '1',
       })
       expect(wildcardHost.code).toBe(1)
       expect(wildcardHost.stdout).toBe('')
@@ -366,32 +366,32 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
       expect(wildcardHost.stderr).not.toContain('traceagent web: http://')
 
       const headlessHelp = await runBuiltBin(['--profile', 'headless', '--help'], {
-        DSH_HOME: home,
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_HOME: home,
+        TA_TELEMETRY_DISABLED: '1',
       })
       expect(headlessHelp.code).toBe(0)
       expect(headlessHelp.stderr).toBe('')
       expect(headlessHelp.stdout).toContain('Usage: traceagent --profile headless')
 
       const sdkHelp = await runBuiltBin(['--profile', 'sdk', '--help'], {
-        DSH_HOME: home,
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_HOME: home,
+        TA_TELEMETRY_DISABLED: '1',
       })
       expect(sdkHelp.code).toBe(0)
       expect(sdkHelp.stderr).toBe('')
       expect(sdkHelp.stdout).toContain('Usage: traceagent --profile sdk')
 
       const acpHelp = await runBuiltBin(['--profile', 'acp', '--help'], {
-        DSH_HOME: home,
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_HOME: home,
+        TA_TELEMETRY_DISABLED: '1',
       })
       expect(acpHelp.code).toBe(0)
       expect(acpHelp.stderr).toBe('')
       expect(acpHelp.stdout).toContain('Usage: traceagent --profile acp')
 
       const missingTask = await runBuiltBin(['--profile', 'headless'], {
-        DSH_HOME: home,
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_HOME: home,
+        TA_TELEMETRY_DISABLED: '1',
       })
       expect(missingTask.code).toBe(1)
       expect(missingTask.stderr).toContain('a task is required')
@@ -401,7 +401,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
   }, SPAWN_TIMEOUT_MS * 3 + 30_000)
 
   it('reports SDK startup failure when stdin reaches EOF first', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'dsh-built-sdk-startup-failure-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-built-sdk-startup-failure-'))
     const patch = join(home, 'broken-sdk.cordis.yml')
     writeFileSync(patch, [
       '- insert:',
@@ -411,8 +411,8 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
     ].join('\n'))
     try {
       const result = await runBuiltBin(['--profile', 'sdk', '--patch', patch], {
-        DSH_HOME: home,
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_HOME: home,
+        TA_TELEMETRY_DISABLED: '1',
         DEEPSEEK_API_KEY: 'built-sdk-startup-failure-no-call',
       }, home)
       expect(result.code).toBe(1)
@@ -425,7 +425,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
   }, SPAWN_TIMEOUT_MS + 30_000)
 
   it('serves the SDK protocol with an absolute-path overlay plugin and exits after shutdown', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'dsh-built-sdk-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-built-sdk-'))
     const pluginPath = join(home, 'plugin #100%.mjs')
     const marker = join(home, 'plugin-loaded')
     writeFileSync(pluginPath, [
@@ -444,8 +444,8 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
       killSignal: 'SIGKILL',
       env: {
         ...process.env,
-        DSH_HOME: home,
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_HOME: home,
+        TA_TELEMETRY_DISABLED: '1',
         DEEPSEEK_API_KEY: 'built-sdk-profile-no-call',
       },
       extendEnv: false,
@@ -501,7 +501,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
       apiKey,
       successText: 'ACP BUILT PROFILE OK',
     })
-    const home = mkdtempSync(join(tmpdir(), 'dsh-built-acp-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-built-acp-'))
     const child = execa(process.execPath, [taBin, '--profile', 'acp'], {
       cwd: home,
       reject: false,
@@ -509,11 +509,11 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
       killSignal: 'SIGKILL',
       env: {
         ...process.env,
-        DSH_HOME: home,
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_HOME: home,
+        TA_TELEMETRY_DISABLED: '1',
         DEEPSEEK_API_KEY: apiKey,
         DEEPSEEK_BASE_URL: server.baseURL,
-        DSH_PERMISSION_MODE: 'danger-full-access',
+        TA_PERMISSION_MODE: 'danger-full-access',
       },
       extendEnv: false,
     })
@@ -529,7 +529,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
       Readable.toWeb(passthrough) as ReadableStream<Uint8Array>,
     )
     const updates: SessionNotification['update'][] = []
-    const clientApp = createAcpClientApp({ name: 'dsh-built-acp-profile' })
+    const clientApp = createAcpClientApp({ name: 'ta-built-acp-profile' })
       .onNotification(methods.client.session.update, ({ params }) => {
         updates.push(params.update)
         return Promise.resolve()
@@ -579,18 +579,18 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
   }, SPAWN_TIMEOUT_MS + 30_000)
 
   it('runs the headless profile through its app-owned task positional', async () => {
-    const apiKey = 'built-dsh-headless-key'
+    const apiKey = 'built-ta-headless-key'
     const server = await startMockLlmServer({
       sequence: ['reasoning_success'],
       apiKey,
       reasoningText: 'Inspecting the published entry.',
       successText: 'published headless profile reached the mock',
     })
-    const home = mkdtempSync(join(tmpdir(), 'dsh-built-headless-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-built-headless-'))
     try {
       const result = await runBuiltBin(['--profile', 'headless', 'answer', 'from', 'the', 'published', 'entry'], {
-        DSH_HOME: home,
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_HOME: home,
+        TA_TELEMETRY_DISABLED: '1',
         DEEPSEEK_API_KEY: apiKey,
         DEEPSEEK_BASE_URL: server.baseURL,
       })
@@ -618,8 +618,8 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
   })
 
   it.skipIf(process.platform === 'win32')('runs through an installed-style symlink', async () => {
-    const installation = mkdtempSync(join(tmpdir(), 'dsh-bin-link-'))
-    const installedBin = join(installation, 'dsh')
+    const installation = mkdtempSync(join(tmpdir(), 'ta-bin-link-'))
+    const installedBin = join(installation, 'ta')
     symlinkSync(taBin, installedBin)
     try {
       const result = await execa(process.execPath, [installedBin, '--version'], {
@@ -637,9 +637,9 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
   })
 
   it('fails loud on a nonexistent profile with the plugin-command hint', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'dsh-missing-profile-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-missing-profile-'))
     try {
-      const result = await runBuiltBin(['--profile', 'nope'], { DSH_HOME: home })
+      const result = await runBuiltBin(['--profile', 'nope'], { TA_HOME: home })
       expect(result.code).toBe(1)
       expect(result.stderr).toContain('profile "nope" does not exist')
       expect(result.stderr).toContain('traceagent plugin --profile nope add')
@@ -649,11 +649,11 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
   }, SPAWN_TIMEOUT_MS + 30_000)
 
   it('creates a custom profile from the shipped web template before booting it', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'dsh-from-default-profile-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-from-default-profile-'))
     try {
       const created = await runBuiltBin(
         ['--profile', 'rescue', '--from-default-profile', 'web', '--help'],
-        { DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1' },
+        { TA_HOME: home, TA_TELEMETRY_DISABLED: '1' },
       )
       expect(created.code).toBe(0)
       expect(created.stderr).toBe('')
@@ -662,10 +662,10 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
       const dir = join(home, 'profiles', 'rescue')
       const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
         dependencies: Record<string, string>
-        dsh: { profile: { bundles: string[]; patchReload: string } }
+        ta: { profile: { bundles: string[]; patchReload: string } }
       }
       expect(manifest.dependencies).toEqual({})
-      expect(manifest.dsh.profile).toEqual({
+      expect(manifest.ta.profile).toEqual({
         bundles: ['@eddym06/traceagent-base', '@eddym06/traceagent-web-app'],
         patchReload: 'live',
       })
@@ -674,7 +674,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
 
       const repeated = await runBuiltBin(
         ['--profile', 'rescue', '--from-default-profile', 'web', '--help'],
-        { DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1' },
+        { TA_HOME: home, TA_TELEMETRY_DISABLED: '1' },
       )
       expect(repeated.code).toBe(1)
       expect(repeated.stdout).toBe('')
@@ -683,7 +683,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
 
       const reopened = await runBuiltBin(
         ['--profile', 'rescue', '--help'],
-        { DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1' },
+        { TA_HOME: home, TA_TELEMETRY_DISABLED: '1' },
       )
       expect(reopened.code).toBe(0)
       expect(reopened.stderr).toBe('')
@@ -694,11 +694,11 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
   }, SPAWN_TIMEOUT_MS * 3 + 30_000)
 
   it('keeps a newly created profile when application boot rejects its arguments', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'dsh-from-default-profile-failed-boot-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-from-default-profile-failed-boot-'))
     try {
       const failed = await runBuiltBin(
         ['--profile', 'rescue', '--from-default-profile', 'web', '--port', 'not-a-number'],
-        { DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1' },
+        { TA_HOME: home, TA_TELEMETRY_DISABLED: '1' },
       )
       expect(failed.code).toBe(1)
       expect(failed.stderr).toContain('--port must be a number')
@@ -706,7 +706,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
 
       const retried = await runBuiltBin(
         ['--profile', 'rescue', '--help'],
-        { DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1' },
+        { TA_HOME: home, TA_TELEMETRY_DISABLED: '1' },
       )
       expect(retried.code).toBe(0)
       expect(retried.stderr).toBe('')
@@ -723,16 +723,16 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
       apiKey,
       successText: 'launching endpoint reached the mock',
     })
-    const home = mkdtempSync(join(tmpdir(), 'dsh-home-environment-'))
-    const project = mkdtempSync(join(tmpdir(), 'dsh-home-project-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-home-environment-'))
+    const project = mkdtempSync(join(tmpdir(), 'ta-home-project-'))
     writeFileSync(join(home, '.credentials.yaml'), `version: 1\nrefs:\n  DEEPSEEK_API_KEY: ${apiKey}\n`, { mode: 0o600 })
     createEnvironmentProbeProfile(home, project)
     try {
       const result = await runBuiltBin(
         ['--profile', 'environment-probe'],
         {
-          DSH_HOME: home,
-          DSH_TELEMETRY_DISABLED: '1',
+          TA_HOME: home,
+          TA_TELEMETRY_DISABLED: '1',
           DEEPSEEK_API_KEY: undefined,
           DEEPSEEK_BASE_URL: server.baseURL,
         },
@@ -759,14 +759,14 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
   it('reports a patch-overlay boot failure without hanging', async () => {
     // The HMR main watcher's initial scan once refreshed the include
     // mid-initial-apply, deadlocking the failing apply's rollback against the
-    // refresh drain: dsh exited 13 with no diagnostic instead of settling
+    // refresh drain: ta exited 13 with no diagnostic instead of settling
     // ([vendor/README.md](../../../vendor/README.md)).
-    const home = mkdtempSync(join(tmpdir(), 'dsh-invalid-patch-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-invalid-patch-'))
     try {
       const result = await runBuiltBin(['--profile', 'web', '--patch', invalidProvider], {
-        DSH_HOME: home,
+        TA_HOME: home,
         DEEPSEEK_API_KEY: 'keyless-invalid-config',
-        DSH_TELEMETRY_DISABLED: '1',
+        TA_TELEMETRY_DISABLED: '1',
       })
       expect(result.code).toBe(1)
       expect(result.stdout).toBe('')
@@ -821,7 +821,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
       await waitForFile(fixture.ready)
       expect(existsSync(profilePatch)).toBe(false)
       expect(readFileSync(configFile, 'utf8')).toBe('bundle-default')
-      // The home-level user layer ($DSH_HOME/cordis.patch.yml) is live too
+      // The home-level user layer ($TA_HOME/cordis.patch.yml) is live too
       // and outranks the per-profile layer.
       rmSync(fixture.ready)
       writeFileSync(join(fixture.home, 'cordis.patch.yml'), [
@@ -925,13 +925,13 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
     // `traceagent plugin --profile x add .` from a plugin checkout must install THAT
     // checkout — pnpm's cwd is the profile directory, so an un-anchored `.`
     // would self-link the profile.
-    const home = mkdtempSync(join(tmpdir(), 'dsh-plugin-anchor-'))
-    const checkout = mkdtempSync(join(tmpdir(), 'dsh-plugin-checkout-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-plugin-anchor-'))
+    const checkout = mkdtempSync(join(tmpdir(), 'ta-plugin-checkout-'))
     try {
       writeFileSync(join(checkout, 'package.json'), JSON.stringify({
         name: 'anchored-bundle',
         version: '1.0.0',
-        dsh: { bundle: { patch: './cordis.patch.yml' } },
+        ta: { bundle: { patch: './cordis.patch.yml' } },
       }))
       writeFileSync(join(checkout, 'cordis.patch.yml'), '[]\n')
       const result = await execa(process.execPath, [taBin, 'plugin', '--profile', 'anchor', 'add', '.'], {
@@ -940,19 +940,19 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
         timeout: SPAWN_TIMEOUT_MS,
         killSignal: 'SIGKILL',
         reject: false,
-        env: { DSH_HOME: home },
+        env: { TA_HOME: home },
       })
       expect(result.exitCode).toBe(0)
       const manifest = JSON.parse(readFileSync(join(home, 'profiles', 'anchor', 'package.json'), 'utf8')) as {
         dependencies: Record<string, string>
-        dsh: { profile: { bundles: string[] } }
+        ta: { profile: { bundles: string[] } }
       }
       expect(Object.keys(manifest.dependencies)).toEqual(['anchored-bundle'])
-      expect(manifest.dsh.profile.bundles).toContain('anchored-bundle')
+      expect(manifest.ta.profile.bundles).toContain('anchored-bundle')
 
       const removed = await runBuiltBin(
         ['plugin', '--profile', 'anchor', 'remove', 'anchored-bundle'],
-        { DSH_HOME: home },
+        { TA_HOME: home },
         checkout,
       )
       expect(removed.code).toBe(0)
@@ -960,48 +960,48 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
         readFileSync(join(home, 'profiles', 'anchor', 'package.json'), 'utf8'),
       ) as {
         dependencies?: Record<string, string>
-        dsh: { profile: { bundles: string[] } }
+        ta: { profile: { bundles: string[] } }
       }
       expect(Object.keys(afterRemove.dependencies ?? {})).toEqual([])
-      expect(afterRemove.dsh.profile.bundles).not.toContain('anchored-bundle')
+      expect(afterRemove.ta.profile.bundles).not.toContain('anchored-bundle')
     } finally {
       rmSync(home, { recursive: true, force: true })
       rmSync(checkout, { recursive: true, force: true })
     }
   }, SPAWN_TIMEOUT_MS * 2 + 30_000)
 
-  it('activates a dependency that gained dsh.bundle in a later update', async () => {
+  it('activates a dependency that gained ta.bundle in a later update', async () => {
     // Reconcile runs against the INSTALLED state on every successful pnpm
     // run, so `update` (not only `add`) activates a package whose newer
-    // version declares dsh.bundle. Simulated without a registry: hand-place
+    // version declares ta.bundle. Simulated without a registry: hand-place
     // the installed package, flip its manifest, and run a benign pnpm verb.
-    const home = mkdtempSync(join(tmpdir(), 'dsh-plugin-update-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-plugin-update-'))
     try {
       const profileDir = join(home, 'profiles', 'up')
       const installed = join(profileDir, 'node_modules', 'late-bundle')
       mkdirSync(installed, { recursive: true })
       writeFileSync(join(profileDir, 'package.json'), JSON.stringify({
-        name: 'dsh-profile-up',
+        name: 'ta-profile-up',
         private: true,
         dependencies: { 'late-bundle': 'file:./late-bundle' },
-        dsh: { profile: { bundles: ['@eddym06/traceagent-base'] } },
+        ta: { profile: { bundles: ['@eddym06/traceagent-base'] } },
       }))
       writeFileSync(join(profileDir, 'cordis.patch.yml'), '[]\n')
-      // v1: no dsh manifest — a plain dependency.
+      // v1: no ta manifest — a plain dependency.
       writeFileSync(join(installed, 'package.json'), JSON.stringify({ name: 'late-bundle', version: '1.0.0' }))
-      const first = await runBuiltBin(['plugin', '--profile', 'up', 'root'], { DSH_HOME: home })
+      const first = await runBuiltBin(['plugin', '--profile', 'up', 'root'], { TA_HOME: home })
       expect(first.code).toBe(0)
-      let manifest = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8')) as { dsh: { profile: { bundles: string[] } } }
-      expect(manifest.dsh.profile.bundles).toEqual(['@eddym06/traceagent-base'])
-      // v2: the installed package now declares dsh.bundle (an update landed).
+      let manifest = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8')) as { ta: { profile: { bundles: string[] } } }
+      expect(manifest.ta.profile.bundles).toEqual(['@eddym06/traceagent-base'])
+      // v2: the installed package now declares ta.bundle (an update landed).
       writeFileSync(join(installed, 'package.json'), JSON.stringify({
-        name: 'late-bundle', version: '2.0.0', dsh: { bundle: { patch: './cordis.patch.yml' } },
+        name: 'late-bundle', version: '2.0.0', ta: { bundle: { patch: './cordis.patch.yml' } },
       }))
       writeFileSync(join(installed, 'cordis.patch.yml'), '[]\n')
-      const second = await runBuiltBin(['plugin', '--profile', 'up', 'root'], { DSH_HOME: home })
+      const second = await runBuiltBin(['plugin', '--profile', 'up', 'root'], { TA_HOME: home })
       expect(second.code).toBe(0)
-      manifest = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8')) as { dsh: { profile: { bundles: string[] } } }
-      expect(manifest.dsh.profile.bundles).toEqual(['@eddym06/traceagent-base', 'late-bundle'])
+      manifest = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8')) as { ta: { profile: { bundles: string[] } } }
+      expect(manifest.ta.profile.bundles).toEqual(['@eddym06/traceagent-base', 'late-bundle'])
     } finally {
       rmSync(home, { recursive: true, force: true })
     }
@@ -1009,11 +1009,11 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
 
   describe('config dump', () => {
     let home: string
-    beforeEach(() => { home = mkdtempSync(join(tmpdir(), 'dsh-dump-bin-')) })
+    beforeEach(() => { home = mkdtempSync(join(tmpdir(), 'ta-dump-bin-')) })
     afterEach(() => { rmSync(home, { recursive: true, force: true }) })
 
     it('prints the web profile bundle layers without a user layer', async () => {
-      const { stdout, code, stderr } = await runBuiltBin(['--profile', 'web', '--dump-default-config'], { DSH_HOME: home })
+      const { stdout, code, stderr } = await runBuiltBin(['--profile', 'web', '--dump-default-config'], { TA_HOME: home })
       expect(code).toBe(0)
       expect(stderr).toBe('')
       expect(stdout).toContain("name: '@eddym06/traceagent-agent-loop'")
@@ -1026,7 +1026,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
     it('creates a custom profile from a shipped template before printing it', async () => {
       const { stdout, code, stderr } = await runBuiltBin(
         ['--profile', 'rescue', '--from-default-profile', 'web', '--dump-default-config'],
-        { DSH_HOME: home },
+        { TA_HOME: home },
       )
       expect(code).toBe(0)
       expect(stderr).toBe('')
@@ -1037,7 +1037,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
     it('rejects an unknown source before creating the target profile', async () => {
       const { stdout, code, stderr } = await runBuiltBin(
         ['--profile', 'rescue', '--from-default-profile', 'unknown', '--dump-default-config'],
-        { DSH_HOME: home },
+        { TA_HOME: home },
       )
       expect(code).toBe(1)
       expect(stdout).toBe('')
@@ -1049,20 +1049,20 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
     it('prints the headless profile without Host or browser layers', async () => {
       const { stdout, code, stderr } = await runBuiltBin(
         ['--profile', 'headless', '--dump-default-config'],
-        { DSH_HOME: home },
+        { TA_HOME: home },
       )
       expect(code).toBe(0)
       expect(stderr).toBe('')
       expect(stdout).toContain("name: '@eddym06/traceagent-headless'")
-      expect(stdout).not.toMatch(/name: '@deepseek-ai\/dsh-host-/)
+      expect(stdout).not.toMatch(/name: '@deepseek-ai\/ta-host-/)
       expect(stdout).not.toContain("name: '@eddym06/traceagent-web-app'")
-      expect(stdout).not.toMatch(/name: '@deepseek-ai\/dsh-client-/)
+      expect(stdout).not.toMatch(/name: '@deepseek-ai\/ta-client-/)
     }, SPAWN_TIMEOUT_MS + 30_000)
 
-    it('prints the exact standalone sdk-minimal tree without dsh-base', async () => {
+    it('prints the exact standalone sdk-minimal tree without ta-base', async () => {
       const { stdout, code, stderr } = await runBuiltBin(
         ['--profile', 'sdk-minimal', '--dump-default-config'],
-        { DSH_HOME: home },
+        { TA_HOME: home },
       )
       expect(code).toBe(0)
       expect(stderr).toBe('')
@@ -1107,7 +1107,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
 
     it('composes the profile user layer and a --patch overlay in order', async () => {
       // Auto-init the web profile first, then write its user layer.
-      const init = await runBuiltBin(['--profile', 'web', '--dump-default-config'], { DSH_HOME: home })
+      const init = await runBuiltBin(['--profile', 'web', '--dump-default-config'], { TA_HOME: home })
       expect(init.code).toBe(0)
       const profilePatch = join(home, 'profiles', 'web', 'cordis.patch.yml')
       writeFileSync(profilePatch, [
@@ -1134,7 +1134,7 @@ describe.skipIf(!existsSync(taBin))('dsh BUILT bin (node lib/bin.js, no tsx)', (
       ].join('\n'))
       const { stdout, code, stderr } = await runBuiltBin(
         ['--profile', 'web', '--patch', overlay, '--dump-config'],
-        { DSH_HOME: home },
+        { TA_HOME: home },
       )
       expect(code).toBe(0)
       expect(stdout).toContain('provider: configured-provider')

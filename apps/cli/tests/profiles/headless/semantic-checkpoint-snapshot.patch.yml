@@ -17,8 +17,8 @@
     - id: replay
       name: '@eddym06/traceagent-llm-replay'
       config:
-        file: !!js process.env.DSH_SNAPSHOT_FILE
-        overrideFile: !!js process.env.DSH_SNAPSHOT_OVERRIDE
+        file: !!js process.env.TA_SNAPSHOT_FILE
+        overrideFile: !!js process.env.TA_SNAPSHOT_OVERRIDE
 
     # Publish the persisted agent before the driver selects the single root.
     - id: resumed-agent

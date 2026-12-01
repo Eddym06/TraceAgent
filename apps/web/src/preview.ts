@@ -11,4 +11,4 @@ import {
 
 const image = `preview/${IMAGE_FILE_NAME}`
 const source = await chooseWorkerHostSource({ image })
-await connectWorkerHost(new TaWorker({ name: 'dsh-host' }), { image, overlays: source.overlays })
+await connectWorkerHost(new TaWorker({ name: 'ta-host' }), { image, overlays: source.overlays })

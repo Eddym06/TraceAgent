@@ -31,7 +31,7 @@ async function waitForFile(file: string): Promise<void> {
 
 /** Run one assertion against a private Harness home and remove it afterwards. */
 function withHome(assertion: (home: string) => void): void {
-  const home = mkdtempSync(join(tmpdir(), 'dsh-profile-from-default-'))
+  const home = mkdtempSync(join(tmpdir(), 'ta-profile-from-default-'))
   try {
     assertion(home)
   } finally {
@@ -48,10 +48,10 @@ describe('initializeProfileFromDefault', () => {
         const dir = resolveProfileDir('custom', home)
         const manifest = readProfileManifest('test', dir)
         expect(manifest).toEqual({
-          name: 'dsh-profile-custom',
+          name: 'ta-profile-custom',
           private: true,
           dependencies: {},
-          dsh: { profile: { bundles: [...template.bundles], patchReload: template.patchReload } },
+          ta: { profile: { bundles: [...template.bundles], patchReload: template.patchReload } },
         })
         expect(readFileSync(join(dir, PROFILE_PATCH_FILENAME), 'utf8')).toContain('[]')
         expect(readFileSync(join(dir, 'pnpm-workspace.yaml'), 'utf8')).toContain('nodeLinker: hoisted')
@@ -73,7 +73,7 @@ describe('initializeProfileFromDefault', () => {
       const targetDir = resolveProfileDir('rescue', home)
       const target = readProfileManifest('test', targetDir)
       expect(target.dependencies).toEqual({})
-      expect(target.dsh?.profile).toEqual({
+      expect(target.ta?.profile).toEqual({
         bundles: [...PROFILE_TEMPLATES.web!.bundles],
         patchReload: PROFILE_TEMPLATES.web!.patchReload,
       })
@@ -135,7 +135,7 @@ describe('initializeProfileFromDefault', () => {
   })
 
   it('allows only one of two synchronized processes to create the target', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'dsh-profile-from-default-race-'))
+    const home = mkdtempSync(join(tmpdir(), 'ta-profile-from-default-race-'))
     const gate = join(home, 'start')
     const ready = [join(home, 'ready-1'), join(home, 'ready-2')]
     const children = ready.map(marker => execa(
@@ -148,7 +148,7 @@ describe('initializeProfileFromDefault', () => {
       writeFileSync(gate, '')
       const results = await Promise.all(children)
       expect(results.map(result => result.exitCode).sort()).toEqual([0, 1])
-      expect(readProfileManifest('test', resolveProfileDir('rescue', home)).dsh?.profile)
+      expect(readProfileManifest('test', resolveProfileDir('rescue', home)).ta?.profile)
         .toEqual(PROFILE_TEMPLATES.web)
     } finally {
       for (const child of children) child.kill('SIGKILL')

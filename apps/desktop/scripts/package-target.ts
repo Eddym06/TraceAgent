@@ -1,4 +1,4 @@
-/** Build one release target with matching Electron, Node.js, and dsh architecture. */
+/** Build one release target with matching Electron, Node.js, and ta architecture. */
 
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -120,9 +120,9 @@ function writeReleaseRecord(
   artifactsRoot: string,
 ): void {
   const desktopVersion = packageVersion(join(APP_ROOT, 'package.json'), 'desktop package')
-  const traceagentVersion = packageVersion(join(REPOSITORY_ROOT, 'package.json'), 'dsh package')
+  const traceagentVersion = packageVersion(join(REPOSITORY_ROOT, 'package.json'), 'ta package')
   if (desktopVersion !== traceagentVersion) {
-    throw new Error(`desktop package: desktop version ${desktopVersion} does not match dsh version ${traceagentVersion}`)
+    throw new Error(`desktop package: desktop version ${desktopVersion} does not match ta version ${traceagentVersion}`)
   }
   const update = resolveDesktopAutoUpdateConfig(environment, target.platform, target.arch)
   const recordPath = join(artifactsRoot, desktopBuildRecordFilename(target.name))

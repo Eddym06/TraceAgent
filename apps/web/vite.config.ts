@@ -8,7 +8,7 @@ import react from '@vitejs/plugin-react'
 import { clientBuildEnvironmentDefines } from '../../scripts/client-build-environment.ts'
 
 const src = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url))
-const STANDALONE_ERROR = 'apps/web is not a standalone application: bare Vite cannot inject window.__DSH_BOOT__. '
+const STANDALONE_ERROR = 'apps/web is not a standalone application: bare Vite cannot inject window.__TA_BOOT__. '
   + 'From a repository checkout, run `pnpm traceagent web`; an installed package uses `traceagent web`. '
   + 'For client-plugin HMR, run `pnpm traceagent web` together with `pnpm run dev:web`.'
 const DEFAULT_CLIENT_TITLE = 'TraceAgent'
@@ -20,9 +20,9 @@ function escapeHtmlText(value: string): string {
 
 /** Project the public build title into the initial HTML document. */
 function clientDocumentTitle(): Plugin {
-  const title = escapeHtmlText(process.env.DSH_CLIENT_TITLE ?? DEFAULT_CLIENT_TITLE)
+  const title = escapeHtmlText(process.env.TA_CLIENT_TITLE ?? DEFAULT_CLIENT_TITLE)
   return {
-    name: 'dsh-client-document-title',
+    name: 'ta-client-document-title',
     transformIndexHtml(html) {
       return html.replace('<title>TraceAgent</title>', `<title>${title}</title>`)
     },
@@ -32,7 +32,7 @@ function clientDocumentTitle(): Plugin {
 /** Fail before a Vite dev or preview server can expose the boot-manifest-free shell. */
 function rejectStandaloneServe(): Plugin {
   return {
-    name: 'dsh-reject-standalone-web-serve',
+    name: 'ta-reject-standalone-web-serve',
     config(_config, env) {
       if (env.command === 'serve') throw new Error(STANDALONE_ERROR)
     },
@@ -51,7 +51,7 @@ function rejectStandaloneServe(): Plugin {
 function emitMaterialIcons(): Plugin {
   let write = true
   return {
-    name: 'dsh-emit-material-icons',
+    name: 'ta-emit-material-icons',
     configResolved(config) { write = config.build.write },
     async closeBundle() {
       if (!write) return
@@ -112,7 +112,7 @@ function emitPreviewPage(): Plugin {
   let bootstrapFile: string | undefined
   let write = true
   return {
-    name: 'dsh-emit-preview-page',
+    name: 'ta-emit-preview-page',
     configResolved(config) {
       write = config.build.write
     },

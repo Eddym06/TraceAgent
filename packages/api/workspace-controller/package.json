@@ -37,7 +37,7 @@
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
-  "dsh": {
+  "ta": {
     "client": {
       "external": [
         "@eddym06/traceagent-api-gateway/client"

@@ -10,7 +10,7 @@ import { runtimeFixture } from './runtime-fixture.ts'
 const roots: string[] = []
 const releaseWorkers: Array<() => Promise<void>> = []
 function temporaryRoot(): string {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-desktop-test-'))
+  const root = mkdtempSync(join(tmpdir(), 'ta-desktop-test-'))
   roots.push(root)
   return root
 }
@@ -39,7 +39,7 @@ if (command !== 'rebuild') {
     const packageRoot = join(project, 'node_modules', name)
     mkdirSync(packageRoot, { recursive: true })
     writeFileSync(join(packageRoot, 'package.json'), JSON.stringify({name, version,
-      peerDependencies: {'@eddym06/cordis': '^1.0.0'}, dsh: {bundle: {patch: './bundle.yml'}}}))
+      peerDependencies: {'@eddym06/cordis': '^1.0.0'}, ta: {bundle: {patch: './bundle.yml'}}}))
     writeFileSync(join(packageRoot, 'bundle.yml'), '[]\\n')
   }
   writeFileSync(join(project, 'pnpm-lock.yaml'), JSON.stringify(manifest.dependencies))
@@ -54,7 +54,7 @@ function setup(): { root: string; manager: DesktopProjectManager } {
   const root = temporaryRoot()
   const traceagent = join(root, 'resources', 'traceagent')
   runtimeFixture(traceagent)
-  return { root, manager: new DesktopProjectManager(resolveDesktopPaths(join(root, '.dsh')), { node: process.execPath, pnpm: writeFakePnpm(root), traceagent }) }
+  return { root, manager: new DesktopProjectManager(resolveDesktopPaths(join(root, '.ta')), { node: process.execPath, pnpm: writeFakePnpm(root), traceagent }) }
 }
 function calls(root: string): { args: string[]; registry: string }[] {
   const path = join(root, 'pnpm-log.jsonl')
@@ -93,12 +93,12 @@ describe('desktop external plugin profile', () => {
     unlinkSync(patch)
     await manager.mutate({ type: 'plugins-disable-all' }, hooks({ afterChange: async () => {
       expect((JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')) as {
-        dsh: { profile: { bundles: string[] } }
-      }).dsh.profile.bundles).not.toContain('plugin')
+        ta: { profile: { bundles: string[] } }
+      }).ta.profile.bundles).not.toContain('plugin')
     } }))
     expect((JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')) as {
-      dsh: { profile: { bundles: string[] } }
-    }).dsh.profile.bundles).not.toContain('plugin')
+      ta: { profile: { bundles: string[] } }
+    }).ta.profile.bundles).not.toContain('plugin')
     expect(existsSync(join(manager.paths.profile, 'node_modules/plugin/package.json'))).toBe(true)
     expect(calls(root)).toHaveLength(2)
     await expect(manager.applyRelease()).resolves.toBe(false)
@@ -110,8 +110,8 @@ describe('desktop external plugin profile', () => {
     await manager.mutate({ type: 'plugin-add', spec: 'plugin@1.0.0' }, hooks())
     const profile = manager.paths.profile
     expect(manager.paths.lock).toBe(join(profile, 'lock'))
-    const task = join(root, '.dsh', 'task-sentinel')
-    const homeEnvironment = join(root, '.dsh', '.env')
+    const task = join(root, '.ta', 'task-sentinel')
+    const homeEnvironment = join(root, '.ta', '.env')
     writeFileSync(homeEnvironment, 'HOME_SETTING=retained')
     writeFileSync(task, 'retained task')
     writeFileSync(join(profile, 'desktop-runtime-state.json'), '{broken')
@@ -166,14 +166,14 @@ describe('desktop external plugin profile', () => {
     const { root, manager } = setup()
     await manager.applyRelease()
     await manager.mutate({ type: 'plugin-add', spec: 'plugin@1.0.0' }, hooks())
-    const dsh = join(root, 'new-node')
-    runtimeFixture(dsh, '1.1.0', '24.18.0')
+    const ta = join(root, 'new-node')
+    runtimeFixture(ta, '1.1.0', '24.18.0')
     const failing = join(root, 'fail-install.mjs')
     writeFileSync(failing, 'process.exitCode = 1')
-    const worker = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: dsh, pnpm: failing })
+    const worker = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: ta, pnpm: failing })
     await expect(worker.applyRelease()).rejects.toThrow('pnpm exited with 1')
     expect(existsSync(join(manager.paths.profile, 'node_modules/plugin'))).toBe(false)
-    const retry = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: dsh })
+    const retry = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: ta })
     await expect(retry.applyRelease()).resolves.toBe(true)
     expect(retry.listPlugins()).toEqual([{ name: 'plugin', version: '1.0.0', enabled: true }])
     await expect(retry.applyRelease()).resolves.toBe(false)
@@ -192,22 +192,22 @@ describe('desktop external plugin profile', () => {
   it.each(['plugin-add', 'runtime-change'] as const)('retries failed rebuild after %s across manager instances', async (operation) => {
     const { root, manager } = setup()
     await manager.applyRelease()
-    let dsh = manager.runtime.traceagent
+    let ta = manager.runtime.traceagent
     if (operation === 'runtime-change') {
       await manager.mutate({ type: 'plugin-add', spec: 'plugin@1.0.0' }, hooks())
-      dsh = join(root, 'new-node')
-      runtimeFixture(dsh, '1.1.0', '24.18.0')
+      ta = join(root, 'new-node')
+      runtimeFixture(ta, '1.1.0', '24.18.0')
     }
     const failing = join(root, 'fail-rebuild.mjs')
     writeFileSync(failing, `await import(${JSON.stringify(pathToFileURL(manager.runtime.pnpm).href)}); if (process.argv.includes('rebuild')) process.exitCode = 1`)
-    const worker = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: dsh, pnpm: failing })
+    const worker = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: ta, pnpm: failing })
     if (operation === 'plugin-add') {
       await worker.applyRelease()
       await expect(worker.mutate({ type: 'plugin-add', spec: 'plugin@1.0.0' }, hooks())).rejects.toThrow('pnpm exited with 1')
     } else await expect(worker.applyRelease()).rejects.toThrow('pnpm exited with 1')
     expect(() => { worker.assertProfileRuntime(worker.paths.profile) }).toThrow('package preparation is incomplete')
     const count = calls(root).length
-    const retry = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: dsh })
+    const retry = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: ta })
     await expect(retry.applyRelease()).resolves.toBe(true)
     expect(calls(root).slice(count).map(call => call.args.find(arg => !arg.startsWith('--config.')))).toEqual(['install', 'rebuild'])
     await expect(retry.applyRelease()).resolves.toBe(false)
@@ -290,7 +290,7 @@ describe('desktop external plugin profile', () => {
     await manager.applyRelease()
     await manager.mutate({ type: 'plugin-add', spec: 'plugin@1.0.0' }, hooks())
     writeFileSync(join(manager.paths.profile, 'cordis.patch.yml'), '[]\n')
-    const nextRoot = join(root, 'relocated', 'dsh')
+    const nextRoot = join(root, 'relocated', 'ta')
     runtimeFixture(nextRoot, '1.1.0')
     const next = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: nextRoot })
     await expect(next.applyRelease()).resolves.toBe(true)
@@ -306,9 +306,9 @@ describe('desktop external plugin profile', () => {
     const { root, manager } = setup()
     await manager.applyRelease()
     await manager.mutate({ type: 'plugin-add', spec: 'plugin@1.0.0' }, hooks())
-    const dsh = join(root, 'new-node')
-    runtimeFixture(dsh, '1.1.0', '24.18.0')
-    const next = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: dsh })
+    const ta = join(root, 'new-node')
+    runtimeFixture(ta, '1.1.0', '24.18.0')
+    const next = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: ta })
     await next.applyRelease()
     expect(calls(root).slice(2).map(call => call.args.filter(arg => !arg.startsWith('--config.')))).toEqual([
       ['install', '--frozen-lockfile', '--ignore-scripts'], ['rebuild', '--pending'],
@@ -320,9 +320,9 @@ describe('desktop external plugin profile', () => {
     const { root, manager } = setup()
     await manager.applyRelease()
     await manager.mutate({ type: 'plugin-add', spec: 'plugin@1.0.0' }, hooks())
-    const dsh = join(root, 'next-major')
-    runtimeFixture(dsh, '2.0.0')
-    const next = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: dsh })
+    const ta = join(root, 'next-major')
+    runtimeFixture(ta, '2.0.0')
+    const next = new DesktopProjectManager(manager.paths, { ...manager.runtime, traceagent: ta })
     await expect(next.applyRelease()).rejects.toThrow(/requires @eddym06\/cordis/u)
     expect(next.releaseVersion()).toBe('2.0.0')
     await next.mutate({ type: 'plugins-disable-all' }, hooks())

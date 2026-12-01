@@ -98,7 +98,7 @@ async function harness(
   journal?: ChangeJournal,
   isolated?: IsolatedFaces,
 ): Promise<{ root: string; git: WorkspaceGit }> {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-session-source-'))
+  const root = await mkdtemp(join(tmpdir(), 'ta-session-source-'))
   roots.push(root)
   const ctx: Context = new Context()
   contexts.push(ctx)
@@ -128,7 +128,7 @@ describe('WorkspaceGit.sessionStatus', () => {
   })
 
   it('reports what the session created, modified, and deleted, with measured counts', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-status-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-status-'))
     roots.push(root)
     await writeFile(join(root, 'edited.txt'), 'one\nTWO\nthree\n')
     await writeFile(join(root, 'fresh.txt'), 'brand\nnew\n')
@@ -148,7 +148,7 @@ describe('WorkspaceGit.sessionStatus', () => {
   })
 
   it('drops a path the session returned to its original bytes', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-revert-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-revert-'))
     roots.push(root)
     await writeFile(join(root, 'back.txt'), 'same\n')
     const journal = fakeJournal([turn(1, root, { 'back.txt': 'same\n' })], { 'before:back.txt': 'same\n' })
@@ -158,7 +158,7 @@ describe('WorkspaceGit.sessionStatus', () => {
   })
 
   it('reports one rename when a removed and an added path carry identical bytes', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-rename-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-rename-'))
     roots.push(root)
     await writeFile(join(root, 'moved.txt'), 'body\n')
     const journal = fakeJournal(
@@ -171,7 +171,7 @@ describe('WorkspaceGit.sessionStatus', () => {
   })
 
   it('omits counts for a binary change and skips a path whose prior bytes are gone', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-binary-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-binary-'))
     roots.push(root)
     await writeFile(join(root, 'blob.bin'), Buffer.from([0, 1, 2]))
     const journal = fakeJournal(
@@ -185,7 +185,7 @@ describe('WorkspaceGit.sessionStatus', () => {
   })
 
   it('caps the entry list and reports the cut', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-cap-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-cap-'))
     roots.push(root)
     await writeFile(join(root, 'a.txt'), 'a2\n')
     await writeFile(join(root, 'b.txt'), 'b2\n')
@@ -200,7 +200,7 @@ describe('WorkspaceGit.sessionStatus', () => {
   })
 
   it('ignores turns recorded against another workspace', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-other-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-other-'))
     roots.push(root)
     await writeFile(join(root, 'mine.txt'), 'changed\n')
     const journal = fakeJournal(
@@ -215,9 +215,9 @@ describe('WorkspaceGit.sessionStatus', () => {
 
 describe('WorkspaceGit.sessionStatus for an isolated copy', () => {
   it('reports what the copy added, modified, and deleted against its first baseline', async () => {
-    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-original-'))
+    const original = await mkdtemp(join(tmpdir(), 'ta-isolated-original-'))
     roots.push(original)
-    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-view-'))
+    const view = await mkdtemp(join(tmpdir(), 'ta-isolated-view-'))
     roots.push(view)
     await writeFile(join(view, 'edited.txt'), 'one\nTWO\nthree\n')
     await writeFile(join(view, 'fresh.txt'), 'brand\nnew\n')
@@ -241,9 +241,9 @@ describe('WorkspaceGit.sessionStatus for an isolated copy', () => {
   })
 
   it('keeps the oldest baseline of a path a later turn captured again', async () => {
-    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-oldest-'))
+    const original = await mkdtemp(join(tmpdir(), 'ta-isolated-oldest-'))
     roots.push(original)
-    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-oldest-view-'))
+    const view = await mkdtemp(join(tmpdir(), 'ta-isolated-oldest-view-'))
     roots.push(view)
     await writeFile(join(view, 'twice.txt'), 'third\n')
     const older = manifest(1, view, { 'twice.txt': 'first\n' })
@@ -260,9 +260,9 @@ describe('WorkspaceGit.sessionStatus for an isolated copy', () => {
   })
 
   it('walks the copy without the directories it never holds', async () => {
-    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-skip-'))
+    const original = await mkdtemp(join(tmpdir(), 'ta-isolated-skip-'))
     roots.push(original)
-    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-skip-view-'))
+    const view = await mkdtemp(join(tmpdir(), 'ta-isolated-skip-view-'))
     roots.push(view)
     await mkdir(join(view, 'node_modules'))
     await writeFile(join(view, 'node_modules/dep.js'), 'x\n')
@@ -275,7 +275,7 @@ describe('WorkspaceGit.sessionStatus for an isolated copy', () => {
   })
 
   it('falls back to the journal once the copy is applied and dropped', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-isolated-applied-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-isolated-applied-'))
     roots.push(root)
     await writeFile(join(root, 'edited.txt'), 'one\nTWO\n')
     const journal = fakeJournal([turn(1, root, { 'edited.txt': 'one\ntwo\n' })], { 'before:edited.txt': 'one\ntwo\n' })
@@ -285,7 +285,7 @@ describe('WorkspaceGit.sessionStatus for an isolated copy', () => {
   })
 
   it('falls back to the journal when the registry refuses the session', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-isolated-refused-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-isolated-refused-'))
     roots.push(root)
     await writeFile(join(root, 'edited.txt'), 'one\nTWO\n')
     const journal = fakeJournal([turn(1, root, { 'edited.txt': 'one\ntwo\n' })], { 'before:edited.txt': 'one\ntwo\n' })
@@ -297,9 +297,9 @@ describe('WorkspaceGit.sessionStatus for an isolated copy', () => {
   })
 
   it('reports nothing when the copy has no captured baseline', async () => {
-    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-empty-'))
+    const original = await mkdtemp(join(tmpdir(), 'ta-isolated-empty-'))
     roots.push(original)
-    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-empty-view-'))
+    const view = await mkdtemp(join(tmpdir(), 'ta-isolated-empty-view-'))
     roots.push(view)
     await writeFile(join(view, 'fresh.txt'), 'new\n')
     const { git } = await harness({}, undefined, {
@@ -310,9 +310,9 @@ describe('WorkspaceGit.sessionStatus for an isolated copy', () => {
   })
 
   it('ignores a baseline captured for another root', async () => {
-    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-other-'))
+    const original = await mkdtemp(join(tmpdir(), 'ta-isolated-other-'))
     roots.push(original)
-    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-other-view-'))
+    const view = await mkdtemp(join(tmpdir(), 'ta-isolated-other-view-'))
     roots.push(view)
     const { git } = await harness({}, undefined, {
       view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
@@ -324,9 +324,9 @@ describe('WorkspaceGit.sessionStatus for an isolated copy', () => {
   })
 
   it('leaves a path whose baseline bytes are gone out of the report', async () => {
-    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-nobytes-'))
+    const original = await mkdtemp(join(tmpdir(), 'ta-isolated-nobytes-'))
     roots.push(original)
-    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-nobytes-view-'))
+    const view = await mkdtemp(join(tmpdir(), 'ta-isolated-nobytes-view-'))
     roots.push(view)
     await writeFile(join(view, 'edited.txt'), 'one\nTWO\n')
     const { git } = await harness({}, undefined, {
@@ -340,9 +340,9 @@ describe('WorkspaceGit.sessionStatus for an isolated copy', () => {
 
 describe('WorkspaceGit.sessionDiff for an isolated copy', () => {
   it('renders the patch between the baseline bytes and the copy', async () => {
-    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-'))
+    const original = await mkdtemp(join(tmpdir(), 'ta-isolated-diff-'))
     roots.push(original)
-    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-view-'))
+    const view = await mkdtemp(join(tmpdir(), 'ta-isolated-diff-view-'))
     roots.push(view)
     await writeFile(join(view, 'app.ts'), 'one\nTWO\nthree\nfour\n')
     const { git } = await harness({}, undefined, {
@@ -357,9 +357,9 @@ describe('WorkspaceGit.sessionDiff for an isolated copy', () => {
   })
 
   it('reports a created path against an empty side', async () => {
-    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-added-'))
+    const original = await mkdtemp(join(tmpdir(), 'ta-isolated-diff-added-'))
     roots.push(original)
-    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-added-view-'))
+    const view = await mkdtemp(join(tmpdir(), 'ta-isolated-diff-added-view-'))
     roots.push(view)
     await writeFile(join(view, 'new.txt'), 'a\nb\n')
     const { git } = await harness({}, undefined, {
@@ -372,9 +372,9 @@ describe('WorkspaceGit.sessionDiff for an isolated copy', () => {
   })
 
   it('answers unchanged for a baseline entry that recorded no digest', async () => {
-    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-nohash-'))
+    const original = await mkdtemp(join(tmpdir(), 'ta-isolated-diff-nohash-'))
     roots.push(original)
-    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-nohash-view-'))
+    const view = await mkdtemp(join(tmpdir(), 'ta-isolated-diff-nohash-view-'))
     roots.push(view)
     await writeFile(join(view, 'edited.txt'), 'one\nTWO\n')
     const baseline = manifest(1, view, {})
@@ -388,9 +388,9 @@ describe('WorkspaceGit.sessionDiff for an isolated copy', () => {
   })
 
   it('answers unchanged for a path the copy does not hold', async () => {
-    const original = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-unknown-'))
+    const original = await mkdtemp(join(tmpdir(), 'ta-isolated-diff-unknown-'))
     roots.push(original)
-    const view = await mkdtemp(join(tmpdir(), 'dsh-isolated-diff-unknown-view-'))
+    const view = await mkdtemp(join(tmpdir(), 'ta-isolated-diff-unknown-view-'))
     roots.push(view)
     const { git } = await harness({}, undefined, {
       view: { branchId: 'session-under-test', sessionId: 'session-under-test', physicalRoot: view, logicalRoot: original },
@@ -403,7 +403,7 @@ describe('WorkspaceGit.sessionDiff for an isolated copy', () => {
 
 describe('WorkspaceGit.sessionDiff', () => {
   it('renders the patch between the journal bytes and the file, with its counts', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-diff-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-diff-'))
     roots.push(root)
     await mkdir(join(root, 'src'))
     await writeFile(join(root, 'src/app.ts'), 'one\nTWO\nthree\nfour\n')
@@ -430,7 +430,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('keeps the unchanged tail as context when a middle line changes', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-middle-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-middle-'))
     roots.push(root)
     await writeFile(join(root, 'list.txt'), 'alpha\nBETA\ngamma\ndelta\n')
     const journal = fakeJournal(
@@ -456,7 +456,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('reports a created file against an empty side', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-created-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-created-'))
     roots.push(root)
     await writeFile(join(root, 'new.txt'), 'a\nb\n')
     const journal = fakeJournal([turn(1, root, { 'new.txt': null })], {})
@@ -467,7 +467,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('reports a binary change without a patch', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-bin-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-bin-'))
     roots.push(root)
     await writeFile(join(root, 'blob.bin'), Buffer.from([0, 9, 9]))
     const journal = fakeJournal([turn(1, root, { 'blob.bin': 'x\n' })], { 'before:blob.bin': 'x\n' })
@@ -483,7 +483,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('cuts a patch past the configured byte cap and reports it', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-cut-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-cut-'))
     roots.push(root)
     await writeFile(join(root, 'long.txt'), 'changed\n'.repeat(40))
     const journal = fakeJournal(
@@ -509,7 +509,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('answers unchanged when the prior bytes are no longer stored', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-noprior-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-noprior-'))
     roots.push(root)
     await writeFile(join(root, 'gone.txt'), 'now\n')
     const journal = fakeJournal([turn(1, root, { 'gone.txt': 'was\n' })], {})
@@ -519,7 +519,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('answers unchanged for a file the turns created and then removed', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-created-gone-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-created-gone-'))
     roots.push(root)
     const journal = fakeJournal([turn(1, root, { 'temporary.txt': null })], {})
     const { git } = await harness({}, journal)
@@ -528,7 +528,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('reports a binary prior side without a patch', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-prior-bin-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-prior-bin-'))
     roots.push(root)
     await writeFile(join(root, 'blob.bin'), 'text\n')
     const journal = fakeJournal([turn(1, root, { 'blob.bin': 'x' })], { 'before:blob.bin': 'x' })
@@ -543,7 +543,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('renders a deletion against an empty right side', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-deleted-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-deleted-'))
     roots.push(root)
     const journal = fakeJournal([turn(1, root, { 'removed.txt': 'gone\nnow\n' })], { 'before:removed.txt': 'gone\nnow\n' })
     const { git } = await harness({}, journal)
@@ -554,7 +554,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('leaves a path the turns created and then removed out of the report', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-created-gone-status-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-created-gone-status-'))
     roots.push(root)
     const journal = fakeJournal([turn(1, root, { 'temporary.txt': null })], {})
     const { git } = await harness({}, journal)
@@ -563,7 +563,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('leaves a path that is not a regular file alone', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-dir-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-dir-'))
     roots.push(root)
     await mkdir(join(root, 'folder'))
     const journal = fakeJournal([turn(1, root, { folder: 'was a file\n' })], { 'before:folder': 'was a file\n' })
@@ -576,7 +576,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('leaves a file past the read cap alone', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-big-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-big-'))
     roots.push(root)
     await writeFile(join(root, 'big.txt'), 'x'.repeat(200))
     const journal = fakeJournal([turn(1, root, { 'big.txt': 'small\n' })], { 'before:big.txt': 'small\n' })
@@ -588,7 +588,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('leaves a path the host cannot stat alone', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-blocked-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-blocked-'))
     roots.push(root)
     await writeFile(join(root, 'blocked'), 'a file, not a directory\n')
     // `blocked/child.txt` resolves through a file, so the read fails instead of
@@ -600,7 +600,7 @@ describe('WorkspaceGit.sessionDiff', () => {
   })
 
   it('reports a patch the writer refuses as truncated', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-lines-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-lines-'))
     roots.push(root)
     await writeFile(join(root, 'huge.txt'), 'line\n'.repeat(20_001))
     const journal = fakeJournal([turn(1, root, { 'huge.txt': 'small\n' })], { 'before:huge.txt': 'small\n' })
@@ -612,7 +612,7 @@ describe('WorkspaceGit.sessionDiff', () => {
 
 describe('WorkspaceGit.sessionStatus over several recorded turns', () => {
   it('compares against the oldest turn and stops when the caller cancelled', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-turns-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-turns-'))
     roots.push(root)
     await writeFile(join(root, 'twice.txt'), 'third\n')
     const journal = fakeJournal(
@@ -634,7 +634,7 @@ describe('WorkspaceGit.sessionStatus over several recorded turns', () => {
   })
 
   it('skips a path whose prior capture recorded no bytes', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-session-nohash-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-session-nohash-'))
     roots.push(root)
     await writeFile(join(root, 'limited.txt'), 'now\n')
     const journal = fakeJournal(

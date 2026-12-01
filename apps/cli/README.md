@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-The `dsh` command is the sole supported Node application launcher: profiles are ordered stacks of plugin-bundle patch layers under the user's own overrides. SDK and ACP are profiles, not separate public bins. The Python runtime wheel packages this same command; the SDK defaults to `sdk`, and the minimal example selects `sdk-minimal`. [`src/args.ts`](src/args.ts) owns the command grammar, and [`src/bin.ts`](src/bin.ts) loads only the selected runner. Invalid commands, options from another mode, configuration errors, and boot failures exit nonzero.
+The `ta` command is the sole supported Node application launcher: profiles are ordered stacks of plugin-bundle patch layers under the user's own overrides. SDK and ACP are profiles, not separate public bins. The Python runtime wheel packages this same command; the SDK defaults to `sdk`, and the minimal example selects `sdk-minimal`. [`src/args.ts`](src/args.ts) owns the command grammar, and [`src/bin.ts`](src/bin.ts) loads only the selected runner. Invalid commands, options from another mode, configuration errors, and boot failures exit nonzero.
 
 ## Node.js requirement
 
@@ -12,7 +12,7 @@ The published `traceagent` bin declares `engines.node` (`^22.19.0 || >=24.0.0`) 
 
 | Command | Purpose |
 |---|---|
-| `traceagent --profile <name>` | Boot the named profile under `$DSH_HOME/profiles/<name>`. |
+| `traceagent --profile <name>` | Boot the named profile under `$TA_HOME/profiles/<name>`. |
 | `traceagent --profile <name> --from-default-profile <template>` | Create a new custom profile from a shipped template, then boot it. |
 | `traceagent --profile acp` | Serve automation clients over ACP stdio until disconnect. |
 | `traceagent --profile headless "job"` | Run one fresh persisted session, print the final answer, and exit. |
@@ -26,7 +26,7 @@ The invoking directory is the default workspace root. The `web`, `headless`, `sd
 
 ## App arguments
 
-The launcher parses only its own flags and hands everything after them to the booted profile, where any injected app plugin may parse the shared immutable snapshot ([`dsh-cmdline`](../../packages/boot/cmdline/README.md)). The first token the launcher does not recognize starts the app's arguments:
+The launcher parses only its own flags and hands everything after them to the booted profile, where any injected app plugin may parse the shared immutable snapshot ([`ta-cmdline`](../../packages/boot/cmdline/README.md)). The first token the launcher does not recognize starts the app's arguments:
 
 ```sh
 traceagent --profile web --port 8080       # --port belongs to the web app
@@ -39,14 +39,14 @@ traceagent --help                          # the launcher's own help
 <a id="profiles"></a>
 ## Profiles
 
-A profile directory holds a `package.json` (out-of-tree plugin dependencies plus the profile manifest `dsh.profile` with its ordered `bundles` list and `patchReload` lifecycle) and a `cordis.patch.yml` (the user's own patch layer). `patchReload: live` watches the profile and home-level patch files; `startup` applies them once.
+A profile directory holds a `package.json` (out-of-tree plugin dependencies plus the profile manifest `ta.profile` with its ordered `bundles` list and `patchReload` lifecycle) and a `cordis.patch.yml` (the user's own patch layer). `patchReload: live` watches the profile and home-level patch files; `startup` applies them once.
 
 The tree composes over an empty root:
-- each bundle's patch in `dsh.profile.bundles` order
-- then the profile's `cordis.patch.yml`, then the home-level `$DSH_HOME/cordis.patch.yml`
+- each bundle's patch in `ta.profile.bundles` order
+- then the profile's `cordis.patch.yml`, then the home-level `$TA_HOME/cordis.patch.yml`
 - then `--patch` overlays
 
-Bundles named in `dsh.profile.bundles` resolve from the dsh installation first (`@eddym06/traceagent-base`, `@eddym06/traceagent-web-app`, `@eddym06/traceagent-headless`, `@eddym06/traceagent-sdk-app`, `@eddym06/traceagent-sdk-minimal`, `@eddym06/traceagent-acp-app`), then from the profile's own `node_modules`, where pnpm installs out-of-tree plugins.
+Bundles named in `ta.profile.bundles` resolve from the ta installation first (`@eddym06/traceagent-base`, `@eddym06/traceagent-web-app`, `@eddym06/traceagent-headless`, `@eddym06/traceagent-sdk-app`, `@eddym06/traceagent-sdk-minimal`, `@eddym06/traceagent-acp-app`), then from the profile's own `node_modules`, where pnpm installs out-of-tree plugins.
 
 Use `--dump-default-config` and `--dump-config` to inspect the composed tree without booting it.
 

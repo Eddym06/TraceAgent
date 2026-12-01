@@ -32,7 +32,7 @@ function scopeFor(root: string): WorkspaceFileScope {
 
 /** Mount fs-local + subprocess-local + the gateway over one temp directory. */
 async function harness(config: Config = {}): Promise<{ root: string; ctx: Context; git: WorkspaceGit }> {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-workspace-git-'))
+  const root = await mkdtemp(join(tmpdir(), 'ta-workspace-git-'))
   roots.push(root)
   const ctx = new Context()
   contexts.push(ctx)
@@ -523,7 +523,7 @@ describe('WorkspaceGit.commit', () => {
 describe('WorkspaceGit.sync', () => {
   /** Clone `root` into a bare remote and set it as the branch's upstream. */
   async function withBareRemote(root: string): Promise<string> {
-    const remote = await mkdtemp(join(tmpdir(), 'dsh-workspace-git-remote-'))
+    const remote = await mkdtemp(join(tmpdir(), 'ta-workspace-git-remote-'))
     roots.push(remote)
     await run('git', ['init', '-q', '--bare', '-b', 'main'], { cwd: remote })
     await run('git', ['remote', 'add', 'origin', remote], { cwd: root })
@@ -556,7 +556,7 @@ describe('WorkspaceGit.sync', () => {
     await gitCommitAll(root, 'initial')
     const remote = await withBareRemote(root)
 
-    const clone = await mkdtemp(join(tmpdir(), 'dsh-workspace-git-clone-'))
+    const clone = await mkdtemp(join(tmpdir(), 'ta-workspace-git-clone-'))
     roots.push(clone)
     await run('git', ['clone', '-q', remote, clone])
     await run('git', ['config', 'user.email', 'c@example.com'], { cwd: clone })
@@ -608,7 +608,7 @@ describe('WorkspaceGit.branch', () => {
     await gitInit(root)
     await writeFile(join(root, 'a.ts'), 'one\n')
     await gitCommitAll(root, 'initial')
-    const remote = await mkdtemp(join(tmpdir(), 'dsh-workspace-git-remote-'))
+    const remote = await mkdtemp(join(tmpdir(), 'ta-workspace-git-remote-'))
     roots.push(remote)
     await run('git', ['init', '-q', '--bare', '-b', 'main'], { cwd: remote })
     await run('git', ['remote', 'add', 'origin', remote], { cwd: root })

@@ -45,7 +45,12 @@ interface DesktopProjectManifest {
   readonly private: true
   readonly version: string
   readonly dependencies: Record<string, string>
-  readonly dsh: {
+  readonly ta: {
+    readonly profile: {
+      readonly bundles: string[]
+    }
+  }
+  readonly dsh?: {
     readonly profile: {
       readonly bundles: string[]
     }
@@ -76,7 +81,7 @@ export type DesktopProjectMutation =
   | { readonly type: 'plugins-disable-all' }
 
 const PROJECT_NAME = '@eddym06/traceagent-desktop-runtime'
-const DSH_PACKAGE = '@eddym06/traceagent'
+const TA_PACKAGE = '@eddym06/traceagent'
 const CORE_BUILD_PACKAGE = '@eddym06/traceagent-subprocess-local'
 const DESKTOP_PROFILE_BUNDLES = ['@eddym06/traceagent-base', '@eddym06/traceagent-web-app'] as const
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\nstrictDepBuilds: true\n'
@@ -149,14 +154,16 @@ export function packageNameFromSpec(spec: string): string {
 function projectManifest(projectDir: string): DesktopProjectManifest {
   const path = join(projectDir, 'package.json')
   const value = readJson(path)
-  const dsh = isRecord(value) && isRecord(value.dsh) ? value.dsh : undefined
-  const profile = isRecord(dsh?.profile) ? dsh.profile : undefined
+  const namespace = isRecord(value) && isRecord(value.ta)
+    ? value.ta
+    : isRecord(value) && isRecord(value.dsh) ? value.dsh : undefined
+  const profile = isRecord(namespace?.profile) ? namespace.profile : undefined
   if (!isRecord(value) || value.name !== PROJECT_NAME || value.private !== true
     || typeof value.version !== 'string' || (value.dependencies !== undefined && !isRecord(value.dependencies))
     || !Array.isArray(profile?.bundles) || !profile.bundles.every(bundle => typeof bundle === 'string')) {
     throw new Error(`desktop project: invalid desktop profile manifest ${path}`)
   }
-  const manifest = { ...value, dependencies: value.dependencies ?? {} } as unknown as DesktopProjectManifest
+  const manifest = { ...value, ta: namespace, dependencies: value.dependencies ?? {} } as unknown as DesktopProjectManifest
   if (Object.entries(manifest.dependencies).some(([name, version]) => !PACKAGE_NAME_PATTERN.test(name)
     || typeof version !== 'string' || valid(version) !== version)) {
     throw new Error('desktop project: plugin dependencies must use exact registry versions')
@@ -164,8 +171,14 @@ function projectManifest(projectDir: string): DesktopProjectManifest {
   return manifest
 }
 
+function writeTaProjectManifest(path: string, manifest: DesktopProjectManifest): void {
+  const current: Record<string, unknown> = { ...manifest }
+  Reflect.deleteProperty(current, 'dsh')
+  writeJson(path, current)
+}
+
 function profilePluginNames(projectDir: string): readonly string[] {
-  const bundles = projectManifest(projectDir).dsh.profile.bundles
+  const bundles = projectManifest(projectDir).ta.profile.bundles
   if (!DESKTOP_PROFILE_BUNDLES.every((bundle, index) => bundles[index] === bundle)) {
     throw new Error('desktop project: profile must begin with the built-in desktop bundle list')
   }
@@ -183,12 +196,12 @@ function pluginRecords(projectDir: string): readonly DesktopPluginRecord[] {
 
 function writeProfilePlugins(projectDir: string, plugins: readonly DesktopPluginRecord[]): void {
   const manifest = projectManifest(projectDir)
-  writeJson(join(projectDir, 'package.json'), {
+  writeTaProjectManifest(join(projectDir, 'package.json'), {
     ...manifest,
-    dsh: {
-      ...manifest.dsh,
+    ta: {
+      ...manifest.ta,
       profile: {
-        ...manifest.dsh.profile,
+        ...manifest.ta.profile,
         bundles: [...DESKTOP_PROFILE_BUNDLES, ...plugins.filter(plugin => plugin.enabled).map(plugin => plugin.name)],
       },
     },
@@ -204,11 +217,11 @@ function inspectPlugin(projectDir: string, requestedName: string): DesktopPlugin
   if (!isRecord(manifest) || manifest.name !== requestedName || typeof manifest.version !== 'string') {
     throw new Error(`desktop project: installed package ${JSON.stringify(requestedName)} has inconsistent name or version`)
   }
-  const dsh = manifest.dsh
-  const bundle = isRecord(dsh) ? dsh.bundle : undefined
+  const ta = manifest.ta ?? manifest.dsh
+  const bundle = isRecord(ta) ? ta.bundle : undefined
   const patch = isRecord(bundle) ? bundle.patch : undefined
   if (typeof patch !== 'string' || patch === '') {
-    throw new Error(`desktop project: ${requestedName}@${manifest.version} does not declare dsh.bundle.patch`)
+    throw new Error(`desktop project: ${requestedName}@${manifest.version} does not declare ta.bundle.patch`)
   }
   const packageDir = dirname(manifestPath)
   const patchPath = resolve(packageDir, patch)
@@ -259,7 +272,7 @@ export class DesktopProjectManager {
     })
   }
 
-  /** Read the dsh version supplied by this application's verified resources. */
+  /** Read the ta version supplied by this application's verified resources. */
   traceagentVersion(): string {
     return this.currentRuntime().release.version
   }
@@ -330,9 +343,9 @@ export class DesktopProjectManager {
       await hooks.beforeChange()
       if (mutation.type === 'plugins-disable-all') {
         const manifest = projectManifest(this.paths.profile)
-        writeJson(join(this.paths.profile, 'package.json'), {
+        writeTaProjectManifest(join(this.paths.profile, 'package.json'), {
           ...manifest,
-          dsh: { ...manifest.dsh, profile: { ...manifest.dsh.profile, bundles: [...DESKTOP_PROFILE_BUNDLES] } },
+          ta: { ...manifest.ta, profile: { ...manifest.ta.profile, bundles: [...DESKTOP_PROFILE_BUNDLES] } },
         })
         this.prepareProfile(this.paths.profile)
         await hooks.afterChange()
@@ -569,7 +582,7 @@ export function createRuntimeProjectMetadata(projectDir: string, release: Deskto
     private: true,
     version: '0.0.0',
     dependencies: desktopCorePackageOverrides(packageSet),
-    dsh: { profile: { bundles: [...DESKTOP_PROFILE_BUNDLES] } },
+    ta: { profile: { bundles: [...DESKTOP_PROFILE_BUNDLES] } },
   }
   writeJson(join(projectDir, 'package.json'), manifest)
   writeFileSync(
@@ -591,10 +604,10 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
     private: true,
     version: '0.0.0',
     dependencies: {
-      [DSH_PACKAGE]: release.version,
+      [TA_PACKAGE]: release.version,
       [DESKTOP_HOST_PACKAGE]: release.version,
     },
-    dsh: { profile: { bundles: [...DESKTOP_PROFILE_BUNDLES] } },
+    ta: { profile: { bundles: [...DESKTOP_PROFILE_BUNDLES] } },
   }
   writeJson(join(projectDir, 'package.json'), manifest)
   writeFileSync(join(projectDir, 'pnpm-workspace.yaml'), workspaceFile(), { mode: 0o600 })
@@ -605,7 +618,7 @@ export function createPluginProfile(projectDir: string): void {
   mkdirSync(projectDir, { recursive: true, mode: 0o700 })
   writeJson(join(projectDir, 'package.json'), {
     name: PROJECT_NAME, private: true, version: '0.0.0', dependencies: {},
-    dsh: { profile: { bundles: [...DESKTOP_PROFILE_BUNDLES] } },
+    ta: { profile: { bundles: [...DESKTOP_PROFILE_BUNDLES] } },
   } satisfies DesktopProjectManifest)
   writeFileSync(join(projectDir, 'pnpm-workspace.yaml'), workspaceFile(), { mode: 0o600 })
 }

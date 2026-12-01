@@ -19,7 +19,7 @@ describe('SessionMediaReferences /api/file', () => {
   const contexts: Context[] = []
 
   beforeEach(async () => {
-    root = await realpath(await mkdtemp(join(tmpdir(), 'dsh-media-references-')))
+    root = await realpath(await mkdtemp(join(tmpdir(), 'ta-media-references-')))
   })
 
   afterEach(async () => {
@@ -172,7 +172,7 @@ describe('SessionMediaReferences /api/file', () => {
 
   it('reads files outside the default cwd without a workspace registry', async () => {
     const route = await mount()
-    const outside = await mkdtemp(join(tmpdir(), 'dsh-media-outside-'))
+    const outside = await mkdtemp(join(tmpdir(), 'ta-media-outside-'))
     try {
       const path = join(outside, 'image.png')
       await writeFile(path, PNG_BYTES)
@@ -184,7 +184,7 @@ describe('SessionMediaReferences /api/file', () => {
 
   it.skipIf(process.platform === 'win32')('reads symlink targets outside the default cwd', async () => {
     const route = await mount()
-    const outside = await mkdtemp(join(tmpdir(), 'dsh-media-outside-'))
+    const outside = await mkdtemp(join(tmpdir(), 'ta-media-outside-'))
     try {
       const path = join(outside, 'image.png')
       await writeFile(path, PNG_BYTES)

@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs'
 import type { Context } from '@eddym06/cordis'
 
-export const name = 'subagent-traceagent-sdk-release-on-job-output'
+export const name = 'subagent-sdk-release-on-job-output'
 export const inject = ['tools']
 
 /**

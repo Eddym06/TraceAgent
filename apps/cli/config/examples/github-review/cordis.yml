@@ -10,7 +10,7 @@
       config:
         source: primary-github
         repository: Eddym06/TraceAgent
-        workspacePath: !!js process.env.DSH_GITHUB_REVIEW_WORKSPACE ?? process.cwd()
+        workspacePath: !!js process.env.TA_GITHUB_REVIEW_WORKSPACE ?? process.cwd()
         agentPreset: standard
         permissionPreset: read-only
 
@@ -24,12 +24,12 @@
           name: '@eddym06/traceagent-host-webserver'
           config:
             host: '127.0.0.1'
-            port: !!js Number(process.env.DSH_GITHUB_WEBHOOK_PORT ?? 3081)
+            port: !!js Number(process.env.TA_GITHUB_WEBHOOK_PORT ?? 3081)
 
         - id: github-webhook-adapter
           name: '@eddym06/traceagent-webhook-github'
           config:
             source: primary-github
             path: /github
-            secretEnv: DSH_GITHUB_WEBHOOK_SECRET
+            secretEnv: TA_GITHUB_WEBHOOK_SECRET
             maxBodyBytes: 1048576

@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-desktop",
-  "description": "Electron desktop shell for a bundled dsh runtime and external plugins",
+  "description": "Electron desktop shell for a bundled ta runtime and external plugins",
   "version": "0.1.5-rc.2",
   "private": true,
   "license": "MIT",

@@ -1,4 +1,4 @@
-/** One Electron release stream for the version-bound shell and bundled dsh runtime. */
+/** One Electron release stream for the version-bound shell and bundled ta runtime. */
 
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'

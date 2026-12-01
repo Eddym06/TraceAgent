@@ -20,22 +20,22 @@ Ambient host state.
 }
 
 it('isolates replay skill discovery from every ambient host root', async () => {
-  const ambient = await mkdtemp(join(tmpdir(), 'dsh-web-ambient-skills-'))
-  const taHome = join(ambient, 'dsh-home')
+  const ambient = await mkdtemp(join(tmpdir(), 'ta-web-ambient-skills-'))
+  const taHome = join(ambient, 'ta-home')
   const agentsHome = join(ambient, 'agents-home')
   const bundled = join(ambient, 'bundled')
   await Promise.all([
-    writeSkill(join(taHome, 'skills'), 'ambient-dsh'),
+    writeSkill(join(taHome, 'skills'), 'ambient-ta'),
     writeSkill(join(agentsHome, 'skills'), 'ambient-agents'),
     writeSkill(bundled, 'ambient-bundled'),
   ])
 
-  const originalTaHome = process.env.DSH_HOME
-  const originalAgentsHome = process.env.DSH_AGENTS_HOME
-  const originalBundled = process.env.DSH_BUNDLED_SKILL_DIR
-  process.env.DSH_HOME = taHome
-  process.env.DSH_AGENTS_HOME = agentsHome
-  process.env.DSH_BUNDLED_SKILL_DIR = bundled
+  const originalTaHome = process.env.TA_HOME
+  const originalAgentsHome = process.env.TA_AGENTS_HOME
+  const originalBundled = process.env.TA_BUNDLED_SKILL_DIR
+  process.env.TA_HOME = taHome
+  process.env.TA_AGENTS_HOME = agentsHome
+  process.env.TA_BUNDLED_SKILL_DIR = bundled
   let scaffold: WebScaffold | undefined
   try {
     scaffold = await launchWebScaffold()
@@ -52,7 +52,7 @@ it('isolates replay skill discovery from every ambient host root', async () => {
       const skills = ctx.get('skills')
       if (skills === undefined) throw new Error('the composition mounts no skill registry')
       const names = (await skills.list({ cwd: scaffold.workspaceCwd, scope: handle.agent })).map(skill => skill.name)
-      expect(names).not.toContain('ambient-dsh')
+      expect(names).not.toContain('ambient-ta')
       expect(names).not.toContain('ambient-agents')
       expect(names).not.toContain('ambient-bundled')
     } finally {
@@ -62,12 +62,12 @@ it('isolates replay skill discovery from every ambient host root', async () => {
     try {
       await scaffold?.close()
     } finally {
-      if (originalTaHome === undefined) delete process.env.DSH_HOME
-      else process.env.DSH_HOME = originalTaHome
-      if (originalAgentsHome === undefined) delete process.env.DSH_AGENTS_HOME
-      else process.env.DSH_AGENTS_HOME = originalAgentsHome
-      if (originalBundled === undefined) delete process.env.DSH_BUNDLED_SKILL_DIR
-      else process.env.DSH_BUNDLED_SKILL_DIR = originalBundled
+      if (originalTaHome === undefined) delete process.env.TA_HOME
+      else process.env.TA_HOME = originalTaHome
+      if (originalAgentsHome === undefined) delete process.env.TA_AGENTS_HOME
+      else process.env.TA_AGENTS_HOME = originalAgentsHome
+      if (originalBundled === undefined) delete process.env.TA_BUNDLED_SKILL_DIR
+      else process.env.TA_BUNDLED_SKILL_DIR = originalBundled
       await rm(ambient, { recursive: true, force: true })
     }
   }
