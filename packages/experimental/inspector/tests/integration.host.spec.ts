@@ -89,7 +89,7 @@ describe('experimental Inspector real Worker', () => {
     await client.publish('client/probe', { value: 2 })
 
     await vi.waitFor(async () => {
-      const response = await cdp!.call('DSHInspector.getSources')
+      const response = await cdp!.call('TAInspector.getSources')
       const sources = response.result?.sources as Array<{ kind: string; topics: Record<string, number> }>
       expect(sources.find(source => source.kind === 'host')?.topics).toEqual({ 'host/probe': 1 })
       expect(sources.find(source => source.kind === 'client')?.topics).toMatchObject({ 'client/probe': 1 })
@@ -368,7 +368,7 @@ describe('experimental Inspector real Worker', () => {
     cdp = await TestCdpClient.connect(inspector.endpoint.webSocketDebuggerUrl)
     secondCdp = await TestCdpClient.connect(inspector.endpoint.webSocketDebuggerUrl)
     await vi.waitFor(async () => {
-      const response = await cdp!.call('DSHInspector.getSources')
+      const response = await cdp!.call('TAInspector.getSources')
       expect(recordArray(response.result?.sources).some(source => source.kind === 'client')).toBe(true)
     })
     // The MessagePort can deliver log requests before ingest receives Console subscriptions.

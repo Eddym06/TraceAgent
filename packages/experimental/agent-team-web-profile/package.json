@@ -28,7 +28,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "ta": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }

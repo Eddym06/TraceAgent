@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-experimental-agent-team-profile",
-  "description": "Experimental profile bundle enabling Agent Teams over dsh-base",
+  "description": "Experimental profile bundle enabling Agent Teams over ta-base",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"
@@ -28,7 +28,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "ta": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
