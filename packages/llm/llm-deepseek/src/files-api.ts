@@ -1,4 +1,4 @@
-/** OpenAI-compatible DeepSeek Files API transport. @module dsh-llm-deepseek/files-api */
+/** OpenAI-compatible DeepSeek Files API transport. @module ta-llm-deepseek/files-api */
 
 import { attributionHeaders, LlmError } from '@eddym06/traceagent-llm'
 import type { ImageMediaType } from '@eddym06/traceagent-attachment'

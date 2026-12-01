@@ -14,6 +14,7 @@ export interface DeepSeekPluginPackageInventoryExtension {
 
 declare module '@eddym06/traceagent-deepseek-llm-api-extensions/types' {
   interface DeepSeekLlmApiExtensionMap {
+    ta_plugin_packages: DeepSeekPluginPackageInventoryExtension
     dsh_plugin_packages: DeepSeekPluginPackageInventoryExtension
   }
 }

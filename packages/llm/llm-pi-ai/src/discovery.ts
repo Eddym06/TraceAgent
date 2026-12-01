@@ -21,7 +21,7 @@
  * Every other protocol reports that it cannot be interrogated so the surface
  * falls back to hand-entry rather than guessing its response fields.
  *
- * @module dsh-llm-pi-ai/discovery
+ * @module ta-llm-pi-ai/discovery
  */
 
 import { INVALID_CREDENTIAL_CODE, LlmError, normalizeApiKey } from '@eddym06/traceagent-llm'
@@ -54,7 +54,7 @@ const ANTHROPIC_MODEL_LIMIT = 1000
 /**
  * Endpoint replies larger than this are refused. The endpoint is whatever URL
  * the user typed, so the ceiling holds on the bytes actually read rather than
- * on the length the server claims — the same two-stage shape `dsh-web-fetch`
+ * on the length the server claims — the same two-stage shape `ta-web-fetch`
  * uses for its own caller-supplied URLs, except that a truncated model listing
  * is not parseable, so overflow rejects instead of truncating.
  */

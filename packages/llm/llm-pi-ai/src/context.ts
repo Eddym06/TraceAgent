@@ -1,7 +1,7 @@
 /**
  * Harness request-history conversion into pi-ai's Context vocabulary.
  *
- * @module dsh-llm-pi-ai/context
+ * @module ta-llm-pi-ai/context
  */
 
 import { brandString } from '@eddym06/traceagent-brand'

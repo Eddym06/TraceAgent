@@ -80,7 +80,8 @@ export class DeepSeekLlmApiExtensionRegistry extends Service {
     field: K,
     provider: DeepSeekLlmApiExtensionProvider<DeepSeekLlmApiExtensionMap[K]>,
   ): () => Promise<void> {
-    const fieldName = field as string
+    const requestedName = field as string
+    const fieldName = requestedName.startsWith('dsh_') ? `ta_${requestedName.slice('dsh_'.length)}` : requestedName
     if (fieldName.length === 0 || fieldName.trim() !== fieldName) {
       throw new Error('deepseek-llm-api-extensions: field must be a non-blank trimmed string')
     }

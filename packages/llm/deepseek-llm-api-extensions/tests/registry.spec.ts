@@ -6,6 +6,7 @@ declare module '@eddym06/traceagent-deepseek-llm-api-extensions/types' {
   interface DeepSeekLlmApiExtensionMap {
     test_alpha: { readonly value: string }
     test_beta: readonly number[]
+    dsh_legacy: { readonly value: string }
   }
 }
 
@@ -24,6 +25,15 @@ async function harness(): Promise<Context> {
 }
 
 describe('DeepSeekLlmApiExtensionRegistry', () => {
+  it('accepts a legacy field registration and writes the TraceAgent field name', async () => {
+    const ctx = await harness()
+    ctx.deepseekLlmApiExtensions.register('dsh_legacy', {
+      prepare: () => ({ value: { value: 'legacy' } }),
+    })
+    await expect(ctx.deepseekLlmApiExtensions.prepare({ body: {}, signal: SIGNAL }))
+      .resolves.toMatchObject({ fields: { ta_legacy: { value: 'legacy' } } })
+  })
+
   it('prepares detached fields and accepts every provider exactly once', async () => {
     const ctx = await harness()
     const first = vi.fn()
