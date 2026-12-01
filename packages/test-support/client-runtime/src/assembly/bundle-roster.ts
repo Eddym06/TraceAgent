@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { EntryOptions } from '@eddym06/cordis-plugin-loader'
 import { applyEntryPatches, entryListSchema, type PatchOptions } from '@eddym06/cordis-plugin-include'
-import { exactPackageSpecifier, parseDshClient } from '@eddym06/traceagent-client-modules/client'
+import { exactPackageSpecifier, parseTaClient } from '@eddym06/traceagent-client-modules/client'
 import * as yaml from 'js-yaml'
 import { ClientRoster, type ClientRosterRow } from './roster.ts'
 
@@ -66,7 +66,7 @@ export function bundleRoster(bundles: readonly string[], anchor: string = fileUR
     // packages that retain their published npm identity during the rebrand.
     // The resolved alias path is the configured Loader identity; the manifest
     // name is not required to match it.
-    const declaration = parseDshClient(name, manifest.dsh?.client)
+    const declaration = parseTaClient(name, manifest.dsh?.client)
     if (declaration === undefined || declaration.platform !== 'web') continue
     if (disabled !== undefined && disabled !== null && typeof disabled !== 'boolean') {
       throw new Error(`client-test-runtime: browser row ${name} has a \`disabled\` value this reader cannot evaluate (a !!js expression)`)

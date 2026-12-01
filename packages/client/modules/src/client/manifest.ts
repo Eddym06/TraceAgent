@@ -30,7 +30,7 @@
  */
 
 import type {} from '@eddym06/cordis'
-import type { DshClientManifest } from '@eddym06/traceagent-package-manifest'
+import type { TaClientManifest } from '@eddym06/traceagent-package-manifest'
 import type { ClientModuleSystem } from './system.ts'
 
 declare module '@eddym06/cordis' {
@@ -154,7 +154,7 @@ export function optionalStringArray(subject: string, field: string, value: unkno
  * @returns the validated declaration, or undefined when the field is absent.
  * @throws {Error} when the field is present but any member is malformed.
  */
-export function parseDshClient(pkgName: string, value: unknown): DshClientManifest | undefined {
+export function parseTaClient(pkgName: string, value: unknown): TaClientManifest | undefined {
   if (value === undefined) return undefined
   if (typeof value !== 'object' || value === null) {
     throw new Error(`client-modules: ${pkgName} has a non-object dsh.client declaration`)
@@ -344,7 +344,7 @@ export interface ClientModuleLoaderTarget {
 }
 
 /** Window API of the web boot protocol: the host-injected graph and registration facade. */
-export interface DshWindow {
+export interface TaWindow {
   /** Host-composed entry graph, injected before the shell bundle runs; wire-boundary raw until {@link parseBootManifest}. */
   __DSH_BOOT__?: unknown
   /** HTML-installed facade: a pending registration queue, then the live module-system target. */

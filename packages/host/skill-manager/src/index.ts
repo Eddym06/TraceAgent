@@ -13,7 +13,7 @@ import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { Remote, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
 import { withFileLock, writeFileAtomic } from '@eddym06/traceagent-atomic-write'
-import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { BlockAssembler, createUserMessage } from '@eddym06/traceagent-llm'
 import type { GenerateOptions } from '@eddym06/traceagent-llm'
 import { isSkillName } from '@eddym06/traceagent-skill'
@@ -57,7 +57,7 @@ export class SkillManagerGateway extends TypertRemoteService {
    */
   constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'skillManager')
-    this.root = config.skillsRoot ?? dshHomePath('skills')
+    this.root = config.skillsRoot ?? taHomePath('skills')
     ctx.effect(() => () => { this.stop.abort() }, 'skill-manager: cancel background work')
   }
 

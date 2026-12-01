@@ -28,7 +28,7 @@ interface BrowserOpenRecord {
   status: number
   bootManifest: boolean
   apiKeyPresent: boolean
-  dshHomePresent: boolean
+  taHomePresent: boolean
 }
 
 function normalizeLocalUrl(url: string): string {
@@ -79,13 +79,13 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
       status: opened.status,
       bootManifest: opened.bootManifest,
       apiKeyPresent: opened.apiKeyPresent,
-      dshHomePresent: opened.dshHomePresent,
+      taHomePresent: opened.taHomePresent,
       stderr: result.stderr,
     }).toMatchInlineSnapshot(`
       {
         "apiKeyPresent": false,
         "bootManifest": true,
-        "dshHomePresent": false,
+        "taHomePresent": false,
         "exitCode": 0,
         "openedUrl": "http://127.0.0.1:{{port}}/?token={{token}}",
         "opening": true,

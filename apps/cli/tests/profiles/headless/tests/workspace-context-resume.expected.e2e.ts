@@ -79,7 +79,7 @@ async function seedVisibleBaseline(
     content: file.content,
   })), { maxBytes: 65536 })
   const config = resolveConfig({
-    dshHome: join(cwd, '.ta'),
+    taHome: join(cwd, '.ta'),
     maxBytes: 65536,
     ...options.instructionFileCandidates === undefined
       ? {}

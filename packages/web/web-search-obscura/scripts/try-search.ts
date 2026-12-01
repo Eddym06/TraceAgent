@@ -8,7 +8,7 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { ObscuraSupervisor } from '../src/supervisor.ts'
 import { ObscuraWeb } from '../src/provider.ts'
 
@@ -29,7 +29,7 @@ const queries = process.argv.slice(2)
 if (queries.length === 0) queries.push('TraceAgent github', 'node 24 release notes', 'obscura headless browser rust')
 
 console.log('obscura processes before:', obscuraProcesses().length === 0 ? 'none' : obscuraProcesses())
-const supervisor = new ObscuraSupervisor({ home: dshHomePath(), log: (line) => { console.log(`[supervisor] ${line}`) } })
+const supervisor = new ObscuraSupervisor({ home: taHomePath(), log: (line) => { console.log(`[supervisor] ${line}`) } })
 const web = new ObscuraWeb({ source: supervisor })
 const began = Date.now()
 supervisor.start()

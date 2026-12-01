@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import { remoteMethods } from '@eddym06/traceagent-typert-protocol'
-import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { taHomePath } from '@eddym06/traceagent-home-paths'
 import McpManagerGateway from '../src/index.ts'
 
 const PATCH = `- insert:
@@ -145,6 +145,6 @@ describe('McpManagerGateway', () => {
     expect(a).toBe(join(homeA, 'profiles', 'web', 'cordis.patch.yml'))
     expect(b).toBe(join(homeB, 'profiles', 'web', 'cordis.patch.yml'))
     expect(a).not.toBe(b)
-    expect(dshHomePath('profiles', 'web', 'cordis.patch.yml')).toBe(b)
+    expect(taHomePath('profiles', 'web', 'cordis.patch.yml')).toBe(b)
   })
 })

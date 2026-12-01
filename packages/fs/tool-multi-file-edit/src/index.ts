@@ -13,7 +13,7 @@ import { defineTool } from '@eddym06/traceagent-tools'
 import type { FsTarget, FsVersion } from '@eddym06/traceagent-fs'
 import type {} from '@eddym06/traceagent-execution-safety'
 import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
-import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 import { autoCheckpoint, lineDelta, registerCheckpointTools } from './checkpoint.ts'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
@@ -194,7 +194,7 @@ export function apply(ctx: Context): void {
   // Checkpoint tree: per-session snapshots under the harness home.
   const storeFor = (exec: ToolExecution): { dir: string } | undefined => {
     const id = exec.agent?.session.id
-    return id === undefined ? undefined : { dir: dshHomePath('checkpoints', String(id)) }
+    return id === undefined ? undefined : { dir: taHomePath('checkpoints', String(id)) }
   }
   registerCheckpointTools(ctx, storeFor)
 

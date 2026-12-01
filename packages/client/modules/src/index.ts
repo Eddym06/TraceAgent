@@ -33,7 +33,7 @@ import { Service } from '@eddym06/cordis'
 import type { Context } from '@eddym06/cordis'
 import type { Entry } from '@eddym06/cordis-plugin-loader'
 import type { IndexInjection } from '@eddym06/traceagent-host-webserver'
-import { exactPackageSpecifier, parseDshClient, stripClientSuffix } from './client/manifest.ts'
+import { exactPackageSpecifier, parseTaClient, stripClientSuffix } from './client/manifest.ts'
 import type { WebBootBatch, WebBootBatchPhase, WebBootEntry, WebBootGraph } from './client/manifest.ts'
 
 export { stripClientSuffix } from './client/manifest.ts'
@@ -725,7 +725,7 @@ export class ClientModuleRegistry extends Service {
     const { packageName, path: pkgPath } = located
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as Record<string, unknown>
     const dsh = pkg.dsh
-    const decl = parseDshClient(
+    const decl = parseTaClient(
       packageName,
       dsh !== null && typeof dsh === 'object' ? (dsh as Record<string, unknown>).client : undefined,
     )

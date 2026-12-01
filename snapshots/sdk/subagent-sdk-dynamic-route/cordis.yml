@@ -16,7 +16,7 @@
 - id: session-persistence-jsonl
   name: '@eddym06/traceagent-session-persistence-jsonl'
   config:
-    root: !!js dshHomePath('sessions')
+    root: !!js taHomePath('sessions')
     compression: none
 
 - insert:
@@ -29,7 +29,7 @@
       config:
         profile: sdk
         patches: !!js JSON.parse(process.env.DSH_TEST_CHILD_PATCHES ?? '[]')
-        dshHome: !!js process.env.DSH_TEST_CHILD_HOME
+        taHome: !!js process.env.DSH_TEST_CHILD_HOME
         provider: mock
         model: mock-routed
         env:

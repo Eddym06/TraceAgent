@@ -116,7 +116,7 @@ export function desktopCorePackageOverrides(packageSet: DesktopCorePackageSet): 
 }
 
 /** Return the local direct dependency spec for the dsh package. */
-export function desktopDshPackageSpec(packageSet: DesktopCorePackageSet): string {
+export function desktopTaPackageSpec(packageSet: DesktopCorePackageSet): string {
   const record = packageSet.packages.find(entry => entry.name === DSH_PACKAGE)
   if (record === undefined) throw new Error(`desktop package set: missing ${DSH_PACKAGE}`)
   return desktopCorePackageSpec(record)

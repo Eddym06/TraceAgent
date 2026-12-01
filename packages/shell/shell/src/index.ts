@@ -30,8 +30,8 @@ export type {
   ShellRunResult,
   ShellSandboxInfo,
   CollectedOutput,
-  DshEnvironment,
-  DshEnvironmentKey,
+  TaEnvironment,
+  TaEnvironmentKey,
 } from './types.ts'
 export { parseExitStatus } from './render.ts'
 export { runDetachable } from './detach.ts'

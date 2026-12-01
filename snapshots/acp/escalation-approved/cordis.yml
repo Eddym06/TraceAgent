@@ -27,7 +27,7 @@
 - id: session-persistence-jsonl
   name: '@eddym06/traceagent-session-persistence-jsonl'
   config:
-    root: !!js process.env.DSH_SNAPSHOT_SESSIONS_ROOT ?? dshHomePath('sessions')
+    root: !!js process.env.DSH_SNAPSHOT_SESSIONS_ROOT ?? taHomePath('sessions')
     compression: !!js "process.env.DSH_SNAPSHOT === undefined ? 'zstd' : 'none'"
 
 - id: acp

@@ -110,7 +110,7 @@
     - id: session-persistence-jsonl
       name: '@eddym06/traceagent-session-persistence-jsonl'
       config:
-        root: !!js dshHomePath('sessions')
+        root: !!js taHomePath('sessions')
 
     # Durable image bytes live outside the append-only session log. Messages
     # keep content-addressed references that this shared backend resolves for
@@ -148,7 +148,7 @@
     - id: storage-json
       name: '@eddym06/traceagent-storage-json'
       config:
-        root: !!js dshHomePath('storages')
+        root: !!js taHomePath('storages')
 
     - id: storage-domain
       name: '@eddym06/traceagent-storage-domain'

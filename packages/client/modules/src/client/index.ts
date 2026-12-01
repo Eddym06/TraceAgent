@@ -18,11 +18,11 @@ import type {
 } from './manifest.ts'
 
 export { ClientModuleSystem }
-export { exactPackageSpecifier, parseBootManifest, parseDshClient, stripClientSuffix } from './manifest.ts'
+export { exactPackageSpecifier, parseBootManifest, parseTaClient, stripClientSuffix } from './manifest.ts'
 export type {
   BootManifest, BootModuleRow, BootPluginRow, ClientBootstrapModule, ClientBundleRegistration,
   ClientModuleCreateOptions, ClientModuleLoader, ClientModuleLoaderTarget, ClientModuleRecord,
-  ClientModuleSystemOptions, DshWindow,
+  ClientModuleSystemOptions, TaWindow,
   WebBootEntry, WebBootGraph,
 } from './manifest.ts'
 

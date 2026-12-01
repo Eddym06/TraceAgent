@@ -4,11 +4,11 @@
  */
 
 export type {
-  DshBundleManifest,
-  DshClientManifest,
-  DshEnginesManifest,
-  DshManifest,
-  DshPackageManifest,
-  DshProfileManifest,
+  TaBundleManifest,
+  TaClientManifest,
+  TaEnginesManifest,
+  TaManifest,
+  TaPackageManifest,
+  TaProfileManifest,
   ProfilePatchReload,
 } from './types.ts'

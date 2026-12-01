@@ -8,7 +8,7 @@
 
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
-import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { taHomePath } from '@eddym06/traceagent-home-paths'
 import type {} from '@eddym06/traceagent-web'
 import { ObscuraFetchProvider, ObscuraSearchProvider, ObscuraWeb } from './provider.ts'
 import type { EngineId } from './parse.ts'
@@ -72,7 +72,7 @@ export function obscuraStatus(): SupervisorStatus | undefined {
 export function apply(ctx: Context, config: Config): void {
   const engines = (config.engines ?? ['duckduckgo', 'duckduckgo-lite', 'bing']).filter((id): id is EngineId => KNOWN_ENGINES.has(id))
   const supervisor = new ObscuraSupervisor({
-    home: dshHomePath(),
+    home: taHomePath(),
     ...config.executablePath === undefined || config.executablePath.length === 0 ? {} : { configuredPath: config.executablePath },
     autoDownload: config.autoDownload ?? true,
     ...config.stealth === true ? { extraArgs: ['--stealth'] } : {},

@@ -11,8 +11,8 @@
 import { Service, type Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { DSH_ENV_PREFIX } from '@eddym06/traceagent-shell'
-import type { DshEnvironment, DshEnvironmentKey } from '@eddym06/traceagent-shell'
-import { DSH_HOME_ENV, resolveDshHome } from '@eddym06/traceagent-home-paths'
+import type { TaEnvironment, TaEnvironmentKey } from '@eddym06/traceagent-shell'
+import { DSH_HOME_ENV, resolveTaHome } from '@eddym06/traceagent-home-paths'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 
 declare module '@eddym06/cordis' {
@@ -27,12 +27,12 @@ export const inject: string[] = []
 /** Plugin config (all optional — the built-in facts resolve without defaults). */
 export interface Config {
   /** TraceAgent home directory exposed as `DSH_HOME`; defaults to `$DSH_HOME` or `~/.ta`. */
-  dshHome?: string
+  taHome?: string
 }
 
 /** Runtime configuration schema for the shell-env plugin. */
 export const Config: z<Config> = z.object({
-  dshHome: z.string(),
+  taHome: z.string(),
 })
 
 /** Model-visible metadata for one managed `DSH_*` environment variable. */
@@ -50,13 +50,13 @@ export interface BashEnvContributor {
   /** Stable contributor name used in diagnostics and duplicate detection. */
   name: string
   /** Complete set of `DSH_*` keys this contributor may return. */
-  variables: Readonly<Record<DshEnvironmentKey, BashEnvVariable>>
+  variables: Readonly<Record<TaEnvironmentKey, BashEnvVariable>>
   /**
    * Resolve this contributor's available values for one tool execution.
    * @param execution - the shell tool execution and its optional calling agent.
    * @returns a partial map containing only keys declared in {@link variables}.
    */
-  resolve(execution: ToolExecution): Readonly<Partial<Record<DshEnvironmentKey, string>>>
+  resolve(execution: ToolExecution): Readonly<Partial<Record<TaEnvironmentKey, string>>>
 }
 
 /** An enumerable declaration returned by {@link ShellEnvRegistry.list}. */
@@ -64,12 +64,12 @@ export interface BashEnvVariableInfo extends BashEnvVariable {
   /** Contributor that owns the variable. */
   contributor: string
   /** Declared `DSH_*` environment variable name. */
-  key: DshEnvironmentKey
+  key: TaEnvironmentKey
 }
 
 const DSH_SHELL_KEY = `${DSH_ENV_PREFIX}SHELL` as const
 const DSH_SESSION_ID_KEY = `${DSH_ENV_PREFIX}SESSION_ID` as const
-const RESERVED_BASH_ENV_KEYS = new Set<DshEnvironmentKey>([
+const RESERVED_BASH_ENV_KEYS = new Set<TaEnvironmentKey>([
   DSH_HOME_ENV,
   DSH_SHELL_KEY,
   DSH_SESSION_ID_KEY,
@@ -86,8 +86,8 @@ const BASH_ENV_KEY_SUFFIX = /^[A-Z][A-Z0-9_]*$/
  */
 export class ShellEnvRegistry extends Service {
   private readonly contributors = new Map<string, BashEnvContributor>()
-  private readonly keyOwners = new Map<DshEnvironmentKey, string>()
-  private readonly dshHome: string
+  private readonly keyOwners = new Map<TaEnvironmentKey, string>()
+  private readonly taHome: string
 
   /**
    * Create and install the `ctx.shellEnv` service.
@@ -96,7 +96,7 @@ export class ShellEnvRegistry extends Service {
    */
   constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'shellEnv')
-    this.dshHome = resolveDshHome(config.dshHome)
+    this.taHome = resolveTaHome(config.taHome)
   }
 
   /**
@@ -114,7 +114,7 @@ export class ShellEnvRegistry extends Service {
         throw new Error(`bash env contributor "${contributor.name}" is already registered`)
       }
 
-      const variables = Object.entries(contributor.variables) as [DshEnvironmentKey, BashEnvVariable][]
+      const variables = Object.entries(contributor.variables) as [TaEnvironmentKey, BashEnvVariable][]
       for (const [key, variable] of variables) {
         if (!key.startsWith(DSH_ENV_PREFIX)
           || !BASH_ENV_KEY_SUFFIX.test(key.slice(DSH_ENV_PREFIX.length))) {
@@ -147,9 +147,9 @@ export class ShellEnvRegistry extends Service {
    * @param execution - the current tool execution.
    * @returns an immutable environment overlay containing built-ins and current contributions.
    */
-  collect(execution: ToolExecution): DshEnvironment {
-    const values: Record<DshEnvironmentKey, string> = {
-      [DSH_HOME_ENV]: this.dshHome,
+  collect(execution: ToolExecution): TaEnvironment {
+    const values: Record<TaEnvironmentKey, string> = {
+      [DSH_HOME_ENV]: this.taHome,
       [DSH_SHELL_KEY]: '1',
     }
     if (execution.agent !== undefined) {
@@ -159,7 +159,7 @@ export class ShellEnvRegistry extends Service {
     for (const contributor of [...this.contributors.values()].sort((left, right) => left.name.localeCompare(right.name))) {
       const resolved = contributor.resolve(execution)
       for (const [rawKey, value] of Object.entries(resolved)) {
-        const key = rawKey as DshEnvironmentKey
+        const key = rawKey as TaEnvironmentKey
         if (!Object.hasOwn(contributor.variables, key)) {
           throw new Error(`bash env contributor "${contributor.name}" returned undeclared key "${key}"`)
         }
@@ -184,7 +184,7 @@ export class ShellEnvRegistry extends Service {
       .flatMap(contributor => Object.entries(contributor.variables).map(([key, variable]) => ({
         contributor: contributor.name,
         description: variable.description,
-        key: key as DshEnvironmentKey,
+        key: key as TaEnvironmentKey,
       })))
       .sort((left, right) => left.key.localeCompare(right.key))
   }

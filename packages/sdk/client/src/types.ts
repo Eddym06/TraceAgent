@@ -23,13 +23,13 @@ export type NotificationFilter = (notification: HarnessNotification) => boolean
 /** Launch and timeout options for {@link HarnessClient}. */
 export interface HarnessClientOptions {
   /** Absolute or caller-relative TraceAgent CLI module; omitted resolves this package's same-version dependency. */
-  dshBin?: string
+  taBin?: string
   /** Named profile serving the SDK protocol (default `sdk`). */
   profile?: string
   /** Ordered per-launch profile patches; relative paths resolve before spawn. */
   patches?: string[]
   /** Explicit Harness home for this child; relative paths resolve before spawn. */
-  dshHome?: string
+  taHome?: string
   /** Working directory for the dsh process itself. */
   processCwd?: string
   /**

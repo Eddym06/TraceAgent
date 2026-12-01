@@ -61,7 +61,7 @@ export async function canonicalizeWatchPath(path: string): Promise<string> {
  * Resolve the default TraceAgent home using Node's platform path rules.
  * @returns the absolute default harness home path.
  */
-export function defaultDshHome(): string {
+export function defaultTaHome(): string {
   return join(homedir(), DSH_HOME_DIR_NAME)
 }
 
@@ -87,9 +87,9 @@ export function expandHomePath(path: string): string {
  * @param env - environment mapping used to read `DSH_HOME`.
  * @returns the normalized absolute harness home path.
  */
-export function resolveDshHome(configured?: string, env: Record<string, string | undefined> = process.env): string {
+export function resolveTaHome(configured?: string, env: Record<string, string | undefined> = process.env): string {
   const fromEnv = [env[TA_HOME_ENV], env[DSH_HOME_ENV]].find(value => value !== undefined && value.trim().length > 0)
-  const selected = configured ?? (fromEnv !== undefined && fromEnv.trim().length > 0 ? fromEnv : defaultDshHome())
+  const selected = configured ?? (fromEnv !== undefined && fromEnv.trim().length > 0 ? fromEnv : defaultTaHome())
   return resolve(expandHomePath(selected))
 }
 
@@ -98,8 +98,8 @@ export function resolveDshHome(configured?: string, env: Record<string, string |
  * @param segments - path segments appended to the Harness home; an empty list returns the home itself.
  * @returns the normalized absolute joined path.
  */
-export function dshHomePath(...segments: string[]): string {
-  return join(resolveDshHome(), ...segments)
+export function taHomePath(...segments: string[]): string {
+  return join(resolveTaHome(), ...segments)
 }
 
 /**
@@ -108,9 +108,9 @@ export function dshHomePath(...segments: string[]): string {
  * @param segments - additional path segments after the first child, if any.
  * @returns the normalized absolute cache path.
  */
-export function dshCachePath(optionsOrSegment: { dshHome?: string } | string = {}, ...segments: string[]): string {
-  if (typeof optionsOrSegment === 'string') return dshHomePath('cache', optionsOrSegment, ...segments)
-  return join(resolveDshHome(optionsOrSegment.dshHome), 'cache', ...segments)
+export function taCachePath(optionsOrSegment: { taHome?: string } | string = {}, ...segments: string[]): string {
+  if (typeof optionsOrSegment === 'string') return taHomePath('cache', optionsOrSegment, ...segments)
+  return join(resolveTaHome(optionsOrSegment.taHome), 'cache', ...segments)
 }
 
 /**
@@ -118,9 +118,9 @@ export function dshCachePath(optionsOrSegment: { dshHome?: string } | string = {
  *
  * It never returns an absolute machine path: the default home is labelled
  * `~/.ta`, and any configured home is labelled `$DSH_HOME`.
- * @param resolvedHome - the absolute path returned by {@link resolveDshHome}.
+ * @param resolvedHome - the absolute path returned by {@link resolveTaHome}.
  * @returns `~/.ta` for the default home, otherwise `$DSH_HOME`.
  */
-export function dshHomeDisplay(resolvedHome: string): string {
-  return resolvedHome === resolve(defaultDshHome()) ? DEFAULT_DSH_HOME_DISPLAY : `$${DSH_HOME_ENV}`
+export function taHomeDisplay(resolvedHome: string): string {
+  return resolvedHome === resolve(defaultTaHome()) ? DEFAULT_DSH_HOME_DISPLAY : `$${DSH_HOME_ENV}`
 }

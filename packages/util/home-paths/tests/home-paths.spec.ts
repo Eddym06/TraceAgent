@@ -6,12 +6,12 @@ import {
   DEFAULT_DSH_HOME_DISPLAY,
   DSH_HOME_DIR_NAME,
   canonicalizeWatchPath,
-  defaultDshHome,
-  dshCachePath,
-  dshHomeDisplay,
-  dshHomePath,
+  defaultTaHome,
+  taCachePath,
+  taHomeDisplay,
+  taHomePath,
   expandHomePath,
-  resolveDshHome,
+  resolveTaHome,
 } from '@eddym06/traceagent-home-paths'
 
 afterEach(() => {
@@ -22,7 +22,7 @@ describe('dsh path helpers', () => {
   it('owns the shared default DSH home directory name', () => {
     expect(DSH_HOME_DIR_NAME).toBe('.ta')
     expect(DEFAULT_DSH_HOME_DISPLAY).toBe('~/.ta')
-    expect(defaultDshHome()).toBe(join(homedir(), '.ta'))
+    expect(defaultTaHome()).toBe(join(homedir(), '.ta'))
   })
 
   it('expands tilde paths without changing non-tilde paths', () => {
@@ -36,25 +36,25 @@ describe('dsh path helpers', () => {
   it('resolves explicit path before DSH_HOME and the default', () => {
     const envHome = join(homedir(), 'env-dsh')
 
-    expect(resolveDshHome('/tmp/explicit-dsh', { DSH_HOME: '~/env-dsh' })).toBe(resolve('/tmp/explicit-dsh'))
-    expect(resolveDshHome(undefined, { DSH_HOME: '~/env-dsh' })).toBe(envHome)
-    expect(resolveDshHome(undefined, {})).toBe(defaultDshHome())
+    expect(resolveTaHome('/tmp/explicit-dsh', { DSH_HOME: '~/env-dsh' })).toBe(resolve('/tmp/explicit-dsh'))
+    expect(resolveTaHome(undefined, { DSH_HOME: '~/env-dsh' })).toBe(envHome)
+    expect(resolveTaHome(undefined, {})).toBe(defaultTaHome())
   })
 
   it('treats an empty or whitespace-only DSH_HOME as unset', () => {
-    expect(resolveDshHome(undefined, { DSH_HOME: '' })).toBe(defaultDshHome())
-    expect(resolveDshHome(undefined, { DSH_HOME: '   ' })).toBe(defaultDshHome())
+    expect(resolveTaHome(undefined, { DSH_HOME: '' })).toBe(defaultTaHome())
+    expect(resolveTaHome(undefined, { DSH_HOME: '   ' })).toBe(defaultTaHome())
   })
 
   it('joins child segments onto the resolved DSH_HOME', () => {
     vi.stubEnv('DSH_HOME', '~/env-dsh')
-    expect(dshHomePath()).toBe(join(homedir(), 'env-dsh'))
-    expect(dshHomePath('storages', 'cache')).toBe(join(homedir(), 'env-dsh', 'storages', 'cache'))
+    expect(taHomePath()).toBe(join(homedir(), 'env-dsh'))
+    expect(taHomePath('storages', 'cache')).toBe(join(homedir(), 'env-dsh', 'storages', 'cache'))
   })
 
   it('labels a resolved home by whether it is the default root', () => {
-    expect(dshHomeDisplay(resolve(defaultDshHome()))).toBe('~/.ta')
-    expect(dshHomeDisplay('/some/other/root')).toBe('$DSH_HOME')
+    expect(taHomeDisplay(resolve(defaultTaHome()))).toBe('~/.ta')
+    expect(taHomeDisplay('/some/other/root')).toBe('$DSH_HOME')
   })
 
   it.each([
@@ -66,8 +66,8 @@ describe('dsh path helpers', () => {
   ] as const)('resolves cache paths with DSH_HOME=%j', (home, expectedHome) => {
     vi.stubEnv('DSH_HOME', home)
     try {
-      expect(dshCachePath()).toBe(join(expectedHome, 'cache'))
-      expect(dshCachePath('models', 'index.json')).toBe(join(expectedHome, 'cache', 'models', 'index.json'))
+      expect(taCachePath()).toBe(join(expectedHome, 'cache'))
+      expect(taCachePath('models', 'index.json')).toBe(join(expectedHome, 'cache', 'models', 'index.json'))
     } finally {
       vi.unstubAllEnvs()
     }
@@ -76,10 +76,10 @@ describe('dsh path helpers', () => {
   it('resolves configured cache homes before the environment', () => {
     vi.stubEnv('DSH_HOME', '~/env-dsh')
     try {
-      expect(dshCachePath({ dshHome: '~/explicit-dsh' })).toBe(join(homedir(), 'explicit-dsh', 'cache'))
-      expect(dshCachePath({ dshHome: './explicit-dsh' }, 'attachments', 'request-images'))
+      expect(taCachePath({ taHome: '~/explicit-dsh' })).toBe(join(homedir(), 'explicit-dsh', 'cache'))
+      expect(taCachePath({ taHome: './explicit-dsh' }, 'attachments', 'request-images'))
         .toBe(resolve('./explicit-dsh/cache/attachments/request-images'))
-      expect(dshCachePath({}, 'attachments')).toBe(join(homedir(), 'env-dsh', 'cache', 'attachments'))
+      expect(taCachePath({}, 'attachments')).toBe(join(homedir(), 'env-dsh', 'cache', 'attachments'))
     } finally {
       vi.unstubAllEnvs()
     }
@@ -107,7 +107,7 @@ describe('dsh path helpers', () => {
 
 describe('TA_HOME', () => {
   it('wins over DSH_HOME, and blank values are ignored', () => {
-    expect(resolveDshHome(undefined, { TA_HOME: '/data/ta', DSH_HOME: '/data/dsh' })).toBe(resolve('/data/ta'))
-    expect(resolveDshHome(undefined, { TA_HOME: '  ', DSH_HOME: '/data/dsh' })).toBe(resolve('/data/dsh'))
+    expect(resolveTaHome(undefined, { TA_HOME: '/data/ta', DSH_HOME: '/data/dsh' })).toBe(resolve('/data/ta'))
+    expect(resolveTaHome(undefined, { TA_HOME: '  ', DSH_HOME: '/data/dsh' })).toBe(resolve('/data/dsh'))
   })
 })

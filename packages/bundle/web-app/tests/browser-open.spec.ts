@@ -27,9 +27,9 @@ afterEach(async () => {
   internals.resolveDistIndex = originalResolveDistIndex
   internals.openBrowser = originalOpenBrowser
   vi.unstubAllEnvs()
-  Reflect.deleteProperty(globalThis, '__dshWebAppApply')
-  Reflect.deleteProperty(globalThis, '__dshWebServer')
-  Reflect.deleteProperty(globalThis, '__dshConnection')
+  Reflect.deleteProperty(globalThis, '__taWebAppApply')
+  Reflect.deleteProperty(globalThis, '__taWebServer')
+  Reflect.deleteProperty(globalThis, '__taConnection')
 })
 
 describe('web app browser startup', () => {
@@ -45,16 +45,16 @@ describe('web app browser startup', () => {
     const webserverModule = join(root, 'webserver.mjs')
     const connectionModule = join(root, 'connection.mjs')
     const webAppModule = join(root, 'web-app.mjs')
-    writeFileSync(webserverModule, 'export default globalThis.__dshWebServer\n')
+    writeFileSync(webserverModule, 'export default globalThis.__taWebServer\n')
     writeFileSync(connectionModule, [
       "export const inject = ['webServer']",
-      "export const apply = ctx => ctx.provide('connection', globalThis.__dshConnection)",
+      "export const apply = ctx => ctx.provide('connection', globalThis.__taConnection)",
       '',
     ].join('\n'))
     writeFileSync(webAppModule, [
       "export const name = 'fixture-web-app'",
       "export const inject = ['webServer']",
-      'export const apply = (ctx, config) => globalThis.__dshWebAppApply(ctx, config)',
+      'export const apply = (ctx, config) => globalThis.__taWebAppApply(ctx, config)',
       '',
     ].join('\n'))
     const config = join(root, 'cordis.yml')
@@ -77,18 +77,18 @@ describe('web app browser startup', () => {
     ].join('\n'))
 
     const globals = globalThis as unknown as {
-      __dshWebAppApply: typeof apply
-      __dshWebServer: typeof WebServer
-      __dshConnection: {
+      __taWebAppApply: typeof apply
+      __taWebServer: typeof WebServer
+      __taConnection: {
         authenticatedUrl(baseUrl: string): string
         authorizeIndex(): boolean
         requestRejection(): undefined
         rpc: object
       }
     }
-    globals.__dshWebAppApply = apply
-    globals.__dshWebServer = WebServer
-    globals.__dshConnection = {
+    globals.__taWebAppApply = apply
+    globals.__taWebServer = WebServer
+    globals.__taConnection = {
       authenticatedUrl: (baseUrl) => {
         const url = new URL(baseUrl)
         url.searchParams.set('token', 'fixture-token')

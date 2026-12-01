@@ -26,7 +26,7 @@ import { canonicalClientTimeZone } from '@eddym06/traceagent-util-time'
 import { assertNever } from '@eddym06/traceagent-util-values'
 import { RemoteError, remoteErrorOf } from '@eddym06/traceagent-typert-protocol'
 import type { Workspace } from '@eddym06/traceagent-workspace'
-import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { hasExcludedNodeModules } from '@eddym06/traceagent-workspace-branch-view'
 import { revertFiles } from './revert-files.ts'
 import {
@@ -277,7 +277,7 @@ export class SessionCommandController {
       return await revertFiles({
         store, manifestId: start.data.checkpointManifestId, physicalRoot: view.physicalRoot,
         logicalRoot: view.logicalRoot,
-        backupDir: dshHomePath('undo-backups', request.sessionId, String(Date.now())),
+        backupDir: taHomePath('undo-backups', request.sessionId, String(Date.now())),
       }, request.paths)
     } catch (error) {
       throw new RemoteError('gateway/internal', `failed to restore files of session "${request.sessionId}": ${String(error)}`, {})

@@ -150,8 +150,8 @@ function isProjectPath(projectDir: string, target: string): boolean {
 }
 
 function desktopPatches(runtimeDir: string, projectDir: string, allowLinkedPackages: boolean): PatchOptions[] {
-  const dshRoot = dirname(packageManifestPath(runtimeDir, '@eddym06/traceagent'))
-  const profile = loadProfileDirectory('dsh desktop', projectDir, join(dshRoot, 'package.json'))
+  const taRoot = dirname(packageManifestPath(runtimeDir, '@eddym06/traceagent'))
+  const profile = loadProfileDirectory('dsh desktop', projectDir, join(taRoot, 'package.json'))
   for (const layer of profile.layers) {
     if (!allowLinkedPackages && !isProjectPath(projectDir, layer.packageDir) && !isProjectPath(runtimeDir, layer.packageDir)) {
       throw new Error(`dsh desktop: profile bundle ${JSON.stringify(layer.packageName)} resolved outside the Desktop runtime and profile`)
@@ -169,7 +169,7 @@ function desktopPatches(runtimeDir: string, projectDir: string, allowLinkedPacka
       id: 'agent-presets',
       config: {
         ...(agentPresets.config ?? {}) as Record<string, unknown>,
-        roots: [{ path: join(dshRoot, 'config', 'agent-presets'), trust: 'system' }],
+        roots: [{ path: join(taRoot, 'config', 'agent-presets'), trust: 'system' }],
       },
     }])
   }

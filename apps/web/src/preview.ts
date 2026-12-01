@@ -4,11 +4,11 @@
  * chooser; the unchanged Host connector then owns the Worker handshake.
  * Everything after those calls is the served startup chain verbatim.
  */
-import DshWorker from '@eddym06/traceagent-experimental-webworker-runtime/worker?worker'
+import TaWorker from '@eddym06/traceagent-experimental-webworker-runtime/worker?worker'
 import {
   chooseWorkerHostSource, connectWorkerHost, IMAGE_FILE_NAME,
 } from '@eddym06/traceagent-experimental-webworker-runtime/client'
 
 const image = `preview/${IMAGE_FILE_NAME}`
 const source = await chooseWorkerHostSource({ image })
-await connectWorkerHost(new DshWorker({ name: 'dsh-host' }), { image, overlays: source.overlays })
+await connectWorkerHost(new TaWorker({ name: 'dsh-host' }), { image, overlays: source.overlays })

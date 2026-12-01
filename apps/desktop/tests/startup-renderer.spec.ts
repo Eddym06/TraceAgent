@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { JSDOM } from 'jsdom'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import type { DesktopBackendState } from '../src/backend-controller.ts'
-import type { DshDesktopStartupApi } from '../src/ipc.ts'
+import type { TaDesktopStartupApi } from '../src/ipc.ts'
 import { resolveDesktopLocale } from '../src/locale.ts'
 import { startupFailureDocument } from '../src/startup-document.ts'
 
@@ -20,7 +20,7 @@ function startup(locale = 'en', status: Promise<DesktopBackendState> = Promise.r
   const resetConfiguration = vi.fn(async () => {})
   const restart = vi.fn(async () => {})
   const queried = Promise.withResolvers<undefined>()
-  const api: DshDesktopStartupApi = {
+  const api: TaDesktopStartupApi = {
     protocolVersion: 1,
     locale: async () => resolveDesktopLocale(locale),
     backend: {

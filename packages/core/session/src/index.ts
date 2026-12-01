@@ -44,7 +44,7 @@ declare module '@eddym06/cordis' {
      * Scope-filtered dispatch (`@eddym06/traceagent-scope`): agent-scoped listeners
      * receive only sessions entered through that agent's context.
      * @param session - the session just entered and announced.
-     * @dshScopeScan unsupported
+     * @taScopeScan unsupported
      * @mode emit
      */
     'session/created'(this: Scoped<Session>, session: Session): void
@@ -54,7 +54,7 @@ declare module '@eddym06/cordis' {
      * did not begin. Listener failures are logged and contained.
      * Scope-filtered dispatch (`@eddym06/traceagent-scope`) reuses the owner scope.
      * @param session - the session that is no longer live in the store.
-     * @dshScopeScan unsupported
+     * @taScopeScan unsupported
      * @mode emit
      */
     'session/disposed'(this: Scoped<Session>, session: Session): void
@@ -66,7 +66,7 @@ declare module '@eddym06/cordis' {
      * receive only events from sessions entered through that agent's context.
      * @param session - the session whose log grew.
      * @param event - the appended event, exactly as recorded.
-     * @dshScopeScan unsupported
+     * @taScopeScan unsupported
      * @mode emit
      */
     'session/event'(this: Scoped<Session>, session: Session, event: SessionEvent): void
@@ -75,7 +75,7 @@ declare module '@eddym06/cordis' {
      * caller awaits all of them, with no waterfall veto. Scope-filtered dispatch
      * (`@eddym06/traceagent-scope`) reuses the session's owner scope.
      * @param session - the session whose buffered events must reach durable storage.
-     * @dshScopeScan unsupported
+     * @taScopeScan unsupported
      * @mode parallel
      */
     'session/flush'(this: Scoped<Session>, session: Session): Promise<void> | void

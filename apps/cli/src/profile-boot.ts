@@ -33,7 +33,7 @@ import {
   watchUserPatches,
   type Profile,
 } from '@eddym06/traceagent-app-boot'
-import { resolveDshHome } from '@eddym06/traceagent-home-paths'
+import { resolveTaHome } from '@eddym06/traceagent-home-paths'
 import { installProxyFromEnvironment } from '@eddym06/traceagent-http-proxy'
 import { DSH_LAUNCH_ENVIRONMENT_KEY, type LaunchEnvironmentSnapshot } from '@eddym06/traceagent-launch-environment'
 import { provideCmdline, type AppReady } from '@eddym06/traceagent-cmdline'
@@ -72,7 +72,7 @@ function createAppReady(): { service: AppReady; commit(): void } {
  * @returns the absolute patch-file path.
  */
 export function homePatchPath(): string {
-  return join(resolveDshHome(), PROFILE_PATCH_FILENAME)
+  return join(resolveTaHome(), PROFILE_PATCH_FILENAME)
 }
 
 /** Absolute path of this dsh installation's package.json (both anchors: src/ and lib/ sit one level under apps/cli). */
@@ -105,7 +105,7 @@ export const PROFILE_ROOT_FILENAME = 'cordis.yml'
 export function initializeProfileFromDefault(
   name: string,
   fromDefaultProfile: string,
-  home: string = resolveDshHome(),
+  home: string = resolveTaHome(),
 ): void {
   const dir = resolveProfileDir(name, home)
   const template = Object.hasOwn(PROFILE_TEMPLATES, fromDefaultProfile)

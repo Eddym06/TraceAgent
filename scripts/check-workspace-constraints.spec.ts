@@ -2,10 +2,10 @@
 
 import { describe, expect, it } from 'vitest'
 import {
-  checkDshFamilyVersion,
+  checkTaFamilyVersion,
   checkExperimentalDependencyIsolation,
   checkExperimentalManifest,
-  expectedDshPackageFiles,
+  expectedTaPackageFiles,
   type WorkspaceManifest,
 } from './check-workspace-constraints.ts'
 
@@ -101,39 +101,39 @@ describe('experimental workspace constraints', () => {
 
 describe('dsh family version coherence', () => {
   it('rejects a package carrying a stale shared version', () => {
-    expect(checkDshFamilyVersion(
+    expect(checkTaFamilyVersion(
       { name: '@eddym06/traceagent-http-proxy', version: '0.1.2-alpha.5' },
       '0.1.2-rc.1',
     )).toBe('@eddym06/traceagent-http-proxy: package.json version must match root version 0.1.2-rc.1')
   })
 
   it('rejects the root-named CLI app on a stale shared version', () => {
-    expect(checkDshFamilyVersion(
+    expect(checkTaFamilyVersion(
       { name: '@eddym06/traceagent', version: '0.1.2-alpha.5' },
       '0.1.2-rc.1',
     )).toBe('@eddym06/traceagent: package.json version must match root version 0.1.2-rc.1')
   })
 
   it('accepts a manifest carrying the shared version', () => {
-    expect(checkDshFamilyVersion(
+    expect(checkTaFamilyVersion(
       { name: '@eddym06/traceagent-http-proxy', version: '0.1.2-rc.1' },
       '0.1.2-rc.1',
     )).toBeUndefined()
   })
 
   it('leaves other sequences to their own version lines', () => {
-    expect(checkDshFamilyVersion({ name: '@eddym06/cordis', version: '4.0.1' }, '0.1.2-rc.1')).toBeUndefined()
-    expect(checkDshFamilyVersion(
+    expect(checkTaFamilyVersion({ name: '@eddym06/cordis', version: '4.0.1' }, '0.1.2-rc.1')).toBeUndefined()
+    expect(checkTaFamilyVersion(
       { name: '@eddym06/node-addon-system', version: '0.1.1' },
       '0.1.2-rc.1',
     )).toBeUndefined()
-    expect(checkDshFamilyVersion({ version: '0.1.2-alpha.5' }, '0.1.2-rc.1')).toBeUndefined()
+    expect(checkTaFamilyVersion({ version: '0.1.2-alpha.5' }, '0.1.2-rc.1')).toBeUndefined()
   })
 })
 
 describe('package payload constraints', () => {
   it('includes a declared profile patch without a package-name allowlist', () => {
-    expect(expectedDshPackageFiles({
+    expect(expectedTaPackageFiles({
       name: '@eddym06/traceagent-private-profile',
       dsh: { bundle: { patch: './cordis.patch.yml' } },
     })).toEqual([

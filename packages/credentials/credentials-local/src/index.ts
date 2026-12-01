@@ -42,7 +42,7 @@ import { mkdir, readFile, stat } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { Document, isMap, isScalar, parseDocument, type YAMLError } from 'yaml'
 import { withFileLock, writeFileAtomic } from '@eddym06/traceagent-atomic-write'
-import { canonicalizeWatchPath, resolveDshHome } from '@eddym06/traceagent-home-paths'
+import { canonicalizeWatchPath, resolveTaHome } from '@eddym06/traceagent-home-paths'
 import { launchEnvironmentOf } from '@eddym06/traceagent-launch-environment'
 import { CredentialProvider, credentialRef, parseCredentialKey } from '@eddym06/traceagent-credentials'
 import type {
@@ -65,7 +65,7 @@ export interface Config {
   /** Credentials document path; defaults to `.credentials.yaml` under the harness home. */
   path?: string
   /** Harness home used when `path` is omitted; defaults to `$DSH_HOME` or `~/.ta`. */
-  dshHome?: string
+  taHome?: string
   /** Watch the document and hot-publish external edits; defaults to true. */
   watch?: boolean
   /** Watcher write-settle window in milliseconds; defaults to 100. */
@@ -87,7 +87,7 @@ interface ResolvedSpec {
  */
 export function resolveSpec(config: Config): ResolvedSpec {
   return {
-    filename: resolve(config.path ?? join(resolveDshHome(config.dshHome), CREDENTIALS_FILENAME)),
+    filename: resolve(config.path ?? join(resolveTaHome(config.taHome), CREDENTIALS_FILENAME)),
     watch: config.watch ?? true,
     debounceMs: config.debounceMs ?? 100,
   }
@@ -516,7 +516,7 @@ export class LocalCredentialProvider extends CredentialProvider {
      shape would couple the two providers' teardown semantics across packages. */
   static Config: z<Config> = z.object({
     path: z.string(),
-    dshHome: z.string(),
+    taHome: z.string(),
     watch: z.boolean().default(true),
     debounceMs: z.number().min(0).default(100),
   })

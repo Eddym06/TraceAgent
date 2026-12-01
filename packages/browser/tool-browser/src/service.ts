@@ -7,7 +7,7 @@
 
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
-import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { taHomePath } from '@eddym06/traceagent-home-paths'
 import type {} from '@eddym06/traceagent-host-webserver'
 import type {} from '@eddym06/traceagent-settings'
 import { BrowserManager } from './session.ts'
@@ -110,14 +110,14 @@ export function apply(ctx: Context, config: Config): void {
     ...config.allowedHosts === undefined ? {} : { allowedHosts: config.allowedHosts },
     ...config.blockedHosts === undefined ? {} : { blockedHosts: config.blockedHosts },
     ...config.allowFileUrls === undefined ? {} : { allowFileUrls: config.allowFileUrls },
-    ...config.recordToDisk === false ? {} : { dataDir: dshHomePath('browser') },
+    ...config.recordToDisk === false ? {} : { dataDir: taHomePath('browser') },
   }
   // Whether to keep a login profile is a choice the user can change in Settings, so it is read as each session
   // opens its browser rather than fixed at boot. The plugin config only supplies the starting answer.
   let chosen: (() => boolean | undefined) | undefined
   Object.defineProperty(settings, 'profileDir', {
     enumerable: true,
-    get: () => (chosen?.() ?? config.persistentProfile === true) ? dshHomePath('browser', 'profile') : undefined,
+    get: () => (chosen?.() ?? config.persistentProfile === true) ? taHomePath('browser', 'profile') : undefined,
   })
   const manager = new BrowserManager(settings)
   ctx.inject(['settings'], (inner) => {

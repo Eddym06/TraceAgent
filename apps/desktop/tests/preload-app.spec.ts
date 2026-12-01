@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { DESKTOP_IPC, type DshDesktopStartupApi } from '../src/ipc.ts'
+import { DESKTOP_IPC, type TaDesktopStartupApi } from '../src/ipc.ts'
 
 const electron = vi.hoisted(() => ({
   contextBridge: { exposeInMainWorld: vi.fn() },
@@ -18,7 +18,7 @@ it.each(['traceagent-app://app/index.html', 'https://shell/startup.html'])('expo
 it('provides startup controls and a removable state subscription to shell documents', async () => {
   vi.stubGlobal('location', new URL('traceagent-app://shell/startup.html'))
   await import('../src/preload-app.ts')
-  const api = electron.contextBridge.exposeInMainWorld.mock.calls[0]?.[1] as DshDesktopStartupApi
+  const api = electron.contextBridge.exposeInMainWorld.mock.calls[0]?.[1] as TaDesktopStartupApi
   await api.locale()
   await api.backend.status()
   await api.disablePlugins()

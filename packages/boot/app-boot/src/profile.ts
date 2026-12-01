@@ -33,8 +33,8 @@ import { pathToFileURL } from 'node:url'
 import { withFileLock } from '@eddym06/traceagent-atomic-write'
 import type { EntryOptions } from '@eddym06/cordis-plugin-loader'
 import { applyEntryPatches, type PatchOptions } from '@eddym06/cordis-plugin-include'
-import { resolveDshHome } from '@eddym06/traceagent-home-paths'
-import type { DshPackageManifest, ProfilePatchReload } from '@eddym06/traceagent-package-manifest'
+import { resolveTaHome } from '@eddym06/traceagent-home-paths'
+import type { TaPackageManifest, ProfilePatchReload } from '@eddym06/traceagent-package-manifest'
 import { resolve as resolvePackage, type Package as ResolvePackageManifest } from 'resolve.exports'
 import { loadOverlayPatches } from './index.ts'
 
@@ -56,7 +56,7 @@ export interface ProfileTemplate {
 }
 
 /** Package metadata accepted by the profile reader; local profiles need no published identity. */
-export type ProfileManifest = Partial<DshPackageManifest>
+export type ProfileManifest = Partial<TaPackageManifest>
 
 /** One resolved bundle layer of a profile. */
 export interface ProfileLayer {
@@ -89,10 +89,10 @@ export interface Profile {
 /**
  * Resolve a profile's directory under the Harness home.
  * @param name - the profile name (`traceagent --profile <name>`).
- * @param home - the Harness home; defaults to {@link resolveDshHome}.
+ * @param home - the Harness home; defaults to {@link resolveTaHome}.
  * @returns the absolute profile directory (which may not exist yet).
  */
-export function resolveProfileDir(name: string, home: string = resolveDshHome()): string {
+export function resolveProfileDir(name: string, home: string = resolveTaHome()): string {
   if (name === '' || name.includes('/') || name.includes('\\') || name === '.' || name === '..'
     // The launcher-maintained flat module fallback lives at this sibling path.
     || name === 'node_modules') {
@@ -539,7 +539,7 @@ export interface ProfileModuleFallbackOptions {
   installAnchor: string
   /** Loaded profile whose selected bundles may carry profile-local plugins. */
   profile?: Profile
-  /** Harness home; defaults to {@link resolveDshHome}. */
+  /** Harness home; defaults to {@link resolveTaHome}. */
   home?: string
 }
 
@@ -556,7 +556,7 @@ export interface ProfileModuleFallbackOptions {
  * @returns settlement after the shared fallback and profile-local links are current.
  */
 export async function healProfilesModuleFallback(options: ProfileModuleFallbackOptions): Promise<void> {
-  const { installAnchor, profile, home = resolveDshHome() } = options
+  const { installAnchor, profile, home = resolveTaHome() } = options
   const profilesDir = join(home, PROFILES_DIR)
   const modulesDir = join(profilesDir, 'node_modules')
   mkdirSync(modulesDir, { recursive: true })
@@ -817,14 +817,14 @@ export function loadProfileDirectory(
  * @param binName - the diagnostic prefix on thrown errors.
  * @param name - the profile name.
  * @param installAnchor - absolute path of the dsh app's package.json (first resolution anchor).
- * @param home - the Harness home; defaults to {@link resolveDshHome}.
+ * @param home - the Harness home; defaults to {@link resolveTaHome}.
  * @param options - `userLayer: false` skips reading `cordis.patch.yml`, so a
  * bundles-only consumer (`--dump-default-config`, a recovery diagnostic)
  * cannot fail on a broken user layer.
  * @returns the loaded profile (empty `patches` when the user layer is skipped).
  */
 export function loadProfile(
-  binName: string, name: string, installAnchor: string, home: string = resolveDshHome(),
+  binName: string, name: string, installAnchor: string, home: string = resolveTaHome(),
   options: { userLayer?: boolean } = {},
 ): Profile {
   const dir = resolveProfileDir(name, home)

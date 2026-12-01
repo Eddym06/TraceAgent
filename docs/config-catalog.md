@@ -59,7 +59,7 @@ Requires: `sessionProjections`
 /** User-facing workspace instruction loader configuration. */
 export interface Config {
   /** Harness home containing the fixed user-global `AGENTS.md`; defaults to `$DSH_HOME` or `~/.ta`. */
-  dshHome?: string
+  taHome?: string
   /** Directory entries that identify the project root while walking upward from the session cwd. */
   projectRootMarkers?: string[]
   /** UTF-8 byte cap for one rendered baseline or dynamic batch; non-positive or non-finite disables loading. */
@@ -315,7 +315,7 @@ Source: [`packages/api/workspace-git/src/index.ts:117`](../packages/api/workspac
 /** Local attachment backend configuration. */
 export interface Config {
   /** Explicit harness home; omitted follows `DSH_HOME`, then `~/.ta`. */
-  dshHome?: string
+  taHome?: string
   /** Maximum encoded bytes accepted for one submitted image. Default: 20 MiB. */
   maxImageBytes?: number
   /** Maximum image count accepted in one submitted message. Default: 20. */
@@ -587,7 +587,7 @@ export interface Config {
   /** Credentials document path; defaults to `.credentials.yaml` under the harness home. */
   path?: string
   /** Harness home used when `path` is omitted; defaults to `$DSH_HOME` or `~/.ta`. */
-  dshHome?: string
+  taHome?: string
   /** Watch the document and hot-publish external edits; defaults to true. */
   watch?: boolean
   /** Watcher write-settle window in milliseconds; defaults to 100. */
@@ -2576,7 +2576,7 @@ export interface Config {
   /** Settings document path; defaults to `settings.yaml` under the harness home. */
   path?: string
   /** Harness home used when `path` is omitted; defaults to `$DSH_HOME` or `~/.ta`. */
-  dshHome?: string
+  taHome?: string
   /** Watch the document and hot-publish external edits; defaults to true. */
   watch?: boolean
   /** Watcher write-settle window in milliseconds; defaults to 100. */
@@ -2594,7 +2594,7 @@ Source: [`packages/settings/settings-file/src/index.ts:22`](../packages/settings
 /** Plugin config (all optional — the built-in facts resolve without defaults). */
 export interface Config {
   /** TraceAgent home directory exposed as `DSH_HOME`; defaults to `$DSH_HOME` or `~/.ta`. */
-  dshHome?: string
+  taHome?: string
 }
 ```
 
@@ -2628,7 +2628,7 @@ export interface Config {
   /** Whether project and user roots are included around custom roots. */
   includeDefaultRoots?: boolean
   /** TraceAgent config root. Defaults to `$DSH_HOME` or `~/.ta`. */
-  dshHome?: string
+  taHome?: string
   /** Shared agent config root. Defaults to `$DSH_AGENTS_HOME` or `~/.agents`. */
   agentsHome?: string
   /** Additional skill roots scanned after project roots and before user roots. */
@@ -2926,13 +2926,13 @@ export interface Config {
   /** Provider name on `ctx.subagents` (default `traceagent-sdk`). */
   providerName: string
   /** Explicit TraceAgent CLI module, resolved and checked at plugin load; omission uses the SDK dependency. */
-  dshBin?: string
+  taBin?: string
   /** Named child profile (default `sdk`). */
   profile: string
   /** Ordered per-launch profile patch files, resolved and checked at plugin load. */
   patches: string[]
   /** Absolute isolated Harness home for every nested child process. */
-  dshHome: string
+  taHome: string
   /**
    * Working directory override for the child process and its SDK session
    * workspace. Must be non-empty; a relative path resolves against the

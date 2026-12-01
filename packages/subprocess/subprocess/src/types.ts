@@ -36,10 +36,10 @@ export function hostBinaryContainment(): { containment: SubprocessContainment } 
 }
 
 /** One environment key inside the managed {@link DSH_ENV_PREFIX} namespace. */
-export type DshEnvironmentKey = `${typeof DSH_ENV_PREFIX}${string}`
+export type TaEnvironmentKey = `${typeof DSH_ENV_PREFIX}${string}`
 
 /** Trusted TraceAgent variables for one child-process execution. */
-export type DshEnvironment = Readonly<Record<DshEnvironmentKey, string>>
+export type TaEnvironment = Readonly<Record<TaEnvironmentKey, string>>
 
 /** One captured stream: the (possibly truncated) text plus recovery info. */
 export interface CollectedOutput {

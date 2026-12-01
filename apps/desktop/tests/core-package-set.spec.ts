@@ -7,7 +7,7 @@ import {
   DESKTOP_PACKAGES_DIR,
   DESKTOP_PACKAGE_SET_FILE,
   desktopCorePackageOverrides,
-  desktopDshPackageSpec,
+  desktopTaPackageSpec,
   parseDesktopCorePackageSet,
   verifyDesktopCoreLockfile,
   verifyDesktopCorePackageSet,
@@ -36,13 +36,13 @@ function packageSetProject(): {
   roots.push(root)
   const packageDir = join(root, DESKTOP_PACKAGES_DIR)
   mkdirSync(packageDir)
-  const dshBody = Buffer.from('dsh')
+  const taBody = Buffer.from('dsh')
   const baseBody = Buffer.from('base')
   const hostBody = Buffer.from('host')
-  const dsh = record('@eddym06/traceagent', 'dsh.tgz', dshBody)
+  const dsh = record('@eddym06/traceagent', 'dsh.tgz', taBody)
   const base = record('@eddym06/traceagent-base', 'dsh-base.tgz', baseBody)
   const host = record('@eddym06/traceagent-desktop-host', 'dsh-desktop-host.tgz', hostBody)
-  writeFileSync(join(packageDir, dsh.file), dshBody)
+  writeFileSync(join(packageDir, dsh.file), taBody)
   writeFileSync(join(packageDir, base.file), baseBody)
   writeFileSync(join(packageDir, host.file), hostBody)
   writeFileSync(join(root, DESKTOP_PACKAGE_SET_FILE), `${JSON.stringify({
@@ -60,7 +60,7 @@ describe('desktop core package set', () => {
   it('pins the direct dsh dependency and every internal package to local tarballs', () => {
     const { root } = packageSetProject()
     const packageSet = verifyDesktopCorePackageSet(root, '1.2.3')
-    expect(desktopDshPackageSpec(packageSet)).toBe('file:./desktop-packages/dsh.tgz')
+    expect(desktopTaPackageSpec(packageSet)).toBe('file:./desktop-packages/dsh.tgz')
     expect(desktopCorePackageOverrides(packageSet)).toEqual({
       '@eddym06/traceagent': 'file:./desktop-packages/dsh.tgz',
       '@eddym06/traceagent-base': 'file:./desktop-packages/dsh-base.tgz',

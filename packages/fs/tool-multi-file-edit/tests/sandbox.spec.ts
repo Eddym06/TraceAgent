@@ -22,7 +22,7 @@ import LocalSubprocessRuntime from '@eddym06/traceagent-subprocess-local'
 import SystemPrompt from '@eddym06/traceagent-system-prompt'
 import ToolRuntime from '@eddym06/traceagent-tools'
 import { assertWorkspaceOutsideTemp, outsideTempWorkspaceParent } from '../../../../scripts/snapshot-workspace-parent.ts'
-import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { autoCheckpoint } from '../src/checkpoint.ts'
 import * as MultiFileEdit from '../src/index.ts'
 
@@ -94,7 +94,7 @@ async function save(active: Session, files: string[]): Promise<void> {
     signal: new AbortController().signal,
     agent: { id: active.id, session: active },
   } as never
-  await autoCheckpoint(ctx, exec, { dir: dshHomePath('checkpoints', String(active.id)) })
+  await autoCheckpoint(ctx, exec, { dir: taHomePath('checkpoints', String(active.id)) })
 }
 
 /** The error text of a failed result. */

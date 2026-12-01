@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { withFileLock, writeFileAtomic } from '@eddym06/traceagent-atomic-write'
-import { resolveDshHome } from '@eddym06/traceagent-home-paths'
+import { resolveTaHome } from '@eddym06/traceagent-home-paths'
 import { ImageVariantId } from '@eddym06/traceagent-attachment'
 import type { AttachmentId, ImageVariantId as ImageVariantIdType } from '@eddym06/traceagent-attachment'
 import { DeepSeekFileId, DeepSeekFileScope } from './file-id.ts'
@@ -116,7 +116,7 @@ export class DeepSeekUploadIndex {
   /**
    * @param path - explicit test path; omission uses `DSH_HOME/llm-deepseek/files-v3.json`.
    */
-  constructor(path = join(resolveDshHome(), 'llm-deepseek', 'files-v3.json')) {
+  constructor(path = join(resolveTaHome(), 'llm-deepseek', 'files-v3.json')) {
     this.path = path
   }
 

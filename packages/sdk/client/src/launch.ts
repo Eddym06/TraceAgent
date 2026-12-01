@@ -27,7 +27,7 @@ export interface RuntimeProcessOptions {
 }
 
 /** Node argv plus internal profile patches required by one resolved dsh entry. */
-export interface DshNodeLaunch {
+export interface TaNodeLaunch {
   /** Arguments before the profile selector. */
   nodeArgs: string[]
   /** Internal patches applied below caller-supplied patches. */
@@ -48,29 +48,29 @@ function manifest(url: string): PackageManifest {
 
 /**
  * Resolve and version-check a dsh executable from package manifests.
- * @param dshManifestUrl - resolved URL of the dsh package manifest.
+ * @param taManifestUrl - resolved URL of the dsh package manifest.
  * @param clientManifestUrl - resolved URL of the SDK client manifest.
  * @returns the absolute dsh executable path.
  */
-export function resolveDshBinFromManifests(dshManifestUrl: string, clientManifestUrl: string): string {
-  const dshManifest = manifest(dshManifestUrl)
+export function resolveTaBinFromManifests(taManifestUrl: string, clientManifestUrl: string): string {
+  const taManifest = manifest(taManifestUrl)
   const clientManifest = manifest(clientManifestUrl)
-  if (typeof dshManifest.version !== 'string' || dshManifest.version !== clientManifest.version) {
-    throw new Error(`dsh SDK client ${String(clientManifest.version)} requires the same dsh version, got ${String(dshManifest.version)}`)
+  if (typeof taManifest.version !== 'string' || taManifest.version !== clientManifest.version) {
+    throw new Error(`dsh SDK client ${String(clientManifest.version)} requires the same dsh version, got ${String(taManifest.version)}`)
   }
-  const bin = typeof dshManifest.bin === 'object' && dshManifest.bin !== null
-    ? (dshManifest.bin as Record<string, unknown>).traceagent
-    : dshManifest.bin
+  const bin = typeof taManifest.bin === 'object' && taManifest.bin !== null
+    ? (taManifest.bin as Record<string, unknown>).traceagent
+    : taManifest.bin
   if (typeof bin !== 'string' || bin === '') throw new Error('@eddym06/traceagent declares no traceagent executable')
-  return resolve(dirname(fileURLToPath(dshManifestUrl)), bin)
+  return resolve(dirname(fileURLToPath(taManifestUrl)), bin)
 }
 
 /**
  * Resolve and version-check the built dsh executable installed with this SDK.
  * @returns the absolute built executable path, whether or not it exists in a source checkout.
  */
-export function installedDshBin(): string {
-  return resolveDshBinFromManifests(
+export function installedTaBin(): string {
+  return resolveTaBinFromManifests(
     import.meta.resolve('@eddym06/traceagent/package.json'),
     new URL('../package.json', import.meta.url).href,
   )
@@ -78,20 +78,20 @@ export function installedDshBin(): string {
 
 /**
  * Resolve the Node launch for one same-version dsh package.
- * @param dshManifestUrl - resolved URL of the dsh package manifest.
+ * @param taManifestUrl - resolved URL of the dsh package manifest.
  * @param clientManifestUrl - resolved URL of the SDK client manifest.
  * @param sourceLoaderUrl - optional absolute tsx loader URL for deterministic tests.
  * @returns built output, or the source entry plus its compatibility patch and tsx environment.
  */
-export function resolveDshNodeLaunchFromManifests(
-  dshManifestUrl: string,
+export function resolveTaNodeLaunchFromManifests(
+  taManifestUrl: string,
   clientManifestUrl: string,
   sourceLoaderUrl?: string,
-): DshNodeLaunch {
-  const bin = resolveDshBinFromManifests(dshManifestUrl, clientManifestUrl)
+): TaNodeLaunch {
+  const bin = resolveTaBinFromManifests(taManifestUrl, clientManifestUrl)
   if (existsSync(bin)) return { nodeArgs: [bin], patches: [], environment: {} }
 
-  const packageDir = dirname(fileURLToPath(dshManifestUrl))
+  const packageDir = dirname(fileURLToPath(taManifestUrl))
   const sourceBin = resolve(packageDir, 'src/bin.ts')
   const sourcePatch = resolve(packageDir, 'src/sdk-source.cordis.patch.yml')
   const sourceTsconfig = resolve(packageDir, 'tsconfig.json')
@@ -112,8 +112,8 @@ export function resolveDshNodeLaunchFromManifests(
  * Resolve the installed dsh package to a built or source Node launch.
  * @returns the launch descriptor for the current checkout or installed package.
  */
-function installedDshNodeLaunch(): DshNodeLaunch {
-  return resolveDshNodeLaunchFromManifests(
+function installedTaNodeLaunch(): TaNodeLaunch {
+  return resolveTaNodeLaunchFromManifests(
     import.meta.resolve('@eddym06/traceagent/package.json'),
     new URL('../package.json', import.meta.url).href,
   )
@@ -125,27 +125,27 @@ function installedDshNodeLaunch(): DshNodeLaunch {
  * @param callerCwd - parent-process directory used for lexical resolution.
  * @returns one generic subprocess spec for the JSON-RPC transport.
  */
-export function resolveDshLaunch(
+export function resolveTaLaunch(
   options: HarnessClientOptions = {},
   callerCwd: string = process.cwd(),
 ): RuntimeProcessOptions {
   const profile = options.profile ?? 'sdk'
-  const dshLaunch = options.dshBin === undefined
-    ? installedDshNodeLaunch()
-    : { nodeArgs: [resolve(callerCwd, options.dshBin)], patches: [], environment: {} }
+  const taLaunch = options.taBin === undefined
+    ? installedTaNodeLaunch()
+    : { nodeArgs: [resolve(callerCwd, options.taBin)], patches: [], environment: {} }
   const patches = [
-    ...dshLaunch.patches,
+    ...taLaunch.patches,
     ...(options.patches ?? []).map(path => resolve(callerCwd, path)),
   ]
-  const dshHome = options.dshHome === undefined ? undefined : resolve(callerCwd, options.dshHome)
+  const taHome = options.taHome === undefined ? undefined : resolve(callerCwd, options.taHome)
   return {
     command: process.execPath,
-    args: [...dshLaunch.nodeArgs, '--profile', profile, ...patches.flatMap(path => ['--patch', path])],
+    args: [...taLaunch.nodeArgs, '--profile', profile, ...patches.flatMap(path => ['--patch', path])],
     ...options.processCwd === undefined ? {} : { cwd: resolve(callerCwd, options.processCwd) },
     environment: () => ({
       ...(options.env ?? process.env),
-      ...dshLaunch.environment,
-      ...dshHome === undefined ? {} : { DSH_HOME: dshHome },
+      ...taLaunch.environment,
+      ...taHome === undefined ? {} : { DSH_HOME: taHome },
     }),
     description: `dsh profile ${JSON.stringify(profile)}`,
     initializeTimeoutMs: options.initializeTimeoutMs ?? DEFAULT_INITIALIZE_TIMEOUT_MS,

@@ -31,7 +31,7 @@ export interface DesktopUpdateState {
 }
 
 /** Narrow bridge exposed through context isolation. */
-export interface DshDesktopApi {
+export interface TaDesktopApi {
   readonly protocolVersion: 1
   locale(): Promise<DesktopLocale>
   readonly plugins: {
@@ -55,8 +55,8 @@ export interface DshDesktopApi {
 }
 
 /** Startup-page controls, unavailable to backend-provided application documents. */
-export interface DshDesktopStartupApi extends Pick<DshDesktopApi, 'protocolVersion' | 'locale'> {
-  readonly backend: Omit<DshDesktopApi['backend'], 'retry'>
+export interface TaDesktopStartupApi extends Pick<TaDesktopApi, 'protocolVersion' | 'locale'> {
+  readonly backend: Omit<TaDesktopApi['backend'], 'retry'>
   disablePlugins(): Promise<void>
   restart(): Promise<void>
   resetConfiguration(): Promise<void>

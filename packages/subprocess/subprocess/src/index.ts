@@ -17,8 +17,8 @@ import type { SubprocessTerminalHandle, SubprocessTerminalSpawnSpec } from './ty
 export { DSH_ENV_PREFIX, hostBinaryContainment } from './types.ts'
 export type {
   CollectedOutput,
-  DshEnvironment,
-  DshEnvironmentKey,
+  TaEnvironment,
+  TaEnvironmentKey,
   SubprocessCollect,
   SubprocessCollectedOutputs,
   SubprocessContainment,

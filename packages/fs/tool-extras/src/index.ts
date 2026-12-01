@@ -13,7 +13,7 @@ import type {} from '@eddym06/traceagent-fs'
 import { existsSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { prepareTrace, readTrace } from './trace.ts'
-import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { capture } from './capture.ts'
 import { registerPortsTool } from './ports.ts'
 import { registerRunTestsTool } from './run-tests.ts'
@@ -36,7 +36,7 @@ const CONVERT_TIMEOUT_MS = 120_000
  * @returns its absolute path, or undefined.
  */
 export function localMarkitdown(): string | undefined {
-  const dir = dshHomePath('tools', 'venv', process.platform === 'win32' ? 'Scripts' : 'bin')
+  const dir = taHomePath('tools', 'venv', process.platform === 'win32' ? 'Scripts' : 'bin')
   const path = join(dir, process.platform === 'win32' ? 'markitdown.exe' : 'markitdown')
   return existsSync(path) ? path : undefined
 }
@@ -114,7 +114,7 @@ export function apply(ctx: Context): void {
       render: (_args, value) => [{ type: 'text', text: value.text }],
     },
     async execute(args: { command: string }, exec) {
-      const prepared = prepareTrace(args.command, dshHomePath('tools', 'trace'), await reportDir(exec))
+      const prepared = prepareTrace(args.command, taHomePath('tools', 'trace'), await reportDir(exec))
       return { text: `Run this with the shell tool from the workspace directory:\n\n${prepared.command}\n\nThen call trace_report with id "${prepared.id}". Only functions in your own files are traced.${prepared.language === 'node' ? ' Node reports call counts, not call order.' : ''}` }
     },
   }))

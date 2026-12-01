@@ -16,7 +16,7 @@ import { Context, type FiberState } from '@eddym06/cordis'
 import Loader, { type Entry, type EntryOptions } from '@eddym06/cordis-plugin-loader'
 import Include, { applyEntryPatches, entryListSchema, type PatchOptions } from '@eddym06/cordis-plugin-include'
 import Group from '@eddym06/cordis-plugin-group'
-import { dshHomePath, resolveDshHome } from '@eddym06/traceagent-home-paths'
+import { taHomePath, resolveTaHome } from '@eddym06/traceagent-home-paths'
 import { createLaunchEnvironmentSnapshot, type LaunchEnvironmentSnapshot } from '@eddym06/traceagent-launch-environment'
 import type {} from '@eddym06/cordis-plugin-hmr'
 import type {} from '@eddym06/traceagent-system-prompt'
@@ -24,7 +24,7 @@ import type {} from '@eddym06/traceagent-system-prompt'
 declare module '@eddym06/cordis' {
   interface Context {
     /** Harness-home path resolver available to Loader `!!js` config expressions. */
-    dshHomePath?: typeof dshHomePath
+    taHomePath?: typeof taHomePath
   }
 }
 
@@ -197,7 +197,7 @@ export function loadLayeredEnv(
   binName: string, cwd: string = process.cwd(),
   warn: (line: string) => void = line => void process.stderr.write(line),
 ): LaunchEnvironmentSnapshot {
-  const home = resolveDshHome()
+  const home = resolveTaHome()
   const inherited = { ...process.env } as Record<string, string>
   // Parse both layers first: a rejection must not leave one file applied.
   const project = readEnvLayer(binName, cwd, warn, home)
@@ -798,7 +798,7 @@ export async function boot(
   let stage = 'host preparation failed'
   try {
     ctx.baseUrl = pathToFileURL(dirname(absoluteConfigPath)).href + '/'
-    ctx.provide('dshHomePath', dshHomePath)
+    ctx.provide('taHomePath', taHomePath)
     await ctx.plugin(Loader)
     await prepare?.(ctx)
     stage = 'plugin tree failed to load'

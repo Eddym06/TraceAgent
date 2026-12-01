@@ -11,7 +11,7 @@ import type { Session, SessionId, WorkspaceTurnCheckpoint } from '@eddym06/trace
 import type { StreamChunk } from '@eddym06/traceagent-llm'
 import { TOOL_ABORTED_BEFORE_DISPATCH, type ToolExecutionResult } from '@eddym06/traceagent-tools'
 import type { PreStepDecision } from '@eddym06/traceagent-agent'
-import { dshHomePath } from '@eddym06/traceagent-home-paths'
+import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { runWithFsMutationActor } from '@eddym06/traceagent-fs'
 import { createChangeJournal, createExternalTimeline, resolveChangeJournalLimits } from '@eddym06/traceagent-workspace-change-journal'
 import type { ChangeJournal, ChangeJournalLimits, ExternalTimeline, UndoConflictExternal } from '@eddym06/traceagent-workspace-change-journal'
@@ -503,17 +503,17 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   }, 'session-checkpoint-policy.governor')
   const foreground = governor.limiter('foreground')
   const background = governor.limiter('background')
-  const storePath = config.storePath ?? dshHomePath('checkpoints')
+  const storePath = config.storePath ?? taHomePath('checkpoints')
   const store = await createCheckpointStore({
     storePath,
     performanceLogPath: config.performanceLogPath ?? (config.storePath === undefined
-      ? dshHomePath('logs', 'checkpoint-perf.jsonl')
+      ? taHomePath('logs', 'checkpoint-perf.jsonl')
       : join(storePath, '..', 'logs', 'checkpoint-perf.jsonl')),
     io: foreground,
   })
   ctx.provide('workspaceCheckpointStore' as never, store as never)
   const workspaceBranchViews = createBranchViewRegistry({
-    viewsRoot: config.viewsRoot ?? dshHomePath('branch-views'),
+    viewsRoot: config.viewsRoot ?? taHomePath('branch-views'),
     store,
     io: foreground,
     backgroundIo: background,
@@ -606,7 +606,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       // A custom store path owns its adjacent journal too, so tests and alternate
       // deployments never write into the process user's data home.
       root: config.changeJournal?.root ?? (config.storePath === undefined
-        ? dshHomePath('change-journal')
+        ? taHomePath('change-journal')
         : join(config.storePath, '..', 'change-journal')),
       limits: journalLimits,
     })

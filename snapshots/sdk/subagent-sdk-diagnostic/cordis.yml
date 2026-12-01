@@ -14,7 +14,7 @@
 - id: session-persistence-jsonl
   name: '@eddym06/traceagent-session-persistence-jsonl'
   config:
-    root: !!js dshHomePath('sessions')
+    root: !!js taHomePath('sessions')
     compression: !!js "process.env.DSH_SNAPSHOT === undefined ? 'zstd' : 'none'"
 
 - id: session-log-deepseek
@@ -30,7 +30,7 @@
         profile: sdk
         patches:
           - !!js process.env.DSH_TEST_CHILD_PATCH
-        dshHome: !!js dshHomePath('children/foreground')
+        taHome: !!js taHomePath('children/foreground')
         provider: mock
         model: mock-echo
         env:
@@ -50,7 +50,7 @@
         profile: sdk
         patches:
           - !!js process.env.DSH_TEST_CHILD_PATCH
-        dshHome: !!js dshHomePath('children/background')
+        taHome: !!js taHomePath('children/background')
         provider: mock
         model: mock-echo
         env:

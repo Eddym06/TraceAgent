@@ -35,13 +35,13 @@ export interface Config {
   /** Provider name on `ctx.subagents` (default `traceagent-sdk`). */
   providerName: string
   /** Explicit TraceAgent CLI module, resolved and checked at plugin load; omission uses the SDK dependency. */
-  dshBin?: string
+  taBin?: string
   /** Named child profile (default `sdk`). */
   profile: string
   /** Ordered per-launch profile patch files, resolved and checked at plugin load. */
   patches: string[]
   /** Absolute isolated Harness home for every nested child process. */
-  dshHome: string
+  taHome: string
   /**
    * Working directory override for the child process and its SDK session
    * workspace. Must be non-empty; a relative path resolves against the
@@ -78,10 +78,10 @@ export interface Config {
 
 export const Config: z<Config> = z.object({
   providerName: z.string().default('traceagent-sdk'),
-  dshBin: z.string(),
+  taBin: z.string(),
   profile: z.string().default('sdk'),
   patches: z.array(z.string()).default([]),
-  dshHome: z.string().required(),
+  taHome: z.string().required(),
   cwd: z.string(),
   provider: z.string().default('deepseek-official'),
   model: z.string().default('deepseek-v4-flash'),
@@ -93,7 +93,7 @@ export const Config: z<Config> = z.object({
 })
 
 /** The shape after schemastery applied the defaults (`cwd` and `maxTokens` have none). */
-type ResolvedConfig = Required<Omit<Config, 'cwd' | 'maxTokens' | 'dshBin'>> & Pick<Config, 'cwd' | 'maxTokens' | 'dshBin'>
+type ResolvedConfig = Required<Omit<Config, 'cwd' | 'maxTokens' | 'taBin'>> & Pick<Config, 'cwd' | 'maxTokens' | 'taBin'>
 
 /** Resolve one configured runtime file against the harness launch directory and require a regular file. */
 function resolveConfiguredFile(field: string, value: string): string {
@@ -155,10 +155,10 @@ class SdkSubagentProvider implements SubagentProvider {
     }
     const route = resolveSdkRoute(this.config, request.agentOptions)
     const spec: SdkRunSpec = {
-      ...this.config.dshBin === undefined ? {} : { dshBin: this.config.dshBin },
+      ...this.config.taBin === undefined ? {} : { taBin: this.config.taBin },
       profile: this.config.profile,
       patches: this.config.patches,
-      dshHome: this.config.dshHome,
+      taHome: this.config.taHome,
       cwd,
       ...route,
       env: this.config.env,
@@ -184,11 +184,11 @@ export function apply(ctx: Context, config: Config): void {
   if (resolved.maxTokens !== undefined && (!Number.isSafeInteger(resolved.maxTokens) || resolved.maxTokens <= 0)) {
     throw new TypeError('subagent-traceagent-sdk maxTokens must be a positive safe integer')
   }
-  if (!isAbsolute(resolved.dshHome)) throw new TypeError('subagent-traceagent-sdk dshHome must be an absolute path')
+  if (!isAbsolute(resolved.taHome)) throw new TypeError('subagent-traceagent-sdk taHome must be an absolute path')
   const launchPaths: ResolvedConfig = {
     ...resolved,
     patches: resolved.patches.map((path, index) => resolveConfiguredFile(`patches[${String(index)}]`, path)),
-    ...resolved.dshBin === undefined ? {} : { dshBin: resolveConfiguredFile('dshBin', resolved.dshBin) },
+    ...resolved.taBin === undefined ? {} : { taBin: resolveConfiguredFile('taBin', resolved.taBin) },
   }
   // Interpret a relative configured cwd against the harness launch directory
   // ONCE, at load, and fail a misconfigured directory here — not per start.

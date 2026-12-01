@@ -9,7 +9,7 @@ The product resolves its data root to `~/.ta` (`DSH_HOME_DIR_NAME` in `packages/
 - `packages/test-support/session-snapshot/src/harness.ts` and `launcher.ts` set `DSH_HOME=join(cwd, '.dsh')` and listed `.dsh` in `ignoredRootEntries`.
 - `packages/test-support/loader-smoke/src/index.ts` set the same environment.
 - `snapshots/session/headless.snapshot.ts` read persisted sessions from `<cwd>/.dsh/sessions` and ignored `.dsh` in its workspace capture.
-- `snapshots/sdk/sdk.snapshot.ts` computed `dshHome` and its ignore entry itself.
+- `snapshots/sdk/sdk.snapshot.ts` computed `taHome` and its ignore entry itself.
 - `packages/preset/agent-presets/presets/creator/skills/editing-cordis-compositions/SKILL.md` names `$HOME/.dsh` as its fallback.
 
 Four observable failures followed from the split:
@@ -26,7 +26,7 @@ Every harness passes `DSH_HOME=join(cwd, '.ta')` and ignores `.ta` where it igno
 - `session-snapshot`'s `harness.ts` and `launcher.ts`, including `linkProfilePackage`'s `profiles/node_modules` root, which must live under the home the child reads.
 - `loader-smoke`'s `runLoaderSmoke`.
 - `snapshots/session/headless.snapshot.ts`: the sessions root, the workspace ignore list, and the catalog-order unit test that writes into that root.
-- `snapshots/sdk/sdk.snapshot.ts`: `dshHome` and its ignore list.
+- `snapshots/sdk/sdk.snapshot.ts`: `taHome` and its ignore list.
 - The `editing-cordis-compositions` skill prose fallback becomes `${DSH_HOME:-$HOME/.ta}`.
 
 The two attachment scenarios name the home in authored inputs, so `replay.override.json` and the prompt move to `.ta` with the harness; their fixtures were regenerated keyless and each diff was checked mechanically to equal its predecessor with every `.dsh` replaced by `.ta`.

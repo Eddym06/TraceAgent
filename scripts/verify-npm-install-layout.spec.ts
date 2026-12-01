@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { NpmPackageLock, RegistryIndex } from './benchmark-npm-resolution.ts'
 import {
-  assertDualDshInstallLayout,
-  buildDualDshRegistry,
+  assertDualTaInstallLayout,
+  buildDualTaRegistry,
 } from './verify-npm-install-layout.ts'
 
 function validLayout(): NpmPackageLock {
@@ -55,7 +55,7 @@ describe('npm install layout verifier', () => {
       }]])],
     ])
 
-    const dual = buildDualDshRegistry(index, '0.1.1-rc.2')
+    const dual = buildDualTaRegistry(index, '0.1.1-rc.2')
 
     expect([...dual.get('@eddym06/traceagent')?.keys() ?? []]).toEqual(['0.1.0', '0.2.0'])
     expect(dual.get('@eddym06/traceagent')?.get('0.1.0')).toMatchObject({
@@ -71,9 +71,9 @@ describe('npm install layout verifier', () => {
   })
 
   it('accepts isolated DSH releases with one shared Cordis installation', () => {
-    expect(assertDualDshInstallLayout(validLayout())).toEqual({
-      dshPackagesPerVersion: 3,
-      checkedDshEdges: 4,
+    expect(assertDualTaInstallLayout(validLayout())).toEqual({
+      taPackagesPerVersion: 3,
+      checkedTaEdges: 4,
     })
   })
 
@@ -85,7 +85,7 @@ describe('npm install layout verifier', () => {
   ])('rejects browser runtime %s installed at %s in the DSH-only consumer', (name, path) => {
     const layout = validLayout()
     const packages = { ...layout.packages, [path]: { version: '18.3.1' } }
-    expect(() => assertDualDshInstallLayout({ ...layout, packages })).toThrow(
+    expect(() => assertDualTaInstallLayout({ ...layout, packages })).toThrow(
       `${path}: ${name} is a browser build input`,
     )
   })
@@ -95,7 +95,7 @@ describe('npm install layout verifier', () => {
     const packages = { ...layout.packages }
     Reflect.deleteProperty(packages, 'node_modules/dsh-previous/node_modules/@eddym06/traceagent-leaf')
 
-    expect(() => assertDualDshInstallLayout({ ...layout, packages })).toThrow(
+    expect(() => assertDualTaInstallLayout({ ...layout, packages })).toThrow(
       'node_modules/dsh-previous/node_modules/@eddym06/traceagent-child: dependencies '
       + '@eddym06/traceagent-leaf resolves to node_modules/@eddym06/traceagent-leaf@0.2.0, expected 0.1.0',
     )
@@ -108,7 +108,7 @@ describe('npm install layout verifier', () => {
       'node_modules/dsh-previous/node_modules/@eddym06/cordis': { version: '4.0.1' },
     }
 
-    expect(() => assertDualDshInstallLayout({ ...layout, packages })).toThrow(
+    expect(() => assertDualTaInstallLayout({ ...layout, packages })).toThrow(
       'expected one shared @eddym06/cordis',
     )
   })

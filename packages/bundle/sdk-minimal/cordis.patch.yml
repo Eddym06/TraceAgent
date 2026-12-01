@@ -151,5 +151,5 @@
     - id: sessions
       name: '@eddym06/traceagent-session-persistence-jsonl'
       config:
-        root: !!js dshHomePath('sessions')
+        root: !!js taHomePath('sessions')
         compression: none
