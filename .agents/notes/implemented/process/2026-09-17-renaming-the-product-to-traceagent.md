@@ -29,7 +29,7 @@ The header rename has its own record because it changes what leaves the machine:
 
 ### Public identifiers
 
-**The npm scope and the CLI binary.** `@eddym06/traceagent-*` and `ta` stay exactly as they are. They name 296 workspace packages, the lockfile, and every documented invocation; renaming them would break the dependency graph to change a string no user reads as the product name.
+**The npm scope and the CLI binary.** `@eddym06/traceagent-*` and `dsh` stay exactly as they are. They name 296 workspace packages, the lockfile, and every documented invocation; renaming them would break the dependency graph to change a string no user reads as the product name.
 
 **The SDK import modules.** The TypeScript and Python public APIs expose `TraceAgent`; Python imports use `traceagent` and `traceagent_runtime`. Their source directories, packaging metadata, release scripts, and workflow artifact names follow the same spelling. The `deepseek` project name is unchanged.
 
@@ -51,15 +51,15 @@ Three kinds of occurrence survive by design, and the rename is written so it can
 
 ### Consequence for the local checkout
 
-`scripts/install-lefthook.mjs` verifies an ownership marker before it may replace the hooks directory, and that marker records the owner as a literal string. Renaming the string made the installer reject the marker an earlier run had written, so `pnpm install` failed until the marker was updated to the new owner. The same applies to the worktree-scoped `merge.ta-translation-pairing.name` value, which the installer refuses to replace when it differs from the expected one.
+`scripts/install-lefthook.mjs` verifies an ownership marker before it may replace the hooks directory, and that marker records the owner as a literal string. Renaming the string made the installer reject the marker an earlier run had written, so `pnpm install` failed until the marker was updated to the new owner. The same applies to the worktree-scoped `merge.dsh-translation-pairing.name` value, which the installer refuses to replace when it differs from the expected one.
 
-Both values live under `.git/`, which is never committed, so no repository state carries the old spelling. A contributor with an existing checkout hits the same refusal on their first install after this change and must update those two local values, or remove `.git/ta-hooks` and let the installer recreate it. This is recorded rather than fixed in code because relaxing the comparison would weaken the guard that stops the installer from overwriting hooks it does not own.
+Both values live under `.git/`, which is never committed, so no repository state carries the old spelling. A contributor with an existing checkout hits the same refusal on their first install after this change and must update those two local values, or remove `.git/dsh-hooks` and let the installer recreate it. This is recorded rather than fixed in code because relaxing the comparison would weaken the guard that stops the installer from overwriting hooks it does not own.
 
 ## Alternatives considered
 
 **A blanket search-and-replace over the whole tree.** Rejected because it corrupts all three protected classes: it rewrites the third-party repository and documentation URL into non-existent addresses, edits the frozen archive, and changes what the legal-attribution file claims. The rename is expressed as a replacement with a protection list precisely so the excluded cases are auditable rather than incidental.
 
-**Rename the npm scope and the CLI binary too.** Rejected because they are load-bearing and not user-facing as a product name. The scope appears in 296 package manifests and the lockfile, and `ta` appears in every documented command and in packaged profiles; the change would risk the dependency graph and the published CLI for a string that never reads as the product's name.
+**Rename the npm scope and the CLI binary too.** Rejected because they are load-bearing and not user-facing as a product name. The scope appears in 296 package manifests and the lockfile, and `dsh` appears in every documented command and in packaged profiles; the change would risk the dependency graph and the published CLI for a string that never reads as the product's name.
 
 **Rename the Python import modules with the distributions.** Rejected because it breaks every existing `import traceagent` for no user-visible gain. Distribution names appear in install commands and package indexes, where the product name matters; import paths appear in code, where compatibility matters more.
 

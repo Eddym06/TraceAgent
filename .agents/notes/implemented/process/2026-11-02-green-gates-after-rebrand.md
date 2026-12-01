@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-The rename from the `ta`/`@deepseek-ai` vocabulary to `@eddym06/traceagent-*` left several gates checking names that no longer exist. The vendor-sync expectations named `@deepseek-ai`, the package-license npm script pointed at a file that had been renamed, README links pointed at catalog anchors the generators now emit under a different slug, five packages had no README at all, and four package manifests disagreed with the constraints and dependency rules. `doc-sync`, `hygiene` and the package-README gates therefore failed on a clean `main`, so no branch could merge through them.
+The rename from the `dsh`/`@deepseek-ai` vocabulary to `@eddym06/traceagent-*` left several gates checking names that no longer exist. The vendor-sync expectations named `@deepseek-ai`, the package-license npm script pointed at a file that had been renamed, README links pointed at catalog anchors the generators now emit under a different slug, five packages had no README at all, and four package manifests disagreed with the constraints and dependency rules. `doc-sync`, `hygiene` and the package-README gates therefore failed on a clean `main`, so no branch could merge through them.
 
 ## Decision
 

@@ -20,7 +20,7 @@ A new service, `ctx.editValidation`, owns the check list and runs it. `multi_fil
 - `verify()` is the entire surface. The service never holds a transaction, so it cannot commit or restore anything itself; the decision to roll back stays with the tool that owns the transaction.
 - `formatValidationFailure` is pure, so a caller composes the message without holding the service and the rendering is regression-tested without spawning a process.
 
-Every mutating tool reaches that gate through one shared path, `runMutation` in `ta-tool-fs`. `multi_file_edit` and `ast_replace` own their own writes and call `verify()` themselves; `write` and `edit` change one file each and delegate the whole sequence — open, mutate, verify, commit or roll back — to `runMutation`, so all four tools agree on when a check runs and what a failure restores.
+Every mutating tool reaches that gate through one shared path, `runMutation` in `dsh-tool-fs`. `multi_file_edit` and `ast_replace` own their own writes and call `verify()` themselves; `write` and `edit` change one file each and delegate the whole sequence — open, mutate, verify, commit or roll back — to `runMutation`, so all four tools agree on when a check runs and what a failure restores.
 
 The gate is conditional twice over, and both conditions are load-bearing: it runs only when checks are configured AND `executionSafety` can undo the result. A failing check with no transaction could only report a break the caller cannot undo, which is worse than not checking — the file would stay broken and the model would be told so. So a deployment with neither pays nothing: `runMutation` degenerates to the plain unconditional provider call, with no snapshot, no extra read, and no observable difference.
 
@@ -46,7 +46,7 @@ When the gate is active the tool's prompt section says so, naming the configured
 
 ## Consequences
 
-`multi_file_edit` and `tool-ast-grep` inject `ctx.editValidation`, so a deployment mounting either mounts that service; the base bundle already does, with no checks configured. `ta-tool-fs` treats both guard services as optional peer dependencies and reads them at call time, so a composition that mounts neither still gets working `write` and `edit`.
+`multi_file_edit` and `tool-ast-grep` inject `ctx.editValidation`, so a deployment mounting either mounts that service; the base bundle already does, with no checks configured. `dsh-tool-fs` treats both guard services as optional peer dependencies and reads them at call time, so a composition that mounts neither still gets working `write` and `edit`.
 
 Validation runs inside a preview too, so a preview rehearses the same gate an applied run would hit.
 

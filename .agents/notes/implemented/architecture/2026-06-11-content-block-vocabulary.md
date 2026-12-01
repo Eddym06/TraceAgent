@@ -1,4 +1,4 @@
-# Agent Note: Provider-neutral content-block vocabulary owned by ta-llm
+# Agent Note: Provider-neutral content-block vocabulary owned by dsh-llm
 
 Status: implemented
 

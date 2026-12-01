@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-`formatActivityDuration(ms, t)` in [`message-chrome.ts`](../../../../packages/client/ui-chat/src/client/chat/message-chrome.ts) renders every duration: below one second it uses the `duration.milliseconds` dictionary entry, and from one second it keeps the existing `duration.seconds` figure with `formatLatencySeconds`, so the seconds path is unchanged. Both templates live in the Chat locale dictionary, so English reads `420ms` and Spanish `420 ms`; no unit is hardcoded in the template.
+`formatActivityDuration(ms, t)` in [`message-chrome.ts`](../../../packages/client/ui-chat/src/client/chat/message-chrome.ts) renders every duration: below one second it uses the `duration.milliseconds` dictionary entry, and from one second it keeps the existing `duration.seconds` figure with `formatLatencySeconds`, so the seconds path is unchanged. Both templates live in the Chat locale dictionary, so English reads `420ms` and Spanish `420 ms`; no unit is hardcoded in the template.
 
 `SHOW_TIME_FROM_MS` is deleted rather than turned into a `Config` field: no deployment varies the choice, and the audit's requirement is that every duration is shown.
 

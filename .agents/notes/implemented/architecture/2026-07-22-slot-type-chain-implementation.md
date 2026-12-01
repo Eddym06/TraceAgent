@@ -69,7 +69,7 @@ The framework owns exactly one subscription machine: the snapshot store engine (
 export function createChatStore() {
   return defineStore({
     init: () => ({ selection: null as SelectionTarget | null, draft: '' }),
-    persist: 'ta.conversation.chat',
+    persist: 'dsh.conversation.chat',
     actions: {
       select:    (d, t: SelectionTarget) => { d.selection = t },
       clearDraft:(d) => { d.draft = '' },

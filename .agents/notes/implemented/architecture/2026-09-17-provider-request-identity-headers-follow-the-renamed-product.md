@@ -12,7 +12,7 @@ Renaming them is not mechanical. The headers leave the machine and arrive at a p
 
 ## Decision
 
-The headers are renamed with the product. `ta-llm-deepseek` now sends `x-traceagent-user-id`, `x-traceagent-session-id`, and `x-traceagent-compact`. The `User-Agent` token becomes `traceagent/<version>`.
+The headers are renamed with the product. `dsh-llm-deepseek` now sends `x-traceagent-user-id`, `x-traceagent-session-id`, and `x-traceagent-compact`. The `User-Agent` token becomes `traceagent/<version>`.
 
 The rename follows the choice this fork already made once: the [product rename](../process/2026-09-17-renaming-the-product-to-traceagent.md) moved the same identity strings from the upstream spelling to the product name, including the app-attribution header `x-deepseek-harness-user-id` and the ACP wire identity. Keeping a stale spelling for one family of headers while every other identity string moved would leave the wire contract internally inconsistent, which is the state the rename exists to end.
 

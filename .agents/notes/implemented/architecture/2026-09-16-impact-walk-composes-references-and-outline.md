@@ -39,10 +39,10 @@ Neither half works alone, and together they cover strictly more than a call grap
 
 ## Consequences
 
-`ta-tool-lsp` now registers two tools and one prompt section covering both; the section tells the model to reach for `impact` before changing a symbol that may be used widely. A deployment that mounts the package gets both tools, and a deployment that mounts neither provider gets the same structured `LSP_UNAVAILABLE` failure from either.
+`dsh-tool-lsp` now registers two tools and one prompt section covering both; the section tells the model to reach for `impact` before changing a symbol that may be used widely. A deployment that mounts the package gets both tools, and a deployment that mounts neither provider gets the same structured `LSP_UNAVAILABLE` failure from either.
 
 The walk costs one reference query per visited symbol plus one outline query per distinct document, the outline cached for the walk's duration. Both operations are already needed for navigation, so a server that can answer `lsp` can answer `impact`.
 
-The `impact` schema and the regenerated tool and configuration catalogs are model-visible, so a new expected output is required for any recorded session that runs the tool; the shipped scenario compositions do not mount `ta-tool-lsp`, so existing sidecars are unaffected by its schemas.
+The `impact` schema and the regenerated tool and configuration catalogs are model-visible, so a new expected output is required for any recorded session that runs the tool; the shipped scenario compositions do not mount `dsh-tool-lsp`, so existing sidecars are unaffected by its schemas.
 
 Tests pin the algorithm against a scripted graph — transitive order, single-visit identity, cycle termination, truncation, a refused reference query, an unreadable outline, a cursor in no named symbol, and a reference outside every symbol — plus the enclosure rule's half-open boundary, argument validation, rendering, and five cases driving the registered tool through the real seam with a stub provider.

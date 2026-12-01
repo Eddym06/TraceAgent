@@ -4,10 +4,10 @@ Status: implemented
 
 ## Problem
 
-The Python runtime wheel boots the `sdk` profile by resolving each entry of `ta.profile.bundles` against the installation anchor first, so an in-box bundle must ship inside the deployed runtime. `@eddym06/traceagent-base` did not, and every keyless installed-wheel scenario stopped at:
+The Python runtime wheel boots the `sdk` profile by resolving each entry of `dsh.profile.bundles` against the installation anchor first, so an in-box bundle must ship inside the deployed runtime. `@eddym06/traceagent-base` did not, and every keyless installed-wheel scenario stopped at:
 
 ```
-traceagent: cannot resolve profile bundle "@eddym06/traceagent-base" from the ta installation or /tmp/ta-sdk-default-*/home/profiles/sdk
+traceagent: cannot resolve profile bundle "@eddym06/traceagent-base" from the dsh installation or /tmp/dsh-sdk-default-*/home/profiles/sdk
 ```
 
 Declaring the bundle alone moved the failure one step on:

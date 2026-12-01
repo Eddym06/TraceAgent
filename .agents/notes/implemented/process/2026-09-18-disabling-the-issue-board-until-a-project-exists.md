@@ -8,7 +8,7 @@ Two things still assumed a configured repository that does not exist yet.
 
 The issue-management workflows subscribe to every issue, pull request, and review event and then mint a GitHub App token to drive a GitHub Project. This repository has no Project and no registered App, so every one of those events produced a failing check. The failure is not the automation working incorrectly; it is the automation running at all before the account side exists.
 
-The browser window title read `TA Local Build` when the build supplies no title of its own. That string named the upstream project rather than this product, and it was the visible default for every local build.
+The browser window title read `DSH Local Build` when the build supplies no title of its own. That string named the upstream project rather than this product, and it was the visible default for every local build.
 
 ## Decision
 
@@ -40,7 +40,7 @@ An issue, pull request, or review no longer produces a failing check, and nothin
 
 The visible default title is now the product name, in both locales, and the built HTML carries it: `apps/web/dist/index.html` contains `<title>TraceAgent</title>`.
 
-`DSH_CLIENT_TITLE` still overrides the title at build time, so a deployment that sets it is unaffected. The Cloudflare preview workflow sets it to `TA preview pr-<number>`, which continues to work.
+`DSH_CLIENT_TITLE` still overrides the title at build time, so a deployment that sets it is unaffected. The Cloudflare preview workflow sets it to `DSH preview pr-<number>`, which continues to work.
 
 ## Testing
 
