@@ -33,7 +33,7 @@ export interface Config {
   readonly blockedHosts?: string[]
   readonly allowFileUrls?: boolean
   readonly recordToDisk?: boolean
-  /** Keep cookies and logins between sessions in `<DSH home>/browser/profile`. One agent session can hold it at a time. */
+  /** Keep cookies and logins between sessions in `<TA home>/browser/profile`. One agent session can hold it at a time. */
   readonly persistentProfile?: boolean
 }
 

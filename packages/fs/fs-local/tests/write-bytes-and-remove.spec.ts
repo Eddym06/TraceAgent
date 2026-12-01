@@ -20,7 +20,7 @@ let fs: LocalFileSystem
 let fiber: Awaited<ReturnType<Context['plugin']>>
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'dsh-fs-guards-'))
+  dir = await mkdtemp(join(tmpdir(), 'ta-fs-guards-'))
   ctx = new Context()
   fiber = await ctx.plugin(LocalFileSystem, { cwd: dir })
   fs = ctx.fs as LocalFileSystem

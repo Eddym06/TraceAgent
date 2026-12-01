@@ -110,7 +110,7 @@ export function probeLinuxBootstrap(internals: LinuxScopeInternals = {}): boolea
  * @returns whether the current user manager supports the required scope invocation.
  */
 export function probeLinuxScope(internals: LinuxScopeInternals = {}): boolean {
-  const unitBase = unitStem('dsh-subprocess-probe')
+  const unitBase = unitStem('ta-subprocess-probe')
   const result = (internals.spawnSync ?? spawnSync)(internals.systemdRun ?? 'systemd-run', [
     '--user',
     '--scope',
@@ -475,7 +475,7 @@ export function prepareLinuxTerminalScope(
   const invocation = internals.runnerInvocation ?? spawnRunnerInvocation()
   const files = createLinuxLaunchFiles({ cwd: spec.cwd, env: targetEnv })
   const startup = new LinuxScopeStartup(files, 'terminal')
-  const unitBase = unitStem('dsh-terminal')
+  const unitBase = unitStem('ta-terminal')
   return {
     command: internals.systemdRun ?? 'systemd-run',
     args: scopeArgs(unitBase, invocation, spec.argv),
@@ -510,7 +510,7 @@ export function launchLinuxScope(
   const invocation = internals.runnerInvocation ?? spawnRunnerInvocation()
   const files = createLinuxLaunchFiles({ cwd: spec.cwd, env: targetEnv })
   const startup = new LinuxScopeStartup(files, 'subprocess')
-  const unitBase = unitStem('dsh-subprocess')
+  const unitBase = unitStem('ta-subprocess')
   let child: ReturnType<typeof spawn>
   try {
     child = (internals.spawn ?? spawn)(internals.systemdRun ?? 'systemd-run', scopeArgs(

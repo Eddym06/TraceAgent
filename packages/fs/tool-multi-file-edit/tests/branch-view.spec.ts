@@ -34,8 +34,8 @@ function execFor(sessionId: string, cwd: string): ToolExecution {
 
 describe('workspaceTarget', () => {
   it('bounds the workspace by the session branch view instead of the logical cwd', async () => {
-    const logical = await tempRoot('dsh-branch-logical-')
-    const physical = await tempRoot('dsh-branch-physical-')
+    const logical = await tempRoot('ta-branch-logical-')
+    const physical = await tempRoot('ta-branch-physical-')
     const ctx = new Context()
     await ctx.plugin(LocalFileSystem, { cwd: logical })
     ctx.provide('workspaceBranchViews', {
@@ -51,7 +51,7 @@ describe('workspaceTarget', () => {
   })
 
   it('falls back to the logical cwd when the session has no branch view', async () => {
-    const logical = await tempRoot('dsh-branch-logical-')
+    const logical = await tempRoot('ta-branch-logical-')
     const ctx = new Context()
     await ctx.plugin(LocalFileSystem, { cwd: logical })
 

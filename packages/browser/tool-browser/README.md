@@ -80,8 +80,8 @@ The tool plugin takes two keys; the service takes the rest. All keys are optiona
 | `tool-browser/service` | `maskAllInputs` | `false` | Blank every typed character in the recording; passwords are always blanked |
 | `tool-browser/service` | `allowedHosts`, `blockedHosts` | empty | Host allow list (with subdomains) and extra refused hosts |
 | `tool-browser/service` | `allowFileUrls` | `false` | Allow `file:` URLs |
-| `tool-browser/service` | `recordToDisk` | on | Append each tab's events to `<DSH home>/browser/rec/<tab>.ndjson`, up to 200 MiB per tab |
-| `tool-browser/service` | `persistentProfile` | `false` | Keep cookies and logins in `<DSH home>/browser/profile`; one agent session can hold it at a time |
+| `tool-browser/service` | `recordToDisk` | on | Append each tab's events to `<TA home>/browser/rec/<tab>.ndjson`, up to 200 MiB per tab |
+| `tool-browser/service` | `persistentProfile` | `false` | Keep cookies and logins in `<TA home>/browser/profile`; one agent session can hold it at a time |
 
 The generated [configuration catalog](../../../docs/config-catalog.md) is the exhaustive source for accepted fields.
 

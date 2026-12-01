@@ -51,7 +51,7 @@ El registro `servers` asigna cada id de proveedor estable a un comando de servid
 | `command` | obligatorio | Ejecutable que se lanza: ruta absoluta, o resuelto en el PATH del hijo al cargar; se lanza sin shell |
 | `extensionToLanguage` | obligatorio | Extensión en minúsculas con punto inicial → id de lenguaje LSP (p. ej. `{ '.ts': 'typescript' }`) |
 | `args` | `[]` | Argumentos pasados al ejecutable |
-| `env` | `{}` | Variables de entorno extra mezcladas sobre el entorno ambiente depurado de credenciales; las variables que coinciden con `KEY`/`PASSWORD`/`SECRET`/`TOKEN` y todos los nombres `DSH_*` no se reenvían |
+| `env` | `{}` | Variables de entorno extra mezcladas sobre el entorno ambiente depurado de credenciales; las variables que coinciden con `KEY`/`PASSWORD`/`SECRET`/`TOKEN` y todos los nombres `TA_*` no se reenvían |
 | `initializationOptions` | `null` | Opciones estáticas de `initialize` reenviadas al servidor |
 | `configuration` | `null` | Respuesta estática a cada elemento de `workspace/configuration` |
 | `maxMessageBytes` | `16000000` | Mayor mensaje enmarcado individual aceptado del servidor |

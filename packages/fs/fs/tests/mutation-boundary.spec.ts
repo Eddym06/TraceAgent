@@ -1,7 +1,7 @@
 /**
  * Tests for the awaited `fs/before-mutate` boundary: listener fan-out, ambient
  * actor propagation, and fail-closed rejection. The provider mechanics live in
- * `dsh-fs-local`; this file uses a minimal backend to isolate the seam.
+ * `ta-fs-local`; this file uses a minimal backend to isolate the seam.
  */
 
 import { describe, expect, it, vi } from 'vitest'

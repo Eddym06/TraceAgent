@@ -9,7 +9,7 @@ import type { SubprocessSpawnSpec } from '@eddym06/traceagent-subprocess'
 import { childEnv } from './spawn.ts'
 
 /** The one private environment variable consumed before target state is restored. */
-export const SUBPROCESS_RUNNER_ENV = 'DSH_SUBPROCESS_RUNNER' as const
+export const SUBPROCESS_RUNNER_ENV = 'TA_SUBPROCESS_RUNNER' as const
 
 /** Sentinel used by the packaged bootstrap for the Windows IPC runner. */
 export const WINDOWS_RUNNER_SELECTION = 'windows' as const

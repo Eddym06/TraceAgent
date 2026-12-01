@@ -4,7 +4,7 @@
  * matchers, snake_case payloads without a trailing newline, no hook environment
  * or command substitution, and no pre-tool approval or rewrite path; only
  * blocking decisions are honored. Shared execution and parsing live in
- * `dsh-hook-protocol`.
+ * `ta-hook-protocol`.
  * @module @eddym06/traceagent-hooks-codex
  */
 

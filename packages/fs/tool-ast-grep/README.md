@@ -145,7 +145,7 @@ Append-only; newly visible content follows the reusable request prefix and does 
 <a id="dev-note"></a>
 ### Dev Note
 
-**Runtime invariant:** No companion is published. The tools observe no package-local relationship that independent callers could disagree about; the transaction they publish through is owned by `dsh-execution-safety`, and the rewrite plan is validated against ast-grep's own output before any byte is written.
+**Runtime invariant:** No companion is published. The tools observe no package-local relationship that independent callers could disagree about; the transaction they publish through is owned by `ta-execution-safety`, and the rewrite plan is validated against ast-grep's own output before any byte is written.
 
 - `src/wire.ts` holds the shared `--json=stream` primitives, so both parsers reject malformed input with the same field names and the same diagnostics.
 - `src/render.ts` parses search records and converts ast-grep's zero-based line and column positions to the one-based values every other tool reports.

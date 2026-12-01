@@ -22,7 +22,7 @@ import { deepEqualJson } from '@eddym06/traceagent-util-values'
 export interface Config {
   /** Settings document path; defaults to `settings.yaml` under the harness home. */
   path?: string
-  /** Harness home used when `path` is omitted; defaults to `$DSH_HOME` or `~/.ta`. */
+  /** Harness home used when `path` is omitted; defaults to `$TA_HOME` or `~/.ta`. */
   taHome?: string
   /** Watch the document and hot-publish external edits; defaults to true. */
   watch?: boolean

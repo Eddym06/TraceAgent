@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-tool-lsp` exposes two read-only tools. The `lsp` tool has six operations: definition, references, implementations, and hover answer about a cursor; `getDiagnostics` and `getFileOutline` answer about a whole file. Cursor requests use one-based UTF-16 positions; navigation results are bounded and labeled. The `impact` tool walks references outward from a cursor and names the symbols a change reaches, nearest first. Both need a session workspace root and a provider for the file's extension; the shipped base composition mounts [dsh-lsp-defaults](../lsp-defaults/README.md) for TypeScript, and a deployment can replace it with its own `dsh-lsp-stdio` servers. Choose them when text search is ambiguous.
+`ta-tool-lsp` exposes two read-only tools. The `lsp` tool has six operations: definition, references, implementations, and hover answer about a cursor; `getDiagnostics` and `getFileOutline` answer about a whole file. Cursor requests use one-based UTF-16 positions; navigation results are bounded and labeled. The `impact` tool walks references outward from a cursor and names the symbols a change reaches, nearest first. Both need a session workspace root and a provider for the file's extension; the shipped base composition mounts [ta-lsp-defaults](../lsp-defaults/README.md) for TypeScript, and a deployment can replace it with its own `ta-lsp-stdio` servers. Choose them when text search is ambiguous.
 
 ## Table of Contents
 
@@ -71,7 +71,7 @@ Results are capped by `maxLocations`, `maxSymbols`, or `maxImpactSymbols` first 
 | `maxSymbols` | `200` | Largest number of rendered outline symbols before an omission marker |
 | `maxImpactSymbols` | `100` | Largest number of symbols an impact walk collects before it reports the answer as truncated |
 | `maxResultChars` | `16000` | Largest complete rendered result, including truncation metadata |
-| `timeoutMs` | `60000` | Tool-call timeout budget enforced by `dsh-tool-call-timeout-policy`; covers the complete queued open/query/close lifecycle and is not model-configurable |
+| `timeoutMs` | `60000` | Tool-call timeout budget enforced by `ta-tool-call-timeout-policy`; covers the complete queued open/query/close lifecycle and is not model-configurable |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-lsp) is the exhaustive source for every accepted field.
 
@@ -126,9 +126,9 @@ This section explains the design decisions behind the tool and where the code re
 Read these pages when the package-level contract is not enough. They move from the model-facing surface to the seam and the provider.
 
 - [LSP navigation subsystem](../../../docs/subsystems/lsp.md) — operations, coordinates, requests and results, and `LspError` codes.
-- [dsh-lsp](../lsp/README.md) — the seam this tool queries.
-- [dsh-lsp-stdio](../lsp-stdio/README.md) — the stdio provider that answers these queries.
-- [dsh-lsp-defaults](../lsp-defaults/README.md) — the servers TraceAgent mounts when a deployment configures none.
+- [ta-lsp](../lsp/README.md) — the seam this tool queries.
+- [ta-lsp-stdio](../lsp-stdio/README.md) — the stdio provider that answers these queries.
+- [ta-lsp-defaults](../lsp-defaults/README.md) — the servers TraceAgent mounts when a deployment configures none.
 - [lsp group map](../README.md) — the three-package family and its related documentation.
 
 -----

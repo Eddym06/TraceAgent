@@ -4,13 +4,13 @@
  * managed-environment and captured-output vocabulary is owned by the
  * subprocess seam and re-exported here so bash consumers keep one import
  * root.
- * @module dsh-shell/types
+ * @module ta-shell/types
  */
 
 import type { SandboxEnforcement, SandboxExecutionPolicy, SandboxMode } from '@eddym06/traceagent-sandbox'
 import type { CollectedOutput, TaEnvironment } from '@eddym06/traceagent-subprocess'
 
-export { DSH_ENV_PREFIX } from '@eddym06/traceagent-subprocess'
+export { TA_ENV_PREFIX } from '@eddym06/traceagent-subprocess'
 export type { CollectedOutput, TaEnvironment, TaEnvironmentKey } from '@eddym06/traceagent-subprocess'
 
 /**
@@ -67,8 +67,8 @@ export interface ShellExecRequest {
    */
   env?: Record<string, string> | undefined
   /**
-   * Harness-owned `DSH_*` variables for this execution (typed to managed
-   * keys). Executors discard ambient `DSH_*` entries before merging this
+   * Harness-owned `TA_*` variables for this execution (typed to managed
+   * keys). Executors discard ambient `TA_*` entries before merging this
    * snapshot last, so an unavailable current fact cannot inherit a stale
    * value from the harness process and a caller {@link env} entry cannot
    * displace a managed one.
@@ -103,7 +103,7 @@ export interface ShellExecSpec {
    * ordinary extra environment.
    */
   env?: Record<string, string> | undefined
-  /** Managed `DSH_*` snapshot (typed to managed keys); merges after {@link env}. */
+  /** Managed `TA_*` snapshot (typed to managed keys); merges after {@link env}. */
   taEnv?: TaEnvironment | undefined
   /** Resolved sandbox policy; ignored by executors that do not confine. */
   sandboxPolicy: SandboxExecutionPolicy | undefined

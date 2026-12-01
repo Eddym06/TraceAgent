@@ -22,7 +22,7 @@ import ToolRuntime from '@eddym06/traceagent-tools'
 import LocalSubprocessRuntime from '@eddym06/traceagent-subprocess-local'
 import * as toolFsSearch from '@eddym06/traceagent-tool-fs-search'
 
-describe('dsh-tool-fs-search real-load-path guard', () => {
+describe('ta-tool-fs-search real-load-path guard', () => {
   it('has no default export and keeps name/inject/Config through unwrapExports', () => {
     expect('default' in toolFsSearch).toBe(false)
 

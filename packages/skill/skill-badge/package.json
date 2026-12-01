@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-skill-badge",
-  "description": "Bundled dsh badge skill provider for TraceAgent",
+  "description": "Bundled ta badge skill provider for TraceAgent",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

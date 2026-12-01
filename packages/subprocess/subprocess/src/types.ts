@@ -4,13 +4,13 @@
  * recovery, raw piped streams, and managed-range termination. Command
  * defaulting, shell semantics, protocol framing, and presentation belong to
  * consumers such as the bash executor seam.
- * @module dsh-subprocess/types
+ * @module ta-subprocess/types
  */
 
 import type { Readable, Writable } from 'node:stream'
 
 /** Namespace prefix reserved for TraceAgent-managed child environment facts. */
-export const DSH_ENV_PREFIX = 'DSH_' as const
+export const TA_ENV_PREFIX = 'TA_' as const
 
 /** The containment field a spawn spec selects, or `undefined` for the provider default. */
 export type SubprocessContainment = 'managed' | 'fallback'
@@ -35,8 +35,8 @@ export function hostBinaryContainment(): { containment: SubprocessContainment } 
   return process.platform === 'win32' ? { containment: 'fallback' } : {}
 }
 
-/** One environment key inside the managed {@link DSH_ENV_PREFIX} namespace. */
-export type TaEnvironmentKey = `${typeof DSH_ENV_PREFIX}${string}`
+/** One environment key inside the managed {@link TA_ENV_PREFIX} namespace. */
+export type TaEnvironmentKey = `${typeof TA_ENV_PREFIX}${string}`
 
 /** Trusted TraceAgent variables for one child-process execution. */
 export type TaEnvironment = Readonly<Record<TaEnvironmentKey, string>>
@@ -92,7 +92,7 @@ export interface SubprocessStdio {
 /**
  * A fully-specified spawn request. This seam applies no defaults: every
  * disposition, limit, and directory is explicit, so the caller's own config —
- * not a hidden subprocess-service default — decides them (the `dsh-shell`
+ * not a hidden subprocess-service default — decides them (the `ta-shell`
  * request/spec split is the owning template).
  */
 export interface SubprocessSpawnSpec {
@@ -128,7 +128,7 @@ export interface SubprocessSpawnSpec {
    * Explicit environment entries merged onto the implementation's scrubbed
    * parent base (see `scrubbedParentEnv`), with no namespace validation. A
    * string is a deliberate caller opt-in, so a forwarded credential-shaped
-   * entry or current `DSH_*` fact survives the scrub; `undefined` is a
+   * entry or current `TA_*` fact survives the scrub; `undefined` is a
    * tombstone that removes an ordinary ambient entry from the child.
    */
   env?: NodeJS.ProcessEnv | undefined

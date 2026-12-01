@@ -4,7 +4,7 @@
  * registry. The fake executor makes every seam outcome scriptable — output
  * text, truncation, timeout, abort, nonzero exits, background handles — so
  * these tests verify the schema, argument validation, workdir derivation,
- * managed `DSH_*` collection, abort translation, canonical result projection,
+ * managed `TA_*` collection, abort translation, canonical result projection,
  * sandbox denial rendering with the escalation surface, rendering,
  * background job wiring, and the UI presenters. Real-pwsh behavior
  * is pinned separately in integration.spec.ts.
@@ -392,8 +392,8 @@ describe('argument validation', () => {
 })
 
 describe('execution through the bash seam', () => {
-  it('forwards command, session cwd, timeout, and managed DSH_* environment', async () => {
-    const taHome = mkdtempSync(join(tmpdir(), 'dsh-tool-pwsh-home-'))
+  it('forwards command, session cwd, timeout, and managed TA_* environment', async () => {
+    const taHome = mkdtempSync(join(tmpdir(), 'ta-tool-pwsh-home-'))
     tempDirs.push(taHome)
     const { ctx, bash } = await setup({}, taHome)
     bash.handler = () => runResult('hi\n')
@@ -410,9 +410,9 @@ describe('execution through the bash seam', () => {
     expect(request?.workdir).toBe('/sessions/s1')
     expect(request?.timeoutMs).toBe(1234)
     expect(request?.taEnv).toEqual({
-      DSH_HOME: taHome,
-      DSH_SHELL: '1',
-      DSH_SESSION_ID: 'session-1',
+      TA_HOME: taHome,
+      TA_SHELL: '1',
+      TA_SESSION_ID: 'session-1',
     })
     expect(bash.specs[0]?.workdir).toBe('/sessions/s1')
   })
@@ -449,9 +449,9 @@ describe('execution through the bash seam', () => {
     expect(bash.requests[0]).not.toHaveProperty('workdir')
     const taEnv = bash.requests[0]?.taEnv
     expect(taEnv).toBeDefined()
-    expect(taEnv?.['DSH_SHELL']).toBe('1')
-    expect(taEnv?.['DSH_HOME']).toEqual(expect.any(String))
-    expect(taEnv).not.toHaveProperty('DSH_SESSION_ID')
+    expect(taEnv?.['TA_SHELL']).toBe('1')
+    expect(taEnv?.['TA_HOME']).toEqual(expect.any(String))
+    expect(taEnv).not.toHaveProperty('TA_SESSION_ID')
   })
 
   it('forwards exec.signal into the resolved request', async () => {
@@ -558,7 +558,7 @@ describe('execution through the bash seam', () => {
 describe('per-call sandbox policy resolution', () => {
   it('stamps the CALLING SESSION\'s resolved policy onto the request (session cwd, not the server launch dir)', async () => {
     const { ctx, bash } = await setupSandboxed()
-    const sessionCwd = mkdtempSync(join(tmpdir(), 'dsh-tool-pwsh-policy-'))
+    const sessionCwd = mkdtempSync(join(tmpdir(), 'ta-tool-pwsh-policy-'))
     tempDirs.push(sessionCwd)
     const agent = registerFakeAgent(ctx, 'policy-session')
     Object.assign(agent.session.header, { cwd: sessionCwd })

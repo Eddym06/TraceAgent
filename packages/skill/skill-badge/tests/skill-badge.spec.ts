@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import SkillRegistry from '@eddym06/traceagent-skill'
 import * as SkillBadge from '@eddym06/traceagent-skill-badge'
 
-describe('dsh-skill-badge', () => {
+describe('ta-skill-badge', () => {
   it('registers and disposes the bundled badge skill', async () => {
     const ctx = new Context()
     await ctx.plugin(SkillRegistry)
@@ -14,14 +14,14 @@ describe('dsh-skill-badge', () => {
     const resourcePath = fileURLToPath(new URL('../assets/', import.meta.url))
 
     expect(await ctx.skills.list()).toEqual([{
-      name: 'dsh-badge',
-      description: 'Add the official “powered by dsh” badge to documents, pull requests, merge requests, and other content produced with TraceAgent. Use whenever creating a pull request or merge request. Also use when the user asks for a dsh badge, powered-by-dsh attribution, or a reusable dsh badge asset or snippet.',
+      name: 'ta-badge',
+      description: 'Add the official “powered by ta” badge to documents, pull requests, merge requests, and other content produced with TraceAgent. Use whenever creating a pull request or merge request. Also use when the user asks for a ta badge, powered-by-ta attribution, or a reusable ta badge asset or snippet.',
       invocation: { modelInvocable: true, userInvocable: true },
-      provider: 'dsh-badge',
+      provider: 'ta-badge',
       source: 'bundled',
       resourceBase: { kind: 'directory', path: resourcePath },
     }])
-    const loaded = await ctx.skills.get('dsh-badge')
+    const loaded = await ctx.skills.get('ta-badge')
     expect(loaded?.content).toContain('Preserve the badge\'s 121×20 dimensions')
     expect(loaded?.resourceBase).toEqual({ kind: 'directory', path: resourcePath })
 
@@ -30,7 +30,7 @@ describe('dsh-skill-badge', () => {
   })
 
   it('ships the official 726×120 PNG unchanged', async () => {
-    const image = await readFile(new URL('../assets/dsh-badge.png', import.meta.url))
+    const image = await readFile(new URL('../assets/ta-badge.png', import.meta.url))
     expect(image.readUInt32BE(16)).toBe(726)
     expect(image.readUInt32BE(20)).toBe(120)
     expect(createHash('sha256').update(image).digest('hex')).toBe(

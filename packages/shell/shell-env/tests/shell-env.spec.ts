@@ -42,168 +42,168 @@ function execution(sessionId?: string): ToolExecution {
 describe('ShellEnvRegistry', () => {
   it('collects unconditional shell facts and the current agent session id', () => {
     const ctx = new Context()
-    const registry = new ShellEnvRegistry(ctx, { taHome: './test-dsh-home' })
+    const registry = new ShellEnvRegistry(ctx, { taHome: './test-ta-home' })
 
     expect(registry.collect(execution())).toEqual({
-      DSH_HOME: resolve('./test-dsh-home'),
-      DSH_SHELL: '1',
+      TA_HOME: resolve('./test-ta-home'),
+      TA_SHELL: '1',
     })
     expect(registry.collect(execution('session-a'))).toEqual({
-      DSH_HOME: resolve('./test-dsh-home'),
-      DSH_SESSION_ID: 'session-a',
-      DSH_SHELL: '1',
+      TA_HOME: resolve('./test-ta-home'),
+      TA_SESSION_ID: 'session-a',
+      TA_SHELL: '1',
     })
   })
 
-  it('resolves DSH_HOME from the ambient override or the user-home default', () => {
-    vi.stubEnv('DSH_HOME', './ambient-dsh-home')
+  it('resolves TA_HOME from the ambient override or the user-home default', () => {
+    vi.stubEnv('TA_HOME', './ambient-ta-home')
     const fromEnvironment = new ShellEnvRegistry(new Context())
-    expect(fromEnvironment.collect(execution()).DSH_HOME).toBe(resolve('./ambient-dsh-home'))
+    expect(fromEnvironment.collect(execution()).TA_HOME).toBe(resolve('./ambient-ta-home'))
 
-    vi.stubEnv('DSH_HOME', undefined)
+    vi.stubEnv('TA_HOME', undefined)
     const fromDefault = new ShellEnvRegistry(new Context())
-    expect(fromDefault.collect(execution()).DSH_HOME).toBe(join(homedir(), '.ta'))
+    expect(fromDefault.collect(execution()).TA_HOME).toBe(join(homedir(), '.ta'))
   })
 
   it('collects declared contributor variables and omits unavailable values', () => {
     const ctx = new Context()
-    const registry = new ShellEnvRegistry(ctx, { taHome: './test-dsh-home' })
+    const registry = new ShellEnvRegistry(ctx, { taHome: './test-ta-home' })
     registry.register({
       name: 'optional-session-fact',
       variables: {
-        DSH_SESSION_OPTIONAL: { description: 'Optional session-scoped test fact.' },
+        TA_SESSION_OPTIONAL: { description: 'Optional session-scoped test fact.' },
       },
-      resolve: exec => exec.agent === undefined ? {} : { DSH_SESSION_OPTIONAL: exec.agent.session.header.id },
+      resolve: exec => exec.agent === undefined ? {} : { TA_SESSION_OPTIONAL: exec.agent.session.header.id },
     })
     registry.register({
       name: 'always-available-fact',
       variables: {
-        DSH_ALWAYS_AVAILABLE: { description: 'Always-available test fact.' },
+        TA_ALWAYS_AVAILABLE: { description: 'Always-available test fact.' },
       },
-      resolve: () => ({ DSH_ALWAYS_AVAILABLE: 'yes' }),
+      resolve: () => ({ TA_ALWAYS_AVAILABLE: 'yes' }),
     })
 
-    expect(registry.collect(execution())).not.toHaveProperty('DSH_SESSION_OPTIONAL')
-    expect(registry.collect(execution()).DSH_ALWAYS_AVAILABLE).toBe('yes')
-    expect(registry.collect(execution('session-b')).DSH_SESSION_OPTIONAL).toBe('session-b')
+    expect(registry.collect(execution())).not.toHaveProperty('TA_SESSION_OPTIONAL')
+    expect(registry.collect(execution()).TA_ALWAYS_AVAILABLE).toBe('yes')
+    expect(registry.collect(execution('session-b')).TA_SESSION_OPTIONAL).toBe('session-b')
     expect(registry.list()).toEqual([
       {
         contributor: 'always-available-fact',
         description: 'Always-available test fact.',
-        key: 'DSH_ALWAYS_AVAILABLE',
+        key: 'TA_ALWAYS_AVAILABLE',
       },
       {
         contributor: 'optional-session-fact',
         description: 'Optional session-scoped test fact.',
-        key: 'DSH_SESSION_OPTIONAL',
+        key: 'TA_SESSION_OPTIONAL',
       },
     ])
   })
 
   it('rejects duplicate variable ownership at registration time', () => {
     const ctx = new Context()
-    const registry = new ShellEnvRegistry(ctx, { taHome: './test-dsh-home' })
+    const registry = new ShellEnvRegistry(ctx, { taHome: './test-ta-home' })
     registry.register({
       name: 'first',
-      variables: { DSH_SHARED: { description: 'First owner.' } },
-      resolve: () => ({ DSH_SHARED: 'first' }),
+      variables: { TA_SHARED: { description: 'First owner.' } },
+      resolve: () => ({ TA_SHARED: 'first' }),
     })
 
     expect(() => registry.register({
       name: 'second',
-      variables: { DSH_SHARED: { description: 'Second owner.' } },
-      resolve: () => ({ DSH_SHARED: 'second' }),
-    })).toThrow(/DSH_SHARED.*first.*second|DSH_SHARED.*second.*first/)
+      variables: { TA_SHARED: { description: 'Second owner.' } },
+      resolve: () => ({ TA_SHARED: 'second' }),
+    })).toThrow(/TA_SHARED.*first.*second|TA_SHARED.*second.*first/)
   })
 
   it('rejects duplicate contributor names and malformed declarations', () => {
-    const registry = new ShellEnvRegistry(new Context(), { taHome: './test-dsh-home' })
+    const registry = new ShellEnvRegistry(new Context(), { taHome: './test-ta-home' })
     registry.register({
       name: 'declared',
-      variables: { DSH_DECLARED: { description: 'Declared fact.' } },
+      variables: { TA_DECLARED: { description: 'Declared fact.' } },
       resolve: () => ({}),
     })
 
     expect(() => registry.register({
       name: 'declared',
-      variables: { DSH_ANOTHER: { description: 'Another fact.' } },
+      variables: { TA_ANOTHER: { description: 'Another fact.' } },
       resolve: () => ({}),
     })).toThrow(/already registered/)
     expect(() => registry.register({
       name: ' ',
-      variables: { DSH_BLANK_NAME: { description: 'Blank owner.' } },
+      variables: { TA_BLANK_NAME: { description: 'Blank owner.' } },
       resolve: () => ({}),
     })).toThrow(/name must be non-empty/)
     expect(() => registry.register({
       name: 'invalid-key',
-      variables: { dsh_invalid: { description: 'Invalid key.' } } as unknown as Record<'DSH_INVALID', { description: string }>,
+      variables: { ta_invalid: { description: 'Invalid key.' } } as unknown as Record<'TA_INVALID', { description: string }>,
       resolve: () => ({}),
     })).toThrow(/invalid key/)
     expect(() => registry.register({
       name: 'reserved-key',
-      variables: { DSH_HOME: { description: 'Reserved key.' } },
+      variables: { TA_HOME: { description: 'Reserved key.' } },
       resolve: () => ({}),
     })).toThrow(/reserved key/)
     expect(() => registry.register({
       name: 'blank-description',
-      variables: { DSH_BLANK_DESCRIPTION: { description: ' ' } },
+      variables: { TA_BLANK_DESCRIPTION: { description: ' ' } },
       resolve: () => ({}),
     })).toThrow(/must describe/)
   })
 
   it('rejects undeclared variables returned by a contributor', () => {
     const ctx = new Context()
-    const registry = new ShellEnvRegistry(ctx, { taHome: './test-dsh-home' })
+    const registry = new ShellEnvRegistry(ctx, { taHome: './test-ta-home' })
     registry.register({
       name: 'drifted-provider',
-      variables: { DSH_DECLARED: { description: 'Declared fact.' } },
-      resolve: () => ({ DSH_UNDECLARED: 'bad' }),
+      variables: { TA_DECLARED: { description: 'Declared fact.' } },
+      resolve: () => ({ TA_UNDECLARED: 'bad' }),
     })
 
-    expect(() => registry.collect(execution())).toThrow(/drifted-provider.*DSH_UNDECLARED/)
+    expect(() => registry.collect(execution())).toThrow(/drifted-provider.*TA_UNDECLARED/)
   })
 
   it('rejects non-string values returned by a contributor', () => {
-    const registry = new ShellEnvRegistry(new Context(), { taHome: './test-dsh-home' })
+    const registry = new ShellEnvRegistry(new Context(), { taHome: './test-ta-home' })
     registry.register({
       name: 'wrong-value-type',
-      variables: { DSH_STRING: { description: 'String fact.' } },
-      resolve: () => ({ DSH_STRING: 42 }) as unknown as Record<'DSH_STRING', string>,
+      variables: { TA_STRING: { description: 'String fact.' } },
+      resolve: () => ({ TA_STRING: 42 }) as unknown as Record<'TA_STRING', string>,
     })
 
-    expect(() => registry.collect(execution())).toThrow(/wrong-value-type.*non-string.*DSH_STRING/)
+    expect(() => registry.collect(execution())).toThrow(/wrong-value-type.*non-string.*TA_STRING/)
   })
 
   it('removes an effect-scoped contributor when its plugin is disposed', async () => {
     const ctx = new Context()
-    const registry = new ShellEnvRegistry(ctx, { taHome: './test-dsh-home' })
+    const registry = new ShellEnvRegistry(ctx, { taHome: './test-ta-home' })
     const fiber = await ctx.plugin({
       inject: ['shellEnv'],
       apply(inner: Context) {
         inner.shellEnv.register({
           name: 'temporary',
-          variables: { DSH_TEMPORARY: { description: 'Temporary fact.' } },
-          resolve: () => ({ DSH_TEMPORARY: 'present' }),
+          variables: { TA_TEMPORARY: { description: 'Temporary fact.' } },
+          resolve: () => ({ TA_TEMPORARY: 'present' }),
         })
       },
     })
 
-    expect(registry.collect(execution()).DSH_TEMPORARY).toBe('present')
+    expect(registry.collect(execution()).TA_TEMPORARY).toBe('present')
     await fiber.dispose()
-    expect(registry.collect(execution())).not.toHaveProperty('DSH_TEMPORARY')
+    expect(registry.collect(execution())).not.toHaveProperty('TA_TEMPORARY')
   })
 
   it('returns an explicit contributor disposer', () => {
-    const registry = new ShellEnvRegistry(new Context(), { taHome: './test-dsh-home' })
+    const registry = new ShellEnvRegistry(new Context(), { taHome: './test-ta-home' })
     const dispose = registry.register({
       name: 'explicit-disposal',
-      variables: { DSH_EXPLICIT_DISPOSAL: { description: 'Explicitly disposed fact.' } },
-      resolve: () => ({ DSH_EXPLICIT_DISPOSAL: 'present' }),
+      variables: { TA_EXPLICIT_DISPOSAL: { description: 'Explicitly disposed fact.' } },
+      resolve: () => ({ TA_EXPLICIT_DISPOSAL: 'present' }),
     })
 
-    expect(registry.collect(execution()).DSH_EXPLICIT_DISPOSAL).toBe('present')
+    expect(registry.collect(execution()).TA_EXPLICIT_DISPOSAL).toBe('present')
     dispose()
-    expect(registry.collect(execution())).not.toHaveProperty('DSH_EXPLICIT_DISPOSAL')
+    expect(registry.collect(execution())).not.toHaveProperty('TA_EXPLICIT_DISPOSAL')
   })
 
   it('the plugin registers the service with no contributors on load', async () => {

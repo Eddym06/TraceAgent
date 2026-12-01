@@ -164,7 +164,7 @@ describe('session cwd resolution', () => {
     await expect(sessionCwd(context({ physicalRoot, logicalRoot: join(cwd, 'other'), sessionId: 'session' }) as never, execution(cwd) as never, 'file.txt'))
       .rejects.toThrow('does not match session')
 
-    const root = mkdtempSync(join(tmpdir(), 'dsh-tool-fs-session-cwd-'))
+    const root = mkdtempSync(join(tmpdir(), 'ta-tool-fs-session-cwd-'))
     const physical = join(root, 'physical')
     const link = join(root, 'link')
     try {

@@ -49,7 +49,7 @@ function run(ctx: Context, arguments_: unknown): Promise<Awaited<ReturnType<Cont
 
 describe('multi_file_edit', () => {
   it('applies explicit replacements atomically', async () => {
-    const root = await tempRoot('dsh-multi-file-edit-')
+    const root = await tempRoot('ta-multi-file-edit-')
     const first = join(root, 'first.ts')
     const second = join(root, 'second.ts')
     await writeFile(first, 'const value = 1\n')
@@ -79,7 +79,7 @@ describe('multi_file_edit', () => {
   })
 
   it('rolls back earlier files when a later edit fails', async () => {
-    const root = await tempRoot('dsh-multi-file-edit-')
+    const root = await tempRoot('ta-multi-file-edit-')
     const first = join(root, 'first.ts')
     const second = join(root, 'second.ts')
     await writeFile(first, 'const value = 1\n')
@@ -99,7 +99,7 @@ describe('multi_file_edit', () => {
   })
 
   it('previews the complete operation and publishes no changes', async () => {
-    const root = await tempRoot('dsh-multi-file-edit-')
+    const root = await tempRoot('ta-multi-file-edit-')
     const file = join(root, 'preview.ts')
     await writeFile(file, 'const value = 1\n')
     const ctx = await setup(root)
@@ -115,7 +115,7 @@ describe('multi_file_edit', () => {
   })
 
   it('counts every replaced occurrence under replace_all', async () => {
-    const root = await tempRoot('dsh-multi-file-edit-')
+    const root = await tempRoot('ta-multi-file-edit-')
     await writeFile(join(root, 'many.ts'), 'let a = 1\nlet b = 1\nlet c = 1\n')
     const ctx = await setup(root)
 
@@ -136,8 +136,8 @@ describe('multi_file_edit', () => {
   })
 
   it('rejects a path outside the workspace before writing anything', async () => {
-    const root = await tempRoot('dsh-multi-file-edit-')
-    const outside = await tempRoot('dsh-multi-file-outside-')
+    const root = await tempRoot('ta-multi-file-edit-')
+    const outside = await tempRoot('ta-multi-file-outside-')
     await writeFile(join(outside, 'other.ts'), 'value = 1\n')
     const ctx = await setup(root)
 
@@ -151,7 +151,7 @@ describe('multi_file_edit', () => {
   })
 
   it('rejects an absent path', async () => {
-    const root = await tempRoot('dsh-multi-file-edit-')
+    const root = await tempRoot('ta-multi-file-edit-')
     await writeFile(join(root, 'here.ts'), 'value = 1\n')
     const ctx = await setup(root)
 
@@ -163,7 +163,7 @@ describe('multi_file_edit', () => {
   })
 
   it('applies several entries for one file in order and reports one row for it', async () => {
-    const root = await tempRoot('dsh-multi-file-edit-')
+    const root = await tempRoot('ta-multi-file-edit-')
     await writeFile(join(root, 'here.ts'), 'value = 1\nother = 1\n')
     await writeFile(join(root, 'there.ts'), 'x = 1\n')
     const ctx = await setup(root)
@@ -184,7 +184,7 @@ describe('multi_file_edit', () => {
   })
 
   it('names the failing entry and leaves every file unchanged', async () => {
-    const root = await tempRoot('dsh-multi-file-edit-')
+    const root = await tempRoot('ta-multi-file-edit-')
     await writeFile(join(root, 'here.ts'), 'value = 1\n')
     await writeFile(join(root, 'there.ts'), 'x = 1\n')
     const ctx = await setup(root)
@@ -203,7 +203,7 @@ describe('multi_file_edit', () => {
   })
 
   it('previews several entries for one file without changing it', async () => {
-    const root = await tempRoot('dsh-multi-file-edit-')
+    const root = await tempRoot('ta-multi-file-edit-')
     await writeFile(join(root, 'here.ts'), 'value = 1\n')
     const ctx = await setup(root)
 
@@ -220,7 +220,7 @@ describe('multi_file_edit', () => {
   })
 
   it('restores every file when a configured check fails', async () => {
-    const root = await tempRoot('dsh-multi-file-edit-')
+    const root = await tempRoot('ta-multi-file-edit-')
     await writeFile(join(root, 'a.ts'), 'value = 1\n')
     await writeFile(join(root, 'b.ts'), 'value = 1\n')
     const ctx = await setup(root, {

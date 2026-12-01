@@ -290,7 +290,7 @@ async function replace(
 
 describe('ast_replace tool', { timeout: 30_000 }, () => {
   it('rewrites matched nodes and leaves the same text inside a comment alone', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-replace-'))
     roots.push(root)
     await writeFile(join(root, 'sample.ts'), '// fetch(url)\nconst result = fetch(url)\n')
     const ctx = await setup(root)
@@ -305,7 +305,7 @@ describe('ast_replace tool', { timeout: 30_000 }, () => {
   })
 
   it('plans and validates a preview without changing a file', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-replace-'))
     roots.push(root)
     await writeFile(join(root, 'sample.ts'), 'const result = fetch(url)\n')
     const ctx = await setup(root)
@@ -318,7 +318,7 @@ describe('ast_replace tool', { timeout: 30_000 }, () => {
   })
 
   it('reports nothing changed when the rewrite reproduces the matched text', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-replace-'))
     roots.push(root)
     await writeFile(join(root, 'sample.ts'), 'const result = fetch(url)\n')
     const ctx = await setup(root)
@@ -331,7 +331,7 @@ describe('ast_replace tool', { timeout: 30_000 }, () => {
   })
 
   it('fails the whole call when the plan exceeds the rewrite limit, leaving every file untouched', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-replace-'))
     roots.push(root)
     await writeFile(join(root, 'sample.ts'), 'fetch(one)\nfetch(two)\n')
     const ctx = await setup(root, { maxRewrites: 1 })
@@ -344,7 +344,7 @@ describe('ast_replace tool', { timeout: 30_000 }, () => {
   })
 
   it('rejects an empty rewrite so an unset argument cannot delete code', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-replace-'))
     roots.push(root)
     await writeFile(join(root, 'sample.ts'), 'fetch(url)\n')
     const ctx = await setup(root)
@@ -356,8 +356,8 @@ describe('ast_replace tool', { timeout: 30_000 }, () => {
   })
 
   it('rejects a path outside the workspace', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
-    const outside = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-outside-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-replace-'))
+    const outside = await mkdtemp(join(tmpdir(), 'ta-ast-replace-outside-'))
     roots.push(root, outside)
     await writeFile(join(outside, 'other.ts'), 'fetch(url)\n')
     const ctx = await setup(root)
@@ -369,7 +369,7 @@ describe('ast_replace tool', { timeout: 30_000 }, () => {
   })
 
   it('returns an empty success result when the pattern matches nothing', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-replace-'))
     roots.push(root)
     await writeFile(join(root, 'sample.ts'), 'const value = 1\n')
     const ctx = await setup(root)
@@ -381,7 +381,7 @@ describe('ast_replace tool', { timeout: 30_000 }, () => {
   })
 
   it('restores the rewrite when a configured check fails', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-replace-'))
     roots.push(root)
     await writeFile(join(root, 'sample.ts'), 'const result = fetch(url)\n')
     const ctx = await setup(root, undefined, {
@@ -397,7 +397,7 @@ describe('ast_replace tool', { timeout: 30_000 }, () => {
   })
 
   it('runs the same validation for a preview and still leaves the file untouched', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-replace-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-replace-'))
     roots.push(root)
     await writeFile(join(root, 'sample.ts'), 'const result = fetch(url)\n')
     const ctx = await setup(root, undefined, {
@@ -433,7 +433,7 @@ describe('ast_replace publication', { timeout: 30_000 }, () => {
   }
 
   it('restores every file already written when a later write fails', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-publish-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-publish-'))
     roots.push(root)
     await writeFile(join(root, 'a.ts'), 'const x = a.ts\n')
     await writeFile(join(root, 'b.ts'), 'const x = b.ts\n')
@@ -458,7 +458,7 @@ describe('ast_replace publication', { timeout: 30_000 }, () => {
   })
 
   it('names the files a failing rollback could not restore', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-publish-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-publish-'))
     roots.push(root)
     await writeFile(join(root, 'a.ts'), 'const x = a.ts\n')
     await writeFile(join(root, 'b.ts'), 'const x = b.ts\n')
@@ -485,7 +485,7 @@ describe('ast_replace publication', { timeout: 30_000 }, () => {
   })
 
   it('renders no file results and no observations for an empty plan', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-publish-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-publish-'))
     roots.push(root)
     const ctx = await setup(root)
 
@@ -528,7 +528,7 @@ async function search(ctx: Context, paths: string[]): Promise<Awaited<ReturnType
 // rest of the repository; these are wall-clock waits for real processes.
 describe('ast_search tool', { timeout: 30_000 }, () => {
   it('returns structured matches and ignores the same text inside a comment', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-grep-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-grep-'))
     roots.push(root)
     await writeFile(join(root, 'sample.ts'), '// fetch(url)\nconst result = fetch(url)\n')
     const ctx = await setup(root)
@@ -553,8 +553,8 @@ describe('ast_search tool', { timeout: 30_000 }, () => {
   })
 
   it('rejects a path outside the workspace before spawning the binary', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-grep-'))
-    const outside = await mkdtemp(join(tmpdir(), 'dsh-ast-outside-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-grep-'))
+    const outside = await mkdtemp(join(tmpdir(), 'ta-ast-outside-'))
     roots.push(root, outside)
     await writeFile(join(outside, 'other.ts'), 'fetch(url)\n')
     const ctx = await setup(root)
@@ -566,7 +566,7 @@ describe('ast_search tool', { timeout: 30_000 }, () => {
   })
 
   it('rejects an absent path', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-grep-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-grep-'))
     roots.push(root)
     const ctx = await setup(root)
 
@@ -577,7 +577,7 @@ describe('ast_search tool', { timeout: 30_000 }, () => {
   })
 
   it('returns an empty success result when the pattern matches nothing', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-ast-grep-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-ast-grep-'))
     roots.push(root)
     await writeFile(join(root, 'sample.ts'), 'const value = 1\n')
     const ctx = await setup(root)

@@ -22,7 +22,7 @@ import type { SubprocessHandle, SubprocessOutcome, SubprocessOutputReader, Subpr
 import { MAX_TIMER_DELAY_MS } from '@eddym06/traceagent-timeout'
 import type { ShellProcess } from '@eddym06/traceagent-shell'
 
-const spillDir = mkdtempSync(join(tmpdir(), 'dsh-pwsh-exec-spec-'))
+const spillDir = mkdtempSync(join(tmpdir(), 'ta-pwsh-exec-spec-'))
 
 afterAll(() => {
   rmSync(spillDir, { recursive: true, force: true })
@@ -48,12 +48,12 @@ function createContext(): Context {
 
 /** A private file barrier keeps the command alive until the test releases it. */
 function commandBarrier() {
-  const dir = mkdtempSync(join(tmpdir(), 'dsh-pwsh-barrier-'))
+  const dir = mkdtempSync(join(tmpdir(), 'ta-pwsh-barrier-'))
   tempDirs.push(dir)
   const path = join(dir, 'release')
   return {
-    command: 'while (-not (Test-Path -LiteralPath $env:DSH_TEST_RELEASE)) { Start-Sleep -Milliseconds 20 }',
-    env: { DSH_TEST_RELEASE: path },
+    command: 'while (-not (Test-Path -LiteralPath $env:TA_TEST_RELEASE)) { Start-Sleep -Milliseconds 20 }',
+    env: { TA_TEST_RELEASE: path },
     release: () => { writeFileSync(path, '') },
   }
 }
@@ -144,7 +144,7 @@ describe('resolvePwshPath and candidatePwshPaths (pure, every platform)', () => 
   })
 
   it('returns the first EXISTING win32 candidate, else pwsh', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'dsh-pwsh-resolve-'))
+    const dir = mkdtempSync(join(tmpdir(), 'ta-pwsh-resolve-'))
     tempDirs.push(dir)
     const store = join(dir, 'store')
     mkdirSync(store, { recursive: true })
@@ -162,7 +162,7 @@ describe('resolvePwshPath and candidatePwshPaths (pure, every platform)', () => 
   it('accepts a link-shaped PATH candidate whose target cannot be stat-ed', () => {
     // Store app execution aliases stat as EACCES but lstat as a link; a
     // dangling symlink reproduces that split on every platform.
-    const dir = mkdtempSync(join(tmpdir(), 'dsh-pwsh-resolve-link-'))
+    const dir = mkdtempSync(join(tmpdir(), 'ta-pwsh-resolve-link-'))
     tempDirs.push(dir)
     const store = join(dir, 'store')
     mkdirSync(store, { recursive: true })
@@ -173,7 +173,7 @@ describe('resolvePwshPath and candidatePwshPaths (pure, every platform)', () => 
   })
 
   it('skips a directory candidate and falls through to the PATH-resolution default', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'dsh-pwsh-resolve-dir-'))
+    const dir = mkdtempSync(join(tmpdir(), 'ta-pwsh-resolve-dir-'))
     tempDirs.push(dir)
     const store = join(dir, 'store')
     mkdirSync(join(store, 'pwsh.exe'), { recursive: true })
@@ -302,8 +302,8 @@ describe.skipIf(!hasPwsh)('PwshLocalExecutor.run', () => {
   })
 
   it('uses config cwd, overridable per call', async () => {
-    const first = mkdtempSync(join(tmpdir(), 'dsh-pwsh-cwd-a-'))
-    const second = mkdtempSync(join(tmpdir(), 'dsh-pwsh-cwd-b-'))
+    const first = mkdtempSync(join(tmpdir(), 'ta-pwsh-cwd-a-'))
+    const second = mkdtempSync(join(tmpdir(), 'ta-pwsh-cwd-b-'))
     tempDirs.push(first, second)
     const { bash } = await setup({ cwd: first })
     const fromConfig = await bash.run(bash.resolve({ command: '(Get-Location).Path' }))
@@ -393,23 +393,23 @@ describe.skipIf(!hasPwsh)('PwshLocalExecutor.run', () => {
 
   it('rejects on spawn failure (bad workdir)', async () => {
     const { bash } = await setup()
-    await expect(bash.run(bash.resolve({ command: 'Write-Output ok', workdir: '/nonexistent-dsh' }))).rejects.toThrow(/ENOENT/)
+    await expect(bash.run(bash.resolve({ command: 'Write-Output ok', workdir: '/nonexistent-ta' }))).rejects.toThrow(/ENOENT/)
   })
 
   it('resolve() carries stdin/env/taEnv onto the spec, and run() threads them to the command', async () => {
     const { bash } = await setup()
     const spec = bash.resolve({
-      command: '$s = ([Console]::In.ReadToEnd()).TrimEnd(); Write-Output $s; Write-Output "[$env:SEAM_VAR][$env:DSH_SEAM_VAR]"',
+      command: '$s = ([Console]::In.ReadToEnd()).TrimEnd(); Write-Output $s; Write-Output "[$env:SEAM_VAR][$env:TA_SEAM_VAR]"',
       stdin: 'piped\n',
       env: { SEAM_VAR: 'env-ok' },
-      taEnv: { DSH_SEAM_VAR: 'dsh-ok' },
+      taEnv: { TA_SEAM_VAR: 'ta-ok' },
     })
     // resolve() keeps the optional input/environment fields verbatim.
     expect(spec.stdin).toBe('piped\n')
     expect(spec.env).toEqual({ SEAM_VAR: 'env-ok' })
-    expect(spec.taEnv).toEqual({ DSH_SEAM_VAR: 'dsh-ok' })
+    expect(spec.taEnv).toEqual({ TA_SEAM_VAR: 'ta-ok' })
     const result = await bash.run(spec)
-    expect(lf(result.stdout.text)).toBe('piped\n[env-ok][dsh-ok]\n')
+    expect(lf(result.stdout.text)).toBe('piped\n[env-ok][ta-ok]\n')
   })
 
   it('resolve() omits stdin/env/taEnv when the request supplies none', async () => {
@@ -443,16 +443,16 @@ describe.skipIf(!hasPwsh)('PwshLocalExecutor.start (background process handles)'
   it('threads stdin and extra env into a background process', async () => {
     const { bash } = await setup()
     const proc = bash.start(bash.resolve({
-      command: '$s = ([Console]::In.ReadToEnd()).TrimEnd(); Write-Output $s; Write-Output "[$env:BG_VAR][$env:DSH_BG_VAR]"',
+      command: '$s = ([Console]::In.ReadToEnd()).TrimEnd(); Write-Output $s; Write-Output "[$env:BG_VAR][$env:TA_BG_VAR]"',
       stdin: 'bg-stdin\n',
       env: { BG_VAR: 'bg-env' },
-      taEnv: { DSH_BG_VAR: 'bg-dsh-env' },
+      taEnv: { TA_BG_VAR: 'bg-ta-env' },
     }))
     await proc.done
     expect(proc.status).toBe('completed')
     expect(proc.signal).toBeNull()
     expect(proc.exitCode).toBe(0)
-    expect(lf(proc.readOutput().delta)).toBe('bg-stdin\n[bg-env][bg-dsh-env]\n')
+    expect(lf(proc.readOutput().delta)).toBe('bg-stdin\n[bg-env][bg-ta-env]\n')
   })
 
   it('readOutput is consuming: increments are never re-delivered, and reads stay valid after exit', async ({ task }) => {
@@ -556,7 +556,7 @@ describe.skipIf(!hasPwsh)('PwshLocalExecutor.start (background process handles)'
 
   it('an asynchronous creation failure settles as killed with a stage-neutral note', async () => {
     const { bash } = await setup()
-    const proc = bash.start(bash.resolve({ command: 'Write-Output ok', workdir: '/nonexistent-dsh' }))
+    const proc = bash.start(bash.resolve({ command: 'Write-Output ok', workdir: '/nonexistent-ta' }))
     // done resolves (never rejects) even though the process never ran.
     await expect(proc.done).resolves.toBeUndefined()
     expect(proc.status).toBe('killed')

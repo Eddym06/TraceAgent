@@ -877,8 +877,8 @@ describe('upload, drag and a persistent profile (real Chromium)', () => {
 
   it('keeps cookies between sessions with a persistent profile, and serves it to one session at a time', async () => {
     const home = await mkdtemp(join(tmpdir(), 'ta-profile-'))
-    const previous = process.env.DSH_HOME
-    process.env.DSH_HOME = home
+    const previous = process.env.TA_HOME
+    process.env.TA_HOME = home
     const ctx = await setup({ profileDir: home })
     try {
       await run(ctx, 'browser_navigate', { url: `${base}/login-cookie` })
@@ -892,8 +892,8 @@ describe('upload, drag and a persistent profile (real Chromium)', () => {
       expect(existsSync(join(home, 'browser', 'profile'))).toBe(true)
     } finally {
       await ctx.fiber.dispose()
-      if (previous === undefined) delete process.env.DSH_HOME
-      else process.env.DSH_HOME = previous
+      if (previous === undefined) delete process.env.TA_HOME
+      else process.env.TA_HOME = previous
       await removeProfile(home)
     }
   }, 30_000)

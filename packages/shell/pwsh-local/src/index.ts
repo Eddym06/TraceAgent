@@ -13,7 +13,7 @@
  * @module @eddym06/traceagent-pwsh-local
  */
 
-/* jscpd:ignore-start -- this executor mirrors dsh-bash-local call-for-call by
+/* jscpd:ignore-start -- this executor mirrors ta-bash-local call-for-call by
    design (see this package's README), so the two import the same seam surface */
 import { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
@@ -25,7 +25,7 @@ import { clampTimeout, deadline, MAX_TIMER_DELAY_MS, timeoutOf } from '@eddym06/
 /* jscpd:ignore-end */
 import { resolvePwshPath } from './resolve.ts'
 
-/* jscpd:ignore-start -- deliberate call-for-call mirror of dsh-bash-local (Agent Note: pwsh-tool-and-executor). */
+/* jscpd:ignore-start -- deliberate call-for-call mirror of ta-bash-local (Agent Note: pwsh-tool-and-executor). */
 /**
  * Model-friendly environment overrides for PowerShell: disable colors and
  * pagers that would garble tool output. `TERM=dumb` is a POSIX concept and is
@@ -213,7 +213,7 @@ export class PwshLocalExecutor extends ShellExecutor {
   /**
    * The pwsh invocation argv for one resolved spec — the argv-level seam a
    * confining subclass wraps through `ctx.sandbox.confine` (the pwsh twin of
-   * `dsh-bash-local`'s `runArgv`/`startArgv` hooks; see
+   * `ta-bash-local`'s `runArgv`/`startArgv` hooks; see
    * `@eddym06/traceagent-pwsh-sandbox`).
    */
   protected argv(spec: ShellExecSpec): string[] {
@@ -358,7 +358,7 @@ export class PwshLocalExecutor extends ShellExecutor {
   /**
    * Settlement hook for subclasses that attach execution facts to a process.
    * The base implementation is intentionally empty. Mirrored from
-   * `dsh-bash-local` (whose sandboxing subclass consumes the same hook); the
+   * `ta-bash-local` (whose sandboxing subclass consumes the same hook); the
    * pwsh-confining consumer is `@eddym06/traceagent-pwsh-sandbox`.
    * @param _proc - the settled process handle.
    * @param _stderr - the process's retained stderr tail used by subclasses for settlement classification.
