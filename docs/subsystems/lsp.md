@@ -2,7 +2,7 @@
 
 English | [中文](lsp.zh.md)
 
-The LSP seam — a [capability seam](../glossary.md#capability-seam) exposing semantic code navigation on one `ctx.lsp` service, split across packages: Service Definition ([dsh-lsp](../../packages/lsp/lsp), `ctx.lsp` + the provider registry), a generic Service Provider ([dsh-lsp-stdio](../../packages/lsp/lsp-stdio), a configured stdio language-server host), the shipped server catalog ([dsh-lsp-defaults](../../packages/lsp/lsp-defaults), a packaged TypeScript server plus PATH-detected optional ones), and Consumer ([dsh-tool-lsp](../../packages/lsp/tool-lsp), the `lsp` and `impact` tool schemas). LSP is **one optional capability**, not part of the agent-loop spine — so its vocabulary lives here, not in [core.md](core.md). A provider swap does not change how the model asks for navigation.
+The LSP seam — a [capability seam](../glossary.md#capability-seam) exposing semantic code navigation on one `ctx.lsp` service, split across packages: Service Definition ([ta-lsp](../../packages/lsp/lsp), `ctx.lsp` + the provider registry), a generic Service Provider ([ta-lsp-stdio](../../packages/lsp/lsp-stdio), a configured stdio language-server host), the shipped server catalog ([ta-lsp-defaults](../../packages/lsp/lsp-defaults), a packaged TypeScript server plus PATH-detected optional ones), and Consumer ([ta-tool-lsp](../../packages/lsp/tool-lsp), the `lsp` and `impact` tool schemas). LSP is **one optional capability**, not part of the agent-loop spine — so its vocabulary lives here, not in [core.md](core.md). A provider swap does not change how the model asks for navigation.
 
 Source: [`packages/lsp/lsp/src/types.ts`](../../packages/lsp/lsp/src/types.ts)
 
@@ -33,7 +33,7 @@ type LspOperation =
 
 ### The impact walk
 
-`dsh-tool-lsp` registers a second read-only tool, `impact`, that answers how far a change reaches. It adds no operation to the seam: it alternates `findReferences`, which reports the sites that mention a symbol, with `getFileOutline`, which names the innermost symbol containing each site. That name is what the next hop asks about, so the walk continues outward to the callers of the callers — the fact a single reference list cannot express, because a reference is a coordinate rather than a symbol.
+`ta-tool-lsp` registers a second read-only tool, `impact`, that answers how far a change reaches. It adds no operation to the seam: it alternates `findReferences`, which reports the sites that mention a symbol, with `getFileOutline`, which names the innermost symbol containing each site. That name is what the next hop asks about, so the walk continues outward to the callers of the callers — the fact a single reference list cannot express, because a reference is a coordinate rather than a symbol.
 
 Composing the two also makes the walk wider than a call graph: every reference is a step, so an import, a type-only use, or a reassignment is reported as impact even though none is a call. The traversal is breadth-first, so a reached symbol's distance is the shortest hop count and the report is ordered nearest first; identity is the document plus the identifier's start, so a mutually recursive graph terminates. Documents are identified by path throughout, converted from the location URIs through the provider's canonical workspace URI.
 
@@ -226,7 +226,7 @@ interface LspService {
 }
 ```
 
-`LspProviderId` is the seam's branded id (`Branded<'LspProviderId'>` from [dsh-brand](../../packages/util/brand)); `LspError` extends `HarnessError` with stable codes such as `LSP_INVALID_PROVIDER`, `LSP_CONFLICT`, `LSP_UNAVAILABLE`, `LSP_DISPOSED`, `LSP_UNSUPPORTED_OPERATION`, and `LSP_MALFORMED_RESPONSE`, which callers route on instead of parsing `message`.
+`LspProviderId` is the seam's branded id (`Branded<'LspProviderId'>` from [ta-brand](../../packages/util/brand)); `LspError` extends `HarnessError` with stable codes such as `LSP_INVALID_PROVIDER`, `LSP_CONFLICT`, `LSP_UNAVAILABLE`, `LSP_DISPOSED`, `LSP_UNSUPPORTED_OPERATION`, and `LSP_MALFORMED_RESPONSE`, which callers route on instead of parsing `message`.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

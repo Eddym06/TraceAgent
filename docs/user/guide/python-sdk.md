@@ -2,7 +2,7 @@
 
 English | [中文](python-sdk.zh.md)
 
-This tutorial installs the published Python SDK, runs the shipped standalone minimal profile, and shows how to customize the same `dsh` profile from your own program.
+This tutorial installs the published Python SDK, runs the shipped standalone minimal profile, and shows how to customize the same `ta` profile from your own program.
 
 ## Prerequisites
 
@@ -34,7 +34,7 @@ py -3.10 -m venv .venv
 python -m pip install traceagent-sdk
 ```
 
-The installation includes a matching native runtime wheel and the `dsh` command. Normal SDK execution needs no system Node.js. Repository contributors who build the artifacts should use the [Python contributor workflow](../../../python/development.md).
+The installation includes a matching native runtime wheel and the `ta` command. Normal SDK execution needs no system Node.js. Repository contributors who build the artifacts should use the [Python contributor workflow](../../../python/development.md).
 
 ## Run the checked-in example
 
@@ -61,7 +61,7 @@ Run one task with explicit workspace and home paths:
 ```sh
 python python/sdk/examples/minimal.py \
   --workspace /absolute/path/to/disposable-workspace \
-  --ta-home /absolute/path/to/example-dsh-home \
+  --ta-home /absolute/path/to/example-ta-home \
   --session-id example-001 \
   "Inspect the repository and fix the failing tests."
 ```
@@ -71,7 +71,7 @@ python python/sdk/examples/minimal.py \
 ```powershell
 python python/sdk/examples/minimal.py `
   --workspace C:\work\disposable-workspace `
-  --ta-home C:\work\example-dsh-home `
+  --ta-home C:\work\example-ta-home `
   --session-id example-001 `
   "Inspect the repository and fix the failing tests."
 ```
@@ -86,13 +86,13 @@ from pathlib import Path
 from traceagent import TraceAgent
 
 workspace = Path("/absolute/path/to/disposable-workspace").resolve()
-dsh_home = Path("/absolute/path/to/example-dsh-home").resolve()
+ta_home = Path("/absolute/path/to/example-ta-home").resolve()
 with TraceAgent(
     provider="deepseek-official",
     model="deepseek-v4-flash",
     max_tokens=49_152,
     cwd=str(workspace),
-    dsh_home=str(dsh_home),
+    ta_home=str(ta_home),
     profile="sdk-minimal",
 ) as harness:
     result = harness.run(
@@ -112,7 +112,7 @@ Use `traceagent plugin` for dependencies and bundle layers that should persist i
 ### Linux and macOS
 
 ```sh
-export DSH_HOME=/absolute/path/to/example-dsh-home
+export TA_HOME=/absolute/path/to/example-ta-home
 traceagent --profile sdk-minimal --dump-default-config >/dev/null
 traceagent plugin --profile sdk-minimal add file:/absolute/path/to/my-plugin-bundle
 ```
@@ -120,12 +120,12 @@ traceagent plugin --profile sdk-minimal add file:/absolute/path/to/my-plugin-bun
 ### Windows PowerShell
 
 ```powershell
-$env:DSH_HOME = "C:\work\example-dsh-home"
+$env:TA_HOME = "C:\work\example-ta-home"
 traceagent --profile sdk-minimal --dump-default-config | Out-Null
 traceagent plugin --profile sdk-minimal add file:C:/work/my-plugin-bundle
 ```
 
-The first command initializes the shipped standalone profile. The second forwards package management to `pnpm`, then records any installed package that exports a `dsh.bundle` layer. Install `pnpm` only for this management command; launching the installed SDK does not need it. Edit `$DSH_HOME/profiles/sdk-minimal/cordis.patch.yml` for persistent row changes, or pass patch files from Python for per-launch changes.
+The first command initializes the shipped standalone profile. The second forwards package management to `pnpm`, then records any installed package that exports a `ta.bundle` layer. Install `pnpm` only for this management command; launching the installed SDK does not need it. Edit `$TA_HOME/profiles/sdk-minimal/cordis.patch.yml` for persistent row changes, or pass patch files from Python for per-launch changes.
 
 Another `profile` is valid when it includes `@eddym06/traceagent-sdk-app` or another JSON-RPC server row. Missing server rows, unresolved plugins, and invalid patches fail during startup instead of falling back to another composition.
 
@@ -144,22 +144,22 @@ The bundled runtime includes `str_replace_editor`, but `sdk-minimal` omits it fr
       name: '@eddym06/traceagent-tool-str-replace-editor'
 ```
 
-Pass `patches=("/absolute/path/to/editor.patch.yml",)` when constructing `TraceAgent(profile="sdk-minimal", ...)`, or put the patch in `$DSH_HOME/profiles/sdk-minimal/cordis.patch.yml` for persistent configuration. On the next runtime launch, model requests include `str_replace_editor` beside the persistent shell. The local filesystem provider uses the runtime working directory for relative paths; like the minimal shell, it does not confine access to that directory. For the standard `sdk` profile, insert only the editor row so it uses the existing filesystem provider and policies.
+Pass `patches=("/absolute/path/to/editor.patch.yml",)` when constructing `TraceAgent(profile="sdk-minimal", ...)`, or put the patch in `$TA_HOME/profiles/sdk-minimal/cordis.patch.yml` for persistent configuration. On the next runtime launch, model requests include `str_replace_editor` beside the persistent shell. The local filesystem provider uses the runtime working directory for relative paths; like the minimal shell, it does not confine access to that directory. For the standard `sdk` profile, insert only the editor row so it uses the existing filesystem provider and policies.
 
 ## Understand the minimal profile
 
 | Property | Value |
 |---|---|
-| System prompt | `DSH_SYSTEM_PROMPT`, falling back to `You are a helpful software engineer assistant.` |
-| Model in `minimal.py` | `--model`, then `DSH_MODEL`, then `deepseek-v4-flash` |
+| System prompt | `TA_SYSTEM_PROMPT`, falling back to `You are a helpful software engineer assistant.` |
+| Model in `minimal.py` | `--model`, then `TA_MODEL`, then `deepseek-v4-flash` |
 | Model-facing tool | Persistent `bash` on Linux/macOS or `pwsh` on Windows |
 | Shell timeout | 300 seconds |
 | Runtime context and compaction | Absent |
-| Session persistence | Uncompressed JSONL under `<dsh_home>/sessions` |
+| Session persistence | Uncompressed JSONL under `<ta_home>/sessions` |
 
-The profile's sole bundle inserts the complete tree over an empty root and does not include `dsh-base`; later base-profile tools therefore cannot appear implicitly. It contains the SDK protocol, one environment-configured DeepSeek adapter, local execution, and persistence, while filesystem tools, settings, managed credentials, telemetry, Web tools, subagents, local instruction discovery, and compaction are absent. It pins `danger-full-access`, so the platform-selected persistent shell can modify any path visible to the runtime; use a disposable checkout or container.
+The profile's sole bundle inserts the complete tree over an empty root and does not include `ta-base`; later base-profile tools therefore cannot appear implicitly. It contains the SDK protocol, one environment-configured DeepSeek adapter, local execution, and persistence, while filesystem tools, settings, managed credentials, telemetry, Web tools, subagents, local instruction discovery, and compaction are absent. It pins `danger-full-access`, so the platform-selected persistent shell can modify any path visible to the runtime; use a disposable checkout or container.
 
-The installed wheel still packages the full `web` profile and frontend assets. Run `traceagent web` against an explicit `DSH_HOME` when a Python SDK deployment also needs the browser application; `web` is a separate CLI application and cannot serve a Python SDK client.
+The installed wheel still packages the full `web` profile and frontend assets. Run `traceagent web` against an explicit `TA_HOME` when a Python SDK deployment also needs the browser application; `web` is a separate CLI application and cannot serve a Python SDK client.
 
 Use a fresh home when profiles, plugins, credentials, settings, and sessions must be isolated. Use a fresh session id for independent work; reuse a harness, home, and id only to continue the same durable conversation and session-owned resources.
 

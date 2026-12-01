@@ -67,4 +67,4 @@ Generated English references and graphs are the English source of truth, and the
 
 ## Division of labor
 
-A working agent writes English or Spanish directly and does not translate, generate a briefing, or delegate to a subagent. The [dsh-translate-docs](../../.agents/skills/dsh-translate-docs/SKILL.md) workflow and [translation-prompt.ts](../../scripts/translation-prompt.ts) remain in the tree as the machinery that built the frozen corpus; they are inactive, not deleted. Review owns terminology and accuracy for everything written from here.
+A working agent writes English or Spanish directly and does not translate, generate a briefing, or delegate to a subagent. The [ta-translate-docs](../../.agents/skills/ta-translate-docs/SKILL.md) workflow and [translation-prompt.ts](../../scripts/translation-prompt.ts) remain in the tree as the machinery that built the frozen corpus; they are inactive, not deleted. Review owns terminology and accuracy for everything written from here.

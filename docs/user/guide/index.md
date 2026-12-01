@@ -2,7 +2,7 @@
 
 English | [中文](index.zh.md)
 
-Start the Web UI through the [root README](../../../README.md#run); the command prints its URL. This guide begins after that server is running. The `dsh` process uses its invoking directory as the default filesystem location, but a fresh Web UI has no selected workspace until you add one.
+Start the Web UI through the [root README](../../../README.md#run); the command prints its URL. This guide begins after that server is running. The `ta` process uses its invoking directory as the default filesystem location, but a fresh Web UI has no selected workspace until you add one.
 
 The server needs Node.js `^22.19.0 || >=24.0.0`. Windows installs Node.js 22.17 by default; the command rejects it with the detected version, the required range, and where to install Node.js 24, so a pre-22.19 runtime never looks like a working server.
 
@@ -14,7 +14,7 @@ The [model configuration guide](./providers.md) covers other providers and custo
 
 ## Choose a workspace
 
-Click **Choose workspace**, add the project directory where you started `dsh`, and select it. The session composer remains unavailable until a workspace is selected.
+Click **Choose workspace**, add the project directory where you started `ta`, and select it. The session composer remains unavailable until a workspace is selected.
 
 ## Run a task
 

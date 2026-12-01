@@ -187,7 +187,7 @@ Un término por concepto: **Turno, Paso, Traza, Aprobación, Checkpoint, Reverti
 
 - **Nombre del sistema.** "Hilo" funciona como nombre interno y motivo visual (la traza). Riesgo: es español y los plugins de terceros suelen escribir en inglés. Alternativa: "Strand". Recomendación: **Hilo** como nombre del sistema; los prefijos públicos siguen siendo `--ta-*`.
 - **Glifo.** Uno solo (`TraceGlyph`), vectorial, `currentColor`; aparece en la marca y en el estado vivo de la sesión, nunca repetido por turno. Hoy `FishLogo.tsx` y `TraceGlyph.tsx` conviven en `ui-primitives/src` y `TraceGlyph.tsx:303-326` usa `#fff` duros (VERIFICADO).
-- **`BRAND_GUIDELINES.md:8` ("DSH").** El texto recomienda la abreviatura "DSH" para proyectos de terceros (VERIFICADO). **Texto de reemplazo propuesto, no aplicado:** "Si quieres indicar que tu proyecto funciona con TraceAgent, usa «<nombre> para TraceAgent» o «<nombre> (plugin de TraceAgent)». No uses abreviaturas ni marcas que sugieran respaldo oficial."
+- **`BRAND_GUIDELINES.md:8` ("TA").** El texto recomienda la abreviatura "TA" para proyectos de terceros (VERIFICADO). **Texto de reemplazo propuesto, no aplicado:** "Si quieres indicar que tu proyecto funciona con TraceAgent, usa «<nombre> para TraceAgent» o «<nombre> (plugin de TraceAgent)». No uses abreviaturas ni marcas que sugieran respaldo oficial."
 
 ## 7. Dos direcciones alternativas
 

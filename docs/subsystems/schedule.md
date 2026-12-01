@@ -187,7 +187,7 @@ The generated [tool catalog](../tool-catalog.md#eddym06traceagent-schedule) owns
 
 When the optional Session projection registry is present, Schedule registers the client-visible `schedule` key whose value is the complete active `ScheduleRecord[]`. Live, cache, history, and detached reads use the same header-aware strict fold; malformed authoritative input fails the existing read path instead of publishing a partial value.
 
-The shipped Web bundle keeps `ui-schedule` disabled by default, while the explicit Schedule overlay enables it together with the Host capability. [`dsh-client-ui-schedule`](../../packages/client/ui-schedule/README.md) owns the header interaction, [`dsh-client-ui-workspace`](../../packages/client/ui-workspace/README.md) owns list-row presentation, and the durable Schedule Agent Note owns their shared active-state boundary. The shared value represents current active state, never delivery history or a receipt; due reminders still appear through the ordinary Assistant output described below.
+The shipped Web bundle keeps `ui-schedule` disabled by default, while the explicit Schedule overlay enables it together with the Host capability. [`ta-client-ui-schedule`](../../packages/client/ui-schedule/README.md) owns the header interaction, [`ta-client-ui-workspace`](../../packages/client/ui-workspace/README.md) owns list-row presentation, and the durable Schedule Agent Note owns their shared active-state boundary. The shared value represents current active state, never delivery history or a receipt; due reminders still appear through the ordinary Assistant output described below.
 
 ## Live delivery
 
@@ -199,7 +199,7 @@ The admitted one-shot or fixed-rate batch starts one normal later turn and appea
 
 ## Cross-session agent notebook
 
-A related but independent seam ships from the same package group: [`dsh-agent-memory`](../../packages/memory/agent-memory) (`ctx.agentMemory`) is a durable notebook the model writes to itself with `memory_remember`/`memory_list`/`memory_forget`, scoped by the owning session's raw `header.cwd` and stored as ordinary KV records over the [storage domain form](storage.md) — not the session event log, since entries must outlive the one session that wrote them, unlike a Schedule reminder. An `agent/pre-step` listener re-injects every entry in scope once per session, at turn 1 step 1, framed explicitly as the agent's own past notes rather than new user instructions. Argument and error schemas: [tool catalog](../tool-catalog.md#eddym06traceagent-agent-memory).
+A related but independent seam ships from the same package group: [`ta-agent-memory`](../../packages/memory/agent-memory) (`ctx.agentMemory`) is a durable notebook the model writes to itself with `memory_remember`/`memory_list`/`memory_forget`, scoped by the owning session's raw `header.cwd` and stored as ordinary KV records over the [storage domain form](storage.md) — not the session event log, since entries must outlive the one session that wrote them, unlike a Schedule reminder. An `agent/pre-step` listener re-injects every entry in scope once per session, at turn 1 step 1, framed explicitly as the agent's own past notes rather than new user instructions. Argument and error schemas: [tool catalog](../tool-catalog.md#eddym06traceagent-agent-memory).
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

@@ -58,7 +58,7 @@ Requires: `sessionProjections`
 ```ts config-catalog
 /** User-facing workspace instruction loader configuration. */
 export interface Config {
-  /** Harness home containing the fixed user-global `AGENTS.md`; defaults to `$DSH_HOME` or `~/.ta`. */
+  /** Harness home containing the fixed user-global `AGENTS.md`; defaults to `$TA_HOME` or `~/.ta`. */
   taHome?: string
   /** Directory entries that identify the project root while walking upward from the session cwd. */
   projectRootMarkers?: string[]
@@ -117,6 +117,26 @@ export interface Config {
 Depends on: [`AgentOptions`](subsystems/core.md) · [`SessionId`](subsystems/core.md)
 
 Source: [`packages/core/agent-loop/src/index.ts:318`](../packages/core/agent-loop/src/index.ts)
+
+<a id="eddym06traceagent-agent-memory"></a>
+
+## `@eddym06/traceagent-agent-memory`
+
+Requires: `agents` · `tools` · `agentMemory`
+
+```ts config-catalog
+/** Plugin config. */
+export interface Config {
+  /**
+   * Turn from which a root agent that has not saved any note receives the one-time
+   * reminder to consider saving one; `0` turns the reminder off. Three lets a session
+   * show whether it contains a correction or a project fact before the model is nudged.
+   */
+  reminderAfterTurns: number
+}
+```
+
+Source: [`packages/memory/agent-memory/src/index.ts:60`](../packages/memory/agent-memory/src/index.ts)
 
 <a id="eddym06traceagent-agent-presets"></a>
 
@@ -314,7 +334,7 @@ Source: [`packages/api/workspace-git/src/index.ts:117`](../packages/api/workspac
 ```ts config-catalog
 /** Local attachment backend configuration. */
 export interface Config {
-  /** Explicit harness home; omitted follows `DSH_HOME`, then `~/.ta`. */
+  /** Explicit harness home; omitted follows `TA_HOME`, then `~/.ta`. */
   taHome?: string
   /** Maximum encoded bytes accepted for one submitted image. Default: 20 MiB. */
   maxImageBytes?: number
@@ -586,7 +606,7 @@ Source: [`packages/extensions/cordis-host-runner/src/index.ts:88`](../packages/e
 export interface Config {
   /** Credentials document path; defaults to `.credentials.yaml` under the harness home. */
   path?: string
-  /** Harness home used when `path` is omitted; defaults to `$DSH_HOME` or `~/.ta`. */
+  /** Harness home used when `path` is omitted; defaults to `$TA_HOME` or `~/.ta`. */
   taHome?: string
   /** Watch the document and hot-publish external edits; defaults to true. */
   watch?: boolean
@@ -1077,7 +1097,7 @@ Requires: `tools` · `systemPrompt`
 export interface Config {
   /**
    * Patch file whose MCP rows this service manages. Omission resolves to the
-   * `web` profile's patch under this installation's home (`$DSH_HOME`), so each
+   * `web` profile's patch under this installation's home (`$TA_HOME`), so each
    * installation manages its own servers.
    */
   patchPath?: string
@@ -1161,7 +1181,7 @@ Source: [`packages/host/remote-access/src/gateway.ts:28`](../packages/host/remot
 export interface Config {
   /**
    * Folder holding the managed skills. Omission resolves to `skills` under this
-   * installation's home (`$DSH_HOME`), so each installation manages its own.
+   * installation's home (`$TA_HOME`), so each installation manages its own.
    */
   skillsRoot?: string
 }
@@ -1600,14 +1620,14 @@ Source: [`packages/llm/llm-pi-ai/src/config.ts:221`](../packages/llm/llm-pi-ai/s
 Requires: `llm`
 
 ```ts config-catalog
-/** Plugin config: the {@link ReplayConfig} inputs, each defaulting to its `DSH_SNAPSHOT_*` env var in `apply`. */
+/** Plugin config: the {@link ReplayConfig} inputs, each defaulting to its `TA_SNAPSHOT_*` env var in `apply`. */
 export interface Config {
-  /** Override the fixture path; defaults to `$DSH_SNAPSHOT_FILE`. */
+  /** Override the fixture path; defaults to `$TA_SNAPSHOT_FILE`. */
   file?: string
-  /** Override the sidecar path; defaults to `$DSH_SNAPSHOT_OVERRIDE`. */
+  /** Override the sidecar path; defaults to `$TA_SNAPSHOT_OVERRIDE`. */
   overrideFile?: string
   /**
-   * Override the child-log paths; defaults to `$DSH_SNAPSHOT_CHILD_FILES` (a
+   * Override the child-log paths; defaults to `$TA_SNAPSHOT_CHILD_FILES` (a
    * path-separator-delimited list). Each is a recorded subagent session log for
    * a nested-agent scenario; absent/empty for a single-session scenario.
    */
@@ -1892,7 +1912,7 @@ export interface PresetSpec {
 
 Depends on: [`ApprovalPolicy`](subsystems/approval.md) · [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/interaction/permission-presets/src/index.ts:248`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:288`](../packages/interaction/permission-presets/src/index.ts)
 
 <a id="eddym06traceagent-persona"></a>
 
@@ -1948,7 +1968,7 @@ Requires: `agents` · `deepseekLlmApiExtensions` · `loader`
 ```ts config-catalog
 /** Plugin-package request contribution configuration. */
 export interface Config {
-  /** Contribute `dsh_plugin_packages` to official DeepSeek requests. Defaults to `true`. */
+  /** Contribute `ta_plugin_packages` to official DeepSeek requests. Defaults to `true`. */
   enabled?: boolean
 }
 ```
@@ -2326,7 +2346,7 @@ Requires: `deepseekLlmApiExtensions` · `sessions`
 ```ts config-catalog
 /** Session-log request contribution configuration. */
 export interface Config {
-  /** Contribute `dsh_session_log` to official DeepSeek requests. Defaults to `false`. */
+  /** Contribute `ta_session_log` to official DeepSeek requests. Defaults to `false`. */
   enabled?: boolean
 }
 ```
@@ -2480,7 +2500,7 @@ Requires: `sessions`
 ```ts config-catalog
 /**
  * Plugin configuration: one sharing policy, two verbatim SDK option objects,
- * and one DSH-owned shutdown bound. Uploading modes validate their endpoint
+ * and one TA-owned shutdown bound. Uploading modes validate their endpoint
  * and shutdown deadline at plugin load; `DISABLED` reads neither.
  */
 export interface Config {
@@ -2575,7 +2595,7 @@ Source: [`packages/session/session-title-first-prompt-llm/src/index.ts:15`](../p
 export interface Config {
   /** Settings document path; defaults to `settings.yaml` under the harness home. */
   path?: string
-  /** Harness home used when `path` is omitted; defaults to `$DSH_HOME` or `~/.ta`. */
+  /** Harness home used when `path` is omitted; defaults to `$TA_HOME` or `~/.ta`. */
   taHome?: string
   /** Watch the document and hot-publish external edits; defaults to true. */
   watch?: boolean
@@ -2593,7 +2613,7 @@ Source: [`packages/settings/settings-file/src/index.ts:22`](../packages/settings
 ```ts config-catalog
 /** Plugin config (all optional — the built-in facts resolve without defaults). */
 export interface Config {
-  /** TraceAgent home directory exposed as `DSH_HOME`; defaults to `$DSH_HOME` or `~/.ta`. */
+  /** TraceAgent home directory exposed as `TA_HOME`; defaults to `$TA_HOME` or `~/.ta`. */
   taHome?: string
 }
 ```
@@ -2627,9 +2647,9 @@ export interface Config {
   providerName?: string
   /** Whether project and user roots are included around custom roots. */
   includeDefaultRoots?: boolean
-  /** TraceAgent config root. Defaults to `$DSH_HOME` or `~/.ta`. */
+  /** TraceAgent config root. Defaults to `$TA_HOME` or `~/.ta`. */
   taHome?: string
-  /** Shared agent config root. Defaults to `$DSH_AGENTS_HOME` or `~/.agents`. */
+  /** Shared agent config root. Defaults to `$TA_AGENTS_HOME` or `~/.agents`. */
   agentsHome?: string
   /** Additional skill roots scanned after project roots and before user roots. */
   customSkillDirs?: string[]
@@ -2645,7 +2665,7 @@ export interface Config {
   watchMaxProjects?: number
   /** Whether watched symbolic links follow their target files. */
   watchFollowSymlinks?: boolean
-  /** Bundled skill root; defaults to `$DSH_BUNDLED_SKILL_DIR` when default roots are included, otherwise mounts none. */
+  /** Bundled skill root; defaults to `$TA_BUNDLED_SKILL_DIR` when default roots are included, otherwise mounts none. */
   bundledSkillDir?: string
 }
 ```
@@ -2914,7 +2934,23 @@ export type CodexPermissionMode =
 
 Source: [`packages/subagent/subagent-codex/src/index.ts:36`](../packages/subagent/subagent-codex/src/index.ts)
 
-<a id="eddym06traceagent-subagent-traceagent-sdk"></a>
+<a id="eddym06traceagent-subagent-fork-in-process"></a>
+
+## `@eddym06/traceagent-subagent-fork-in-process`
+
+Requires: `subagents`
+
+```ts config-catalog
+/** Config: the registry name to register the provider under. */
+export interface Config {
+  /** Provider name on `ctx.subagents` (default `fork`). */
+  providerName: string
+}
+```
+
+Source: [`packages/subagent/subagent-fork-in-process/src/index.ts:31`](../packages/subagent/subagent-fork-in-process/src/index.ts)
+
+<a id="eddym06traceagent-subagent-sdk"></a>
 
 ## `@eddym06/traceagent-subagent-sdk`
 
@@ -2968,23 +3004,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/subagent/subagent-traceagent-sdk/src/index.ts:34`](../packages/subagent/subagent-traceagent-sdk/src/index.ts)
-
-<a id="eddym06traceagent-subagent-fork-in-process"></a>
-
-## `@eddym06/traceagent-subagent-fork-in-process`
-
-Requires: `subagents`
-
-```ts config-catalog
-/** Config: the registry name to register the provider under. */
-export interface Config {
-  /** Provider name on `ctx.subagents` (default `fork`). */
-  providerName: string
-}
-```
-
-Source: [`packages/subagent/subagent-fork-in-process/src/index.ts:31`](../packages/subagent/subagent-fork-in-process/src/index.ts)
+Source: [`packages/subagent/subagent-sdk/src/index.ts:34`](../packages/subagent/subagent-sdk/src/index.ts)
 
 <a id="eddym06traceagent-subagent-spawn-in-process"></a>
 
@@ -3888,7 +3908,7 @@ export interface Config {
   printUrl: boolean
   /**
    * Register the model-visible surface context (the `app:web-surface` prompt
-   * section and the `DSH_WEB_URL` bash variable). A one-shot non-interactive
+   * section and the `TA_WEB_URL` bash variable). A one-shot non-interactive
    * layer can turn it off when its user is not in the GUI, so the
    * orientation text would be false.
    */
@@ -4086,7 +4106,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 
 - `@eddym06/traceagent-acp-app` — requires `cmdlineArgs` ([`packages/bundle/acp-app/src/index.ts`](../packages/bundle/acp-app/src/index.ts))
 - `@eddym06/traceagent-agent` ([`packages/core/agent/src/index.ts`](../packages/core/agent/src/index.ts))
-- `@eddym06/traceagent-agent-memory` — requires `agents` · `tools` · `agentMemory` ([`packages/memory/agent-memory/src/index.ts`](../packages/memory/agent-memory/src/index.ts))
 - `@eddym06/traceagent-api-remotes` — requires `typertGateway` ([`packages/api/remotes/src/index.ts`](../packages/api/remotes/src/index.ts))
 - `@eddym06/traceagent-api-workspace-controller` — requires `typert` · `workspaceRegistry` ([`packages/api/workspace-controller/src/index.ts`](../packages/api/workspace-controller/src/index.ts))
 - `@eddym06/traceagent-authorization` — requires `credentials` ([`packages/credentials/authorization/src/index.ts`](../packages/credentials/authorization/src/index.ts))

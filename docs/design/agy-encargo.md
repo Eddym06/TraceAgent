@@ -1,6 +1,6 @@
 # Encargo para agy: pendientes de TraceAgent (fases 1 y 2)
 
-Trabajas en el repositorio `C:\Users\eddym\Downloads\deepseek-harness\deepseek-harness`, en la rama `ta/agy-pendientes` (ya creada desde `ta/fase2-visible`). Eres un agente autónomo: trabaja hasta terminar todos los ítems, sin pedir confirmación, y deja un informe.
+Trabajas en el repositorio local de TraceAgent, en la rama `ta/agy-pendientes` (ya creada desde `ta/fase2-visible`). Eres un agente autónomo: trabaja hasta terminar todos los ítems, sin pedir confirmación, y deja un informe.
 
 ## Contexto que debes leer primero
 1. `AGENTS.md` (reglas del repo) y `packages/AGENTS.md`.

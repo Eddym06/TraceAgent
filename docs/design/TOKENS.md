@@ -12,26 +12,26 @@ Generated from [traceagent-tokens.css](../../packages/client/ui-theme/src/styles
 
 | Token | Light | Dark | HC Light | HC Dark |
 | --- | --- | --- | --- | --- |
-| `--ta-canvas` | `oklch(0.985 0.004 262)` | `oklch(0.165 0.012 265)` | `oklch(0.985 0.004 262)` | `oklch(0.165 0.012 265)` |
-| `--ta-surface-1` | `oklch(1 0 0)` | `oklch(0.2 0.014 265)` | `oklch(1 0 0)` | `oklch(0.2 0.014 265)` |
-| `--ta-surface-2` | `oklch(0.974 0.006 262)` | `oklch(0.235 0.015 265)` | `oklch(0.974 0.006 262)` | `oklch(0.235 0.015 265)` |
-| `--ta-surface-3` | `oklch(0.952 0.008 262)` | `oklch(0.27 0.016 265)` | `oklch(0.952 0.008 262)` | `oklch(0.27 0.016 265)` |
-| `--ta-overlay` | `oklch(0.93 0.01 262)` | `oklch(0.32 0.016 265)` | `oklch(0.93 0.01 262)` | `oklch(0.32 0.016 265)` |
+| `--ta-canvas` | `#f3f4f7` | `#111318` | `#f3f4f7` | `#111318` |
+| `--ta-surface-1` | `#ffffff` | `#171a21` | `#ffffff` | `#171a21` |
+| `--ta-surface-2` | `#eceef3` | `#1e222b` | `#eceef3` | `#1e222b` |
+| `--ta-surface-3` | `#e3e6ed` | `#262b36` | `#e3e6ed` | `#262b36` |
+| `--ta-overlay` | `#dfe3eb` | `#2f3542` | `#dfe3eb` | `#2f3542` |
 | `--ta-ink` | `oklch(0.2 0.025 265)` | `oklch(0.96 0.006 265)` | `oklch(0.1 0.02 265)` | `oklch(1 0 0)` |
 | `--ta-ink-2` | `oklch(0.4 0.02 265)` | `oklch(0.8 0.01 265)` | `oklch(0.22 0.02 265)` | `oklch(0.93 0.004 265)` |
 | `--ta-ink-3` | `oklch(0.5 0.016 265)` | `oklch(0.68 0.012 265)` | `oklch(0.3 0.02 265)` | `oklch(0.86 0.006 265)` |
 | `--ta-ink-4` | `oklch(0.53 0.012 265)` | `oklch(0.645 0.012 265)` | `oklch(0.38 0.02 265)` | `oklch(0.76 0.008 265)` |
 | `--ta-on-ink` | `oklch(1 0 0)` | `oklch(0.17 0.012 265)` | `oklch(1 0 0)` | `oklch(0.17 0.012 265)` |
-| `--ta-accent` | `oklch(0.5 0.125 200)` | `oklch(0.78 0.12 200)` | `oklch(0.42 0.14 205)` | `oklch(0.88 0.12 200)` |
+| `--ta-accent` | `#3f4451` | `#c8cdd6` | `oklch(0.27 0.016 265)` | `oklch(0.86 0.006 265)` |
 | `--ta-on-accent` | `oklch(1 0 0)` | `oklch(0.17 0.012 265)` | `oklch(1 0 0)` | `oklch(0.17 0.012 265)` |
 | `--ta-line-1` | `oklch(0.2 0.03 265 / 0.05)` | `oklch(1 0 0 / 0.06)` | `oklch(0.25 0.03 265 / 0.4)` | `oklch(1 0 0 / 0.4)` |
 | `--ta-line-3` | `oklch(0.2 0.03 265 / 0.13)` | `oklch(1 0 0 / 0.14)` | `oklch(0.22 0.03 265 / 0.74)` | `oklch(1 0 0 / 0.66)` |
 | `--ta-line-control` | `oklch(0.2 0.03 265 / 0.5)` | `oklch(1 0 0 / 0.36)` | `oklch(0.2 0.03 265 / 0.9)` | `oklch(1 0 0 / 0.82)` |
-| `--ta-focus` | `oklch(0.55 0.14 205)` | `oklch(0.82 0.12 200)` | `oklch(0.38 0.16 255)` | `oklch(0.9 0.14 100)` |
+| `--ta-focus` | `#4a5060` | `#b4bac6` | `oklch(0.38 0.16 255)` | `oklch(0.9 0.14 100)` |
 | `--ta-ok` | `oklch(0.52 0.15 152)` | `oklch(0.75 0.16 152)` | `oklch(0.52 0.15 152)` | `oklch(0.75 0.16 152)` |
 | `--ta-warn-label` | `oklch(0.55 0.13 68)` | `oklch(0.82 0.15 82)` | `oklch(0.55 0.13 68)` | `oklch(0.82 0.15 82)` |
 | `--ta-err` | `oklch(0.56 0.2 25)` | `oklch(0.7 0.19 25)` | `oklch(0.56 0.2 25)` | `oklch(0.7 0.19 25)` |
-| `--ta-state-running` | `oklch(0.5 0.125 200)` | `oklch(0.78 0.12 200)` | `oklch(0.42 0.14 205)` | `oklch(0.88 0.12 200)` |
+| `--ta-state-running` | `#3f4451` | `#c8cdd6` | `oklch(0.27 0.016 265)` | `oklch(0.86 0.006 265)` |
 | `--ta-state-waiting-text` | `oklch(0.5 0.11 68)` | `oklch(0.8 0.14 78)` | `oklch(0.4 0.1 68)` | `oklch(0.9 0.14 85)` |
 | `--ta-state-blocked-text` | `oklch(0.5 0.19 25)` | `oklch(0.7 0.17 25)` | `oklch(0.42 0.17 25)` | `oklch(0.8 0.17 25)` |
 | `--ta-state-done-text` | `oklch(0.5 0.12 155)` | `oklch(0.74 0.14 155)` | `oklch(0.38 0.11 155)` | `oklch(0.86 0.15 155)` |
@@ -41,13 +41,13 @@ Generated from [traceagent-tokens.css](../../packages/client/ui-theme/src/styles
 
 | Pair (fg / bg) | Light | Dark | HC Light | HC Dark |
 | --- | --- | --- | --- | --- |
-| `--ta-ink` / `--ta-canvas` | 17.36 | 17.16 | 19.73 | 19.27 |
-| `--ta-ink-3` / `--ta-canvas` | 5.75 | 6.69 | 13.07 | 12.59 |
-| `--ta-ink-4` / `--ta-canvas` | 5.06 | 5.84 | 9.6 | 8.97 |
-| `--ta-accent` / `--ta-canvas` | 5.11 | 10.08 | 6.95 | 14.01 |
-| `--ta-err` / `--ta-canvas` | 4.94 | 6.62 | 4.94 | 6.62 |
-| `--ta-line-control` / `--ta-canvas` | 3.41 | 3.3 | 13.29 | 12.96 |
-| `--ta-focus` / `--ta-canvas` | 4.1 | 11.54 | 9.62 | 14.41 |
+| `--ta-ink` / `--ta-canvas` | - | - | - | - |
+| `--ta-ink-3` / `--ta-canvas` | - | - | - | - |
+| `--ta-ink-4` / `--ta-canvas` | - | - | - | - |
+| `--ta-accent` / `--ta-canvas` | - | - | - | - |
+| `--ta-err` / `--ta-canvas` | - | - | - | - |
+| `--ta-line-control` / `--ta-canvas` | - | - | - | - |
+| `--ta-focus` / `--ta-canvas` | - | - | - | - |
 
 ## 3. Typography, Layout, Motion, and Glass
 
