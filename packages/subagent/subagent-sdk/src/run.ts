@@ -54,7 +54,7 @@ export interface SdkRunSpec {
    * Extra environment variables to ADD for the child (e.g. the child
    * runtime's own `DEEPSEEK_API_KEY`). Merged after
    * the seam's `scrubbedParentEnv()` base, so an explicit credential or
-   * current `DSH_*` fact survives while ambient namesakes never leak.
+   * current `TA_*` fact survives while ambient namesakes never leak.
    */
   env: Record<string, string>
   /** Bound (ms) on the protocol `shutdown` exchange during dispose. */
@@ -100,7 +100,7 @@ interface SdkFailureFacts {
 /** Fixed safe failure text derived only from provider-owned structured facts. */
 function failureDiagnostic(facts: SdkFailureFacts): string {
   const fields = [
-    'provider: DSH SDK',
+    'provider: TA SDK',
     `stage: ${facts.stage}`,
     `category: ${facts.category}`,
   ]
@@ -109,7 +109,7 @@ function failureDiagnostic(facts: SdkFailureFacts): string {
 
 class SdkRunFailure extends Error {
   constructor(readonly facts: SdkFailureFacts, cause: unknown) {
-    super(`subagent-traceagent-sdk: ${failureDiagnostic(facts)}`, { cause })
+    super(`subagent-sdk: ${failureDiagnostic(facts)}`, { cause })
     this.name = 'SdkRunFailure'
   }
 }
@@ -122,7 +122,7 @@ export const internals: { createHarness(options: TraceAgentOptions): TraceAgent 
 /**
  * Hide a pre-spawn workspace/configuration failure behind fixed safe facts.
  * @param cause - original Host failure retained on the Error cause chain.
- * @returns an Error whose message contains only the fixed DSH SDK failure line.
+ * @returns an Error whose message contains only the fixed TA SDK failure line.
  */
 export function sdkConfigurationFailure(cause: unknown): Error {
   return new SdkRunFailure({ stage: 'initialize', category: 'configuration' }, cause)

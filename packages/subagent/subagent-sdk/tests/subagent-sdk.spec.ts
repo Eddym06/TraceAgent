@@ -107,7 +107,7 @@ function text(blocks: { type: string; text?: string }[]): string {
 }
 
 function expectedFailure(fields: string): string {
-  return `Subagent failure (provider: DSH SDK; ${fields})`
+  return `Subagent failure (provider: TA SDK; ${fields})`
 }
 
 /**
@@ -152,8 +152,8 @@ describe('sdkChildOutcome', () => {
   })
 })
 
-describe('dsh-subagent-traceagent-sdk provider', () => {
-  it('constructs the production dsh-backed harness lazily', async () => {
+describe('ta-subagent-sdk provider', () => {
+  it('constructs the production ta-backed harness lazily', async () => {
     const harness = defaultCreateHarness({})
     expect(harness).toBeInstanceOf((await import('@eddym06/traceagent-sdk-client')).TraceAgent)
     await harness.close()
@@ -180,12 +180,12 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
   })
 
   it('resolves relative launch files at load and forwards absolute paths', async () => {
-    const ctx = await setup({ FAKE_TEXT: 'explicit dsh child' }, {
+    const ctx = await setup({ FAKE_TEXT: 'explicit ta child' }, {
       taBin: relative(process.cwd(), fakeRuntime),
       patches: [relative(process.cwd(), existingPatch)],
     })
     const run = await ctx.subagents.start('traceagent-sdk', request())
-    expect(text((await run.result).output)).toBe('explicit dsh child')
+    expect(text((await run.result).output)).toBe('explicit ta child')
     expect(createdHarnessOptions[0]).toMatchObject({
       taBin: fakeRuntime,
       patches: [existingPatch],
@@ -195,7 +195,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
   })
 
   it('initializes the child with the configured provider/model/maxTokens and the parent cwd', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'subagent-traceagent-sdk-init-'))
+    const tmp = mkdtempSync(join(tmpdir(), 'subagent-sdk-init-'))
     const recordFile = join(tmp, 'init.jsonl')
     try {
       const ctx = await setup({ FAKE_RECORD_INIT: recordFile }, { maxTokens: 4096 })
@@ -217,7 +217,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
   })
 
   it('preserves instance defaults around a partial request override', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'subagent-traceagent-sdk-partial-route-'))
+    const tmp = mkdtempSync(join(tmpdir(), 'subagent-sdk-partial-route-'))
     const recordFile = join(tmp, 'init.jsonl')
     try {
       const ctx = await setup({ FAKE_RECORD_INIT: recordFile }, { maxTokens: 4096 })
@@ -241,7 +241,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
   })
 
   it('isolates complete per-run route overrides on concurrent children', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'subagent-traceagent-sdk-routes-'))
+    const tmp = mkdtempSync(join(tmpdir(), 'subagent-sdk-routes-'))
     const recordFile = join(tmp, 'init.jsonl')
     try {
       const ctx = await setup({ FAKE_RECORD_INIT: recordFile }, { maxTokens: 4096 })
@@ -288,22 +288,22 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
   })
 
   it('scrubs ambient credentials but forwards explicit config env', async () => {
-    process.env.DSH_TEST_AMBIENT_SECRET_KEY = 'leak-me-not'
+    process.env.TA_TEST_AMBIENT_SECRET_KEY = 'leak-me-not'
     try {
       const ctx = await setup({
-        FAKE_ECHO_ENV: 'DSH_TEST_AMBIENT_SECRET_KEY,DEEPSEEK_API_KEY',
+        FAKE_ECHO_ENV: 'TA_TEST_AMBIENT_SECRET_KEY,DEEPSEEK_API_KEY',
         DEEPSEEK_API_KEY: 'explicit-child-key',
         FAKE_TEXT: 'done',
       })
       const run = await ctx.subagents.start('traceagent-sdk', request())
       const result = await run.result
       const answer = text(result.output)
-      expect(answer).toContain('DSH_TEST_AMBIENT_SECRET_KEY=\n')
+      expect(answer).toContain('TA_TEST_AMBIENT_SECRET_KEY=\n')
       expect(answer).toContain('DEEPSEEK_API_KEY=explicit-child-key')
       await run.dispose()
       await ctx.fiber.dispose()
     } finally {
-      delete process.env.DSH_TEST_AMBIENT_SECRET_KEY
+      delete process.env.TA_TEST_AMBIENT_SECRET_KEY
     }
   })
 
@@ -401,8 +401,8 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
       const error = await ctx.subagents.start('traceagent-sdk', request()).catch((cause: unknown) => cause)
       expect(error).toBeInstanceOf(AggregateError)
       expect((error as Error).message).toBe(
-        `subagent-traceagent-sdk: ${expectedFailure('stage: initialize; category: protocol')}; `
-        + `subagent-traceagent-sdk: ${expectedFailure('stage: shutdown; category: unknown')}`,
+        `subagent-sdk: ${expectedFailure('stage: initialize; category: protocol')}; `
+        + `subagent-sdk: ${expectedFailure('stage: shutdown; category: unknown')}`,
       )
       expect((error as Error).message).not.toContain(rawCleanup)
       await ctx.fiber.dispose()
@@ -437,7 +437,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
       expect(error).toBeInstanceOf(AggregateError)
       expect((error as AggregateError).errors).toHaveLength(1)
       expect((error as Error).message).toBe(
-        `subagent-traceagent-sdk: ${expectedFailure('stage: shutdown; category: unknown')}`,
+        `subagent-sdk: ${expectedFailure('stage: shutdown; category: unknown')}`,
       )
       expect((error as Error).message).not.toContain(rawCleanup)
     } finally {
@@ -465,7 +465,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
       })
       controller.abort()
       await expect(pending).rejects.toThrow(
-        `subagent-traceagent-sdk: ${expectedFailure('stage: initialize; category: protocol')}`,
+        `subagent-sdk: ${expectedFailure('stage: initialize; category: protocol')}`,
       )
       expect(close).not.toHaveBeenCalled()
     } finally {
@@ -529,7 +529,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
     // handshake window): the fake touches READY, we abort, then GO lets the
     // handshake complete — so the post-race `flags.cancelled` recheck must
     // reject even though the handshake itself succeeded.
-    const tmp = mkdtempSync(join(tmpdir(), 'subagent-traceagent-sdk-midcancel-'))
+    const tmp = mkdtempSync(join(tmpdir(), 'subagent-sdk-midcancel-'))
     const ready = join(tmp, 'ready')
     const go = join(tmp, 'go')
     const createHarness = runInternals.createHarness.bind(runInternals)
@@ -658,7 +658,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
   })
 
   it('rejects WITHOUT spawning when the signal is already aborted', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'subagent-traceagent-sdk-preabort-'))
+    const tmp = mkdtempSync(join(tmpdir(), 'subagent-sdk-preabort-'))
     const sentinel = join(tmp, 'spawned')
     try {
       const controller = new AbortController()
@@ -706,7 +706,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
       (error: unknown) => error,
     )
     expect(String(failure)).toBe(
-      `SdkRunFailure: subagent-traceagent-sdk: ${expectedFailure('stage: initialize; category: transport')}`,
+      `SdkRunFailure: subagent-sdk: ${expectedFailure('stage: initialize; category: transport')}`,
     )
     expect(String(failure)).not.toContain(rawStderr)
     await ctx.fiber.dispose()
@@ -718,7 +718,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
   ] as const)('rejects an initialize failure with safe %s facts', async (env, category) => {
     const ctx = await setup({ ...env })
     await expect(ctx.subagents.start('traceagent-sdk', request())).rejects.toThrow(
-      `subagent-traceagent-sdk: ${expectedFailure(`stage: initialize; category: ${category}`)}`,
+      `subagent-sdk: ${expectedFailure(`stage: initialize; category: ${category}`)}`,
     )
     await ctx.fiber.dispose()
   })
@@ -781,7 +781,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
       diagnostic: expectedFailure('stage: session-run; category: protocol'),
     })
     expect(warnings).toHaveLength(1)
-    expect(warnings[0]).toContain('subagent-traceagent-sdk "traceagent-sdk": child run failed (error)')
+    expect(warnings[0]).toContain('subagent-sdk "traceagent-sdk": child run failed (error)')
     await run.dispose()
     await ctx.fiber.dispose()
   })
@@ -800,7 +800,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
       const error = await run.dispose().catch((cause: unknown) => cause)
       expect(error).toBeInstanceOf(Error)
       expect((error as Error).message).toBe(
-        `subagent-traceagent-sdk: ${expectedFailure('stage: shutdown; category: unknown')}`,
+        `subagent-sdk: ${expectedFailure('stage: shutdown; category: unknown')}`,
       )
       expect((error as Error).message).not.toContain(rawCleanup)
     } finally {
@@ -847,7 +847,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
     await ctx.fiber.dispose()
   })
 
-  it('requires an explicit absolute Harness home for nested dsh runtimes', async () => {
+  it('requires an explicit absolute Harness home for nested ta runtimes', async () => {
     const ctx = new Context()
     await ctx.plugin(SubagentRuntime)
     await expect(ctx.plugin(sdk, {
@@ -863,7 +863,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
   })
 
   it.each([
-    { field: 'taBin', override: { taBin: './missing-dsh-bin' } },
+    { field: 'taBin', override: { taBin: './missing-ta-bin' } },
     { field: 'taBin', override: { taBin: '.' } },
     { field: 'patches[0]', override: { patches: ['./missing-child-patch.yml'] } },
   ])('rejects an invalid $field at load', async ({ field, override }) => {
@@ -943,7 +943,7 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
   })
 
   it('uses a validated config cwd override instead of the parent session cwd', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'subagent-traceagent-sdk-cwd-'))
+    const tmp = mkdtempSync(join(tmpdir(), 'subagent-sdk-cwd-'))
     try {
       const ctx = await setup({ FAKE_ECHO_CWD: '1', FAKE_TEXT: 'done' }, { cwd: tmp })
       const run = await ctx.subagents.start('traceagent-sdk', request())
@@ -964,13 +964,13 @@ describe('dsh-subagent-traceagent-sdk provider', () => {
       label: 'p', prompt: [{ type: 'text' as const, text: 'p' }], parent, signal: new AbortController().signal,
     }))
       .rejects.toThrow(
-        `subagent-traceagent-sdk: ${expectedFailure('stage: initialize; category: configuration')}`,
+        `subagent-sdk: ${expectedFailure('stage: initialize; category: configuration')}`,
       )
     await ctx.fiber.dispose()
   })
 
   it('keeps named plugin exports with no default export (loader shape)', () => {
-    expect(sdk.name).toBe('subagent-traceagent-sdk')
+    expect(sdk.name).toBe('subagent-sdk')
     expect(sdk.inject).toEqual(['subagents'])
     expect(typeof sdk.apply).toBe('function')
     expect(typeof sdk.Config).toBe('function')

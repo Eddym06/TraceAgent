@@ -58,9 +58,9 @@ async function childLaunch(failure = false): Promise<{
   return {
     childHome,
     env: {
-      DSH_TEST_CHILD_PATCHES: JSON.stringify([childPatch]),
-      DSH_TEST_CHILD_HOME: childHome,
-      ...(failure ? { DSH_TEST_CHILD_FAILURE: '1' } : {}),
+      TA_TEST_CHILD_PATCHES: JSON.stringify([childPatch]),
+      TA_TEST_CHILD_HOME: childHome,
+      ...(failure ? { TA_TEST_CHILD_FAILURE: '1' } : {}),
     },
   }
 }
@@ -86,8 +86,8 @@ describe('SDK subagent routing and diagnostics through the production profile', 
         processTimeoutMs: 120_000,
         env: {
           ...child.env,
-          DSH_TEST_CHILD_DEFAULT_ROUTE: '1',
-          DSH_TEST_PARENT_MODEL_RECORD: '.parent-model-routes',
+          TA_TEST_CHILD_DEFAULT_ROUTE: '1',
+          TA_TEST_PARENT_MODEL_RECORD: '.parent-model-routes',
         },
         inspect: async (cwd) => {
           // The child reports realpaths; canonicalize the temp workspace to match.
@@ -163,7 +163,7 @@ describe('SDK subagent routing and diagnostics through the production profile', 
       expect(stderr).not.toContain('UNHANDLED')
       expect(toolResultText(events)).toBe(
         'Error: subagent run failed\n'
-        + 'Diagnostic: Subagent failure (provider: DSH SDK; stage: session-run; category: child-error)\n'
+        + 'Diagnostic: Subagent failure (provider: TA SDK; stage: session-run; category: child-error)\n'
         + 'Partial output before the run ended:\npartial child loader answer',
       )
     } finally {

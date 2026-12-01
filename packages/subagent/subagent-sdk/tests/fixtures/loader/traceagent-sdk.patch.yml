@@ -44,14 +44,14 @@
         maxDepth: 'provider-managed'
 
     # providerName is omitted to exercise the shipped `traceagent-sdk` default.
-    - id: subagent-traceagent-sdk
+    - id: subagent-sdk
       name: '@eddym06/traceagent-subagent-sdk'
       config:
         profile: sdk
-        patches: !!js JSON.parse(process.env.DSH_TEST_CHILD_PATCHES ?? '[]')
-        taHome: !!js process.env.DSH_TEST_CHILD_HOME
+        patches: !!js JSON.parse(process.env.TA_TEST_CHILD_PATCHES ?? '[]')
+        taHome: !!js process.env.TA_TEST_CHILD_HOME
         provider: mock
         model: mock-routed
         env:
-          DSH_TELEMETRY_DISABLED: '1'
-          DSH_TEST_CHILD_FAILURE: !!js String(process.env.DSH_TEST_CHILD_FAILURE ?? '')
+          TA_TELEMETRY_DISABLED: '1'
+          TA_TEST_CHILD_FAILURE: !!js String(process.env.TA_TEST_CHILD_FAILURE ?? '')
