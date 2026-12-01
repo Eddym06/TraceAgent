@@ -57,14 +57,17 @@ describe('ActivityGroupHeader', () => {
     expect(view.container.querySelector('p')).toBeNull()
   })
 
-  it('shows the wall time only for a step that took a moment', () => {
+  it('shows the wall time of every step, in milliseconds below a second', () => {
     const slow = renderHeader([tool('a', { time: 6_500, callTime: 4_000 })])
     expect(slow.container.querySelector('[data-activity-duration]')?.textContent).toBe('2.5s')
     slow.unmount()
     const quick = renderHeader([tool('b', { time: 4_400, callTime: 4_000 })])
     const time = quick.container.querySelector('[data-activity-duration]')!
     expect(time.getAttribute('data-activity-duration')).toBe('400')
-    expect(time.textContent).toBe('')
+    expect(time.textContent).toBe('400ms')
+    quick.unmount()
+    const instant = renderHeader([tool('c', { time: 4_000, callTime: 4_000 })])
+    expect(instant.container.querySelector('[data-activity-duration]')?.textContent).toBe('0ms')
   })
 
   it('renders what the agent said as a plain message row, without an action title', () => {
