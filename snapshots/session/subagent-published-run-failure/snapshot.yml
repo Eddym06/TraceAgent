@@ -1,6 +1,7 @@
 version: 1
 scenario: subagent-published-run-failure
 profile: headless
+platform: posix
 composition: subagent-durability-failure
 recording: authored
 header:

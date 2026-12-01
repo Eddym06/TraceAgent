@@ -1,6 +1,7 @@
 version: 1
 scenario: subagent-send-message
 profile: sdk
+platform: posix
 composition: subagent-send-message
 recording: authored
 header:

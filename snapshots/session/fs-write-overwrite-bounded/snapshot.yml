@@ -1,6 +1,7 @@
 version: 1
 scenario: fs-write-overwrite-bounded
 profile: headless
+platform: posix
 composition: fs-diff-bound
 recording: live
 header:

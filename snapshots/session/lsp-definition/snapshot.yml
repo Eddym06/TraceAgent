@@ -1,6 +1,7 @@
 version: 1
 scenario: lsp-definition
 profile: headless
+platform: posix
 composition: lsp
 recording: authored
 header:

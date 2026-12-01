@@ -1,6 +1,7 @@
 version: 1
 scenario: bash-spill
 profile: headless
+platform: posix
 composition: fs
 recording: authored
 header:

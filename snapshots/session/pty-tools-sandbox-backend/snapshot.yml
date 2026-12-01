@@ -1,6 +1,7 @@
 version: 1
 scenario: pty-tools-sandbox-backend
 profile: headless
+platform: posix
 composition: pty-sandbox-backend
 recording: authored
 header:

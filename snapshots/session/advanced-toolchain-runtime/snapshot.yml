@@ -1,6 +1,7 @@
 version: 1
 scenario: advanced-toolchain-runtime
 profile: headless
+platform: posix
 composition: advanced
 recording: authored
 header:

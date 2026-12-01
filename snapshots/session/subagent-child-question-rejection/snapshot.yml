@@ -1,6 +1,7 @@
 version: 1
 scenario: subagent-child-question-rejection
 profile: headless
+platform: posix
 composition: child-question
 recording: authored
 header:

@@ -1,6 +1,7 @@
 version: 1
 scenario: fs-write-overwrite
 profile: headless
+platform: posix
 composition: default
 recording: live
 header:

@@ -1,6 +1,7 @@
 version: 1
 scenario: subagent-depth-two-rejection
 profile: headless
+platform: posix
 composition: depth-two
 recording: authored
 header:

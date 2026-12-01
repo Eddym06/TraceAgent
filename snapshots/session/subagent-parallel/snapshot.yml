@@ -1,6 +1,7 @@
 version: 1
 scenario: subagent-parallel
 profile: headless
+platform: posix
 composition: default
 recording: authored
 header:

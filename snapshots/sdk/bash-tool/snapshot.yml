@@ -1,6 +1,7 @@
 version: 1
 scenario: bash-tool
 profile: sdk
+platform: posix
 composition: sdk-default
 recording: live
 header:

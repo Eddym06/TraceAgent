@@ -1,6 +1,7 @@
 version: 1
 scenario: ptc-turn
 profile: sdk
+platform: posix
 composition: ptc
 recording: live
 header:
