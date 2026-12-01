@@ -1,9 +1,9 @@
-# Publish the dsh release sequence to npm. This workflow is manual-only
+# Publish the ta release sequence to npm. This workflow is manual-only
 # (workflow_dispatch) and intentionally does not listen to pull_request or push:
 # publication must always be an explicit, reviewed act from a traceagent-v* tag, and it
 # must never appear as a PR check. It repacks the current tree before publishing
 # so the bytes uploaded are exactly what this dispatch produced.
-name: Release publish (dsh)
+name: Release publish (ta)
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
 
 env:
   PRIMARY_NODE_VERSION: '24'
-  DSH_TELEMETRY_DISABLED: '1'
+  TA_TELEMETRY_DISABLED: '1'
 
 jobs:
   pack:
@@ -71,7 +71,7 @@ jobs:
       - name: Pack the vendored framework for verification
         run: pnpm run release:pack --family vendor --out dist/npm-vendor
 
-      # dsh-sandbox-local declares the Landlock entry as a runtime dependency, so
+      # ta-sandbox-local declares the Landlock entry as a runtime dependency, so
       # the verification needs its tarball. Its platform packages stay out: they
       # are optional, and building them needs a musl toolchain per architecture.
       - name: Pack the Landlock entry for verification
@@ -84,7 +84,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dsh-npm-tarballs
+          name: ta-npm-tarballs
           path: dist/npm/*
           if-no-files-found: error
           retention-days: 7
@@ -122,7 +122,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: dsh-npm-tarballs
+          name: ta-npm-tarballs
           path: dist/npm
 
       - name: Publish tarballs
