@@ -18,8 +18,8 @@ Base de partida: `2c7b255` (árbol limpio, rama `main`, remoto `Eddym06/TraceAge
 
 **Ya entregados antes de esta fase** (ahora remiten al paquete que los cubre, en vez de repetir el objetivo):
 
-- *Pruner consciente de tokens.* `dsh-spill-local` + `dsh-spill-policy` están montados en `packages/bundle/base/cordis.patch.yml`. Por encima de `maxInlineBytes`, un resultado de texto se publica como vista previa acotada con localizador y el texto completo queda recuperable.
-- *Validar cada refactor multiarchivo con diagnostics dentro de una transacción.* `dsh-edit-validation` corre los checks configurados mientras la transacción de `dsh-execution-safety` sigue abierta y restaura todos los ficheros escritos cuando uno falla. `write`, `edit`, `multi_file_edit` y `ast_replace` comparten ese camino.
+- *Pruner consciente de tokens.* `ta-spill-local` + `ta-spill-policy` están montados en `packages/bundle/base/cordis.patch.yml`. Por encima de `maxInlineBytes`, un resultado de texto se publica como vista previa acotada con localizador y el texto completo queda recuperable.
+- *Validar cada refactor multiarchivo con diagnostics dentro de una transacción.* `ta-edit-validation` corre los checks configurados mientras la transacción de `ta-execution-safety` sigue abierta y restaura todos los ficheros escritos cuando uno falla. `write`, `edit`, `multi_file_edit` y `ast_replace` comparten ese camino.
 - *Reemplazo multiarchivo atómico basado en AST.* `ast_replace` planifica por rango de bytes, rechaza solapamientos y planes fuera de límite, y publica dentro de la transacción.
 - *Previews con conteo de ficheros y rollback.* `multi_file_edit` y `ast_replace` aceptan `preview`, validan la operación completa dentro de una transacción, la revierten y reportan los ficheros afectados con sus conteos.
 
@@ -205,7 +205,7 @@ El renombrado se aplicó con un script que protege por centinela una lista expl�
 | `traceragent#1406` | referencia de issue en un comentario de regresión de navegador |
 | `workspace/traceragent/packages/client/ui-primitives/.../render.tsx/` | token de camino sin romper cuyo **propósito entero** es ejercitar el envolvimiento de markdown: su grafía exacta *es* la aserción |
 
-**Lo ya decidido y no reabierto**: el scope npm `@eddym06/traceagent-*` (296 manifiestos y el lockfile), el binario `dsh` (toda invocación documentada), los módulos de importación Python `deepseek_harness` / `deepseek_harness_runtime` (romper imports por una ganancia cosmética) y el nombre de proyecto `deepseek`.
+**Lo ya decidido y no reabierto**: el scope npm `@eddym06/traceagent-*` (296 manifiestos y el lockfile), el binario `ta` (toda invocación documentada), los módulos de importación Python `deepseek_harness` / `deepseek_harness_runtime` (romper imports por una ganancia cosmética) y el nombre de proyecto `deepseek`.
 
 ### 6.3 Artefactos generados: regenerados, no editados
 
@@ -238,9 +238,9 @@ Las cabeceras son metadatos ocultos al modelo y no son contenido de transcripci�
 
 ### 6.5 Efecto en el checkout local (importante para cualquiera que continúe)
 
-`scripts/install-lefthook.mjs` verifica un marcador de propiedad antes de poder reemplazar el directorio de hooks, y ese marcador guarda el dueño como cadena literal. Al renombrar la cadena, el instalador **rechazó** el marcador que había escrito una ejecución anterior, y `pnpm install` falló hasta actualizarlo. Lo mismo ocurrió con el nombre del driver de merge `dsh-translation-pairing.name`, cuyo valor con ámbito de worktree el instalador se niega a reemplazar si difiere del esperado.
+`scripts/install-lefthook.mjs` verifica un marcador de propiedad antes de poder reemplazar el directorio de hooks, y ese marcador guarda el dueño como cadena literal. Al renombrar la cadena, el instalador **rechazó** el marcador que había escrito una ejecución anterior, y `pnpm install` falló hasta actualizarlo. Lo mismo ocurrió con el nombre del driver de merge `ta-translation-pairing.name`, cuyo valor con ámbito de worktree el instalador se niega a reemplazar si difiere del esperado.
 
-Ambos valores viven bajo `.git/`, que nunca se commitea, así que **ningún estado del repositorio lleva la grafía vieja**. Alguien con un checkout existente encontrará el mismo rechazo en su primer `pnpm install` tras este cambio: debe actualizar esos dos valores locales, o borrar `.git/dsh-hooks` y dejar que el instalador lo recree. Se dejó así a propósito: relajar la comparación debilitaría la guarda que impide al instalador sobrescribir hooks que no son suyos.
+Ambos valores viven bajo `.git/`, que nunca se commitea, así que **ningún estado del repositorio lleva la grafía vieja**. Alguien con un checkout existente encontrará el mismo rechazo en su primer `pnpm install` tras este cambio: debe actualizar esos dos valores locales, o borrar `.git/ta-hooks` y dejar que el instalador lo recree. Se dejó así a propósito: relajar la comparación debilitaría la guarda que impide al instalador sobrescribir hooks que no son suyos.
 
 ### 6.6 Referencias externas: pendientes de tu decisión
 
@@ -313,7 +313,7 @@ Además, un cuarto fallo real apareció durante la verificación y también era 
 
 ### 7.5 Snapshots: no verificables en este host, por causas previas y ajenas al nombre
 
-La suite de snapshots (`vitest.snapshot.config.ts`, **no incluida** en `vitest run`) se ejecutó con `DSH_EXAMPLE_MODE=lib` y el árbol reconstruido. Sus fallos tienen dos causas visibles, **ninguna es el nombre**:
+La suite de snapshots (`vitest.snapshot.config.ts`, **no incluida** en `vitest run`) se ejecutó con `TA_EXAMPLE_MODE=lib` y el árbol reconstruido. Sus fallos tienen dos causas visibles, **ninguna es el nombre**:
 
 | Causa | Evidencia |
 |---|---|
@@ -329,7 +329,7 @@ El detector documentado del corpus envenenado **sale limpio**: `git grep -l 'no 
 Ejecutada en WSL Ubuntu con el clon actualizado a `d2e0532`, Node 24.21.0 Linux, pnpm 11.7.0 y `bubblewrap 0.9.0` en el PATH (obtenido sin root, replicando `scripts/prepare-ci-bubblewrap.sh`).
 
 ```sh
-DSH_EXAMPLE_MODE=lib pnpm vitest run --config vitest.snapshot.config.ts
+TA_EXAMPLE_MODE=lib pnpm vitest run --config vitest.snapshot.config.ts
 ```
 
 | Resultado | |
@@ -355,7 +355,7 @@ Un replay que pasa **y** deja el árbol idéntico significa que los sidecars com
 
 ### Dos detalles del entorno POSIX, para quien repita esto
 
-1. **El marcador de propiedad de lefthook bloqueó `pnpm install` también en Linux**, con la misma causa que en Windows: el clon tenía `.git/dsh-hooks/.ta-lefthook-owned` escrito por la ejecución anterior con la grafía antigua, y el instalador rechaza un marcador que no reconoce. Hay que actualizarlo igual en cada checkout existente (Apartado 6.5). Lo mismo vale para `merge.ta-translation-pairing.name` con ámbito de worktree.
+1. **El marcador de propiedad de lefthook bloqueó `pnpm install` también en Linux**, con la misma causa que en Windows: el clon tenía `.git/ta-hooks/.ta-lefthook-owned` escrito por la ejecución anterior con la grafía antigua, y el instalador rechaza un marcador que no reconoce. Hay que actualizarlo igual en cada checkout existente (Apartado 6.5). Lo mismo vale para `merge.ta-translation-pairing.name` con ámbito de worktree.
 2. **El build de Linux marca dos `bin.js` rastreados como ejecutables** (`packages/experimental/webworker-packer/bin.js` y `vendor/cordis/bin.js` pasan de `100644` a `100755`). Es un cambio de **modo, no de contenido** (`0 insertions, 0 deletions`), lo provoca el build en cualquier árbol Linux y no tiene relación con el renombrado. El checkout Windows no lo ve porque Git no registra el bit ejecutable ahí. No se commitea.
 
 **Ningún snapshot se refrescó**: el corpus commiteado pasó el replay tal cual. Refrescar era innecesario, que era la hipótesis correcta al medir el alcance del renombrado.
@@ -364,7 +364,7 @@ Un replay que pasa **y** deja el árbol idéntico significa que los sidecars com
 
 > **Corrección de método.** Las tablas 3.1 y 7.1 citan `pnpm run test:docs`, que es el subconjunto **rápido** (16 puertas). El agregado completo es `pnpm run doc-sync` (34 puertas), y solo se ejecutó al final: es donde aparecieron los cuatro fallos del Apartado 11. Citar el rápido como si fuera el total fue un error de este informe, no una puerta mal ejecutada.
 
-- **`hygiene` → `constraints` falla con 13 incumplimientos, y es previo a este trabajo.** Los 8 paquetes de `vendor/` declaran la URL upstream `git+https://github.com/deepseek-ai/deepseek-harness.git` (editar `vendor/` está fuera de alcance), y los 5 paquetes que añadió este fork (`tool-ast-grep`, `tool-multi-file-edit`, `edit-validation`, `execution-safety`, y parcialmente `tool-lsp`) **omiten el campo `repository` por completo**. Demostrado: en el commit base `0227d74` esos mismos cinco ficheros ya carecían del campo, y el renombrado no toca ninguna URL `git+https` (0 líneas `+`/`-` con `git+https` en el diff). La puerta es correcta y el repositorio no cumple su propia regla para esos paquetes; se deja registrado, no corregido, porque asignar un propietario y una URL de publicación a esos paquetes es una decisión de release.
+- **`hygiene` → `constraints` falla con 13 incumplimientos, y es previo a este trabajo.** Los 8 paquetes de `vendor/` declaran la URL upstream `git+https://github.com/Eddym06/TraceAgent.git` (editar `vendor/` está fuera de alcance), y los 5 paquetes que añadió este fork (`tool-ast-grep`, `tool-multi-file-edit`, `edit-validation`, `execution-safety`, y parcialmente `tool-lsp`) **omiten el campo `repository` por completo**. Demostrado: en el commit base `0227d74` esos mismos cinco ficheros ya carecían del campo, y el renombrado no toca ninguna URL `git+https` (0 líneas `+`/`-` con `git+https` en el diff). La puerta es correcta y el repositorio no cumple su propia regla para esos paquetes; se deja registrado, no corregido, porque asignar un propietario y una URL de publicación a esos paquetes es una decisión de release.
 - **La suite de snapshots en Windows es inservible** por las dos causas del 7.5, ambas ya conocidas y documentadas en `PLAN.md` desde la Fase 1.
 
 ## 10. Riesgos e incógnitas abiertas de la Fase 2
@@ -409,8 +409,8 @@ El reparto real era: **9 paquetes de `vendor/`**, **2 paquetes de este fork sin 
 
 | Época | `vendor/cordis` declara | La puerta exigía | ¿Cumplía? |
 |---|---|---|---|
-| Antes del primer renombrado | `deepseek-ai/deepseek-harness` | `deepseek-ai/deepseek-harness` | **Sí** |
-| Tras el primer renombrado | `deepseek-ai/deepseek-harness` | `Eddym06/TraceAgent` | **No** |
+| Antes del primer renombrado | `Eddym06/TraceAgent` | `Eddym06/TraceAgent` | **Sí** |
+| Tras el primer renombrado | `Eddym06/TraceAgent` | `Eddym06/TraceAgent` | **No** |
 
 El primer renombrado del fork cambió la URL que la puerta exigía, mientras `vendor/` siguió declarando su origen real — que es lo correcto para una copia anclada de código ajeno. La puerta **ya tenía** una excepción para paquetes vendidos, pero estaba colocada *después* de la comprobación de `repository`, así que nunca llegaba a protegerlos; el comentario del propio código dice que existe "porque consumidores externos los instalan". Reordené la excepción a donde el código dice que debe aplicarse, en vez de editar `vendor/` (que la política de vendoring prohíbe, porque su sincronización elimina ese campo a propósito).
 

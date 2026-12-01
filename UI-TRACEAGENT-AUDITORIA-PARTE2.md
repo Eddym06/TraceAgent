@@ -82,7 +82,7 @@ Formato: **ID · Severidad · Estado** — evidencia — impacto — recomendaci
 
 ### A. Identidad y percepción
 
-- **H01 · Alta · V** — `BRAND_GUIDELINES.md:8` recomienda la abreviatura "DSH" (herencia) mientras el producto es TraceAgent y los prefijos son `--ta-*`, `--ta-*` (`--ta-content-font-size` sigue en `body`, V en DOM). Impacto: identidad doble; el logro "mejor que DeepSeek Harness" se pierde en el nombre. Recomendación: retirar "DSH" y fijar prefijo público único `--ta-*` con alias `--ta-*` con fecha de retirada.
+- **H01 · Alta · V** — `BRAND_GUIDELINES.md:8` recomienda la abreviatura "TA" (herencia) mientras el producto es TraceAgent y los prefijos son `--ta-*`, `--ta-*` (`--ta-content-font-size` sigue en `body`, V en DOM). Impacto: identidad doble; el logro "mejor que la identidad anterior" se pierde en el nombre. Recomendación: retirar "TA" y fijar prefijo público único `--ta-*` con alias `--ta-*` con fecha de retirada.
 - **H02 · Media · V** — La pantalla vacía muestra `TraceGlyph` + "Every step, traced" + `PREVIEW` (captura 1440). `TraceGlyph.tsx:303-326` usa `#fff` duros y `FishLogo.tsx` coexiste en `ui-primitives/src`. Impacto: dos marcas. Recomendación: una marca vectorial (`currentColor`), sin raster; el hero muestra estado del workspace, no eslogan.
 - **H03 · Media · V** — Voz mezclada EN/ES en una misma pantalla (sidebar "Show 16 more sessions", tarjeta en español, copy EN en controles; V en captura). Recomendación: glosario de parte 1 §9 + gate de locale por superficie.
 

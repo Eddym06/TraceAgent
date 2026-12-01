@@ -131,9 +131,9 @@
       "@eddym06/traceagent-scope/invariant": ["./packages/core/scope/src/invariant.ts"],
       "@eddym06/traceagent-agent-loop/invariant": ["./packages/core/agent-loop/src/invariant.ts"],
       "@eddym06/traceagent-experimental-agent-team/invariant": ["./packages/experimental/agent-team/src/invariant.ts"],
-      // host/client package names prefix the group dir (dsh-client-<dir>), so
+      // host/client package names prefix the group dir (ta-client-<dir>), so
       // the generated aliases below — which map a package only when its name is
-      // exactly dsh-<dir> — skip them; strip the group prefix with a dedicated
+      // exactly ta-<dir> — skip them; strip the group prefix with a dedicated
       // wildcard per group instead.
       "@eddym06/traceagent-host-*/invariant": ["./packages/host/*/src/invariant.ts"],
       "@eddym06/traceagent-client-*/invariant": ["./packages/client/*/src/invariant.ts"],
@@ -272,7 +272,7 @@
       "@eddym06/traceagent-util-crypto": ["./packages/util/crypto/src"],
       "@eddym06/traceagent-util-values": ["./packages/util/values/src"],
       // util/ folders are role-named without the util- prefix their npm names carry,
-      // so these aliases stay hand-written like dsh-util-crypto above.
+      // so these aliases stay hand-written like ta-util-crypto above.
       "@eddym06/traceagent-util-time": ["./packages/util/time/src"],
       // session-log-export lives under session-query/, so the generated aliases map only its
       // bare name; the browser half needs this explicit subpath for source-mode dynamic imports.
@@ -449,9 +449,9 @@
       "@eddym06/traceagent-subagent-acp": ["./packages/subagent/subagent-acp/src"],
       "@eddym06/traceagent-subagent-claude-code": ["./packages/subagent/subagent-claude-code/src"],
       "@eddym06/traceagent-subagent-codex": ["./packages/subagent/subagent-codex/src"],
-      "@eddym06/traceagent-subagent-sdk": ["./packages/subagent/subagent-traceagent-sdk/src"],
       "@eddym06/traceagent-subagent-fork-in-process": ["./packages/subagent/subagent-fork-in-process/src"],
       "@eddym06/traceagent-subagent-in-process-driver": ["./packages/subagent/subagent-in-process-driver/src"],
+      "@eddym06/traceagent-subagent-sdk": ["./packages/subagent/subagent-sdk/src"],
       "@eddym06/traceagent-subagent-spawn-in-process": ["./packages/subagent/subagent-spawn-in-process/src"],
       "@eddym06/traceagent-subprocess": ["./packages/subprocess/subprocess/src"],
       "@eddym06/traceagent-subprocess-e2b": ["./packages/e2b/subprocess-e2b/src"],

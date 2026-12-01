@@ -5,7 +5,7 @@ English | [中文](BRAND_GUIDELINES.zh.md)
 To maintain the long\-term healthy development of the TraceAgent ecosystem, avoid user confusion, and facilitate the retrieval and identification of related resources, we have established these specifications and hope that everyone will adhere to them:
 
 - In your project's descriptive text, you may use "TraceAgent" to truthfully and accurately describe your project's relationship with TraceAgent, for example, "built on TraceAgent" or "compatible with TraceAgent\." Such descriptions comply with license requirements and help users understand your project's positioning\.
-- If you wish your project name to reflect its association with the TraceAgent ecosystem, we recommend using the abbreviated "DSH" designation for naming, which is both clear and facilitates communication within the community\.
+- If you wish your project name to reflect its association with the TraceAgent ecosystem, we recommend using the abbreviated "TA" designation for naming, which is both clear and facilitates communication within the community\.
 - When naming your project, avoid using the full "TraceAgent" name in a way that suggests official endorsement or ownership\. Choose a distinct name so users can identify your project clearly\.
 - Additionally, please avoid using official brand materials in your promotions or presentations in a way that could cause misunderstanding, so as not to give users the false impression of official endorsement, cooperation, or authorization\.
 

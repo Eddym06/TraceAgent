@@ -23,7 +23,7 @@ export const sourceFirstExtensions = ['.mts', '.ts', '.tsx', '.mjs', '.js', '.js
  */
 export function standardDecoratorPlugin() {
   return {
-    name: 'dsh-standard-decorators',
+    name: 'ta-standard-decorators',
     enforce: 'pre' as const,
     transform(code: string, id: string) {
       const file = id.split('?', 1)[0]!

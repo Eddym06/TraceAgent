@@ -49,7 +49,7 @@ Chromium de Playwright ya estaba instalado (`chromium-1228`) y `ldd` no reporta 
 `pnpm run test:snapshot` en WSL: **107 fallos de 133**. Dos causas, ambas reales:
 
 1. **Sidecars escritos como texto, no como enlaces.** Primer diagnóstico, y era erróneo: los tres ficheros no eran goldens corruptos. `git ls-tree` los marca `120000`, o sea enlaces simbólicos, y Windows tiene `core.symlinks=false`, así que el checkout escribió un fichero de texto con la ruta destino dentro y `parseToolSchemasSnapshot` hacía `JSON.parse` de esa ruta. Se restauraron desde `2bd3d3b^` y con `core.symlinks=true` el árbol ya los materializa como enlaces reales; en WSL pasaba lo mismo porque el `.git/config` heredado del rsync traía también `core.symlinks=false`. Commit `2dca825`.
-2. **Fixtures anteriores al rebranding.** Los `.jsonl` grabados dicen «Current **DSH** file policy» y el producto emite «Current **TraceAgent** file policy». Son goldens derivados: se regeneran en modo `refresh` sin clave, porque las respuestas del modelo vienen del fixture de `llm-replay`. Comprobado en `snapshots/acp/cancel`: el refresh cambia una línea por fichero y el resultado ya no contiene ninguna mención a `DSH`.
+2. **Fixtures anteriores al rebranding.** Los `.jsonl` grabados dicen «Current **TA** file policy» y el producto emite «Current **TraceAgent** file policy». Son goldens derivados: se regeneran en modo `refresh` sin clave, porque las respuestas del modelo vienen del fixture de `llm-replay`. Comprobado en `snapshots/acp/cancel`: el refresh cambia una línea por fichero y el resultado ya no contiene ninguna mención a `TA`.
 
 No hay `.env` ni `DEEPSEEK_API_KEY` en esta máquina, así que **no se pueden regrabar** los fixtures que exigen llamadas reales (`test:web` en modo `record`). Los deterministas sí.
 
@@ -67,7 +67,7 @@ En WSL, las siete comprobaciones de estructura del corpus pasan (`every register
 
 `snapshots/acp` sigue en rojo por dos motivos distintos, ninguno de ellos un golden obsoleto:
 
-1. **`llm-replay: script exhausted — session requested model call #4 but its script has only 3; re-record the scenario`.** El agente pide una llamada al modelo más que las grabadas. Solo se corrige con `DSH_SNAPSHOT=record` y una clave real. Es la señal más útil del frente: apunta a un cambio en el número de pasos del turno, no a un texto viejo.
+1. **`llm-replay: script exhausted — session requested model call #4 but its script has only 3; re-record the scenario`.** El agente pide una llamada al modelo más que las grabadas. Solo se corrige con `TA_SNAPSHOT=record` y una clave real. Es la señal más útil del frente: apunta a un cambio en el número de pasos del turno, no a un texto viejo.
 2. **Rutas del directorio temporal.** En Windows el golden guarda `C:\\Users\\…\\acp-snap-cwd-<aleatorio>` porque el texto llega con las barras escapadas dentro del JSON y el normalizador busca la grafía nativa. En WSL no aparece, pero allí el servidor ACP no llega a arrancar: los escenarios fallan en 1,7 s con un `RequestError: Internal error` sin detalle, mientras en Windows el mismo servidor responde con el mensaje completo.
 
 El test del paquete que consume estos ficheros sí queda verde en Windows: `packages/test-support/session-snapshot`, 7 ficheros, 343 pasadas, 1 saltada.

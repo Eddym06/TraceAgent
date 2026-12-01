@@ -102,7 +102,7 @@ Los fallos de `symlink` en Windows (`EPERM: operation not permitted`) requieren 
 
 Los sidecars de sesión registrada sólo se pueden regenerar en POSIX: el refresco en Windows sustituye la herramienta `bash` por `pwsh`, porque el conjunto depende de plataforma y el arnés no lo normaliza. Windows tampoco puede crear los symlinks del corpus (`core.symlinks=false`), lo que además degradó tres sidecars compartidos a archivos de texto cuyo contenido era la ruta destino; el suite los leía como JSON y fallaba con `Unexpected token '.'`.
 
-El procedimiento, ejecutado sobre WSL Ubuntu: instalar Node 24 Linux; traer el repositorio mediante un `git bundle` y clonarlo dentro del sistema de archivos Linux (un clon directo desde `/mnt/c` es inviable: unos 50 KB/s); `pnpm install`; `pnpm run build`; y entonces `DSH_EXAMPLE_MODE=lib DSH_SNAPSHOT=refresh pnpm vitest run --config vitest.snapshot.config.ts`, seguido de una pasada de replay que comprueba que el corpus es un punto fijo. El refresco bajó los fallos de la suite de 109 a 3, y los 3 restantes son previos a este trabajo (dos de `minimal-preset` y el fallo conocido del perfil `sdk`).
+El procedimiento, ejecutado sobre WSL Ubuntu: instalar Node 24 Linux; traer el repositorio mediante un `git bundle` y clonarlo dentro del sistema de archivos Linux (un clon directo desde `/mnt/c` es inviable: unos 50 KB/s); `pnpm install`; `pnpm run build`; y entonces `TA_EXAMPLE_MODE=lib TA_SNAPSHOT=refresh pnpm vitest run --config vitest.snapshot.config.ts`, seguido de una pasada de replay que comprueba que el corpus es un punto fijo. El refresco bajó los fallos de la suite de 109 a 3, y los 3 restantes son previos a este trabajo (dos de `minimal-preset` y el fallo conocido del perfil `sdk`).
 
 ## Fase 3: herramientas de modificación
 
@@ -129,7 +129,7 @@ El procedimiento, ejecutado sobre WSL Ubuntu: instalar Node 24 Linux; traer el r
 ## Secuencia de validación
 
 1. Typecheck del workspace y pruebas unitarias del nuevo servicio.
-2. Pruebas de carga real del bundle base y de la ruta `dsh`.
+2. Pruebas de carga real del bundle base y de la ruta `ta`.
 3. Pruebas de cancelación y teardown con procesos descendientes.
 4. Pruebas de recuperación ante escritura fallida y rutas fuera del workspace.
 5. `doc-sync`, catálogos generados y snapshots cuando una salida modelo-visible cambie.
