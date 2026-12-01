@@ -1,5 +1,5 @@
 ---
-name: dsh-ui-tokens
+name: traceagent-ui-tokens
 description: Use before authoring or reviewing client UI styles in TraceAgent packages; enforces reading docs/design/TOKENS.md and tokens/hilo.tokens.json and verifying token, contrast, and CSS lint gates.
 ---
 

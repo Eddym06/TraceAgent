@@ -43,7 +43,7 @@ function runPnpm(args: string[], cwd: string, timeout: number): string {
 
 describe('published PDF.js licenses', () => {
   it.skipIf(!existsSync(bundlePath))('keeps every bundled license in the packed client artifact', { timeout: 120_000 }, ({ task }) => {
-    const output = mkdtempSync(join(tmpdir(), 'dsh-document-preview-pack-'))
+    const output = mkdtempSync(join(tmpdir(), 'traceagent-document-preview-pack-'))
     try {
       // `pnpm pack --json` prints one object, or a one-item list when pnpm runs under another package manager's
       // environment; the tarball name is absolute in the first form and relative to the destination in the second.

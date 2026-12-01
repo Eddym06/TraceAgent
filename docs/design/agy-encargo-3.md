@@ -36,7 +36,7 @@ Tras cada paquete corre sus pruebas y `tsc --noEmit`. Actualiza `docs/design/dsw
 ### 4. Documentación de tokens y DTCG (sin dependencias)
 1. `docs/design/scripts/gen-tokens-doc.mjs` genera `docs/design/TOKENS.md` (máximo 250 líneas, un párrafo por línea) desde `traceagent-tokens.css`: tokens semánticos públicos agrupados por rol, valores en claro, oscuro y alto contraste, y los ratios de `contrast.mjs`. Con `--check` falla si el archivo está desactualizado; añade ese check a un spec o a `docs/design`'s gate.
 2. `docs/design/scripts/export-dtcg.mjs` exporta los tokens a formato DTCG (`$value`, `$type`, alias) en `tokens/hilo.tokens.json`. El CSS sigue siendo la fuente de verdad por ahora; un spec comprueba que regenerar da el mismo JSON. Documenta en §12.5 de la identidad la decisión de pasar a JSON como fuente más adelante.
-3. Skill del repositorio `.agents/skills/dsh-ui-tokens/SKILL.md` (sigue el formato de las skills existentes en `.agents/skills`) que ordena leer `docs/design/TOKENS.md` antes de escribir CSS.
+3. Skill del repositorio `.agents/skills/traceagent-ui-tokens/SKILL.md` (sigue el formato de las skills existentes en `.agents/skills`) que ordena leer `docs/design/TOKENS.md` antes de escribir CSS.
 
 ### 5. Catálogo de componentes (`?catalog`)
 En `apps/web` añade una ruta interna activada por `?catalog` (carga perezosa, sin cambiar el arranque normal) que muestre cada primitiva de `@eddym06/traceagent-client-ui-primitives` con todos sus estados (default, hover, focus-visible, active, disabled, loading, error, empty, selected, según corresponda) y un selector de paleta (claro, oscuro, alto contraste claro y oscuro) que cambie los atributos del DOM sin persistir nada. Texto con el sistema de locale. Pruebas básicas.

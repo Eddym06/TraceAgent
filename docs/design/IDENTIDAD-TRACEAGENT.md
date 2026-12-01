@@ -470,7 +470,7 @@ Cada componente documenta sus estados (default, hover, focus-visible, active, di
 
 1. `tokens/` en DTCG como fuente legible por máquina.
 2. `docs/design/TOKENS.md` generado, de no más de 200 líneas: roles, valores, ratios y "usa X, no Y".
-3. Una skill del repo (`.agents/skills/dsh-ui-tokens`, siguiendo las skills existentes) que ordena leer `TOKENS.md` antes de escribir CSS.
+3. Una skill del repo (`.agents/skills/traceagent-ui-tokens`, siguiendo las skills existentes) que ordena leer `TOKENS.md` antes de escribir CSS.
 4. El lint cierra el bucle: un color literal falla con el nombre del token sugerido.
 5. Verificación: `docs/design/scripts/contrast.mjs` ya calcula ratios entre tokens y sale con código 1 si un par no cumple.
 
