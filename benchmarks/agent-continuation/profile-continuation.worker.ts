@@ -1,4 +1,4 @@
-/** End-to-end SDK continuation through built dsh sdk-minimal with an explicitly mounted file editor. */
+/** End-to-end SDK continuation through built ta sdk-minimal with an explicitly mounted file editor. */
 
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -35,7 +35,7 @@ async function run(root: string): Promise<ProfileReport> {
   ].join('\n'))
   const env: NodeJS.ProcessEnv = {
     PATH: process.env.PATH, HOME: home, USERPROFILE: home,
-    DSH_AGENTS_HOME: join(home, 'agents'),
+    TA_AGENTS_HOME: join(home, 'agents'),
   }
   const harness = new TraceAgent({
     taBin: join(import.meta.dirname, '..', '..', '..', 'apps', 'cli', 'lib', 'bin.js'),
