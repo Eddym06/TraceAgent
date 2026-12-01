@@ -22,7 +22,7 @@ A fresh session pinned `workspace-write` plus `ask`. People hit the sandbox befo
 
 ## Consequences
 
-Every golden prompt that renders the policy context (`Current DSH file policy: …`) and every web/CLI snapshot recorded under the old default changes with it; those fixtures are regenerated on a POSIX host, not edited by hand.
+Every golden prompt that renders the policy context (`Current TA file policy: …`) and every web/CLI snapshot recorded under the old default changes with it; those fixtures are regenerated on a POSIX host, not edited by hand.
 
 The shipped-composition and settings e2e expectations now name `danger-full-access` as the composition default and `Full access` as the initial General-settings value.
 

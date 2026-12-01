@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-TraceAgent ships bundled skills in `packages/skill/skill-filesystem/bundled-skills/`. The `-ta` suffix marks skills that guide the agent directly in the user's real projects; they are separate from the repository-only `dsh-*` skills. The first drafts covered only UI and motion. They treated every project as a new React 19 + Tailwind v4 build, mixed TraceAgent's own UI (a Send/Stop button, a context gauge, a composer) into generic examples, stated stack preferences as absolute bans, pointed at skill names that no longer existed, repeated the same recipes, and loaded about 21 KB before any playbook. The agent also had no guidance for everyday engineering work (debugging, tests, security, APIs and data, Git and delivery, starting a project) and no shared rule for when to act, ask, or only analyze.
+TraceAgent ships bundled skills in `packages/skill/skill-filesystem/bundled-skills/`. The `-ta` suffix marks skills that guide the agent directly in the user's real projects; they are separate from the repository-only `ta-*` skills. The first drafts covered only UI and motion. They treated every project as a new React 19 + Tailwind v4 build, mixed TraceAgent's own UI (a Send/Stop button, a context gauge, a composer) into generic examples, stated stack preferences as absolute bans, pointed at skill names that no longer existed, repeated the same recipes, and loaded about 21 KB before any playbook. The agent also had no guidance for everyday engineering work (debugging, tests, security, APIs and data, Git and delivery, starting a project) and no shared rule for when to act, ask, or only analyze.
 
 ## Decision
 

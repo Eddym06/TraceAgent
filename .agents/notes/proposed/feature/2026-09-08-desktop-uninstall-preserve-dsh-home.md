@@ -2,7 +2,7 @@
 
 Status: proposed
 
-English | [中文](2026-09-08-desktop-uninstall-preserve-dsh-home.zh.md)
+English | [中文](2026-09-08-desktop-uninstall-preserve-ta-home.zh.md)
 
 ## Problem
 
@@ -16,7 +16,7 @@ Provide an uninstall operation whose successful result leaves the complete defau
 
 Windows Control Panel and Settings uninstallation will run this operation through NSIS. macOS will expose a localized **Uninstall and keep Harness data** action backed by a signed cleanup helper. Finder drag-to-Trash alone cannot invoke this operation; document that limitation and provide the same helper as a signed standalone uninstaller for users who already removed the application. A plain drag operation must not be advertised as complete cleanup.
 
-User-created projects, separately installed CLI software, user-saved downloads and exports, arbitrary third-party plugin/tool outputs, and OS-maintained audit/security records are outside application cleanup. Do not search the disk for names containing `dsh` or `DeepSeek`. The success promise concerns application-owned state, not deletion of user work or erasure of OS history.
+User-created projects, separately installed CLI software, user-saved downloads and exports, arbitrary third-party plugin/tool outputs, and OS-maintained audit/security records are outside application cleanup. Do not search the disk for names containing `ta` or `DeepSeek`. The success promise concerns application-owned state, not deletion of user work or erasure of OS history.
 
 ### 1. Establish ownership and actual paths
 

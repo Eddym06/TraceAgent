@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-The composer's left tool row carried **InterAgent**: a private link that joined other TraceAgent platforms into one roster, with leader/follower roles and an `interagent/join` handshake. It coordinated platforms with each other; it did not let the person who owns this installation drive it from a phone.
+The composer's left tool row carried **InterAgent**: a private link that joined other TraceAgent platforms into one roster, with leader/follower roles and an `interagent/join` hantaake. It coordinated platforms with each other; it did not let the person who owns this installation drive it from a phone.
 
 That is the surface people actually asked for. The same installation already serves the whole GUI over HTTP, and `client-connection` already authenticates every `/api` call and WebSocket stream with a signed, authority-bound cookie. What was missing was a way to give **one phone** its own credential, see which devices hold one, and revoke one without touching the desktop session.
 

@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-Several source scanners still recognized the former `@deepseek-ai` and `dsh-*` package names after the repository had moved to `@eddym06/traceagent-*`. This made catalog partition and TypeScript path coverage checks report false gaps. Related generated catalogs also lacked ownership links for newly surfaced API types, and several capability roles were absent from the generated documentation graphs.
+Several source scanners still recognized the former `@deepseek-ai` and `ta-*` package names after the repository had moved to `@eddym06/traceagent-*`. This made catalog partition and TypeScript path coverage checks report false gaps. Related generated catalogs also lacked ownership links for newly surfaced API types, and several capability roles were absent from the generated documentation graphs.
 
 ## Decision
 

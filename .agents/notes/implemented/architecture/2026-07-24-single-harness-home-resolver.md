@@ -9,7 +9,7 @@ English | [中文](2026-07-24-single-harness-home-resolver.zh.md)
 The harness had two inconsistent conventions for "where does TraceAgent user data live":
 
 - `@eddym06/traceagent-home` resolved `configured ?? $DSH_HOME ?? ~/.ta`.
-- `@eddym06/traceagent-home-paths` shipped a **second** `resolveTaHome` with the same precedence plus tilde expansion — a near-duplicate of `dsh-home` that no gate flagged because the two lived in different packages and had already drifted (only one expanded tildes).
+- `@eddym06/traceagent-home-paths` shipped a **second** `resolveTaHome` with the same precedence plus tilde expansion — a near-duplicate of `ta-home` that no gate flagged because the two lived in different packages and had already drifted (only one expanded tildes).
 
 Two resolvers for the same cross-cutting fact meant there was no single home policy.
 
@@ -25,9 +25,9 @@ An empty or whitespace-only `$DSH_HOME` is treated as unset; otherwise `resolve(
 
 `taCachePath(...segments)` derives paths below the resolved home's `cache` directory. An initial `{ taHome }` option preserves a provider's explicit home override. It resolves paths without creating directories; callers own directory creation. `attachment-local` uses this helper for regenerable request-image variants while retaining durable attachment objects in their versioned storage tree, so clearing the cache cannot remove Session attachments. Existing request-image cache entries are left in place and are not read or copied; a cache miss regenerates the variant from its durable attachment.
 
-`@eddym06/traceagent-home` is deleted. Home-owning providers and boot packages import `resolveTaHome` from `dsh-home-paths`; composition bundles contain only the resolved configuration rows.
+`@eddym06/traceagent-home` is deleted. Home-owning providers and boot packages import `resolveTaHome` from `ta-home-paths`; composition bundles contain only the resolved configuration rows.
 
-`dsh-telemetry` and its separate home policy are absent under the [SDK project toolchain removal](../../archived/simplification/2026-08-11-remove-sdk-project-toolchain.md), leaving this resolver as the sole home policy.
+`ta-telemetry` and its separate home policy are absent under the [SDK project toolchain removal](../../archived/simplification/2026-08-11-remove-sdk-project-toolchain.md), leaving this resolver as the sole home policy.
 
 ## Alternatives considered
 
@@ -37,4 +37,4 @@ An empty or whitespace-only `$DSH_HOME` is treated as unset; otherwise `resolve(
 
 ## Consequences
 
-- One home fact, one resolver. `dsh-home-paths` is the sole owner; the `util/` group loses the `home` package.
+- One home fact, one resolver. `ta-home-paths` is the sole owner; the `util/` group loses the `home` package.

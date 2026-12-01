@@ -10,7 +10,7 @@ TraceAgent's owners confirmed the supported client locales are English and Spani
 
 ## Decision
 
-Each client package declares `en` as the complete key set and `es` as a record over exactly those keys, so a missing or extra Spanish key is a compile error. `LOCALE_IDS` is `['en', 'es']`, and `packages/client/locale/src/locales/zh.ts` is deleted.
+Each client package declares `en` as the complete key set and `es` as a record over exactly those keys, so a missing or extra Spanish key is a compile error. `LOCALE_IDS` is `['en', 'es']`; the shipped client has no Chinese locale.
 
 - **English is the base dictionary, not a translation.** `en` keeps the literal it already had; `es` is checked complete by TypeScript and by `scripts/locale-dictionary-parity.spec.ts`.
 - **Every user-visible string is a dictionary key.** The gate `verify-client-ui-i18n` rejects hard-coded JSX copy, and the strings it still reports are pre-existing gaps recorded below.

@@ -16,10 +16,10 @@ These four items described work that already existed under another name; `PLAN.m
 
 | Plan item | Owning package | What it already does |
 |---|---|---|
-| Token-aware pruner keeping large output out of context | `dsh-spill-local` + `dsh-spill-policy` | Above `maxInlineBytes`, a plain-text tool result becomes a bounded head/tail preview with a locator; the full text stays retrievable through the spill backend. Both rows are mounted in `packages/bundle/base`. |
-| Validate every multi-file refactor with diagnostics inside a transaction | `dsh-edit-validation` + `dsh-execution-safety` | `verify()` runs the deployment's configured checks while the transaction is still open and restores every written file when a check fails. `write`, `edit`, `multi_file_edit`, and `ast_replace` share that path. |
-| Atomic AST multi-file replace | `dsh-tool-ast-grep` | `ast_replace` plans node rewrites by byte range, refuses overlaps and over-limit plans, and publishes through the `executionSafety` transaction. |
-| Previews with a file count and rollback | `dsh-tool-multi-file-edit`, `dsh-tool-ast-grep` | Both tools take `preview`, validate the complete operation inside a transaction, roll it back, and report the affected files with their counts. |
+| Token-aware pruner keeping large output out of context | `ta-spill-local` + `ta-spill-policy` | Above `maxInlineBytes`, a plain-text tool result becomes a bounded head/tail preview with a locator; the full text stays retrievable through the spill backend. Both rows are mounted in `packages/bundle/base`. |
+| Validate every multi-file refactor with diagnostics inside a transaction | `ta-edit-validation` + `ta-execution-safety` | `verify()` runs the deployment's configured checks while the transaction is still open and restores every written file when a check fails. `write`, `edit`, `multi_file_edit`, and `ast_replace` share that path. |
+| Atomic AST multi-file replace | `ta-tool-ast-grep` | `ast_replace` plans node rewrites by byte range, refuses overlaps and over-limit plans, and publishes through the `executionSafety` transaction. |
+| Previews with a file count and rollback | `ta-tool-multi-file-edit`, `ta-tool-ast-grep` | Both tools take `preview`, validate the complete operation inside a transaction, roll it back, and report the affected files with their counts. |
 
 A summary of the changed files, which the plan listed alongside previews, is not delivered: the plan never fixed what the summary should contain or how it should be bounded, so writing one would have guessed at a contract.
 

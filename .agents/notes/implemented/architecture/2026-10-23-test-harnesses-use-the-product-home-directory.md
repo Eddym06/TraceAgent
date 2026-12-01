@@ -4,20 +4,20 @@ Status: implemented
 
 ## Problem
 
-The product resolves its data root to `~/.ta` (`DSH_HOME_DIR_NAME` in `packages/util/home-paths`). The harnesses that spawn a child process kept naming `.dsh`:
+The product resolves its data root to `~/.ta` (`DSH_HOME_DIR_NAME` in `packages/util/home-paths`). The harnesses that spawn a child process kept naming `.ta`:
 
-- `packages/test-support/session-snapshot/src/harness.ts` and `launcher.ts` set `DSH_HOME=join(cwd, '.dsh')` and listed `.dsh` in `ignoredRootEntries`.
+- `packages/test-support/session-snapshot/src/harness.ts` and `launcher.ts` set `DSH_HOME=join(cwd, '.ta')` and listed `.ta` in `ignoredRootEntries`.
 - `packages/test-support/loader-smoke/src/index.ts` set the same environment.
-- `snapshots/session/headless.snapshot.ts` read persisted sessions from `<cwd>/.dsh/sessions` and ignored `.dsh` in its workspace capture.
+- `snapshots/session/headless.snapshot.ts` read persisted sessions from `<cwd>/.ta/sessions` and ignored `.ta` in its workspace capture.
 - `snapshots/sdk/sdk.snapshot.ts` computed `taHome` and its ignore entry itself.
 - `packages/preset/agent-presets/presets/creator/skills/editing-cordis-compositions/SKILL.md` names `$HOME/.dsh` as its fallback.
 
 Four observable failures followed from the split:
 
-- `apps/cli/tests/profiles/acp/tests/image-offload.expected.e2e.ts` builds its expected attachment path from `join(cwd, '.ta', 'attachments', …)` and the child wrote under `.dsh`.
+- `apps/cli/tests/profiles/acp/tests/image-offload.expected.e2e.ts` builds its expected attachment path from `join(cwd, '.ta', 'attachments', …)` and the child wrote under `.ta`.
 - `apps/cli/tests/profiles/headless/tests/headless.expected.e2e.ts` failed with `ENOENT: no such file or directory, scandir '<cwd>/.ta/sessions'`.
-- `snapshots/session/read-image-attachment-path` and `ptc-read-image-attachment-path` carry the home name in their authored `replay.override.json` templates, and the first also in its prompt text ("the extension-less normalized attachment object path under .dsh").
-- `snapshots/sdk` broke as soon as `linkProfilePackage` linked into a directory other than the home its spec configured, and `subagent-acp-diagnostic`'s `MOCK_PROMPT_HOLD` marker read `.dsh/…`, a directory that only existed because the home used to create it.
+- `snapshots/session/read-image-attachment-path` and `ptc-read-image-attachment-path` carry the home name in their authored `replay.override.json` templates, and the first also in its prompt text ("the extension-less normalized attachment object path under .ta").
+- `snapshots/sdk` broke as soon as `linkProfilePackage` linked into a directory other than the home its spec configured, and `subagent-acp-diagnostic`'s `MOCK_PROMPT_HOLD` marker read `.ta/…`, a directory that only existed because the home used to create it.
 
 ## Decision
 
@@ -29,9 +29,9 @@ Every harness passes `DSH_HOME=join(cwd, '.ta')` and ignores `.ta` where it igno
 - `snapshots/sdk/sdk.snapshot.ts`: `taHome` and its ignore list.
 - The `editing-cordis-compositions` skill prose fallback becomes `${DSH_HOME:-$HOME/.ta}`.
 
-The two attachment scenarios name the home in authored inputs, so `replay.override.json` and the prompt move to `.ta` with the harness; their fixtures were regenerated keyless and each diff was checked mechanically to equal its predecessor with every `.dsh` replaced by `.ta`.
+The two attachment scenarios name the home in authored inputs, so `replay.override.json` and the prompt move to `.ta` with the harness; their fixtures were regenerated keyless and each diff was checked mechanically to equal its predecessor with every `.ta` replaced by `.ta`.
 
-`packages/skill/skill-filesystem/src/index.ts` keeps `join(projectRoot, '.dsh/skills')`: it is the lower-ranked compatibility root beside `<projectRoot>/.ta/skills`, documented in `docs/subsystems/skills.md`, and `skill-load` seeds it on purpose — which is why that fixture keeps `{{cwd}}/.dsh/skills` as the skill base directory while its prose fallback moves.
+`packages/skill/skill-filesystem/src/index.ts` keeps `join(projectRoot, '.ta/skills')`: it is the lower-ranked compatibility root beside `<projectRoot>/.ta/skills`, documented in `docs/subsystems/skills.md`, and `skill-load` seeds it on purpose — which is why that fixture keeps `{{cwd}}/.ta/skills` as the skill base directory while its prose fallback moves.
 
 `'.ta-profile-patches'` and `'.ta-snapshot-stream-ready'` are harness-owned marker names, not the home, and keep their names; `snapshots/acp/cancel` refers to the second one from its input and override files.
 
@@ -39,7 +39,7 @@ The two attachment scenarios name the home in authored inputs, so `replay.overri
 
 **Teach `linkProfilePackage` to take the home as a parameter.** It would let each lane keep its own name. Rejected: every lane now uses one home, and a parameter would preserve a distinction the product does not have.
 
-**Keep the harness on `.dsh` and update the two expected specs instead.** Rejected: the specs encode the product's default home, and the sessions the child writes would stay outside the directory the harness ignores and cleans.
+**Keep the harness on `.ta` and update the two expected specs instead.** Rejected: the specs encode the product's default home, and the sessions the child writes would stay outside the directory the harness ignores and cleans.
 
 **Tokenize the home name in fixtures instead of renaming it.** Rejected for this change: the fixtures record the home in model-authored arguments and prompts, and a home token would have to be honored by `llm-replay`'s `{{fromRequest:…}}` substitutions, which capture request text rather than paths the harness chooses.
 
