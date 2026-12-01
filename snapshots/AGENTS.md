@@ -2,7 +2,7 @@
 
 This tree contains only tests whose committed session JSONL is replay input and expected persisted output. Keep non-session ARIA, geometry, generator, CLI, and unit expected output with its owning app, script, or package; use `test:expected`, `test:web`, or `test` for its owning tier.
 
-Every process under test starts through the `dsh` CLI with a shipped profile and optional scenario patches. Test clients may drive a public protocol or browser interface; do not add another application entrypoint, hidden CLI mode, or executable scenario driver.
+Every process under test starts through the `ta` CLI with a shipped profile and optional scenario patches. Test clients may drive a public protocol or browser interface; do not add another application entrypoint, hidden CLI mode, or executable scenario driver.
 
 Each scenario owns or explicitly references one primary Session role plus contiguous child roles. Canonical parent filenames are `session[.vN].jsonl`; children are `session.<ordinal>[.vN].jsonl`; v0 omits `.v0`, positive versions use lowercase `.vN`, and every filename agrees with its header. A directory may retain several generations of one role, but replay, record, and refresh select the numerically highest. Record and refresh write version-named outputs without renaming or deleting a committed generation; reviewed source-tree curation is separate. The owner alone records or refreshes the selected role. For an ordinary one-shot case, derive the user task and replay script from that selected JSONL; do not duplicate them in an `input.json`. Shared references are read-only, acyclic, point to the owner's selected parent generation, and are used only when another interface intentionally renders the same recorded behavior.
 
@@ -20,7 +20,7 @@ Workspace seeds stay scenario-local. A scenario that mutates the workspace sets 
 
 A refresh records whatever the run produced, including a failure, and the result is self-consistent enough that the replay pass accepts it. Two host capabilities are therefore preconditions, not conveniences.
 
-Set `DSH_EXAMPLE_MODE=lib` against a built tree. The default `src` boots the CLI through tsx, which on this repository exceeds the harness's process deadline; the symptom is a bare timeout with empty output rather than a failing assertion.
+Set `TA_EXAMPLE_MODE=lib` against a built tree. The default `src` boots the CLI through tsx, which on this repository exceeds the harness's process deadline; the symptom is a bare timeout with empty output rather than a failing assertion.
 
 Install the sandbox backend the snapshot lane expects. A scenario requesting `workspace-write` through the bash sandbox does not merely fail when no backend is usable — the consumer refuses to run the command unconfined, and that refusal becomes the recorded transcript. `scripts/prepare-ci-bubblewrap.sh` obtains bubblewrap without root; `missing-sandbox-runner` is the only scenario that should ever expect the notice.
 

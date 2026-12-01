@@ -15,7 +15,7 @@
 - id: session-persistence-jsonl
   name: '@eddym06/traceagent-session-persistence-jsonl'
   config:
-    root: !!js process.env.DSH_SNAPSHOT_SESSIONS_ROOT ?? taHomePath('sessions')
+    root: !!js process.env.TA_SNAPSHOT_SESSIONS_ROOT ?? taHomePath('sessions')
     compression: none
 
 - id: sandbox
@@ -47,6 +47,6 @@
     - id: snapshot-shell-path
       name: ../../../scripts/snapshot-shell-path.ts
       config:
-        command: "printf 'escalated\\n' > /tmp/dsh-escalated.txt && cat /tmp/dsh-escalated.txt && rm /tmp/dsh-escalated.txt"
-        recordedPath: /tmp/dsh-escalated.txt
-        livePath: !!js process.env.DSH_SNAPSHOT_SPILL_ROOT + '/dsh-escalated.txt'
+        command: "printf 'escalated\\n' > /tmp/ta-escalated.txt && cat /tmp/ta-escalated.txt && rm /tmp/ta-escalated.txt"
+        recordedPath: /tmp/ta-escalated.txt
+        livePath: !!js process.env.TA_SNAPSHOT_SPILL_ROOT + '/ta-escalated.txt'

@@ -4,8 +4,8 @@
  * `@eddym06/traceagent-sdk-client`, drives one turn over stdio JSON-RPC,
  * and pins the SDK `RunResult`, the complete notification stream, and the
  * persisted session logs. Replay serves recorded model
- * responses via `llm-replay` (`cordis.snapshot.yml`); `DSH_SNAPSHOT=record`
- * re-records against the live API; `DSH_SNAPSHOT=refresh` replays committed
+ * responses via `llm-replay` (`cordis.snapshot.yml`); `TA_SNAPSHOT=record`
+ * re-records against the live API; `TA_SNAPSHOT=refresh` replays committed
  * fixtures and rewrites expected outputs.
  */
 
@@ -74,24 +74,24 @@ const MINIMAL_BASH_DESCRIPTION = `Run commands in a bash shell
 * Please avoid commands that may produce a very large amount of output.
 * Please run long lived commands in the background, e.g. 'sleep 10 &' or start a server in the background.`
 
-const mode = process.env.DSH_SNAPSHOT ?? 'replay'
+const mode = process.env.TA_SNAPSHOT ?? 'replay'
 const recording = mode === 'record'
 const refreshing = mode === 'refresh'
 const sessionWriteMode = recording ? 'record' : refreshing ? 'refresh' : 'replay'
 const RUNTIME_WORKSPACE_ENTRIES = [
   '.agents',
-  '.child-dsh',
+  '.child-ta',
   '.traceagent-sdk-background-release',
   '.replay-fixtures',
   '.snapshot-patches',
   '.ta',
 ] as const
 const taSdkDiagnosticChildPatch = fileURLToPath(new URL(
-  './subagent-traceagent-sdk-diagnostic/child.cordis.yml',
+  './subagent-sdk-diagnostic/child.cordis.yml',
   import.meta.url,
 ))
 const taSdkChildConfig = fileURLToPath(new URL(
-  '../../packages/subagent/subagent-traceagent-sdk/tests/fixtures/loader/child.patch.yml',
+  '../../packages/subagent/subagent-sdk/tests/fixtures/loader/child.patch.yml',
   import.meta.url,
 ))
 
@@ -106,7 +106,7 @@ interface SdkAssertions {
   expectedFinalResponse?: string
   /** Environment overrides passed to the runtime subprocess. */
   environment?: Readonly<Record<string, string>>
-  /** A separate DSH SDK child whose persisted session joins the evidence. */
+  /** A separate TA SDK child whose persisted session joins the evidence. */
   taSdkChild?: {
     /** Profile patch materialized for the child runtime. */
     config: string
@@ -130,13 +130,13 @@ const SDK_ASSERTIONS: Readonly<Record<string, SdkAssertions>> = {
     expectedTools: { run_code: ['code', 'description'] },
   },
   'subagent-continuable': {
-    environment: { DSH_SNAPSHOT_HUMAN_STEER: '1' },
+    environment: { TA_SNAPSHOT_HUMAN_STEER: '1' },
   },
-  'subagent-traceagent-sdk-diagnostic': {
-    environment: { DSH_TEST_CHILD_PATCH: taSdkDiagnosticChildPatch },
+  'subagent-sdk-diagnostic': {
+    environment: { TA_TEST_CHILD_PATCH: taSdkDiagnosticChildPatch },
   },
   'persistent-tools': {
-    environment: { DSH_SYSTEM_PROMPT: MINIMAL_SYSTEM_PROMPT },
+    environment: { TA_SYSTEM_PROMPT: MINIMAL_SYSTEM_PROMPT },
     expectedTools: { bash: ['command'], str_replace_editor: ['command', 'path'] },
     expectedSystem: MINIMAL_SYSTEM_PROMPT,
     expectedToolDescriptions: { bash: MINIMAL_BASH_DESCRIPTION },
@@ -145,8 +145,8 @@ const SDK_ASSERTIONS: Readonly<Record<string, SdkAssertions>> = {
       excludes: ['workspace-write'],
     },
   },
-  'subagent-traceagent-sdk-dynamic-route': {
-    environment: { DSH_TEST_PARENT_PROVIDER: 'deepseek-official' },
+  'subagent-sdk-dynamic-route': {
+    environment: { TA_TEST_PARENT_PROVIDER: 'deepseek-official' },
     taSdkChild: {
       config: taSdkChildConfig,
       agentConfig: {
@@ -543,13 +543,13 @@ async function runScenario(scenario: CorpusScenario): Promise<{
   let childSessionsRoot: string | undefined
   let childEnvironment: Record<string, string> = {}
   if (assertions.taSdkChild !== undefined) {
-    const childHome = join(cwd, '.child-dsh')
+    const childHome = join(cwd, '.child-ta')
     const childPatch = materializeProfilePatch(assertions.taSdkChild.config, cwd, patchRoot, patches.length)
     await mkdir(childHome, { recursive: true })
     childSessionsRoot = join(childHome, 'sessions')
     childEnvironment = {
-      DSH_TEST_CHILD_PATCHES: JSON.stringify([childPatch]),
-      DSH_TEST_CHILD_HOME: childHome,
+      TA_TEST_CHILD_PATCHES: JSON.stringify([childPatch]),
+      TA_TEST_CHILD_HOME: childHome,
     }
   }
   const workspaceDir = join(scenario.dir, 'workspace')
@@ -564,18 +564,18 @@ async function runScenario(scenario: CorpusScenario): Promise<{
   const [parentFixture, ...childFixtures] = replayFixtures
   const env: Record<string, string> = {
     ...Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== undefined)) as Record<string, string>,
-    DSH_SNAPSHOT: mode,
-    DSH_SNAPSHOT_PROVIDER: route.provider,
-    DSH_SNAPSHOT_MODEL: route.model,
-    DSH_TELEMETRY_DISABLED: '1',
-    DSH_AGENTS_HOME: join(cwd, '.agents'),
+    TA_SNAPSHOT: mode,
+    TA_SNAPSHOT_PROVIDER: route.provider,
+    TA_SNAPSHOT_MODEL: route.model,
+    TA_TELEMETRY_DISABLED: '1',
+    TA_AGENTS_HOME: join(cwd, '.agents'),
     NODE_OPTIONS: [process.env.NODE_OPTIONS, '--disable-warning=ExperimentalWarning'].filter(Boolean).join(' '),
     ...parentFixture === undefined ? {} : {
-      DSH_SNAPSHOT_FILE: parentFixture,
-      ...childFixtures.length > 0 ? { DSH_SNAPSHOT_CHILD_FILES: childFixtures.join(delimiter) } : {},
+      TA_SNAPSHOT_FILE: parentFixture,
+      ...childFixtures.length > 0 ? { TA_SNAPSHOT_CHILD_FILES: childFixtures.join(delimiter) } : {},
     },
     ...!recording && scenario.manifest.replay?.override === true
-      ? { DSH_SNAPSHOT_OVERRIDE: join(scenario.dir, 'replay.override.json') }
+      ? { TA_SNAPSHOT_OVERRIDE: join(scenario.dir, 'replay.override.json') }
       : {},
     ...scenario.manifest.environment,
     ...assertions.environment,
@@ -627,7 +627,7 @@ async function runScenario(scenario: CorpusScenario): Promise<{
           },
         })
         results.push(result)
-        if (scenario.manifest.environment?.DSH_SNAPSHOT_FEEDBACK === '1') {
+        if (scenario.manifest.environment?.TA_SNAPSHOT_FEEDBACK === '1') {
           const feedback = result.events.filter(event => event.type.startsWith('feedback/'))
           expect(feedback.map(event => event.type)).toEqual([
             'feedback/record', 'feedback/record', 'feedback/message-put', 'feedback/message-put', 'feedback/message-delete',

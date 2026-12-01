@@ -1,4 +1,4 @@
-# TypeScript SDK snapshot patch for foreground and background DSH SDK failures.
+# TypeScript SDK snapshot patch for foreground and background TA SDK failures.
 
 - id: skill-filesystem
   name: '@eddym06/traceagent-skill-filesystem'
@@ -15,7 +15,7 @@
   name: '@eddym06/traceagent-session-persistence-jsonl'
   config:
     root: !!js taHomePath('sessions')
-    compression: !!js "process.env.DSH_SNAPSHOT === undefined ? 'zstd' : 'none'"
+    compression: !!js "process.env.TA_SNAPSHOT === undefined ? 'zstd' : 'none'"
 
 - id: session-log-deepseek
   name: '@eddym06/traceagent-session-log-deepseek'
@@ -23,46 +23,46 @@
     enabled: true
 
 - insert:
-    - id: subagent-traceagent-sdk-diagnostic
+    - id: subagent-sdk-diagnostic
       name: '@eddym06/traceagent-subagent-sdk'
       config:
-        providerName: traceagent-sdk-diagnostic
+        providerName: sdk-diagnostic
         profile: sdk
         patches:
-          - !!js process.env.DSH_TEST_CHILD_PATCH
+          - !!js process.env.TA_TEST_CHILD_PATCH
         taHome: !!js taHomePath('children/foreground')
         provider: mock
         model: mock-echo
         env:
-          DSH_TELEMETRY_DISABLED: '1'
-          DSH_TEST_CHILD_FAILURE: '1'
-    - id: tool-subagent-traceagent-sdk-diagnostic
+          TA_TELEMETRY_DISABLED: '1'
+          TA_TEST_CHILD_FAILURE: '1'
+    - id: tool-subagent-sdk-diagnostic
       name: '@eddym06/traceagent-tool-subagent'
       config:
-        provider: traceagent-sdk-diagnostic
-        toolName: subagent_dsh_sdk
+        provider: sdk-diagnostic
+        toolName: subagent_ta_sdk
         backgroundMode: one-shot
         maxDepth: provider-managed
-    - id: subagent-traceagent-sdk-diagnostic-background
+    - id: subagent-sdk-diagnostic-background
       name: '@eddym06/traceagent-subagent-sdk'
       config:
-        providerName: traceagent-sdk-diagnostic-background
+        providerName: sdk-diagnostic-background
         profile: sdk
         patches:
-          - !!js process.env.DSH_TEST_CHILD_PATCH
+          - !!js process.env.TA_TEST_CHILD_PATCH
         taHome: !!js taHomePath('children/background')
         provider: mock
         model: mock-echo
         env:
-          DSH_TELEMETRY_DISABLED: '1'
-          DSH_TEST_CHILD_FAILURE: '1'
+          TA_TELEMETRY_DISABLED: '1'
+          TA_TEST_CHILD_FAILURE: '1'
           FAKE_INIT_GO: .traceagent-sdk-background-release
-    - id: tool-subagent-traceagent-sdk-diagnostic-background
+    - id: tool-subagent-sdk-diagnostic-background
       name: '@eddym06/traceagent-tool-subagent'
       config:
-        provider: traceagent-sdk-diagnostic-background
-        toolName: subagent_dsh_sdk_background
+        provider: sdk-diagnostic-background
+        toolName: subagent_ta_sdk_background
         backgroundMode: one-shot
         maxDepth: provider-managed
     - id: release-traceagent-sdk-background-on-job-output
-      name: '../../../apps/cli/tests/profiles/sdk/fixtures/subagent-traceagent-sdk-release-on-job-output.ts'
+      name: '../../../apps/cli/tests/profiles/sdk/fixtures/subagent-sdk-release-on-job-output.ts'

@@ -11,7 +11,7 @@
 - id: system-prompt
   name: '@eddym06/traceagent-system-prompt'
   config:
-    personaPrefix: 'Return the scripted DSH SDK failure.'
+    personaPrefix: 'Return the scripted TA SDK failure.'
 
 - insert:
     - id: child-mock-llm

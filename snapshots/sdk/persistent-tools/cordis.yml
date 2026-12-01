@@ -14,8 +14,8 @@
     apiKeyEnv: DEEPSEEK_API_KEY
     streamIdleTimeoutMs: 172800000
     models:
-      - id: !!js process.env.DSH_MODEL ?? 'deepseek-v4-flash'
-        contextWindow: !!js Number(process.env.DSH_CONTEXT_WINDOW ?? 1000000)
+      - id: !!js process.env.TA_MODEL ?? 'deepseek-v4-flash'
+        contextWindow: !!js Number(process.env.TA_CONTEXT_WINDOW ?? 1000000)
 
 - id: sandbox-policy
   name: '@eddym06/traceagent-sandbox-policy'
@@ -132,7 +132,7 @@
   name: '@eddym06/traceagent-system-prompt'
   config:
     includeHarnessIdentity: false
-    personaPrefix: !!js process.env.DSH_SYSTEM_PROMPT ?? 'You are a helpful software engineer assistant.'
+    personaPrefix: !!js process.env.TA_SYSTEM_PROMPT ?? 'You are a helpful software engineer assistant.'
 
 - id: session-persistence-jsonl
   name: '@eddym06/traceagent-session-persistence-jsonl'
