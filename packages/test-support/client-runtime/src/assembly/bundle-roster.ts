@@ -1,9 +1,9 @@
 /**
  * The browser roster of a `traceagent --profile`, read from its bundle patch files
- * the way the launcher composes them: each bundle's `dsh.bundle.patch` list is
+ * the way the launcher composes them: each bundle's `ta.bundle.patch` list is
  * parsed with the include plugin's YAML dialect (`entryListSchema`) and
  * composed by its `applyEntryPatches`; every enabled row whose package
- * declares `dsh.client.platform === 'web'` becomes a roster row carrying that
+ * declares `ta.client.platform === 'web'` becomes a roster row carrying that
  * declaration's `inject` and `immediately`; rows nested in Loader groups count
  * like the Loader counts them, a disabled group disabling every row beneath
  * it. A patch that matches nothing
@@ -28,6 +28,7 @@ export const WEB_PROFILE_BUNDLES: readonly string[] = ['@eddym06/traceagent-base
 
 interface PackageManifest {
   name?: unknown
+  ta?: { bundle?: { patch?: unknown }; client?: unknown }
   dsh?: { bundle?: { patch?: unknown }; client?: unknown }
 }
 
@@ -66,7 +67,7 @@ export function bundleRoster(bundles: readonly string[], anchor: string = fileUR
     // packages that retain their published npm identity during the rebrand.
     // The resolved alias path is the configured Loader identity; the manifest
     // name is not required to match it.
-    const declaration = parseTaClient(name, manifest.dsh?.client)
+    const declaration = parseTaClient(name, (manifest.ta ?? manifest.dsh)?.client)
     if (declaration === undefined || declaration.platform !== 'web') continue
     if (disabled !== undefined && disabled !== null && typeof disabled !== 'boolean') {
       throw new Error(`client-test-runtime: browser row ${name} has a \`disabled\` value this reader cannot evaluate (a !!js expression)`)
@@ -79,8 +80,9 @@ export function bundleRoster(bundles: readonly string[], anchor: string = fileUR
 function readLayer(bundle: string, anchor: string): BundleLayer {
   const manifestPath = locateManifest([anchor], bundle)
   if (manifestPath === undefined) throw new Error(`client-test-runtime: cannot resolve bundle ${bundle} from ${anchor}`)
-  const patch = readManifest(manifestPath).dsh?.bundle?.patch
-  if (typeof patch !== 'string') throw new Error(`client-test-runtime: bundle ${bundle} declares no dsh.bundle.patch in ${manifestPath}`)
+  const bundleManifest = readManifest(manifestPath)
+  const patch = (bundleManifest.ta ?? bundleManifest.dsh)?.bundle?.patch
+  if (typeof patch !== 'string') throw new Error(`client-test-runtime: bundle ${bundle} declares no ta.bundle.patch in ${manifestPath}`)
   const file = join(dirname(manifestPath), patch)
   const parsed: unknown = yaml.load(readFileSync(file, 'utf8'), { schema: entryListSchema })
   if (!Array.isArray(parsed)) throw new Error(`client-test-runtime: ${file} must be a top-level list of patches`)

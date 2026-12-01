@@ -1,4 +1,4 @@
-# The dsh-headless bundle patch: one-shot task mode directly over dsh-base.
+# The ta-headless bundle patch: one-shot task mode directly over ta-base.
 # It mounts no Host, HTTP server, Web runtime, or browser plugin. An ordinary
 # provider plugin injects `cmdlineArgs`, parses the task positional
 # (`traceagent --profile headless "<task>"`) and this app's --help, then the direct
@@ -13,7 +13,7 @@
 - id: tools
   config:
     # Keep the same temporary process-wide PTC mode opt-in as the Web surface.
-    mode: !!js process.env.DSH_TOOLS_MODE
+    mode: !!js process.env.TA_TOOLS_MODE
 
 - insert:
     # PTC mode is a core execution capability, not a Web component.

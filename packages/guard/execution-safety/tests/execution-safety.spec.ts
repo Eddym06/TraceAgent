@@ -17,7 +17,7 @@ afterEach(async () => {
 
 /** Mount the real filesystem, subprocess, and execution-safety stack over one temp workspace. */
 async function setup(config: Record<string, number> = {}): Promise<{ root: string; ctx: Context; safety: ExecutionSafetyService }> {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-execution-safety-'))
+  const root = await mkdtemp(join(tmpdir(), 'ta-execution-safety-'))
   roots.push(root)
   const ctx = new Context()
   await ctx.plugin(LocalFileSystem, { cwd: root })

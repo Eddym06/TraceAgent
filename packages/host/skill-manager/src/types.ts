@@ -6,7 +6,7 @@ export interface SkillRow {
   name: string
   /** Routing description the model reads to decide whether to load the skill. */
   description: string
-  /** Where the skill comes from (`user-dsh` for skills this manager owns). */
+  /** Where the skill comes from (`user-ta` for skills this manager owns). */
   source: string
   /** Absolute path of the skill's instruction file, when it has one. */
   path: string

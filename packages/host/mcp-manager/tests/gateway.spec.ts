@@ -132,7 +132,7 @@ describe('McpManagerGateway', () => {
     const homeB = await mkdtemp(join(tmpdir(), 'mcp-home-b-'))
     directories.push(homeA, homeB)
     const pathsFor = async (home: string): Promise<string> => {
-      vi.stubEnv('DSH_HOME', home)
+      vi.stubEnv('TA_HOME', home)
       const ctx = new Context()
       contexts.push(ctx)
       ctx.provide('tools', { register: vi.fn(() => () => {}), restrict: vi.fn(() => () => {}), schemas: () => [] })

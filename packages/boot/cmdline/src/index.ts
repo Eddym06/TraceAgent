@@ -1,5 +1,5 @@
 /**
- * @eddym06/traceagent-cmdline — the command line a dsh launcher hands to the app
+ * @eddym06/traceagent-cmdline — the command line a ta launcher hands to the app
  * it boots.
  *
  * The launcher parses only its own flags (`--profile`, `--patch`, the config

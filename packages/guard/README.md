@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The `guard/` group keeps the agent loop productive and recoverable. `repeat-tool-reminder` reminds the model to change approach when it repeats a tool call, `timeout-policy` limits tool calls that declare a time limit, `execution-safety` gives multi-file operations bounded snapshots and Git observations, `edit-diagnostics` returns errors the model's edits introduced before the turn ends, `edit-validation` rolls a transaction back when a configured check fails, and `verify-before-finish` asks for a check when a turn ends after unverified changes. These ship enabled in the `dsh` base bundle or the agent presets.
+The `guard/` group keeps the agent loop productive and recoverable. `repeat-tool-reminder` reminds the model to change approach when it repeats a tool call, `timeout-policy` limits tool calls that declare a time limit, `execution-safety` gives multi-file operations bounded snapshots and Git observations, `edit-diagnostics` returns errors the model's edits introduced before the turn ends, `edit-validation` rolls a transaction back when a configured check fails, and `verify-before-finish` asks for a check when a turn ends after unverified changes. These ship enabled in the `ta` base bundle or the agent presets.
 
 ## Table of Contents
 

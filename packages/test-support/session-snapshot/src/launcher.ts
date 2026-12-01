@@ -57,7 +57,7 @@ export interface AgentUnderTest {
   libBinScript?: string | undefined
   /** Base config or profile patch loaded by the bin. */
   configPath: string
-  /** Named dsh profile; omitted only for test-only fake bins with their own config grammar. */
+  /** Named ta profile; omitted only for test-only fake bins with their own config grammar. */
   profile?: string
   /** The repo tsconfig whose paths resolve unbuilt workspace imports. */
   tsconfigPath: string
@@ -124,13 +124,13 @@ export function launchAcpTestAgent(options: AcpTestLaunchOptions): LaunchedAcpTe
     libBin: agent.libBinScript,
     configArgs: agent.profile === undefined
       ? ['--config', selectedConfig]
-      : profileArgs(agent.profile, agent.configPath, selectedConfig, options.env?.DSH_SNAPSHOT, cwd),
+      : profileArgs(agent.profile, agent.configPath, selectedConfig, options.env?.TA_SNAPSHOT, cwd),
     tsconfigPath: agent.tsconfigPath,
     ...agent.profile === undefined ? {} : { sourceImport: 'tsx/esm' },
     env: {
       ...options.env,
-      DSH_HOME: join(cwd, '.ta'),
-      DSH_AGENTS_HOME: join(cwd, '.agents'),
+      TA_HOME: join(cwd, '.ta'),
+      TA_AGENTS_HOME: join(cwd, '.agents'),
     },
   })
   const child = spawn(
@@ -340,7 +340,7 @@ export function launchAcpTestAgent(options: AcpTestLaunchOptions): LaunchedAcpTe
   }
 }
 
-/** Build one dsh profile invocation from the base and optional scenario patches. */
+/** Build one ta profile invocation from the base and optional scenario patches. */
 function profileArgs(
   profile: string,
   basePatch: string,
@@ -403,7 +403,7 @@ function packageDirFromPatch(source: string, packageName: string): string | unde
  */
 function linkProfilePackage(source: string, cwd: string, packageName: string): void {
   const packageDir = packageDirFromPatch(source, packageName)
-  // The package may instead belong to the dsh installation; profile boot heals those links.
+  // The package may instead belong to the ta installation; profile boot heals those links.
   if (packageDir === undefined) return
   const link = join(cwd, '.ta', 'profiles', 'node_modules', packageName)
   mkdirSync(dirname(link), { recursive: true })

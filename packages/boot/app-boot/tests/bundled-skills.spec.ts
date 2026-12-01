@@ -33,7 +33,7 @@ beforeEach(() => {
 
 /** A host install whose `node_modules` holds a skill-filesystem package, with or without `bundled-skills`. */
 function hostInstall(withBundledSkills: boolean): { anchor: string; bundledDir: string } {
-  const host = mkdtempSync(join(tmpdir(), 'dsh-bundled-skills-'))
+  const host = mkdtempSync(join(tmpdir(), 'ta-bundled-skills-'))
   tempRoots.push(host)
   const packageDir = join(host, 'node_modules', ...SKILL_PACKAGE.split('/'))
   mkdirSync(packageDir, { recursive: true })
@@ -56,42 +56,42 @@ function withEnv(values: Record<string, string | undefined>, run: () => void): v
 describe('exposeBundledSkills', () => {
   it('exports the bundled-skills directory of the skill package the host installs', () => {
     const { anchor, bundledDir } = hostInstall(true)
-    withEnv({ DSH_BUNDLED_SKILL_DIR: undefined, DSH_SNAPSHOT: undefined }, () => {
+    withEnv({ TA_BUNDLED_SKILL_DIR: undefined, TA_SNAPSHOT: undefined }, () => {
       expect(exposeBundledSkills(anchor)).toBe(bundledDir)
-      expect(process.env['DSH_BUNDLED_SKILL_DIR']).toBe(bundledDir)
+      expect(process.env['TA_BUNDLED_SKILL_DIR']).toBe(bundledDir)
     })
   })
 
   it('keeps an explicitly chosen directory', () => {
     const { anchor } = hostInstall(true)
-    withEnv({ DSH_BUNDLED_SKILL_DIR: '/explicit/skills', DSH_SNAPSHOT: undefined }, () => {
+    withEnv({ TA_BUNDLED_SKILL_DIR: '/explicit/skills', TA_SNAPSHOT: undefined }, () => {
       expect(exposeBundledSkills(anchor)).toBeUndefined()
-      expect(process.env['DSH_BUNDLED_SKILL_DIR']).toBe('/explicit/skills')
+      expect(process.env['TA_BUNDLED_SKILL_DIR']).toBe('/explicit/skills')
     })
   })
 
   it('exports nothing in snapshot replay so recorded catalogs stay unchanged', () => {
     const { anchor } = hostInstall(true)
-    withEnv({ DSH_BUNDLED_SKILL_DIR: undefined, DSH_SNAPSHOT: 'replay' }, () => {
+    withEnv({ TA_BUNDLED_SKILL_DIR: undefined, TA_SNAPSHOT: 'replay' }, () => {
       expect(exposeBundledSkills(anchor)).toBeUndefined()
-      expect(process.env['DSH_BUNDLED_SKILL_DIR']).toBeUndefined()
+      expect(process.env['TA_BUNDLED_SKILL_DIR']).toBeUndefined()
     })
   })
 
   it('exports nothing when the host does not install the skill package', () => {
     const { anchor } = hostInstall(true)
     resolver.failResolution = true
-    withEnv({ DSH_BUNDLED_SKILL_DIR: undefined, DSH_SNAPSHOT: undefined }, () => {
+    withEnv({ TA_BUNDLED_SKILL_DIR: undefined, TA_SNAPSHOT: undefined }, () => {
       expect(exposeBundledSkills(anchor)).toBeUndefined()
-      expect(process.env['DSH_BUNDLED_SKILL_DIR']).toBeUndefined()
+      expect(process.env['TA_BUNDLED_SKILL_DIR']).toBeUndefined()
     })
   })
 
   it('exports nothing when the installed package ships no bundled-skills directory', () => {
     const { anchor } = hostInstall(false)
-    withEnv({ DSH_BUNDLED_SKILL_DIR: undefined, DSH_SNAPSHOT: undefined }, () => {
+    withEnv({ TA_BUNDLED_SKILL_DIR: undefined, TA_SNAPSHOT: undefined }, () => {
       expect(exposeBundledSkills(anchor)).toBeUndefined()
-      expect(process.env['DSH_BUNDLED_SKILL_DIR']).toBeUndefined()
+      expect(process.env['TA_BUNDLED_SKILL_DIR']).toBeUndefined()
     })
   })
 })

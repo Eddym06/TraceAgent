@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-headless",
-  "description": "The dsh one-shot bundle: a direct core Agent/Session runner over dsh-base with no Host, HTTP, or browser layer",
+  "description": "The ta one-shot bundle: a direct core Agent/Session runner over ta-base with no Host, HTTP, or browser layer",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"
@@ -33,7 +33,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "ta": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }

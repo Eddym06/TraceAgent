@@ -25,7 +25,7 @@ Use this package to give tool calls their configured cooperative time limits and
 <a id="use-this-package"></a>
 ## Use this package
 
-The common path is one line: add the plugin to the composition — the `dsh` base bundle already has it. Tools that have a limit configured are protected automatically; every other tool is untouched.
+The common path is one line: add the plugin to the composition — the `ta` base bundle already has it. Tools that have a limit configured are protected automatically; every other tool is untouched.
 
 ### When to choose it
 
@@ -45,7 +45,7 @@ Mount the plugin with no configuration or supply optional `defaultLimits` / fall
       warnAt: 0.8
 ```
 
-Tool call limits come from each tool's configuration (`fetchTimeoutMs`/`searchTimeoutMs` in `dsh-tool-web`, default 30,000 ms). Session `/limits` events (`guard/limits`) override `defaultLimits` per session, including clearing limits explicitly. Per-turn limits warn once per metric when `current / limit >= warnAt` (`guard/limit-event` with `stage: 'warn'`) and stop the turn at 100% (`stage: 'reached'`) using `agent.cancel({ kind: 'hook', reason }, { keepInbox: true })`. The generated [configuration catalog](../../../docs/config-catalog.md) lists the full schema.
+Tool call limits come from each tool's configuration (`fetchTimeoutMs`/`searchTimeoutMs` in `ta-tool-web`, default 30,000 ms). Session `/limits` events (`guard/limits`) override `defaultLimits` per session, including clearing limits explicitly. Per-turn limits warn once per metric when `current / limit >= warnAt` (`guard/limit-event` with `stage: 'warn'`) and stop the turn at 100% (`stage: 'reached'`) using `agent.cancel({ kind: 'hook', reason }, { keepInbox: true })`. The generated [configuration catalog](../../../docs/config-catalog.md) lists the full schema.
 
 ### What you get
 
@@ -65,7 +65,7 @@ This section explains how the plugin arms a deadline around each dispatch and ma
 
 The wrapper is built on four commitments:
 
-- **Enforcement home, not a library.** `dsh-timeout` owns timing and classification (`deadline`, `timeoutOf`); this plugin owns the per-call wiring over `tools/execute`; each capability owns termination. The split is recorded in the [timeout-deadline-library Agent Note](../../../.agents/notes/implemented/architecture/2026-07-06-timeout-deadline-library.md).
+- **Enforcement home, not a library.** `ta-timeout` owns timing and classification (`deadline`, `timeoutOf`); this plugin owns the per-call wiring over `tools/execute`; each capability owns termination. The split is recorded in the [timeout-deadline-library Agent Note](../../../.agents/notes/implemented/architecture/2026-07-06-timeout-deadline-library.md).
 - **The tool declares its own budget.** `timeoutMs` lives on the tool's `ToolDefinition`, read from the registry (`ctx.tools.get(exec.name, exec.agent)?.timeoutMs`), so a mistyped tool name is impossible and undeclared tools delegate untouched.
 - **Scoped classification.** `TOOL_TIMEOUT` serves as both the internal `deadline` classification code and the structured error `code`; scoping `timeoutOf` to it keeps a nested outer deadline (another wrapper's timer that fired first) from being misread as this plugin's timeout — it reads as an ordinary upstream cancel.
 - **Signal swap, then restore.** Cordis `next()` ignores passed arguments, so the wrapper mutates the shared `exec` in place: it swaps the derived deadline signal onto `exec` for dispatch and restores the caller's signal in a `finally`, so `tools/post-execute` listeners never see this plugin's possibly-aborted signal.
@@ -96,7 +96,7 @@ Read these pages when the package-level contract is not enough. They move from t
 
 - [Tools subsystem reference](../../../docs/subsystems/tools.md) — the `tools/execute` waterfall and decision shapes this wrapper hooks.
 - [Timeout deadline library Agent Note](../../../.agents/notes/implemented/architecture/2026-07-06-timeout-deadline-library.md) — the timing/termination split and why the deadline only notifies.
-- [Generated configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-web) — `dsh-tool-web`'s `fetchTimeoutMs`/`searchTimeoutMs` budgets the policy enforces.
+- [Generated configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-web) — `ta-tool-web`'s `fetchTimeoutMs`/`searchTimeoutMs` budgets the policy enforces.
 - [guard group map](../README.md) — the sibling guard packages and the loop-hygiene family.
 
 -----

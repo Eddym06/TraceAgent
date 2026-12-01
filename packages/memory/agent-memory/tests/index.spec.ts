@@ -276,7 +276,7 @@ describe('agent-memory plugin composition', () => {
     expect(reminderText(await enterFor(idle, 4))).toBeUndefined()
 
     const saver = await ctx.agents.create({ sessionId: SessionId('memory-remind-saver'), meta: { cwd: '/workspace/s' } })
-    await ctx.tools.get('memory_remember', saver.agent)?.execute({ text: 'a note' } as never, {} as never)
+    await ctx.tools.get('memory_remember', saver.agent)?.execute({ text: 'a note' }, {} as never)
     expect(reminderText(await enterFor(saver, 3))).not.toContain('[MEMORY REMINDER]')
 
     await idle.dispose()

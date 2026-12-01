@@ -8,7 +8,7 @@ import { MODULES_PACKAGE } from '../src/assembly/modules.ts'
 import { WEB_PROFILE_BUNDLES, bundleRoster, webApp } from '../src/assembly/bundle-roster.ts'
 
 describe('webApp (the real web profile)', () => {
-  it('composes dsh-base then dsh-web-app: unique names, inject edges on roster rows or platform seed words', () => {
+  it('composes ta-base then ta-web-app: unique names, inject edges on roster rows or platform seed words', () => {
     expect(WEB_PROFILE_BUNDLES).toEqual(['@eddym06/traceagent-base', '@eddym06/traceagent-web-app'])
     const names = webApp.rows.map(row => row.name)
     expect(new Set(names).size).toBe(names.length)
@@ -50,11 +50,11 @@ class Scratch {
   }
 
   bundle(name: string, patch: string): void {
-    this.pkg(name, { dsh: { bundle: { patch: './cordis.patch.yml' } } }, { 'cordis.patch.yml': patch })
+    this.pkg(name, { ta: { bundle: { patch: './cordis.patch.yml' } } }, { 'cordis.patch.yml': patch })
   }
 
   web(name: string, client: Record<string, unknown> = {}): void {
-    this.pkg(name, { dsh: { client: { platform: 'web', ...client } } })
+    this.pkg(name, { ta: { client: { platform: 'web', ...client } } })
   }
 
   roster(bundles: readonly string[]): readonly string[] {
@@ -66,13 +66,13 @@ describe('bundleRoster on a scratch installation', () => {
   const scratch = new Scratch()
   afterAll(() => { rmSync(scratch.root, { recursive: true, force: true }) })
 
-  it('applies the layers in order and keeps enabled browser rows once, with their dsh.client declaration', () => {
+  it('applies the layers in order and keeps enabled browser rows once, with their ta.client declaration', () => {
     scratch.web('@t/a', { inject: ['@t/b'], immediately: true })
     scratch.web('@t/b')
     scratch.web('@t/c')
     scratch.web('plain')
-    scratch.pkg('@t/host', { dsh: {} })
-    scratch.pkg('@t/node', { dsh: { client: { platform: 'node' } } })
+    scratch.pkg('@t/host', { ta: {} })
+    scratch.pkg('@t/node', { ta: { client: { platform: 'node' } } })
     scratch.bundle('@t/base', `
 - insert:
     - id: a
@@ -156,8 +156,8 @@ describe('bundleRoster on a scratch installation', () => {
 
   it('fails loud on a bundle that does not resolve, declares no patch, or whose patch is not a list', () => {
     expect(() => scratch.roster(['@t/missing'])).toThrow('cannot resolve bundle @t/missing from')
-    scratch.pkg('@t/no-patch', { dsh: {} })
-    expect(() => scratch.roster(['@t/no-patch'])).toThrow('bundle @t/no-patch declares no dsh.bundle.patch in')
+    scratch.pkg('@t/no-patch', { ta: {} })
+    expect(() => scratch.roster(['@t/no-patch'])).toThrow('bundle @t/no-patch declares no ta.bundle.patch in')
     scratch.bundle('@t/not-a-list', 'insert: []\n')
     expect(() => scratch.roster(['@t/not-a-list'])).toThrow('must be a top-level list of patches')
   })
@@ -184,7 +184,7 @@ describe('bundleRoster on a scratch installation', () => {
 `)
     // A Node builtin name has no resolution paths at all.
     expect(() => scratch.roster(['@t/builtin'])).toThrow('cannot resolve plugin package fs from @t/builtin')
-    scratch.pkg('@t/alias', { name: '@t/real', dsh: { client: { platform: 'web' } } })
+    scratch.pkg('@t/alias', { name: '@t/real', ta: { client: { platform: 'web' } } })
     scratch.bundle('@t/misnamed', `
 - insert:
     - id: alias

@@ -32,13 +32,13 @@ export const LOADER_SMOKE_TEST_TIMEOUT_MS = DEFAULT_PROCESS_TIMEOUT_MS + 15_000
 export type ExampleMode = 'src' | 'lib'
 
 /** Environment variable selecting the mode; CI sets it to `lib`, dev leaves it unset (`src`). */
-export const EXAMPLE_MODE_ENV = 'DSH_EXAMPLE_MODE'
+export const EXAMPLE_MODE_ENV = 'TA_EXAMPLE_MODE'
 
 /**
  * Parse an {@link ExampleMode} from a raw string, defaulting to `src` when absent so an unset
  * environment reproduces the dev/tsx behavior. Throws on any other value rather than silently
  * falling back, so a typo in a gate's env fails loud.
- * @param raw - the raw value; defaults to `process.env.DSH_EXAMPLE_MODE`.
+ * @param raw - the raw value; defaults to `process.env.TA_EXAMPLE_MODE`.
  * @returns the validated mode.
  */
 export function resolveExampleMode(raw: string | undefined = process.env[EXAMPLE_MODE_ENV]): ExampleMode {
@@ -110,7 +110,7 @@ function toLibBin(srcBin: string): string {
 export function resolveExampleLaunch(options: ExampleLaunchOptions): ExampleLaunch {
   const mode = options.mode ?? resolveExampleMode()
   const configArgs = options.configArgs ?? []
-  // A smoke launches a real `dsh` against local fixtures, so it must not inherit the machine's
+  // A smoke launches a real `ta` against local fixtures, so it must not inherit the machine's
   // network policy: the harness honors the proxy environment, and a runner that exports one would
   // send a fixture-server request to a proxy that cannot resolve the fixture host. `undefined`
   // removes the name from the child rather than setting it empty.
@@ -150,7 +150,7 @@ export interface LoaderSmokeOptions {
   readonly tsconfigPath: string
   /** Boot from source via tsx (`src`) or built lib via plain Node (`lib`); defaults to the environment's mode. */
   readonly mode?: ExampleMode
-  /** Environment overrides layered over the parent and isolated DSH homes. */
+  /** Environment overrides layered over the parent and isolated TA homes. */
   readonly env?: Readonly<NodeJS.ProcessEnv>
   /** Process deadline override for harness tests. */
   readonly processTimeoutMs?: number
@@ -194,8 +194,8 @@ export async function runLoaderSmoke(options: LoaderSmokeOptions): Promise<Loade
       ...options.mode !== undefined ? { mode: options.mode } : {},
       tsconfigPath: options.tsconfigPath,
       env: {
-        DSH_HOME: join(cwd, '.ta'),
-        DSH_AGENTS_HOME: join(cwd, '.agents'),
+        TA_HOME: join(cwd, '.ta'),
+        TA_AGENTS_HOME: join(cwd, '.agents'),
         ...options.env,
       },
     })

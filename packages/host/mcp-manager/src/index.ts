@@ -31,7 +31,7 @@ export type * from './types.ts'
 export interface Config {
   /**
    * Patch file whose MCP rows this service manages. Omission resolves to the
-   * `web` profile's patch under this installation's home (`$DSH_HOME`), so each
+   * `web` profile's patch under this installation's home (`$TA_HOME`), so each
    * installation manages its own servers.
    */
   patchPath?: string
@@ -180,7 +180,7 @@ export class McpManagerGateway extends TypertRemoteService {
             + 'Write 2-3 sentences telling the assistant WHEN and FOR WHAT to use this server: the tasks it solves, the kinds of requests that call for it, and when not to use it. '
             + 'Do not list the tools; this is a decision guide. Write in the language the tool descriptions use.',
         }],
-        source: { kind: 'plugin', plugin: 'dsh-host-mcp-manager' },
+        source: { kind: 'plugin', plugin: 'ta-host-mcp-manager' },
       })],
     }
     const assembler = new BlockAssembler()

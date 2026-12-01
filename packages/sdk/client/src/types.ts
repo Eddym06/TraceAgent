@@ -30,7 +30,7 @@ export interface HarnessClientOptions {
   patches?: string[]
   /** Explicit Harness home for this child; relative paths resolve before spawn. */
   taHome?: string
-  /** Working directory for the dsh process itself. */
+  /** Working directory for the ta process itself. */
   processCwd?: string
   /**
    * The complete child environment, read when {@link HarnessClient.start}

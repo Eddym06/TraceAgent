@@ -1,4 +1,4 @@
-# The SDK application over dsh-base. Stdout belongs exclusively to JSON-RPC.
+# The SDK application over ta-base. Stdout belongs exclusively to JSON-RPC.
 
 - id: system-prompt
   config:
@@ -19,4 +19,4 @@
       name: '@eddym06/traceagent-sdk-jsonrpc-server'
       inject: [sdkAppStartup, loader]
       config:
-        maxTokensAsSuccess: !!js "process.env.DSH_MAX_TOKENS_AS_SUCCESS === undefined ? true : JSON.parse(process.env.DSH_MAX_TOKENS_AS_SUCCESS)"
+        maxTokensAsSuccess: !!js "process.env.TA_MAX_TOKENS_AS_SUCCESS === undefined ? true : JSON.parse(process.env.TA_MAX_TOKENS_AS_SUCCESS)"

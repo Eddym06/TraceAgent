@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The `skillManager` Remote lets the web client manage the skills of the installation it runs in. A skill is a `SKILL.md` bundle in the installation's own skills folder, the folder the filesystem provider already watches; this package lists skills, creates them, removes them, and writes their description, and the next model step sees the change. Each installation resolves its own folder from its own home, so an npm-installed `dsh` and a repository checkout never share skills. The model reads only each description to choose a skill.
+The `skillManager` Remote lets the web client manage the skills of the installation it runs in. A skill is a `SKILL.md` bundle in the installation's own skills folder, the folder the filesystem provider already watches; this package lists skills, creates them, removes them, and writes their description, and the next model step sees the change. Each installation resolves its own folder from its own home, so an npm-installed `ta` and a repository checkout never share skills. The model reads only each description to choose a skill.
 
 ## Table of Contents
 
@@ -38,7 +38,7 @@ A failed call returns `ok: false` with an `error` string instead of throwing, so
 
 ### Which folder it manages
 
-By default the service manages `skills` under the installation's home (`$DSH_HOME`, or `~/.ta`). Set the `skillsRoot` config to use another folder. Only directory bundles with a valid `SKILL.md` are listed as managed, and names must be kebab-case, which also keeps every path inside the folder.
+By default the service manages `skills` under the installation's home (`$TA_HOME`, or `~/.ta`). Set the `skillsRoot` config to use another folder. Only directory bundles with a valid `SKILL.md` are listed as managed, and names must be kebab-case, which also keeps every path inside the folder.
 
 ### Descriptions
 
@@ -82,7 +82,7 @@ The skills folder is the only state: every call re-reads it, so an edit made by 
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as the package is a Remote-only service that registers nothing model-facing; the model-visible catalog stays in `dsh-tool-skill`. A generated description is one auxiliary model request (the skill's instructions, capped at 7000 characters, and a 240-token output cap) that is separate from any session.
+None, as the package is a Remote-only service that registers nothing model-facing; the model-visible catalog stays in `ta-tool-skill`. A generated description is one auxiliary model request (the skill's instructions, capped at 7000 characters, and a 240-token output cap) that is separate from any session.
 
 #### KV Cache effect
 

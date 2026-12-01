@@ -9,16 +9,25 @@ import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 
 /** Directory name for the default TraceAgent home under the OS home. */
-export const DSH_HOME_DIR_NAME = '.ta'
+export const TA_HOME_DIR_NAME = '.ta'
 
 /** Stable user-facing display form for the default TraceAgent home. */
-export const DEFAULT_DSH_HOME_DISPLAY = `~/${DSH_HOME_DIR_NAME}`
+export const DEFAULT_TA_HOME_DISPLAY = `~/${TA_HOME_DIR_NAME}`
 
 /** Environment variable that overrides the default TraceAgent home. */
-export const DSH_HOME_ENV = 'DSH_HOME'
+export const LEGACY_DSH_HOME_ENV = 'DSH_HOME'
 
-/** Preferred spelling of the override; it wins over {@link DSH_HOME_ENV} when both are set. */
+/** Preferred spelling of the override; it wins over {@link LEGACY_DSH_HOME_ENV} when both are set. */
 export const TA_HOME_ENV = 'TA_HOME'
+
+/** Resolve legacy DSH_* variables once into the preferred TA_* names. */
+export function resolveTaEnvironment(env: NodeJS.ProcessEnv = process.env): void {
+  for (const [legacyName, value] of Object.entries(env)) {
+    if (!legacyName.startsWith('DSH_') || value === undefined) continue
+    const preferredName = `TA_${legacyName.slice('DSH_'.length)}`
+    if (env[preferredName] === undefined) env[preferredName] = value
+  }
+}
 
 /**
  * Give a native filesystem watcher one canonical spelling of a path, even
@@ -62,7 +71,7 @@ export async function canonicalizeWatchPath(path: string): Promise<string> {
  * @returns the absolute default harness home path.
  */
 export function defaultTaHome(): string {
-  return join(homedir(), DSH_HOME_DIR_NAME)
+  return join(homedir(), TA_HOME_DIR_NAME)
 }
 
 /**
@@ -79,16 +88,16 @@ export function expandHomePath(path: string): string {
 /**
  * Resolve the single-root TraceAgent home.
  *
- * Precedence, highest first: an explicit configured path, `$TA_HOME`, `$DSH_HOME`, then
+ * Precedence, highest first: an explicit configured path, `$TA_HOME`, `$TA_HOME`, then
  * `~/.ta`. The harness keeps all user data under one root. An empty or
- * whitespace-only `$DSH_HOME` is treated as unset, so a blank override never
+ * whitespace-only `$TA_HOME` is treated as unset, so a blank override never
  * resolves the home to the current working directory.
  * @param configured - explicit harness-home override, which has highest precedence.
- * @param env - environment mapping used to read `DSH_HOME`.
+ * @param env - environment mapping used to read `TA_HOME`.
  * @returns the normalized absolute harness home path.
  */
 export function resolveTaHome(configured?: string, env: Record<string, string | undefined> = process.env): string {
-  const fromEnv = [env[TA_HOME_ENV], env[DSH_HOME_ENV]].find(value => value !== undefined && value.trim().length > 0)
+  const fromEnv = [env[TA_HOME_ENV], env[LEGACY_DSH_HOME_ENV]].find(value => value !== undefined && value.trim().length > 0)
   const selected = configured ?? (fromEnv !== undefined && fromEnv.trim().length > 0 ? fromEnv : defaultTaHome())
   return resolve(expandHomePath(selected))
 }
@@ -117,10 +126,10 @@ export function taCachePath(optionsOrSegment: { taHome?: string } | string = {},
  * Describe a resolved harness home symbolically for user-facing display.
  *
  * It never returns an absolute machine path: the default home is labelled
- * `~/.ta`, and any configured home is labelled `$DSH_HOME`.
+ * `~/.ta`, and any configured home is labelled `$TA_HOME`.
  * @param resolvedHome - the absolute path returned by {@link resolveTaHome}.
- * @returns `~/.ta` for the default home, otherwise `$DSH_HOME`.
+ * @returns `~/.ta` for the default home, otherwise `$TA_HOME`.
  */
 export function taHomeDisplay(resolvedHome: string): string {
-  return resolvedHome === resolve(defaultTaHome()) ? DEFAULT_DSH_HOME_DISPLAY : `$${DSH_HOME_ENV}`
+  return resolvedHome === resolve(defaultTaHome()) ? DEFAULT_TA_HOME_DISPLAY : `$${TA_HOME_ENV}`
 }

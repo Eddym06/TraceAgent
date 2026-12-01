@@ -1,5 +1,5 @@
 /**
- * Shared boot glue for `dsh` profiles, including the CLI packaged by the Python runtime wheel: load the gitignored
+ * Shared boot glue for `ta` profiles, including the CLI packaged by the Python runtime wheel: load the gitignored
  * `.env`, install the fail-loud Loader guards, resolve the config path (snapshot-aware), load the
  * optional user patch layers from the Harness home (`~/.ta`), expose its path resolver to
  * config expressions, and drive the Cordis Loader against a leaf `cordis.yml` until the tree settles.
@@ -16,10 +16,11 @@ import { Context, type FiberState } from '@eddym06/cordis'
 import Loader, { type Entry, type EntryOptions } from '@eddym06/cordis-plugin-loader'
 import Include, { applyEntryPatches, entryListSchema, type PatchOptions } from '@eddym06/cordis-plugin-include'
 import Group from '@eddym06/cordis-plugin-group'
-import { taHomePath, resolveTaHome } from '@eddym06/traceagent-home-paths'
+import { taHomePath, resolveTaEnvironment, resolveTaHome } from '@eddym06/traceagent-home-paths'
 import { createLaunchEnvironmentSnapshot, type LaunchEnvironmentSnapshot } from '@eddym06/traceagent-launch-environment'
 import type {} from '@eddym06/cordis-plugin-hmr'
 import type {} from '@eddym06/traceagent-system-prompt'
+import { normalizeCordisPatchAliases } from './plugin-aliases.ts'
 
 declare module '@eddym06/cordis' {
   interface Context {
@@ -54,7 +55,7 @@ export {
  * Resolve the config to boot. Replay swaps a `cordis.yml` basename for
  * `cordis.snapshot.yml` in the same directory; every other mode keeps the path.
  * @param configPath - the requested config path (absolute, or relative to `cwd`).
- * @param snapshotMode - the bin's `$DSH_SNAPSHOT` value; only `'replay'` swaps the
+ * @param snapshotMode - the bin's `$TA_SNAPSHOT` value; only `'replay'` swaps the
  *   basename.
  * @param cwd - the base a relative `configPath` resolves against.
  * @returns the absolute path of the config to boot.
@@ -115,12 +116,12 @@ const BOOTSTRAP_NAMES = new Set([
 ])
 
 /** Name prefixes no discovered file may set. */
-const BOOTSTRAP_PREFIXES = ['DSH_', 'XDG_', 'DYLD_', 'BASH_FUNC_']
+const BOOTSTRAP_PREFIXES = ['TA_', 'XDG_', 'DYLD_', 'BASH_FUNC_']
 
 /**
  * The bootstrap names the Harness-home `.env` alone may set. A proxy chooses the route every
  * request takes, so the invoking directory's file — which arrives with a clone — keeps refusing
- * them; the home file is the user's own, and `DSH_HOME` is itself bootstrap-only, so no `.env` can
+ * them; the home file is the user's own, and `TA_HOME` is itself bootstrap-only, so no `.env` can
  * relocate this exemption. The CA and TLS names in the same group stay refused everywhere: they
  * change what is trusted, not where traffic goes.
  */
@@ -365,7 +366,7 @@ function parsePatchList(
       throw new Error(`${binName}: ${label} entry ${index + 1} in ${file} must be a mapping (a loader patch entry)`)
     }
   })
-  return anchorInsertedPluginNames(parsed as PatchOptions[], file)
+  return anchorInsertedPluginNames(normalizeCordisPatchAliases(parsed as PatchOptions[]), file)
 }
 
 /** One overlay patch list with the source label printed in dump comments. */
@@ -792,6 +793,7 @@ export async function boot(
   prepare?: (ctx: Context) => Promise<void> | void,
   bareModuleBaseUrl?: string,
 ): Promise<Context> {
+  resolveTaEnvironment()
   const ctx = new Context()
   // Two failure labels: `prepare` runs before any config-tree entry mounts,
   // so its failure is host setup, not the plugin tree.
@@ -835,19 +837,19 @@ export async function boot(
 }
 
 /**
- * Export `DSH_BUNDLED_SKILL_DIR` so the local skill provider mounts the first-party skills that ship in the
+ * Export `TA_BUNDLED_SKILL_DIR` so the local skill provider mounts the first-party skills that ship in the
  * `bundled-skills` directory of the installed `@eddym06/traceagent-skill-filesystem` package. Call it before
  * {@link boot}: the provider reads the variable when it is constructed.
  *
  * The package is resolved from the host's own install, not from this package, because only the host declares
  * `@eddym06/traceagent-skill-filesystem` as a dependency. A host that does not install it, or an install without
- * a `bundled-skills` directory, mounts no bundled skills. An existing `DSH_BUNDLED_SKILL_DIR` (an explicit
- * choice, for example a hermetic test root) and `DSH_SNAPSHOT=replay` (recorded catalogs must not change) both win.
+ * a `bundled-skills` directory, mounts no bundled skills. An existing `TA_BUNDLED_SKILL_DIR` (an explicit
+ * choice, for example a hermetic test root) and `TA_SNAPSHOT=replay` (recorded catalogs must not change) both win.
  * @param installAnchor - absolute path of a file inside the host package, usually its `package.json`.
  * @returns the directory that was exported, or `undefined` when nothing was changed.
  */
 export function exposeBundledSkills(installAnchor: string): string | undefined {
-  if (process.env.DSH_SNAPSHOT === 'replay' || process.env.DSH_BUNDLED_SKILL_DIR !== undefined) return undefined
+  if (process.env.TA_SNAPSHOT === 'replay' || process.env.TA_BUNDLED_SKILL_DIR !== undefined) return undefined
   let packageJsonPath: string
   try {
     packageJsonPath = createRequire(installAnchor).resolve('@eddym06/traceagent-skill-filesystem/package.json')
@@ -857,7 +859,7 @@ export function exposeBundledSkills(installAnchor: string): string | undefined {
   }
   const bundledDir = resolve(dirname(packageJsonPath), 'bundled-skills')
   if (!existsSync(bundledDir)) return undefined
-  process.env.DSH_BUNDLED_SKILL_DIR = bundledDir
+  process.env.TA_BUNDLED_SKILL_DIR = bundledDir
   return bundledDir
 }
 
@@ -867,7 +869,7 @@ export const HARNESS_SOURCE_SECTION = 'harness:source'
 /**
  * Add a global prompt section naming the on-disk harness source checkout while
  * explicitly distinguishing it from the task workspace and current working
- * directory. The self-referential `dsh-tool-cordis` toolset reads and edits this
+ * directory. The self-referential `ta-tool-cordis` toolset reads and edits this
  * checkout. Call once on the settled boot context ({@link boot}); the section
  * uses the shared first-party placement after reusable instructions
  * and before the Web surface and persona suffix. A booted tree with no
@@ -885,6 +887,6 @@ export function addHarnessSourceSection(ctx: Context, sourceRoot: string): (() =
   return systemPrompt.section({
     name: HARNESS_SOURCE_SECTION,
     order: systemPrompt.getSectionOrder('HARNESS_SOURCE'),
-    text: `The TraceAgent implementation checkout is at ${sourceRoot}. The checkout location and current working directory are separate values and may differ; never infer the working directory from this path. Use pwd to determine the current working directory. Use this checkout only to inspect or extend DSH itself.`,
+    text: `The TraceAgent implementation checkout is at ${sourceRoot}. The checkout location and current working directory are separate values and may differ; never infer the working directory from this path. Use pwd to determine the current working directory. Use this checkout only to inspect or extend TA itself.`,
   })
 }

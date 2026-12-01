@@ -1,4 +1,4 @@
-/** Canonical tool-definition fixtures for repository tests. @module dsh-tools/testing */
+/** Canonical tool-definition fixtures for repository tests. @module ta-tools/testing */
 
 import type { ContentBlock } from '@eddym06/traceagent-llm'
 import type { JsonValue } from '@eddym06/traceagent-util-values'

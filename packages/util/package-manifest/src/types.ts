@@ -1,5 +1,5 @@
 /**
- * Shared declarations for the package.json fields used by DSH plugin authors.
+ * Shared declarations for the package.json fields used by TA plugin authors.
  * Each reader owns JSON validation and resolved defaults.
  * @module @eddym06/traceagent-package-manifest/types
  */
@@ -18,13 +18,15 @@ export interface TaPackageManifest {
   dependencies?: Record<string, string>
   /** Compatible versions of packages supplied by the consuming project. */
   peerDependencies?: Record<string, string>
-  /** Runtime requirements; DSH compatibility is declarative until a reader enforces it. */
+  /** Runtime requirements; TA compatibility is declarative until a reader enforces it. */
   engines?: TaEnginesManifest
-  /** DSH-specific author declarations. */
+  /** TA-specific author declarations. */
+  ta?: TaManifest
+  /** Legacy manifest namespace; readers should prefer `ta` when both are present. */
   dsh?: TaManifest
 }
 
-/** Public author fields under `package.json.dsh`; a package may declare several roles. */
+/** Public author fields under `package.json.ta`; a package may declare several roles. */
 export interface TaManifest {
   /** Manifest format version, independent of the npm package and Session format versions. */
   manifestVersion?: 1
@@ -38,8 +40,8 @@ export interface TaManifest {
 
 /** Runtime version requirements under `package.json.engines`. */
 export interface TaEnginesManifest {
-  /** Compatible DSH versions as a SemVer range, including an exact version. */
-  dsh?: string
+  /** Compatible TA versions as a SemVer range, including an exact version. */
+  ta?: string
   /** Compatible Node.js versions. */
   node?: string
   /** Compatible npm versions. */

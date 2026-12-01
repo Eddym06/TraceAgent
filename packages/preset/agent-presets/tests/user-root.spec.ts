@@ -1,11 +1,11 @@
 /**
  * The writable root is this package's own, not an assembly fact each app must
  * remember: a roster configured with only a `system` root still discovers and
- * authors into `<taHome>/.agent-presets`, the way `dsh-skill-filesystem` owns
+ * authors into `<taHome>/.agent-presets`, the way `ta-skill-filesystem` owns
  * `<taHome>/skills`. `includeUserRoot: false` is how a deployment — or a test
  * pinning an exact roster — opts out.
  *
- * `$DSH_HOME` is repointed per test because the derived root is resolved in the
+ * `$TA_HOME` is repointed per test because the derived root is resolved in the
  * constructor: the plugin must be mounted while the environment names the
  * temporary home, or it would reach the developer's real one.
  */
@@ -35,14 +35,14 @@ let previousHome: string | undefined
 const explicitRoots: string[] = []
 
 beforeEach(async () => {
-  home = await mkdtemp(join(tmpdir(), 'dsh-preset-home-'))
-  previousHome = process.env.DSH_HOME
-  process.env.DSH_HOME = home
+  home = await mkdtemp(join(tmpdir(), 'ta-preset-home-'))
+  previousHome = process.env.TA_HOME
+  process.env.TA_HOME = home
 })
 
 afterEach(async () => {
-  if (previousHome === undefined) delete process.env.DSH_HOME
-  else process.env.DSH_HOME = previousHome
+  if (previousHome === undefined) delete process.env.TA_HOME
+  else process.env.TA_HOME = previousHome
   await rm(home, { recursive: true, force: true })
   for (const root of explicitRoots.splice(0)) await rm(root, { recursive: true, force: true })
 })
@@ -124,7 +124,7 @@ describe('the harness-home preset root', () => {
   })
 
   it('yields to a configured user root for authoring, which writableRoot takes first', async () => {
-    const explicit = await mkdtemp(join(tmpdir(), 'dsh-preset-explicit-'))
+    const explicit = await mkdtemp(join(tmpdir(), 'ta-preset-explicit-'))
     explicitRoots.push(explicit)
     const ctx = await roster({
       roots: [

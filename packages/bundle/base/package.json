@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-base",
-  "description": "The shared dsh core as a profile bundle: the first patch layer of base-backed profiles, inserting core rows over the empty profile root",
+  "description": "The shared ta core as a profile bundle: the first patch layer of base-backed profiles, inserting core rows over the empty profile root",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"
@@ -28,7 +28,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "ta": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }

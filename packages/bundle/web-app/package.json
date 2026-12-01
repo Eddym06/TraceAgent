@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-web-app",
-  "description": "The dsh browser-surface bundle: the web patch layer over dsh-base plus the runtime glue plugin (frontend dist serving, web-surface prompt, bash runtime variables, URL line)",
+  "description": "The ta browser-surface bundle: the web patch layer over ta-base plus the runtime glue plugin (frontend dist serving, web-surface prompt, bash runtime variables, URL line)",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"
@@ -33,7 +33,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "ta": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }

@@ -1,5 +1,5 @@
 /**
- * Resolve the public SDK launch configuration to one dsh subprocess.
+ * Resolve the public SDK launch configuration to one ta subprocess.
  * @module @eddym06/traceagent-sdk-client/launch
  */
 
@@ -26,7 +26,7 @@ export interface RuntimeProcessOptions {
   disposeGraceMs?: number
 }
 
-/** Node argv plus internal profile patches required by one resolved dsh entry. */
+/** Node argv plus internal profile patches required by one resolved ta entry. */
 export interface TaNodeLaunch {
   /** Arguments before the profile selector. */
   nodeArgs: string[]
@@ -47,16 +47,16 @@ function manifest(url: string): PackageManifest {
 }
 
 /**
- * Resolve and version-check a dsh executable from package manifests.
- * @param taManifestUrl - resolved URL of the dsh package manifest.
+ * Resolve and version-check a ta executable from package manifests.
+ * @param taManifestUrl - resolved URL of the ta package manifest.
  * @param clientManifestUrl - resolved URL of the SDK client manifest.
- * @returns the absolute dsh executable path.
+ * @returns the absolute ta executable path.
  */
 export function resolveTaBinFromManifests(taManifestUrl: string, clientManifestUrl: string): string {
   const taManifest = manifest(taManifestUrl)
   const clientManifest = manifest(clientManifestUrl)
   if (typeof taManifest.version !== 'string' || taManifest.version !== clientManifest.version) {
-    throw new Error(`dsh SDK client ${String(clientManifest.version)} requires the same dsh version, got ${String(taManifest.version)}`)
+    throw new Error(`ta SDK client ${String(clientManifest.version)} requires the same ta version, got ${String(taManifest.version)}`)
   }
   const bin = typeof taManifest.bin === 'object' && taManifest.bin !== null
     ? (taManifest.bin as Record<string, unknown>).traceagent
@@ -66,7 +66,7 @@ export function resolveTaBinFromManifests(taManifestUrl: string, clientManifestU
 }
 
 /**
- * Resolve and version-check the built dsh executable installed with this SDK.
+ * Resolve and version-check the built ta executable installed with this SDK.
  * @returns the absolute built executable path, whether or not it exists in a source checkout.
  */
 export function installedTaBin(): string {
@@ -77,8 +77,8 @@ export function installedTaBin(): string {
 }
 
 /**
- * Resolve the Node launch for one same-version dsh package.
- * @param taManifestUrl - resolved URL of the dsh package manifest.
+ * Resolve the Node launch for one same-version ta package.
+ * @param taManifestUrl - resolved URL of the ta package manifest.
  * @param clientManifestUrl - resolved URL of the SDK client manifest.
  * @param sourceLoaderUrl - optional absolute tsx loader URL for deterministic tests.
  * @returns built output, or the source entry plus its compatibility patch and tsx environment.
@@ -109,7 +109,7 @@ export function resolveTaNodeLaunchFromManifests(
 }
 
 /**
- * Resolve the installed dsh package to a built or source Node launch.
+ * Resolve the installed ta package to a built or source Node launch.
  * @returns the launch descriptor for the current checkout or installed package.
  */
 function installedTaNodeLaunch(): TaNodeLaunch {
@@ -120,7 +120,7 @@ function installedTaNodeLaunch(): TaNodeLaunch {
 }
 
 /**
- * Resolve caller-relative filesystem inputs and construct canonical dsh argv.
+ * Resolve caller-relative filesystem inputs and construct canonical ta argv.
  * @param options - public SDK launch options.
  * @param callerCwd - parent-process directory used for lexical resolution.
  * @returns one generic subprocess spec for the JSON-RPC transport.
@@ -145,9 +145,9 @@ export function resolveTaLaunch(
     environment: () => ({
       ...(options.env ?? process.env),
       ...taLaunch.environment,
-      ...taHome === undefined ? {} : { DSH_HOME: taHome },
+      ...taHome === undefined ? {} : { TA_HOME: taHome },
     }),
-    description: `dsh profile ${JSON.stringify(profile)}`,
+    description: `ta profile ${JSON.stringify(profile)}`,
     initializeTimeoutMs: options.initializeTimeoutMs ?? DEFAULT_INITIALIZE_TIMEOUT_MS,
     ...options.requestTimeoutMs === undefined ? {} : { requestTimeoutMs: options.requestTimeoutMs },
     ...options.shutdownTimeoutMs === undefined ? {} : { shutdownTimeoutMs: options.shutdownTimeoutMs },

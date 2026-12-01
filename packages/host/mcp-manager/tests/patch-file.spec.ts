@@ -36,7 +36,7 @@ const PATCH = `# Your patch layer.
           - mcp-server-fetch
 
 - insert:
-    - id: dsh-terminal
+    - id: ta-terminal
       name: '@eddym06/traceagent-terminal'
 `
 
@@ -123,7 +123,7 @@ describe('removeRow', () => {
     expect(next).not.toContain('chrome devtools; --port')
     expect(next).toContain('# fetch, over uvx.')
     expect(next).toContain('port: !!js ctx.webStartup.port ?? 3085')
-    expect(next).toContain('id: dsh-terminal')
+    expect(next).toContain('id: ta-terminal')
   })
 
   it('drops the insert wrapper together with its last row', () => {
@@ -133,7 +133,7 @@ describe('removeRow', () => {
     // Comments the user wrote above the wrapper are theirs and stay; only one wrapper remains.
     expect(none).toContain('# MCP servers bridged by the mcp client.')
     expect(none.match(/- insert:/g)).toHaveLength(1)
-    expect(none).toContain('id: dsh-terminal')
+    expect(none).toContain('id: ta-terminal')
     expect(none).toContain('id: webserver')
   })
 
@@ -143,7 +143,7 @@ describe('removeRow', () => {
   })
 
   it('does not touch a non-MCP row or an unknown id', () => {
-    expect(removeRow(PATCH, 'dsh-terminal')).toBeUndefined()
+    expect(removeRow(PATCH, 'ta-terminal')).toBeUndefined()
     expect(removeRow(PATCH, 'nope')).toBeUndefined()
   })
 })

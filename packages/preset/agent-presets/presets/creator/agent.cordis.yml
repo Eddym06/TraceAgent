@@ -28,7 +28,7 @@
 # ── shell ───────────────────────────────────────────────────────────────────
 
 # `shell-env` stays in the HOST composition: `apps/cli/src/web.ts` injects it to
-# publish `DSH_WEB_URL`/`DSH_WEB_MODE`, and a host row that injects a service is
+# publish `TA_WEB_URL`/`TA_WEB_MODE`, and a host row that injects a service is
 # the criterion for host-plane ownership — injection resolves before any session
 # exists, so there is no agent to key by. Behind a preset realm those variables
 # never reached the model's shell at all. Both shell tools consume the host
@@ -249,7 +249,7 @@
 
           Report in this form: the answer in one or two sentences, then the evidence as a list of path:line references each with a short note, then anything you could not determine. Quote only the lines that carry the point. Keep the whole report short: the agent that called you reads it instead of the files you read.
 
-    # Production dsh does not install these optional providers. Install the
+    # Production ta does not install these optional providers. Install the
     # matching Bundle in this Profile and restart the Host, then copy this
     # preset and remove `disabled` from the matching tool row. Host availability
     # alone grants no tool.

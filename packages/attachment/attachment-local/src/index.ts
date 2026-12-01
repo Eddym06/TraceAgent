@@ -1,4 +1,4 @@
-/** Local durable attachment backend rooted below `DSH_HOME`. @module @eddym06/traceagent-attachment-local */
+/** Local durable attachment backend rooted below `TA_HOME`. @module @eddym06/traceagent-attachment-local */
 
 import { join } from 'node:path'
 import { Context } from '@eddym06/cordis'
@@ -59,7 +59,7 @@ export const MAX_IMAGE_COMPRESSION_CONCURRENCY = 8
 
 /** Local attachment backend configuration. */
 export interface Config {
-  /** Explicit harness home; omitted follows `DSH_HOME`, then `~/.ta`. */
+  /** Explicit harness home; omitted follows `TA_HOME`, then `~/.ta`. */
   taHome?: string
   /** Maximum encoded bytes accepted for one submitted image. Default: 20 MiB. */
   maxImageBytes?: number

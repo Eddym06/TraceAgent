@@ -79,7 +79,7 @@ export async function summarizeOutput(
     model,
     messages: [createUserMessage({
       content: [{ type: 'text', text: prompt }],
-      source: { kind: 'plugin', plugin: 'dsh-spill-policy' },
+      source: { kind: 'plugin', plugin: 'ta-spill-policy' },
     })],
     system: SYSTEM,
     maxTokens: SUMMARY_MAX_TOKENS,

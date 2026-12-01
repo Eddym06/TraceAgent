@@ -27,7 +27,7 @@ Mount the `agent-memory` plugin (already on by default in the four shipped modes
 
 ### What gets scoped together
 
-Entries are scoped by the owning session's raw working directory (`header.cwd`); two sessions opened against the same directory share the same notes, and a session with no recorded cwd falls back to one shared scope of its own. This is intentionally the same string-equality notion of "same workspace" already used by [`dsh-session-reference`](../../context/session-reference/README.md) — there is no separate path-canonicalization step.
+Entries are scoped by the owning session's raw working directory (`header.cwd`); two sessions opened against the same directory share the same notes, and a session with no recorded cwd falls back to one shared scope of its own. This is intentionally the same string-equality notion of "same workspace" already used by [`ta-session-reference`](../../context/session-reference/README.md) — there is no separate path-canonicalization step.
 
 Each scope holds at most 40 entries of at most 2000 characters each. `memory_remember` without an `id` refuses a new entry past that cap with a stable `capacity_exceeded` code (asking the model to `memory_forget` something first); passing an existing entry's `id` always overwrites it in place regardless of the cap.
 
@@ -44,6 +44,18 @@ Once per session — at the very first model turn, not on every step — every e
 - [`src/index.ts`](src/index.ts) — the package's main export: registers the three tools for each future root agent and prepends an `agent/pre-step` listener that injects saved entries once, at turn 1 step 1. Loaded per agent preset (safe to load from many presets or many sessions at once, unlike the store above); reads the already-mounted `ctx.agentMemory` rather than mounting it.
 
 Full Cordis surface: [Cross-session agent notebook](../../../docs/subsystems/schedule.md#cross-session-agent-notebook) (documented alongside the related but independent Schedule reminder subsystem, since both live under the same "check in on something later" umbrella in the shipped presets).
+
+### Dev Note
+
+The store and agent tools are separate entry points: the host mounts one store, and each root-agent composition mounts the tools that read it. The store uses a real storage domain, and its specs assert the tool results and injected block directly; no companion is published.
+
+## When the model saves
+
+There are two notebooks. The workspace notebook (default) holds project decisions, constraints, non-obvious facts, and proposals or work in progress, so other sessions in that workspace start with the context. The global notebook (`scope: "global"`) is shared by every workspace and holds lasting user preferences and facts about the user's environment. Both are injected at turn 1 step 1, in separate blocks, and the model finds an entry by id in either one.
+
+The persona of each shipped mode carries a `Memory` section (`memoryBlock` in `packages/preset/agent-presets/src/persona.ts`). It tells the model to judge for itself what a later session would need, since the work is mostly autonomous, and names the triggers: "remember"-style phrases or repetition by the user, corrections and confirmed approaches, project or environment facts the repository does not show, user proposals, and the model's own ruled-out dead ends. A successful `memory_remember` returns a second text block asking the model to tell the user in one line what it saved, in which notebook, and that they can ask it to forget the entry.
+
+A root agent that has saved nothing receives one `[MEMORY REMINDER]` notice at step 1 of turn `reminderAfterTurns` (config field, default 3, `0` disables). Saving a note, or receiving the notice, ends it for that agent. The notice is a plugin-sourced message in the session log and adds a few dozen tokens once per session.
 
 <a id="model-experience"></a>
 ## Model Experience
@@ -91,17 +103,3 @@ Injected once at the start of the session, so it sits in the reusable prefix; la
 - Scoping is exact string equality on the recorded `cwd`, not a canonicalized real path — a symlink to the same directory, or the same directory reached through two different mount points, is treated as two separate workspaces.
 - There is no size-based eviction inside the 40-entry cap: once full, `memory_remember` refuses a new entry until something is explicitly forgotten, rather than silently dropping the oldest one.
 - Settings UI: `@eddym06/traceagent-client-ui-settings-memory` adds a "Memory" section to Web Settings (right below Plugins) backed by `@eddym06/traceagent-host-agent-memory-manager`, so browsing, adding, editing, and deleting a workspace's notes no longer requires asking the model. Its client bundle currently has to be produced by hand (a small esbuild script reproducing the `window.__ModuleLoader__` wrapper, not the checked-in `tsdown.config.ts`) because this checkout's `pnpm run build:lib:client` hits a pre-existing, unrelated bug in tsdown's own `workspaceManifest()` externals lookup (it also fails on untouched packages such as `@eddym06/traceagent-api-gateway`) — re-run the canonical build once that upstream issue is fixed.
-
-### Dev Note
-
-No companion is published because the store and its tools run against a real storage domain, and this package's specs assert the tool results and the injected block directly.
-
-The store and agent tools are separate entry points: the host mounts one store, and each root-agent composition mounts the tools that read it.
-
-## When the model saves
-
-There are two notebooks. The workspace notebook (default) holds project decisions, constraints, non-obvious facts, and proposals or work in progress, so other sessions in that workspace start with the context. The global notebook (`scope: "global"`) is shared by every workspace and holds lasting user preferences and facts about the user's environment. Both are injected at turn 1 step 1, in separate blocks, and the model finds an entry by id in either one.
-
-The persona of each shipped mode carries a `Memory` section (`memoryBlock` in `packages/preset/agent-presets/src/persona.ts`). It tells the model to judge for itself what a later session would need, since the work is mostly autonomous, and names the triggers: "remember"-style phrases or repetition by the user, corrections and confirmed approaches, project or environment facts the repository does not show, user proposals, and the model's own ruled-out dead ends. A successful `memory_remember` returns a second text block asking the model to tell the user in one line what it saved, in which notebook, and that they can ask it to forget the entry.
-
-A root agent that has saved nothing receives one `[MEMORY REMINDER]` notice at step 1 of turn `reminderAfterTurns` (config field, default 3, `0` disables). Saving a note, or receiving the notice, ends it for that agent. The notice is a plugin-sourced message in the session log and adds a few dozen tokens once per session.

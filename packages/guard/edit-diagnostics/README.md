@@ -25,7 +25,7 @@ This package checks the files a model edited when the model is about to stop. Wh
 <a id="use-this-package"></a>
 ## Use this package
 
-The `dsh` base bundle mounts the guard, so there is nothing to wire. Tune it when you want other tools watched or tighter limits:
+The `ta` base bundle mounts the guard, so there is nothing to wire. Tune it when you want other tools watched or tighter limits:
 
 ```yaml
 - name: '@eddym06/traceagent-edit-diagnostics'

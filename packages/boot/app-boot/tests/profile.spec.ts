@@ -1,5 +1,5 @@
 /**
- * Profile machinery of `dsh-app-boot`: directory resolution and init,
+ * Profile machinery of `ta-app-boot`: directory resolution and init,
  * manifest round-trips, two-anchor bundle resolution, patch-layer loading,
  * empty-root composition, and the installation module-fallback healing.
  */
@@ -33,7 +33,7 @@ afterAll(() => {
 })
 
 const tmp = (): string => {
-  const dir = mkdtempSync(join(tmpdir(), 'dsh-profile-'))
+  const dir = mkdtempSync(join(tmpdir(), 'ta-profile-'))
   tempRoots.push(dir)
   return dir
 }
@@ -41,7 +41,7 @@ const tmp = (): string => {
 /** Stage a fake installed app: package.json with deps and a node_modules holding bundles. */
 function stageInstallation(
   bundles: Record<string, { patch?: string; deps?: Record<string, string> }>,
-  appName = 'dsh-app',
+  appName = 'ta-app',
 ): string {
   const root = tmp()
   const appDir = join(root, 'app')
@@ -57,7 +57,7 @@ function stageInstallation(
       type: 'module',
       main: './index.js',
       dependencies: spec.deps ?? {},
-      ...spec.patch === undefined ? {} : { dsh: { bundle: { patch: './cordis.patch.yml' } } },
+      ...spec.patch === undefined ? {} : { ta: { bundle: { patch: './cordis.patch.yml' } } },
     }))
     writeFileSync(join(dir, 'index.js'), `export const packageName = ${JSON.stringify(name)}\n`)
     if (spec.patch !== undefined) writeFileSync(join(dir, 'cordis.patch.yml'), spec.patch)
@@ -105,15 +105,15 @@ describe('initProfile', () => {
     const dir = resolveProfileDir('tui', home)
     initProfile(dir, ['@eddym06/traceagent-base'])
     const manifest = readProfileManifest('t', dir)
-    expect(manifest.dsh?.profile?.bundles).toEqual(['@eddym06/traceagent-base'])
-    expect(manifest.dsh?.profile?.patchReload).toBe('live')
+    expect(manifest.ta?.profile?.bundles).toEqual(['@eddym06/traceagent-base'])
+    expect(manifest.ta?.profile?.patchReload).toBe('live')
     expect(readFileSync(join(dir, PROFILE_PATCH_FILENAME), 'utf8')).toContain('[]')
     expect(readFileSync(join(dir, 'pnpm-workspace.yaml'), 'utf8')).toContain('nodeLinker: hoisted')
     // Re-init keeps user edits.
     writeFileSync(join(dir, PROFILE_PATCH_FILENAME), '- id: x\n  config: {}\n')
     initProfile(dir, ['other'], 'startup')
-    expect(readProfileManifest('t', dir).dsh?.profile?.bundles).toEqual(['@eddym06/traceagent-base'])
-    expect(readProfileManifest('t', dir).dsh?.profile?.patchReload).toBe('live')
+    expect(readProfileManifest('t', dir).ta?.profile?.bundles).toEqual(['@eddym06/traceagent-base'])
+    expect(readProfileManifest('t', dir).ta?.profile?.patchReload).toBe('live')
     expect(readFileSync(join(dir, PROFILE_PATCH_FILENAME), 'utf8')).toContain('- id: x')
   })
 })
@@ -121,8 +121,8 @@ describe('initProfile', () => {
 describe('manifest round-trip', () => {
   it('writes and reads back, and fails loud on a broken manifest', () => {
     const dir = tmp()
-    writeProfileManifest(dir, { name: 'p', dsh: { profile: { bundles: ['a'] } } })
-    expect(readProfileManifest('t', dir).dsh?.profile?.bundles).toEqual(['a'])
+    writeProfileManifest(dir, { name: 'p', ta: { profile: { bundles: ['a'] } } })
+    expect(readProfileManifest('t', dir).ta?.profile?.bundles).toEqual(['a'])
     writeFileSync(join(dir, 'package.json'), '[]')
     expect(() => readProfileManifest('t', dir)).toThrow('must hold a JSON object')
     expect(() => readProfileManifest('t', join(dir, 'nope'))).toThrow('failed to read profile manifest')
@@ -155,7 +155,7 @@ describe('resolveBundleDir', () => {
       name: 'sealed-bundle',
       version: '0.0.0',
       exports: { '.': './index.js' },
-      dsh: { bundle: { patch: './cordis.patch.yml' } },
+      ta: { bundle: { patch: './cordis.patch.yml' } },
     }))
     writeFileSync(join(dir, 'index.js'), '')
     writeFileSync(join(dir, 'cordis.patch.yml'), '[]\n')
@@ -174,7 +174,7 @@ describe('loadProfile', () => {
     expect(profile.layers.map(layer => layer.packageName)).toEqual(['bundle-a'])
   })
 
-  it('resolves each dsh.profile.bundles entry to its patch layer in order, plus the user layer', () => {
+  it('resolves each ta.profile.bundles entry to its patch layer in order, plus the user layer', () => {
     const anchor = stageInstallation({
       'bundle-a': { patch: '- insert:\n    - id: a\n      name: pkg-a\n' },
       'bundle-b': { patch: '- id: a\n  config:\n    v: 2\n' },
@@ -192,7 +192,7 @@ describe('loadProfile', () => {
       profile.patches,
     ])
     expect(entries).toEqual([{ id: 'a', name: 'pkg-a', config: { v: 3 } }])
-    // A hand-made profile without the user layer file or dsh section: empty layers, no throw.
+    // A hand-made profile without the user layer file or ta section: empty layers, no throw.
     rmSync(join(dir, PROFILE_PATCH_FILENAME))
     expect(loadProfile('t', 'demo', anchor, home).patches).toEqual([])
     writeProfileManifest(dir, { name: 'bare' })
@@ -229,9 +229,9 @@ describe('loadProfile', () => {
     } catch {
       // Resolution failure is the plain-Node outcome for this empty anchor.
     }
-    expect(readProfileManifest('t', resolveProfileDir('web', home)).dsh?.profile?.bundles)
+    expect(readProfileManifest('t', resolveProfileDir('web', home)).ta?.profile?.bundles)
       .toEqual([...PROFILE_TEMPLATES.web?.bundles ?? []])
-    expect(readProfileManifest('t', resolveProfileDir('web', home)).dsh?.profile?.patchReload)
+    expect(readProfileManifest('t', resolveProfileDir('web', home)).ta?.profile?.patchReload)
       .toBe('live')
   })
 
@@ -248,10 +248,10 @@ describe('loadProfile', () => {
       '@eddym06/traceagent-base', '@eddym06/traceagent-web-app', '@eddym06/traceagent-headless',
     ])
     const retiredManifest = readProfileManifest('t', stock)
-    delete retiredManifest.dsh!.profile!.patchReload
+    delete retiredManifest.ta!.profile!.patchReload
     writeProfileManifest(stock, retiredManifest)
     loadProfile('t', 'headless', anchor, home)
-    expect(readProfileManifest('t', stock).dsh?.profile).toEqual({
+    expect(readProfileManifest('t', stock).ta?.profile).toEqual({
       bundles: ['@eddym06/traceagent-base', '@eddym06/traceagent-headless'],
       patchReload: 'startup',
     })
@@ -262,7 +262,7 @@ describe('loadProfile', () => {
       '@eddym06/traceagent-base', '@eddym06/traceagent-web-app', '@eddym06/traceagent-headless', 'custom-bundle',
     ])
     loadProfile('t', 'headless', anchor, customHome)
-    expect(readProfileManifest('t', custom).dsh?.profile?.bundles).toEqual([
+    expect(readProfileManifest('t', custom).ta?.profile?.bundles).toEqual([
       '@eddym06/traceagent-base', '@eddym06/traceagent-web-app', '@eddym06/traceagent-headless', 'custom-bundle',
     ])
   })
@@ -276,10 +276,10 @@ describe('loadProfile', () => {
     const stock = resolveProfileDir('web', stockHome)
     initProfile(stock, PROFILE_TEMPLATES.web?.bundles ?? [])
     const stockManifest = readProfileManifest('t', stock)
-    delete stockManifest.dsh!.profile!.patchReload
+    delete stockManifest.ta!.profile!.patchReload
     writeProfileManifest(stock, stockManifest)
     expect(loadProfile('t', 'web', anchor, stockHome).patchReload).toBe('live')
-    expect(readProfileManifest('t', stock).dsh?.profile?.patchReload).toBe('live')
+    expect(readProfileManifest('t', stock).ta?.profile?.patchReload).toBe('live')
 
     const explicitHome = tmp()
     const explicit = resolveProfileDir('web', explicitHome)
@@ -293,22 +293,29 @@ describe('loadProfile', () => {
     const dir = resolveProfileDir('demo', home)
     initProfile(dir, [])
     const manifest = readProfileManifest('t', dir)
-    const rawProfile = manifest.dsh!.profile as { patchReload?: string }
+    const rawProfile = manifest.ta!.profile as { patchReload?: string }
     rawProfile.patchReload = 'sometimes'
     writeProfileManifest(dir, manifest)
     expect(() => loadProfile('t', 'demo', anchor, home)).toThrow('patchReload must be "live" or "startup"')
   })
 
-  it('fails loud when a listed bundle declares no dsh.bundle', () => {
+  it('fails loud when a listed bundle declares no ta.bundle', () => {
     const anchor = stageInstallation({ 'not-a-bundle': {} })
     const home = tmp()
     const dir = resolveProfileDir('demo', home)
     initProfile(dir, ['not-a-bundle'])
-    expect(() => loadProfile('t', 'demo', anchor, home)).toThrow('declares no dsh.bundle')
+    expect(() => loadProfile('t', 'demo', anchor, home)).toThrow('declares no ta.bundle')
   })
 })
 
 describe('composeEntries', () => {
+  it('maps legacy Cordis ids in inserted entries and later patch selectors', () => {
+    expect(composeEntries([
+      [{ insert: [{ id: 'dsh-tool-bash', name: 'ta-tool-bash', config: { mode: 'safe' } }] }],
+      [{ id: 'dsh-tool-bash', config: { mode: 'ask' } }],
+    ])).toEqual([{ id: 'ta-tool-bash', name: 'ta-tool-bash', config: { mode: 'ask' } }])
+  })
+
   it('applies layers over an empty root and reports skipped patches', () => {
     const warnings: string[] = []
     const entries = composeEntries([
@@ -341,7 +348,7 @@ describe('healProfilesModuleFallback', () => {
     const fallback = join(home, 'profiles', 'node_modules')
     // App deps, the bundle's own deps, and the bundle itself are linked; the
     // plain library is linked as an app dep (harmless), the app itself too.
-    for (const name of ['bundle-a', 'plain-lib', 'dep-of-a', 'dsh-app']) {
+    for (const name of ['bundle-a', 'plain-lib', 'dep-of-a', 'ta-app']) {
       expect(lstatSync(join(fallback, name)).isSymbolicLink(), name).toBe(true)
     }
     // Idempotent, and a moved target is re-pointed.
@@ -354,7 +361,7 @@ describe('healProfilesModuleFallback', () => {
     const anchor = stageInstallation({})
     for (const kind of ['file', 'directory']) {
       const home = tmp()
-      const entry = join(home, 'profiles', 'node_modules', 'dsh-app')
+      const entry = join(home, 'profiles', 'node_modules', 'ta-app')
       mkdirSync(join(entry, '..'), { recursive: true })
       if (kind === 'directory') mkdirSync(entry)
       else writeFileSync(entry, '')
@@ -598,9 +605,9 @@ describe('healProfilesModuleFallback', () => {
     const home = tmp()
     const fallback = join(home, 'profiles', 'node_modules')
     mkdirSync(fallback, { recursive: true })
-    symlinkSync(tmp(), join(fallback, 'dsh-app'), 'junction')
+    symlinkSync(tmp(), join(fallback, 'ta-app'), 'junction')
     await healProfilesModuleFallback({ installAnchor: anchor, home })
-    expect(readlinkSync(join(fallback, 'dsh-app'))).toContain('app')
+    expect(readlinkSync(join(fallback, 'ta-app'))).toContain('app')
   })
 
   it('retains current links while repairing a missing sibling', async () => {
@@ -608,12 +615,12 @@ describe('healProfilesModuleFallback', () => {
     const home = tmp()
     const fallback = join(home, 'profiles', 'node_modules')
     await healProfilesModuleFallback({ installAnchor: anchor, home })
-    const appTarget = readlinkSync(join(fallback, 'dsh-app'))
+    const appTarget = readlinkSync(join(fallback, 'ta-app'))
     unlinkSync(join(fallback, 'bundle-a'))
 
     await healProfilesModuleFallback({ installAnchor: anchor, home })
 
-    expect(readlinkSync(join(fallback, 'dsh-app'))).toBe(appTarget)
+    expect(readlinkSync(join(fallback, 'ta-app'))).toBe(appTarget)
     expect(lstatSync(join(fallback, 'bundle-a')).isSymbolicLink()).toBe(true)
   })
 
@@ -625,7 +632,7 @@ describe('healProfilesModuleFallback', () => {
       healProfilesModuleFallback({ installAnchor: anchor, home }),
     ])
     const fallback = join(home, 'profiles', 'node_modules')
-    expect(lstatSync(join(fallback, 'dsh-app')).isSymbolicLink()).toBe(true)
+    expect(lstatSync(join(fallback, 'ta-app')).isSymbolicLink()).toBe(true)
   })
 
   it('does not acquire the writer lock for a complete generation', async () => {
@@ -670,10 +677,10 @@ describe('healProfilesModuleFallback', () => {
 
     const healer = healProfilesModuleFallback({ installAnchor: anchor, home })
     await new Promise(resolve => setTimeout(resolve, 20))
-    expect(existsSync(join(modules, 'dsh-app'))).toBe(false)
+    expect(existsSync(join(modules, 'ta-app'))).toBe(false)
     releaseLock?.()
     await Promise.all([holder, healer])
-    expect(lstatSync(join(modules, 'dsh-app')).isSymbolicLink()).toBe(true)
+    expect(lstatSync(join(modules, 'ta-app')).isSymbolicLink()).toBe(true)
   })
 
   it('writes real ESM proxies for a packaged executable', async () => {
@@ -698,13 +705,13 @@ describe('healProfilesModuleFallback', () => {
       const proxyManifest = JSON.parse(readFileSync(join(proxy, 'package.json'), 'utf8')) as {
         version: unknown
         exports: unknown
-        dsh: { moduleFallback: { targets: Record<string, unknown> } }
+        ta: { moduleFallback: { targets: Record<string, unknown> } }
       }
       expect(proxyManifest).toMatchObject({
         version: '0.0.0',
         exports: { '.': './entry-0.js', './feature': './entry-1.js' },
       })
-      expect(proxyManifest.dsh.moduleFallback.targets['.']).toEqual(expect.stringContaining('/bundle-a/index.js'))
+      expect(proxyManifest.ta.moduleFallback.targets['.']).toEqual(expect.stringContaining('/bundle-a/index.js'))
       await expect(import(join(proxy, 'entry-0.js'))).resolves.toMatchObject({ packageName: 'bundle-a' })
       await expect(import(join(proxy, 'entry-1.js'))).resolves.toMatchObject({ feature: 'proxied' })
       await healProfilesModuleFallback({ installAnchor: anchor, home })
@@ -790,8 +797,8 @@ describe('healProfilesModuleFallback', () => {
       const proxyManifest = JSON.parse(readFileSync(
         join(home, 'profiles', 'node_modules', 'linked-esm', 'package.json'),
         'utf8',
-      )) as { dsh: { moduleFallback: { targets: Record<string, string> } } }
-      expect(proxyManifest.dsh.moduleFallback.targets['.']).toContain('/app/node_modules/linked-esm/index.js')
+      )) as { ta: { moduleFallback: { targets: Record<string, string> } } }
+      expect(proxyManifest.ta.moduleFallback.targets['.']).toContain('/app/node_modules/linked-esm/index.js')
     } finally {
       delete (process as NodeJS.Process & { pkg?: unknown }).pkg
     }
@@ -845,7 +852,7 @@ describe('healProfilesModuleFallback', () => {
         const home = tmp()
         await healProfilesModuleFallback({ installAnchor: anchor, home })
         const fallback = join(home, 'profiles', 'node_modules')
-        expect(existsSync(join(fallback, 'dsh-app'))).toBe(false)
+        expect(existsSync(join(fallback, 'ta-app'))).toBe(false)
         expect(existsSync(join(fallback, 'bundle-a', 'entry-0.js'))).toBe(true)
       } finally {
         delete (process as NodeJS.Process & { pkg?: unknown }).pkg
@@ -968,7 +975,7 @@ describe('healProfilesModuleFallback', () => {
         mkdirSync(proxy, { recursive: true })
         writeFileSync(join(proxy, 'package.json'), metadata)
         await expect(healProfilesModuleFallback({ installAnchor: anchor, home })).rejects.toThrow(
-          'exists and is not a dsh-managed module proxy',
+          'exists and is not a ta-managed module proxy',
         )
       }
     } finally {

@@ -10,7 +10,7 @@ import LocalAttachmentStore from '../src/index.ts'
 const homes: string[] = []
 
 async function home(): Promise<string> {
-  const taHome = await mkdtemp(join(tmpdir(), 'dsh-request-image-'))
+  const taHome = await mkdtemp(join(tmpdir(), 'ta-request-image-'))
   homes.push(taHome)
   return taHome
 }
@@ -50,7 +50,7 @@ afterEach(async () => {
 describe('local request-image cache', () => {
   it('rebuilds a cleared cache without moving or losing durable attachments', async () => {
     const fallbackHome = await home()
-    vi.stubEnv('DSH_HOME', fallbackHome)
+    vi.stubEnv('TA_HOME', fallbackHome)
     try {
       const taHome = await home()
       const attachments = new LocalAttachmentStore(new Context(), { taHome })

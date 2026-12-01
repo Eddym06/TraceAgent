@@ -29,7 +29,7 @@ export type * from './types.ts'
 export interface Config {
   /**
    * Folder holding the managed skills. Omission resolves to `skills` under this
-   * installation's home (`$DSH_HOME`), so each installation manages its own.
+   * installation's home (`$TA_HOME`), so each installation manages its own.
    */
   skillsRoot?: string
 }
@@ -84,7 +84,7 @@ export class SkillManagerGateway extends TypertRemoteService {
         rows.push({
           name,
           description: meta.description,
-          source: 'user-dsh',
+          source: 'user-ta',
           path: this.fileOf(name),
           managed: true,
           modelInvocable: !/^disable-model-invocation:\s*(true|yes|on|1)\s*$/im.test(text),
@@ -115,7 +115,7 @@ export class SkillManagerGateway extends TypertRemoteService {
             + 'Write 1-2 sentences telling the assistant WHEN to load this skill: the tasks and kinds of requests it fits. '
             + 'Do not summarize the steps; this is a decision guide read before the skill is loaded. Write in the language of the instructions.',
         }],
-        source: { kind: 'plugin', plugin: 'dsh-host-skill-manager' },
+        source: { kind: 'plugin', plugin: 'ta-host-skill-manager' },
       })],
     }
     const assembler = new BlockAssembler()

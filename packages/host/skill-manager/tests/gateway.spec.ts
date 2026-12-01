@@ -39,7 +39,7 @@ async function harness(withExisting = true) {
   contexts.push(ctx)
   ctx.provide('skills', {
     list: async () => [
-      { name: 'pdf-tools', description: 'shadowed', source: 'user-dsh', provider: 'filesystem', invocation: { modelInvocable: true, userInvocable: true } },
+      { name: 'pdf-tools', description: 'shadowed', source: 'user-ta', provider: 'filesystem', invocation: { modelInvocable: true, userInvocable: true } },
       { name: 'badge', description: 'Adds badges.', source: 'bundled', path: '/x/badge.md', provider: 'bundled', invocation: { modelInvocable: true, userInvocable: false } },
     ],
   })

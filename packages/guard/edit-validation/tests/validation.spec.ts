@@ -23,7 +23,7 @@ function check(name: string, code: number, text?: string, stream: 'stdout' | 'st
 
 /** Mount the validation service with the given configuration over a fresh root. */
 async function setup(config: Record<string, unknown> = {}): Promise<Context> {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-edit-validation-'))
+  const root = await mkdtemp(join(tmpdir(), 'ta-edit-validation-'))
   roots.push(root)
   const ctx = new Context()
   await ctx.plugin(LocalSubprocessRuntime)

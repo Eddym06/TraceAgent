@@ -29,7 +29,7 @@ afterEach(async () => {
 
 describe('request image verification', () => {
   it('rejects an encoded request whose decoded facts disagree with the encoder result', async () => {
-    const taHome = await mkdtemp(join(tmpdir(), 'dsh-request-verification-'))
+    const taHome = await mkdtemp(join(tmpdir(), 'ta-request-verification-'))
     homes.push(taHome)
     const attachments = new LocalAttachmentStore(new Context(), { taHome })
     const source = new Uint8Array(await sharp({

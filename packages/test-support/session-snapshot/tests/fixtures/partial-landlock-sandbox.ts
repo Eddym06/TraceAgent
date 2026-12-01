@@ -3,7 +3,7 @@ import type { ConfinedArgv, SandboxPolicy } from '@eddym06/traceagent-sandbox'
 import { SandboxProvider } from '@eddym06/traceagent-sandbox'
 
 const NOTICE = 'landlock-run: partial enforcement (older Landlock ABI)'
-const MISSING_RUNNER_ENV = 'DSH_SNAPSHOT_MISSING_SANDBOX_RUNNER'
+const MISSING_RUNNER_ENV = 'TA_SNAPSHOT_MISSING_SANDBOX_RUNNER'
 
 /**
  * Snapshot-only provider for deterministic runner classification. Its default

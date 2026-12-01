@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-acp-app",
-  "description": "The dsh ACP profile bundle: automation-only JSON-RPC stdio and process lifecycle over dsh-base",
+  "description": "The ta ACP profile bundle: automation-only JSON-RPC stdio and process lifecycle over ta-base",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"
@@ -28,7 +28,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "dsh": {
+  "ta": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }

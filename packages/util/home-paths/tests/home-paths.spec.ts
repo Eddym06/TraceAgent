@@ -3,8 +3,8 @@ import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  DEFAULT_DSH_HOME_DISPLAY,
-  DSH_HOME_DIR_NAME,
+  DEFAULT_TA_HOME_DISPLAY,
+  TA_HOME_DIR_NAME,
   canonicalizeWatchPath,
   defaultTaHome,
   taCachePath,
@@ -12,16 +12,17 @@ import {
   taHomePath,
   expandHomePath,
   resolveTaHome,
+  resolveTaEnvironment,
 } from '@eddym06/traceagent-home-paths'
 
 afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-describe('dsh path helpers', () => {
-  it('owns the shared default DSH home directory name', () => {
-    expect(DSH_HOME_DIR_NAME).toBe('.ta')
-    expect(DEFAULT_DSH_HOME_DISPLAY).toBe('~/.ta')
+describe('ta path helpers', () => {
+  it('owns the shared default TA home directory name', () => {
+    expect(TA_HOME_DIR_NAME).toBe('.ta')
+    expect(DEFAULT_TA_HOME_DISPLAY).toBe('~/.ta')
     expect(defaultTaHome()).toBe(join(homedir(), '.ta'))
   })
 
@@ -29,16 +30,27 @@ describe('dsh path helpers', () => {
     expect(expandHomePath('~')).toBe(homedir())
     expect(expandHomePath('~/.ta')).toBe(join(homedir(), '.ta'))
     expect(expandHomePath('~\\.ta')).toBe(join(homedir(), '.ta'))
-    expect(expandHomePath('/tmp/.dsh')).toBe('/tmp/.dsh')
-    expect(expandHomePath('~other/.dsh')).toBe('~other/.dsh')
+    expect(expandHomePath('/tmp/.ta')).toBe('/tmp/.ta')
+    expect(expandHomePath('~other/.ta')).toBe('~other/.ta')
   })
 
-  it('resolves explicit path before DSH_HOME and the default', () => {
-    const envHome = join(homedir(), 'env-dsh')
+  it('resolves explicit path before TA_HOME and the default', () => {
+    const envHome = join(homedir(), 'env-ta')
 
-    expect(resolveTaHome('/tmp/explicit-dsh', { DSH_HOME: '~/env-dsh' })).toBe(resolve('/tmp/explicit-dsh'))
-    expect(resolveTaHome(undefined, { DSH_HOME: '~/env-dsh' })).toBe(envHome)
+    expect(resolveTaHome('/tmp/explicit-ta', { TA_HOME: '~/env-ta', DSH_HOME: '~/old-dsh' })).toBe(resolve('/tmp/explicit-ta'))
+    expect(resolveTaHome(undefined, { DSH_HOME: '~/env-ta' })).toBe(envHome)
     expect(resolveTaHome(undefined, {})).toBe(defaultTaHome())
+  })
+
+  it('prefers TA_HOME over the legacy DSH_HOME alias', () => {
+    expect(resolveTaHome(undefined, { TA_HOME: '~/new-ta', DSH_HOME: '~/old-dsh' }))
+      .toBe(join(homedir(), 'new-ta'))
+  })
+
+  it('maps legacy DSH variables once and preserves preferred TA values', () => {
+    const env = { DSH_TELEMETRY_DISABLED: '1', DSH_PERMISSION_MODE: 'ask', TA_PERMISSION_MODE: 'never' }
+    resolveTaEnvironment(env)
+    expect(env).toMatchObject({ TA_TELEMETRY_DISABLED: '1', TA_PERMISSION_MODE: 'never' })
   })
 
   it('treats an empty or whitespace-only DSH_HOME as unset', () => {
@@ -46,23 +58,23 @@ describe('dsh path helpers', () => {
     expect(resolveTaHome(undefined, { DSH_HOME: '   ' })).toBe(defaultTaHome())
   })
 
-  it('joins child segments onto the resolved DSH_HOME', () => {
-    vi.stubEnv('DSH_HOME', '~/env-dsh')
-    expect(taHomePath()).toBe(join(homedir(), 'env-dsh'))
-    expect(taHomePath('storages', 'cache')).toBe(join(homedir(), 'env-dsh', 'storages', 'cache'))
+  it('joins child segments onto the resolved TA_HOME', () => {
+    vi.stubEnv('DSH_HOME', '~/env-ta')
+    expect(taHomePath()).toBe(join(homedir(), 'env-ta'))
+    expect(taHomePath('storages', 'cache')).toBe(join(homedir(), 'env-ta', 'storages', 'cache'))
   })
 
   it('labels a resolved home by whether it is the default root', () => {
     expect(taHomeDisplay(resolve(defaultTaHome()))).toBe('~/.ta')
-    expect(taHomeDisplay('/some/other/root')).toBe('$DSH_HOME')
+    expect(taHomeDisplay('/some/other/root')).toBe('$TA_HOME')
   })
 
   it.each([
     [undefined, join(homedir(), '.ta')],
     ['', join(homedir(), '.ta')],
     ['   ', join(homedir(), '.ta')],
-    ['~/env-dsh', join(homedir(), 'env-dsh')],
-    ['./relative-dsh', resolve('./relative-dsh')],
+    ['~/env-ta', join(homedir(), 'env-ta')],
+    ['./relative-ta', resolve('./relative-ta')],
   ] as const)('resolves cache paths with DSH_HOME=%j', (home, expectedHome) => {
     vi.stubEnv('DSH_HOME', home)
     try {
@@ -74,19 +86,19 @@ describe('dsh path helpers', () => {
   })
 
   it('resolves configured cache homes before the environment', () => {
-    vi.stubEnv('DSH_HOME', '~/env-dsh')
+    vi.stubEnv('DSH_HOME', '~/env-ta')
     try {
-      expect(taCachePath({ taHome: '~/explicit-dsh' })).toBe(join(homedir(), 'explicit-dsh', 'cache'))
-      expect(taCachePath({ taHome: './explicit-dsh' }, 'attachments', 'request-images'))
-        .toBe(resolve('./explicit-dsh/cache/attachments/request-images'))
-      expect(taCachePath({}, 'attachments')).toBe(join(homedir(), 'env-dsh', 'cache', 'attachments'))
+      expect(taCachePath({ taHome: '~/explicit-ta' })).toBe(join(homedir(), 'explicit-ta', 'cache'))
+      expect(taCachePath({ taHome: './explicit-ta' }, 'attachments', 'request-images'))
+        .toBe(resolve('./explicit-ta/cache/attachments/request-images'))
+      expect(taCachePath({}, 'attachments')).toBe(join(homedir(), 'env-ta', 'cache', 'attachments'))
     } finally {
       vi.unstubAllEnvs()
     }
   })
 
   it('canonicalizes a watcher ancestor while preserving a missing suffix', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-watch-path-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-watch-path-'))
     const target = join(root, 'target')
     const alias = join(root, 'alias')
     try {
@@ -105,9 +117,9 @@ describe('dsh path helpers', () => {
   })
 })
 
-describe('TA_HOME', () => {
-  it('wins over DSH_HOME, and blank values are ignored', () => {
-    expect(resolveTaHome(undefined, { TA_HOME: '/data/ta', DSH_HOME: '/data/dsh' })).toBe(resolve('/data/ta'))
-    expect(resolveTaHome(undefined, { TA_HOME: '  ', DSH_HOME: '/data/dsh' })).toBe(resolve('/data/dsh'))
+describe('legacy DSH_HOME', () => {
+  it('is overridden by TA_HOME, and blank values are ignored', () => {
+    expect(resolveTaHome(undefined, { TA_HOME: '/data/ta', DSH_HOME: '/data/old' })).toBe(resolve('/data/ta'))
+    expect(resolveTaHome(undefined, { TA_HOME: '  ', DSH_HOME: '/data/old' })).toBe(resolve('/data/old'))
   })
 })

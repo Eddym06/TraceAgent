@@ -6,7 +6,7 @@
 import type { Context } from '@eddym06/cordis'
 import type { InvariantInstaller } from '@eddym06/traceagent-invariants'
 // Type-only: resolves the `system-prompt/assemble` waterfall this companion
-// joins, and the `agent` field `dsh-agent` merges into its context.
+// joins, and the `agent` field `ta-agent` merges into its context.
 import type {} from '@eddym06/traceagent-system-prompt'
 import type {} from '@eddym06/traceagent-agent'
 // Imported through the package name, not `./mount.ts`: a module shared between

@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-attachment-local",
-  "description": "Private content-addressed DSH_HOME attachment storage",
+  "description": "Private content-addressed TA_HOME attachment storage",
   "version": "0.1.5-rc.2",
   "publishConfig": {
     "access": "public"

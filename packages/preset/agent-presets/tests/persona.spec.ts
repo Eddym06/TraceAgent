@@ -162,8 +162,8 @@ describe('the shipped personas', () => {
 
   it('points the Creator mode at the current harness home', () => {
     const text = Persona.personaText('creator', everyTool(true))
-    expect(text).toContain('${TA_HOME:-${DSH_HOME:-$HOME/.ta}}/.agent-presets/<id>/')
-    expect(text).not.toContain('.dsh')
+    expect(text).toContain('${TA_HOME:-${TA_HOME:-$HOME/.ta}}/.agent-presets/<id>/')
+    expect(text).not.toContain('.ta')
   })
 
   it('registers a scoped prefix and suffix, and resolves tool visibility per assembly', async () => {

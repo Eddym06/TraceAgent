@@ -9,13 +9,13 @@ import type { Context } from '@eddym06/cordis'
 import type { WebBootEntry, WebBootGraph } from '@eddym06/traceagent-client-modules/client'
 import { PLATFORM_MODULES } from '@eddym06/traceagent-client-web/src/platform.ts'
 
-/** One browser plugin row as `dsh.client` declares it, keyed by package name. */
+/** One browser plugin row as `ta.client` declares it, keyed by package name. */
 export interface ClientRosterRow {
   /** Package name (== manifest entry id == Loader entry name). */
   readonly name: string
-  /** Package-name dependency edges from `dsh.client.inject` ([] when absent). */
+  /** Package-name dependency edges from `ta.client.inject` ([] when absent). */
   readonly inject: readonly string[]
-  /** Stage-one prefetch mark from `dsh.client.immediately` (false when absent). */
+  /** Stage-one prefetch mark from `ta.client.immediately` (false when absent). */
   readonly immediately: boolean
 }
 

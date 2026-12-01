@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The `mcpManager` Remote lets the web client manage the MCP servers of the installation it runs in. Each server is one `@eddym06/traceagent-mcp-client` row in the profile's `cordis.patch.yml`; this package lists rows with live tool counts, adds, removes, and describes them, and the profile's live reload connects or disconnects the server. Each installation resolves its own file from its own home, so an npm-installed `dsh` and a repository checkout never share servers. A row's description also guides the model's choice between servers.
+The `mcpManager` Remote lets the web client manage the MCP servers of the installation it runs in. Each server is one `@eddym06/traceagent-mcp-client` row in the profile's `cordis.patch.yml`; this package lists rows with live tool counts, adds, removes, and describes them, and the profile's live reload connects or disconnects the server. Each installation resolves its own file from its own home, so an npm-installed `ta` and a repository checkout never share servers. A row's description also guides the model's choice between servers.
 
 ## Table of Contents
 
@@ -38,7 +38,7 @@ A failed call returns `ok: false` with an `error` string instead of throwing, so
 
 ### Which file it edits
 
-By default the service edits `profiles/web/cordis.patch.yml` under the installation's home (`$DSH_HOME`, or `~/.ta`). Set the `patchPath` config to point at another patch file. Comments, `!!js` expressions, and every non-MCP row in the file are preserved byte for byte, and a file whose only content is `[]` is rewritten as a valid list on the first add and restored to `[]` when the last row is removed.
+By default the service edits `profiles/web/cordis.patch.yml` under the installation's home (`$TA_HOME`, or `~/.ta`). Set the `patchPath` config to point at another patch file. Comments, `!!js` expressions, and every non-MCP row in the file are preserved byte for byte, and a file whose only content is `[]` is rewritten as a valid list on the first add and restored to `[]` when the last row is removed.
 
 ### Descriptions
 

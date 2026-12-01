@@ -1,7 +1,7 @@
 /**
- * Built-artifact guard for the scope carrier shared by `dsh-subagent` and
+ * Built-artifact guard for the scope carrier shared by `ta-subagent` and
  * `traceagent-sdk-jsonrpc-server`. The carrier registry is module-local, so both bundles must
- * externalize `dsh-scope`; source-mode tests cannot expose an accidentally
+ * externalize `ta-scope`; source-mode tests cannot expose an accidentally
  * inlined second registry. This test runs the real `lib/index.js` bundles in a
  * plain Node subprocess, disposes the child before settlement, and requires the
  * SDK completion notification to retain the delegating parent.

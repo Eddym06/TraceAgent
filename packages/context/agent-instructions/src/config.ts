@@ -17,7 +17,7 @@ const RESERVED_PATH_SEGMENTS = new Set(['', '.', '..'])
 
 /** User-facing workspace instruction loader configuration. */
 export interface Config {
-  /** Harness home containing the fixed user-global `AGENTS.md`; defaults to `$DSH_HOME` or `~/.ta`. */
+  /** Harness home containing the fixed user-global `AGENTS.md`; defaults to `$TA_HOME` or `~/.ta`. */
   taHome?: string
   /** Directory entries that identify the project root while walking upward from the session cwd. */
   projectRootMarkers?: string[]

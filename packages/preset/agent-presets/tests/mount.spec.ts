@@ -99,7 +99,7 @@ beforeEach(async () => {
 
 describe('composing an agent from a preset', () => {
   it('hands an absolute plugin path to Node as a file URL', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-preset-absolute-plugin-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-preset-absolute-plugin-'))
     roots.push(root)
     const presetDir = join(root, 'absolute')
     const plugin = join(FIXTURES, 'plugins', 'contribute.js')
@@ -367,7 +367,7 @@ describe('the preset roster', () => {
 describe('composing from a broken preset', () => {
   /** A roster whose only user preset carries `composition`. */
   async function rosterWith(composition: string): Promise<Context> {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-preset-broken-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-preset-broken-'))
     roots.push(root)
     await mkdir(join(root, 'damaged'))
     await writeFile(join(root, 'damaged', COMPOSITION_FILE), composition)
@@ -436,7 +436,7 @@ describe('the preset file is an input, never a persistence target', () => {
     // `write()` override the Loader REWRITES the composition it read, so a
     // committed fixture would be mutated by the very run that proves the bug
     // and every later run would compare against the damaged file and pass.
-    const root = await mkdtemp(join(tmpdir(), 'dsh-preset-write-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-preset-write-'))
     roots.push(root)
     const dir = join(root, 'self-disposing')
     await mkdir(dir)
@@ -634,7 +634,7 @@ describe('replacing a composition', () => {
   it('keeps the agent on its standing composition when a switch fails, even with the source deleted', async () => {
     // A preset root this test owns, so removing the composition mid-flight
     // cannot disturb the shipped fixtures.
-    const root = await mkdtemp(join(tmpdir(), 'dsh-preset-restore-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-preset-restore-'))
     roots.push(root)
     const seeded: [string, string][] = [['first', `- id: only\n  name: ${join(FIXTURES, 'plugins', 'contribute.js')}\n  config:\n    tool: only\n`], ['broken', `- id: nope\n  name: ${join(FIXTURES, 'plugins', 'throws.js')}\n  config:\n    message: refuses\n`]]
     for (const [id, body] of seeded) {
@@ -689,7 +689,7 @@ describe('editing a composition file', () => {
    * per-test because `livePresetMounts()` is a process-global registry.
    */
   async function editable(id: string): Promise<{ scoped: Context; path: string }> {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-preset-edit-'))
+    const root = await mkdtemp(join(tmpdir(), 'ta-preset-edit-'))
     roots.push(root)
     await mkdir(join(root, id))
     const path = join(root, id, COMPOSITION_FILE)
