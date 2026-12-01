@@ -66,6 +66,26 @@ export function formatLatencySeconds(ms: number): string {
   return s < 10 ? String(Math.round(s * 10) / 10) : String(Math.round(s))
 }
 
+/** The elapsed-duration share of the conversation dictionary an activity row consumes. */
+export type ActivityDurationTranslate = Translate<'duration.milliseconds' | 'duration.seconds'>
+
+/**
+ * Activity-row duration: whole milliseconds for a step that took less than a
+ * second, then the seconds figure the rest of the transcript uses. Both units
+ * come from the locale templates, so a language decides whether it reads
+ * `420ms` or `420 ms`.
+ * @param ms - Elapsed duration in milliseconds (negatives clamp to zero).
+ * @param t - Translate seat supplying the duration templates.
+ * @returns Display string with the unit the locale template supplies.
+ */
+export function formatActivityDuration(ms: number, t: ActivityDurationTranslate): string {
+  const total = Math.max(0, ms)
+  const milliseconds = Math.round(total)
+  return milliseconds < 1000
+    ? t('duration.milliseconds', { milliseconds })
+    : t('duration.seconds', { seconds: formatLatencySeconds(total) })
+}
+
 /**
  * Decode-throughput figure: whole tokens from ten up, one decimal below.
  * @param tps - Tokens per second.

@@ -6,7 +6,7 @@ import type { ChatNodeStore } from '../contract/snapshot.ts'
 import { ActivityKindIcon } from './ActivityKindIcon.tsx'
 import { activityItemFromNode, groupActivity, type ActivityGroup } from './activity-groups.ts'
 import { baseName, groupTitle, stateText, summaryText } from './activity-labels.ts'
-import { formatLatencySeconds } from './message-chrome.ts'
+import { formatActivityDuration } from './message-chrome.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
 import { useActivityNodes } from './use-activity-nodes.ts'
 import css from './ActivityGroupHeader.module.css'
@@ -14,8 +14,6 @@ import css from './ActivityGroupHeader.module.css'
 const MAX_CHIPS = 3
 /** Rows older than this many steps share the faintest fade. */
 const MAX_FADE_STEP = 5
-/** Steps shorter than this show no time: a sub-second figure on every row is noise. */
-const SHOW_TIME_FROM_MS = 1000
 
 interface ActivityGroupHeaderProps {
   readonly keys: readonly string[]
@@ -65,7 +63,7 @@ function Time({ group, t }: { group: ActivityGroup; t: ChatViewSlotProps['t'] })
   if (group.durationMs === undefined) return null
   return (
     <span className={css.time} data-activity-duration={group.durationMs}>
-      {group.durationMs >= SHOW_TIME_FROM_MS && t('duration.seconds', { seconds: formatLatencySeconds(group.durationMs) })}
+      {formatActivityDuration(group.durationMs, t)}
     </span>
   )
 }

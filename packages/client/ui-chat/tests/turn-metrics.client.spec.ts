@@ -1,12 +1,15 @@
 // Per-turn latency/throughput fold and the footer figure formatters.
 
 import { describe, expect, it } from 'vitest'
+import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
+import { en as commonEn } from '@eddym06/traceagent-client-locale/src/locales/en.ts'
 import type {
   AssistantMessageNode, ConversationNode, UserMessageNode,
 } from '@eddym06/traceagent-client-ui-chat/client'
 import { assistantStepReading, deriveTurnMetrics } from '../src/client/contract/turn-metrics.ts'
-import { formatLatencySeconds, formatTokensPerSecond } from '../src/client/chat/message-chrome.ts'
+import { formatActivityDuration, formatLatencySeconds, formatTokensPerSecond } from '../src/client/chat/message-chrome.ts'
 import { formatCacheHitPercent } from '../src/client/chat/token-format.ts'
+import { en, es } from '../src/client/locale.ts'
 
 interface StepSpec {
   seq: number
@@ -157,5 +160,22 @@ describe('footer figure formatters', () => {
     expect(formatTokensPerSecond(9.96)).toBe('10')
     expect(formatTokensPerSecond(3.14)).toBe('3.1')
     expect(formatTokensPerSecond(-1)).toBe('0')
+  })
+
+  it('shows an activity duration in milliseconds below one second and in seconds from there', () => {
+    const english = makeTranslate(en, commonEn)
+    expect(formatActivityDuration(0, english)).toBe('0ms')
+    expect(formatActivityDuration(420, english)).toBe('420ms')
+    expect(formatActivityDuration(999, english)).toBe('999ms')
+    expect(formatActivityDuration(1_000, english)).toBe('1s')
+    expect(formatActivityDuration(2_500, english)).toBe('2.5s')
+    expect(formatActivityDuration(12_400, english)).toBe('12s')
+    expect(formatActivityDuration(-5, english)).toBe('0ms')
+  })
+
+  it('takes the millisecond unit from the reader language', () => {
+    const spanish = makeTranslate(es, commonEn)
+    expect(formatActivityDuration(420, spanish)).toBe('420 ms')
+    expect(formatActivityDuration(2_500, spanish)).toBe('2.5 s')
   })
 })
