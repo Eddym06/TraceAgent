@@ -1,8 +1,0 @@
-version: 1
-scenario: subagent-sdk-diagnostic
-profile: sdk
-composition: sdk-diagnostic
-recording: live
-header:
-  class: sdk-diagnostic
-  pin: true

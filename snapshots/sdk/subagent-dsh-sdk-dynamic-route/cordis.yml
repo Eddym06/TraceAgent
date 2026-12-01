@@ -16,24 +16,24 @@
 - id: session-persistence-jsonl
   name: '@eddym06/traceagent-session-persistence-jsonl'
   config:
-    root: !!js taHomePath('sessions')
+    root: !!js dshHomePath('sessions')
     compression: none
 
 - insert:
     - id: mock-llm
-      name: '../../../packages/subagent/subagent-traceagent-sdk/tests/fixtures/loader/mock-delegating-llm.ts'
-      disabled: !!js process.env.TA_SNAPSHOT !== 'record'
+      name: '../../../packages/subagent/subagent-dsh-sdk/tests/fixtures/loader/mock-delegating-llm.ts'
+      disabled: !!js process.env.DSH_SNAPSHOT !== 'record'
 
-    - id: subagent-traceagent-sdk
-      name: '@eddym06/traceagent-subagent-sdk'
+    - id: subagent-dsh-sdk
+      name: '@eddym06/traceagent-subagent-dsh-sdk'
       config:
         profile: sdk
-        patches: !!js JSON.parse(process.env.TA_TEST_CHILD_PATCHES ?? '[]')
-        taHome: !!js process.env.TA_TEST_CHILD_HOME
+        patches: !!js JSON.parse(process.env.DSH_TEST_CHILD_PATCHES ?? '[]')
+        dshHome: !!js process.env.DSH_TEST_CHILD_HOME
         provider: mock
         model: mock-routed
         env:
-          TA_TELEMETRY_DISABLED: '1'
+          DSH_TELEMETRY_DISABLED: '1'
 
     - id: subagent-model-selection-settings
       name: '@eddym06/traceagent-tool-subagent/model-selection-settings'
@@ -43,10 +43,10 @@
           - provider: mock
             model: mock-routed
 
-    - id: tool-subagent-traceagent-sdk
-      name: '../../../packages/subagent/subagent-traceagent-sdk/tests/fixtures/loader/scoped-tool-subagent.ts'
+    - id: tool-subagent-dsh-sdk
+      name: '../../../packages/subagent/subagent-dsh-sdk/tests/fixtures/loader/scoped-tool-subagent.ts'
       config:
-        provider: traceagent-sdk
+        provider: dsh-sdk
         toolName: subagent
         enableRunInBackground: false
         agentOptions:
@@ -56,6 +56,6 @@
     - id: sdk-jsonrpc-server-dynamic-live
       name: '@eddym06/traceagent-sdk-jsonrpc-server'
       inject: [sdkAppStartup, loader]
-      disabled: !!js process.env.TA_SNAPSHOT !== 'record'
+      disabled: !!js process.env.DSH_SNAPSHOT !== 'record'
       config:
         maxTokensAsSuccess: true
