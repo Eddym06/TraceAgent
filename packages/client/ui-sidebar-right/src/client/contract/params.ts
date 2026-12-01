@@ -2,7 +2,7 @@
  * Navigation parameters, typed by what is being opened.
  *
  * Two declaration-merged maps. `SidebarRightResourceParamsMap` is keyed by
- * resource type — the segment after `dsh-resource://` — and filled by the
+ * resource type — the segment after `ta-resource://` — and filled by the
  * package that owns that type (the `file` provider adds `file: { line?: number }`);
  * `SidebarRightTabParamsMap` is keyed by tab kind and filled by a page type that
  * takes parameters (neither shipped page does). Values are JSON-shaped by

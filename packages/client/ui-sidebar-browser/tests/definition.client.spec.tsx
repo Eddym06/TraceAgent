@@ -16,7 +16,7 @@ describe('browserDefinition', () => {
     const registry = new SidebarRightTabRegistry(new Context())
     registry.register(browserDefinition(makeTranslate(en)))
     expect(registry.get(BROWSER_KIND)?.id).toBe(BROWSER_ID)
-    expect(registry.candidates('dsh-resource://file/session/s-1/a.ts')).toEqual([])
+    expect(registry.candidates('ta-resource://file/session/s-1/a.ts')).toEqual([])
     const [entry, ...rest] = registry.guide()
     expect(rest).toEqual([])
     expect(entry?.order).toBe(20)

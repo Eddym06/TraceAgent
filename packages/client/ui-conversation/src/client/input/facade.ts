@@ -175,7 +175,7 @@ export class SessionInputShell implements SessionInput {
 
   constructor(private readonly deps: SessionInputDeps) {
     this.editor = createEditor({
-      namespace: 'dsh-composer',
+      namespace: 'ta-composer',
       nodes: [ReferenceChipNode, TextRefNode],
       onError: (error) => { throw error },
     })

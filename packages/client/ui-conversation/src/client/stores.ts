@@ -3,7 +3,7 @@ import { defineStore, type EngineStoreHandle } from '@eddym06/traceagent-client-
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { ConversationStoreState } from './contract/views.ts'
 
-const CONVERSATION_STORE_KEY = 'dsh.conversation'
+const CONVERSATION_STORE_KEY = 'ta.conversation'
 
 /** Declared write set for the Conversation shell. */
 type ConversationActions = {

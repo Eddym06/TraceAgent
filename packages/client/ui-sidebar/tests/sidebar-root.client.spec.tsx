@@ -106,9 +106,9 @@ describe('SidebarRoot shell', () => {
   })
 
   it('renders generic brand fallbacks without a build-version badge when no package fills the slots', () => {
-    vi.stubEnv('DSH_CLIENT_COMMIT_HASH', '0123456')
-    vi.stubEnv('DSH_CLIENT_GIT_DIRTY', 'true')
-    vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3-rc.4')
+    vi.stubEnv('TA_CLIENT_COMMIT_HASH', '0123456')
+    vi.stubEnv('TA_CLIENT_GIT_DIRTY', 'true')
+    vi.stubEnv('TA_CLIENT_VERSION', '1.2.3-rc.4')
     const { container } = render(<SidebarRoot
       collapsed={false} width={300}
       useSessions={neverHook} useSessionPendingInteraction={useSessionPendingInteraction}

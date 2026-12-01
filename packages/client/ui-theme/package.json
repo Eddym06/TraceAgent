@@ -25,7 +25,7 @@
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
-  "dsh": {
+  "ta": {
     "client": {
       "inject": [
         "@eddym06/traceagent-client-connection",

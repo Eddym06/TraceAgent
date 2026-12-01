@@ -25,7 +25,7 @@ declare module '@eddym06/traceagent-client-ui-slots' {
   }
 }
 
-const A = 'dsh-resource://feed/one'
+const A = 'ta-resource://feed/one'
 let runtime: SlotTestRuntime | undefined
 
 afterEach(async () => {

@@ -60,7 +60,7 @@ function moduleShortName(moduleName: string): string {
   return unscoped
     .replace(/^cordis:/, '')
     .replace(/^cordis-plugin-/, '')
-    .replace(/^(?:dsh|traceagent)-(?:host-|client-)?/, '')
+    .replace(/^(?:ta|traceagent)-(?:host-|client-)?/, '')
 }
 
 /** Display an entry identity without the composition-only `include:` marker. */

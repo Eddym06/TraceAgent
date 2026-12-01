@@ -14,9 +14,9 @@ const t = ((key: SkillsLocaleKey, params?: Record<string, string | number>): str
   )) as SkillsSettingsTabProps['t']
 
 const SNAPSHOT = {
-  root: 'C:/home/.dsh/skills',
+  root: 'C:/home/.ta/skills',
   skills: [
-    { name: 'release-notes', description: 'Writes release notes.', source: 'user-dsh', path: 'p', managed: true, modelInvocable: true },
+    { name: 'release-notes', description: 'Writes release notes.', source: 'user-ta', path: 'p', managed: true, modelInvocable: true },
     { name: 'badge', description: 'Adds badges.', source: 'bundled', path: '', managed: false, modelInvocable: true },
   ],
 }
@@ -42,7 +42,7 @@ describe('SkillsSettingsTab', () => {
     expect(other.querySelector('textarea')).toBeNull()
     expect(other.textContent).toContain(en.readOnly)
     expect(other.textContent).toContain('Adds badges.')
-    expect(screen.getByText('C:/home/.dsh/skills')).toBeTruthy()
+    expect(screen.getByText('C:/home/.ta/skills')).toBeTruthy()
   })
 
   it('shows the empty state and a retryable failure', async () => {

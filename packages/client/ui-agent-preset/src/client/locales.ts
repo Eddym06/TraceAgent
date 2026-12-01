@@ -188,7 +188,7 @@ export const es: Record<AgentPresetSettingsKey, string> = {
   implementPlan: 'Implementar',
 }
 
-// The resolution itself is the shared fold in `dsh-agent-presets/display`,
+// The resolution itself is the shared fold in `ta-agent-presets/display`,
 // re-exported here so every surface in this plugin reads one path; the
 // Settings plugin list inlines the same fold over this plugin's dictionaries.
 export { presetDisplayText } from '@eddym06/traceagent-agent-presets/display'

@@ -24,7 +24,7 @@ const ABSENT_AWAY_DIGEST_STATE: AwayDigestCoordinatorState = { activeSessionId: 
 const subscribeAbsentAwayDigest = () => () => {}
 
 /** localStorage key for the dragged transcript width preference (px). */
-const WIDTH_PREF_KEY = 'dsh.conversation.contentWidth'
+const WIDTH_PREF_KEY = 'ta.conversation.contentWidth'
 /** Floor for a dragged content width; matches the layout center-column minimum. */
 const CONTENT_MIN = 640
 /** Column budget the content must leave free: 88px per side keeps the width

@@ -247,7 +247,7 @@ export function AppFrame({
   const onRightbarDrag = useCallback((dx: number) => {
     actions.setRightbar(rightbarBase.current - dx)
   }, [actions])
-  const productTitle = process.env.DSH_CLIENT_TITLE ?? t('brand.localBuild')
+  const productTitle = process.env.TA_CLIENT_TITLE ?? t('brand.localBuild')
   const mobileDrawerWidth = Math.min(272, Math.floor(viewport * 0.74))
   const sidebar = useMemo(() => renderSlot('sidebar', mobile
     ? { collapsed: false, width: mobileDrawerWidth }

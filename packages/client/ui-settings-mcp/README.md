@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The **MCP** tab in Settings → Plugins manages the MCP servers of the installation the page is served from. It shows each server with its transport, launch line, whether it is connected, and its description, and lets the user add a server, edit or generate its description, and remove it. The tab reads and writes through the `mcpManager` Remote; every change lands in the installation's own profile file and the profile's live reload applies it, so an npm-installed `dsh` and a repository checkout each show and edit only their own servers.
+The **MCP** tab in Settings → Plugins manages the MCP servers of the installation the page is served from. It shows each server with its transport, launch line, whether it is connected, and its description, and lets the user add a server, edit or generate its description, and remove it. The tab reads and writes through the `mcpManager` Remote; every change lands in the installation's own profile file and the profile's live reload applies it, so an npm-installed `ta` and a repository checkout each show and edit only their own servers.
 
 ## Table of Contents
 

@@ -21,9 +21,9 @@ import { apply, inject } from '@eddym06/traceagent-client-ui-sidebar/client'
 usePinnedBrowserLanguages('en-US')
 
 beforeEach(() => {
-  vi.stubEnv('DSH_CLIENT_COMMIT_HASH', 'abc1234')
-  vi.stubEnv('DSH_CLIENT_GIT_DIRTY', 'true')
-  vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3-rc.4')
+  vi.stubEnv('TA_CLIENT_COMMIT_HASH', 'abc1234')
+  vi.stubEnv('TA_CLIENT_GIT_DIRTY', 'true')
+  vi.stubEnv('TA_CLIENT_VERSION', '1.2.3-rc.4')
 })
 
 afterEach(() => {

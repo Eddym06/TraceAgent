@@ -9,8 +9,8 @@ import type { InputTriggerController, SubmitOutcome } from '../src/client/contra
 import { SessionInputShell } from '../src/client/input/facade.ts'
 import type { DraftAttachmentId } from '../src/client/contract/input.ts'
 
-const mention = '@[Research](dsh-session:InNvdXJjZSI)'
-const spacedMention = '@[Research notes](dsh-session:InNvdXJjZSI)'
+const mention = '@[Research](ta-session:InNvdXJjZSI)'
+const spacedMention = '@[Research notes](ta-session:InNvdXJjZSI)'
 const commandAttachments = {
   serialize: () => Promise.resolve([]),
   release: () => {},

@@ -16,7 +16,7 @@ const flutter: FileTypeProjectContext = {
 }
 
 function normalizeCodeIconIds(html: string): string {
-  return html.replace(/dsh-code-icon-[A-Za-z0-9_-]+/gu, 'dsh-code-icon-instance')
+  return html.replace(/ta-code-icon-[A-Za-z0-9_-]+/gu, 'ta-code-icon-instance')
 }
 
 describe('code-file classification', () => {

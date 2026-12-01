@@ -26,7 +26,7 @@ const ROWS = [
 
 function bench(overrides: Partial<McpSettingsTabInjected> = {}) {
   const injected = {
-    list: vi.fn().mockResolvedValue({ path: 'C:/home/.dsh/profiles/web/cordis.patch.yml', rows: ROWS }),
+    list: vi.fn().mockResolvedValue({ path: 'C:/home/.ta/profiles/web/cordis.patch.yml', rows: ROWS }),
     add: vi.fn().mockResolvedValue({ ok: true, rowId: 'mcp-new', describing: true }),
     remove: vi.fn().mockResolvedValue({ ok: true, rowId: 'mcp-fetch' }),
     describe: vi.fn().mockResolvedValue({ ok: true, rowId: 'mcp-fetch' }),
@@ -46,7 +46,7 @@ describe('McpSettingsTab', () => {
     expect(webRow.textContent).toContain('Not connected')
     expect(webRow.textContent).toContain('https://example.com/mcp')
     expect(webRow.textContent).toContain('TOKEN')
-    expect(screen.getByText('C:/home/.dsh/profiles/web/cordis.patch.yml')).toBeTruthy()
+    expect(screen.getByText('C:/home/.ta/profiles/web/cordis.patch.yml')).toBeTruthy()
   })
 
   it('shows the empty state and the retryable failure state', async () => {
