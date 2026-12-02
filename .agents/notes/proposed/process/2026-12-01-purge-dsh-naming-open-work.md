@@ -72,13 +72,13 @@ Node 24.21.0 first on `PATH` and `CI=true`. Branch results come from `C:\Users\e
 |---|---|---|---|
 | `install` | pass | pass | Lockfile regenerated for the new root dependency. |
 | `typecheck` | pass | pass | |
-| `lint` | pass | pass | |
+| `lint` | pass | fail (1 error) | `main` rejects an unnecessary `as never` in `packages/memory/agent-memory/tests/index.spec.ts`; the branch already removed it. |
 | `verify:workspace` | pass | pass | |
 | `build` | pass | pass | |
-| `test:snapshot` | 14 fail / 25 pass / 94 skipped | see below | Was 19 failures; 5 scenarios now declare their platform. The 14 are `main`'s Windows limitations (see the snapshot section). |
-| `test:coverage` | see below | see below | Isolated reruns replaced the branch-only failures. |
-| `hygiene` | 6 sections fail | 8 sections fail | Shared: constraints (`skill-filesystem` bundled-skills `files`), package dependencies (2 client-face rows), package invariants (3 README companion sentences), client UI i18n (8 hard-coded strings), Cordis config (`presets/ask/agent.cordis.yml` missing), runtime closure (`tool-next-actions` absent from the Python runtime). `main` also fails built package invariants and publint. Fixed on the branch: source-adjacent emit (committed `src/*.d.ts` build output). |
-| `doc-sync` | 6 sections fail | 9 sections fail | Shared: doc-typecheck (`workspace-merge` README, `task-surface.zh.md`, `IDENTIDAD-TRACEAGENT.md`), documentation build (dead `http://localhost:3000` link), markdown links (a broken relative link in an implemented note), export jsdoc (`web-search-obscura` missing `@param`), subsystem pages (`packages/browser`, `packages/memory` have no group README), package paths (an implemented note points at a removed locale file). `main` also fails client catalog, config catalog, and package README model experience. Fixed on the branch: persistence catalog (stale line number) and package README model experience (the new package's README). |
+| `test:snapshot` | 14 failed / 25 passed / 94 skipped | 98 failed / 25 passed / 10 skipped | The branch's platform marks remove the headless and SDK `bash` failures. |
+| `test:coverage` | 32 failed files / 77 failed tests / 1410 passed | 39 failed files / 101 failed tests / 1402 passed | `session-checkpoint-policy/undo-revision` times out under full-suite load on both trees and passes isolated on both. |
+| `hygiene` | 6 sections fail | 6 sections fail | Identical sections: constraints (`skill-filesystem` bundled-skills `files`), package dependencies (2 client-face rows), package invariants (3 README companion sentences), client UI i18n (8 hard-coded strings), Cordis config (`presets/ask/agent.cordis.yml` missing), runtime closure (`tool-next-actions` absent from the Python runtime). The branch fixed source-adjacent emit (committed `src/*.d.ts` build output). |
+| `doc-sync` | 6 sections fail | 9 sections fail | Shared: doc-typecheck (`workspace-merge` README, `task-surface.zh.md`, `IDENTIDAD-TRACEAGENT.md`), documentation build (dead `http://localhost:3000` link), markdown links (a broken relative link in an implemented note), export jsdoc (`web-search-obscura` missing `@param`), subsystem pages (`packages/browser`, `packages/memory` have no group README), package paths (an implemented note points at a removed locale file). `main` alone fails client catalog, config catalog, and package README model experience; the branch's rename and README fixed all three. |
 | `duplication` | 44 clones | 44 clones | Preexisting. |
 
 ### Snapshot failures that remain
@@ -94,7 +94,7 @@ The 14 that still fail, by cause:
 
 ### Coverage of the branch-only failures
 
-Each file was rerun isolated, one at a time:
+Each file was rerun isolated, one at a time. The full branch run reports 32 failed files and 77 failed tests, against 39 and 101 on `main`; none of the seven below is among the branch's failures.
 
 - `packages/client/resources/tests/resources.client.spec.ts`: fixed (the case test now spells `TA-RESOURCE://`).
 - `packages/experimental/webworker-runtime/tests/vfs-example-fixture.spec.ts`: fixed (fixtures regenerated from the generator; the v2 generations moved to the `--ta-workspace--` directory the spec now names).
