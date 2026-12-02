@@ -62,7 +62,7 @@ Public composition declarations are defined in [`src/types.ts`](src/types.ts). I
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The package root only re-exports declarations from [`src/types.ts`](src/types.ts). No runtime invariant companion is published because the package has no runtime state or independently observable relationships.
+The package root re-exports declarations from [`src/types.ts`](src/types.ts) plus `resolveTaNamespace`, the single runtime helper. `resolveTaNamespace(manifest)` is pure: it returns `manifest.ta` when present, otherwise the legacy `manifest.dsh`, otherwise `undefined`; it has no side effects, no warnings, and no validation. That helper is a documented exception to the type-only design, and it exists so package.json files written before the `ta` rename keep resolving. No runtime invariant companion is published because the package has no runtime state or independently observable relationships.
 
 </details>
 
@@ -77,7 +77,7 @@ The package root only re-exports declarations from [`src/types.ts`](src/types.ts
 <a id="model-experience"></a>
 ## Model Experience
 
-`resolveTaNamespace(manifest)` is the only runtime export. It is pure: it returns `manifest.ta` when present, otherwise the legacy `manifest.dsh`, otherwise `undefined`. It has no side effects and no warnings, and it does not validate the namespace it returns. This is a documented exception to the type-only design; the alias exists so that package.json files written before the `ta` rename keep resolving.
+None, as the package ships type declarations and one pure manifest accessor that registers nothing model-facing.
 
 #### KV Cache effect
 
