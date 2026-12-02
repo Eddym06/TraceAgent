@@ -2,7 +2,7 @@
 
 Status: proposed
 
-English | [中文](2026-09-08-desktop-uninstall-preserve-ta-home.zh.md)
+English | [中文](2026-09-08-desktop-uninstall-preserve-dsh-home.zh.md)
 
 ## Problem
 
@@ -12,11 +12,11 @@ The [packaging configuration](../../../../apps/desktop/electron-builder.config.m
 
 ## Proposal
 
-Provide an uninstall operation whose successful result leaves the complete default `~/.ta` and any configured `DSH_HOME` intact, removes Desktop-owned files outside those homes, and removes the selected application installation. Preserve plugin files, package-manager state, sessions, settings, and credentials within the retained homes. Do not launch or repair the Desktop profile during cleanup.
+Provide an uninstall operation whose successful result leaves the complete default `~/.ta` and any configured `TA_HOME` intact, removes Desktop-owned files outside those homes, and removes the selected application installation. Preserve plugin files, package-manager state, sessions, settings, and credentials within the retained homes. Do not launch or repair the Desktop profile during cleanup.
 
 Windows Control Panel and Settings uninstallation will run this operation through NSIS. macOS will expose a localized **Uninstall and keep Harness data** action backed by a signed cleanup helper. Finder drag-to-Trash alone cannot invoke this operation; document that limitation and provide the same helper as a signed standalone uninstaller for users who already removed the application. A plain drag operation must not be advertised as complete cleanup.
 
-User-created projects, separately installed CLI software, user-saved downloads and exports, arbitrary third-party plugin/tool outputs, and OS-maintained audit/security records are outside application cleanup. Do not search the disk for names containing `ta` or `DeepSeek`. The success promise concerns application-owned state, not deletion of user work or erasure of OS history.
+User-created projects, separately installed CLI software, user-saved downloads and exports, arbitrary third-party plugin/tool outputs, and OS-maintained audit/security records are outside application cleanup. Do not search the disk for names resembling the product or `DeepSeek`. The success promise concerns application-owned state, not deletion of user work or erasure of OS history.
 
 ### 1. Establish ownership and actual paths
 
@@ -29,7 +29,7 @@ Use disposable Windows and macOS accounts to capture filesystem and relevant reg
 | Native updater state | Any additional paths proved by the installed NSIS flow | App-specific Squirrel and `<appId>.ShipIt` cache/state/log directories | Stop the owned updater job and remove its remaining state after it exits. |
 | Other native application state | App-owned files/registrations proved by observation | App-specific preferences, saved state, logs, or diagnostics proved by observation | Add only established ownership; an Electron path API alone does not prove a file is created. |
 | Application and integration | Installation directory, installed shortcuts, installation/uninstallation registration | Selected `.app` and helper-owned integration | Use the native uninstall flow and validate the selected installation identity. |
-| Harness home | Default `.ta` and configured `DSH_HOME` | Default `.ta` and configured `DSH_HOME` | Preserve the complete trees, including Desktop-only subdirectories. |
+| Harness home | Default `.ta` and configured `TA_HOME` | Default `.ta` and configured `TA_HOME` | Preserve the complete trees, including Desktop-only subdirectories. |
 
 Create one small application-owned cleanup inventory, consumed by packaging and cleanup implementations. Derive identity and updater cache names from the release metadata. The same inventory must explain test expectations. Verify any existing distributed release before adding a legacy path; do not introduce migrations for unpublished development layouts.
 
@@ -63,7 +63,7 @@ Package the same cleanup implementation as a signed, notarized standalone uninst
 
 ### 5. Verification and documentation
 
-Add focused tests for target ownership, protected-home overlap, link/reparse-point traversal, identity mismatch, arbitrary-path rejection, custom/absent `DSH_HOME`, another installation sharing data, and inaccessible profiles. Exercise cancellation, active Host/update/plugin processes, interruption between removals, retries, and self-cleanup without using the developer's real home. Follow the [CI reliability workflow](../../../skills/traceagent-ci-test-reliability/SKILL.md) when implementing process and filesystem tests.
+Add focused tests for target ownership, protected-home overlap, link/reparse-point traversal, identity mismatch, arbitrary-path rejection, custom/absent `TA_HOME`, another installation sharing data, and inaccessible profiles. Exercise cancellation, active Host/update/plugin processes, interruption between removals, retries, and self-cleanup without using the developer's real home. Follow the [CI reliability workflow](../../../skills/traceagent-ci-test-reliability/SKILL.md) when implementing process and filesystem tests.
 
 Run installed-artifact e2e checks on Windows and both shipped macOS architectures. Cover first installation without updates, one downloaded/installed update, failed update, per-user/shared installation, relocated application, and standalone macOS cleanup after drag deletion. Compare filesystem/registration inventories independently of the uninstaller's success response. Hash retained `.ta` content after the app and CLI are quiescent and before removal; require identical content, paths, and link entries afterward. Do not require preserved runtime links to resolve after their application target is removed.
 
