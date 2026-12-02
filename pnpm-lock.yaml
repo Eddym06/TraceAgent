@@ -20,6 +20,9 @@ importers:
       '@eddym06/traceagent-agent':
         specifier: workspace:^
         version: link:packages/core/agent
+      '@eddym06/traceagent-package-manifest':
+        specifier: workspace:^
+        version: link:packages/util/package-manifest
       '@eddym06/traceagent-tool-session-query':
         specifier: workspace:^
         version: link:packages/session-query/tool-session-query

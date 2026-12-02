@@ -31,6 +31,7 @@
 import { globSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { resolveTaNamespace } from '@eddym06/traceagent-package-manifest'
 import { execa } from 'execa'
 import { build } from 'tsdown'
 import type { TsdownBundle } from 'tsdown'
@@ -92,9 +93,8 @@ export function discoverPluginDirs(root = repoRoot): string[] {
   for (const manifestPath of globSync('packages/*/*/package.json', { cwd: root }).sort()) {
     const manifest = JSON.parse(readFileSync(join(root, manifestPath), 'utf8')) as {
       ta?: { client?: { platform?: unknown } }
-      dsh?: { client?: { platform?: unknown } }
     }
-    if ((manifest.ta ?? manifest.dsh)?.client?.platform === 'web') dirs.push(dirname(manifestPath).split(sep).join('/'))
+    if (resolveTaNamespace(manifest)?.client?.platform === 'web') dirs.push(dirname(manifestPath).split(sep).join('/'))
   }
   return dirs
 }
@@ -119,9 +119,8 @@ export function discoverLibraryDirs(root = repoRoot): string[] {
     if (!readFileSync(join(root, configPath), 'utf8').includes('tsdown.client.ts')) continue
     const manifest = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')) as {
       ta?: { client?: unknown }
-      dsh?: { client?: unknown }
     }
-    if ((manifest.ta ?? manifest.dsh)?.client === undefined) dirs.push(dir)
+    if (resolveTaNamespace(manifest)?.client === undefined) dirs.push(dir)
   }
   return dirs
 }

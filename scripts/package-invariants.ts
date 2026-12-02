@@ -7,6 +7,7 @@
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { dirname, relative, resolve, sep } from 'node:path'
 import ts from 'typescript'
+import { resolveTaNamespace } from '@eddym06/traceagent-package-manifest'
 import { usesFlattenedPackageDependencies } from './package-dependency-policy.ts'
 
 /** Package README sentence that records why an invariant companion is omitted. */
@@ -15,7 +16,6 @@ const OMITTED_COMPANION_REASON = /No (?:(?:runtime )?invariant )?companion is pu
 interface PackageManifest {
   name?: string
   ta?: unknown
-  dsh?: unknown
   exports?: Record<string, { types?: string; default?: string } | string | null | undefined>
   files?: string[]
   peerDependencies?: Record<string, string>
@@ -132,7 +132,7 @@ function checkManifest(
   const developmentOnlyInvariant = usesFlattenedPackageDependencies(
     owner.manifestPath,
     owner.packageName,
-    manifest.ta ?? manifest.dsh,
+    resolveTaNamespace(manifest),
   )
   const expectedRange = 'workspace:^'
   const peerRange = manifest.peerDependencies?.['@eddym06/traceagent-invariants']

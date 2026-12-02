@@ -5,6 +5,7 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { resolveTaNamespace } from '@eddym06/traceagent-package-manifest'
 import ts from 'typescript'
 import { TypeScriptProject } from './ts-project.ts'
 
@@ -228,7 +229,7 @@ export function fixClientPackageManifests(root: string, facts: ClientPackageFact
   const baseline = new Set([...facts.platformModules, ...facts.preloadedExternals])
   for (const declaration of facts.declarations.filter(entry => entry.dynamic)) {
     const target = document(declaration.manifest)
-    const namespace = target.manifest.ta ?? target.manifest.dsh
+    const namespace = resolveTaNamespace(target.manifest)
     const ta = isRecord(namespace) ? namespace : undefined
     const client = isRecord(ta?.client) ? ta.client : undefined
     if (client === undefined) continue
@@ -442,7 +443,6 @@ function formatCycle(
 interface Manifest {
   name?: unknown
   ta?: unknown
-  dsh?: unknown
   dependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
   devDependencies?: Record<string, string>
@@ -455,7 +455,7 @@ function readDeclaration(
 ): ClientDeclaration | undefined {
   const manifest = JSON.parse(readFileSync(resolve(root, manifestPath), 'utf8')) as Manifest
   if (typeof manifest.name !== 'string') return undefined
-  const namespace = manifest.ta ?? manifest.dsh
+  const namespace = resolveTaNamespace(manifest)
   const ta = isRecord(namespace) ? namespace : undefined
   const rawClient = ta?.client
   if (rawClient === undefined) {

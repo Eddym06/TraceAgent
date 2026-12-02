@@ -13,6 +13,7 @@
 import { globSync, readFileSync } from 'node:fs'
 import { dirname, relative, resolve, sep } from 'node:path'
 import { Script } from 'node:vm'
+import { resolveTaNamespace } from '@eddym06/traceagent-package-manifest'
 import ts from 'typescript'
 import { cordisConfigFiles } from './cordis-config-files.ts'
 import { isCordisGroupEntry, isJsExpr, loadCordisYaml } from './cordis-yaml.ts'
@@ -80,7 +81,6 @@ export interface PackageManifest {
   devDependencies?: Record<string, string>
   optionalDependencies?: Record<string, string>
   ta?: { bundle?: { patch?: string }; client?: unknown }
-  dsh?: { bundle?: { patch?: string }; client?: unknown }
 }
 
 export interface PluginReference {
@@ -164,7 +164,7 @@ function validateClientHalvesDeclared(): string[] {
       ta?: { client?: unknown }
     }
     const shipsClient = manifest.exports !== undefined && Object.hasOwn(manifest.exports, './client')
-    const declaresClient = (manifest.ta ?? manifest.dsh)?.client !== undefined
+    const declaresClient = resolveTaNamespace(manifest)?.client !== undefined
     if (shipsClient === declaresClient) return []
     return [shipsClient
       ? `${manifestPath}: exports "./client" but declares no ta.client, so its browser half is never served`
@@ -352,7 +352,7 @@ function validateAppResolution(): string[] {
   for (const manifestPath of bundleManifests) {
     const bundleDir = manifestPath.replace(/\/package\.json$/, '')
     const manifest = readManifest(manifestPath)
-    const patch = (manifest.ta ?? manifest.dsh)?.bundle?.patch
+    const patch = resolveTaNamespace(manifest)?.bundle?.patch
     if (typeof patch !== 'string') continue
     const patchFile = relative(root, resolve(root, bundleDir, patch)).replaceAll('\\', '/')
     const references = pluginReferences.filter(reference => reference.file === patchFile)

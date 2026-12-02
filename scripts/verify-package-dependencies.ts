@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path'
+import { resolveTaNamespace } from '@eddym06/traceagent-package-manifest'
 import ts from 'typescript'
 import { WorkspaceTypertGenerator } from '../packages/typert/generator/src/workspace.ts'
 import { writeModuleGraph } from './gen-module-graph.ts'
@@ -42,7 +43,6 @@ export interface PackageDependencyManifest {
   peerDependencies?: Record<string, string>
   peerDependenciesMeta?: Record<string, unknown>
   ta?: { client?: { inject?: string[] } }
-  dsh?: { client?: { inject?: string[] } }
 }
 
 /** One workspace package and its source location. */
@@ -159,7 +159,7 @@ export function discoverPackageDependencyScope(
     if (exclude.has(name)) violations.push(`${name} appears in both clientFaceInclude and clientFaceExclude`)
     const pkg = byName.get(name)
     if (pkg !== undefined
-      && (pkg.manifestPath.startsWith('packages/client/') || hasClientDeclaration(pkg.manifest.ta ?? pkg.manifest.dsh))) {
+      && (pkg.manifestPath.startsWith('packages/client/') || hasClientDeclaration(resolveTaNamespace(pkg.manifest)))) {
       violations.push(`clientFaceInclude redundantly names automatically discovered package ${name}`)
     }
   }
@@ -167,7 +167,7 @@ export function discoverPackageDependencyScope(
     const pkg = byName.get(name)
     if (pkg !== undefined && pkg.manifestPath.startsWith('packages/client/')) {
       violations.push(`clientFaceExclude cannot exempt packages/client package ${name}`)
-    } else if (pkg !== undefined && !hasClientDeclaration(pkg.manifest.ta ?? pkg.manifest.dsh)) {
+    } else if (pkg !== undefined && !hasClientDeclaration(resolveTaNamespace(pkg.manifest))) {
       violations.push(`clientFaceExclude names ${name}, which declares no ta.client entry`)
     }
   }
@@ -175,7 +175,7 @@ export function discoverPackageDependencyScope(
   const selected: Array<WorkspacePackageManifest & { role: PackageDependencyRole }> = []
   for (const pkg of packages) {
     const clientDirectory = pkg.manifestPath.startsWith('packages/client/')
-    const clientHost = (hasClientDeclaration(pkg.manifest.ta ?? pkg.manifest.dsh) || include.has(pkg.name)) && !exclude.has(pkg.name)
+    const clientHost = (hasClientDeclaration(resolveTaNamespace(pkg.manifest)) || include.has(pkg.name)) && !exclude.has(pkg.name)
     const clientOnly = clientDirectory && !clientHost
     const configuredHost = host.has(pkg.name)
     if (configuredHost && (clientHost || clientOnly)) {
@@ -441,7 +441,7 @@ export function readPackageDependencyFacts(
   policy: PackageDependencyPolicy = PACKAGE_DEPENDENCY_POLICY,
   generatedHostSource?: string,
 ): PackageDependencyFacts {
-  const inject = (pkg.manifest.ta ?? pkg.manifest.dsh)?.client?.inject ?? []
+  const inject = resolveTaNamespace(pkg.manifest)?.client?.inject ?? []
   const hostRuntime = role === 'client-only'
     ? { packageUses: new Map<string, string[]>(), exportUses: [] }
     : readHostRuntimeUses(root, pkg, generatedHostSource)

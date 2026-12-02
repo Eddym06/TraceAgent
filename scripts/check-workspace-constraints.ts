@@ -8,6 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { resolveTaNamespace } from '@eddym06/traceagent-package-manifest'
 import { isPublicExperimentalPackageDirectory } from './experimental-package-policy.ts'
 import { hasTypertRemoteNavigation, isForbiddenPublicationFile } from './publication-payload.ts'
 import { collectProjectReferenceFaceViolations } from './project-reference-faces.ts'
@@ -103,7 +104,6 @@ export interface PackageManifest {
       patch?: string
     }
   }
-  dsh?: { bundle?: { patch?: string } }
 }
 
 /** One workspace manifest and its repo-relative path. */
@@ -193,7 +193,7 @@ function sameStringList(actual: readonly string[] | undefined, expected: readonl
 }
 
 export function expectedTaPackageFiles(manifest: PackageManifest): readonly string[] {
-  const declaredPatch = (manifest.ta ?? manifest.dsh)?.bundle?.patch
+  const declaredPatch = resolveTaNamespace(manifest)?.bundle?.patch
   const bundleFiles = declaredPatch === undefined ? [] : [declaredPatch.replace(/^\.\//, '')]
   const extras = [
     ...bundleFiles,

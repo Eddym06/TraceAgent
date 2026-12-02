@@ -2779,6 +2779,9 @@ function hasPackageSurface(model: PackageModel): boolean {
 }
 
 function isDualFacePackage(manifest: Record<string, unknown>): boolean {
+  // Reads the legacy `dsh` key inline rather than through `resolveTaNamespace`: this
+  // generator publishes without TraceAgent workspace dependencies beyond cordis, so
+  // importing the helper would add one and reorder the package build.
   const ta = manifest.ta ?? manifest.dsh
   const client = ta !== null && typeof ta === 'object'
     ? (ta as Record<string, unknown>).client

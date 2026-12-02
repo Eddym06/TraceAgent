@@ -3,6 +3,7 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { resolveTaNamespace } from '@eddym06/traceagent-package-manifest'
 
 const root = resolve(import.meta.dirname, '..')
 const OUT = 'packages/session/session-format-catalog/src/generated.ts'
@@ -39,9 +40,6 @@ interface RawManifest {
   readonly peerDependencies?: Readonly<Record<string, unknown>>
   readonly devDependencies?: Readonly<Record<string, unknown>>
   readonly ta?: {
-    readonly sessionFormatMigration?: Readonly<Record<string, unknown>>
-  }
-  readonly dsh?: {
     readonly sessionFormatMigration?: Readonly<Record<string, unknown>>
   }
 }
@@ -90,7 +88,7 @@ export function collectSessionFormatMigrations(
   for (const discovered of globSync('packages/session/session-format-v*-to-v*/package.json', { cwd: scanRoot }).sort()) {
     const rel = discovered.replaceAll('\\', '/')
     const manifest = readJson(resolve(scanRoot, rel))
-    const metadata = (manifest.ta ?? manifest.dsh)?.sessionFormatMigration
+    const metadata = resolveTaNamespace(manifest)?.sessionFormatMigration
     if (metadata === undefined) {
       throw new Error(`gen-session-format-catalog: ${rel} lacks ta.sessionFormatMigration`)
     }

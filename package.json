@@ -191,6 +191,7 @@
   },
   "devDependencies": {
     "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-package-manifest": "workspace:^",
     "@eddym06/traceagent-tool-session-query": "workspace:^",
     "@eddym06/traceagent-web-fetch-http": "workspace:^",
     "@stylistic/eslint-plugin": "^5.10.0",
