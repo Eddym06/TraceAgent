@@ -798,7 +798,7 @@ export function loadProfileDirectory(
   const layers = bundles.map((packageName): ProfileLayer => {
     const packageDir = resolveBundleDir(binName, packageName, installAnchor, dir)
     const bundleManifest = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as ProfileManifest
-    const declared = (bundleManifest.ta ?? bundleManifest.dsh)?.bundle?.patch
+    const declared = resolveTaNamespace(bundleManifest)?.bundle?.patch
     if (declared === undefined) {
       throw new Error(`${binName}: profile bundle ${JSON.stringify(packageName)} declares no ta.bundle in its package.json`)
     }

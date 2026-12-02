@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## Resumen
 
-Usa `dsh-tool-fs` para que un modelo lea archivos UTF-8 con números de línea, lea imágenes admitidas, cree o reemplace archivos de forma atómica, aplique ediciones literales, reemplace o borre rangos de líneas y borre archivos. Los resultados tienen tope, y los fallos traen códigos de error estables e instrucciones de recuperación. Añade `dsh-fs-observation-policy` cuando las mutaciones deban seguir a una lectura correcta; sin ella siguen siendo atómicas pero incondicionales. La lectura de imágenes exige almacenamiento durable de adjuntos y un modelo enrutado con soporte de imagen. Elige el paquete hermano de descubrimiento para búsquedas con glob o grep.
+Usa `ta-tool-fs` para que un modelo lea archivos UTF-8 con números de línea, lea imágenes admitidas, cree o reemplace archivos de forma atómica, aplique ediciones literales, reemplace o borre rangos de líneas y borre archivos. Los resultados tienen tope, y los fallos traen códigos de error estables e instrucciones de recuperación. Añade `ta-fs-observation-policy` cuando las mutaciones deban seguir a una lectura correcta; sin ella siguen siendo atómicas pero incondicionales. La lectura de imágenes exige almacenamiento durable de adjuntos y un modelo enrutado con soporte de imagen. Elige el paquete hermano de descubrimiento para búsquedas con glob o grep.
 
 ## Índice
 
@@ -137,7 +137,7 @@ El diario que respalda el undo de las sesiones que se ejecutan en el lugar escuc
 Lee estas páginas cuando el contrato a nivel de paquete no baste. Van de las herramientas al contrato, los backends y la política con los que se componen.
 
 - [Subsistema de sistema de archivos](../../../docs/subsystems/filesystem.md) — contrato exhaustivo del proveedor, eventos de política y taxonomía de errores.
-- [dsh-fs](../fs/README.md) — el contrato de `ctx.fs` que consumen estas herramientas.
+- [ta-fs](../fs/README.md) — el contrato de `ctx.fs` que consumen estas herramientas.
 - [fs-local](../fs-local/README.md) — el backend del sistema de archivos del host contra el que corren estas herramientas.
 - [fs-sandbox](../fs-sandbox/README.md) — el backend que aplica el sandbox y añade los campos de escalada.
 - [fs-observation-policy](../fs-observation-policy/README.md) — el plugin de política que protege las mutaciones mediante los eventos `fs/*`.
@@ -268,7 +268,7 @@ Solo añade al final; el contenido recién visible va después del prefijo reuti
 
 Estos límites definen cuándo la suite de herramientas encaja mal o necesita cuidado operativo especial. Son restricciones actuales del paquete, no una comparación general de sistemas de archivos ni una lista de tareas.
 
-- **No se distribuye ningún listado de directorios para el modelo** — `ctx.fs.listDir` sirve a código de proveedor como el descubrimiento de skills, mientras que el paquete hermano `dsh-tool-fs-search` aporta `glob` y `grep` basados en ripgrep en lugar de ampliar la costura del sistema de archivos.
+- **No se distribuye ningún listado de directorios para el modelo** — `ctx.fs.listDir` sirve a código de proveedor como el descubrimiento de skills, mientras que el paquete hermano `ta-tool-fs-search` aporta `glob` y `grep` basados en ripgrep en lugar de ampliar la costura del sistema de archivos.
 - **`read` maneja solo archivos de texto UTF-8** — las imágenes usan la herramienta aparte `read_image`; PDF, audio y vídeo siguen pendientes. Un destino que sea directorio es `FS_NOT_REGULAR_FILE`.
 - **Tipo de medio declarado por la extensión** — la extensión selecciona el tipo declarado y la validación por bytes mágicos del almacén de adjuntos sigue siendo la autoridad; una imagen bien formada con extensión errónea se rechaza con el remedio de renombrar en lugar de detectarse por contenido. Solo una ruta sin extensión se identifica por la firma del archivo.
 - **Las rutas de objeto vuelven a pasar por la admisión de fuentes** — `read_image` sobre un objeto adjunto normalizado readmite sus bytes como una fuente nueva, así que un despliegue cuyos `maxImageBytes`/`maxMessageImageBytes` queden por debajo del presupuesto de bytes de imagen normalizada puede rechazar una ruta de objeto que `ctx.attachments.readImage` aún sirve; los valores por defecto mantienen el presupuesto normalizado (4 MiB) muy por debajo de los topes de la fuente (20 MiB).

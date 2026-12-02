@@ -121,7 +121,6 @@ export function configTrees(repoRoot: string): ConfigTree[] {
   const packageDir = join(repoRoot, CLI_PACKAGE)
   const manifest = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as {
     ta?: { configTrees?: unknown }
-    dsh?: { configTrees?: unknown }
   }
   const declared = resolveTaNamespace(manifest)?.configTrees
   if (declared === undefined) return []

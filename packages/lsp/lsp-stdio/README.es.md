@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## Resumen
 
-Usa `dsh-lsp-stdio` para dar a los agentes definiciones, referencias, implementaciones, hover, esquemas de archivo y diagnósticos desde servidores de lenguaje locales configurados explícitamente. Asigna extensiones de archivo a identificadores de lenguaje, inicia un servidor por espacio de trabajo bajo demanda y lee cada archivo consultado de nuevo, sin conservar estado de documentos entre consultas. Los procesos de los servidores y las lecturas de código fuente comparten el entorno de sistema de archivos y subprocesos montado. El paquete no instala servidores ni aporta un sandbox: cada despliegue provee los comandos, las asignaciones y cualquier confinamiento necesario. Las consultas se serializan por servidor y espacio de trabajo, mientras que espacios de trabajo distintos pueden ejecutarse en paralelo.
+Usa `ta-lsp-stdio` para dar a los agentes definiciones, referencias, implementaciones, hover, esquemas de archivo y diagnósticos desde servidores de lenguaje locales configurados explícitamente. Asigna extensiones de archivo a identificadores de lenguaje, inicia un servidor por espacio de trabajo bajo demanda y lee cada archivo consultado de nuevo, sin conservar estado de documentos entre consultas. Los procesos de los servidores y las lecturas de código fuente comparten el entorno de sistema de archivos y subprocesos montado. El paquete no instala servidores ni aporta un sandbox: cada despliegue provee los comandos, las asignaciones y cualquier confinamiento necesario. Las consultas se serializan por servidor y espacio de trabajo, mientras que espacios de trabajo distintos pueden ejecutarse en paralelo.
 
 ## Índice
 
@@ -25,7 +25,7 @@ Usa `dsh-lsp-stdio` para dar a los agentes definiciones, referencias, implementa
 <a id="usar-este-paquete"></a>
 ## Usar este paquete
 
-Monta este proveedor cuando un despliegue tenga servidores de lenguaje locales, por ejemplo `typescript-language-server`, y quiera que el arnés navegue el código a través de ellos. Necesita proveedores de sistema de archivos y de subprocesos para el mismo mundo de ejecución, además de la costura `dsh-lsp` y, para el acceso del modelo, `dsh-tool-lsp`.
+Monta este proveedor cuando un despliegue tenga servidores de lenguaje locales, por ejemplo `typescript-language-server`, y quiera que el arnés navegue el código a través de ellos. Necesita proveedores de sistema de archivos y de subprocesos para el mismo mundo de ejecución, además de la costura `ta-lsp` y, para el acceso del modelo, `ta-tool-lsp`.
 
 ### Configuración mínima
 
@@ -130,8 +130,8 @@ La inicialización anuncia posiciones UTF-16, carpetas de trabajo y configuraci�
 Lee estas páginas cuando el contrato a nivel de paquete no baste. Van del modelo de navegación compartido a la costura y a la herramienta.
 
 - [Subsistema de navegación LSP](../../../docs/subsystems/lsp.md): operaciones, coordenadas, peticiones y resultados, y códigos de `LspError`.
-- [dsh-lsp](../lsp/README.md): la costura contra la que se registra este proveedor.
-- [dsh-tool-lsp](../tool-lsp/README.md): la herramienta para el modelo sobre la costura.
+- [ta-lsp](../lsp/README.md): la costura contra la que se registra este proveedor.
+- [ta-tool-lsp](../tool-lsp/README.md): la herramienta para el modelo sobre la costura.
 - [Mapa del grupo lsp](../README.md): la familia de tres paquetes y su documentación relacionada.
 
 -----
@@ -139,11 +139,11 @@ Lee estas páginas cuando el contrato a nivel de paquete no baste. Van del model
 <a id="experiencia-del-modelo"></a>
 ## Experiencia del modelo
 
-De forma indirecta, mediante `dsh-tool-lsp`, que expone los resultados normalizados de este proveedor mientras este host no aporta indicaciones ni esquema propios.
+De forma indirecta, mediante `ta-tool-lsp`, que expone los resultados normalizados de este proveedor mientras este host no aporta indicaciones ni esquema propios.
 
 #### Efecto en la caché KV
 
-Sin invalidación directa; `dsh-tool-lsp` es responsable de los cambios en el prefijo de la petición.
+Sin invalidación directa; `ta-tool-lsp` es responsable de los cambios en el prefijo de la petición.
 
 <a id="limitaciones-conocidas-y-trabajo-pendiente"></a>
 ## Limitaciones conocidas y trabajo pendiente

@@ -4,8 +4,8 @@
  *
  *   node install.mjs [--check] [--skip-deps] [--skip-build] [--skip-tools] [--home <dir>]
  *
- * TraceAgent keeps everything under ~/.ta (override: --home, $TA_HOME or $TA_HOME).
- * It never touches ~/.dsh, the folder of the older npm-installed `ta`.
+ * TraceAgent keeps everything under ~/.ta (override: --home, $TA_HOME or $DSH_HOME).
+ * It never touches ~/.dsh, the folder of the older npm-installed `dsh`.
  *
  * It uses only Node's standard library, so it runs before any dependency exists.
  * Steps, in order:
@@ -40,9 +40,9 @@ const option = (name) => {
   return at >= 0 ? args[at + 1] : undefined
 }
 const checkOnly = flag('--check')
-// TraceAgent's home is ~/.ta. The older npm-installed `ta` uses ~/.dsh, which this
+// TraceAgent's home is ~/.ta. The older npm-installed `dsh` uses ~/.dsh, which this
 // installer never reads or writes.
-const envHome = [process.env.TA_HOME, process.env.TA_HOME].find(value => value !== undefined && value.trim() !== '')
+const envHome = [process.env.TA_HOME, process.env.DSH_HOME].find(value => value !== undefined && value.trim() !== '')
 const home = resolve(option('--home') ?? envHome ?? join(homedir(), '.ta'))
 const toolsDir = join(home, 'tools')
 const warnings = []

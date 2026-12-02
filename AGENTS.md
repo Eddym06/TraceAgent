@@ -99,7 +99,7 @@ Run checks before pushes via [traceagent-pre-push-checks](.agents/skills/traceag
 
 - **`pnpm traceagent dev`** (Node ^22.19 or >=24 first on `PATH`; the Windows default 22.17 silently skips `import.meta.main` scripts) builds once if needed, then watches: client edits reload the open page in about two seconds; an edit to a package's server half (`src/`, outside `src/client/`) rebuilds that package and restarts the server, and the signed cookie keeps the tab logged in. Flags: `--rebuild`, `--no-build`, `--port`, `--no-open`; messages follow the system language (`TRACEAGENT_LANG=es|en`). It prints the `traceagent web: http://127.0.0.1:3080/?token=…` URL.
 - Without `dev` the page is served from built `apps/web/dist`, which bundles its own `ui-primitives`: after changing primitives or a client plugin run `pnpm run build:lib` and `pnpm run build:web`, or the page fails with "Failed to load plugins … X is not a function". `pnpm traceagent web` serves the build; `node install.mjs` prepares a fresh checkout.
-- Data lives in `~/.ta` (`TA_HOME`); never touch `~/.dsh` (the old npm `ta`, port 3085). Windows: `python` can hang on stdin (use Node scripts); GNU `tar` reads `C:` as a remote host.
+- Data lives in `~/.ta` (`TA_HOME`); never touch `~/.dsh` (the old npm `dsh`, port 3085). Windows: `python` can hang on stdin (use Node scripts); GNU `tar` reads `C:` as a remote host.
 
 ## Working safely
 

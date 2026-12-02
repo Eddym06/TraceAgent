@@ -30,7 +30,6 @@ export const WEB_PROFILE_BUNDLES: readonly string[] = ['@eddym06/traceagent-base
 interface PackageManifest {
   name?: unknown
   ta?: { bundle?: { patch?: unknown }; client?: unknown }
-  dsh?: { bundle?: { patch?: unknown }; client?: unknown }
 }
 
 /** One bundle: where its package.json is (plugin names resolve from there) and its parsed patch list. */
@@ -82,7 +81,7 @@ function readLayer(bundle: string, anchor: string): BundleLayer {
   const manifestPath = locateManifest([anchor], bundle)
   if (manifestPath === undefined) throw new Error(`client-test-runtime: cannot resolve bundle ${bundle} from ${anchor}`)
   const bundleManifest = readManifest(manifestPath)
-  const patch = (bundleManifest.ta ?? bundleManifest.dsh)?.bundle?.patch
+  const patch = resolveTaNamespace(bundleManifest)?.bundle?.patch
   if (typeof patch !== 'string') throw new Error(`client-test-runtime: bundle ${bundle} declares no ta.bundle.patch in ${manifestPath}`)
   const file = join(dirname(manifestPath), patch)
   const parsed: unknown = yaml.load(readFileSync(file, 'utf8'), { schema: entryListSchema })

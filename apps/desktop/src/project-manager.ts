@@ -51,11 +51,6 @@ interface DesktopProjectManifest {
       readonly bundles: string[]
     }
   }
-  readonly dsh?: {
-    readonly profile: {
-      readonly bundles: string[]
-    }
-  }
 }
 
 /** Exact executables the desktop shell bundles. */
@@ -155,9 +150,8 @@ export function packageNameFromSpec(spec: string): string {
 function projectManifest(projectDir: string): DesktopProjectManifest {
   const path = join(projectDir, 'package.json')
   const value = readJson(path)
-  const namespace = isRecord(value) && isRecord(value.ta)
-    ? value.ta
-    : isRecord(value) && isRecord(value.dsh) ? value.dsh : undefined
+  const rawNamespace = isRecord(value) ? resolveTaNamespace(value) : undefined
+  const namespace = isRecord(rawNamespace) ? rawNamespace : undefined
   const profile = isRecord(namespace?.profile) ? namespace.profile : undefined
   if (!isRecord(value) || value.name !== PROJECT_NAME || value.private !== true
     || typeof value.version !== 'string' || (value.dependencies !== undefined && !isRecord(value.dependencies))
@@ -174,6 +168,7 @@ function projectManifest(projectDir: string): DesktopProjectManifest {
 
 function writeTaProjectManifest(path: string, manifest: DesktopProjectManifest): void {
   const current: Record<string, unknown> = { ...manifest }
+  // Rewriting a project drops the legacy namespace so only `ta` remains on disk.
   Reflect.deleteProperty(current, 'dsh')
   writeJson(path, current)
 }

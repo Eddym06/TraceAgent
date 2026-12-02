@@ -26,7 +26,7 @@ Monta el plugin `agent-memory` (ya activado por defecto en los cuatro modos incl
 
 ### Qué se agrupa junto
 
-Las entradas se delimitan por el directorio de trabajo crudo de la sesión que las creó (`header.cwd`); dos sesiones abiertas contra el mismo directorio comparten las mismas notas, y una sesión sin `cwd` registrado cae en un único ámbito compartido propio. Esto usa deliberadamente la misma noción de igualdad de cadenas para "mismo workspace" que ya emplea [`dsh-session-reference`](../../context/session-reference/README.md) — no hay un paso adicional de canonicalización de rutas.
+Las entradas se delimitan por el directorio de trabajo crudo de la sesión que las creó (`header.cwd`); dos sesiones abiertas contra el mismo directorio comparten las mismas notas, y una sesión sin `cwd` registrado cae en un único ámbito compartido propio. Esto usa deliberadamente la misma noción de igualdad de cadenas para "mismo workspace" que ya emplea [`ta-session-reference`](../../context/session-reference/README.md) — no hay un paso adicional de canonicalización de rutas.
 
 Cada ámbito guarda como máximo 40 entradas de hasta 2000 caracteres cada una. `memory_remember` sin `id` rechaza una entrada nueva por encima de ese límite con el código estable `capacity_exceeded` (pidiéndole al modelo que primero use `memory_forget`); pasar el `id` de una entrada existente siempre la sobrescribe en el sitio, sin importar el límite.
 
