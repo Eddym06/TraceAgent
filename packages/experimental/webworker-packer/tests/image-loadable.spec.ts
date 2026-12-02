@@ -51,7 +51,10 @@ describe('preview example overlays', () => {
       .toContain("previewStatus = 'ready'")
     expect(new TextDecoder().decode(result.files['workspace/.agents/skills/preview-tour/SKILL.md']))
       .toContain('name: preview-tour')
-    expect(Object.keys(result.files).filter(path => path.endsWith('/session.v3.jsonl'))).toHaveLength(3)
+    // Committed history stays under the recorded workspace directory; the current generator writes its own.
+    const packed = Object.keys(result.files).filter(path => path.endsWith('/session.v3.jsonl'))
+    expect(packed.filter(path => path.includes('/--ta-workspace--/'))).toHaveLength(3)
+    expect(packed.filter(path => path.includes('/--dsh-workspace--/'))).toHaveLength(3)
   })
 
   it('fails loud when a declared seed tree is absent', () => {
