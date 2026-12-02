@@ -1,6 +1,7 @@
 version: 1
 scenario: hook-codex-stop-continue
 profile: headless
+platform: posix
 composition: default
 recording: live
 header:

@@ -1,6 +1,7 @@
 version: 1
 scenario: hook-cc-promptsubmit-block
 profile: headless
+platform: posix
 composition: default
 recording: authored
 header:

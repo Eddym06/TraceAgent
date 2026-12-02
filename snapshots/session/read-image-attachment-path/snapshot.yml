@@ -1,6 +1,7 @@
 version: 1
 scenario: read-image-attachment-path
 profile: headless
+platform: posix
 composition: image
 recording: authored
 header:
