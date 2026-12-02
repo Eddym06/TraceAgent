@@ -1,5 +1,6 @@
 /** In-place owner of the reserved desktop profile and its private pnpm state. */
 
+import { resolveTaNamespace } from '@eddym06/traceagent-package-manifest'
 import { valid } from 'semver'
 import { spawn } from 'node:child_process'
 import {
@@ -217,7 +218,7 @@ function inspectPlugin(projectDir: string, requestedName: string): DesktopPlugin
   if (!isRecord(manifest) || manifest.name !== requestedName || typeof manifest.version !== 'string') {
     throw new Error(`desktop project: installed package ${JSON.stringify(requestedName)} has inconsistent name or version`)
   }
-  const ta = manifest.ta ?? manifest.dsh
+  const ta = resolveTaNamespace(manifest)
   const bundle = isRecord(ta) ? ta.bundle : undefined
   const patch = isRecord(bundle) ? bundle.patch : undefined
   if (typeof patch !== 'string' || patch === '') {

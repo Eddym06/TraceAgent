@@ -13,6 +13,7 @@
  * repository.
  * @module @eddym06/traceagent-client-test-runtime/src/assembly/bundle-roster
  */
+import { resolveTaNamespace } from '@eddym06/traceagent-package-manifest'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -67,7 +68,7 @@ export function bundleRoster(bundles: readonly string[], anchor: string = fileUR
     // packages that retain their published npm identity during the rebrand.
     // The resolved alias path is the configured Loader identity; the manifest
     // name is not required to match it.
-    const declaration = parseTaClient(name, (manifest.ta ?? manifest.dsh)?.client)
+    const declaration = parseTaClient(name, resolveTaNamespace(manifest)?.client)
     if (declaration === undefined || declaration.platform !== 'web') continue
     if (disabled !== undefined && disabled !== null && typeof disabled !== 'boolean') {
       throw new Error(`client-test-runtime: browser row ${name} has a \`disabled\` value this reader cannot evaluate (a !!js expression)`)

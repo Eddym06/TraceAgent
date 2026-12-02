@@ -7,6 +7,7 @@
  * assumptions about pnpm workspaces or the `ta` CLI.
  * @module @eddym06/traceagent-experimental-webworker-packer/src/repository
  */
+import { resolveTaNamespace } from '@eddym06/traceagent-package-manifest'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -122,7 +123,7 @@ export function configTrees(repoRoot: string): ConfigTree[] {
     ta?: { configTrees?: unknown }
     dsh?: { configTrees?: unknown }
   }
-  const declared = (manifest.ta ?? manifest.dsh)?.configTrees
+  const declared = resolveTaNamespace(manifest)?.configTrees
   if (declared === undefined) return []
   if (!Array.isArray(declared)) {
     throw new Error(`vfs image: ${CLI_PACKAGE} ta.configTrees must be an array`)

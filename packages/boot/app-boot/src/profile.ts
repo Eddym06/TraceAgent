@@ -34,7 +34,7 @@ import { withFileLock } from '@eddym06/traceagent-atomic-write'
 import type { EntryOptions } from '@eddym06/cordis-plugin-loader'
 import { applyEntryPatches, type PatchOptions } from '@eddym06/cordis-plugin-include'
 import { resolveTaHome } from '@eddym06/traceagent-home-paths'
-import type { TaPackageManifest, ProfilePatchReload } from '@eddym06/traceagent-package-manifest'
+import { resolveTaNamespace, type TaPackageManifest, type ProfilePatchReload } from '@eddym06/traceagent-package-manifest'
 import { resolve as resolvePackage, type Package as ResolvePackageManifest } from 'resolve.exports'
 import { loadOverlayPatches } from './index.ts'
 import { normalizeCordisPatchAliases } from './plugin-aliases.ts'
@@ -701,7 +701,7 @@ function sameBundles(left: readonly string[], right: readonly string[]): boolean
 function normalizeShippedProfile(name: string, dir: string, manifest: ProfileManifest): ProfileManifest {
   const installationOwned = INSTALLATION_OWNED_PROFILE_TUPLES[name]
   const template = PROFILE_TEMPLATES[name]
-  const namespace = manifest.ta ?? manifest.dsh
+  const namespace = resolveTaNamespace(manifest)
   const bundles = namespace?.profile?.bundles
   if (template === undefined || bundles === undefined) return manifest
   const isRetiredTuple = installationOwned !== undefined && sameBundles(bundles, installationOwned)
@@ -786,7 +786,7 @@ export function loadProfileDirectory(
   options: { userLayer?: boolean } = {},
 ): Profile {
   const manifest = readProfileManifest(binName, dir)
-  const namespace = manifest.ta ?? manifest.dsh
+  const namespace = resolveTaNamespace(manifest)
   const bundles = namespace?.profile?.bundles ?? []
   const rawPatchReload: unknown = namespace?.profile?.patchReload
   if (rawPatchReload !== undefined && rawPatchReload !== 'live' && rawPatchReload !== 'startup') {

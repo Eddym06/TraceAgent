@@ -31,11 +31,12 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "js-yaml": "^4.2.0",
-    "picomatch": "^4.0.4",
     "@eddym06/cordis-plugin-include": "workspace:^",
     "@eddym06/traceagent-experimental-webworker-runtime": "workspace:^",
-    "@eddym06/traceagent-home-paths": "workspace:^"
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-package-manifest": "workspace:^",
+    "js-yaml": "^4.2.0",
+    "picomatch": "^4.0.4"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",

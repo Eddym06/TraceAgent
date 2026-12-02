@@ -77,7 +77,7 @@ The package root only re-exports declarations from [`src/types.ts`](src/types.ts
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as this package only exports types.
+`resolveTaNamespace(manifest)` is the only runtime export. It is pure: it returns `manifest.ta` when present, otherwise the legacy `manifest.dsh`, otherwise `undefined`. It has no side effects and no warnings, and it does not validate the namespace it returns. This is a documented exception to the type-only design; the alias exists so that package.json files written before the `ta` rename keep resolving.
 
 #### KV Cache effect
 
@@ -87,7 +87,7 @@ Type declarations add no model input, so provider cache reuse is unaffected.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Static typing only.** Consumers read and validate the JSON fields they use, then adapt the shared declarations to their runtime data. The package supplies no parser, getter helpers, file checks, or defaults.
+- **Static typing only.** Consumers read and validate the JSON fields they use, then adapt the shared declarations to their runtime data. Apart from `resolveTaNamespace`, the package supplies no parser, getter helpers, file checks, or defaults.
 - **Compatibility is declarative.** Current installers and loaders do not enforce `ta.manifestVersion` or `engines.ta`; declaring a range does not reject incompatible hosts or validate SemVer syntax.
 
 <a id="dev-note"></a>

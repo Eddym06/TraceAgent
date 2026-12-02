@@ -10,6 +10,7 @@
  * @module @eddym06/traceagent/plugin
  */
 
+import { resolveTaNamespace } from '@eddym06/traceagent-package-manifest'
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -41,7 +42,7 @@ function exportsPatch(packageName: string, profileDir: string): boolean {
     return false // pnpm reported success yet the package is unresolvable — treat as plain
   }
   const manifest = readProfileManifest(NAME, dir)
-  return (manifest.ta ?? manifest.dsh)?.bundle?.patch !== undefined
+  return resolveTaNamespace(manifest)?.bundle?.patch !== undefined
 }
 
 /**

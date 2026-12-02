@@ -236,6 +236,9 @@ importers:
       '@eddym06/traceagent-mcp-client':
         specifier: workspace:^
         version: link:../../packages/mcp/mcp-client
+      '@eddym06/traceagent-package-manifest':
+        specifier: workspace:^
+        version: link:../../packages/util/package-manifest
       '@eddym06/traceagent-persona':
         specifier: workspace:^
         version: link:../../packages/preset/persona
@@ -504,6 +507,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@eddym06/traceagent-package-manifest':
+        specifier: workspace:^
+        version: link:../../packages/util/package-manifest
       electron-updater:
         specifier: ^6.8.9
         version: 6.8.9
@@ -6346,6 +6352,9 @@ importers:
       '@eddym06/traceagent-home-paths':
         specifier: workspace:^
         version: link:../../util/home-paths
+      '@eddym06/traceagent-package-manifest':
+        specifier: workspace:^
+        version: link:../../util/package-manifest
       js-yaml:
         specifier: ^4.2.0
         version: 4.3.1
@@ -10930,61 +10939,6 @@ importers:
         specifier: workspace:^
         version: link:../../interaction/user-approval
 
-  packages/subagent/subagent-spawn-in-process:
-    dependencies:
-      '@eddym06/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-    devDependencies:
-      '@eddym06/cordis':
-        specifier: workspace:^
-        version: link:../../../vendor/cordis
-      '@eddym06/cordis-plugin-loader':
-        specifier: workspace:^
-        version: link:../../../vendor/loader
-      '@eddym06/traceagent-agent':
-        specifier: workspace:^
-        version: link:../../core/agent
-      '@eddym06/traceagent-agent-loop':
-        specifier: workspace:^
-        version: link:../../core/agent-loop
-      '@eddym06/traceagent-agent-loop-testkit':
-        specifier: workspace:^
-        version: link:../../test-support/agent-loop-testkit
-      '@eddym06/traceagent-bash-local':
-        specifier: workspace:^
-        version: link:../../shell/bash-local
-      '@eddym06/traceagent-invariants':
-        specifier: workspace:^
-        version: link:../../runtime-diagnostics/invariants
-      '@eddym06/traceagent-llm':
-        specifier: workspace:^
-        version: link:../../llm/llm
-      '@eddym06/traceagent-llm-deepseek':
-        specifier: workspace:^
-        version: link:../../llm/llm-deepseek
-      '@eddym06/traceagent-session':
-        specifier: workspace:^
-        version: link:../../core/session
-      '@eddym06/traceagent-session-projection':
-        specifier: workspace:^
-        version: link:../../session/session-projection
-      '@eddym06/traceagent-subagent':
-        specifier: workspace:^
-        version: link:../subagent
-      '@eddym06/traceagent-subagent-in-process-driver':
-        specifier: workspace:^
-        version: link:../subagent-in-process-driver
-      '@eddym06/traceagent-subprocess-local':
-        specifier: workspace:^
-        version: link:../../subprocess/subprocess-local
-      '@eddym06/traceagent-tool-bash':
-        specifier: workspace:^
-        version: link:../../shell/tool-bash
-      '@eddym06/traceagent-tool-subagent':
-        specifier: workspace:^
-        version: link:../tool-subagent
-
   packages/subagent/subagent-sdk:
     dependencies:
       '@eddym06/schemastery':
@@ -11048,6 +11002,61 @@ importers:
       '@eddym06/traceagent-system-prompt':
         specifier: workspace:^
         version: link:../../core/system-prompt
+      '@eddym06/traceagent-tool-subagent':
+        specifier: workspace:^
+        version: link:../tool-subagent
+
+  packages/subagent/subagent-spawn-in-process:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/cordis-plugin-loader':
+        specifier: workspace:^
+        version: link:../../../vendor/loader
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-agent-loop':
+        specifier: workspace:^
+        version: link:../../core/agent-loop
+      '@eddym06/traceagent-agent-loop-testkit':
+        specifier: workspace:^
+        version: link:../../test-support/agent-loop-testkit
+      '@eddym06/traceagent-bash-local':
+        specifier: workspace:^
+        version: link:../../shell/bash-local
+      '@eddym06/traceagent-invariants':
+        specifier: workspace:^
+        version: link:../../runtime-diagnostics/invariants
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-llm-deepseek':
+        specifier: workspace:^
+        version: link:../../llm/llm-deepseek
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../../session/session-projection
+      '@eddym06/traceagent-subagent':
+        specifier: workspace:^
+        version: link:../subagent
+      '@eddym06/traceagent-subagent-in-process-driver':
+        specifier: workspace:^
+        version: link:../subagent-in-process-driver
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-tool-bash':
+        specifier: workspace:^
+        version: link:../../shell/tool-bash
       '@eddym06/traceagent-tool-subagent':
         specifier: workspace:^
         version: link:../tool-subagent
@@ -11372,6 +11381,9 @@ importers:
 
   packages/test-support/client-runtime:
     dependencies:
+      '@eddym06/traceagent-package-manifest':
+        specifier: workspace:^
+        version: link:../../util/package-manifest
       '@testing-library/dom':
         specifier: ^10.4.1
         version: 10.4.1
