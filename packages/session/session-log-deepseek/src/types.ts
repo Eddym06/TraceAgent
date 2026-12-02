@@ -72,7 +72,6 @@ export interface DeepSeekSessionLogExtension {
 declare module '@eddym06/traceagent-deepseek-llm-api-extensions/types' {
   interface DeepSeekLlmApiExtensionMap {
     ta_session_log: DeepSeekSessionLogExtension
-    dsh_session_log: DeepSeekSessionLogExtension
   }
 }
 
