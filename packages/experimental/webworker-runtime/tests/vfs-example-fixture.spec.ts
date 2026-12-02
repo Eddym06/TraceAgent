@@ -50,9 +50,12 @@ function textOf(event: SessionEvent): string {
 describe('WebWorker preview VFS example', () => {
   it('matches its deterministic source byte for byte', () => {
     const expected = buildVfsExampleFiles()
-    const predecessors = Object.values(VFS_EXAMPLE_SESSION_IDS)
-      .map(id => `home/sessions/--ta-workspace--/${id}/session.v2.jsonl`)
-    expect(filesUnder(VFS_EXAMPLE_ROOT)).toEqual([...expected.keys(), ...predecessors].sort())
+    // Pre-rename generations stay committed under the recorded workspace directory.
+    const historical = Object.values(VFS_EXAMPLE_SESSION_IDS).flatMap(id => [
+      `home/sessions/--dsh-workspace--/${id}/session.v2.jsonl`,
+      `home/sessions/--dsh-workspace--/${id}/session.v3.jsonl`,
+    ])
+    expect(filesUnder(VFS_EXAMPLE_ROOT)).toEqual([...expected.keys(), ...historical].sort())
     for (const [path, content] of expected) {
       expect(readFileSync(join(VFS_EXAMPLE_ROOT, path), 'utf8'), path).toBe(content)
     }
