@@ -11,7 +11,7 @@ overrides:
 patchedDependencies:
   '@electron/osx-sign@1.3.3': 280e7b2816caf01423097d24e79107a66afeb563a348630ce9928ae8499a5861
   '@yao-pkg/pkg@6.21.0': 28edd2180c36691c481522ef81f6f6614505f45e491aad542ac4663d4e6b3ff8
-  node-pty@1.2.0-beta.15: 3ca2d1707cf5c60d81f55878a45bfd98596232c04ba0a96cc317671a9869e460
+  node-pty@1.2.0-beta.15: 12014e81b8275c06a44ab83c44fe8475673e21dd12040ffa68afd1fc24786ced
 
 importers:
 
@@ -11205,7 +11205,7 @@ importers:
         version: 3.1.1
       node-pty:
         specifier: 1.2.0-beta.15
-        version: 1.2.0-beta.15(patch_hash=3ca2d1707cf5c60d81f55878a45bfd98596232c04ba0a96cc317671a9869e460)
+        version: 1.2.0-beta.15(patch_hash=12014e81b8275c06a44ab83c44fe8475673e21dd12040ffa68afd1fc24786ced)
     devDependencies:
       '@eddym06/cordis':
         specifier: workspace:^
@@ -25583,7 +25583,7 @@ snapshots:
 
   node-int64@0.4.0: {}
 
-  node-pty@1.2.0-beta.15(patch_hash=3ca2d1707cf5c60d81f55878a45bfd98596232c04ba0a96cc317671a9869e460):
+  node-pty@1.2.0-beta.15(patch_hash=12014e81b8275c06a44ab83c44fe8475673e21dd12040ffa68afd1fc24786ced):
     dependencies:
       node-addon-api: 7.1.1
 
