@@ -50,7 +50,7 @@ Each was a mechanical sweep error, not a design choice:
 
 ### Survivors with reasons
 
-`tgrep --no-index -P "(?-i:\bdsh\b|DSH|dsh-|dsh_|-dsh)"` outside frozen files returns 257 files. Every one is one of:
+`tgrep --no-index -P "(?-i:\bdsh\b|DSH|dsh-|dsh_|-dsh)"` outside frozen files returns 257 files on the branch, against 1699 on `main`. Of the 257, 231 are recorded Session fixtures and generated snapshot sidecars and 26 are alias implementations or their tests. Every one is one of:
 
 - **Recorded history (191 `.jsonl` under `snapshots/` and `scripts/snapshots/`)**: committed Session fixtures that replay as input and expected output. They keep `Current DSH file policy`, `$DSH_*`, `/dsh/workspace`, `--dsh-workspace--` directory names, and `dsh-session-title-llm` because a fixture records what the shipped writer produced at recording time. Replay compares selected generations; `snapshots/AGENTS.md` forbids rewriting them outside an owner-recorded refresh.
 - **Generated sidecars (24 `tool-schemas*.json`, 5 `system-prompt.expected.md`)**: the human-readable owners of tokenized prompts and schemas. Replay compares the tokens in the fixture, not the sidecar text, so stale wording cannot fail a run. Refreshing them needs a POSIX host (a Windows refresh substitutes `pwsh` for `bash`); they stay until the next POSIX `test:snapshot:refresh`.
