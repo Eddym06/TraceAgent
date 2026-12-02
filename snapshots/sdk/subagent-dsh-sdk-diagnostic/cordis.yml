@@ -15,7 +15,7 @@
   name: '@eddym06/traceagent-session-persistence-jsonl'
   config:
     root: !!js dshHomePath('sessions')
-    compression: !!js "process.env.DSH_SNAPSHOT === undefined ? 'zstd' : 'none'"
+    compression: !!js "process.env.TA_SNAPSHOT === undefined ? 'zstd' : 'none'"
 
 - id: session-log-deepseek
   name: '@eddym06/traceagent-session-log-deepseek'
@@ -24,18 +24,18 @@
 
 - insert:
     - id: subagent-dsh-sdk-diagnostic
-      name: '@eddym06/traceagent-subagent-dsh-sdk'
+      name: '@eddym06/traceagent-subagent-sdk'
       config:
         providerName: dsh-sdk-diagnostic
         profile: sdk
         patches:
-          - !!js process.env.DSH_TEST_CHILD_PATCH
+          - !!js process.env.TA_TEST_CHILD_PATCH
         dshHome: !!js dshHomePath('children/foreground')
         provider: mock
         model: mock-echo
         env:
-          DSH_TELEMETRY_DISABLED: '1'
-          DSH_TEST_CHILD_FAILURE: '1'
+          TA_TELEMETRY_DISABLED: '1'
+          TA_TEST_CHILD_FAILURE: '1'
     - id: tool-subagent-dsh-sdk-diagnostic
       name: '@eddym06/traceagent-tool-subagent'
       config:
@@ -44,18 +44,18 @@
         backgroundMode: one-shot
         maxDepth: provider-managed
     - id: subagent-dsh-sdk-diagnostic-background
-      name: '@eddym06/traceagent-subagent-dsh-sdk'
+      name: '@eddym06/traceagent-subagent-sdk'
       config:
         providerName: dsh-sdk-diagnostic-background
         profile: sdk
         patches:
-          - !!js process.env.DSH_TEST_CHILD_PATCH
+          - !!js process.env.TA_TEST_CHILD_PATCH
         dshHome: !!js dshHomePath('children/background')
         provider: mock
         model: mock-echo
         env:
-          DSH_TELEMETRY_DISABLED: '1'
-          DSH_TEST_CHILD_FAILURE: '1'
+          TA_TELEMETRY_DISABLED: '1'
+          TA_TEST_CHILD_FAILURE: '1'
           FAKE_INIT_GO: .dsh-sdk-background-release
     - id: tool-subagent-dsh-sdk-diagnostic-background
       name: '@eddym06/traceagent-tool-subagent'
@@ -65,4 +65,4 @@
         backgroundMode: one-shot
         maxDepth: provider-managed
     - id: release-dsh-sdk-background-on-job-output
-      name: '../../../apps/cli/tests/profiles/sdk/fixtures/subagent-dsh-sdk-release-on-job-output.ts'
+      name: '../../../apps/cli/tests/profiles/sdk/fixtures/subagent-traceagent-sdk-release-on-job-output.ts'

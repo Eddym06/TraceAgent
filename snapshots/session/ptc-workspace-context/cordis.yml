@@ -10,7 +10,7 @@
   name: '@eddym06/traceagent-session-persistence-jsonl'
   config:
     root: !!js taHomePath('sessions')
-    compression: !!js 'process.env.DSH_SNAPSHOT === undefined ? ''zstd'' : ''none'''
+    compression: !!js 'process.env.TA_SNAPSHOT === undefined ? ''zstd'' : ''none'''
 
 - id: agent-instructions
   name: '@eddym06/traceagent-agent-instructions'

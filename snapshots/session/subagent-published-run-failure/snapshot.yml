@@ -12,4 +12,4 @@ header:
 replay:
   override: true
 environment:
-  DSH_SUBAGENT_PUBLISHED_FAILURE: '1'
+  TA_SUBAGENT_PUBLISHED_FAILURE: '1'

@@ -5,5 +5,5 @@
 - id: sandbox-policy
   name: '@eddym06/traceagent-sandbox-policy'
   config:
-    mode: !!js "process.env.DSH_PERMISSION_MODE ?? (process.env.DSH_SNAPSHOT === undefined ? 'workspace-write' : 'danger-full-access')"
+    mode: !!js "process.env.TA_PERMISSION_MODE ?? (process.env.TA_SNAPSHOT === undefined ? 'workspace-write' : 'danger-full-access')"
     workspaceRoot: /tmp
