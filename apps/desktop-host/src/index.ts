@@ -37,6 +37,7 @@ import {
   encodeDesktopResponseStart,
   type DesktopHostRequestFrame,
 } from './wire.ts'
+import { forwardBrowserViewer, isBrowserViewerPath } from './browser-routes.ts'
 
 export { DESKTOP_HOST_PROTOCOL_VERSION } from './wire.ts'
 
@@ -308,6 +309,11 @@ export async function runDesktopHost(
   const api = connection.createSharedFetchHandler('/api')
   const assets = assetHandler(ctx, resolve(runtimeDir))
   const streams = remoteStreamHandler(ctx)
+  const viewer = async (request: Request): Promise<Response> => {
+    const webServer = ctx.get('webServer')
+    if (webServer === undefined) return new Response('web server unavailable', { status: 503 })
+    return await forwardBrowserViewer(request, webServer.port)
+  }
   const requests = new Map<number, AbortController>()
   let disposing: Promise<void> | undefined
 
@@ -343,7 +349,9 @@ export async function runDesktopHost(
           ? await streams.fetch(request)
           : url.pathname.startsWith('/api/')
             ? await api.fetch(request)
-            : await assets.fetch(request)
+            : isBrowserViewerPath(url.pathname)
+              ? await viewer(request)
+              : await assets.fetch(request)
         await writeResponse(encodeDesktopResponseStart(command.streamId, {
           status: response.status,
           headers: [...response.headers.entries()],
