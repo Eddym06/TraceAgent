@@ -8,7 +8,7 @@ The Browser panel of the Electron application showed no page. Its frame loads `/
 
 ## Decision
 
-The Desktop host forwards paths under `/_ta/browser` to its own loopback web server, which the Desktop composition already runs on an OS-assigned port. Method, path, query, body, abort signal and streamed response body pass through. The `Origin` header is rewritten to the loopback origin only when it is the application's own `traceagent-app://app`, so the routes' same-origin check accepts the panel and still refuses other sites. The response is requested uncompressed because `fetch` would decode a compressed body and leave its `content-encoding` header in place.
+The Desktop host forwards paths under `/_ta/browser` to its own loopback web server, which the Desktop composition already runs on an OS-assigned port. Method, path, query, body, abort signal and streamed response body pass through. The `Origin` header is set to the loopback origin when the incoming `Origin` is `traceagent-app://app`, or when both `Origin` and `Sec-Fetch-Site` are absent on a `traceagent-app://app` request (which Chromium omits for same-origin `fetch` calls on custom schemes; checked via `protocol` and `host` because Node's WHATWG `URL.origin` is `'null'` for non-special schemes), so the routes' same-origin check accepts the panel and still refuses cross-site requests. The response is requested uncompressed because `fetch` would decode a compressed body and leave its `content-encoding` header in place. In the Electron main process, `setWindowOpenHandler` forwards `http:` and `https:` URLs (such as the viewer's "Open in your browser" action) to `shell.openExternal` while continuing to deny popup windows.
 
 ## Alternatives considered
 

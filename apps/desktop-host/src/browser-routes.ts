@@ -35,7 +35,14 @@ export async function forwardBrowserViewer(request: Request, port: number): Prom
   const headers = new Headers(request.headers)
   for (const name of CONNECTION_HEADERS) headers.delete(name)
   headers.set('accept-encoding', 'identity')
-  if (headers.get('origin') === DESKTOP_APP_ORIGIN) headers.set('origin', target)
+  const origin = headers.get('origin')
+  const isAppUrl = `${source.protocol}//${source.host}` === DESKTOP_APP_ORIGIN
+  if (
+    origin === DESKTOP_APP_ORIGIN
+    || (origin === null && headers.get('sec-fetch-site') === null && isAppUrl)
+  ) {
+    headers.set('origin', target)
+  }
   const body = request.method === 'GET' || request.method === 'HEAD' ? null : await request.arrayBuffer()
   return await fetch(`${target}${source.pathname}${source.search}`, {
     method: request.method,
