@@ -1,0 +1,64 @@
+{
+  "name": "@eddym06/traceagent-api-model-benchmarks",
+  "description": "Cached third-party model benchmarks linked to every provider's models for the TraceAgent model inspector",
+  "version": "0.1.5-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/api/model-benchmarks"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@eddym06/schemastery": "workspace:^",
+    "zod": "^4.4.3"
+  },
+  "peerDependencies": {
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-atomic-write": "workspace:^",
+    "@eddym06/traceagent-credentials": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^"
+  },
+  "devDependencies": {
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-atomic-write": "workspace:^",
+    "@eddym06/traceagent-credentials": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
+    "@eddym06/traceagent-typert-protocol": "workspace:^"
+  }
+}

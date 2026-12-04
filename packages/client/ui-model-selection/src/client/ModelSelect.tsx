@@ -24,6 +24,7 @@ import {
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { PropsLocale } from '@eddym06/traceagent-client-ui-slots'
 import type { ModelSelectInjected } from './slots.ts'
+import { ModelInspector } from './ModelInspector.tsx'
 import css from './ModelSelect.module.css'
 
 /** Which pane the dropdown shows: the two-row root or one drilled-in list. */
@@ -39,6 +40,18 @@ interface EffortChoice {
 /** Unplaced portal card: hidden but laid out at a fixed origin so offsetWidth/offsetHeight are real (Menu primitive's measure pass). */
 const MEASURE_STYLE: CSSProperties = { visibility: 'hidden', left: 0, top: 0 }
 
+/** The inspector needs two columns and a hovering pointer; narrower or touch windows keep the compact menu. */
+const DESKTOP_QUERY = '(min-width: 900px) and (pointer: fine)'
+
+function subscribeDesktop(notify: () => void): () => void {
+  if (typeof matchMedia !== 'function') return () => {}
+  const query = matchMedia(DESKTOP_QUERY)
+  query.addEventListener('change', notify)
+  return () => { query.removeEventListener('change', notify) }
+}
+
+const isDesktop = (): boolean => typeof matchMedia === 'function' && matchMedia(DESKTOP_QUERY).matches
+
 /**
  * Render the composer model seat.
  * @param props - owner share (locked) + injected face (shared directory
@@ -46,7 +59,7 @@ const MEASURE_STYLE: CSSProperties = { visibility: 'hidden', left: 0, top: 0 }
  * @returns the trigger and, while open, the two-level menu.
  */
 export function ModelSelect(
-  { locked, available, directory, load, select, t }:
+  { locked, available, directory, load, select, benchmarks, t }:
   ModelSelectInjected & { locked: boolean } & PropsLocale<'model'>,
 ) {
   const state = useSyncExternalStore(
@@ -54,6 +67,8 @@ export function ModelSelect(
     () => directory.getSnapshot(),
   )
   const [open, setOpen] = useState(false)
+  const desktop = useSyncExternalStore(subscribeDesktop, isDesktop)
+  const inspector = desktop && benchmarks !== undefined
   const [pane, setPane] = useState<Pane>('root')
   // The in-menu error strip serves catalog loads (its Retry re-runs the
   // load); a rejected SELECTION announces through the transient toast
@@ -154,7 +169,7 @@ export function ModelSelect(
       window.removeEventListener('scroll', place, true)
       window.removeEventListener('resize', place)
     }
-  }, [open, pane, state])
+  }, [open, pane, state, inspector])
   /* jscpd:ignore-end */
 
   if (!available) return null
@@ -238,6 +253,14 @@ export function ModelSelect(
     void select(selection).then(settleSelection)
   }
 
+  // The inspector stays open while the user compares reasoning levels.
+  const applyEffort = (effort: string): void => {
+    if (state.current === null || state.current.reasoningEffort === effort) return
+    lastActionRef.current = 'select'
+    void select({ provider: state.current.provider, model: state.current.model, reasoningEffort: effort })
+      .then((accepted) => { if (!accepted) settleSelection(false) })
+  }
+
   const waiting = state.current === null && state.status === 'loading'
   const modelLabel = waiting
     ? t('trigger.loading')
@@ -265,7 +288,7 @@ export function ModelSelect(
         type="button"
         className={css.trigger}
         aria-label={triggerAria}
-        aria-haspopup="menu"
+        aria-haspopup={inspector ? 'dialog' : 'menu'}
         aria-expanded={open}
         aria-controls={open ? `${id}-menu` : undefined}
         title={triggerLabel}
@@ -287,7 +310,22 @@ export function ModelSelect(
       {/* Portaled to body (Menu primitive's portal mode) so the sidebar and
           column overflow clips cannot crop the card; synthetic events still
           bubble through this React subtree, keeping onKeyDown/onBlur live. */}
-      {open && createPortal(
+      {open && inspector && createPortal(
+        <ModelInspector
+          id={`${id}-menu`}
+          panelRef={menuRef}
+          style={menuPos ?? MEASURE_STYLE}
+          state={state}
+          benchmarks={benchmarks}
+          busy={busy}
+          choose={choose}
+          applyEffort={applyEffort}
+          close={() => { close(true) }}
+          t={t}
+        />,
+        document.body,
+      )}
+      {open && !inspector && createPortal(
         <div
           ref={menuRef}
           id={`${id}-menu`}

@@ -183,6 +183,25 @@ Host service backing the generated `ctx.remote.directoryPicker` namespace. The s
 
 Source: [`packages/api/workspace-controller/src/directory-picker.ts`](../../packages/api/workspace-controller/src/directory-picker.ts)
 
+<a id="ctxmodelbenchmarks--modelbenchmarks"></a>
+
+### `ctx.modelBenchmarks` — `ModelBenchmarks`
+
+Host service backing `ctx.remote.modelBenchmarks`.
+
+```ts cordis-catalog
+/**
+ * Link advertised models to cached benchmark data.
+ * @param models - models to link, at most `maxModels`.
+ * @param refresh - read both upstream catalogs now and wait for the result.
+ * @returns profiles for covered models and the freshness of each source.
+ * @throws RemoteError when the request is invalid.
+ */
+@Remote async lookup(models: readonly BenchmarkModelRef[], refresh: boolean): Promise<BenchmarkSnapshot>
+```
+
+Source: [`packages/api/model-benchmarks/src/index.ts`](../../packages/api/model-benchmarks/src/index.ts)
+
 <a id="ctxworkspacecontroller--workspacecontroller"></a>
 
 ### `ctx.workspaceController` — `WorkspaceController`

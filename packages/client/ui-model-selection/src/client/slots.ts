@@ -6,6 +6,7 @@
  */
 import type { ModelSelection } from '@eddym06/traceagent-api-remotes/client'
 import type { SnapshotStore } from '@eddym06/traceagent-client-store'
+import type { BenchmarkDirectory } from './benchmarks.ts'
 import type { ModelDirectoryState } from './directory.ts'
 
 /** Injected business face of the composer model seat. */
@@ -22,4 +23,6 @@ export interface ModelSelectInjected {
    * @returns whether the host accepted the selection.
    */
   select: (selection: ModelSelection) => Promise<boolean>
+  /** Benchmark lookup behind the desktop inspector; absent keeps the compact menu. */
+  benchmarks?: BenchmarkDirectory | undefined
 }

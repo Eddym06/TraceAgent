@@ -224,6 +224,38 @@ export interface Config {
 
 Source: [`packages/api/gateway/src/index.ts:119`](../packages/api/gateway/src/index.ts)
 
+<a id="eddym06traceagent-api-model-benchmarks"></a>
+
+## `@eddym06/traceagent-api-model-benchmarks`
+
+```ts config-catalog
+/** Deployment settings; every field defaults. */
+export interface Config {
+  /** Age after which a cached catalog is read again. */
+  readonly ttlHours?: number
+  /** Wait after a failed read before trying again. */
+  readonly retryMinutes?: number
+  /** Ceiling on one whole refresh. */
+  readonly timeoutMs?: number
+  /** Most Artificial Analysis pages one refresh may request. */
+  readonly maxPages?: number
+  /** Largest number of models one lookup may name. */
+  readonly maxModels?: number
+  /** Credential reference holding the Artificial Analysis key. */
+  readonly credential?: string
+  /** Artificial Analysis language-model endpoint. */
+  readonly artificialAnalysisUrl?: string
+  /** OpenRouter public model list. */
+  readonly openRouterUrl?: string
+  /** Cache file; empty selects `cache/model-benchmarks/catalog.json` in the TraceAgent home. */
+  readonly cacheFile?: string
+  /** Manual links from a provider model id to a catalog display name. */
+  readonly aliases?: Record<string, string>
+}
+```
+
+Source: [`packages/api/model-benchmarks/src/index.ts:34`](../packages/api/model-benchmarks/src/index.ts)
+
 <a id="eddym06traceagent-api-session-controller"></a>
 
 ## `@eddym06/traceagent-api-session-controller`

@@ -87,6 +87,9 @@
       "path": "../workspace-git"
     },
     {
+      "path": "../model-benchmarks"
+    },
+    {
       "path": "../settings-controller"
     },
     {

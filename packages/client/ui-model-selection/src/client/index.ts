@@ -24,6 +24,7 @@ import type {} from '@eddym06/traceagent-client-ui-session/client'
 import type { TranslateNS } from '@eddym06/traceagent-client-ui-slots'
 import { IconDataOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import type { ModelDirectoryState } from './directory.ts'
+import { BenchmarkDirectory } from './benchmarks.ts'
 import { ModelDirectoryResolver } from './service.ts'
 import type { ModelSelectInjected } from './slots.ts'
 import { ModelSelect } from './ModelSelect.tsx'
@@ -170,6 +171,17 @@ export function apply(ctx: ClientContext): void {
     }), 'ui-model-selection: /model contribution')
   })
 
+  // The benchmark namespace is optional: a deployment without it keeps the
+  // compact menu. The seat reads this holder when it renders.
+  let benchmarks: BenchmarkDirectory | undefined
+  ctx.inject(['remote.modelBenchmarks'], (scope: ClientContext) => {
+    benchmarks = new BenchmarkDirectory({
+      lookup: (models, refresh) => scope.remote.modelBenchmarks.lookup(models, refresh),
+      setCredential: (ref, value) => scope.remote.credentials.set(ref, value),
+    })
+    scope.effect(() => () => { benchmarks = undefined }, 'ui-model-selection: benchmarks')
+  })
+
   // Entry 2: the composer's named model seat over the SAME directory.
   ctx.inject(['slots', 'modelDirectories'], (scope: ClientContext) => {
     const models = scope.modelDirectories
@@ -181,6 +193,7 @@ export function apply(ctx: ClientContext): void {
         const directory = models.directoryFor(sessionId)
         const available = sessions.subagentAddress(sessionId) === undefined
         return {
+          benchmarks,
           available,
           directory: directory.store,
           load: () => {

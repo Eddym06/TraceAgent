@@ -31,6 +31,10 @@ Mount this plugin alongside `ui-conversation` and the commands package; the comp
 
 Models stay grouped by provider. The composer menu shows model and effort names only. The `/model` popup shows provider names and catalog descriptions; it localizes the two built-in DeepSeek descriptions and leaves external provider descriptions verbatim. The popup applies the selected model's default effort; the composer can then choose any advertised effort. An adapter without reasoning metadata leaves the Effort row absent; there is no arbitrary effort input.
 
+### Desktop model inspector
+
+On a window at least 900px wide with a hovering pointer, the composer seat opens an inspector instead of the menu: searchable models grouped or ordered by one axis, and for the highlighted model a radar of reasoning, code, speed, economy, and context with a dashed outline of the model in use. Hover and arrow keys inspect; click or Enter selects. Reasoning levels preview their own measurements. Figures come from [`model-benchmarks`](../../api/model-benchmarks/README.md); a missing axis says so. Narrower and touch windows, and deployments without that Host service, keep the two-level menu.
+
 ### Unroutable sessions
 
 When the Host reports that no adapter serves the session's route, this plugin raises a composer block and the input goes inert with its own copy; recovering clears it without a reload. A `null` before the first load or after one failed never blocks, and catalog membership never blocks either — a route serving a model it does not advertise is missing from the groups yet usable.

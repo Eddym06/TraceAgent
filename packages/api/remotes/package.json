@@ -67,6 +67,7 @@
     "@eddym06/traceagent-api-gateway": "workspace:^",
     "@eddym06/traceagent-api-settings-controller": "workspace:^",
     "@eddym06/traceagent-api-workspace-controller": "workspace:^",
+    "@eddym06/traceagent-api-model-benchmarks": "workspace:^",
     "@eddym06/traceagent-api-workspace-git": "workspace:^",
     "@eddym06/traceagent-host-agent-memory-manager": "workspace:^",
     "@eddym06/traceagent-host-remote-access": "workspace:^",

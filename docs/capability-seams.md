@@ -13,9 +13,12 @@ flowchart LR
   pkg_host_agent_memory_manager["host-agent-memory-manager"]
   pkg_tool_browser["tool-browser"]
   svc_browser["ctx.browser<br/>Shared browser session and live view"]
+  pkg_api_model_benchmarks["api-model-benchmarks"]
+  svc_modelBenchmarks["ctx.modelBenchmarks<br/>Cached model benchmarks"]
+  pkg_api_remotes["api-remotes"]
+  pkg_client_ui_model_selection["client-ui-model-selection"]
   pkg_api_workspace_git["api-workspace-git"]
   svc_workspaceGit["ctx.workspaceGit<br/>Workspace Git operations"]
-  pkg_api_remotes["api-remotes"]
   pkg_client_ui_sidebar_files["client-ui-sidebar-files"]
   pkg_attachment["attachment"]
   svc_attachments["ctx.attachments<br/>Durable binary attachment storage"]
@@ -247,6 +250,7 @@ flowchart LR
   pkg_agent_memory --> svc_agentMemory
   pkg_agent_presets --> svc_agentPresets
   pkg_api_gateway --> svc_typertGateway
+  pkg_api_model_benchmarks --> svc_modelBenchmarks
   pkg_api_session_controller --> svc_sessionController
   pkg_api_session_controller --> svc_sessionFileReferences
   pkg_api_session_controller --> svc_sessionSkillCatalog
@@ -418,6 +422,8 @@ flowchart LR
   svc_llm --> pkg_agent_loop
   svc_llm --> pkg_compaction_basic
   svc_lsp --> pkg_tool_lsp
+  svc_modelBenchmarks --> pkg_api_remotes
+  svc_modelBenchmarks --> pkg_client_ui_model_selection
   svc_sandbox --> pkg_bash_sandbox
   svc_sandbox --> pkg_terminal_bash
   svc_sandboxPolicy --> pkg_bash_sandbox
@@ -510,6 +516,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- |
 | `ctx.agentMemory` | `core` | [`agent-memory`](../packages/memory/agent-memory) | - | `tool-agent-memory`, [`host-agent-memory-manager`](../packages/host/agent-memory-manager) | - | Stores model-authored notes as durable workspace-scoped domain records; the per-agent tools and Settings-facing manager share the host-mounted store. |
 | `ctx.browser` | `core` | [`tool-browser`](../packages/browser/tool-browser) | - | [`tool-browser`](../packages/browser/tool-browser) | - | Owns shared Chromium sessions, the read-only live surface, and viewer routes used by browser tools and the app. |
+| `ctx.modelBenchmarks` | `core` | [`api-model-benchmarks`](../packages/api/model-benchmarks) | - | [`api-remotes`](../packages/api/remotes), [`client-ui-model-selection`](../packages/client/ui-model-selection) | - | Caches published model benchmarks and links them by name to every provider model through the modelBenchmarks Remote namespace. |
 | `ctx.workspaceGit` | `core` | [`api-workspace-git`](../packages/api/workspace-git) | - | [`api-remotes`](../packages/api/remotes), [`client-ui-sidebar-files`](../packages/client/ui-sidebar-files) | - | Provides session-scoped Git status, diff, history, staging, commit, and sync operations through the workspaceGit Remote namespace. |
 | `ctx.attachments` | `seam` | [`attachment`](../packages/attachment/attachment) | [`attachment-local`](../packages/attachment/attachment-local) | [`api-session-controller`](../packages/api/session-controller), [`tool-fs`](../packages/fs/tool-fs), [`llm-pi-ai`](../packages/llm/llm-pi-ai), [`llm-deepseek`](../packages/llm/llm-deepseek) | - | The host commits accepted images before session events; provider adapters resolve authorized durable references into provider-native content. |
 | `ctx.fileUploads` | `core` | [`client-file-upload`](../packages/client/file-upload) | - | [`api-session-controller`](../packages/api/session-controller) | - | Owns streaming intake, durable storage, and staged receipt lifetime; the Session controller binds receipts to accepted submissions. |

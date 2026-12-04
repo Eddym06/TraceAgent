@@ -123,6 +123,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   workspaceRegistry: 'workspace.md',
   workspaceController: 'workspace.md',
   workspaceFiles: 'workspace.md',
+  modelBenchmarks: 'workspace.md',
   workspaceGit: 'workspace.md',
   directoryPickerController: 'workspace.md',
 }
@@ -740,6 +741,8 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   AgentHandle: 'agent ownership handle is owned by packages/core/agent/README.md',
   WorkspaceTurnCheckpoint: 'turn checkpoint lease is owned by packages/core/session/src/types.ts',
   MemoryEntry: 'durable memory entry view is owned by packages/memory/agent-memory/README.md',
+  BenchmarkModelRef: 'model benchmark request row is owned by packages/api/model-benchmarks/README.md',
+  BenchmarkSnapshot: 'model benchmark answer is owned by packages/api/model-benchmarks/README.md',
   WorkspaceGitStatus: 'workspace Git status view is owned by packages/api/workspace-git/README.md',
   WorkspaceGitHistory: 'workspace Git history view is owned by packages/api/workspace-git/README.md',
   WorkspaceGitCommitDetails: 'workspace Git commit details are owned by packages/api/workspace-git/README.md',

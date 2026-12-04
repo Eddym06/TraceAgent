@@ -16,6 +16,7 @@ import subagentsRemote from '@eddym06/traceagent-subagent/remote'
 import sessionRemote from '@eddym06/traceagent-api-session-controller/remote'
 import workspaceRemote from '@eddym06/traceagent-api-workspace-controller/remote'
 import workspaceFilesRemote from '@eddym06/traceagent-api-workspace-files/remote'
+import modelBenchmarksRemote from '@eddym06/traceagent-api-model-benchmarks/remote'
 import workspaceGitRemote from '@eddym06/traceagent-api-workspace-git/remote'
 import agentMemoryManagerRemote from '@eddym06/traceagent-host-agent-memory-manager/remote'
 import mcpManagerRemote from '@eddym06/traceagent-host-mcp-manager/remote'
@@ -43,6 +44,8 @@ export type {} from '@eddym06/traceagent-api-workspace-controller/remote'
 export type * from '@eddym06/traceagent-api-workspace-controller/types'
 export type {} from '@eddym06/traceagent-api-workspace-files/remote'
 export type {} from '@eddym06/traceagent-api-workspace-git/remote'
+export type {} from '@eddym06/traceagent-api-model-benchmarks/remote'
+export type * from '@eddym06/traceagent-api-model-benchmarks/types'
 export type {} from '@eddym06/traceagent-host-agent-memory-manager/remote'
 export type {} from '@eddym06/traceagent-host-mcp-manager/remote'
 export type {} from '@eddym06/traceagent-host-skill-manager/remote'
@@ -168,7 +171,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       agentPresetsRemote, commandsRemote, settingsControllerRemote, goalsRemote, llmRemote, dynamicRemote,
       pluginInventoryRemote, messageFeedbackRemote, sessionFeedbackRemote, fileUploadsRemote, sessionReferencesRemote,
       subagentsRemote, sessionRemote, workspaceRemote, workspaceFilesRemote, workspaceGitRemote,
-      agentMemoryManagerRemote, mcpManagerRemote, skillManagerRemote, remoteAccessRemote,
+      agentMemoryManagerRemote, mcpManagerRemote, skillManagerRemote, remoteAccessRemote, modelBenchmarksRemote,
     ]) {
       disposers.push(await ctx.remote.$mount(contribution))
     }

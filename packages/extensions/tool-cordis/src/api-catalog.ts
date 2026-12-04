@@ -1492,6 +1492,20 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'modelBenchmarks',
+    summary: 'Host service backing `ctx.remote.modelBenchmarks`.',
+    description: 'Host service backing `ctx.remote.modelBenchmarks`.',
+    methods: [
+      {
+        signature: '@Remote async lookup(models: readonly BenchmarkModelRef[], refresh: boolean): Promise<BenchmarkSnapshot>',
+        description: 'Link advertised models to cached benchmark data.',
+        parameters: [{ name: 'models', description: 'models to link, at most `maxModels`.' }, { name: 'refresh', description: 'read both upstream catalogs now and wait for the result.' }],
+        returns: 'profiles for covered models and the freshness of each source.',
+        throws: ['RemoteError when the request is invalid.'],
+      },
+    ],
+  },
+  {
     key: 'permissionPresets',
     summary: 'Owns the deployment\'s permission presets and their write path.',
     description: 'Owns the deployment\'s permission presets and their write path. Requires a confining `ctx.shell` executor and `ctx.approval`; unmatched knob values are reported as CUSTOM_PRESET, not an error.',
@@ -4206,6 +4220,38 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'BeginOptions',
     declaration: 'export interface BeginOptions {\n    signal?: AbortSignal;\n    sandboxPolicy?: SandboxExecutionPolicy;\n}',
+  },
+  {
+    name: 'BenchmarkAxes',
+    declaration: 'export interface BenchmarkAxes {\n    readonly reasoning?: BenchmarkAxis;\n    readonly code?: BenchmarkAxis;\n    readonly speed?: BenchmarkAxis;\n    readonly economy?: BenchmarkAxis;\n    readonly context?: BenchmarkAxis;\n}',
+  },
+  {
+    name: 'BenchmarkAxis',
+    declaration: 'export interface BenchmarkAxis {\n    readonly score: number;\n    readonly raw: number;\n    readonly source: BenchmarkSource;\n}',
+  },
+  {
+    name: 'BenchmarkModelRef',
+    declaration: 'export interface BenchmarkModelRef {\n    readonly provider: string;\n    readonly model: string;\n    readonly name: string;\n}',
+  },
+  {
+    name: 'BenchmarkProfile',
+    declaration: 'export interface BenchmarkProfile {\n    readonly provider: string;\n    readonly model: string;\n    readonly match: \'name\' | \'undated\' | \'alias\';\n    readonly variants: readonly BenchmarkVariant[];\n}',
+  },
+  {
+    name: 'BenchmarkSnapshot',
+    declaration: 'export interface BenchmarkSnapshot {\n    readonly profiles: readonly BenchmarkProfile[];\n    readonly artificialAnalysis: BenchmarkSourceStatus;\n    readonly openRouter: BenchmarkSourceStatus;\n    readonly credentialRef: string;\n    readonly keyConfigured: boolean;\n    readonly refreshing: boolean;\n}',
+  },
+  {
+    name: 'BenchmarkSource',
+    declaration: 'export type BenchmarkSource = \'artificial-analysis\' | \'design-arena\' | \'openrouter\';',
+  },
+  {
+    name: 'BenchmarkSourceStatus',
+    declaration: 'export interface BenchmarkSourceStatus {\n    readonly state: \'ready\' | \'missing-key\' | \'error\' | \'empty\';\n    readonly models: number;\n    readonly fetchedAt?: string;\n    readonly message?: string;\n}',
+  },
+  {
+    name: 'BenchmarkVariant',
+    declaration: 'export interface BenchmarkVariant {\n    readonly effort: string;\n    readonly label: string;\n    readonly axes: BenchmarkAxes;\n}',
   },
   {
     name: 'Branded',

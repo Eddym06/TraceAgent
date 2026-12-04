@@ -73,9 +73,9 @@ flowchart TD
     pkg_subagent_acp["subagent-acp"]
     pkg_subagent_claude_code["subagent-claude-code"]
     pkg_subagent_codex["subagent-codex"]
-    pkg_subagent_ta_sdk["subagent-sdk"]
     pkg_subagent_fork_in_process["subagent-fork-in-process"]
     pkg_subagent_in_process_driver["subagent-in-process-driver"]
+    pkg_subagent_sdk["subagent-sdk"]
     pkg_subagent_spawn_in_process["subagent-spawn-in-process"]
     pkg_tool_subagent["tool-subagent"]
     pkg_tool_subagent_control["tool-subagent-control"]
@@ -116,6 +116,7 @@ flowchart TD
   end
   subgraph group_api["packages/api"]
     pkg_api_gateway["api-gateway"]
+    pkg_api_model_benchmarks["api-model-benchmarks"]
     pkg_api_remotes["api-remotes"]
     pkg_api_session_controller["api-session-controller"]
     pkg_api_settings_controller["api-settings-controller"]
@@ -455,6 +456,10 @@ flowchart TD
   pkg_web_search_obscura --> pkg_web
   pkg_web_search_perplexity --> pkg_launch_environment
   pkg_web_search_perplexity --> pkg_web
+  pkg_api_model_benchmarks --> pkg_atomic_write
+  pkg_api_model_benchmarks --> pkg_credentials
+  pkg_api_model_benchmarks --> pkg_home_paths
+  pkg_api_model_benchmarks --> pkg_typert_protocol
   pkg_api_remotes --> pkg_scope
   pkg_attachment_local --> pkg_attachment
   pkg_attachment_local --> pkg_home_paths
@@ -1318,12 +1323,12 @@ flowchart TD
   pkg_client_test_runtime --> pkg_session
   pkg_client_test_runtime --> pkg_subagent
   pkg_client_test_runtime --> pkg_typert_protocol
-  pkg_subagent_ta_sdk --> pkg_agent
-  pkg_subagent_ta_sdk --> pkg_llm
-  pkg_subagent_ta_sdk --> pkg_sdk_client
-  pkg_subagent_ta_sdk --> pkg_session
-  pkg_subagent_ta_sdk --> pkg_subagent
-  pkg_subagent_ta_sdk --> pkg_subprocess
+  pkg_subagent_sdk --> pkg_agent
+  pkg_subagent_sdk --> pkg_llm
+  pkg_subagent_sdk --> pkg_sdk_client
+  pkg_subagent_sdk --> pkg_session
+  pkg_subagent_sdk --> pkg_subagent
+  pkg_subagent_sdk --> pkg_subprocess
 ```
 
 | Package | Group | Peer dependencies |
@@ -1462,6 +1467,7 @@ flowchart TD
 | [`web-search-exa`](../packages/web/web-search-exa) | `web` | [`launch-environment`](../packages/util/launch-environment), [`web`](../packages/web/web) |
 | [`web-search-obscura`](../packages/web/web-search-obscura) | `web` | [`home-paths`](../packages/util/home-paths), [`web`](../packages/web/web) |
 | [`web-search-perplexity`](../packages/web/web-search-perplexity) | `web` | [`launch-environment`](../packages/util/launch-environment), [`web`](../packages/web/web) |
+| [`api-model-benchmarks`](../packages/api/model-benchmarks) | `api` | [`atomic-write`](../packages/util/atomic-write), [`credentials`](../packages/credentials/credentials), [`home-paths`](../packages/util/home-paths), [`typert-protocol`](../packages/typert/protocol) |
 | [`api-remotes`](../packages/api/remotes) | `api` | [`scope`](../packages/core/scope) |
 | [`attachment-local`](../packages/attachment/attachment-local) | `attachment` | [`attachment`](../packages/attachment/attachment), [`home-paths`](../packages/util/home-paths) |
 | [`client-file-upload`](../packages/client/file-upload) | `client` | [`scope`](../packages/core/scope) |

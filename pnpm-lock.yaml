@@ -912,6 +912,31 @@ importers:
         specifier: ^4.4.3
         version: 4.4.3
 
+  packages/api/model-benchmarks:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-atomic-write':
+        specifier: workspace:^
+        version: link:../../util/atomic-write
+      '@eddym06/traceagent-credentials':
+        specifier: workspace:^
+        version: link:../../credentials/credentials
+      '@eddym06/traceagent-home-paths':
+        specifier: workspace:^
+        version: link:../../util/home-paths
+      '@eddym06/traceagent-typert-protocol':
+        specifier: workspace:^
+        version: link:../../typert/protocol
+
   packages/api/remotes:
     dependencies:
       '@eddym06/traceagent-deque':
@@ -936,6 +961,9 @@ importers:
       '@eddym06/traceagent-api-gateway':
         specifier: workspace:^
         version: link:../gateway
+      '@eddym06/traceagent-api-model-benchmarks':
+        specifier: workspace:^
+        version: link:../model-benchmarks
       '@eddym06/traceagent-api-session-controller':
         specifier: workspace:^
         version: link:../session-controller
@@ -1987,6 +2015,9 @@ importers:
       '@eddym06/traceagent-agent-presets':
         specifier: workspace:^
         version: link:../../preset/agent-presets
+      '@eddym06/traceagent-api-model-benchmarks':
+        specifier: workspace:^
+        version: link:../../api/model-benchmarks
       '@eddym06/traceagent-api-remotes':
         specifier: workspace:^
         version: link:../../api/remotes
@@ -3417,6 +3448,9 @@ importers:
       '@eddym06/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
+      '@eddym06/traceagent-api-model-benchmarks':
+        specifier: workspace:^
+        version: link:../../api/model-benchmarks
       '@eddym06/traceagent-api-remotes':
         specifier: workspace:^
         version: link:../../api/remotes

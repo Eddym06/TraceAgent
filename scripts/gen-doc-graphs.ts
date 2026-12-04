@@ -115,6 +115,14 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Owns shared Chromium sessions, the read-only live surface, and viewer routes used by browser tools and the app.',
   },
   {
+    key: 'modelBenchmarks',
+    pkg: 'api-model-benchmarks',
+    title: 'Cached model benchmarks',
+    mode: 'core',
+    consumers: ['api-remotes', 'client-ui-model-selection'],
+    note: 'Caches published model benchmarks and links them by name to every provider model through the modelBenchmarks Remote namespace.',
+  },
+  {
     key: 'workspaceGit',
     pkg: 'api-workspace-git',
     title: 'Workspace Git operations',

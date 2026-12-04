@@ -39,6 +39,7 @@
     }
   },
   "dependencies": {
+    "@eddym06/traceagent-api-model-benchmarks": "workspace:^",
     "@eddym06/traceagent-api-workspace-git": "workspace:^",
     "@eddym06/traceagent-agent-memory": "workspace:^",
     "@eddym06/traceagent-client-ui-remote-access": "workspace:^",

@@ -51,6 +51,7 @@
     "react-dom": "^18.2.0",
     "@types/react-dom": "~18.3.0",
     "clsx": "^2.1.1",
+    "@eddym06/traceagent-api-model-benchmarks": "workspace:^",
     "@eddym06/traceagent-api-remotes": "workspace:^",
     "@eddym06/traceagent-client-locale": "workspace:^",
     "@eddym06/traceagent-client-test-runtime": "workspace:^",
