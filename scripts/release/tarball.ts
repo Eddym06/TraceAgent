@@ -7,7 +7,7 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { capture } from './process.ts'
 
 /** Name of the file recording the order in which a packed family uploads. */
@@ -22,12 +22,24 @@ export interface PackedIdentity {
 }
 
 /**
+ * Run `tar` on one archive from its own directory. GNU tar, which Git for Windows puts on `PATH`, reads the
+ * drive colon of an absolute path as a remote host name.
+ * @param flags - tar operation flags ending in `f`.
+ * @param tarball - absolute tarball path.
+ * @param members - archive members to select.
+ * @returns The trimmed standard output.
+ */
+export function readTarball(flags: string, tarball: string, ...members: string[]): string {
+  return capture('tar', [flags, basename(tarball), ...members], { cwd: dirname(tarball) })
+}
+
+/**
  * List a tarball's members.
  * @param tarball - absolute tarball path.
  * @returns Every path inside the archive.
  */
 export function tarballFiles(tarball: string): string[] {
-  return capture('tar', ['-tzf', tarball]).split(/\r?\n/u).filter(line => line !== '')
+  return readTarball('-tzf', tarball).split(/\r?\n/u).filter(line => line !== '')
 }
 
 /**
@@ -36,7 +48,7 @@ export function tarballFiles(tarball: string): string[] {
  * @returns The name and version the tarball declares.
  */
 export function packedIdentity(tarball: string): PackedIdentity {
-  const manifest: unknown = JSON.parse(capture('tar', ['-xOzf', tarball, 'package/package.json']))
+  const manifest: unknown = JSON.parse(readTarball('-xOzf', tarball, 'package/package.json'))
   if (manifest === null || typeof manifest !== 'object') throw new Error(`${tarball} has no manifest`)
   const { name, version } = manifest as Record<string, unknown>
   if (typeof name !== 'string' || typeof version !== 'string') throw new Error(`${tarball} manifest lacks name/version`)
