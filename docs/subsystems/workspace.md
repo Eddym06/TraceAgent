@@ -193,7 +193,7 @@ Host service backing `ctx.remote.modelBenchmarks`.
 /**
  * Link advertised models to cached benchmark data.
  * @param models - models to link, at most `maxModels`.
- * @param refresh - read both upstream catalogs now and wait for the result.
+ * @param refresh - read the upstream catalogs now and wait for the result.
  * @returns profiles for covered models and the freshness of each source.
  * @throws RemoteError when the request is invalid.
  */

@@ -1499,7 +1499,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       {
         signature: '@Remote async lookup(models: readonly BenchmarkModelRef[], refresh: boolean): Promise<BenchmarkSnapshot>',
         description: 'Link advertised models to cached benchmark data.',
-        parameters: [{ name: 'models', description: 'models to link, at most `maxModels`.' }, { name: 'refresh', description: 'read both upstream catalogs now and wait for the result.' }],
+        parameters: [{ name: 'models', description: 'models to link, at most `maxModels`.' }, { name: 'refresh', description: 'read the upstream catalogs now and wait for the result.' }],
         returns: 'profiles for covered models and the freshness of each source.',
         throws: ['RemoteError when the request is invalid.'],
       },
@@ -4239,11 +4239,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BenchmarkSnapshot',
-    declaration: 'export interface BenchmarkSnapshot {\n    readonly profiles: readonly BenchmarkProfile[];\n    readonly artificialAnalysis: BenchmarkSourceStatus;\n    readonly openRouter: BenchmarkSourceStatus;\n    readonly credentialRef: string;\n    readonly keyConfigured: boolean;\n    readonly refreshing: boolean;\n}',
+    declaration: 'export interface BenchmarkSnapshot {\n    readonly profiles: readonly BenchmarkProfile[];\n    readonly artificialAnalysis: BenchmarkSourceStatus;\n    readonly openRouter: BenchmarkSourceStatus;\n    readonly benchLm: BenchmarkSourceStatus;\n    readonly credentialRef: string;\n    readonly keyConfigured: boolean;\n    readonly refreshing: boolean;\n}',
   },
   {
     name: 'BenchmarkSource',
-    declaration: 'export type BenchmarkSource = \'artificial-analysis\' | \'design-arena\' | \'openrouter\';',
+    declaration: 'export type BenchmarkSource = \'artificial-analysis\' | \'design-arena\' | \'openrouter\' | \'benchlm\';',
   },
   {
     name: 'BenchmarkSourceStatus',

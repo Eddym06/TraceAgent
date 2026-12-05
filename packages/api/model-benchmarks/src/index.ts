@@ -1,8 +1,8 @@
 /**
  * Model benchmark service, exposed as the `modelBenchmarks` Remote namespace.
  *
- * It keeps the whole Artificial Analysis language-model catalog and the public
- * OpenRouter catalog in one cache file under the TraceAgent home, answers
+ * It keeps the whole Artificial Analysis language-model catalog, the public
+ * OpenRouter catalog, and BenchLM's category scores in one cache file under the TraceAgent home, answers
  * lookups from that file at once, and refreshes it in the background when it
  * is older than `ttlHours`. The Artificial Analysis key is resolved per
  * lookup through `ctx.credentials` and never stored by this package.
@@ -18,7 +18,10 @@ import { taCachePath } from '@eddym06/traceagent-home-paths'
 import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
 import { z as wire } from 'zod'
 import { buildCatalog, profileOf, type Catalog } from './profiles.ts'
-import { analysisRows, readAnalysis, readRouter, routerRows, type AnalysisRow, type RouterRow } from './sources.ts'
+import {
+  analysisRows, benchRows, readAnalysis, readBenchLm, readRouter, routerRows,
+  type AnalysisRow, type BenchRow, type RouterRow,
+} from './sources.ts'
 import type { BenchmarkModelRef, BenchmarkSnapshot, BenchmarkSourceStatus } from './types.ts'
 
 export type * from './types.ts'
@@ -48,6 +51,8 @@ export interface Config {
   readonly artificialAnalysisUrl?: string
   /** OpenRouter public model list. */
   readonly openRouterUrl?: string
+  /** BenchLM model file, licensed for non-commercial use; empty leaves BenchLM out. */
+  readonly benchLmUrl?: string
   /** Cache file; empty selects `cache/model-benchmarks/catalog.json` in the TraceAgent home. */
   readonly cacheFile?: string
   /** Manual links from a provider model id to a catalog display name. */
@@ -70,6 +75,7 @@ const cacheSchema = wire.object({
   version: wire.literal(1),
   artificialAnalysis: wire.object({ fetchedAt: wire.string(), rows: analysisRows }).optional(),
   openRouter: wire.object({ fetchedAt: wire.string(), rows: routerRows }).optional(),
+  benchLm: wire.object({ fetchedAt: wire.string(), rows: benchRows }).optional(),
 })
 
 const refsSchema = wire.array(wire.object({
@@ -81,12 +87,13 @@ export class ModelBenchmarks extends TypertRemoteService {
   static Config: z<Config> = z.object({
     ttlHours: z.number().min(1).default(24),
     retryMinutes: z.number().min(1).default(15),
-    timeoutMs: z.natural().min(1000).default(30_000),
+    timeoutMs: z.natural().min(1000).default(60_000),
     maxPages: z.natural().min(1).max(50).default(10),
     maxModels: z.natural().min(1).default(5000),
     credential: z.string().default('ARTIFICIAL_ANALYSIS_API_KEY'),
     artificialAnalysisUrl: z.string().default('https://artificialanalysis.ai/api/v2/language/models/free'),
     openRouterUrl: z.string().default('https://openrouter.ai/api/v1/models'),
+    benchLmUrl: z.string().default('https://benchlm.ai/data/models.json'),
     cacheFile: z.string().default(''),
     aliases: z.dict(z.string()).default({}),
   })
@@ -94,6 +101,7 @@ export class ModelBenchmarks extends TypertRemoteService {
   private readonly config: ResolvedConfig
   private readonly analysis: Slot<AnalysisRow> = {}
   private readonly router: Slot<RouterRow> = {}
+  private readonly bench: Slot<BenchRow> = {}
   private catalog: Catalog | undefined
   private loaded: Promise<void> | undefined
   private running: Promise<void> | undefined
@@ -113,7 +121,7 @@ export class ModelBenchmarks extends TypertRemoteService {
   /**
    * Link advertised models to cached benchmark data.
    * @param models - models to link, at most `maxModels`.
-   * @param refresh - read both upstream catalogs now and wait for the result.
+   * @param refresh - read the upstream catalogs now and wait for the result.
    * @returns profiles for covered models and the freshness of each source.
    * @throws RemoteError when the request is invalid.
    */
@@ -125,15 +133,18 @@ export class ModelBenchmarks extends TypertRemoteService {
     }
     await (this.loaded ??= this.load())
     const key = await this.key()
-    const due = refresh || this.due(this.router) || (key !== undefined && this.due(this.analysis))
+    const due = refresh || this.due(this.router) || this.benchDue() || (key !== undefined && this.due(this.analysis))
     if (due) this.running ??= this.refresh(key, refresh).finally(() => { this.running = undefined })
-    const empty = this.analysis.data === undefined && this.router.data === undefined
+    const empty = [this.analysis, this.router, this.bench].every(slot => slot.data === undefined)
     if (this.running !== undefined && (refresh || empty)) await this.running
-    const catalog = this.catalog ??= buildCatalog(this.analysis.data?.rows ?? [], this.router.data?.rows ?? [])
+    const catalog = this.catalog ??= buildCatalog(
+      this.analysis.data?.rows ?? [], this.router.data?.rows ?? [],
+      this.config.benchLmUrl === '' ? [] : this.bench.data?.rows ?? [])
     return {
       profiles: parsed.data.flatMap(ref => profileOf(catalog, ref, this.config.aliases) ?? []),
       artificialAnalysis: this.status(this.analysis, key === undefined),
       openRouter: this.status(this.router, false),
+      benchLm: this.status(this.bench, false),
       credentialRef: this.config.credential,
       keyConfigured: key !== undefined,
       refreshing: this.running !== undefined,
@@ -155,6 +166,10 @@ export class ModelBenchmarks extends TypertRemoteService {
     if (slot.failure !== undefined && Date.now() - slot.failure.at < this.config.retryMinutes * 60_000) return false
     if (slot.data === undefined) return true
     return Date.now() - Date.parse(slot.data.fetchedAt) >= this.config.ttlHours * 3_600_000
+  }
+
+  private benchDue(): boolean {
+    return this.config.benchLmUrl !== '' && this.due(this.bench)
   }
 
   private async key(): Promise<string | undefined> {
@@ -185,6 +200,7 @@ export class ModelBenchmarks extends TypertRemoteService {
     if (!cache.success) return
     if (cache.data.artificialAnalysis !== undefined) this.analysis.data = cache.data.artificialAnalysis
     if (cache.data.openRouter !== undefined) this.router.data = cache.data.openRouter
+    if (cache.data.benchLm !== undefined) this.bench.data = cache.data.benchLm
   }
 
   private async refresh(key: string | undefined, forced: boolean): Promise<void> {
@@ -202,6 +218,8 @@ export class ModelBenchmarks extends TypertRemoteService {
     }
     const changed = await Promise.all([
       read(this.router, forced || this.due(this.router), () => readRouter({ url: this.config.openRouterUrl, signal, fetch })),
+      read(this.bench, this.config.benchLmUrl !== '' && (forced || this.due(this.bench)), () =>
+        readBenchLm({ url: this.config.benchLmUrl, signal, fetch })),
       read(this.analysis, key !== undefined && (forced || this.due(this.analysis)), () =>
         readAnalysis({ url: this.config.artificialAnalysisUrl, signal, fetch }, key ?? '', this.config.maxPages)),
     ])
@@ -211,6 +229,7 @@ export class ModelBenchmarks extends TypertRemoteService {
       version: 1,
       ...this.analysis.data === undefined ? {} : { artificialAnalysis: this.analysis.data },
       ...this.router.data === undefined ? {} : { openRouter: this.router.data },
+      ...this.bench.data === undefined ? {} : { benchLm: this.bench.data },
     })}\n`, { mode: 0o600, dirMode: 0o700 })
   }
 }

@@ -1,13 +1,13 @@
 /** Wire types of the `modelBenchmarks` Remote namespace. */
 
 /** Organisation whose measurement or list price produced one axis. */
-export type BenchmarkSource = 'artificial-analysis' | 'design-arena' | 'openrouter'
+export type BenchmarkSource = 'artificial-analysis' | 'design-arena' | 'openrouter' | 'benchlm'
 
 /** One radar axis: a position within the cached catalog plus the published value. */
 export interface BenchmarkAxis {
   /** Position within the cached catalog, from 0 (lowest) to 1 (best). */
   readonly score: number
-  /** Value as published: index points, Elo, tokens per second, USD per million tokens, or context tokens. */
+  /** Value as published: index points, Elo, a BenchLM 0-100 score, tokens per second, USD per million tokens, or context tokens. */
   readonly raw: number
   readonly source: BenchmarkSource
 }
@@ -63,6 +63,8 @@ export interface BenchmarkSnapshot {
   readonly profiles: readonly BenchmarkProfile[]
   readonly artificialAnalysis: BenchmarkSourceStatus
   readonly openRouter: BenchmarkSourceStatus
+  /** Fallback source for the reasoning and code axes. */
+  readonly benchLm: BenchmarkSourceStatus
   /** Credential reference holding the Artificial Analysis key. */
   readonly credentialRef: string
   readonly keyConfigured: boolean
