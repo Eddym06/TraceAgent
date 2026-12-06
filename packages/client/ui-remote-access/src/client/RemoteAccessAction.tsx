@@ -44,8 +44,11 @@ function LinkRow({ link, t }: { link: string; t: Translate }): ReactNode {
       <span className={css.linkIcon}><IconLinkOutline16 /></span>
       <code className={css.linkText} title={link}>{link}</code>
       <button type="button" className={css.copy} data-copied={copied || undefined} onClick={onCopy}>
-        {copied ? <IconCheckOutline16 size={14} /> : <IconCopyOutline16 size={14} />}
-        {copied ? t('copied') : t('copy')}
+        <span className={css.copyGlyph} aria-hidden="true">
+          <span className={css.copyIdle}><IconCopyOutline16 size={14} /></span>
+          <span className={css.copyDone}><IconCheckOutline16 size={14} /></span>
+        </span>
+        <span>{copied ? t('copied') : t('copy')}</span>
       </button>
     </div>
   )
@@ -143,9 +146,8 @@ export function RemoteAccessAction({ state, pair, revoke, t }: RemoteAccessActio
       </Tooltip>
       <Modal headless open={shown} title={t('title')} className={css.dialog} onClose={() => { setShown(false) }}>
         <div className={css.card}>
-          <span className={css.accent} aria-hidden="true" />
           <header className={css.header}>
-            <span className={css.badge}><IconDeviceMobileOutline16 size={20} /></span>
+            <span className={css.badge} data-phase={phase}><IconDeviceMobileOutline16 size={18} /></span>
             <div className={css.headings}>
               <span className={css.status} data-phase={phase}>
                 <i className={css.pulse} />
@@ -159,17 +161,25 @@ export function RemoteAccessAction({ state, pair, revoke, t }: RemoteAccessActio
           </header>
 
           <p className={css.intro}>{t('intro')}</p>
-          <p className={css.reach} data-reach={view?.reach ?? 'local'}>
-            {view?.reach === 'network' ? t('reachNetwork') : t('reachLocal')}
-          </p>
-          {tunnel.status !== 'on' || tunnel.url === undefined
-            ? null
-            : <p className={css.tunnelLine}>{t('tunnelActive', { url: tunnel.url })}</p>}
-          {tunnel.status === 'on' ? <p className={css.hint}>{t('tunnelHint')}</p> : null}
-          {tunnel.status === 'error'
-            ? <p className={css.tunnelLine} data-status="error">{t('tunnelError', { reason: tunnel.error ?? '' })}</p>
-            : null}
-          {tunnelAvailable ? null : <p className={css.hint}>{t('tunnelUnavailable')}</p>}
+
+          <div className={css.statusBox} data-reach={view?.reach ?? 'local'}>
+            <div className={css.statusRow}>
+              <span className={css.reachDot} aria-hidden="true" />
+              <p className={css.reach} data-reach={view?.reach ?? 'local'}>
+                {view?.reach === 'network' ? t('reachNetwork') : t('reachLocal')}
+              </p>
+            </div>
+            {tunnel.status === 'on' && tunnel.url !== undefined ? (
+              <>
+                <p className={css.tunnelLine}>{t('tunnelActive', { url: tunnel.url })}</p>
+                <p className={css.hint}>{t('tunnelHint')}</p>
+              </>
+            ) : null}
+            {tunnel.status === 'error' ? (
+              <p className={css.tunnelLine} data-status="error">{t('tunnelError', { reason: tunnel.error ?? '' })}</p>
+            ) : null}
+            {tunnelAvailable ? null : <p className={css.hint}>{t('tunnelUnavailable')}</p>}
+          </div>
 
           <form
             className={css.field}
@@ -210,17 +220,25 @@ export function RemoteAccessAction({ state, pair, revoke, t }: RemoteAccessActio
           {failed ? <p className={css.error} role="alert">{t('unavailable')}</p> : null}
 
           <section className={css.roster} aria-label={t('devices')}>
-            <h3 className={css.rosterTitle}>{t('devices')}</h3>
+            <div className={css.rosterHeader}>
+              <h3 className={css.rosterTitle}>{t('devices')}</h3>
+              {devices.length > 0 && <span className={css.rosterCount}>{devices.length}</span>}
+            </div>
             {devices.length === 0
-              ? <p className={css.reach}>{t('noDevices')}</p>
+              ? <p className={css.emptyRoster}>{t('noDevices')}</p>
               : (
                 <ul className={css.members}>
                   {devices.map(device => (
                     <li key={device.id} className={css.member}>
-                      <span className={css.memberName}>{device.label}</span>
-                      <span className={css.reach}>
-                        {t('pairedAt', { date: new Date(device.createdAt).toLocaleDateString() })}
+                      <span className={css.memberIcon} aria-hidden="true">
+                        <IconDeviceMobileOutline16 size={14} />
                       </span>
+                      <div className={css.memberInfo}>
+                        <span className={css.memberName}>{device.label}</span>
+                        <span className={css.memberDate}>
+                          {t('pairedAt', { date: new Date(device.createdAt).toLocaleDateString() })}
+                        </span>
+                      </div>
                       <button
                         type="button"
                         className={css.ghost}
@@ -228,7 +246,7 @@ export function RemoteAccessAction({ state, pair, revoke, t }: RemoteAccessActio
                         onClick={() => { void revokeDevice(device.id) }}
                       >
                         <IconTrashOutline16 size={14} />
-                        {revoking === device.id ? t('revoking') : t('revoke')}
+                        <span>{revoking === device.id ? t('revoking') : t('revoke')}</span>
                       </button>
                     </li>
                   ))}
