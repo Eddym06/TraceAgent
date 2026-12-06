@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/web/public/icon-192.png" alt="TraceAgent logo" width="96" height="96" />
+<img src="apps/desktop/build/icon.png" alt="TraceAgent logo" width="160" height="160" />
 
 # TraceAgent
 
