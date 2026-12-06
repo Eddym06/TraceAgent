@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FitAddon } from '@xterm/addon-fit'
-import { Terminal } from '@xterm/xterm'
+import { Terminal, type IDisposable, type ILink } from '@xterm/xterm'
 import { IconCloseOutline16, IconTerminalOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import type { PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
@@ -17,6 +17,40 @@ export const TERMINAL_DYNAMICS_ID = 'terminal-dynamics'
 
 /** Event dispatched by chat code blocks when the user clicks Run. */
 export const TERMINAL_DYNAMICS_RUN_EVENT = 'traceagent:terminal-dynamics:run'
+
+const URL_PATTERN = /https?:\/\/[^\s<>"'`)\]]+/g
+
+/** Register clickable HTTP(S) link detection on an xterm instance. */
+function registerTerminalLinks(emulator: Terminal): IDisposable {
+  return emulator.registerLinkProvider({
+    provideLinks(bufferLineNumber, callback) {
+      const line = emulator.buffer.active.getLine(bufferLineNumber - 1)
+      if (line === undefined) {
+        callback(undefined)
+        return
+      }
+      const text = line.translateToString(true)
+      const links: ILink[] = []
+      URL_PATTERN.lastIndex = 0
+      for (let match = URL_PATTERN.exec(text); match !== null; match = URL_PATTERN.exec(text)) {
+        const cleaned = match[0].replace(/[.,;:!?]+$/, '')
+        if (cleaned === '') continue
+        links.push({
+          text: cleaned,
+          range: {
+            start: { x: match.index + 1, y: bufferLineNumber },
+            end: { x: match.index + cleaned.length, y: bufferLineNumber },
+          },
+          decorations: { pointerCursor: true, underline: true },
+          activate: (_event, uri) => {
+            window.open(uri, '_blank', 'noopener,noreferrer')
+          },
+        })
+      }
+      callback(links.length > 0 ? links : undefined)
+    },
+  })
+}
 
 /** Payload of {@link TERMINAL_DYNAMICS_RUN_EVENT}. */
 export interface TerminalDynamicsRunDetail {
@@ -91,6 +125,15 @@ export function TerminalDynamics({
     const input = emulator.onData((data) => { write(sessionId, TERMINAL_DYNAMICS_ID, data) })
     const sizes = emulator.onResize(({ cols, rows }) => { resize(sessionId, TERMINAL_DYNAMICS_ID, cols, rows) })
     const unscheme = onScheme((next) => { emulator.options.theme = PALETTES[next] })
+    const links = registerTerminalLinks(emulator)
+    emulator.attachCustomKeyEventHandler((event) => {
+      if (event.type === 'keydown' && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c' && emulator.hasSelection()) {
+        void navigator.clipboard?.writeText(emulator.getSelection())
+        return false
+      }
+      return true
+    })
+    emulator.focus()
 
     let sent = false
     let fallbackTimer: number | undefined
@@ -134,6 +177,7 @@ export function TerminalDynamics({
       input.dispose()
       sizes.dispose()
       unscheme()
+      links.dispose()
       emulator.dispose()
       termRef.current = null
       fitRef.current = null
@@ -199,7 +243,7 @@ export function TerminalDynamics({
           </button>
         </div>
       </header>
-      <div className={css.body}>
+      <div className={css.body} onClick={() => { termRef.current?.focus() }}>
         <div ref={hostRef} className={css.host} role="group" aria-label={t('terminal.aria')} />
         {status === 'connecting' && <p className={css.note} role="status">{t('terminal.connecting')}</p>}
         {status === 'failed' && <p className={css.note} role="alert">{t('terminal.failed', { message: errorMessage })}</p>}
