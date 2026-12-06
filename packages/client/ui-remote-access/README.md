@@ -84,4 +84,4 @@ The popup, the roster, and the pairing link never enter a model request, so pair
 <a id="dev-note"></a>
 ### Dev Note
 
-The popup is a generic confirmation surface: the trigger, the link row, and the roster come from the shared primitives, and the package owns no host-side behavior.
+The popup is a generic confirmation surface: the trigger, the link row, and the roster come from the shared primitives, and the package owns no host-side behavior. No runtime invariant companion is published because every rendered state derives directly from the host `getState` snapshot without independent local projections.

@@ -30,18 +30,13 @@ body {
   --ta-ref-neutral-900: oklch(0.1 0.02 265);
 
   /* Graphite */
-  --ta-ref-graphite-50: oklch(0.985 0.004 262);
-  --ta-ref-graphite-75: oklch(0.974 0.006 262);
-  --ta-ref-graphite-100: oklch(0.966 0.007 262);
   --ta-ref-graphite-125: oklch(0.96 0.006 265);
-  --ta-ref-graphite-150: oklch(0.952 0.008 262);
-  --ta-ref-graphite-200: oklch(0.93 0.01 262);
   --ta-ref-graphite-250: oklch(0.88 0.008 265);
   --ta-ref-graphite-300: oklch(0.84 0.01 265);
   --ta-ref-graphite-350: oklch(0.8 0.01 265);
   --ta-ref-graphite-400: oklch(0.68 0.012 265);
-  --ta-ref-graphite-450: oklch(0.645 0.012 265);
-  --ta-ref-graphite-500: oklch(0.53 0.012 265);
+  --ta-ref-graphite-450: oklch(0.665 0.012 265);
+  --ta-ref-graphite-500: oklch(0.51 0.014 265);
   --ta-ref-graphite-550: oklch(0.5 0.016 265);
   --ta-ref-graphite-600: oklch(0.4 0.02 265);
   --ta-ref-graphite-650: oklch(0.36 0.012 265);
@@ -49,25 +44,12 @@ body {
   --ta-ref-graphite-725: oklch(0.32 0.016 265);
   --ta-ref-graphite-750: oklch(0.3 0.016 265);
   --ta-ref-graphite-800: oklch(0.27 0.016 265);
-  --ta-ref-graphite-825: oklch(0.235 0.015 265);
   --ta-ref-graphite-850: oklch(0.2 0.025 265);
-  --ta-ref-graphite-875: oklch(0.2 0.014 265);
   --ta-ref-graphite-900: oklch(0.17 0.012 265);
-  --ta-ref-graphite-925: oklch(0.165 0.012 265);
-  --ta-ref-graphite-950: oklch(0.14 0.011 265);
 
   /* Teal */
-  --ta-ref-teal-50: oklch(0.955 0.03 200);
-  --ta-ref-teal-100: oklch(0.91 0.05 200);
   --ta-ref-teal-150: oklch(0.88 0.12 200);
-  --ta-ref-teal-200: oklch(0.84 0.11 200);
-  --ta-ref-teal-250: oklch(0.82 0.12 200);
-  --ta-ref-teal-300: oklch(0.78 0.12 200);
-  --ta-ref-teal-500: oklch(0.5 0.125 200);
-  --ta-ref-teal-600: oklch(0.44 0.12 200);
   --ta-ref-teal-650: oklch(0.42 0.14 205);
-  --ta-ref-teal-800: oklch(0.36 0.06 200);
-  --ta-ref-teal-900: oklch(0.3 0.05 200);
 
   /* Amber */
   --ta-ref-amber-50: oklch(0.96 0.05 85);
@@ -76,7 +58,7 @@ body {
   --ta-ref-amber-250: oklch(0.82 0.15 82);
   --ta-ref-amber-300: oklch(0.8 0.14 78);
   --ta-ref-amber-400: oklch(0.74 0.15 78);
-  --ta-ref-amber-500: oklch(0.64 0.14 72);
+  --ta-ref-amber-500: oklch(0.615 0.14 72);
   --ta-ref-amber-600: oklch(0.55 0.13 68);
   --ta-ref-amber-650: oklch(0.5 0.11 68);
   --ta-ref-amber-750: oklch(0.4 0.1 68);
@@ -100,7 +82,7 @@ body {
   --ta-ref-green-300: oklch(0.75 0.16 152);
   --ta-ref-green-350: oklch(0.74 0.14 155);
   --ta-ref-green-400: oklch(0.72 0.15 152);
-  --ta-ref-green-500: oklch(0.6 0.13 155);
+  --ta-ref-green-500: oklch(0.59 0.13 155);
   --ta-ref-green-600: oklch(0.52 0.15 152);
   --ta-ref-green-650: oklch(0.5 0.12 155);
   --ta-ref-green-750: oklch(0.38 0.11 155);
@@ -109,12 +91,12 @@ body {
 
 /* ---- Light ------------------------------------------------------------- */
 body {
-  --ta-canvas: #f3f4f7;
-  --ta-surface-1: #ffffff;
-  --ta-surface-2: #eceef3;
-  --ta-surface-3: #e3e6ed;
-  --ta-sunken: #e9ecf2;
-  --ta-overlay: #dfe3eb;
+  --ta-canvas: oklch(0.9672 0.0041 271.4);
+  --ta-surface-1: oklch(1 0 0);
+  --ta-surface-2: oklch(0.949 0.007 268.5);
+  --ta-surface-3: oklch(0.9247 0.01 267.4);
+  --ta-sunken: oklch(0.9425 0.0087 264.5);
+  --ta-overlay: oklch(0.9151 0.0117 264.5);
   --ta-layer-2: var(--ta-surface-1);
   --ta-layer-3: var(--ta-surface-1);
 
@@ -139,14 +121,14 @@ body {
   --ta-active: oklch(0.3 0.05 265 / 0.1);
   --ta-hover-accent: oklch(0.3 0.05 265 / 0.14);
 
-  --ta-accent: #3f4451;
-  --ta-accent-hover: #2d313b;
-  --ta-accent-strong: #272b34;
-  --ta-accent-soft: #ebedf2;
-  --ta-accent-soft-2: #dfe2ea;
+  --ta-accent: oklch(0.3871 0.0231 268.7);
+  --ta-accent-hover: oklch(0.3134 0.0188 268.1);
+  --ta-accent-strong: oklch(0.2889 0.0174 266.4);
+  --ta-accent-soft: oklch(0.946 0.007 268.5);
+  --ta-accent-soft-2: oklch(0.9128 0.0113 269.5);
   /* Links and file references: muted slate-indigo contrast against neutral graphite. */
   --ta-link: oklch(0.46 0.08 260);
-  --ta-focus: #4a5060;
+  --ta-focus: oklch(0.4321 0.0276 269);
   /* The one keyboard-focus color: every palette and high-contrast block redefines --ta-focus, so the ring follows it. */
   --ta-focus-ring: var(--ta-focus);
 
@@ -210,12 +192,12 @@ body {
 
 /* ---- Dark -------------------------------------------------------------- */
 body[data-ds-dark-theme] {
-  --ta-canvas: #111318;
-  --ta-surface-1: #171a21;
-  --ta-surface-2: #1e222b;
-  --ta-surface-3: #262b36;
-  --ta-sunken: #0d0f13;
-  --ta-overlay: #2f3542;
+  --ta-canvas: oklch(0.1869 0.0107 268.1);
+  --ta-surface-1: oklch(0.2178 0.0145 266.9);
+  --ta-surface-2: oklch(0.2519 0.0181 266.3);
+  --ta-surface-3: oklch(0.289 0.0214 265.8);
+  --ta-sunken: oklch(0.1681 0.009 264.3);
+  --ta-overlay: oklch(0.3288 0.0245 265.6);
   --ta-layer-2: var(--ta-surface-2);
   --ta-layer-3: var(--ta-surface-3);
 
@@ -237,13 +219,13 @@ body[data-ds-dark-theme] {
   --ta-active: oklch(1 0 0 / 0.12);
   --ta-hover-accent: oklch(1 0 0 / 0.2);
 
-  --ta-accent: #c8cdd6;
-  --ta-accent-hover: #e0e4ec;
-  --ta-accent-strong: #f0f2f6;
-  --ta-accent-soft: #232730;
-  --ta-accent-soft-2: #2d323e;
+  --ta-accent: oklch(0.8471 0.0136 262.4);
+  --ta-accent-hover: oklch(0.9181 0.0117 264.5);
+  --ta-accent-strong: oklch(0.9608 0.0058 264.5);
+  --ta-accent-soft: oklch(0.2726 0.0177 266.3);
+  --ta-accent-soft-2: oklch(0.3174 0.0226 267.3);
   --ta-link: oklch(0.78 0.08 260);
-  --ta-focus: #b4bac6;
+  --ta-focus: oklch(0.7879 0.0182 264.5);
 
   --ta-ok: var(--ta-ref-green-300);
   --ta-ok-2: var(--ta-ref-green-200);

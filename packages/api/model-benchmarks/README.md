@@ -73,4 +73,7 @@ None; this package neither assembles nor sends a provider request.
 - **No code index from Artificial Analysis** — its free tier publishes none, so the code axis depends on Design Arena coverage.
 - **No live per-provider throughput** — OpenRouter's recent throughput needs a key and one request per model and is not read.
 
+<a id="dev-note"></a>
+### Dev Note
+
 **Runtime invariant:** No companion is published.

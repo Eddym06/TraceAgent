@@ -120,6 +120,8 @@ export function TextPreview({
       if (!controller.signal.aborted && result.ok && result.value.available) {
         setGitDiff(result.value)
       }
+    }).catch(() => {
+      // Advisory git diff lookup; ignore transient transport rejections.
     })
     return () => {
       signal.removeEventListener('abort', onAbort)

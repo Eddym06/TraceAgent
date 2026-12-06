@@ -86,7 +86,7 @@
   color: var(--ta-ink-2);
   background: transparent;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   cursor: pointer;
   transition:
@@ -236,7 +236,7 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
   background: var(--ta-hover);
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
 }
 

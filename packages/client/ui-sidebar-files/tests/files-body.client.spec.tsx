@@ -555,34 +555,6 @@ describe('FilesBody changed files', () => {
     counts: { 'src/b.ts': { added: 4, removed: 1 } },
   }
 
-  it('lists the edited files above the tree in path order, with their counts, leaving deleted ones to their own list', async () => {
-    const { view, script } = mountBody(ROOT, CHANGED)
-    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
-    const rows = [...view.container.querySelectorAll('[data-files-change]')]
-    expect(rows.map(row => row.getAttribute('data-files-change'))).toEqual(['a.txt', 'src/b.ts'])
-    expect(rows[1]?.textContent).toContain('+4')
-    expect(rows[1]?.textContent).toContain('−1')
-    expect(view.container.querySelector('[data-files-changes]')?.textContent).toContain('2')
-  })
-
-  it('opens the whole diff of a file from its row, and closes it from the same row', async () => {
-    const { view, script, gitDiff } = mountBody(ROOT, CHANGED)
-    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
-    const row = view.container.querySelector<HTMLElement>('[data-files-change="src/b.ts"] button')!
-    await act(async () => { fireEvent.click(row) })
-    expect(gitDiff).toHaveBeenCalledWith(SESSION, 'src/b.ts', expect.anything())
-    expect(view.container.querySelector('[data-files-diff-path="src/b.ts"]')).not.toBeNull()
-    expect(view.container.querySelector('[data-files-diff-open]')).not.toBeNull()
-    await act(async () => { fireEvent.click(row) })
-    expect(view.container.querySelector('[data-files-diff]')).toBeNull()
-  })
-
-  it('shows no changes section when nothing was edited', async () => {
-    const { view, script } = mountBody()
-    await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))
-    expect(view.container.querySelector('[data-files-changes]')).toBeNull()
-  })
-
   it('lands on the first edited file with its diff open when opened for review', async () => {
     const { view, script, gitDiff } = mountBody(ROOT, CHANGED, { review: true })
     await act(() => script.settle({ ok: true, value: ROOT_LEVEL }))

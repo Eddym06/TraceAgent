@@ -68,6 +68,7 @@ $env:DEEPSEEK_API_KEY = "your-api-key"
 
 ---
 
+<a id="run"></a>
 ## 🚀 Run
 
 ### 🖥️ 1. Desktop App (`.exe` / Electron)

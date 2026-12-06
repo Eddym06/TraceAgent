@@ -36,7 +36,9 @@ export function CommandPalette({
   sessionId, useSessions, useWorkspaces, selectWorkspace, openSession, onNewSession, onClose, t,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
+  const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const resultsRef = useRef<HTMLDivElement | null>(null)
 
   const sessions = useSessions(s => s)
   const workspaces = useWorkspaces(s => s)
@@ -93,6 +95,54 @@ export function CommandPalette({
   const newSessionKeys = GLOBAL_SHORTCUTS.find(shortcut => shortcut.handle?.id === 'newSession')?.keys
   const newSessionLabel = t('palette.action.newSession')
   const showNewSession = onNewSession !== undefined && (q === '' || newSessionLabel.toLowerCase().includes(q))
+
+  const actionableItems = useMemo(() => {
+    const items: { readonly key: string; readonly activate: () => void }[] = []
+    if (showNewSession) {
+      items.push({ key: 'new-session', activate: () => { onNewSession(); onClose() } })
+    }
+    for (const session of currentWorkspaceSessions) {
+      items.push({ key: `session:${session.id}`, activate: () => { openSession(session.id); onClose() } })
+    }
+    for (const item of filteredWorkspaces) {
+      const isCurrentWorkspace = sessionId !== undefined && item.sessionIds.includes(sessionId as never)
+      items.push({
+        key: `workspace:${item.workspaceId}`,
+        activate: () => {
+          if (!isCurrentWorkspace) void selectWorkspace(item.workspaceId)
+          onClose()
+        },
+      })
+    }
+    return items
+  }, [showNewSession, onNewSession, onClose, currentWorkspaceSessions, openSession, filteredWorkspaces, sessionId, selectWorkspace])
+
+  const boundedActiveIndex = actionableItems.length === 0 ? -1 : Math.min(activeIndex, actionableItems.length - 1)
+
+  useEffect(() => { setActiveIndex(0) }, [query])
+
+  const indexOfKey = (key: string): number => actionableItems.findIndex(item => item.key === key)
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
+    if (actionableItems.length === 0) return
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      const next = (boundedActiveIndex + 1) % actionableItems.length
+      setActiveIndex(next)
+      const target = resultsRef.current?.querySelectorAll<HTMLElement>('[data-palette-item]')[next]
+      if (typeof target?.scrollIntoView === 'function') target.scrollIntoView({ block: 'nearest' })
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      const next = (boundedActiveIndex - 1 + actionableItems.length) % actionableItems.length
+      setActiveIndex(next)
+      const target = resultsRef.current?.querySelectorAll<HTMLElement>('[data-palette-item]')[next]
+      if (typeof target?.scrollIntoView === 'function') target.scrollIntoView({ block: 'nearest' })
+    } else if (e.key === 'Enter' && boundedActiveIndex >= 0) {
+      e.preventDefault()
+      actionableItems[boundedActiveIndex]?.activate()
+    }
+  }
+
   const hasResults = showNewSession || filteredWorkspaces.length > 0 || currentWorkspaceSessions.length > 0
     || filteredShortcuts.length > 0
 
@@ -114,6 +164,7 @@ export function CommandPalette({
             placeholder={t('palette.placeholder')}
             value={query}
             onChange={(e) => { setQuery(e.target.value) }}
+            onKeyDown={handleInputKeyDown}
             aria-label={t('palette.searchAria')}
           />
           <span className={css.kbdHint}>
@@ -121,47 +172,59 @@ export function CommandPalette({
           </span>
         </div>
 
-        <div className={css.results} role="listbox" aria-label={t('palette.aria')}>
+        <div ref={resultsRef} className={css.results} role="listbox" aria-label={t('palette.aria')}>
           {!hasResults && (
             <div className={css.empty}>{t('palette.noResults', { query })}</div>
           )}
 
-          {showNewSession && (
-            <div className={css.section}>
-              <div className={css.sectionLabel}>{t('palette.actions')}</div>
-              <button
-                type="button"
-                className={css.item}
-                onClick={() => { onNewSession(); onClose() }}
-              >
-                <span className={css.itemIcon}>+</span>
-                <span className={css.itemLabel}>{newSessionLabel}</span>
-                <kbd className={css.kbd}>{newSessionKeys}</kbd>
-              </button>
-            </div>
-          )}
+          {showNewSession && (() => {
+            const idx = indexOfKey('new-session')
+            return (
+              <div className={css.section}>
+                <div className={css.sectionLabel}>{t('palette.actions')}</div>
+                <button
+                  type="button"
+                  className={css.item}
+                  data-palette-item=""
+                  data-active={idx === boundedActiveIndex ? 'true' : undefined}
+                  onMouseEnter={() => { setActiveIndex(idx) }}
+                  onClick={() => { onNewSession(); onClose() }}
+                >
+                  <span className={css.itemIcon}>+</span>
+                  <span className={css.itemLabel}>{newSessionLabel}</span>
+                  <kbd className={css.kbd}>{newSessionKeys}</kbd>
+                </button>
+              </div>
+            )
+          })()}
 
           {currentWorkspaceSessions.length > 0 && (
             <div className={css.section}>
               <div className={css.sectionLabel}>{t('palette.sessions')}</div>
-              {currentWorkspaceSessions.map(session => (
-                <div
-                  key={session.id}
-                  className={css.item}
-                  role="option"
-                  aria-selected={session.id === sessionId}
-                  tabIndex={0}
-                  onClick={() => { openSession(session.id); onClose() }}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { openSession(session.id); onClose() } }}
-                >
-                  <span className={css.dot} data-status={session.running ? 'active' : 'idle'} />
-                  <span className={css.itemLabel}>{session.displayTitle}</span>
-                  {session.id === sessionId && (
-                    <span className={css.itemMeta}>{t('palette.current')}</span>
-                  )}
-                  {session.running && <span className={css.itemMeta}>{t('palette.running')}</span>}
-                </div>
-              ))}
+              {currentWorkspaceSessions.map((session) => {
+                const idx = indexOfKey(`session:${session.id}`)
+                return (
+                  <div
+                    key={session.id}
+                    className={css.item}
+                    data-palette-item=""
+                    data-active={idx === boundedActiveIndex ? 'true' : undefined}
+                    role="option"
+                    aria-selected={session.id === sessionId}
+                    tabIndex={0}
+                    onMouseEnter={() => { setActiveIndex(idx) }}
+                    onClick={() => { openSession(session.id); onClose() }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { openSession(session.id); onClose() } }}
+                  >
+                    <span className={css.dot} data-status={session.running ? 'active' : 'idle'} />
+                    <span className={css.itemLabel}>{session.displayTitle}</span>
+                    {session.id === sessionId && (
+                      <span className={css.itemMeta}>{t('palette.current')}</span>
+                    )}
+                    {session.running && <span className={css.itemMeta}>{t('palette.running')}</span>}
+                  </div>
+                )
+              })}
             </div>
           )}
 
@@ -171,11 +234,15 @@ export function CommandPalette({
               {filteredWorkspaces.map((item) => {
                 const isCurrentWorkspace = sessionId !== undefined
                   && item.sessionIds.includes(sessionId as never)
+                const idx = indexOfKey(`workspace:${item.workspaceId}`)
                 return (
                   <button
                     key={item.workspaceId}
                     type="button"
                     className={css.item}
+                    data-palette-item=""
+                    data-active={idx === boundedActiveIndex ? 'true' : undefined}
+                    onMouseEnter={() => { setActiveIndex(idx) }}
                     onClick={() => {
                       if (!isCurrentWorkspace) void selectWorkspace(item.workspaceId)
                       onClose()
@@ -208,9 +275,9 @@ export function CommandPalette({
           )}
         </div>
         <div className={css.footer} aria-hidden="true">
-          <span className={css.footerHint}><kbd className={css.kbd}>↑↓</kbd> Navigate</span>
-          <span className={css.footerHint}><kbd className={css.kbd}>↵</kbd> Open</span>
-          <span className={css.footerHint}><kbd className={css.kbd}>Esc</kbd> Close</span>
+          <span className={css.footerHint}><kbd className={css.kbd}>↑↓</kbd> {t('palette.hint.navigate')}</span>
+          <span className={css.footerHint}><kbd className={css.kbd}>↵</kbd> {t('palette.hint.open')}</span>
+          <span className={css.footerHint}><kbd className={css.kbd}>{t('palette.shortcut.escape')}</kbd> {t('palette.hint.close')}</span>
         </div>
       </div>
     </div>

@@ -62,7 +62,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); }
 .ui-btn--icon.ui-btn--sm { inline-size: var(--control-sm); }
 .ui-btn[aria-busy="true"] { position: relative; color: transparent; pointer-events: none; }
 .ui-btn[aria-busy="true"]::after {
-  content: ""; position: absolute; inline-size: 14px; block-size: 14px; border-radius: 50%;
+  content: ""; position: absolute; inline-size: 14px; block-size: 14px; border-radius: 50%; corner-shape: round;
   border: 2px solid var(--btn-ink); border-inline-end-color: transparent;
   animation: ui-spin 700ms linear infinite;
 }
@@ -100,7 +100,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); }
   transition: background-color var(--dur-base) var(--ease-out);
 }
 .ui-switch::after {
-  content: ""; position: absolute; inset: 2px auto 2px 2px; inline-size: 20px; border-radius: 50%;
+  content: ""; position: absolute; inset: 2px auto 2px 2px; inline-size: 20px; border-radius: 50%; corner-shape: round;
   background: var(--surface); box-shadow: 0 1px 2px oklch(0 0 0 / 0.3);
   transition: transform var(--dur-base) var(--ease-spring);
 }
@@ -145,7 +145,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); }
 .ui-badge[data-tone="danger"] { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
 .ui-badge[data-tone="info"] { background: var(--info-soft); color: var(--info); border-color: transparent; }
 .ui-badge[data-tone="accent"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-.ui-badge::before { content: ""; inline-size: 6px; block-size: 6px; border-radius: 50%; background: currentColor; }
+.ui-badge::before { content: ""; inline-size: 6px; block-size: 6px; border-radius: 50%; corner-shape: round; background: currentColor; }
 .ui-badge:not([data-tone])::before { display: none; }
 .ui-kbd {
   display: inline-grid; place-items: center; min-inline-size: 20px; block-size: 20px; padding-inline: 5px;

@@ -99,4 +99,15 @@ describe('command palette actions', () => {
     const listbox = view.container.ownerDocument.querySelector('[role="listbox"]')
     expect(listbox?.getAttribute('aria-label')).toBe('palette.aria')
   })
+
+  it('navigates items with ArrowDown/ArrowUp and opens the active item on Enter', () => {
+    const { view, props } = mount()
+    const input = view.getByLabelText('palette.searchAria')
+    // Item 0: newSession, Item 1: s1, Item 2: s2 ('Other task').
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(props.openSession).toHaveBeenCalledWith('s2')
+    expect(props.onClose).toHaveBeenCalledTimes(1)
+  })
 })

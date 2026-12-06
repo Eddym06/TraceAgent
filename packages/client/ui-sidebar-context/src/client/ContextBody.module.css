@@ -78,11 +78,11 @@
 }
 
 .gaugeInnerTrack {
-  stroke: color-mix(in srgb, light-dark(#2563eb, #60a5fa) 22%, transparent);
+  stroke: color-mix(in srgb, light-dark(oklch(0.546 0.215 262.9), oklch(0.714 0.143 254.6)) 22%, transparent);
 }
 
 .gaugeInnerBlue {
-  stroke: light-dark(#2563eb, #60a5fa);
+  stroke: light-dark(oklch(0.546 0.215 262.9), oklch(0.714 0.143 254.6));
   transition: stroke-dasharray 320ms var(--ta-ease-out);
 }
 

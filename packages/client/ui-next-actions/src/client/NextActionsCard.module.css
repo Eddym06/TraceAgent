@@ -274,7 +274,7 @@
 :global(html[data-presentation='mobile']) .action {
   min-height: 44px;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--ta-radius-md);
   font-size: 13.5px;
   line-height: 19px;
   text-align: left;

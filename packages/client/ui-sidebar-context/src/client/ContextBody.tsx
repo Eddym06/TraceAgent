@@ -40,12 +40,12 @@ function interpolateGaugeColor(percent: number): string {
       const r = Math.round(prev.rgb[0] + (next.rgb[0] - prev.rgb[0]) * t)
       const g = Math.round(prev.rgb[1] + (next.rgb[1] - prev.rgb[1]) * t)
       const b = Math.round(prev.rgb[2] + (next.rgb[2] - prev.rgb[2]) * t)
-      return `rgb(${r} ${g} ${b})`
+      return `rgb(${r},${g},${b})`
     }
   }
   const last = COLOR_STOPS[COLOR_STOPS.length - 1]
-  if (last === undefined) return 'rgb(239 68 68)'
-  return `rgb(${last.rgb[0]} ${last.rgb[1]} ${last.rgb[2]})`
+  const [r, g, b] = last?.rgb ?? [239, 68, 68]
+  return `rgb(${r},${g},${b})`
 }
 
 /** Legend rows, in bar-segment order; each color class carries the shared swatch/segment tint. */

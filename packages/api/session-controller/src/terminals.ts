@@ -72,10 +72,14 @@ export class UserTerminals {
     rows: number,
   ): Promise<{ readonly terminalId: string; readonly cwd: string }> {
     const id = terminalId ?? `term-${this.nextOrdinal(sessionId)}`
-    const existing = this.entries.get(UserTerminals.key(sessionId, id))
+    const key = UserTerminals.key(sessionId, id)
+    const existing = this.entries.get(key)
     if (existing !== undefined) {
-      existing.handle.resize?.(cols, rows)
-      return { terminalId: id, cwd: existing.cwd }
+      if (existing.exit === undefined) {
+        existing.handle.resize?.(cols, rows)
+        return { terminalId: id, cwd: existing.cwd }
+      }
+      this.entries.delete(key)
     }
     if (this.count(sessionId) >= MAX_TERMINALS_PER_SESSION) {
       throw new UserTerminalError(`at most ${String(MAX_TERMINALS_PER_SESSION)} terminals per session`)

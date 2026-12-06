@@ -129,4 +129,4 @@ No model request carries the roster or a device token, so pairing and revocation
 <a id="dev-note"></a>
 ### Dev Note
 
-The composer action reads `getState` on mount and while its popup is open. The trigger shows a dot when at least one device is paired, and every mutation reloads the roster so two open surfaces stay consistent. The popup polls `getState`, so a tunnel that dies on its own shows up within one refresh instead of waiting for the next pairing.
+The composer action reads `getState` on mount and while its popup is open. The trigger shows a dot when at least one device is paired, and every mutation reloads the roster so two open surfaces stay consistent. The popup polls `getState`, so a tunnel that dies on its own shows up within one refresh instead of waiting for the next pairing. No runtime invariant companion is published because the device roster and tunnel state are single-owner in-memory records serialized through the credential store.

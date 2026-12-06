@@ -185,7 +185,7 @@ export function TerminalBody({
             className={css.clearBtn}
             onClick={() => { term.current?.clear() }}
           >
-            Clear
+            {t('terminal.clear')}
           </button>
         </div>
       )}

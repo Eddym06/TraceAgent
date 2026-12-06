@@ -83,6 +83,16 @@ describe('UserTerminals.open', () => {
     expect(handles[0]?.raw.resize).toHaveBeenCalledWith(120, 40)
   })
 
+  it('spawns a fresh terminal when reopening an exited named terminal', async () => {
+    const { terminals, handles, specs } = await harness()
+    await terminals.open(SESSION, '/work/app', 'mine', 80, 24)
+    handles[0]?.exit(0)
+    await tick()
+    const reopened = await terminals.open(SESSION, '/work/app', 'mine', 100, 30)
+    expect(reopened).toEqual({ terminalId: 'mine', cwd: '/work/app' })
+    expect(specs).toHaveLength(2)
+  })
+
   it('keeps terminals per session, numbering the next free id', async () => {
     const { terminals } = await harness()
     await terminals.open(SESSION, '/a', undefined, 80, 24)

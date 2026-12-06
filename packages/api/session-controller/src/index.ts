@@ -181,7 +181,7 @@ export class SessionController extends TypertRemoteService {
         },
         output: {
           schema: { type: 'string' },
-          render: (_args, value) => [{ type: 'text', text: typeof value === 'string' ? value : String(value) }],
+          render: (_args, value) => [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value) }],
         },
         execute: (rawArgs, exec) => {
           const args = typeof rawArgs === 'object' && rawArgs !== null ? rawArgs as Record<string, unknown> : {}
@@ -200,7 +200,6 @@ export class SessionController extends TypertRemoteService {
               : `Terminal "${requested}" is not open. Active terminals: ${open.join(', ')}`
             return Promise.resolve({ content: [{ type: 'text', text: note }], isError: false })
           }
-          // eslint-disable-next-line no-control-regex
           const cleaned = snapshot.text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
           const status = snapshot.exited ? `exited (${String(snapshot.exitCode)})` : 'running'
           return Promise.resolve({

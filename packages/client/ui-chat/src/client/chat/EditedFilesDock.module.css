@@ -4,7 +4,7 @@
   width: min(var(--ta-composer-card-max-width), calc(100% - 2 * var(--ta-composer-side-clearance)));
   margin: 0 auto;
   padding-bottom: 22px;
-  border-radius: 22px 22px 0 0;
+  border-radius: var(--ta-radius-lg) var(--ta-radius-lg) 0 0;
   corner-shape: round;
   background: var(--ta-layer-2);
   box-shadow:
@@ -14,10 +14,10 @@
   /* Cut out the exact 22px rounded-top silhouette of the composer below so the
      dock wraps the outer corners cleanly without bleeding behind the glass. */
   mask-image:
-    linear-gradient(#000, #000),
-    radial-gradient(22px circle at 100% 100%, #000 99%, transparent 100%),
-    linear-gradient(#000, #000),
-    radial-gradient(22px circle at 0% 100%, #000 99%, transparent 100%);
+    linear-gradient(oklch(0 0 0), oklch(0 0 0)),
+    radial-gradient(22px circle at 100% 100%, oklch(0 0 0) 99%, transparent 100%),
+    linear-gradient(oklch(0 0 0), oklch(0 0 0)),
+    radial-gradient(22px circle at 0% 100%, oklch(0 0 0) 99%, transparent 100%);
   mask-position:
     0 0,
     0 100%,

@@ -19,9 +19,9 @@ import { cordisConfigFiles } from './cordis-config-files.ts'
 import { isCordisGroupEntry, isJsExpr, loadCordisYaml } from './cordis-yaml.ts'
 
 /** Rows whose tools act on the outside world, so only the acting modes mount them. */
-const ACTING_MODE_ROWS: ReadonlySet<string> = new Set(['tool-browser'])
+const ACTING_MODE_ROWS: ReadonlySet<string> = new Set(['tool-browser', 'tool-next-actions'])
 /** Modes that answer or plan without acting. */
-const READ_ONLY_MODES: ReadonlySet<string> = new Set(['ask', 'plan'])
+const READ_ONLY_MODES: ReadonlySet<string> = new Set(['plan'])
 
 /**
  * Load one discovered config file as a Loader entry array, following an
@@ -235,7 +235,7 @@ export function validateShippedPresetParity(repoRoot: string = root): string[] {
   const presetFile = (id: string): string =>
     `packages/preset/agent-presets/presets/${id}/agent.cordis.yml`
   const baseline = rowIds(presetFile('agent'), repoRoot)
-  for (const sibling of ['ask', 'plan', 'creator']) {
+  for (const sibling of ['plan', 'creator']) {
     const file = presetFile(sibling)
     const declared = rowIds(file, repoRoot)
     for (const id of baseline) {

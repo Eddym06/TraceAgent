@@ -343,12 +343,14 @@ export function CodeBlock({
       <div className={css.bannerWrap}>
         <div className={css.banner} data-code-block-banner>
           <div className={css.infostring}>
-            {runnableTerminal && (
-              <svg className={css.terminalIcon} viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                <path d="M2.5 4.5L6.5 8l-4 3.5M8 11.5h5.5" {...STROKE} />
-              </svg>
-            )}
-            <span>{lang ?? (runnableTerminal ? (terminalRun.badgeLabel ?? 'terminal') : '')}</span>
+            {runnableTerminal ? (
+              <>
+                <svg className={css.terminalIcon} viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <path d="M2.5 4.5L6.5 8l-4 3.5M8 11.5h5.5" {...STROKE} />
+                </svg>
+                <span>{lang ?? terminalRun.badgeLabel ?? ''}</span>
+              </>
+            ) : lang}
           </div>
           <div className={css.action}>
             {running && (

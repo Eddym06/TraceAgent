@@ -37,7 +37,7 @@
   max-width: var(--ta-composer-card-max-width);
   margin-bottom: 6px;
   padding: 4px 8px;
-  border-radius: 8px;
+  border-radius: var(--ta-radius-sm);
   background: var(--ta-hover);
   color: var(--ta-ink-2);
   font-size: var(--ta-text-xs);
@@ -486,7 +486,7 @@
   height: 34px;
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: var(--ta-accent);
   /* The glyph takes the accent fill's own foreground so it stays legible in every palette. */
@@ -620,7 +620,7 @@
   content: '';
   position: absolute;
   inset: 3.5px;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   border: 1.5px solid transparent;
   border-top-color: currentColor;
@@ -649,7 +649,7 @@
 .primary[data-working-style='double-orbit']::after {
   content: '';
   position: absolute;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   border: 1.5px solid transparent;
   pointer-events: none;
@@ -699,7 +699,7 @@
   content: '';
   position: absolute;
   inset: 2px;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: var(--ta-accent);
   z-index: 1;
@@ -767,7 +767,7 @@
   margin-left: 8px;
   padding: 1px 8px;
   border: 1px solid currentColor;
-  border-radius: 4px;
+  border-radius: var(--ta-radius-sm);
   background: transparent;
   color: inherit;
   font-size: var(--ta-text-xs);

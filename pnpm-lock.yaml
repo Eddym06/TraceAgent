@@ -3547,6 +3547,9 @@ importers:
       '@eddym06/traceagent-client-ui-slots':
         specifier: workspace:^
         version: link:../ui-slots
+      '@eddym06/traceagent-client-ui-tool':
+        specifier: workspace:^
+        version: link:../ui-tool
       '@eddym06/traceagent-session':
         specifier: workspace:^
         version: link:../../core/session
@@ -3822,10 +3825,6 @@ importers:
         version: link:../../util/workspace-path
 
   packages/client/ui-remote-access:
-    dependencies:
-      qrcode-generator:
-        specifier: ^2.0.4
-        version: 2.0.4
     devDependencies:
       '@eddym06/cordis':
         specifier: workspace:^
@@ -3857,6 +3856,9 @@ importers:
       '@types/react':
         specifier: ~18.3.1
         version: 18.3.31
+      qrcode-generator:
+        specifier: ^2.0.4
+        version: 2.0.4
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -12738,6 +12740,9 @@ importers:
       '@eddym06/traceagent-tool-multi-file-edit':
         specifier: workspace:^
         version: link:../../packages/fs/tool-multi-file-edit
+      '@eddym06/traceagent-tool-next-actions':
+        specifier: workspace:^
+        version: link:../../packages/interaction/tool-next-actions
       '@eddym06/traceagent-tool-present':
         specifier: workspace:^
         version: link:../../packages/fs/tool-present

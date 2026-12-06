@@ -89,8 +89,13 @@ export function TerminalDynamics({
   useEffect(() => { ensureStyles() }, [])
 
   useEffect(() => {
+    setActive(null)
+    setBackgrounded(false)
+  }, [sessionId])
+
+  useEffect(() => {
     const onRun = (event: Event): void => {
-      const detail = (event as CustomEvent<TerminalDynamicsRunDetail>).detail
+      const detail = (event as CustomEvent<TerminalDynamicsRunDetail | undefined>).detail
       if (detail?.sessionId !== sessionId || detail.command.trim() === '') return
       runCounter.current += 1
       setBackgrounded(false)
@@ -130,18 +135,19 @@ export function TerminalDynamics({
     const links = registerTerminalLinks(emulator)
     emulator.attachCustomKeyEventHandler((event) => {
       if (event.type === 'keydown' && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c' && emulator.hasSelection()) {
-        void navigator.clipboard?.writeText(emulator.getSelection())
+        const clipboard = navigator.clipboard as Clipboard | undefined
+        void clipboard?.writeText(emulator.getSelection())
         return false
       }
       return true
     })
     emulator.focus()
 
-    let sent = false
+    const commandState = { sent: false }
     let fallbackTimer: number | undefined
     const sendCommand = (): void => {
-      if (sent || controller.signal.aborted) return
-      sent = true
+      if (commandState.sent || controller.signal.aborted) return
+      commandState.sent = true
       if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer)
       const normalized = active.command.replace(/\r?\n/g, '\r')
       write(sessionId, TERMINAL_DYNAMICS_ID, `${normalized}\r`)
@@ -161,7 +167,7 @@ export function TerminalDynamics({
         for await (const frame of stream(sessionId, TERMINAL_DYNAMICS_ID, controller.signal)) {
           if (frame.type === 'data') {
             emulator.write(frame.text)
-            if (!sent) window.setTimeout(sendCommand, 80)
+            if (!commandState.sent) window.setTimeout(sendCommand, 80)
           } else {
             emulator.write(`\r\n\x1b[2m${frame.exitCode === null
               ? t('terminal.exitedSignal')

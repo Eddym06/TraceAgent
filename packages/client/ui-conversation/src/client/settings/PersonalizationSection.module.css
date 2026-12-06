@@ -37,7 +37,7 @@
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--ta-line-2);
-  border-radius: 14px;
+  border-radius: var(--ta-radius-lg);
   background: var(--ta-surface-2);
   color: var(--ta-ink);
   font: inherit;
@@ -70,7 +70,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
 }
 
@@ -78,7 +78,7 @@
   width: 34px;
   height: 34px;
   padding: 0;
-  border-radius: 999px;
+  border-radius: var(--ta-radius-pill);
   corner-shape: round;
   overflow: hidden;
   box-sizing: border-box;

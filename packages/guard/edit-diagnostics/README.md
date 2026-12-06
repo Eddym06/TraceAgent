@@ -121,4 +121,4 @@ Append-only; newly visible content follows the reusable request prefix and does 
 <a id="dev-note"></a>
 ### Dev Note
 
-The guard compares a file's diagnostics before and after the turn instead of trusting the language server's current output, because a server reports the whole file and the model is only responsible for what it changed. `maxContinuations` bounds the fix-and-recheck loop so a model that keeps reintroducing errors cannot hold the turn open.
+The guard compares a file's diagnostics before and after the turn instead of trusting the language server's current output, because a server reports the whole file and the model is only responsible for what it changed. `maxContinuations` bounds the fix-and-recheck loop so a model that keeps reintroducing errors cannot hold the turn open. No runtime invariant companion is published because every diagnostic comparison runs once per turn from fresh snapshots without persistent cross-turn state.
