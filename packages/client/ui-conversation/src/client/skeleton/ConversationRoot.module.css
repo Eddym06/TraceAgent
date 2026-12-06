@@ -81,7 +81,7 @@
      by the width handles) replaces the adaptive term wholesale. */
   --ta-chat-content-width: var(--ta-chat-user-width, clamp(720px, calc(var(--ta-conversation-column-width, 0px) * 0.72), 1000px));
   --ta-composer-card-max-width: calc(var(--ta-chat-content-width) + 32px);
-  --ta-composer-side-clearance: 16px;
+  --ta-composer-side-clearance: 10px;
   --ta-composer-dock-inset: 8px;
 }
 
@@ -436,10 +436,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  /* The product-wide 2px scrollbar offset (ui-workspace WorkspaceBrowser
-     `.list`, ui-sidebar-files FilesBody `.body`): the bar sits 2px clear of
-     the column's edge instead of flush against it. */
-  margin-right: 2px;
+  margin-right: 0;
   overflow-y: auto;
   /* Reserved unconditionally: the composer seat rides this box's content box in
      Chat and its padding box under a view's composer overlay, so an `auto`

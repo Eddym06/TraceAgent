@@ -102,6 +102,7 @@
     "@eddym06/traceagent-session-title": "workspace:^",
     "@eddym06/traceagent-skill": "workspace:^",
     "@eddym06/traceagent-subagent": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/traceagent-typert-protocol": "workspace:^",
     "@eddym06/traceagent-typert-registry": "workspace:^",
     "@eddym06/traceagent-util-time": "workspace:^",
@@ -124,6 +125,9 @@
       "optional": true
     },
     "@eddym06/traceagent-session-projection-cache": {
+      "optional": true
+    },
+    "@eddym06/traceagent-tools": {
       "optional": true
     }
   },
@@ -163,6 +167,7 @@
     "@eddym06/traceagent-storage-domain": "workspace:^",
     "@eddym06/traceagent-storage-json": "workspace:^",
     "@eddym06/traceagent-subagent": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/traceagent-typert-protocol": "workspace:^",
     "@eddym06/traceagent-typert-registry": "workspace:^",
     "@eddym06/traceagent-util-crypto": "workspace:^",

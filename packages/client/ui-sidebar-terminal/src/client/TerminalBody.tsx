@@ -49,7 +49,7 @@ export type TerminalBodyProps =
   & PropsLocale<'sidebarTerminal'>
 
 /** Colours for each scheme; the pane background is transparent so the panel surface shows through. */
-const PALETTES = {
+export const PALETTES = {
   dark: {
     background: '#00000000', foreground: '#d7dae0', cursor: '#d7dae0', selectionBackground: '#3b4252',
     black: '#3b4252', red: '#e06c75', green: '#98c379', yellow: '#e5c07b',
@@ -67,7 +67,7 @@ const PALETTES = {
 } as const
 
 /** Install the emulator stylesheet once; it lives as long as the page. */
-function ensureStyles(): void {
+export function ensureStyles(): void {
   if (typeof document === 'undefined') return
   if (document.querySelector('style[data-plugin-css="sidebar-terminal/xterm"]') !== null) return
   const tag = document.createElement('style')

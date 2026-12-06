@@ -230,6 +230,11 @@ export function apply(ctx: Context): void {
             else ctx.sidebarRight.openResource(url, { params: { line: options.line } })
             await Promise.resolve()
           },
+          runTerminalCommand: (command) => {
+            window.dispatchEvent(new CustomEvent('traceagent:terminal-dynamics:run', {
+              detail: { sessionId, command },
+            }))
+          },
           openSkill: (name) => {
             const scope = ctx.sessions.scope(sessionId)
             if (scope === undefined) return

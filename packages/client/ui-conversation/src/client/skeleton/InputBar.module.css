@@ -10,6 +10,14 @@
   padding: 0 var(--ta-composer-side-clearance) 8px;
 }
 
+/* Lift the input bar above .composerDock (z-index 2 when EditedFilesDock is
+   mounted) while an @/slash trigger menu is open so Plan and dock cards never
+   cover the menu. */
+.root:has([data-trigger-menu]) {
+  position: relative;
+  z-index: 3;
+}
+
 /* A mounted stats row in the composer dock (data-composer-stats, ui-chat
    StatsPills) brings its own 4px top pad, so the root's bottom clearance
    tightens to keep the drawn B8 rhythm. */

@@ -57,6 +57,7 @@ describe('OverviewRail', () => {
       'sidebar.right.overview.nav',
       'sidebar.right.overview.more',
       'sidebar.right.overview.tasks',
+      'sidebar.right.overview.below',
     ])
   })
 
@@ -78,16 +79,11 @@ describe('OverviewRail', () => {
     expect(remount.toggle().getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('unfolds the MCP & Skills submenu from its row and folds it again', () => {
+  it('omits MCP & Skills and exposes the below-overview seat', () => {
     const { view, seats } = mountRail()
-    const row = view.container.querySelector<HTMLElement>('[data-overview-row][aria-expanded]')
-    if (row === null) throw new Error('expected the MCP & Skills row')
-    expect(row.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(row)
-    expect(row.getAttribute('aria-expanded')).toBe('true')
-    expect(seats()).toContain('sidebar.right.overview.extensions')
-    fireEvent.click(row)
+    expect(view.container.querySelector('[data-overview-row][aria-expanded]')).toBeNull()
     expect(seats()).not.toContain('sidebar.right.overview.extensions')
+    expect(seats()).toContain('sidebar.right.overview.below')
   })
 
   it('steps aside while the right panel is expanded', () => {

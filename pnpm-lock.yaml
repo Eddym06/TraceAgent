@@ -1175,6 +1175,9 @@ importers:
       '@eddym06/traceagent-subprocess':
         specifier: workspace:^
         version: link:../../subprocess/subprocess
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol

@@ -197,6 +197,21 @@ export class UserTerminals {
     return [...this.entries.keys()].filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length))
   }
 
+  /** Read the retained scrollback and exit state of one terminal, or `undefined` if absent. */
+  read(sessionId: SessionId, terminalId: string): {
+    readonly text: string
+    readonly exited: boolean
+    readonly exitCode: number | null
+  } | undefined {
+    const entry = this.entries.get(UserTerminals.key(sessionId, terminalId))
+    if (entry === undefined) return undefined
+    return {
+      text: entry.scrollback,
+      exited: entry.exit !== undefined,
+      exitCode: entry.exit?.exitCode ?? null,
+    }
+  }
+
   private require(sessionId: SessionId, terminalId: string): Entry {
     const entry = this.entries.get(UserTerminals.key(sessionId, terminalId))
     if (entry === undefined) throw new UserTerminalError(`no terminal "${terminalId}" in this session`)

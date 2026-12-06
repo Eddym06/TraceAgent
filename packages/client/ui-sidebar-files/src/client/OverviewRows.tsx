@@ -10,7 +10,7 @@
  */
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ChangeCounts, IconEditOutline16, IconFolderOpenOutline16 } from '@eddym06/traceagent-client-ui-primitives'
+import { ChangeCounts, IconBranchOutline16, IconEditOutline16, IconFolderOpenOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import type { PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
@@ -103,6 +103,22 @@ export function FilesRow({ sessionId, dismiss, openTab, t }: OverviewRowProps): 
     >
       <IconFolderOpenOutline16 />
       <span className={css.grow}>{t('type.label')}</span>
+    </button>
+  )
+}
+
+/** The Git Control row: opens Source Control in the right Sidebar. */
+export function GitControlRow({ sessionId, dismiss, openTab, t }: OverviewRowProps): ReactNode {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      data-overview-row
+      data-overview-row-id="git-control"
+      onClick={() => { openTab(sessionId, 'git-tree'); dismiss() }}
+    >
+      <IconBranchOutline16 />
+      <span className={css.grow}>{t('overview.gitControl')}</span>
     </button>
   )
 }

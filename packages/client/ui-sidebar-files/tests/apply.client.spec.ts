@@ -18,7 +18,7 @@ import { FilesBody } from '../src/client/FilesBody.tsx'
 import { FilesTitle } from '../src/client/FilesTitle.tsx'
 import { GitPanel } from '../src/client/GitPanel.tsx'
 import { GitTitle } from '../src/client/GitTitle.tsx'
-import { FilesRow, ReviewRow } from '../src/client/OverviewRows.tsx'
+import { FilesRow, GitControlRow, ReviewRow } from '../src/client/OverviewRows.tsx'
 import { en, es } from '../src/client/locales.ts'
 
 interface Recorded {
@@ -101,6 +101,7 @@ describe('ui-sidebar-files apply', () => {
       ['sidebar.right.pane.tab.title', GIT_ID, undefined, GitTitle],
       ['sidebar.right.overview.nav', undefined, 'sidebarFiles', ReviewRow],
       ['sidebar.right.overview.nav', undefined, 'sidebarFiles', FilesRow],
+      ['sidebar.right.overview.nav', undefined, 'sidebarFiles', GitControlRow],
     ])
     expect(registered[0]?.store).toBeDefined()
     expect(typeof registered[0]?.inject).toBe('function')

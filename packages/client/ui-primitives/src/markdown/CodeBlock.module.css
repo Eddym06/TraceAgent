@@ -114,6 +114,44 @@
   font: inherit;
 }
 
+.terminalIcon {
+  flex: none;
+  margin-right: 6px;
+  color: var(--ta-accent);
+  vertical-align: -1px;
+}
+
+.runButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 0.5px solid var(--ta-line-control);
+  border-radius: var(--ta-radius-1);
+  background: var(--ta-surface-2);
+  color: var(--ta-ink);
+  font: inherit;
+  font-size: var(--ta-text-2xs);
+  line-height: 16px;
+  cursor: pointer;
+  transition: background var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out);
+}
+
+.runButton:hover {
+  background: var(--ta-hover);
+}
+
+.runButton:focus-visible {
+  outline: var(--ta-ring-width) solid var(--ta-focus);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runButton {
+    transition: none;
+  }
+}
+
 /* Consumers may turn the stable content node into a viewport without changing
    the default CodeBlock layout. */
 .content {

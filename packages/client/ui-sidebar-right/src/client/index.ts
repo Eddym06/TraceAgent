@@ -187,8 +187,8 @@ export function apply(ctx: ClientContext): void {
       children: {
         'sidebar.right.overview.nav': { kind: 'list', scope: 'session' },
         'sidebar.right.overview.more': { kind: 'list', scope: 'session' },
-        'sidebar.right.overview.extensions': { kind: 'list', scope: 'session' },
         'sidebar.right.overview.tasks': { kind: 'list', scope: 'session' },
+        'sidebar.right.overview.below': { kind: 'list', scope: 'session' },
       },
     }, OverviewRail))
     // Stage two for the guide: it declares the chain child it hosts and reads

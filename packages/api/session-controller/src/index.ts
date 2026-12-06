@@ -23,6 +23,7 @@ import {
 } from './agent.ts'
 import { SessionCommandController } from './commands.ts'
 import { jobViewOf, SessionControlController } from './control.ts'
+import type {} from '@eddym06/traceagent-tools'
 import { UserTerminalError, UserTerminals } from './terminals.ts'
 import { SessionHistoryController } from './history.ts'
 import { SessionFileReferences } from './file-references.ts'
@@ -166,6 +167,49 @@ export class SessionController extends TypertRemoteService {
     installModelSelectionProjection(ctx)
     this.agents = new ApiSessionAgentController(ctx)
     this.terminals = new UserTerminals(ctx)
+    const tools = ctx.get('tools')
+    if (tools !== undefined) {
+      ctx.effect(() => tools.register({
+        name: 'terminal_dynamics_read',
+        description: 'Read output from the user-launched terminal-dynamics window (or another user UI terminal) in the current session.',
+        parameters: {
+          type: 'object',
+          properties: {
+            terminalId: { type: 'string', description: 'Optional terminal id (defaults to "terminal-dynamics").' },
+          },
+          additionalProperties: false,
+        },
+        output: {
+          schema: { type: 'string' },
+          render: (_args, value) => [{ type: 'text', text: typeof value === 'string' ? value : String(value) }],
+        },
+        execute: (rawArgs, exec) => {
+          const args = typeof rawArgs === 'object' && rawArgs !== null ? rawArgs as Record<string, unknown> : {}
+          const agent = exec.agent
+          if (agent === undefined) {
+            return Promise.resolve({ content: [{ type: 'text', text: 'No active session agent.' }], isError: true })
+          }
+          const requested = typeof args['terminalId'] === 'string' && args['terminalId'] !== ''
+            ? args['terminalId']
+            : 'terminal-dynamics'
+          const snapshot = this.terminals.read(agent.id, requested)
+          if (snapshot === undefined) {
+            const open = this.terminals.list(agent.id)
+            const note = open.length === 0
+              ? `Terminal "${requested}" is not open.`
+              : `Terminal "${requested}" is not open. Active terminals: ${open.join(', ')}`
+            return Promise.resolve({ content: [{ type: 'text', text: note }], isError: false })
+          }
+          // eslint-disable-next-line no-control-regex
+          const cleaned = snapshot.text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+          const status = snapshot.exited ? `exited (${String(snapshot.exitCode)})` : 'running'
+          return Promise.resolve({
+            content: [{ type: 'text', text: `[${requested} · ${status}]\n${cleaned}` }],
+            isError: false,
+          })
+        },
+      }), 'session-controller: terminal_dynamics_read tool')
+    }
     this.commands = new SessionCommandController(ctx, this.agents, process.cwd())
     ctx.effect(() => ctx.fileUploads.registerAgentResolver(async (sessionId) => {
       const result = await this.agents.resolveAgent(sessionId)

@@ -56,7 +56,7 @@ function turnOf(node: ChatNode | undefined): number | undefined {
 export const ChatNodeSeat = memo(function ChatNodeSeat({
   nodeKey, useChatNode, useChatNodeProcess, useChat, historyIncomplete, compactTranscript,
   segmentId, segmentIndexInSegment, segmentOpen, turnHasSegments, onOpenSegment,
-  cwd, sessionId, openFile, openSkill, inspectCall, forkAt, resubmit, undoTurns,
+  cwd, sessionId, openFile, runTerminalCommand, openSkill, inspectCall, forkAt, resubmit, undoTurns,
   loadImage, renderMessageImages, fileMentions, useStore, actions, renderSlot, t,
 }: ChatNodeSeatProps) {
   const node = useChatNode(nodeKey)
@@ -163,6 +163,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
       sessionId,
       cwd,
       openFile,
+      runTerminalCommand,
       openSkill,
       inspectCall,
       forkAt,
@@ -173,7 +174,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
       fileMentions,
       turnProcess,
     }, [
-    node, sessionId, cwd, openFile, openSkill, inspectCall, forkAt, resubmit, undoTurns,
+    node, sessionId, cwd, openFile, runTerminalCommand, openSkill, inspectCall, forkAt, resubmit, undoTurns,
     loadImage, renderMessageImages, fileMentions, turnProcess,
   ])
   if (routedNode === undefined || owner === null) return null

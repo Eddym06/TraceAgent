@@ -50,6 +50,12 @@ export const en = {
   'job.status.killed': 'cancelled',
   'job.status.failed': 'failed',
   'job.stopFailed': 'The task could not be stopped: {message}',
+  'dynamics.title': 'terminal-dynamics',
+  'dynamics.background': 'Background',
+  'dynamics.backgrounded': 'Running in background',
+  'dynamics.restore': 'Show',
+  'dynamics.stop': 'Stop',
+  'dynamics.close': 'Close',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -83,4 +89,10 @@ export const es: Record<keyof typeof en, string> = {
   'job.status.killed': 'cancelada',
   'job.status.failed': 'fallida',
   'job.stopFailed': 'No se pudo detener la tarea: {message}',
+  'dynamics.title': 'terminal-dynamics',
+  'dynamics.background': 'Background',
+  'dynamics.backgrounded': 'En segundo plano',
+  'dynamics.restore': 'Mostrar',
+  'dynamics.stop': 'Parar',
+  'dynamics.close': 'Cerrar',
 }
