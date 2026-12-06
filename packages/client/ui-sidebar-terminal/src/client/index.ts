@@ -20,6 +20,7 @@ import { JobOutputBody, type JobOutputBodyInjected } from './JobOutputBody.tsx'
 import { en, NS, es } from './locales.ts'
 import { TerminalOverviewRow, type TerminalOverviewRowInjected } from './OverviewRow.tsx'
 import { TerminalBody, type TerminalBodyInjected, type TerminalFrame, type TerminalScheme } from './TerminalBody.tsx'
+import { TerminalDynamics } from './TerminalDynamics.tsx'
 
 export { JOB_OUTPUT_KIND, TERMINAL_KIND } from './definition.tsx'
 export type { SidebarTerminalKey } from './locales.ts'
@@ -91,4 +92,8 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.slots.inject('sidebar.right.overview.nav', () => ctx.slots.register({
     name: 'sidebar.right.overview.nav', id: 'terminal', order: 30, locale: NS, inject: () => row,
   }, TerminalOverviewRow)), 'ui-sidebar-terminal: overview row')
+
+  ctx.effect(() => ctx.slots.inject('sidebar.right.overview.below', () => ctx.slots.register({
+    name: 'sidebar.right.overview.below', id: 'terminal-dynamics', order: 10, locale: NS, inject: () => terminal,
+  }, TerminalDynamics)), 'ui-sidebar-terminal: terminal-dynamics')
 }

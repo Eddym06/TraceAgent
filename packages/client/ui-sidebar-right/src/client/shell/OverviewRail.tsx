@@ -14,7 +14,7 @@
 import { useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
-import { IconChevronDownOutline14, IconGaugeOutline16, IconPlugOutline16 } from '@eddym06/traceagent-client-ui-primitives'
+import { IconChevronDownOutline14, IconGaugeOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore } from '@eddym06/traceagent-client-ui-slots'
 import type {} from '@eddym06/traceagent-client-ui-conversation/client'
 import type {} from '../contract/slots.ts'
@@ -29,8 +29,8 @@ export type OverviewRailProps =
   & PropsRenderSlots<
     | 'sidebar.right.overview.nav'
     | 'sidebar.right.overview.more'
-    | 'sidebar.right.overview.extensions'
     | 'sidebar.right.overview.tasks'
+    | 'sidebar.right.overview.below'
   >
 
 /**
@@ -41,7 +41,6 @@ export type OverviewRailProps =
 export function OverviewRail({ sessionId, useStore, t, renderSlot }: OverviewRailProps): ReactNode {
   // Opened on every mount: the fold below is a gesture for the moment, never a saved preference.
   const [open, setOpen] = useState(true)
-  const [extensionsOpen, setExtensionsOpen] = useState(false)
   const expanded = useStore(state => state.bySession[sessionId]?.layout.expanded ?? false)
 
   /** A row acts on its own tab and then says it is done; the island has nothing of its own to close. */
@@ -71,26 +70,11 @@ export function OverviewRail({ sessionId, useStore, t, renderSlot }: OverviewRai
         </button>
         <div className={css.panel} data-overview-panel aria-hidden={!open || undefined}>
           {renderSlot('sidebar.right.overview.nav', { dismiss })}
-          <button
-            type="button"
-            className={css.row}
-            data-overview-row
-            aria-expanded={extensionsOpen}
-            onClick={() => { setExtensionsOpen(current => !current) }}
-          >
-            <IconPlugOutline16 className={css.rowIcon} />
-            <span className={css.rowLabel}>{t('overview.extensions')}</span>
-            <IconChevronDownOutline14 className={clsx(css.chevron, extensionsOpen && css.chevronOpen)} />
-          </button>
-          {extensionsOpen && (
-            <div className={css.submenu} data-overview-extensions>
-              {renderSlot('sidebar.right.overview.extensions', { dismiss })}
-            </div>
-          )}
           {renderSlot('sidebar.right.overview.more', { dismiss })}
           {renderSlot('sidebar.right.overview.tasks', { dismiss })}
         </div>
       </div>
+      {renderSlot('sidebar.right.overview.below', { dismiss })}
     </aside>
   )
 }

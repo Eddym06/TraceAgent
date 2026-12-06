@@ -12,6 +12,26 @@ import type { HighlightSpan, ProgressiveLine, StreamingHighlightFrame } from './
 import { useViewportHighlighting } from './useViewportHighlighting.ts'
 import css from './CodeBlock.module.css'
 
+/** Terminal command runner wired by the host chat view when a fence holds a shell command. */
+export interface TerminalCommandRunner {
+  /** Localized label for the run button (e.g. "Run" / "Ejecutar"). */
+  readonly runLabel: string
+  /** Localized badge label when the fence omits an info string. */
+  readonly badgeLabel?: string | undefined
+  /** Execute the trimmed terminal command in terminal-dynamics. */
+  readonly onRun: (command: string) => void
+}
+
+const TERMINAL_FENCE_LANGS = new Set([
+  'bash', 'sh', 'zsh', 'shell', 'console', 'terminal', 'powershell', 'pwsh', 'cmd', 'bat',
+])
+
+/** Whether a markdown fence language tag represents a terminal command. */
+export function isTerminalCommandLang(lang: string | undefined): boolean {
+  if (lang === undefined) return false
+  return TERMINAL_FENCE_LANGS.has(lang.trim().toLowerCase())
+}
+
 export interface CodeBlockProps {
   /** The source text, rendered verbatim (trailing newline trimmed for display). */
   code: string
@@ -42,6 +62,11 @@ export interface CodeBlockProps {
    * without it no preview is offered.
    */
   htmlPreview?: HtmlPreviewLabels | undefined
+  /**
+   * Terminal command runner. When given, a settled shell/terminal fence is
+   * marked as terminal code and gets a Run button beside Copy.
+   */
+  terminalRun?: TerminalCommandRunner | undefined
 }
 
 /**
@@ -120,7 +145,7 @@ interface ProgressiveCache {
 }
 
 export function CodeBlock({
-  code, lang, streaming, className, contentRef, lineNumbers = false, copyLabel, copiedLabel, htmlPreview,
+  code, lang, streaming, className, contentRef, lineNumbers = false, copyLabel, copiedLabel, htmlPreview, terminalRun,
 }: CodeBlockProps) {
   const trimmed = code.endsWith('\n') ? code.slice(0, -1) : code
   const sourceLines = useMemo(() => trimmed.split('\n'), [trimmed])
@@ -276,6 +301,7 @@ export function CodeBlock({
   // A fence that is still streaming is not a page yet; only settled HTML can run.
   const previewable = htmlPreview !== undefined && streaming !== true && isHtmlSource(lang, trimmed)
   const running = previewable && previewing
+  const runnableTerminal = terminalRun !== undefined && streaming !== true && isTerminalCommandLang(lang) && trimmed.trim() !== ''
 
   const onCopy = useCallback(() => {
     if (copied) return
@@ -309,13 +335,21 @@ export function CodeBlock({
   return (
     <div ref={rootRef} className={clsx(css.block, 'md-code-block', lineNumbers && css.numbered, className)}
       data-line-numbers={lineNumbers || undefined}
+      data-terminal-code={runnableTerminal || undefined}
       style={lineNumbers ? {
         '--dsl-code-block-line-number-width': `${Math.max(2, String(sourceLines.length).length)}ch`,
       } as CSSProperties : undefined}>
       {/* These paired attributes are stable semantic hooks for owner styling and DOM tests. */}
       <div className={css.bannerWrap}>
         <div className={css.banner} data-code-block-banner>
-          <div className={css.infostring}>{lang ?? ''}</div>
+          <div className={css.infostring}>
+            {runnableTerminal && (
+              <svg className={css.terminalIcon} viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path d="M2.5 4.5L6.5 8l-4 3.5M8 11.5h5.5" {...STROKE} />
+              </svg>
+            )}
+            <span>{lang ?? (runnableTerminal ? (terminalRun.badgeLabel ?? 'terminal') : '')}</span>
+          </div>
           <div className={css.action}>
             {running && (
               <>
@@ -358,6 +392,21 @@ export function CodeBlock({
                     ? <rect x="3.5" y="3.5" width="9" height="9" rx="1.6" fill="currentColor" />
                     : <path d="M4.5 2.6v10.8a.6.6 0 0 0 .92.5l8.4-5.4a.6.6 0 0 0 0-1L5.42 2.1a.6.6 0 0 0-.92.5z" fill="currentColor" />}
                 </svg>
+              </button>
+            )}
+            {runnableTerminal && (
+              <button
+                type="button"
+                className={css.runButton}
+                data-code-block-run
+                aria-label={terminalRun.runLabel}
+                title={terminalRun.runLabel}
+                onClick={() => { terminalRun.onRun(trimmed) }}
+              >
+                <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
+                  <path d="M4.5 2.6v10.8a.6.6 0 0 0 .92.5l8.4-5.4a.6.6 0 0 0 0-1L5.42 2.1a.6.6 0 0 0-.92.5z" fill="currentColor" />
+                </svg>
+                <span>{terminalRun.runLabel}</span>
               </button>
             )}
             <button type="button" className={css.copyButton} onClick={onCopy}>

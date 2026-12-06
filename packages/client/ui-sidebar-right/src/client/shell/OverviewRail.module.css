@@ -9,13 +9,14 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  width: 272px;
+  gap: 8px;
+  width: 328px;
   height: 100%;
   padding: 8px;
   min-height: 0;
 }
 
-.rail:not([data-open]) {
+.rail:not([data-open]):not(:has([data-terminal-dynamics])) {
   width: auto;
 }
 

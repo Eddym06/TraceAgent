@@ -277,7 +277,7 @@ function parseTurnViewFocus(focus: string): number | undefined {
  */
 export function ChatView({
   useSession, useChat, useChatNode, useChatNodeProcess, useSessions, useStore, actions, renderSlot,
-  sessionId, openFile, openSkill, loadOlder, loadThrough, loadImage, openView, viewRequest, completeViewRequest,
+  sessionId, openFile, runTerminalCommand, openSkill, loadOlder, loadThrough, loadImage, openView, viewRequest, completeViewRequest,
   chatScroll, forkAt, resubmit, undoTurns, fileMentions, awayDigest, openSession, useTranscriptView, useProjection, t,
 }: ChatViewSlotProps) {
   const order = useChat(s => s.order)
@@ -1003,6 +1003,7 @@ export function ChatView({
             actions={actions}
             cwd={cwd}
             openFile={requestOpenFile}
+            runTerminalCommand={runTerminalCommand}
             openSkill={openSkill}
             inspectCall={inspectCall}
             forkAt={forkAt}

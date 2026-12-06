@@ -85,6 +85,8 @@ export interface ChatNodeOwnerProps {
   /** Open the current source file of a skill referenced by a sent message. */
   openSkill: (name: string) => void
   openFile: (path: string, options?: OpenFileOptions) => void
+  /** Execute a terminal command from a chat code block in terminal-dynamics. */
+  runTerminalCommand?: ((command: string) => void) | undefined
   inspectCall: (callId: ToolCallId) => void
   forkAt: (seq: number) => void
   /**
@@ -161,6 +163,8 @@ export interface ChatViewInjected {
   /** Open the current source file of a skill referenced by a sent message. */
   openSkill: (name: string) => void
   openFile: (path: string, options?: OpenFileOptions) => Promise<void>
+  /** Execute a terminal command from a chat code block in terminal-dynamics. */
+  runTerminalCommand?: ((command: string) => void) | undefined
   loadOlder: () => void
   /** Jump loader: page history back through seq; resolves when the window covers it. */
   loadThrough: (seq: SessionSeq) => Promise<void>

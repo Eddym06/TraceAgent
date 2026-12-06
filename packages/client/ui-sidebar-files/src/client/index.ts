@@ -26,7 +26,7 @@ import { GitTitle } from './GitTitle.tsx'
 import { en, es } from './locales.ts'
 import { createFilesStore } from './store.ts'
 import { createGitStore } from './git-store.ts'
-import { FilesRow, ReviewRow, totalsReader, type OverviewRowsInjected } from './OverviewRows.tsx'
+import { FilesRow, GitControlRow, ReviewRow, totalsReader, type OverviewRowsInjected } from './OverviewRows.tsx'
 
 export type { SidebarFilesKey } from './locales.ts'
 export type { DirLevel, FilesDiff, FilesState, FilesTabState, LevelState } from './store.ts'
@@ -95,4 +95,7 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.slots.inject('sidebar.right.overview.nav', () => ctx.slots.register({
     name: 'sidebar.right.overview.nav', id: 'files', order: 20, locale: NS, inject: () => overview,
   }, FilesRow)), 'ui-sidebar-files: overview files row')
+  ctx.effect(() => ctx.slots.inject('sidebar.right.overview.nav', () => ctx.slots.register({
+    name: 'sidebar.right.overview.nav', id: 'git-control', order: 25, locale: NS, inject: () => overview,
+  }, GitControlRow)), 'ui-sidebar-files: overview git-control row')
 }

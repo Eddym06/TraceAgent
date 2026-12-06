@@ -22,7 +22,7 @@ import clsx from 'clsx'
 import type * as Md from 'mdast'
 import type {} from 'mdast-util-math'
 import { normalizeUri } from 'micromark-util-sanitize-uri'
-import { CodeBlock } from './CodeBlock.tsx'
+import { CodeBlock, type TerminalCommandRunner } from './CodeBlock.tsx'
 import type { HtmlPreviewLabels } from './HtmlPreview.tsx'
 import { findBareFileNames, findPaths, folderOf, isBareFileName, isWholePath, joinPath } from '../path-refs.ts'
 import { PathRef } from './PathRef.tsx'
@@ -43,6 +43,8 @@ export interface MarkdownCodeLabels {
   mermaidLabel: string
   /** Preview chrome; when present, settled HTML fences offer a play button that runs them. */
   htmlPreview?: HtmlPreviewLabels | undefined
+  /** Terminal runner; when present, settled shell fences offer a Run button that executes them. */
+  terminalRun?: TerminalCommandRunner | undefined
 }
 
 /** Localized chrome for a Markdown document. */
@@ -472,6 +474,7 @@ function renderCode(node: Md.Code, key: Key, context: MarkdownRenderContext): Re
       copyLabel={context.labels.code.copyLabel}
       copiedLabel={context.labels.code.copiedLabel}
       htmlPreview={context.labels.code.htmlPreview}
+      terminalRun={context.labels.code.terminalRun}
     />
   )
 }

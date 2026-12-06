@@ -42,6 +42,8 @@ export interface AssistantMarkdownProps {
   mentions?: MarkdownFileMentions | undefined
   /** Opens a file in the viewer; with it, absolute paths in the prose become files and folders to open. */
   openFile?: ((path: string) => void | Promise<void>) | undefined
+  /** Execute a terminal command from a chat code block in terminal-dynamics. */
+  runTerminalCommand?: ((command: string) => void) | undefined
   /** The owning view's locale seat, passed down as a plain prop. */
   t: ChatViewSlotProps['t']
 }
@@ -49,11 +51,11 @@ export interface AssistantMarkdownProps {
 /** Reasoning block as the Think variant summary row (figma 39:28304). */
 export const AssistantMarkdown = memo(function AssistantMarkdown({
   blocks, streaming, interrupted, renderMessageImages,
-  reasoningHidden = false, reasoningInTimeline = false, revealProcess, mentions, openFile, t,
+  reasoningHidden = false, reasoningInTimeline = false, revealProcess, mentions, openFile, runTerminalCommand, t,
 }: AssistantMarkdownProps) {
   // Stable per locale revision (t identity changes on switch): a fresh object
   // per render would rebuild MarkdownText's component table every chunk.
-  const labels = useMemo(() => markdownLabels(t), [t])
+  const labels = useMemo(() => markdownLabels(t, runTerminalCommand), [t, runTerminalCommand])
   // Local media paths in the closing prose rewrite to the same-origin file
   // API (policy re-validation lives host-side). The vocabulary identity is
   // stable per page load because MarkdownText memoizes on it.

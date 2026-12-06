@@ -8,7 +8,10 @@ import type { ChatViewSlotProps } from './contract/slots.ts'
  * @param t - Chat locale seat.
  * @returns Labels for code fences and footnotes.
  */
-export function markdownLabels(t: ChatViewSlotProps['t']): MarkdownLabels {
+export function markdownLabels(
+  t: ChatViewSlotProps['t'],
+  onRunTerminalCommand?: (command: string) => void,
+): MarkdownLabels {
   return {
     code: {
       copyLabel: t('copy'),
@@ -22,6 +25,13 @@ export function markdownLabels(t: ChatViewSlotProps['t']): MarkdownLabels {
         expand: t('markdown.htmlPreview.expand'),
         collapse: t('markdown.htmlPreview.collapse'),
       },
+      ...(onRunTerminalCommand === undefined ? {} : {
+        terminalRun: {
+          runLabel: t('markdown.terminal.run'),
+          badgeLabel: t('markdown.terminal.badge'),
+          onRun: onRunTerminalCommand,
+        },
+      }),
     },
     footnotes: t('markdown.footnotes'),
   }

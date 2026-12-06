@@ -104,6 +104,11 @@ declare module '@eddym06/traceagent-client-ui-slots' {
      * conversation never grows an empty block.
      */
     'sidebar.right.overview.tasks': { kind: 'list'; scope: 'session'; owner: SidebarRightOverviewOwnerProps }
+    /**
+     * Content rendered directly below the Overview island inside the right
+     * column (such as the dynamic terminal window).
+     */
+    'sidebar.right.overview.below': { kind: 'list'; scope: 'session'; owner: SidebarRightOverviewOwnerProps }
   }
 }
 

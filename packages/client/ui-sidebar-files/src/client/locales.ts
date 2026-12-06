@@ -25,6 +25,7 @@ export type SidebarFilesKey = keyof typeof en
 export const en = {
   'type.label': 'Files',
   'overview.review': 'Review',
+  'overview.gitControl': 'Git Control',
   'changes.heading': 'Changed files',
   'guide.title': 'Workspace files',
   'guide.description': 'Browse files in this session\'s workspace',
@@ -102,6 +103,7 @@ export const en = {
 export const es: Record<keyof typeof en, string> = {
   'type.label': 'Archivos',
   'overview.review': 'Revisar',
+  'overview.gitControl': 'Git Control',
   'changes.heading': 'Archivos modificados',
   'guide.title': 'Archivos del espacio de trabajo',
   'guide.description': 'Explora los archivos del espacio de trabajo de esta sesión',
