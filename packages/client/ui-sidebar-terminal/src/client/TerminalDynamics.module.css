@@ -125,6 +125,21 @@
   box-sizing: border-box;
 }
 
+.window[data-backgrounded='true'] .body {
+  display: none;
+}
+
+.bgBadge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--ta-radius-pill);
+  background: var(--ta-hover);
+  color: var(--ta-ink-3);
+  font-size: var(--ta-text-2xs);
+  line-height: 15px;
+  white-space: nowrap;
+}
+
 .host {
   width: 100%;
   height: 100%;

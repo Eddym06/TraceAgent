@@ -78,6 +78,7 @@ export function TerminalDynamics({
   sessionId, open, stream, write, resize, close, scheme, onScheme, t,
 }: TerminalDynamicsProps): ReactNode {
   const [active, setActive] = useState<ActiveRun | null>(null)
+  const [backgrounded, setBackgrounded] = useState(false)
   const [status, setStatus] = useState<'connecting' | 'ready' | 'failed'>('connecting')
   const [errorMessage, setErrorMessage] = useState('')
   const hostRef = useRef<HTMLDivElement>(null)
@@ -92,6 +93,7 @@ export function TerminalDynamics({
       const detail = (event as CustomEvent<TerminalDynamicsRunDetail>).detail
       if (detail?.sessionId !== sessionId || detail.command.trim() === '') return
       runCounter.current += 1
+      setBackgrounded(false)
       setActive({ runId: runCounter.current, command: detail.command })
     }
     window.addEventListener(TERMINAL_DYNAMICS_RUN_EVENT, onRun)
@@ -204,22 +206,41 @@ export function TerminalDynamics({
       className={css.window}
       aria-label={t('dynamics.title')}
       data-terminal-dynamics=""
+      data-backgrounded={backgrounded || undefined}
     >
       <header className={css.header}>
         <div className={css.titleGroup}>
           <IconTerminalOutline16 />
           <span className={css.dot} data-state={status} aria-hidden="true" />
           <span className={css.title}>{t('dynamics.title')}</span>
+          {backgrounded && <span className={css.bgBadge}>{t('dynamics.backgrounded')}</span>}
         </div>
         <div className={css.controls}>
-          <button
-            type="button"
-            className={css.btn}
-            data-terminal-dynamics-background
-            onClick={() => { setActive(null) }}
-          >
-            {t('dynamics.background')}
-          </button>
+          {backgrounded ? (
+            <button
+              type="button"
+              className={css.btn}
+              data-terminal-dynamics-restore
+              onClick={() => {
+                setBackgrounded(false)
+                window.requestAnimationFrame(() => {
+                  refit()
+                  termRef.current?.focus()
+                })
+              }}
+            >
+              {t('dynamics.restore')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={css.btn}
+              data-terminal-dynamics-background
+              onClick={() => { setBackgrounded(true) }}
+            >
+              {t('dynamics.background')}
+            </button>
+          )}
           <button
             type="button"
             className={css.btn}
@@ -236,6 +257,7 @@ export function TerminalDynamics({
             title={t('dynamics.close')}
             onClick={() => {
               close(sessionId, TERMINAL_DYNAMICS_ID)
+              setBackgrounded(false)
               setActive(null)
             }}
           >

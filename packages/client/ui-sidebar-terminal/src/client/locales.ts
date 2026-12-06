@@ -52,6 +52,8 @@ export const en = {
   'job.stopFailed': 'The task could not be stopped: {message}',
   'dynamics.title': 'terminal-dynamics',
   'dynamics.background': 'Background',
+  'dynamics.backgrounded': 'Running in background',
+  'dynamics.restore': 'Show',
   'dynamics.stop': 'Stop',
   'dynamics.close': 'Close',
 } satisfies Record<string, string>
@@ -89,6 +91,8 @@ export const es: Record<keyof typeof en, string> = {
   'job.stopFailed': 'No se pudo detener la tarea: {message}',
   'dynamics.title': 'terminal-dynamics',
   'dynamics.background': 'Background',
+  'dynamics.backgrounded': 'En segundo plano',
+  'dynamics.restore': 'Mostrar',
   'dynamics.stop': 'Parar',
   'dynamics.close': 'Cerrar',
 }
