@@ -1,34 +1,99 @@
+<div align="center">
+
+<img src="apps/web/public/icon-192.png" alt="TraceAgent logo" width="96" height="96" />
+
 # TraceAgent
+
+**Open-source, plugin-first AI agent harness for coding, terminal workflows, and workspace automation.**
+
+[![Based on DeepSeek Harness](https://img.shields.io/badge/Based%20on-DeepSeek%20Harness-4f46e5)](https://github.com/deepseek-ai/deepseek-harness) [![Powered by Cordis](https://img.shields.io/badge/Architecture-Cordis%20Plugins-0ea5e9)](https://github.com/cordiverse/cordis) [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE) [![Node.js](https://img.shields.io/badge/Node.js-22.19%2B%20%7C%2024%2B-339933)](package.json)
 
 English | [中文](README.zh.md)
 
-TraceAgent is an open-source agent harness based on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
+</div>
 
-It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+---
 
-Documentation: a GitHub Pages site is planned at `https://Eddym06.github.io/TraceAgent/`; until it is published, the [docs tree](docs/) is the reference.
+## What is TraceAgent?
 
-## Developer preview
+**TraceAgent** is an open-source agent harness based on [**DeepSeek Harness**](https://github.com/deepseek-ai/deepseek-harness), redesigned around an **everything-is-a-plugin** architecture powered by [Cordis](https://github.com/cordiverse/cordis) ([_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)).
 
-TraceAgent is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
+Whether you prefer a **Desktop app**, a **local Web workspace**, or a **terminal CLI**, TraceAgent gives you a unified agent environment with durable sessions, live file review & Git Source Control, interactive terminals (`terminal-dynamics`), MCP servers, skills, and extensible model providers.
 
-Review the [safety notice](SAFETY.md) before running the project.
+> **Developer preview:** TraceAgent iterates rapidly and may introduce breaking changes. Review the [safety notice](SAFETY.md) before running untrusted tasks or plugins.
+
+---
+
+## Key Features
+
+- **Desktop, Web & CLI** — Run as a standalone Electron desktop application, a browser-based workspace (`http://127.0.0.1:3080`), an interactive terminal UI (`tui`), or a one-shot `headless` command.
+- **Interactive Workspace & Git Control** — Inspect changed files, review diffs, stage/commit/push from the built-in Source Control panel, and rewind turns safely.
+- **Terminal & `terminal-dynamics`** — Execute terminal commands directly from chat code blocks in a compact live terminal window whose output the agent can read.
+- **Everything-is-a-Plugin** — Compose tools, LLM providers, MCP servers, skills, hooks, and UI panels through Cordis profiles without modifying the core loop.
+- **Durable Local Data** — Sessions, settings, and helper tools stay locally under `~/.ta` (override with `TA_HOME`).
+
+---
+
+## Quick Start
+
+Set your model API key in your environment (or configure providers later from **Settings → Models** in the UI):
+
+```sh
+export DEEPSEEK_API_KEY="your-api-key"
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:DEEPSEEK_API_KEY = "your-api-key"
+```
+
+---
 
 ## Run
 
-### Run from `npm`
+### 1. Desktop App (`.exe` / Electron)
 
-Install `Node.js`, then run:
+TraceAgent ships a native Electron desktop shell (`apps/desktop`).
+
+- **Windows Installer (`.exe`)**: Download the latest `.exe` installer from [GitHub Releases](https://github.com/Eddym06/TraceAgent/releases) and run it to install TraceAgent on Windows.
+- **Build the `.exe` installer from source** (Windows):
+
+```sh
+git clone https://github.com/Eddym06/TraceAgent.git
+cd TraceAgent
+node install.mjs
+pnpm run package:desktop:win:x64:unsigned
+```
+
+- **Launch Electron directly from source**:
+
+```sh
+pnpm run start:desktop
+```
+
+Use `pnpm run dev:desktop` if you want to rebuild all workspace packages before launching Electron.
+
+---
+
+### 2. Web Workspace from Terminal
+
+Launch the Web UI directly with `npx` (requires Node.js `>=22.19` or `>=24`):
 
 ```sh
 npx @eddym06/traceagent web
 ```
 
-The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it in the default browser for a local launch. An SSH launch only prints the host URL because the SSH client or editor owns the local forwarded address. Pass `--no-open` to run the server without opening a browser. See [Web UI guide](docs/user/guide/index.md).
+By default, this starts the server at `http://127.0.0.1:3080` and opens your browser automatically.
 
-### Run from source
+Common flags:
 
-To run from a repository checkout:
+```sh
+# Run on a custom port without opening a browser tab
+npx @eddym06/traceagent web --port 4000 --no-open
+```
+
+#### Run from source
 
 ```sh
 git clone https://github.com/Eddym06/TraceAgent.git
@@ -37,31 +102,84 @@ node install.mjs
 pnpm traceagent web
 ```
 
-`node install.mjs` (or `install.cmd` on Windows, `./install.sh` elsewhere) prepares everything TraceAgent needs: it checks Node, gets `pnpm`, installs the dependencies, builds the project, and installs the optional helper tools into `~/.ta/tools` (markitdown for reading PDF and Office files, and the TypeScript language server for code navigation). Nothing is installed globally, and a helper that fails to install only produces a warning. `node install.mjs --check` reports what is present without changing anything; `--skip-tools`, `--skip-deps`, `--skip-build` and `--home <dir>` narrow it.
+`node install.mjs` (or `install.cmd` on Windows, `./install.sh` on macOS/Linux) checks Node.js, sets up `pnpm`, installs dependencies, builds the workspace, and installs optional helpers into `~/.ta/tools`.
 
-To do the steps by hand instead: `pnpm install`, `pnpm run build`, then `pnpm traceagent web`. `pnpm traceagent web` uses the built artifacts without rebuilding.
+For active development with automatic rebuilds and hot reload:
 
-To work on TraceAgent itself, run `pnpm traceagent dev` instead: one command starts the server and keeps everything rebuilt. Edits to the browser side reload the open page by themselves, and edits to the server side rebuild that package and restart the server. It builds once first if there is no build (`--rebuild` forces it, `--no-build` skips it), passes other flags to the web app, and prints in Spanish or English according to your system language (`TRACEAGENT_LANG=es` or `en` overrides it).
+```sh
+pnpm traceagent dev
+```
 
-TraceAgent keeps its data (sessions, settings, tools) in `~/.ta`. Set `TA_HOME` to use another folder.
+---
 
-## Community and support
+### 3. CLI (`tui` & `headless`)
 
-- Submit feedback or bug reports through [GitHub Discussions](https://github.com/Eddym06/TraceAgent/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/Ycq5dCaS4">TraceAgent Discord community</a>.
+You can also use TraceAgent directly from your terminal without opening a browser or Electron window.
 
-## Contributing
+#### Interactive Terminal UI (`tui`)
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+```sh
+npx @eddym06/traceagent --profile tui
+```
 
-## Development
+Or from a source checkout:
 
-Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
+```sh
+pnpm traceagent --profile tui
+```
 
-For agents, follow [AGENTS.md](AGENTS.md).
+#### One-Shot Headless Execution (`headless`)
 
-## Citation
+Run a single task, print the result, and exit:
+
+```sh
+npx @eddym06/traceagent --profile headless "inspect this repository and summarize the architecture"
+```
+
+Or from source:
+
+```sh
+pnpm traceagent --profile headless "run the unit tests and fix any failure"
+```
+
+#### Profiles & Plugins
+
+TraceAgent composes capabilities through named profiles (for example `web`, `tui`, `headless`, or custom profiles):
+
+```sh
+# Create a custom profile from the default web template and boot it
+traceagent --profile my-workspace --from-default-profile web
+
+# Inspect available CLI options for a profile
+traceagent --profile web --help
+```
+
+---
+
+## Documentation
+
+| Resource | Description |
+|---|---|
+| [Web UI Guide](docs/user/guide/index.md) | Walkthrough of sessions, models, MCP, memory, and workspace tools |
+| [Docs Tree](docs/) | Full user and contributor documentation |
+| [Architecture](docs/architecture.md) | Plugin composition, core loop, capability seams, and extension points |
+| [Development Guide](docs/development.md) | Contributor setup, testing, and CI gates |
+| [Agent Rules](AGENTS.md) | Standing conventions for AI agents working in this repository |
+
+---
+
+## Community & Support
+
+- **Questions & Ideas**: [GitHub Discussions](https://github.com/Eddym06/TraceAgent/discussions)
+- **Plugin Discovery**: Tag your plugin repository with [`dsh-plugin`](https://github.com/topics/dsh-plugin)
+- **Chat**: [TraceAgent Discord Community](https://discord.gg/Ycq5dCaS4)
+- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md)
+
+---
+
+## Upstream & Citation
+
+TraceAgent is based on [**DeepSeek Harness**](https://github.com/deepseek-ai/deepseek-harness).
 
 ```bibtex
 @misc{traceagent2026,
@@ -75,6 +193,4 @@ For agents, follow [AGENTS.md](AGENTS.md).
 
 ## License
 
-[MIT](LICENSE)
-
-Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE) — Third-party dependencies and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
