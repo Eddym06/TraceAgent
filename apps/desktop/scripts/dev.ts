@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DESKTOP_HOST_PROTOCOL_VERSION } from '../src/host-protocol.ts'
@@ -60,7 +61,7 @@ async function launchElectron(): Promise<void> {
   const mainPort = debugPort('TRACEAGENT_DESKTOP_MAIN_INSPECT_PORT', 9229)
   const rendererPort = debugPort('TRACEAGENT_DESKTOP_RENDERER_DEBUG_PORT', 9222)
   const hostPort = debugPort('TRACEAGENT_DESKTOP_HOST_INSPECT_PORT', 9230)
-  const home = resolve(process.env.TA_HOME ?? join(DEVELOPMENT_ROOT, 'home'))
+  const home = resolve(process.env.TA_HOME ?? join(homedir(), '.ta'))
   const userData = join(DEVELOPMENT_ROOT, 'electron-user-data')
   const environment: NodeJS.ProcessEnv = {
     ...process.env,
