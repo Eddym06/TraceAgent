@@ -54,35 +54,40 @@ async function runPackageScript(script: string, cwd: string): Promise<void> {
   await run(process.execPath, [packageManager, 'run', script], cwd)
 }
 
-async function launchElectron(): Promise<void> {
+async function launchElectron(debug: boolean): Promise<void> {
   const require = createRequire(import.meta.url)
   const electron: unknown = require('electron')
   if (typeof electron !== 'string') throw new Error('desktop development: electron executable is unavailable')
-  const mainPort = debugPort('TRACEAGENT_DESKTOP_MAIN_INSPECT_PORT', 9229)
-  const rendererPort = debugPort('TRACEAGENT_DESKTOP_RENDERER_DEBUG_PORT', 9222)
-  const hostPort = debugPort('TRACEAGENT_DESKTOP_HOST_INSPECT_PORT', 9230)
   const home = resolve(process.env.TA_HOME ?? join(homedir(), '.ta'))
   const userData = join(DEVELOPMENT_ROOT, 'electron-user-data')
   const environment: NodeJS.ProcessEnv = {
     ...process.env,
     TA_HOME: home,
-    TRACEAGENT_DESKTOP_HOST_INSPECT_PORT: String(hostPort),
     TRACEAGENT_DESKTOP_NODE_BINARY: process.execPath,
-    TRACEAGENT_DESKTOP_OPEN_DEVTOOLS: process.env.TRACEAGENT_DESKTOP_OPEN_DEVTOOLS ?? '1',
-    ELECTRON_ENABLE_LOGGING: process.env.ELECTRON_ENABLE_LOGGING ?? '1',
+    TRACEAGENT_DESKTOP_OPEN_DEVTOOLS: process.env.TRACEAGENT_DESKTOP_OPEN_DEVTOOLS ?? (debug ? '1' : '0'),
   }
-  console.log(`desktop development: TA_HOME=${home}`)
-  console.log(`desktop development: inspectors main=${String(mainPort)}, renderer=${String(rendererPort)}, host=${String(hostPort)}`)
-  await run(electron, [
-    `--inspect=127.0.0.1:${String(mainPort)}`,
-    `--remote-debugging-port=${String(rendererPort)}`,
-    `--user-data-dir=${userData}`,
-    APP_ROOT,
-  ], APP_ROOT, environment)
+  const args: string[] = []
+  if (debug) {
+    const mainPort = debugPort('TRACEAGENT_DESKTOP_MAIN_INSPECT_PORT', 9229)
+    const rendererPort = debugPort('TRACEAGENT_DESKTOP_RENDERER_DEBUG_PORT', 9222)
+    const hostPort = debugPort('TRACEAGENT_DESKTOP_HOST_INSPECT_PORT', 9230)
+    environment.TRACEAGENT_DESKTOP_HOST_INSPECT_PORT = String(hostPort)
+    environment.ELECTRON_ENABLE_LOGGING = process.env.ELECTRON_ENABLE_LOGGING ?? '1'
+    args.push(`--inspect=127.0.0.1:${String(mainPort)}`, `--remote-debugging-port=${String(rendererPort)}`)
+    console.log(`desktop development: inspectors main=${String(mainPort)}, renderer=${String(rendererPort)}, host=${String(hostPort)}`)
+  }
+  args.push(`--user-data-dir=${userData}`, APP_ROOT)
+  await run(electron, args, APP_ROOT, environment)
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { 'skip-build': { type: 'boolean', default: false } } })
+  const { values } = parseArgs({
+    options: {
+      'skip-build': { type: 'boolean', default: false },
+      debug: { type: 'boolean', default: false },
+    },
+  })
+  const debug = values.debug || process.env.TRACEAGENT_DESKTOP_DEBUG === '1'
   if (!values['skip-build']) {
     await runPackageScript('build', REPOSITORY_ROOT)
     await runPackageScript('build', APP_ROOT)
@@ -109,7 +114,7 @@ async function main(): Promise<void> {
     dependencyDir: join(REPOSITORY_ROOT, 'node_modules', '.pnpm', 'node_modules'),
     release,
   })
-  await launchElectron()
+  await launchElectron(debug)
 }
 
 main().catch((error: unknown) => {
