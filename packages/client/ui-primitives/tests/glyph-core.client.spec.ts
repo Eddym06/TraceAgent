@@ -265,10 +265,10 @@ describe('glyph palettes', () => {
   })
 
   it('falls back to the colourful original on light surfaces', () => {
-    expect(getGlyphPalette(undefined, 'light')).toBe(getGlyphPalette('original'))
-    expect(getGlyphPalette('nope', 'light')).toBe(getGlyphPalette('original'))
+    expect(getGlyphPalette(undefined, 'light')).toBe(getGlyphPalette('obsidian-ink'))
+    expect(getGlyphPalette('nope', 'light')).toBe(getGlyphPalette('obsidian-ink'))
     expect(getGlyphPalette(undefined, 'dark')).toBe(getGlyphPalette('neutral'))
-    expect(DEFAULT_GLYPH_PALETTES).toEqual({ dark: 'neutral', light: 'original' })
+    expect(DEFAULT_GLYPH_PALETTES).toEqual({ dark: 'neutral', light: 'obsidian-ink' })
   })
 
   it('falls back to the default for a missing or unknown name', () => {

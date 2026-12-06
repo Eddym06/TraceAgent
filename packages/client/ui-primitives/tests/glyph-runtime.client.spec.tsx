@@ -365,7 +365,7 @@ describe('TraceGlyph markup', () => {
 
   it('falls back to the colourful original on light surfaces and to graphite on dark ones', () => {
     const light = render(<TraceGlyph variant="flat" tone="light" />)
-    expect(svgOf(light.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('original').flat.light[1].toLowerCase())
+    expect(svgOf(light.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('obsidian-ink').flat.light[1].toLowerCase())
     light.unmount()
     const dark = render(<TraceGlyph variant="flat" tone="dark" />)
     expect(svgOf(dark.container).innerHTML.toLowerCase()).toContain(getGlyphPalette('neutral').flat.dark[1].toLowerCase())
@@ -373,7 +373,7 @@ describe('TraceGlyph markup', () => {
 
   it('follows the palette and tone named on the body', async () => {
     const { container } = render(<TraceGlyph variant="flat" />)
-    expect(svgOf(container).innerHTML.toLowerCase()).toContain(getGlyphPalette('original').flat.light[1].toLowerCase())
+    expect(svgOf(container).innerHTML.toLowerCase()).toContain(getGlyphPalette('obsidian-ink').flat.light[1].toLowerCase())
     act(() => {
       document.body.setAttribute('data-ds-dark-theme', '')
       document.body.setAttribute('data-ta-glyph-palette', 'neutral')

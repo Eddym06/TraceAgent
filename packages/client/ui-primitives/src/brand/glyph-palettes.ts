@@ -47,7 +47,7 @@ export const DEFAULT_GLYPH_PALETTE: GlyphPaletteName = 'neutral'
  */
 export const DEFAULT_GLYPH_PALETTES: Readonly<Record<GlyphTone, GlyphPaletteName>> = {
   dark: DEFAULT_GLYPH_PALETTE,
-  light: 'original',
+  light: 'obsidian-ink',
 }
 
 const registry = new Map<GlyphPaletteName, GlyphPalette>()
@@ -112,4 +112,23 @@ registerGlyphPalette('neutral', {
   },
   beam: { dark: '#fff3df', light: '#7a6232' },
   surface: '#0c0d0f',
+})
+
+registerGlyphPalette('obsidian-ink', {
+  label: 'Obsidian Ink',
+  toneMap: {
+    r: [0.037, 0.067, 0.216, 0.318, 0.420, 0.470],
+    g: [0.052, 0.094, 0.255, 0.351, 0.447, 0.501],
+    b: [0.084, 0.153, 0.318, 0.410, 0.502, 0.562],
+  },
+  flat: {
+    dark: ['#f7f4ee', '#d6d3cc', '#a3a09a'],
+    light: ['#111827', '#374151', '#6b7280'],
+  },
+  head: {
+    dark: ['#f1dcb4', '#d9b77e'],
+    light: ['#4b5563', '#111827'],
+  },
+  beam: { dark: '#fff3df', light: '#111827' },
+  surface: '#ffffff',
 })
