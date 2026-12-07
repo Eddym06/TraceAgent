@@ -26,7 +26,6 @@ export function createElectronBuilderConfig(
   hostPlatform = process.platform,
   hostArch = process.arch,
 ) {
-  const appId = resolveDesktopAppId(env)
   const targetPlatform = env.TRACEAGENT_DESKTOP_TARGET_PLATFORM
   const resolvedPlatform = targetPlatform ?? hostPlatform
   const resolvedArch = env.TRACEAGENT_DESKTOP_TARGET_ARCH ?? hostArch
@@ -35,6 +34,11 @@ export function createElectronBuilderConfig(
   }
   const unsigned = env.TRACEAGENT_DESKTOP_UNSIGNED === '1'
   if (unsigned && resolvedPlatform !== 'win32') throw new Error('desktop package: unsigned builds require Windows')
+  const appId = resolveDesktopAppId(
+    unsigned && !env.TRACEAGENT_DESKTOP_APP_ID?.trim()
+      ? { ...env, TRACEAGENT_DESKTOP_APP_ID: 'com.eddym06.traceagent' }
+      : env,
+  )
   const packagesMacOS = targetPlatform === 'darwin' || (targetPlatform === undefined && hostPlatform === 'darwin')
   const packagesWindows = targetPlatform === 'win32'
   const macOSSigning = packagesMacOS ? resolveMacOSSigningEnvironment(env) : undefined
