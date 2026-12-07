@@ -21,14 +21,12 @@ export interface CommandResult {
   readonly stderr: string
 }
 
-/**
- * Run a command and capture its output without judging the exit status.
- * @param command - executable name.
- * @param args - command arguments.
- * @param options - working directory and environment.
- * @returns The exit status and captured streams.
- */
-export function attempt(command: string, args: readonly string[], options: RunOptions = {}): CommandResult {
+function runSyncCommand(
+  command: string,
+  args: readonly string[],
+  options: RunOptions,
+  stdio?: ['inherit', 'pipe', 'pipe'],
+) {
   // Windows installs npm and pnpm as .cmd shims. Node cannot launch those
   // directly without a shell, while the same command names resolve normally
   // on POSIX.
@@ -38,9 +36,22 @@ export function attempt(command: string, args: readonly string[], options: RunOp
     cwd: options.cwd,
     env: options.env,
     encoding: 'utf8',
+    ...(stdio !== undefined ? { stdio } : {}),
     ...(windowsShim ? { shell: true } : {}),
   })
   if (result.error !== undefined) throw result.error
+  return result
+}
+
+/**
+ * Run a command and capture its output without judging the exit status.
+ * @param command - executable name.
+ * @param args - command arguments.
+ * @param options - working directory and environment.
+ * @returns The exit status and captured streams.
+ */
+export function attempt(command: string, args: readonly string[], options: RunOptions = {}): CommandResult {
+  const result = runSyncCommand(command, args, options)
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
@@ -53,13 +64,7 @@ export function attempt(command: string, args: readonly string[], options: RunOp
  * @returns The exit status and captured streams.
  */
 export function attemptEchoed(command: string, args: readonly string[], options: RunOptions = {}): CommandResult {
-  const result = spawnSync(command, [...args], {
-    cwd: options.cwd,
-    env: options.env,
-    encoding: 'utf8',
-    stdio: ['inherit', 'pipe', 'pipe'],
-  })
-  if (result.error !== undefined) throw result.error
+  const result = runSyncCommand(command, args, options, ['inherit', 'pipe', 'pipe'])
   if (result.stdout !== '') process.stdout.write(result.stdout)
   if (result.stderr !== '') process.stderr.write(result.stderr)
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
