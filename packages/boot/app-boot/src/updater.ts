@@ -570,7 +570,8 @@ export async function applyIncrementalUpdate(
     }
 
     if (check.needsWebBuild) {
-      log('[updater] Rebuilding web bundle...')
+      log('[updater] Rebuilding client plugins and web bundle...')
+      await runPnpm(['run', 'build:lib:client'], repoRoot)
       await runPnpm(['run', 'build:web'], repoRoot)
     }
 
