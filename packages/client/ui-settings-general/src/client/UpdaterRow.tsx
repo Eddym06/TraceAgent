@@ -159,7 +159,8 @@ export function UpdaterRow({ t }: UpdaterRowProps) {
           disabled={busy !== 'idle'}
           onClick={() => { void handleToggleAutoUpdate() }}
         >
-          {t('updater.autoUpdate')}
+          <span className={css.toggleDot} aria-hidden="true" />
+          <span>{t('updater.autoUpdate')}</span>
         </button>
         <button
           type="button"

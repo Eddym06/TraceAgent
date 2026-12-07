@@ -50,22 +50,46 @@
   gap: 8px;
   height: 32px;
   padding: 0 12px;
-  border: 0.5px solid var(--ta-line-2);
+  border: 1px solid var(--ta-line-3);
   border-radius: var(--ta-radius-pill);
+  corner-shape: round;
   background: var(--ta-surface-2);
   font: inherit;
   font-size: var(--ta-text-xs);
-  color: var(--ta-ink);
+  font-weight: 500;
+  color: var(--ta-ink-2);
   cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.toggleDot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  background: var(--ta-ink-4);
+  transition: background-color 150ms ease, transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .toggle[aria-pressed='true'] {
-  border-color: var(--ta-accent);
-  color: var(--ta-accent);
+  background: var(--ta-accent);
+  border-color: transparent;
+  color: var(--ta-on-accent);
+}
+
+.toggle[aria-pressed='true'] .toggleDot {
+  background: var(--ta-ok);
+  transform: scale(1.15);
 }
 
 .toggle:hover:not(:disabled) {
-  background: var(--ta-hover);
+  opacity: 0.92;
+}
+
+.toggle:active:not(:disabled),
+.button:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .button {
@@ -75,12 +99,14 @@
   padding: 0 14px;
   border: none;
   border-radius: var(--ta-radius-pill);
+  corner-shape: round;
   background: var(--ta-surface-2);
   font: inherit;
   font-size: var(--ta-text-xs);
   font-weight: 500;
   color: var(--ta-ink);
   cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 150ms ease;
 }
 
 .buttonPrimary {
@@ -96,4 +122,17 @@
 .toggle:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle,
+  .toggleDot,
+  .button {
+    transition: none;
+  }
+  .toggle:active:not(:disabled),
+  .button:active:not(:disabled),
+  .toggle[aria-pressed='true'] .toggleDot {
+    transform: none;
+  }
 }
