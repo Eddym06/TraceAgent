@@ -118,6 +118,9 @@ function schedule() {
   if (timer === null) timer = setTimeout(flush, workerData.batchMs)
 }
 try {
+  // A recursive fs.watch does not throw for a missing root on Linux, so the root
+  // is verified here instead of leaving the refusal to the watcher.
+  if (!fs.statSync(root).isDirectory()) throw new Error('watch root is not a directory: ' + root)
   watcher = fs.watch(root, { recursive: true }, (event, name) => {
     if (name === null || name === undefined) {
       overflow = true
