@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "echo \"No external dependencies required\"",
+  "buildCommand": "node scripts/build.mjs",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/manifest.json",
+      "destination": "/api/version"
+    },
+    {
+      "source": "/api/version.json",
+      "destination": "/api/version"
+    },
+    {
+      "source": "/_/harness/desktop/stable/:target/:file",
+      "destination": "/api/desktop/:target/:file"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Cache-Control", "value": "public, max-age=15, s-maxage=30, stale-while-revalidate=60" }
+      ]
+    }
+  ]
+}

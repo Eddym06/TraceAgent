@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Actualizador de TraceAgent</title>
+  <meta name="description" content="Portal oficial de versiones y actualizaciones incrementales de TraceAgent." />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="badge"><span class="dot"></span> Canal activo: <code>main</code></div>
+      <h1>Actualizador de TraceAgent</h1>
+      <p class="subtitle">
+        Servicio central de manifiestos y descargas conectado a <code>Eddym06/TraceAgent</code>.
+        Cada cambio en <code>main</code> actualiza este portal automáticamente.
+      </p>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <div class="card-head">
+          <h2>Última compilación</h2>
+          <span class="pill" id="status-pill">Consultando…</span>
+        </div>
+        <dl class="meta">
+          <div><dt>Versión</dt><dd id="meta-version">—</dd></div>
+          <div><dt>Commit</dt><dd><code id="meta-sha">—</code></dd></div>
+          <div><dt>Mensaje</dt><dd id="meta-message">—</dd></div>
+          <div><dt>Autor</dt><dd id="meta-author">—</dd></div>
+          <div><dt>Publicado</dt><dd id="meta-date">—</dd></div>
+        </dl>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>Actualización incremental</h2>
+          <span class="pill pill-accent">Auto-update ON</span>
+        </div>
+        <p class="card-copy">
+          TraceAgent consulta <code>/api/version.json</code> al iniciar en cualquier modo
+          (Web, Desktop, CLI, Headless, SDK). Al detectar un nuevo commit en <code>main</code>,
+          identifica únicamente los paquetes modificados mediante <code>git diff</code> y compila
+          solo lo necesario.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="/api/version.json" target="_blank" rel="noreferrer">Ver manifiesto JSON</a>
+          <a class="btn btn-secondary" href="https://github.com/Eddym06/TraceAgent/releases" target="_blank" rel="noreferrer">Releases Desktop</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="card endpoints">
+      <h2>Endpoints públicos</h2>
+      <ul class="endpoint-list">
+        <li>
+          <span class="tag">Manifiesto</span>
+          <code id="ep-manifest">/api/version.json</code>
+        </li>
+        <li>
+          <span class="tag">Desktop Win</span>
+          <code>/_/harness/desktop/stable/win-x64/</code>
+        </li>
+        <li>
+          <span class="tag">Desktop Mac (ARM64)</span>
+          <code>/_/harness/desktop/stable/mac-arm64/</code>
+        </li>
+      </ul>
+    </section>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

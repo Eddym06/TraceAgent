@@ -1,0 +1,11 @@
+{
+  "name": "@eddym06/traceagent-updater-web",
+  "description": "Web portal and update manifest service for TraceAgent on Vercel",
+  "version": "0.1.5-rc.2",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  }
+}

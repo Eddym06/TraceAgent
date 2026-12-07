@@ -605,6 +605,8 @@ importers:
         specifier: workspace:^
         version: link:../web
 
+  apps/updater-web: {}
+
   apps/web:
     devDependencies:
       '@eddym06/cordis-plugin-group':
