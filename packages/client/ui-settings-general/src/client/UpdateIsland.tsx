@@ -186,7 +186,9 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
           </div>
 
           <footer className={css.footer}>
-            <span className={css.fileLabel}>{notes.file}</span>
+            <span className={css.fileLabel}>
+              {notes.version ? `TraceAgent v${notes.version}` : 'TraceAgent'}
+            </span>
             <button
               type="button"
               className={css.exitBtn}
