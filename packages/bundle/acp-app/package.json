@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-acp-app",
   "description": "The ta ACP profile bundle: automation-only JSON-RPC stdio and process lifecycle over ta-base",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

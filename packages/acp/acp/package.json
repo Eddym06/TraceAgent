@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-acp",
   "description": "Automation-only Agent Client Protocol server for driving TraceAgent agents over JSON-RPC stdio",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

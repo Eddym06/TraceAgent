@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-verify-before-finish",
   "description": "Finish gate plugin: asks the model to verify, or say it could not, when a turn ends after file changes with no check run since",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

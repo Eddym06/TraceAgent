@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-host-mcp-manager",
   "description": "Remote service that lists, adds, removes, and describes the MCP servers of this installation's profile",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

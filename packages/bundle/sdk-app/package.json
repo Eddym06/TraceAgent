@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-sdk-app",
   "description": "The ta SDK profile bundle: stdio JSON-RPC serving and process lifecycle over ta-base",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

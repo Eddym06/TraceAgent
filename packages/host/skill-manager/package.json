@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-host-skill-manager",
   "description": "Remote service that lists, creates, removes, and describes the skills of this installation",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

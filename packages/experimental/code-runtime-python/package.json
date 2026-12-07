@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-experimental-code-runtime-python",
   "description": "CPython subprocess implementation of the TraceAgent code-execution seam",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Eddym06/TraceAgent.git",

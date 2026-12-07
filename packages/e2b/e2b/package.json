@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-e2b",
   "description": "Shared E2B sandbox lifecycle for TraceAgent provider adapters",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

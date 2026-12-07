@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-system-prompt",
   "description": "System prompt assembly registry for the TraceAgent",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-storage-json",
   "description": "JSON file KV storage backend for the TraceAgent storage hub",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

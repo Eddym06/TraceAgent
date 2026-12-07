@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-client-ui-sidebar-browser",
   "description": "Browser tab type for the right Sidebar: a live mirror of the agent's browser session, and the browser_* tool rows",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

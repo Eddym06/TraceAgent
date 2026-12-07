@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-terminal",
   "description": "Persistent PTY session seam for the TraceAgent — owner-scoped ids, backend registry, interactive sends, reads, signals, and awaited cleanup",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

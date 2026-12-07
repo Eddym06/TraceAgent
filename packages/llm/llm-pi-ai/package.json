@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-llm-pi-ai",
   "description": "pi-ai-backed DeepSeek adapter for the TraceAgent LLM seam (design-verification twin of ta-llm-deepseek)",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tools",
   "description": "Tool registry and execution pipeline for the TraceAgent",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-client-ui-remote-access",
   "description": "Remote-control composer action: pairs a phone with its own token and manages the paired devices",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

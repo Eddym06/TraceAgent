@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-package-manifest",
   "description": "Shared type declarations for package.json.ta configuration fields",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

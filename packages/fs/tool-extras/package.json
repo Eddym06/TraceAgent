@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-extras",
   "description": "Model-facing document reading through markitdown and local port inspection",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

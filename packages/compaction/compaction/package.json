@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-compaction",
   "description": "Abstract compaction service seam (ctx.compaction) for the TraceAgent",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

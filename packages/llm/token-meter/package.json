@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-token-meter",
   "description": "Replay-aware token measurement service (ctx.tokenMeter) for the TraceAgent",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

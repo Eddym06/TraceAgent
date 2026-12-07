@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-shell-env",
   "description": "Tool-independent managed TA_* shell environment registry",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-edit-validation",
   "description": "Post-edit validation service that runs a deployment's configured checks before a mutating tool commits",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

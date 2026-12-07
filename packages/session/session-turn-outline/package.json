@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-session-turn-outline",
   "description": "Whole-log turn outline projection (turnOutline) for the TraceAgent",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

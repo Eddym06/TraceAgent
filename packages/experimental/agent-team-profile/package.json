@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-experimental-agent-team-profile",
   "description": "Experimental profile bundle enabling Agent Teams over ta-base",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

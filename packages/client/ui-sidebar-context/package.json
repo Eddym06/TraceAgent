@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-client-ui-sidebar-context",
   "description": "Context row of the Overview rail: context occupancy with its composition, and the tokens the MCP servers' tool definitions cost",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

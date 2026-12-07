@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-web-search-obscura",
   "description": "Always-on web search provider for the TraceAgent web capability seam (ctx.web), backed by a managed, SHA-256-pinned Obscura headless engine on loopback",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-next-actions",
   "description": "Model-facing propose_next_actions tool that closes a turn with one optional next step",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-execution-safety",
   "description": "Native file transactions and Git workspace checkpoints for safe agent operations",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

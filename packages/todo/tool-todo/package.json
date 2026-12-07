@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-todo",
   "description": "Model-facing todo_write tool over the TraceAgent event-sourced session log",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

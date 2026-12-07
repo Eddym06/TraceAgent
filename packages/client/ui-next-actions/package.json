@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-client-ui-next-actions",
   "description": "Web suggestion card for the propose_next_actions tool: one optional next step the user accepts or dismisses",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

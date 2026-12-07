@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-client-ui-sidebar-terminal",
   "description": "Terminal and task-output tab types for the right Sidebar: the shell of the user in the workspace, and the live output of background tasks",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-lsp-defaults",
   "description": "The local language servers TraceAgent mounts by default: a packaged TypeScript server plus PATH-detected providers, each omitted when it cannot start",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

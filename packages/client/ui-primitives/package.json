@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-client-ui-primitives",
   "description": "Pure React atoms for the traceagent web UI: controls, icons, markdown, and JSON inspectors (zero cordis)",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

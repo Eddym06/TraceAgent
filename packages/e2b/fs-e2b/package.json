@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-fs-e2b",
   "description": "E2B filesystem implementation for TraceAgent",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

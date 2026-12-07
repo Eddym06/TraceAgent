@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-host-agent-memory-manager",
   "description": "Remote service listing workspaces and proxying their ctx.agentMemory entries for the Settings UI",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

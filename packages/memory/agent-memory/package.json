@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-agent-memory",
   "description": "Durable, agent-writable notebook scoped by workspace, over the storage domain data form",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },

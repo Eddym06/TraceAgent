@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-ast-grep",
   "description": "Model-facing structural code search backed by ast-grep",
-  "version": "0.1.5-rc.2",
+  "version": "0.1.5",
   "publishConfig": {
     "access": "public"
   },
