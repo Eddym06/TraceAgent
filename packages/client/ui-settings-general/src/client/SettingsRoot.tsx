@@ -20,6 +20,7 @@ import {
 import type { ConnectionIndicatorState } from '@eddym06/traceagent-client-ui-primitives'
 import type { SettingsRootComponentProps, SettingsSectionRow } from './shell-contract.ts'
 import { CLOSE_FALLBACK_MS, playClose, playOpen, type BubbleOrigin } from './settings-motion.ts'
+import { UpdateIsland } from './UpdateIsland.tsx'
 import css from './SettingsRoot.module.css'
 
 const RECOVERY_CONFIRMATION_MS = 2_000
@@ -267,6 +268,7 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
         complete: () => { completeOnboardingStep(onboardingStep.id) },
         openSection,
       }, { only: onboardingStep.id })}
+      <UpdateIsland t={t} />
     </>
   )
 }

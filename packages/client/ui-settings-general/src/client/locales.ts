@@ -28,6 +28,12 @@ export const en = {
   'updater.available': 'Update available',
   'updater.updated': 'Updated cleanly',
   'updater.error': 'Update check failed',
+  'updater.viewNotes': 'Release notes',
+  'updater.island.badge': 'Updated',
+  'updater.island.title': 'What\'s new in TraceAgent',
+  'updater.island.close': 'Close release notes',
+  'updater.island.exit': 'Exit',
+  'updater.island.empty': 'Update installed successfully.',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -55,4 +61,10 @@ export const es: Record<keyof typeof en, string> = {
   'updater.available': 'Actualización disponible',
   'updater.updated': 'Actualizado correctamente',
   'updater.error': 'Error al comprobar actualización',
+  'updater.viewNotes': 'Ver novedades',
+  'updater.island.badge': 'Actualizado',
+  'updater.island.title': 'Novedades de la actualización',
+  'updater.island.close': 'Cerrar novedades',
+  'updater.island.exit': 'Salir',
+  'updater.island.empty': 'La actualización se instaló correctamente.',
 }

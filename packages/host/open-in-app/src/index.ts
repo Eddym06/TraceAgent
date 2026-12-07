@@ -411,16 +411,21 @@ export function apply(ctx: Context, config: Config): void {
       const {
         applyIncrementalUpdate,
         checkForTraceAgentUpdate,
+        dismissReleaseNotes,
+        findLocalUpdateFile,
+        findRepoRoot,
         readUpdaterPreferences,
         writeUpdaterPreferences,
       } = await import('@eddym06/traceagent-app-boot')
       try {
         const url = new URL(req.url ?? '/_ta/updater', 'http://localhost')
+        const repoRoot = await findRepoRoot()
+        const currentRelease = repoRoot ? findLocalUpdateFile(repoRoot) : null
         if (req.method === 'GET') {
           if (url.searchParams.get('check') === '1' || lastCheck === null) {
             lastCheck = await checkForTraceAgentUpdate()
           }
-          sendJson(res, 200, { ...readUpdaterPreferences(), check: lastCheck })
+          sendJson(res, 200, { ...readUpdaterPreferences(), currentRelease, check: lastCheck })
           return
         }
         if (req.method === 'POST') {
@@ -429,18 +434,30 @@ export function apply(ctx: Context, config: Config): void {
           const action = body.action
           if (action === 'setAutoUpdate') {
             const updated = writeUpdaterPreferences({ autoUpdate: Boolean(body.autoUpdate) })
-            sendJson(res, 200, { ...updated, check: lastCheck })
+            sendJson(res, 200, { ...updated, currentRelease, check: lastCheck })
+            return
+          }
+          if (action === 'dismissNotes') {
+            const updated = dismissReleaseNotes()
+            sendJson(res, 200, { ...updated, currentRelease, check: lastCheck })
             return
           }
           if (action === 'check') {
             lastCheck = await checkForTraceAgentUpdate()
-            sendJson(res, 200, { ...readUpdaterPreferences(), check: lastCheck })
+            sendJson(res, 200, { ...readUpdaterPreferences(), currentRelease, check: lastCheck })
             return
           }
           if (action === 'apply') {
             const applyResult = await applyIncrementalUpdate()
             lastCheck = await checkForTraceAgentUpdate()
-            sendJson(res, 200, { ...readUpdaterPreferences(), apply: applyResult, check: lastCheck })
+            const afterRoot = await findRepoRoot()
+            const afterRelease = afterRoot ? findLocalUpdateFile(afterRoot) : currentRelease
+            sendJson(res, 200, {
+              ...readUpdaterPreferences(),
+              currentRelease: afterRelease,
+              apply: applyResult,
+              check: lastCheck,
+            })
             return
           }
           sendJson(res, 400, { code: 'bad-request', message: 'Unsupported updater action' })

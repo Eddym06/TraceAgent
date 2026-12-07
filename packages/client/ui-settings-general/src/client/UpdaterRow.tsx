@@ -1,6 +1,7 @@
 /** General Settings row for TraceAgent automatic updates and manual incremental update triggers. */
 import { useCallback, useEffect, useState } from 'react'
 import type { PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
+import { OPEN_UPDATE_ISLAND_EVENT, type ReleaseNotesPayload } from './UpdateIsland.tsx'
 import css from './UpdaterRow.module.css'
 
 /** Full Settings-row props for the updater row. */
@@ -9,15 +10,17 @@ export type UpdaterRowProps = PropsRuntime<'settings.general.item'> & PropsLocal
 interface UpdaterCheckPayload {
   available?: boolean
   currentSha?: string | null
-  remote?: { commitShort?: string; shortSha?: string; version?: string } | null
+  localUpdateFile?: string | null
+  remote?: { commitShort?: string; shortSha?: string; updateFile?: string; version?: string } | null
   changedPackages?: string[]
   error?: string
 }
 
 interface UpdaterResponsePayload {
   autoUpdate?: boolean
+  currentRelease?: ReleaseNotesPayload | null
   check?: UpdaterCheckPayload | null
-  apply?: { updated?: boolean; message?: string }
+  apply?: { updated?: boolean; message?: string; releaseNotes?: ReleaseNotesPayload | null }
   error?: string
 }
 
@@ -31,17 +34,24 @@ export function UpdaterRow({ t }: UpdaterRowProps) {
   const [autoUpdate, setAutoUpdate] = useState(true)
   const [busy, setBusy] = useState<'idle' | 'checking' | 'updating'>('idle')
   const [check, setCheck] = useState<UpdaterCheckPayload | null>(null)
+  const [currentRelease, setCurrentRelease] = useState<ReleaseNotesPayload | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
   const syncFromPayload = useCallback((payload: UpdaterResponsePayload) => {
     if (typeof payload.autoUpdate === 'boolean') {
       setAutoUpdate(payload.autoUpdate)
     }
+    if (payload.currentRelease !== undefined) {
+      setCurrentRelease(payload.currentRelease)
+    }
     if (payload.check !== undefined) {
       setCheck(payload.check)
     }
     if (payload.apply?.message) {
       setMessage(payload.apply.message)
+    }
+    if (payload.apply?.updated && payload.apply.releaseNotes) {
+      window.dispatchEvent(new CustomEvent(OPEN_UPDATE_ISLAND_EVENT, { detail: payload.apply.releaseNotes }))
     }
   }, [])
 
@@ -130,6 +140,18 @@ export function UpdaterRow({ t }: UpdaterRowProps) {
         {statusText ? <div className={css.status}>{statusText}</div> : null}
       </div>
       <div className={css.actions}>
+        {currentRelease ? (
+          <button
+            type="button"
+            className={css.button}
+            disabled={busy !== 'idle'}
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent(OPEN_UPDATE_ISLAND_EVENT, { detail: currentRelease }))
+            }}
+          >
+            {t('updater.viewNotes')}
+          </button>
+        ) : null}
         <button
           type="button"
           className={css.toggle}

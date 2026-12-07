@@ -1,12 +1,12 @@
 /**
  * Startup update checker and incremental workspace builder for TraceAgent.
  *
- * Queries the Vercel updater endpoint (`/api/version.json`) and, when running
- * from a clean git checkout on `main`, fetches and rebuilds only the workspace
- * packages touched by incoming commits.
+ * Queries the Vercel updater endpoint (`/api/version.json`) and triggers an
+ * incremental update only when the repository's `UPDATE*.md` release file is
+ * renamed to a new version (e.g. `UPDATE.md` -> `UPDATEv1.0.md`).
  */
 import { execFile as execFileCallback } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
@@ -19,11 +19,38 @@ export const DEFAULT_UPDATER_ORIGIN = 'https://actualizador-de-traceagent.vercel
 const DEFAULT_CHECK_TIMEOUT_MS = 4000
 const DEFAULT_GIT_TIMEOUT_MS = 20_000
 const DEFAULT_BUILD_TIMEOUT_MS = 180_000
+const UPDATE_FILE_RE = /^UPDATE(?:v?(.+))?\.md$/i
 
-/** Persisted user preferences for TraceAgent automatic updates. */
+/** Release notes payload queued to display in the UI island after an update. */
+export interface PendingReleaseNotes {
+  /** Release filename (e.g. `UPDATEv1.0.md`). */
+  file: string
+  /** Extracted version label (e.g. `1.0`). */
+  version: string
+  /** Raw Markdown content of the `UPDATE*.md` file. */
+  markdown: string
+  /** ISO-8601 timestamp when the update was applied. */
+  updatedAt: string
+}
+
+/** Persisted user preferences and release-notes state for TraceAgent updates. */
 export interface UpdaterPreferences {
   /** Whether TraceAgent automatically pulls and applies updates on startup. */
   autoUpdate: boolean
+  /** Last `UPDATE*.md` filename seen or dismissed by the user. */
+  lastSeenUpdateFile?: string
+  /** Pending release notes to show in the Update Island until dismissed. */
+  pendingReleaseNotes?: PendingReleaseNotes | null
+}
+
+/** Local `UPDATE*.md` file metadata at the repository root. */
+export interface LocalUpdateFile {
+  /** Filename (e.g. `UPDATE.md` or `UPDATEv1.0.md`). */
+  file: string
+  /** Extracted version string, or empty if unversioned `UPDATE.md`. */
+  version: string
+  /** Markdown content of the release file. */
+  markdown: string
 }
 
 /** Payload returned by `/api/version.json` on the updater service. */
@@ -42,6 +69,12 @@ export interface RemoteVersionInfo {
   commitMessage?: string
   /** Repository URL or updater portal URL. */
   url?: string
+  /** Active `UPDATE*.md` filename on `main` (e.g. `UPDATEv1.0.md`). */
+  updateFile?: string
+  /** Version label extracted from `updateFile`. */
+  updateVersion?: string
+  /** Markdown release notes inside `updateFile`. */
+  updateMarkdown?: string
 }
 
 /** Affected build targets computed from a list of repository-relative paths. */
@@ -58,10 +91,12 @@ export interface ChangedWorkspacePlan {
 
 /** Result of checking the remote updater service against the local checkout. */
 export interface UpdateCheckResult {
-  /** True when the remote SHA differs from local `HEAD`. */
+  /** True when the remote `UPDATE*.md` filename differs from the local one. */
   available: boolean
   /** Local `HEAD` commit SHA, or `null` outside a git checkout. */
   currentSha: string | null
+  /** Local `UPDATE*.md` filename, or `null` if none exists. */
+  localUpdateFile: string | null
   /** Remote version metadata, or `null` if the check failed. */
   remote: RemoteVersionInfo | null
   /** Repository-relative paths changed between `HEAD` and `origin/main`. */
@@ -94,6 +129,8 @@ export interface ApplyUpdateResult {
   rebuiltDesktop: boolean
   /** Human-readable summary or error message. */
   message: string
+  /** Newly applied release notes, if available. */
+  releaseNotes?: PendingReleaseNotes | null
 }
 
 /** Options for {@link checkForTraceAgentUpdate} and {@link applyIncrementalUpdate}. */
@@ -147,35 +184,92 @@ function getPreferencesPath(env: NodeJS.ProcessEnv = process.env): string {
 export function readUpdaterPreferences(env: NodeJS.ProcessEnv = process.env): UpdaterPreferences {
   const filePath = getPreferencesPath(env)
   if (!existsSync(filePath)) {
-    return { autoUpdate: true }
+    return { autoUpdate: true, pendingReleaseNotes: null }
   }
   try {
     const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<UpdaterPreferences>
     return {
       autoUpdate: typeof parsed.autoUpdate === 'boolean' ? parsed.autoUpdate : true,
+      ...(typeof parsed.lastSeenUpdateFile === 'string'
+        ? { lastSeenUpdateFile: parsed.lastSeenUpdateFile }
+        : {}),
+      pendingReleaseNotes: parsed.pendingReleaseNotes ?? null,
     }
   } catch {
     // Corrupt preferences file falls back to the safe default.
-    return { autoUpdate: true }
+    return { autoUpdate: true, pendingReleaseNotes: null }
   }
 }
 
 /**
  * Persist updater preferences to `~/.ta/updater.json`.
  *
- * @param prefs - Preference values to save.
+ * @param prefs - Partial or full preference values to merge and save.
  * @param env - Environment variable map used to locate `TA_HOME`.
  * @returns The saved {@link UpdaterPreferences} object.
  */
 export function writeUpdaterPreferences(
-  prefs: UpdaterPreferences,
+  prefs: Partial<UpdaterPreferences>,
   env: NodeJS.ProcessEnv = process.env,
 ): UpdaterPreferences {
+  const current = readUpdaterPreferences(env)
   const filePath = getPreferencesPath(env)
   mkdirSync(dirname(filePath), { recursive: true })
-  const normalized: UpdaterPreferences = { autoUpdate: Boolean(prefs.autoUpdate) }
+  const normalized: UpdaterPreferences = {
+    autoUpdate: typeof prefs.autoUpdate === 'boolean' ? prefs.autoUpdate : current.autoUpdate,
+    ...(prefs.lastSeenUpdateFile !== undefined
+      ? { lastSeenUpdateFile: prefs.lastSeenUpdateFile }
+      : (current.lastSeenUpdateFile !== undefined ? { lastSeenUpdateFile: current.lastSeenUpdateFile } : {})),
+    pendingReleaseNotes: prefs.pendingReleaseNotes !== undefined
+      ? prefs.pendingReleaseNotes
+      : (current.pendingReleaseNotes ?? null),
+  }
   writeFileSync(filePath, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8')
   return normalized
+}
+
+/**
+ * Mark pending release notes as dismissed so the Update Island closes and stays hidden
+ * until a newer `UPDATE*.md` version is installed.
+ *
+ * @param env - Environment variable map used to locate `TA_HOME`.
+ * @returns Updated {@link UpdaterPreferences} with `pendingReleaseNotes` cleared.
+ */
+export function dismissReleaseNotes(env: NodeJS.ProcessEnv = process.env): UpdaterPreferences {
+  const current = readUpdaterPreferences(env)
+  const seenFile = current.pendingReleaseNotes?.file ?? current.lastSeenUpdateFile
+  return writeUpdaterPreferences(
+    {
+      ...(seenFile !== undefined ? { lastSeenUpdateFile: seenFile } : {}),
+      pendingReleaseNotes: null,
+    },
+    env,
+  )
+}
+
+/**
+ * Locate and read the `UPDATE*.md` release file in the repository root.
+ *
+ * @param repoRoot - Absolute path to the TraceAgent repository root.
+ * @returns Parsed {@link LocalUpdateFile}, or `null` if no `UPDATE*.md` file exists.
+ */
+export function findLocalUpdateFile(repoRoot: string): LocalUpdateFile | null {
+  try {
+    const entries = readdirSync(repoRoot)
+      .filter(name => UPDATE_FILE_RE.test(name))
+      .sort()
+    const file = entries.at(-1)
+    if (!file) return null
+    const match = UPDATE_FILE_RE.exec(file)
+    const markdown = readFileSync(join(repoRoot, file), 'utf8')
+    return {
+      file,
+      version: match?.[1]?.trim() ?? '',
+      markdown,
+    }
+  } catch {
+    return null
+  }
 }
 
 async function runGit(args: string[], cwd: string, timeout = DEFAULT_GIT_TIMEOUT_MS): Promise<string> {
@@ -277,8 +371,8 @@ export function resolveChangedWorkspaces(
 }
 
 /**
- * Query the Vercel updater endpoint for the latest published commit and compare
- * it with the local checkout's `HEAD`.
+ * Query the Vercel updater endpoint for the active `UPDATE*.md` release filename
+ * and compare it with the local checkout's `UPDATE*.md` filename.
  *
  * @param options - Optional checkout directory, env, fetch, and timeout settings.
  * @returns Detailed {@link UpdateCheckResult} describing whether an update is available.
@@ -294,12 +388,14 @@ export async function checkForTraceAgentUpdate(
 
   const repoRoot = await findRepoRoot(cwd)
   let currentSha: string | null = null
+  let localUpdateFile: string | null = null
   if (repoRoot) {
     try {
       currentSha = await runGit(['rev-parse', 'HEAD'], repoRoot, 5000)
     } catch {
       currentSha = null
     }
+    localUpdateFile = findLocalUpdateFile(repoRoot)?.file ?? null
   }
 
   const origin = resolveUpdaterOrigin(env)
@@ -316,6 +412,7 @@ export async function checkForTraceAgentUpdate(
         return {
           available: false,
           currentSha,
+          localUpdateFile,
           remote: null,
           changedFiles: [],
           changedPackages: [],
@@ -334,6 +431,7 @@ export async function checkForTraceAgentUpdate(
     return {
       available: false,
       currentSha,
+      localUpdateFile,
       remote: null,
       changedFiles: [],
       changedPackages: [],
@@ -345,13 +443,17 @@ export async function checkForTraceAgentUpdate(
     }
   }
 
+  const remoteUpdateFile = remote.updateFile?.trim() || null
   const remoteSha = remote.commitSha?.trim() || null
-  const available = Boolean(remoteSha && currentSha && remoteSha !== currentSha)
+  const available = remoteUpdateFile && localUpdateFile
+    ? remoteUpdateFile !== localUpdateFile
+    : Boolean(remoteSha && currentSha && remoteSha !== currentSha)
 
   if (!available || !repoRoot) {
     return {
       available,
       currentSha,
+      localUpdateFile,
       remote,
       changedFiles: [],
       changedPackages: [],
@@ -380,6 +482,7 @@ export async function checkForTraceAgentUpdate(
   return {
     available,
     currentSha,
+    localUpdateFile,
     remote,
     changedFiles,
     changedPackages: plan.changedPackages,
@@ -391,8 +494,8 @@ export async function checkForTraceAgentUpdate(
 }
 
 /**
- * Fast-forward `main` from `origin/main` and rebuild only the modified packages
- * and affected app bundles.
+ * Fast-forward `main` from `origin/main`, rebuild only the modified packages
+ * and affected app bundles, and queue the new `UPDATE*.md` release notes.
  *
  * @param options - Optional checkout directory, env, fetch, and logger settings.
  * @returns {@link ApplyUpdateResult} describing what was rebuilt.
@@ -400,6 +503,7 @@ export async function checkForTraceAgentUpdate(
 export async function applyIncrementalUpdate(
   options: UpdaterOptions = {},
 ): Promise<ApplyUpdateResult> {
+  const env = options.env ?? process.env
   const cwd = options.cwd ?? process.cwd()
   const log = options.log ?? (() => {})
   const repoRoot = await findRepoRoot(cwd)
@@ -451,7 +555,8 @@ export async function applyIncrementalUpdate(
       }
     }
 
-    log(`[updater] Pulling origin/main (${check.remote?.commitShort ?? check.remote?.shortSha ?? 'latest'})...`)
+    const versionTag = check.remote?.updateVersion || check.remote?.commitShort || check.remote?.shortSha || 'latest'
+    log(`[updater] Pulling origin/main (${versionTag})...`)
     await runGit(['pull', '--ff-only', 'origin', 'main'], repoRoot, DEFAULT_GIT_TIMEOUT_MS)
 
     if (check.needsInstall) {
@@ -474,13 +579,35 @@ export async function applyIncrementalUpdate(
       await runPnpm(['--filter', '@eddym06/traceagent-desktop', 'run', 'build'], repoRoot)
     }
 
+    const localAfter = findLocalUpdateFile(repoRoot)
+    const releaseNotes: PendingReleaseNotes | null = localAfter
+      ? {
+        file: localAfter.file,
+        version: localAfter.version || check.remote?.updateVersion || check.remote?.version || 'latest',
+        markdown: localAfter.markdown,
+        updatedAt: new Date().toISOString(),
+      }
+      : (check.remote?.updateFile
+        ? {
+          file: check.remote.updateFile,
+          version: check.remote.updateVersion || check.remote.version || 'latest',
+          markdown: check.remote.updateMarkdown ?? '',
+          updatedAt: new Date().toISOString(),
+        }
+        : null)
+
+    if (releaseNotes) {
+      writeUpdaterPreferences({ pendingReleaseNotes: releaseNotes }, env)
+    }
+
     return {
       updated: true,
       reason: 'updated',
       rebuiltPackages: check.changedPackages,
       rebuiltWeb: check.needsWebBuild,
       rebuiltDesktop: check.needsDesktopBuild,
-      message: `Updated to ${check.remote?.commitShort ?? check.remote?.shortSha ?? 'latest'} (${check.changedPackages.length} package(s) rebuilt).`,
+      message: `Updated to ${releaseNotes?.file ?? versionTag} (${check.changedPackages.length} package(s) rebuilt).`,
+      releaseNotes,
     }
   } catch (error) {
     return {

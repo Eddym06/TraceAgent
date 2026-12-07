@@ -4,7 +4,9 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   DEFAULT_UPDATER_ORIGIN,
+  dismissReleaseNotes,
   ensureStartupAutoUpdate,
+  findLocalUpdateFile,
   readUpdaterPreferences,
   resolveChangedWorkspaces,
   resolveUpdaterOrigin,
@@ -29,13 +31,43 @@ afterEach(() => {
 describe('app-boot updater', () => {
   it('defaults autoUpdate to true and persists preferences under TA_HOME', () => {
     const taHome = makeTempDir('ta-updater-home-')
-    expect(readUpdaterPreferences({ TA_HOME: taHome })).toEqual({ autoUpdate: true })
+    expect(readUpdaterPreferences({ TA_HOME: taHome })).toEqual({
+      autoUpdate: true,
+      pendingReleaseNotes: null,
+    })
 
     writeUpdaterPreferences({ autoUpdate: false }, { TA_HOME: taHome })
-    expect(readUpdaterPreferences({ TA_HOME: taHome })).toEqual({ autoUpdate: false })
+    expect(readUpdaterPreferences({ TA_HOME: taHome })).toEqual({
+      autoUpdate: false,
+      pendingReleaseNotes: null,
+    })
 
-    writeUpdaterPreferences({ autoUpdate: true }, { TA_HOME: taHome })
-    expect(readUpdaterPreferences({ TA_HOME: taHome })).toEqual({ autoUpdate: true })
+    writeUpdaterPreferences({
+      autoUpdate: true,
+      pendingReleaseNotes: {
+        file: 'UPDATEv1.0.md',
+        version: '1.0',
+        markdown: '# v1.0\n- Island UI',
+        updatedAt: '2026-12-07T00:00:00.000Z',
+      },
+    }, { TA_HOME: taHome })
+    expect(readUpdaterPreferences({ TA_HOME: taHome }).pendingReleaseNotes?.file).toBe('UPDATEv1.0.md')
+
+    const dismissed = dismissReleaseNotes({ TA_HOME: taHome })
+    expect(dismissed.pendingReleaseNotes).toBeNull()
+    expect(dismissed.lastSeenUpdateFile).toBe('UPDATEv1.0.md')
+  })
+
+  it('parses UPDATE*.md release files from repository root', () => {
+    const repoRoot = makeTempDir('ta-updater-md-')
+    expect(findLocalUpdateFile(repoRoot)).toBeNull()
+
+    writeFileSync(join(repoRoot, 'UPDATEv1.0.md'), '# Mejoras v1.0\n- Nueva isla')
+    expect(findLocalUpdateFile(repoRoot)).toEqual({
+      file: 'UPDATEv1.0.md',
+      version: '1.0',
+      markdown: '# Mejoras v1.0\n- Nueva isla',
+    })
   })
 
   it('resolves updater origin with TA_UPDATER_URL override and default fallback', () => {

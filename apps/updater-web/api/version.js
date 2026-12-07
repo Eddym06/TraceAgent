@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 const REPO = 'Eddym06/TraceAgent'
 const BRANCH = 'main'
+const UPDATE_FILE_RE = /^UPDATE(?:v?(.+))?\.md$/i
 
 function readBuildMeta() {
   const here = dirname(fileURLToPath(import.meta.url))
@@ -45,17 +46,61 @@ async function fetchLatestGitHubCommit() {
   }
 }
 
+async function fetchLiveUpdateMarkdown() {
+  try {
+    const response = await fetch(`https://api.github.com/repos/${REPO}/contents?ref=${BRANCH}`, {
+      headers: {
+        accept: 'application/vnd.github+json',
+        'user-agent': 'TraceAgent-Updater/1.0',
+      },
+      signal: AbortSignal.timeout(3000),
+    })
+    if (!response.ok) return null
+    const entries = await response.json()
+    if (!Array.isArray(entries)) return null
+    const matchEntry = entries
+      .filter((entry) => entry && entry.type === 'file' && typeof entry.name === 'string' && UPDATE_FILE_RE.test(entry.name))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .at(-1)
+    if (!matchEntry) return null
+    const match = UPDATE_FILE_RE.exec(matchEntry.name)
+    let markdown = ''
+    if (typeof matchEntry.download_url === 'string') {
+      const mdRes = await fetch(matchEntry.download_url, {
+        headers: { 'user-agent': 'TraceAgent-Updater/1.0' },
+        signal: AbortSignal.timeout(3000),
+      })
+      if (mdRes.ok) {
+        markdown = (await mdRes.text()).slice(0, 65_536)
+      }
+    }
+    return {
+      updateFile: matchEntry.name,
+      updateVersion: match?.[1]?.trim() || '',
+      updateMarkdown: markdown,
+    }
+  } catch {
+    return null
+  }
+}
+
 export default async function handler(req, res) {
   const buildMeta = readBuildMeta()
   const envSha = process.env.VERCEL_GIT_COMMIT_SHA || buildMeta.commitSha || ''
-  const live = envSha ? null : await fetchLatestGitHubCommit()
+  const [liveCommit, liveUpdate] = await Promise.all([
+    envSha ? Promise.resolve(null) : fetchLatestGitHubCommit(),
+    buildMeta.updateFile ? Promise.resolve(null) : fetchLiveUpdateMarkdown(),
+  ])
 
-  const commitSha = envSha || live?.commitSha || ''
+  const commitSha = envSha || liveCommit?.commitSha || ''
   const commitShort = commitSha ? commitSha.slice(0, 7) : ''
   const host = req.headers?.host ? `https://${req.headers.host}` : 'https://actualizador-de-traceagent.vercel.app'
+  const updateFile = buildMeta.updateFile || liveUpdate?.updateFile || 'UPDATE.md'
+  const updateVersion = buildMeta.updateVersion || liveUpdate?.updateVersion || buildMeta.version || '0.1.5-rc.2'
+  const updateMarkdown = buildMeta.updateMarkdown ?? liveUpdate?.updateMarkdown ?? ''
 
   const payload = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     product: 'TraceAgent',
     version: buildMeta.version || '0.1.5-rc.2',
     channel: BRANCH,
@@ -63,9 +108,12 @@ export default async function handler(req, res) {
     branch: buildMeta.branch || BRANCH,
     commitSha,
     commitShort,
-    commitMessage: process.env.VERCEL_GIT_COMMIT_MESSAGE || buildMeta.commitMessage || live?.commitMessage || '',
-    commitAuthor: process.env.VERCEL_GIT_COMMIT_AUTHOR_LOGIN || buildMeta.commitAuthor || live?.commitAuthor || '',
-    publishedAt: buildMeta.publishedAt || live?.publishedAt || new Date().toISOString(),
+    commitMessage: process.env.VERCEL_GIT_COMMIT_MESSAGE || buildMeta.commitMessage || liveCommit?.commitMessage || '',
+    commitAuthor: process.env.VERCEL_GIT_COMMIT_AUTHOR_LOGIN || buildMeta.commitAuthor || liveCommit?.commitAuthor || '',
+    publishedAt: buildMeta.publishedAt || liveCommit?.publishedAt || new Date().toISOString(),
+    updateFile,
+    updateVersion,
+    updateMarkdown,
     endpoints: {
       manifest: `${host}/api/version.json`,
       desktop: {
