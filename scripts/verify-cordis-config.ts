@@ -217,8 +217,8 @@ export function validatePresetPlaneSeparation(repoRoot: string = root): string[]
 }
 
 /**
- * Every row the `agent` preset declares must also appear in `plan` and
- * `creator`. Rows in {@link ACTING_MODE_ROWS} are exempt for the read-only modes.
+ * Every row the `agent` preset declares must also appear in `manual`, `plan`
+ * and `creator`. Rows in {@link ACTING_MODE_ROWS} are exempt for the read-only modes.
  *
  * The shipped modes are near-copies: `agent`, `manual`, `plan` and `creator`
  * share one tool catalog (a session may switch between them, and the access
@@ -227,8 +227,6 @@ export function validatePresetPlaneSeparation(repoRoot: string = root): string[]
  * which the sibling check cannot see: a row added to `agent` and forgotten in
  * another mode mounts cleanly, contributes nothing for that mode, and changes
  * no host-plane relationship.
- *
- * `manual` is outside this set, so a row added to `agent` alone still passes here.
  * @param repoRoot - repository root the preset files resolve against.
  * @returns one diagnostic per row `agent` declares and a sibling omits.
  */
@@ -237,7 +235,7 @@ export function validateShippedPresetParity(repoRoot: string = root): string[] {
   const presetFile = (id: string): string =>
     `packages/preset/agent-presets/presets/${id}/agent.cordis.yml`
   const baseline = rowIds(presetFile('agent'), repoRoot)
-  for (const sibling of ['plan', 'creator']) {
+  for (const sibling of ['manual', 'plan', 'creator']) {
     const file = presetFile(sibling)
     const declared = rowIds(file, repoRoot)
     for (const id of baseline) {

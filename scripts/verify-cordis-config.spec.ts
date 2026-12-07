@@ -57,7 +57,7 @@ describe('shipped agent preset synchronization', () => {
     expect(validatePresetPlaneSeparation()).toEqual([])
   })
 
-  it('keeps `plan` and `creator` at least as complete as `agent`', () => {
+  it('keeps `manual`, `plan` and `creator` at least as complete as `agent`', () => {
     expect(validateShippedPresetParity()).toEqual([])
   })
 
@@ -68,7 +68,7 @@ describe('shipped agent preset synchronization', () => {
       for (const [id, body] of [
         ['agent', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
         ['plan', ''],
-        ['ask', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
+        ['manual', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
         ['creator', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
       ] as const) {
         mkdirSync(join(presetRoot, id), { recursive: true })
