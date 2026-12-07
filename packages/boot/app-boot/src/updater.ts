@@ -597,7 +597,7 @@ export async function applyIncrementalUpdate(
         }
         : null)
 
-    if (releaseNotes) {
+    if (releaseNotes && releaseNotes.file !== readUpdaterPreferences(env).lastSeenUpdateFile) {
       writeUpdaterPreferences({ pendingReleaseNotes: releaseNotes }, env)
     }
 

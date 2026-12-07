@@ -134,6 +134,9 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
 
   useEffect(() => {
     if (!notes) return
+    const appRoot = document.getElementById('root')
+    const previous = appRoot?.inert ?? false
+    if (appRoot !== null) appRoot.inert = true
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -141,7 +144,10 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
       }
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => { window.removeEventListener('keydown', onKeyDown) }
+    return () => {
+      if (appRoot !== null) appRoot.inert = previous
+      window.removeEventListener('keydown', onKeyDown)
+    }
   }, [notes, handleClose])
 
   if (!notes) return null
@@ -150,12 +156,13 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
 
   return (
     <Portal>
-      <div className={css.anchor}>
+      <div className={css.anchor} data-closing={closing ? 'true' : undefined}>
         <section
           className={css.island}
           data-closing={closing ? 'true' : undefined}
           data-testid="update-island"
           role="dialog"
+          aria-modal="true"
           aria-label={t('updater.island.title')}
         >
           <header className={css.header}>
