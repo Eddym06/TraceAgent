@@ -1,6 +1,6 @@
 /** Electron shell: desktop project ownership, custom protocol, windows, and lifecycle. */
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -284,6 +284,47 @@ async function main(): Promise<void> {
     return startup
   }
 
+  const readUpdaterPrefs = (): { autoUpdate: boolean; lastSeenUpdateFile: string | null; pendingReleaseNotes: unknown } => {
+    try {
+      const prefsPath = join(process.env.TA_HOME || join(app.getPath('home'), '.ta'), 'updater.json')
+      if (!existsSync(prefsPath)) return { autoUpdate: true, lastSeenUpdateFile: null, pendingReleaseNotes: null }
+      const parsed = JSON.parse(readFileSync(prefsPath, 'utf8')) as {
+        autoUpdate?: unknown
+        lastSeenUpdateFile?: unknown
+        pendingReleaseNotes?: unknown
+      }
+      return {
+        autoUpdate: typeof parsed.autoUpdate === 'boolean' ? parsed.autoUpdate : true,
+        lastSeenUpdateFile: typeof parsed.lastSeenUpdateFile === 'string' ? parsed.lastSeenUpdateFile : null,
+        pendingReleaseNotes: parsed.pendingReleaseNotes ?? null,
+      }
+    } catch {
+      // Corrupt or unreadable updater.json falls back to defaults.
+      return { autoUpdate: true, lastSeenUpdateFile: null, pendingReleaseNotes: null }
+    }
+  }
+
+  const writeUpdaterNotes = (file: string, version: string, markdown: string): void => {
+    try {
+      const taHome = process.env.TA_HOME || join(app.getPath('home'), '.ta')
+      mkdirSync(taHome, { recursive: true })
+      const prefsPath = join(taHome, 'updater.json')
+      const current = readUpdaterPrefs()
+      writeFileSync(prefsPath, JSON.stringify({
+        autoUpdate: current.autoUpdate,
+        lastSeenUpdateFile: file,
+        pendingReleaseNotes: {
+          file,
+          version,
+          markdown,
+          updatedAt: new Date().toISOString(),
+        },
+      }, null, 2))
+    } catch {
+      // Best-effort persistence of release notes before installer restart.
+    }
+  }
+
   const updates = new DesktopUpdateCoordinator(
     publishUpdate,
     async () => {
@@ -292,18 +333,107 @@ async function main(): Promise<void> {
     },
     undefined,
     undefined,
-    () => {
-      try {
-        const prefsPath = join(process.env.TA_HOME || join(app.getPath('home'), '.ta'), 'updater.json')
-        if (!existsSync(prefsPath)) return true
-        const parsed = JSON.parse(readFileSync(prefsPath, 'utf8')) as { autoUpdate?: unknown }
-        return typeof parsed.autoUpdate === 'boolean' ? parsed.autoUpdate : true
-      } catch {
-        // Corrupt or unreadable updater.json falls back to auto-update enabled by default.
-        return true
-      }
-    },
+    () => false,
   )
+
+  const nativeUpdaterEnabled = (): boolean => (
+    app.isPackaged && existsSync(join(process.resourcesPath, 'app-update.yml'))
+  )
+
+  let cachedRemoteManifest: {
+    version?: string
+    updateFile?: string
+    updateVersion?: string
+    updateMarkdown?: string
+  } | null = null
+
+  const fetchRemoteManifest = async () => {
+    try {
+      const base = (process.env.TA_UPDATER_URL || 'https://actualizador-de-traceagent.vercel.app/api/version.json').trim()
+      const res = await fetch(base, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(4000) })
+      if (res.ok) {
+        cachedRemoteManifest = (await res.json()) as typeof cachedRemoteManifest
+      }
+    } catch {
+      // Release notes manifest fetch is best-effort.
+    }
+    return cachedRemoteManifest
+  }
+
+  const handlePackagedUpdaterRequest = async (request: Request, url: URL): Promise<Response> => {
+    const jsonResponse = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    })
+
+    if (request.method === 'GET') {
+      if (url.searchParams.get('check') === '1' || updateState.phase === 'idle') {
+        await updates.check()
+      }
+      const available = updateState.phase === 'available' || updateState.phase === 'installing' || updateState.phase === 'ready'
+      const remote = available ? (cachedRemoteManifest ?? await fetchRemoteManifest()) : cachedRemoteManifest
+      const prefs = readUpdaterPrefs()
+      return jsonResponse({
+        ...prefs,
+        currentRelease: null,
+        prefetched: updateState.phase === 'ready',
+        check: {
+          available,
+          currentVersion: app.getVersion(),
+          remote: available
+            ? {
+              version: updateState.version ?? remote?.version ?? app.getVersion(),
+              updateFile: remote?.updateFile ?? `UPDATEv${updateState.version ?? 'latest'}.md`,
+              updateVersion: remote?.updateVersion ?? updateState.version ?? '',
+              updateMarkdown: remote?.updateMarkdown ?? '',
+            }
+            : null,
+        },
+      })
+    }
+
+    if (request.method === 'POST') {
+      const text = (await request.clone().text()).trim()
+      const body = text ? (JSON.parse(text) as { action?: string }) : {}
+      if (body.action === 'check') {
+        await updates.check()
+        const available = updateState.phase === 'available' || updateState.phase === 'installing' || updateState.phase === 'ready'
+        const remote = available ? await fetchRemoteManifest() : cachedRemoteManifest
+        return jsonResponse({
+          ...readUpdaterPrefs(),
+          currentRelease: null,
+          prefetched: updateState.phase === 'ready',
+          check: {
+            available,
+            currentVersion: app.getVersion(),
+            remote: available
+              ? {
+                version: updateState.version ?? remote?.version ?? app.getVersion(),
+                updateFile: remote?.updateFile ?? `UPDATEv${updateState.version ?? 'latest'}.md`,
+                updateVersion: remote?.updateVersion ?? updateState.version ?? '',
+                updateMarkdown: remote?.updateMarkdown ?? '',
+              }
+              : null,
+          },
+        })
+      }
+      if (body.action === 'apply') {
+        const remote = cachedRemoteManifest ?? await fetchRemoteManifest()
+        const version = remote?.updateVersion || updateState.version || app.getVersion()
+        const file = remote?.updateFile || `UPDATEv${version}.md`
+        writeUpdaterNotes(file, version, remote?.updateMarkdown ?? `# Novedades de TraceAgent ${version}\n`)
+        void updates.install()
+        return jsonResponse({
+          ...readUpdaterPrefs(),
+          apply: { updated: true, reason: 'installing', message: `Installing TraceAgent ${version}...` },
+        })
+      }
+    }
+
+    const active = backend.host
+    if (active === undefined) return jsonResponse({ code: 'unavailable' }, 503)
+    return active.fetch(request)
+  }
 
   protocol.handle(SCHEME, (request) => {
     const url = new URL(request.url)
@@ -315,6 +445,9 @@ async function main(): Promise<void> {
       return response
     })
     if (url.hostname !== 'app') return Promise.resolve(new Response(null, { status: 404 }))
+    if (url.pathname === '/_ta/updater' && nativeUpdaterEnabled()) {
+      return handlePackagedUpdaterRequest(request, url)
+    }
     const active = backend.host
     if (active === undefined) return Promise.resolve(new Response('backend unavailable', { status: 503 }))
     return active.fetch(request)
@@ -529,7 +662,13 @@ async function main(): Promise<void> {
     mainWindow.webContents.openDevTools({ mode: 'detach' })
   }
   publishUpdate(updateState)
-  setTimeout(() => { void checkAndPrompt(false) }, 10_000)
+  setTimeout(() => { void updates.check() }, 10_000)
+  const updateTimer = setInterval(() => {
+    if (readUpdaterPrefs().autoUpdate) {
+      void updates.check()
+    }
+  }, 30 * 60_000)
+  updateTimer.unref()
 }
 
 const ownsDesktopInstance = claimDesktopSingleInstance(app, () => { focusPrimaryWindow() })

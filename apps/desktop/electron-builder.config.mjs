@@ -55,6 +55,13 @@ export function createElectronBuilderConfig(
     installWindowsNsisBootstrapSigner({ sign: windowsSigner })
   }
   const update = unsigned ? undefined : resolveDesktopAutoUpdateConfig(env, resolvedPlatform, resolvedArch)
+  const githubUpdates = env.TRACEAGENT_DESKTOP_GITHUB_UPDATES === '1'
+    || (unsigned && env.TRACEAGENT_DESKTOP_GITHUB_UPDATES !== '0')
+  const publishConfig = update !== undefined
+    ? [{ provider: 'generic', url: update.publicUrl }]
+    : githubUpdates
+      ? [{ provider: 'github', owner: 'Eddym06', repo: 'TraceAgent' }]
+      : null
   const buildPaths = desktopTargetBuildPaths(resolveDesktopBuildTarget(env, hostPlatform, hostArch))
   return {
     appId,
@@ -130,7 +137,7 @@ export function createElectronBuilderConfig(
       allowToChangeInstallationDirectory: true,
       differentialPackage: true,
     },
-    publish: update === undefined ? null : [{ provider: 'generic', url: update.publicUrl }],
+    publish: publishConfig,
   }
 }
 

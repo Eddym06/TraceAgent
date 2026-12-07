@@ -31,6 +31,9 @@ export class DesktopUpdateCoordinator {
     const auto = this.autoUpdate()
     this.updater.autoDownload = auto
     this.updater.autoInstallOnAppQuit = auto
+    if ('allowPrerelease' in this.updater) {
+      this.updater.allowPrerelease = true
+    }
   }
 
   /** Check the configured Desktop release stream and retain an available version. */
