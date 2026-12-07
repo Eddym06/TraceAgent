@@ -217,16 +217,18 @@ export function validatePresetPlaneSeparation(repoRoot: string = root): string[]
 }
 
 /**
- * Every row the `agent` preset declares must also appear in `ask`, `plan` and
+ * Every row the `agent` preset declares must also appear in `plan` and
  * `creator`. Rows in {@link ACTING_MODE_ROWS} are exempt for the read-only modes.
  *
- * The four shipped modes are near-copies: `ask`, `plan` and `agent` share one
- * tool catalog (a session may switch between them, and the access selector, not
- * the catalog, decides what each may touch), and `creator` adds the
- * plugin-authoring toolset. That shape makes a PARTIAL fix the normal failure,
+ * The shipped modes are near-copies: `agent`, `manual`, `plan` and `creator`
+ * share one tool catalog (a session may switch between them, and the access
+ * selector, not the catalog, decides what each may touch), and `creator` adds
+ * the plugin-authoring toolset. That shape makes a PARTIAL fix the normal failure,
  * which the sibling check cannot see: a row added to `agent` and forgotten in
  * another mode mounts cleanly, contributes nothing for that mode, and changes
  * no host-plane relationship.
+ *
+ * `manual` is outside this set, so a row added to `agent` alone still passes here.
  * @param repoRoot - repository root the preset files resolve against.
  * @returns one diagnostic per row `agent` declares and a sibling omits.
  */

@@ -149,7 +149,7 @@
       },
       "500": {
         "$type": "color",
-        "$value": "oklch(0.64 0.14 72)"
+        "$value": "oklch(0.615 0.14 72)"
       },
       "600": {
         "$type": "color",
@@ -169,29 +169,9 @@
       }
     },
     "graphite": {
-      "50": {
-        "$type": "color",
-        "$value": "oklch(0.985 0.004 262)"
-      },
-      "75": {
-        "$type": "color",
-        "$value": "oklch(0.974 0.006 262)"
-      },
-      "100": {
-        "$type": "color",
-        "$value": "oklch(0.966 0.007 262)"
-      },
       "125": {
         "$type": "color",
         "$value": "oklch(0.96 0.006 265)"
-      },
-      "150": {
-        "$type": "color",
-        "$value": "oklch(0.952 0.008 262)"
-      },
-      "200": {
-        "$type": "color",
-        "$value": "oklch(0.93 0.01 262)"
       },
       "250": {
         "$type": "color",
@@ -211,11 +191,11 @@
       },
       "450": {
         "$type": "color",
-        "$value": "oklch(0.645 0.012 265)"
+        "$value": "oklch(0.665 0.012 265)"
       },
       "500": {
         "$type": "color",
-        "$value": "oklch(0.53 0.012 265)"
+        "$value": "oklch(0.51 0.014 265)"
       },
       "550": {
         "$type": "color",
@@ -245,29 +225,13 @@
         "$type": "color",
         "$value": "oklch(0.27 0.016 265)"
       },
-      "825": {
-        "$type": "color",
-        "$value": "oklch(0.235 0.015 265)"
-      },
       "850": {
         "$type": "color",
         "$value": "oklch(0.2 0.025 265)"
       },
-      "875": {
-        "$type": "color",
-        "$value": "oklch(0.2 0.014 265)"
-      },
       "900": {
         "$type": "color",
         "$value": "oklch(0.17 0.012 265)"
-      },
-      "925": {
-        "$type": "color",
-        "$value": "oklch(0.165 0.012 265)"
-      },
-      "950": {
-        "$type": "color",
-        "$value": "oklch(0.14 0.011 265)"
       }
     },
     "green": {
@@ -297,7 +261,7 @@
       },
       "500": {
         "$type": "color",
-        "$value": "oklch(0.6 0.13 155)"
+        "$value": "oklch(0.59 0.13 155)"
       },
       "600": {
         "$type": "color",
@@ -405,49 +369,13 @@
       }
     },
     "teal": {
-      "50": {
-        "$type": "color",
-        "$value": "oklch(0.955 0.03 200)"
-      },
-      "100": {
-        "$type": "color",
-        "$value": "oklch(0.91 0.05 200)"
-      },
       "150": {
         "$type": "color",
         "$value": "oklch(0.88 0.12 200)"
       },
-      "200": {
-        "$type": "color",
-        "$value": "oklch(0.84 0.11 200)"
-      },
-      "250": {
-        "$type": "color",
-        "$value": "oklch(0.82 0.12 200)"
-      },
-      "300": {
-        "$type": "color",
-        "$value": "oklch(0.78 0.12 200)"
-      },
-      "500": {
-        "$type": "color",
-        "$value": "oklch(0.5 0.125 200)"
-      },
-      "600": {
-        "$type": "color",
-        "$value": "oklch(0.44 0.12 200)"
-      },
       "650": {
         "$type": "color",
         "$value": "oklch(0.42 0.14 205)"
-      },
-      "800": {
-        "$type": "color",
-        "$value": "oklch(0.36 0.06 200)"
-      },
-      "900": {
-        "$type": "color",
-        "$value": "oklch(0.3 0.05 200)"
       }
     }
   },
@@ -629,23 +557,23 @@
     "dark": {
       "accent": {
         "$type": "color",
-        "$value": "#c8cdd6"
+        "$value": "oklch(0.8471 0.0136 262.4)"
       },
       "accent-hover": {
         "$type": "color",
-        "$value": "#e0e4ec"
+        "$value": "oklch(0.9181 0.0117 264.5)"
       },
       "accent-soft": {
         "$type": "color",
-        "$value": "#232730"
+        "$value": "oklch(0.2726 0.0177 266.3)"
       },
       "accent-soft-2": {
         "$type": "color",
-        "$value": "#2d323e"
+        "$value": "oklch(0.3174 0.0226 267.3)"
       },
       "accent-strong": {
         "$type": "color",
-        "$value": "#f0f2f6"
+        "$value": "oklch(0.9608 0.0058 264.5)"
       },
       "active": {
         "$type": "color",
@@ -669,7 +597,7 @@
       },
       "canvas": {
         "$type": "color",
-        "$value": "#111318"
+        "$value": "oklch(0.1869 0.0107 268.1)"
       },
       "elevation-0": {
         "$type": "other",
@@ -697,7 +625,7 @@
       },
       "focus": {
         "$type": "color",
-        "$value": "#b4bac6"
+        "$value": "oklch(0.7879 0.0182 264.5)"
       },
       "focus-ring": {
         "$type": "color",
@@ -817,7 +745,7 @@
       },
       "overlay": {
         "$type": "color",
-        "$value": "#2f3542"
+        "$value": "oklch(0.3288 0.0245 265.6)"
       },
       "ring-width": {
         "$type": "dimension",
@@ -933,19 +861,19 @@
       },
       "sunken": {
         "$type": "color",
-        "$value": "#0d0f13"
+        "$value": "oklch(0.1681 0.009 264.3)"
       },
       "surface-1": {
         "$type": "color",
-        "$value": "#171a21"
+        "$value": "oklch(0.2178 0.0145 266.9)"
       },
       "surface-2": {
         "$type": "color",
-        "$value": "#1e222b"
+        "$value": "oklch(0.2519 0.0181 266.3)"
       },
       "surface-3": {
         "$type": "color",
-        "$value": "#262b36"
+        "$value": "oklch(0.289 0.0214 265.8)"
       },
       "toast": {
         "$type": "color",
@@ -979,15 +907,15 @@
       },
       "accent-hover": {
         "$type": "color",
-        "$value": "#e0e4ec"
+        "$value": "oklch(0.9181 0.0117 264.5)"
       },
       "accent-soft": {
         "$type": "color",
-        "$value": "#232730"
+        "$value": "oklch(0.2726 0.0177 266.3)"
       },
       "accent-soft-2": {
         "$type": "color",
-        "$value": "#2d323e"
+        "$value": "oklch(0.3174 0.0226 267.3)"
       },
       "accent-strong": {
         "$type": "color",
@@ -1015,7 +943,7 @@
       },
       "canvas": {
         "$type": "color",
-        "$value": "#111318"
+        "$value": "oklch(0.1869 0.0107 268.1)"
       },
       "elevation-0": {
         "$type": "other",
@@ -1163,7 +1091,7 @@
       },
       "overlay": {
         "$type": "color",
-        "$value": "#2f3542"
+        "$value": "oklch(0.3288 0.0245 265.6)"
       },
       "ring-width": {
         "$type": "dimension",
@@ -1279,19 +1207,19 @@
       },
       "sunken": {
         "$type": "color",
-        "$value": "#0d0f13"
+        "$value": "oklch(0.1681 0.009 264.3)"
       },
       "surface-1": {
         "$type": "color",
-        "$value": "#171a21"
+        "$value": "oklch(0.2178 0.0145 266.9)"
       },
       "surface-2": {
         "$type": "color",
-        "$value": "#1e222b"
+        "$value": "oklch(0.2519 0.0181 266.3)"
       },
       "surface-3": {
         "$type": "color",
-        "$value": "#262b36"
+        "$value": "oklch(0.289 0.0214 265.8)"
       },
       "toast": {
         "$type": "color",
@@ -1325,15 +1253,15 @@
       },
       "accent-hover": {
         "$type": "color",
-        "$value": "#2d313b"
+        "$value": "oklch(0.3134 0.0188 268.1)"
       },
       "accent-soft": {
         "$type": "color",
-        "$value": "#ebedf2"
+        "$value": "oklch(0.946 0.007 268.5)"
       },
       "accent-soft-2": {
         "$type": "color",
-        "$value": "#dfe2ea"
+        "$value": "oklch(0.9128 0.0113 269.5)"
       },
       "accent-strong": {
         "$type": "color",
@@ -1361,7 +1289,7 @@
       },
       "canvas": {
         "$type": "color",
-        "$value": "#f3f4f7"
+        "$value": "oklch(0.9672 0.0041 271.4)"
       },
       "elevation-0": {
         "$type": "other",
@@ -1509,7 +1437,7 @@
       },
       "overlay": {
         "$type": "color",
-        "$value": "#dfe3eb"
+        "$value": "oklch(0.9151 0.0117 264.5)"
       },
       "ring-width": {
         "$type": "dimension",
@@ -1625,19 +1553,19 @@
       },
       "sunken": {
         "$type": "color",
-        "$value": "#e9ecf2"
+        "$value": "oklch(0.9425 0.0087 264.5)"
       },
       "surface-1": {
         "$type": "color",
-        "$value": "#ffffff"
+        "$value": "oklch(1 0 0)"
       },
       "surface-2": {
         "$type": "color",
-        "$value": "#eceef3"
+        "$value": "oklch(0.949 0.007 268.5)"
       },
       "surface-3": {
         "$type": "color",
-        "$value": "#e3e6ed"
+        "$value": "oklch(0.9247 0.01 267.4)"
       },
       "toast": {
         "$type": "color",
@@ -1667,23 +1595,23 @@
     "light": {
       "accent": {
         "$type": "color",
-        "$value": "#3f4451"
+        "$value": "oklch(0.3871 0.0231 268.7)"
       },
       "accent-hover": {
         "$type": "color",
-        "$value": "#2d313b"
+        "$value": "oklch(0.3134 0.0188 268.1)"
       },
       "accent-soft": {
         "$type": "color",
-        "$value": "#ebedf2"
+        "$value": "oklch(0.946 0.007 268.5)"
       },
       "accent-soft-2": {
         "$type": "color",
-        "$value": "#dfe2ea"
+        "$value": "oklch(0.9128 0.0113 269.5)"
       },
       "accent-strong": {
         "$type": "color",
-        "$value": "#272b34"
+        "$value": "oklch(0.2889 0.0174 266.4)"
       },
       "active": {
         "$type": "color",
@@ -1707,7 +1635,7 @@
       },
       "canvas": {
         "$type": "color",
-        "$value": "#f3f4f7"
+        "$value": "oklch(0.9672 0.0041 271.4)"
       },
       "elevation-0": {
         "$type": "other",
@@ -1735,7 +1663,7 @@
       },
       "focus": {
         "$type": "color",
-        "$value": "#4a5060"
+        "$value": "oklch(0.4321 0.0276 269)"
       },
       "focus-ring": {
         "$type": "color",
@@ -1855,7 +1783,7 @@
       },
       "overlay": {
         "$type": "color",
-        "$value": "#dfe3eb"
+        "$value": "oklch(0.9151 0.0117 264.5)"
       },
       "ring-width": {
         "$type": "dimension",
@@ -1971,19 +1899,19 @@
       },
       "sunken": {
         "$type": "color",
-        "$value": "#e9ecf2"
+        "$value": "oklch(0.9425 0.0087 264.5)"
       },
       "surface-1": {
         "$type": "color",
-        "$value": "#ffffff"
+        "$value": "oklch(1 0 0)"
       },
       "surface-2": {
         "$type": "color",
-        "$value": "#eceef3"
+        "$value": "oklch(0.949 0.007 268.5)"
       },
       "surface-3": {
         "$type": "color",
-        "$value": "#e3e6ed"
+        "$value": "oklch(0.9247 0.01 267.4)"
       },
       "toast": {
         "$type": "color",

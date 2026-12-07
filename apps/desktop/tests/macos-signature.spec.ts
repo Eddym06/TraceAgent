@@ -120,19 +120,28 @@ describe('desktop macOS release signature', () => {
     }, 'win32')).toThrow(/TRACEAGENT_DESKTOP_WINDOWS_CER_FILE/u)
   })
 
-  it('isolates unsigned Windows artifacts and omits updater metadata without release credentials', async () => {
+  it('isolates unsigned Windows artifacts, publishing to GitHub Releases by default and omitting metadata when opted out', async () => {
     const { createElectronBuilderConfig } = await import('../electron-builder.config.mjs')
-    const config = createElectronBuilderConfig({
+    const environment = {
       TRACEAGENT_DESKTOP_APP_ID: RELEASE_ENVIRONMENT.TRACEAGENT_DESKTOP_APP_ID,
       TRACEAGENT_DESKTOP_TARGET_PLATFORM: 'win32',
       TRACEAGENT_DESKTOP_UNSIGNED: '1',
-    }, 'win32', 'x64')
+    }
+    const config = createElectronBuilderConfig(environment, 'win32', 'x64')
     expect(portablePath(config.directories.output)).toContain('/targets/win-x64/unsigned-artifacts')
     expect(portablePath(config.nsis.include)).toMatch(/\/scripts\/installer\.nsh$/u)
     expect(config).toMatchObject({
       win: { forceCodeSigning: false, signtoolOptions: { sign: undefined } },
-      publish: null,
+      publish: [{ provider: 'github', owner: 'Eddym06', repo: 'TraceAgent' }],
     })
+    // An unsigned build keeps a way to ship without update metadata, which is
+    // what TRACEAGENT_DESKTOP_GITHUB_UPDATES=0 asserts.
+    const withoutUpdates = createElectronBuilderConfig(
+      { ...environment, TRACEAGENT_DESKTOP_GITHUB_UPDATES: '0' },
+      'win32',
+      'x64',
+    )
+    expect(withoutUpdates).toMatchObject({ publish: null })
   })
 
   it('rejects unsigned macOS builds and malformed signing modes', async () => {
