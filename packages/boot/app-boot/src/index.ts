@@ -50,6 +50,24 @@ export {
   type ProfileModuleFallbackOptions,
   type ProfileTemplate,
 } from './profile.ts'
+export {
+  DEFAULT_UPDATER_ORIGIN,
+  applyIncrementalUpdate,
+  checkForTraceAgentUpdate,
+  ensureStartupAutoUpdate,
+  findRepoRoot,
+  readUpdaterPreferences,
+  resolveChangedWorkspaces,
+  resolveTraceAgentHome,
+  resolveUpdaterOrigin,
+  writeUpdaterPreferences,
+  type ApplyUpdateResult,
+  type ChangedWorkspacePlan,
+  type RemoteVersionInfo,
+  type UpdateCheckResult,
+  type UpdaterOptions,
+  type UpdaterPreferences,
+} from './updater.ts'
 
 /**
  * Resolve the config to boot. Replay swaps a `cordis.yml` basename for

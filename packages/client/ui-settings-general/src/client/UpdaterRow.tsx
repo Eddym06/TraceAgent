@@ -1,0 +1,153 @@
+/** General Settings row for TraceAgent automatic updates and manual incremental update triggers. */
+import { useCallback, useEffect, useState } from 'react'
+import type { PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
+import css from './UpdaterRow.module.css'
+
+/** Full Settings-row props for the updater row. */
+export type UpdaterRowProps = PropsRuntime<'settings.general.item'> & PropsLocale<'settings'>
+
+interface UpdaterCheckPayload {
+  available?: boolean
+  currentSha?: string | null
+  remote?: { commitShort?: string; shortSha?: string; version?: string } | null
+  changedPackages?: string[]
+  error?: string
+}
+
+interface UpdaterResponsePayload {
+  autoUpdate?: boolean
+  check?: UpdaterCheckPayload | null
+  apply?: { updated?: boolean; message?: string }
+  error?: string
+}
+
+/**
+ * Render the General Settings row for auto-update preferences and manual update checks.
+ *
+ * @param props - Composed Settings slot props.
+ * @returns The updater preference row.
+ */
+export function UpdaterRow({ t }: UpdaterRowProps) {
+  const [autoUpdate, setAutoUpdate] = useState(true)
+  const [busy, setBusy] = useState<'idle' | 'checking' | 'updating'>('idle')
+  const [check, setCheck] = useState<UpdaterCheckPayload | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+
+  const syncFromPayload = useCallback((payload: UpdaterResponsePayload) => {
+    if (typeof payload.autoUpdate === 'boolean') {
+      setAutoUpdate(payload.autoUpdate)
+    }
+    if (payload.check !== undefined) {
+      setCheck(payload.check)
+    }
+    if (payload.apply?.message) {
+      setMessage(payload.apply.message)
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    void fetch('/_ta/updater', { headers: { accept: 'application/json' } })
+      .then(async res => (res.ok ? ((await res.json()) as UpdaterResponsePayload) : null))
+      .then((payload) => {
+        if (active && payload) syncFromPayload(payload)
+      })
+      .catch(() => {
+        // Host without /_ta/updater (e.g. isolated unit harness) keeps default UI state.
+      })
+    return () => { active = false }
+  }, [syncFromPayload])
+
+  const handleToggleAutoUpdate = useCallback(async () => {
+    const nextValue = !autoUpdate
+    setAutoUpdate(nextValue)
+    try {
+      const res = await fetch('/_ta/updater', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'setAutoUpdate', autoUpdate: nextValue }),
+      })
+      if (res.ok) {
+        syncFromPayload((await res.json()) as UpdaterResponsePayload)
+      }
+    } catch {
+      setAutoUpdate(!nextValue)
+    }
+  }, [autoUpdate, syncFromPayload])
+
+  const handleCheckOrUpdate = useCallback(async () => {
+    const isApply = Boolean(check?.available)
+    setBusy(isApply ? 'updating' : 'checking')
+    setMessage(null)
+    try {
+      const res = await fetch('/_ta/updater', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: isApply ? 'apply' : 'check' }),
+      })
+      if (res.ok) {
+        const payload = (await res.json()) as UpdaterResponsePayload
+        syncFromPayload(payload)
+        if (isApply && payload.apply?.updated && !payload.apply?.message) {
+          setMessage(t('updater.updated'))
+        }
+      } else {
+        setMessage(t('updater.error'))
+      }
+    } catch {
+      setMessage(t('updater.error'))
+    } finally {
+      setBusy('idle')
+    }
+  }, [check?.available, syncFromPayload, t])
+
+  const statusText = (() => {
+    if (message) return message
+    if (check?.error) return t('updater.error')
+    if (check?.available) {
+      const sha = (check.remote?.commitShort ?? check.remote?.shortSha)
+        ? ` (${check.remote?.commitShort ?? check.remote?.shortSha})`
+        : ''
+      return `${t('updater.available')}${sha}`
+    }
+    if (check?.currentSha) {
+      return `${t('updater.upToDate')} (${check.currentSha.slice(0, 7)})`
+    }
+    return null
+  })()
+
+  const actionLabel = (() => {
+    if (busy === 'updating') return t('updater.updating')
+    if (busy === 'checking') return t('updater.checking')
+    return check?.available ? t('updater.updateNow') : t('updater.check')
+  })()
+
+  return (
+    <div className={css.row} data-testid="settings-updater-row">
+      <div className={css.rowText}>
+        <div className={css.title}>{t('updater.title')}</div>
+        <div className={css.desc}>{t('updater.description')}</div>
+        {statusText ? <div className={css.status}>{statusText}</div> : null}
+      </div>
+      <div className={css.actions}>
+        <button
+          type="button"
+          className={css.toggle}
+          aria-pressed={autoUpdate}
+          disabled={busy !== 'idle'}
+          onClick={() => { void handleToggleAutoUpdate() }}
+        >
+          {t('updater.autoUpdate')}
+        </button>
+        <button
+          type="button"
+          className={check?.available ? `${css.button} ${css.buttonPrimary}` : css.button}
+          disabled={busy !== 'idle'}
+          onClick={() => { void handleCheckOrUpdate() }}
+        >
+          {actionLabel}
+        </button>
+      </div>
+    </div>
+  )
+}

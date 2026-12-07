@@ -88,6 +88,11 @@ async function main(): Promise<void> {
     },
   })
   const debug = values.debug || process.env.TRACEAGENT_DESKTOP_DEBUG === '1'
+  const { ensureStartupAutoUpdate } = await import('../../../packages/boot/app-boot/src/updater.ts')
+  await ensureStartupAutoUpdate({
+    cwd: REPOSITORY_ROOT,
+    log: message => console.error(message),
+  })
   if (!values['skip-build']) {
     await runPackageScript('build', REPOSITORY_ROOT)
     await runPackageScript('build', APP_ROOT)

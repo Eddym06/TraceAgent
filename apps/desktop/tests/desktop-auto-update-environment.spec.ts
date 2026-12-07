@@ -36,7 +36,7 @@ describe('desktop auto-update environment', () => {
     }, 'win32', 'x64')).toMatchObject({
       environment: 'production',
       target: 'win-x64',
-      publicUrl: 'https://download.deepseek.com/_/harness/desktop/stable/win-x64/',
+      publicUrl: 'https://actualizador-de-traceagent.vercel.app/_/harness/desktop/stable/win-x64/',
     })
     expect(resolveDesktopUploadConfig({
       TRACEAGENT_DESKTOP_AUTO_UPDATE_ENV: 'production',

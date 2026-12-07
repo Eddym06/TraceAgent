@@ -402,4 +402,57 @@ export function apply(ctx: Context, config: Config): void {
       }
     },
   }), `open-in-app: POST ${OPEN_IN_APP_REVEAL_ROUTE}`)
+
+  let lastCheck: import('@eddym06/traceagent-app-boot').UpdateCheckResult | null = null
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: '/_ta/updater',
+    handler: async (req, res) => {
+      const {
+        applyIncrementalUpdate,
+        checkForTraceAgentUpdate,
+        readUpdaterPreferences,
+        writeUpdaterPreferences,
+      } = await import('@eddym06/traceagent-app-boot')
+      try {
+        const url = new URL(req.url ?? '/_ta/updater', 'http://localhost')
+        if (req.method === 'GET') {
+          if (url.searchParams.get('check') === '1' || lastCheck === null) {
+            lastCheck = await checkForTraceAgentUpdate()
+          }
+          sendJson(res, 200, { ...readUpdaterPreferences(), check: lastCheck })
+          return
+        }
+        if (req.method === 'POST') {
+          const body = await readPostObject(req, res)
+          if (body === undefined) return
+          const action = body.action
+          if (action === 'setAutoUpdate') {
+            const updated = writeUpdaterPreferences({ autoUpdate: Boolean(body.autoUpdate) })
+            sendJson(res, 200, { ...updated, check: lastCheck })
+            return
+          }
+          if (action === 'check') {
+            lastCheck = await checkForTraceAgentUpdate()
+            sendJson(res, 200, { ...readUpdaterPreferences(), check: lastCheck })
+            return
+          }
+          if (action === 'apply') {
+            const applyResult = await applyIncrementalUpdate()
+            lastCheck = await checkForTraceAgentUpdate()
+            sendJson(res, 200, { ...readUpdaterPreferences(), apply: applyResult, check: lastCheck })
+            return
+          }
+          sendJson(res, 400, { code: 'bad-request', message: 'Unsupported updater action' })
+          return
+        }
+        sendJson(res, 405, { code: 'method-not-allowed', message: 'Method not allowed' })
+      } catch (error) {
+        sendJson(res, 500, {
+          code: 'updater-error',
+          message: error instanceof Error ? error.message : String(error),
+        })
+      }
+    },
+  }), 'open-in-app: /_ta/updater')
 }

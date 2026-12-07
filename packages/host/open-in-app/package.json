@@ -36,6 +36,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@eddym06/traceagent-app-boot": "workspace:^",
     "@eddym06/traceagent-launch-environment": "workspace:^",
     "@eddym06/traceagent-native-command": "workspace:^",
     "@eddym06/traceagent-subprocess": "workspace:^",

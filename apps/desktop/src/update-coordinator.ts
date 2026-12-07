@@ -26,6 +26,7 @@ export class DesktopUpdateCoordinator {
     private readonly enabled: () => boolean = () => (
       app.isPackaged && existsSync(join(process.resourcesPath, 'app-update.yml'))
     ),
+    private readonly autoUpdate: () => boolean = () => false,
   ) {
     this.updater.autoDownload = false
     this.updater.autoInstallOnAppQuit = false
@@ -59,9 +60,14 @@ export class DesktopUpdateCoordinator {
       const result = await this.updater.checkForUpdates()
       const version = result?.isUpdateAvailable === true ? result.updateInfo.version : undefined
       this.availableVersion = version
-      return version === undefined
-        ? this.publish({ phase: 'idle' })
-        : this.publish({ phase: 'available', version })
+      if (version === undefined) {
+        return this.publish({ phase: 'idle' })
+      }
+      const availableState = this.publish({ phase: 'available', version })
+      if (this.autoUpdate()) {
+        void this.install()
+      }
+      return availableState
     } catch (error) {
       this.availableVersion = undefined
       return this.publish({

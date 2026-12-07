@@ -1,0 +1,526 @@
+/**
+ * Startup update checker and incremental workspace builder for TraceAgent.
+ *
+ * Queries the Vercel updater endpoint (`/api/version.json`) and, when running
+ * from a clean git checkout on `main`, fetches and rebuilds only the workspace
+ * packages touched by incoming commits.
+ */
+import { execFile as execFileCallback } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { promisify } from 'node:util'
+
+const execFile = promisify(execFileCallback)
+
+/** Default production origin for the Actualizador de TraceAgent service. */
+export const DEFAULT_UPDATER_ORIGIN = 'https://actualizador-de-traceagent.vercel.app'
+
+const DEFAULT_CHECK_TIMEOUT_MS = 4000
+const DEFAULT_GIT_TIMEOUT_MS = 20_000
+const DEFAULT_BUILD_TIMEOUT_MS = 180_000
+
+/** Persisted user preferences for TraceAgent automatic updates. */
+export interface UpdaterPreferences {
+  /** Whether TraceAgent automatically pulls and applies updates on startup. */
+  autoUpdate: boolean
+}
+
+/** Payload returned by `/api/version.json` on the updater service. */
+export interface RemoteVersionInfo {
+  /** Full Git commit SHA published by the updater deployment. */
+  commitSha?: string
+  /** Abbreviated Git commit SHA. */
+  shortSha?: string
+  /** Abbreviated Git commit SHA returned by `/api/version.json`. */
+  commitShort?: string
+  /** Semantic version string from root `package.json`. */
+  version?: string
+  /** ISO-8601 timestamp of the published commit or deployment. */
+  updatedAt?: string
+  /** Subject line of the published commit. */
+  commitMessage?: string
+  /** Repository URL or updater portal URL. */
+  url?: string
+}
+
+/** Affected build targets computed from a list of repository-relative paths. */
+export interface ChangedWorkspacePlan {
+  /** Workspace package names (from each package's `package.json`) to rebuild. */
+  changedPackages: string[]
+  /** Whether any client/web bundle file changed and `build:web` should run. */
+  needsWebBuild: boolean
+  /** Whether any desktop app/host file changed and desktop build should run. */
+  needsDesktopBuild: boolean
+  /** Whether `package.json` or `pnpm-lock.yaml` changed and install is needed. */
+  needsInstall: boolean
+}
+
+/** Result of checking the remote updater service against the local checkout. */
+export interface UpdateCheckResult {
+  /** True when the remote SHA differs from local `HEAD`. */
+  available: boolean
+  /** Local `HEAD` commit SHA, or `null` outside a git checkout. */
+  currentSha: string | null
+  /** Remote version metadata, or `null` if the check failed. */
+  remote: RemoteVersionInfo | null
+  /** Repository-relative paths changed between `HEAD` and `origin/main`. */
+  changedFiles: string[]
+  /** Workspace package names to rebuild incrementally. */
+  changedPackages: string[]
+  /** Whether `build:web` is needed. */
+  needsWebBuild: boolean
+  /** Whether desktop build is needed. */
+  needsDesktopBuild: boolean
+  /** Whether `pnpm install` is needed. */
+  needsInstall: boolean
+  /** ISO-8601 timestamp when the check completed. */
+  checkedAt: string
+  /** Non-fatal error message when the check could not complete. */
+  error?: string
+}
+
+/** Outcome of applying an incremental update from `origin/main`. */
+export interface ApplyUpdateResult {
+  /** True when git fast-forwarded and all affected targets rebuilt cleanly. */
+  updated: boolean
+  /** Machine-readable reason when `updated` is false or succeeded. */
+  reason: 'updated' | 'up-to-date' | 'dirty-worktree' | 'not-git-repo' | 'check-failed' | 'apply-failed'
+  /** Workspace packages that were rebuilt. */
+  rebuiltPackages: string[]
+  /** Whether the web bundle was rebuilt. */
+  rebuiltWeb: boolean
+  /** Whether the desktop bundle was rebuilt. */
+  rebuiltDesktop: boolean
+  /** Human-readable summary or error message. */
+  message: string
+}
+
+/** Options for {@link checkForTraceAgentUpdate} and {@link applyIncrementalUpdate}. */
+export interface UpdaterOptions {
+  /** Working directory inside the TraceAgent checkout (defaults to `process.cwd()`). */
+  cwd?: string
+  /** Environment variables map (defaults to `process.env`). */
+  env?: NodeJS.ProcessEnv
+  /** Custom fetch implementation for testing. */
+  fetchFn?: typeof fetch
+  /** Request timeout in milliseconds for `/api/version.json`. */
+  timeoutMs?: number
+  /** Optional logger for startup progress messages. */
+  log?: (message: string) => void
+}
+
+/**
+ * Resolve the updater base URL from `TA_UPDATER_URL` or the default Vercel origin.
+ *
+ * @param env - Environment variable map to inspect.
+ * @returns Normalized origin URL without a trailing slash.
+ */
+export function resolveUpdaterOrigin(env: NodeJS.ProcessEnv = process.env): string {
+  const raw = env.TA_UPDATER_URL?.trim()
+  if (!raw) return DEFAULT_UPDATER_ORIGIN
+  return raw.replace(/\/+$/, '')
+}
+
+/**
+ * Resolve the TraceAgent home directory (`TA_HOME` or `~/.ta`).
+ *
+ * @param env - Environment variable map to inspect.
+ * @returns Absolute path to the TraceAgent state directory.
+ */
+export function resolveTraceAgentHome(env: NodeJS.ProcessEnv = process.env): string {
+  const custom = env.TA_HOME?.trim()
+  if (custom) return resolve(custom)
+  return join(homedir(), '.ta')
+}
+
+function getPreferencesPath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(resolveTraceAgentHome(env), 'updater.json')
+}
+
+/**
+ * Read persisted updater preferences, defaulting `autoUpdate` to `true`.
+ *
+ * @param env - Environment variable map used to locate `TA_HOME`.
+ * @returns Normalized {@link UpdaterPreferences} object.
+ */
+export function readUpdaterPreferences(env: NodeJS.ProcessEnv = process.env): UpdaterPreferences {
+  const filePath = getPreferencesPath(env)
+  if (!existsSync(filePath)) {
+    return { autoUpdate: true }
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<UpdaterPreferences>
+    return {
+      autoUpdate: typeof parsed.autoUpdate === 'boolean' ? parsed.autoUpdate : true,
+    }
+  } catch {
+    // Corrupt preferences file falls back to the safe default.
+    return { autoUpdate: true }
+  }
+}
+
+/**
+ * Persist updater preferences to `~/.ta/updater.json`.
+ *
+ * @param prefs - Preference values to save.
+ * @param env - Environment variable map used to locate `TA_HOME`.
+ * @returns The saved {@link UpdaterPreferences} object.
+ */
+export function writeUpdaterPreferences(
+  prefs: UpdaterPreferences,
+  env: NodeJS.ProcessEnv = process.env,
+): UpdaterPreferences {
+  const filePath = getPreferencesPath(env)
+  mkdirSync(dirname(filePath), { recursive: true })
+  const normalized: UpdaterPreferences = { autoUpdate: Boolean(prefs.autoUpdate) }
+  writeFileSync(filePath, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8')
+  return normalized
+}
+
+async function runGit(args: string[], cwd: string, timeout = DEFAULT_GIT_TIMEOUT_MS): Promise<string> {
+  const { stdout } = await execFile('git', args, {
+    cwd,
+    timeout,
+    windowsHide: true,
+  })
+  return stdout.trim()
+}
+
+async function runPnpm(args: string[], cwd: string, timeout = DEFAULT_BUILD_TIMEOUT_MS): Promise<void> {
+  const command = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
+  await execFile(command, args, {
+    cwd,
+    timeout,
+    windowsHide: true,
+    shell: process.platform === 'win32',
+  })
+}
+
+/**
+ * Locate the enclosing TraceAgent git repository root, if any.
+ *
+ * @param cwd - Starting directory.
+ * @returns Repository root path, or `null` if `cwd` is not inside a TraceAgent repo.
+ */
+export async function findRepoRoot(cwd: string = process.cwd()): Promise<string | null> {
+  try {
+    const root = await runGit(['rev-parse', '--show-toplevel'], cwd, 5000)
+    if (!root || !existsSync(join(root, 'pnpm-workspace.yaml'))) {
+      return null
+    }
+    return root
+  } catch {
+    // Not inside a git checkout (e.g. packaged desktop or standalone binary).
+    return null
+  }
+}
+
+/**
+ * Map repository-relative changed file paths to the minimal set of packages and
+ * app bundles that need rebuilding.
+ *
+ * @param changedFiles - Repository-relative file paths from `git diff --name-only`.
+ * @param repoRoot - Absolute path to the TraceAgent repository root.
+ * @returns Incremental build plan listing only affected workspaces and bundles.
+ */
+export function resolveChangedWorkspaces(
+  changedFiles: readonly string[],
+  repoRoot: string,
+): ChangedWorkspacePlan {
+  const packageNames = new Set<string>()
+  let needsWebBuild = false
+  let needsDesktopBuild = false
+  let needsInstall = false
+
+  for (const rawFile of changedFiles) {
+    const file = rawFile.replace(/\\/g, '/').replace(/^\.\//, '')
+    if (!file) continue
+
+    if (file === 'package.json' || file === 'pnpm-lock.yaml' || file === 'pnpm-workspace.yaml') {
+      needsInstall = true
+    }
+
+    if (file.startsWith('apps/web/') || file.startsWith('packages/client/') || file.includes('/src/client/')) {
+      needsWebBuild = true
+    }
+
+    if (file.startsWith('apps/desktop/') || file.startsWith('apps/desktop-host/')) {
+      needsDesktopBuild = true
+    }
+
+    const pkgMatch = /^packages\/([^/]+)\/([^/]+)\//.exec(file)
+    if (pkgMatch?.[1] && pkgMatch[2]) {
+      const pkgJsonPath = join(repoRoot, 'packages', pkgMatch[1], pkgMatch[2], 'package.json')
+      if (existsSync(pkgJsonPath)) {
+        try {
+          const pkgJson = JSON.parse(readFileSync(pkgJsonPath, 'utf8')) as {
+            name?: string
+            scripts?: Record<string, string>
+          }
+          if (pkgJson.name && pkgJson.scripts?.build) {
+            packageNames.add(pkgJson.name)
+          }
+        } catch {
+          // Ignore malformed package.json during diff inspection.
+        }
+      }
+    }
+  }
+
+  return {
+    changedPackages: [...packageNames].sort(),
+    needsWebBuild,
+    needsDesktopBuild,
+    needsInstall,
+  }
+}
+
+/**
+ * Query the Vercel updater endpoint for the latest published commit and compare
+ * it with the local checkout's `HEAD`.
+ *
+ * @param options - Optional checkout directory, env, fetch, and timeout settings.
+ * @returns Detailed {@link UpdateCheckResult} describing whether an update is available.
+ */
+export async function checkForTraceAgentUpdate(
+  options: UpdaterOptions = {},
+): Promise<UpdateCheckResult> {
+  const env = options.env ?? process.env
+  const cwd = options.cwd ?? process.cwd()
+  const fetchFn = options.fetchFn ?? fetch
+  const timeoutMs = options.timeoutMs ?? DEFAULT_CHECK_TIMEOUT_MS
+  const checkedAt = new Date().toISOString()
+
+  const repoRoot = await findRepoRoot(cwd)
+  let currentSha: string | null = null
+  if (repoRoot) {
+    try {
+      currentSha = await runGit(['rev-parse', 'HEAD'], repoRoot, 5000)
+    } catch {
+      currentSha = null
+    }
+  }
+
+  const origin = resolveUpdaterOrigin(env)
+  let remote: RemoteVersionInfo
+  try {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      const response = await fetchFn(`${origin}/api/version.json`, {
+        headers: { accept: 'application/json' },
+        signal: controller.signal,
+      })
+      if (!response.ok) {
+        return {
+          available: false,
+          currentSha,
+          remote: null,
+          changedFiles: [],
+          changedPackages: [],
+          needsWebBuild: false,
+          needsDesktopBuild: false,
+          needsInstall: false,
+          checkedAt,
+          error: `HTTP ${response.status} from ${origin}/api/version.json`,
+        }
+      }
+      remote = (await response.json()) as RemoteVersionInfo
+    } finally {
+      clearTimeout(timer)
+    }
+  } catch (error) {
+    return {
+      available: false,
+      currentSha,
+      remote: null,
+      changedFiles: [],
+      changedPackages: [],
+      needsWebBuild: false,
+      needsDesktopBuild: false,
+      needsInstall: false,
+      checkedAt,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+
+  const remoteSha = remote.commitSha?.trim() || null
+  const available = Boolean(remoteSha && currentSha && remoteSha !== currentSha)
+
+  if (!available || !repoRoot) {
+    return {
+      available,
+      currentSha,
+      remote,
+      changedFiles: [],
+      changedPackages: [],
+      needsWebBuild: false,
+      needsDesktopBuild: false,
+      needsInstall: false,
+      checkedAt,
+    }
+  }
+
+  let changedFiles: string[] = []
+  try {
+    await runGit(['fetch', 'origin', 'main', '--quiet'], repoRoot, DEFAULT_GIT_TIMEOUT_MS)
+    const diffOutput = await runGit(['diff', '--name-only', 'HEAD..origin/main'], repoRoot, 10_000)
+    changedFiles = diffOutput
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean)
+  } catch {
+    // Offline or shallow clone without origin/main: still report update availability.
+    changedFiles = []
+  }
+
+  const plan = resolveChangedWorkspaces(changedFiles, repoRoot)
+
+  return {
+    available,
+    currentSha,
+    remote,
+    changedFiles,
+    changedPackages: plan.changedPackages,
+    needsWebBuild: plan.needsWebBuild,
+    needsDesktopBuild: plan.needsDesktopBuild,
+    needsInstall: plan.needsInstall,
+    checkedAt,
+  }
+}
+
+/**
+ * Fast-forward `main` from `origin/main` and rebuild only the modified packages
+ * and affected app bundles.
+ *
+ * @param options - Optional checkout directory, env, fetch, and logger settings.
+ * @returns {@link ApplyUpdateResult} describing what was rebuilt.
+ */
+export async function applyIncrementalUpdate(
+  options: UpdaterOptions = {},
+): Promise<ApplyUpdateResult> {
+  const cwd = options.cwd ?? process.cwd()
+  const log = options.log ?? (() => {})
+  const repoRoot = await findRepoRoot(cwd)
+
+  if (!repoRoot) {
+    return {
+      updated: false,
+      reason: 'not-git-repo',
+      rebuiltPackages: [],
+      rebuiltWeb: false,
+      rebuiltDesktop: false,
+      message: 'Current working directory is not a TraceAgent git checkout.',
+    }
+  }
+
+  const check = await checkForTraceAgentUpdate({ ...options, cwd: repoRoot })
+  if (check.error) {
+    return {
+      updated: false,
+      reason: 'check-failed',
+      rebuiltPackages: [],
+      rebuiltWeb: false,
+      rebuiltDesktop: false,
+      message: check.error,
+    }
+  }
+
+  if (!check.available) {
+    return {
+      updated: false,
+      reason: 'up-to-date',
+      rebuiltPackages: [],
+      rebuiltWeb: false,
+      rebuiltDesktop: false,
+      message: 'TraceAgent is already up to date.',
+    }
+  }
+
+  try {
+    const status = await runGit(['status', '--porcelain'], repoRoot, 5000)
+    if (status.length > 0) {
+      return {
+        updated: false,
+        reason: 'dirty-worktree',
+        rebuiltPackages: [],
+        rebuiltWeb: false,
+        rebuiltDesktop: false,
+        message: 'Uncommitted local changes detected; skipping automatic pull to preserve work.',
+      }
+    }
+
+    log(`[updater] Pulling origin/main (${check.remote?.commitShort ?? check.remote?.shortSha ?? 'latest'})...`)
+    await runGit(['pull', '--ff-only', 'origin', 'main'], repoRoot, DEFAULT_GIT_TIMEOUT_MS)
+
+    if (check.needsInstall) {
+      log('[updater] Installing updated workspace dependencies...')
+      await runPnpm(['install', '--frozen-lockfile'], repoRoot)
+    }
+
+    for (const pkg of check.changedPackages) {
+      log(`[updater] Rebuilding modified package ${pkg}...`)
+      await runPnpm(['--filter', pkg, 'run', 'build'], repoRoot)
+    }
+
+    if (check.needsWebBuild) {
+      log('[updater] Rebuilding web bundle...')
+      await runPnpm(['run', 'build:web'], repoRoot)
+    }
+
+    if (check.needsDesktopBuild) {
+      log('[updater] Rebuilding desktop bundle...')
+      await runPnpm(['--filter', '@eddym06/traceagent-desktop', 'run', 'build'], repoRoot)
+    }
+
+    return {
+      updated: true,
+      reason: 'updated',
+      rebuiltPackages: check.changedPackages,
+      rebuiltWeb: check.needsWebBuild,
+      rebuiltDesktop: check.needsDesktopBuild,
+      message: `Updated to ${check.remote?.commitShort ?? check.remote?.shortSha ?? 'latest'} (${check.changedPackages.length} package(s) rebuilt).`,
+    }
+  } catch (error) {
+    return {
+      updated: false,
+      reason: 'apply-failed',
+      rebuiltPackages: [],
+      rebuiltWeb: false,
+      rebuiltDesktop: false,
+      message: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+/**
+ * Run the startup update check/apply flow across TraceAgent entrypoints.
+ * Never throws so offline or restricted environments continue booting normally.
+ *
+ * @param options - Optional checkout directory, env, fetch, and logger settings.
+ * @returns Result of the check or apply operation, or `null` when skipped.
+ */
+export async function ensureStartupAutoUpdate(
+  options: UpdaterOptions = {},
+): Promise<ApplyUpdateResult | UpdateCheckResult | null> {
+  const env = options.env ?? process.env
+  if (
+    env.TA_SKIP_AUTO_UPDATE === '1'
+    || env.NODE_ENV === 'test'
+    || Boolean(env.VITEST)
+  ) {
+    return null
+  }
+
+  const prefs = readUpdaterPreferences(env)
+  if (!prefs.autoUpdate) {
+    return checkForTraceAgentUpdate(options)
+  }
+
+  const result = await applyIncrementalUpdate(options)
+  if (result.updated) {
+    options.log?.(`[updater] ${result.message}`)
+  }
+  return result
+}

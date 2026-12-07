@@ -1,5 +1,6 @@
 /** Electron shell: desktop project ownership, custom protocol, windows, and lifecycle. */
 
+import { existsSync, readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -288,6 +289,19 @@ async function main(): Promise<void> {
     async () => {
       shellInstallerOwnsQuit = true
       await backend.stop()
+    },
+    undefined,
+    undefined,
+    () => {
+      try {
+        const prefsPath = join(process.env.TA_HOME || join(app.getPath('home'), '.ta'), 'updater.json')
+        if (!existsSync(prefsPath)) return true
+        const parsed = JSON.parse(readFileSync(prefsPath, 'utf8')) as { autoUpdate?: unknown }
+        return typeof parsed.autoUpdate === 'boolean' ? parsed.autoUpdate : true
+      } catch {
+        // Corrupt or unreadable updater.json falls back to auto-update enabled by default.
+        return true
+      }
     },
   )
 

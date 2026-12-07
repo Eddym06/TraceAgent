@@ -38,9 +38,15 @@ export async function runCli(): Promise<void> {
   switch (invocation.mode) {
     case 'profile': {
       const { runProfile } = await import('./profile-boot.ts')
-      const { loadLayeredEnv } = await import('@eddym06/traceagent-app-boot')
+      const { ensureStartupAutoUpdate, loadLayeredEnv } = await import('@eddym06/traceagent-app-boot')
+      const environment = loadLayeredEnv('traceagent')
+      if (process.env.TA_SNAPSHOT !== 'replay') {
+        await ensureStartupAutoUpdate({
+          log: message => console.error(message),
+        })
+      }
       await runProfile({
-        environment: loadLayeredEnv('traceagent'),
+        environment,
         profile: invocation.profile,
         fromDefaultProfile: invocation.fromDefaultProfile,
         patchFiles: invocation.patches,
@@ -54,6 +60,8 @@ export async function runCli(): Promise<void> {
       break
     }
     case 'dev': {
+      const { ensureStartupAutoUpdate } = await import('@eddym06/traceagent-app-boot')
+      await ensureStartupAutoUpdate({ log: message => console.error(message) })
       const { runDev } = await import('./dev.ts')
       process.exit(await runDev(invocation.args))
       break

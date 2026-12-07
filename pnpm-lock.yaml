@@ -7856,6 +7856,9 @@ importers:
       '@eddym06/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-app-boot':
+        specifier: workspace:^
+        version: link:../../boot/app-boot
       '@eddym06/traceagent-launch-environment':
         specifier: workspace:^
         version: link:../../util/launch-environment

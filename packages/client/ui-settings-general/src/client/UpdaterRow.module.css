@@ -1,0 +1,99 @@
+/* General Settings row for automatic updates and manual update checks. */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 0.5px solid var(--ta-line-2);
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 16px;
+}
+
+.title {
+  font-size: var(--ta-text-md);
+  font-weight: 400;
+  line-height: 22px;
+  color: var(--ta-ink);
+}
+
+.desc {
+  font-size: var(--ta-text-xs);
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--ta-ink-3);
+}
+
+.status {
+  font-size: var(--ta-text-xs);
+  line-height: 18px;
+  color: var(--ta-ink-2);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0.5px solid var(--ta-line-2);
+  border-radius: var(--ta-radius-pill);
+  background: var(--ta-surface-2);
+  font: inherit;
+  font-size: var(--ta-text-xs);
+  color: var(--ta-ink);
+  cursor: pointer;
+}
+
+.toggle[aria-pressed='true'] {
+  border-color: var(--ta-accent);
+  color: var(--ta-accent);
+}
+
+.toggle:hover:not(:disabled) {
+  background: var(--ta-hover);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--ta-radius-pill);
+  background: var(--ta-surface-2);
+  font: inherit;
+  font-size: var(--ta-text-xs);
+  font-weight: 500;
+  color: var(--ta-ink);
+  cursor: pointer;
+}
+
+.buttonPrimary {
+  background: var(--ta-accent);
+  color: var(--ta-on-accent);
+}
+
+.button:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.button:disabled,
+.toggle:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

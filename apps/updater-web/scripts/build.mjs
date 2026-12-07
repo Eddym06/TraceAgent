@@ -24,17 +24,19 @@ rmSync(distDir, { recursive: true, force: true })
 mkdirSync(distDir, { recursive: true })
 cpSync(publicDir, distDir, { recursive: true })
 
-const commitSha = process.env.VERCEL_GIT_COMMIT_SHA ?? ''
+const owner = process.env.VERCEL_GIT_REPO_OWNER || 'Eddym06'
+const slug = process.env.VERCEL_GIT_REPO_SLUG || 'TraceAgent'
+const commitSha = process.env.VERCEL_GIT_COMMIT_SHA || ''
 const metadata = {
   schemaVersion: 1,
   product: 'TraceAgent',
   version: readRootVersion(),
-  repo: `${process.env.VERCEL_GIT_REPO_OWNER ?? 'Eddym06'}/${process.env.VERCEL_GIT_REPO_SLUG ?? 'TraceAgent'}`,
-  branch: process.env.VERCEL_GIT_COMMIT_REF ?? 'main',
+  repo: `${owner}/${slug}`,
+  branch: process.env.VERCEL_GIT_COMMIT_REF || 'main',
   commitSha,
   commitShort: commitSha ? commitSha.slice(0, 7) : '',
-  commitMessage: process.env.VERCEL_GIT_COMMIT_MESSAGE ?? '',
-  commitAuthor: process.env.VERCEL_GIT_COMMIT_AUTHOR_LOGIN ?? '',
+  commitMessage: process.env.VERCEL_GIT_COMMIT_MESSAGE || '',
+  commitAuthor: process.env.VERCEL_GIT_COMMIT_AUTHOR_LOGIN || '',
   publishedAt: new Date().toISOString(),
 }
 
