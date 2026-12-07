@@ -132,4 +132,30 @@ describe('app-boot updater', () => {
     await expect(ensureStartupAutoUpdate({ env: { NODE_ENV: 'test' } })).resolves.toBeNull()
     await expect(ensureStartupAutoUpdate({ env: { VITEST: 'true' } })).resolves.toBeNull()
   })
+
+  it('detects remote UPDATE*.md updates in packaged mode without a git repo', async () => {
+    const taHome = makeTempDir('ta-packaged-home-')
+    const nonGitDir = makeTempDir('ta-non-git-')
+    const { checkForTraceAgentUpdate } = await import('../src/updater.ts')
+    const mockFetch = (async () => new Response(JSON.stringify({
+      updateFile: 'UPDATEv1.3.md',
+      updateVersion: '1.3',
+      updateMarkdown: '# v1.3',
+    }), { status: 200 })) as unknown as typeof fetch
+
+    const first = await checkForTraceAgentUpdate({
+      cwd: nonGitDir,
+      env: { TA_HOME: taHome },
+      fetchFn: mockFetch,
+    })
+    expect(first.available).toBe(true)
+
+    writeUpdaterPreferences({ lastSeenUpdateFile: 'UPDATEv1.3.md' }, { TA_HOME: taHome })
+    const second = await checkForTraceAgentUpdate({
+      cwd: nonGitDir,
+      env: { TA_HOME: taHome },
+      fetchFn: mockFetch,
+    })
+    expect(second.available).toBe(false)
+  })
 })

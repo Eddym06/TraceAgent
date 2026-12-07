@@ -445,8 +445,9 @@ export async function checkForTraceAgentUpdate(
 
   const remoteUpdateFile = remote.updateFile?.trim() || null
   const remoteSha = remote.commitSha?.trim() || null
-  const available = remoteUpdateFile && localUpdateFile
-    ? remoteUpdateFile !== localUpdateFile
+  const lastSeen = readUpdaterPreferences(env).lastSeenUpdateFile ?? null
+  const available = remoteUpdateFile
+    ? (localUpdateFile ? remoteUpdateFile !== localUpdateFile : remoteUpdateFile !== lastSeen)
     : Boolean(remoteSha && currentSha && remoteSha !== currentSha)
 
   if (!available || !repoRoot) {
@@ -509,13 +510,45 @@ export async function applyIncrementalUpdate(
   const repoRoot = await findRepoRoot(cwd)
 
   if (!repoRoot) {
+    const check = await checkForTraceAgentUpdate(options)
+    if (check.error) {
+      return {
+        updated: false,
+        reason: 'check-failed',
+        rebuiltPackages: [],
+        rebuiltWeb: false,
+        rebuiltDesktop: false,
+        message: check.error,
+      }
+    }
+    if (!check.available || !check.remote?.updateFile) {
+      return {
+        updated: false,
+        reason: 'up-to-date',
+        rebuiltPackages: [],
+        rebuiltWeb: false,
+        rebuiltDesktop: false,
+        message: 'TraceAgent is already up to date.',
+      }
+    }
+    const releaseNotes: PendingReleaseNotes = {
+      file: check.remote.updateFile,
+      version: check.remote.updateVersion || check.remote.version || 'latest',
+      markdown: check.remote.updateMarkdown ?? '',
+      updatedAt: new Date().toISOString(),
+    }
+    writeUpdaterPreferences({
+      lastSeenUpdateFile: releaseNotes.file,
+      pendingReleaseNotes: releaseNotes,
+    }, env)
     return {
-      updated: false,
-      reason: 'not-git-repo',
+      updated: true,
+      reason: 'updated',
       rebuiltPackages: [],
       rebuiltWeb: false,
       rebuiltDesktop: false,
-      message: 'Current working directory is not a TraceAgent git checkout.',
+      message: `Updated to ${releaseNotes.file}.`,
+      releaseNotes,
     }
   }
 
