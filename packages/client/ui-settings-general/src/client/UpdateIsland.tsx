@@ -87,20 +87,36 @@ function renderMarkdownBlocks(markdown: string, emptyFallback: string): ReactNod
 export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactNode {
   const [notes, setNotes] = useState<ReleaseNotesPayload | null>(null)
   const [closing, setClosing] = useState(false)
+  const [updateAvailable, setUpdateAvailable] = useState(false)
+  const [updating, setUpdating] = useState(false)
+  const [hasSessionCorner, setHasSessionCorner] = useState(false)
 
   useEffect(() => {
     let active = true
-    void fetch('/_ta/updater', { headers: { accept: 'application/json' } })
-      .then(async res => (res.ok ? ((await res.json()) as { pendingReleaseNotes?: ReleaseNotesPayload | null }) : null))
-      .then((payload) => {
-        if (active && payload?.pendingReleaseNotes) {
-          setClosing(false)
-          setNotes(payload.pendingReleaseNotes)
-        }
-      })
-      .catch(() => {
-        // Isolated test environments without /_ta/updater keep the island hidden.
-      })
+    const syncUpdater = () => {
+      void fetch('/_ta/updater', { headers: { accept: 'application/json' } })
+        .then(async res =>
+          res.ok
+            ? ((await res.json()) as {
+              pendingReleaseNotes?: ReleaseNotesPayload | null
+              check?: { available?: boolean } | null
+            })
+            : null,
+        )
+        .then((payload) => {
+          if (!active || !payload) return
+          if (payload.pendingReleaseNotes) {
+            setClosing(false)
+            setNotes(payload.pendingReleaseNotes)
+          }
+          setUpdateAvailable(Boolean(payload.check?.available))
+        })
+        .catch(() => {
+          // Isolated test environments without /_ta/updater keep the island hidden.
+        })
+    }
+    syncUpdater()
+    const poll = window.setInterval(syncUpdater, 60_000)
 
     const onOpen = (event: Event) => {
       const custom = event as CustomEvent<ReleaseNotesPayload | undefined>
@@ -112,9 +128,44 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
     window.addEventListener(OPEN_UPDATE_ISLAND_EVENT, onOpen)
     return () => {
       active = false
+      window.clearInterval(poll)
       window.removeEventListener(OPEN_UPDATE_ISLAND_EVENT, onOpen)
     }
   }, [])
+
+  useEffect(() => {
+    if (!updateAvailable || typeof MutationObserver === 'undefined') {
+      setHasSessionCorner(false)
+      return
+    }
+    const checkCorner = () => {
+      setHasSessionCorner(document.querySelector('[data-sidebar-right-expand]') !== null)
+    }
+    checkCorner()
+    const observer = new MutationObserver(checkCorner)
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [updateAvailable])
+
+  const handleRestartToUpdate = useCallback(() => {
+    if (updating) return
+    setUpdating(true)
+    void fetch('/_ta/updater', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'apply' }),
+    })
+      .then((res) => {
+        if (res.ok) {
+          window.location.reload()
+          return
+        }
+        setUpdating(false)
+      })
+      .catch(() => {
+        setUpdating(false)
+      })
+  }, [updating])
 
   const handleClose = useCallback(() => {
     if (closing) return
@@ -150,7 +201,31 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
     }
   }, [notes, handleClose])
 
-  if (!notes) return null
+  if (!notes) {
+    if (!updateAvailable || hasSessionCorner) return null
+    return (
+      <Portal>
+        <button
+          type="button"
+          className={css.floatingUpdateBtn}
+          disabled={updating}
+          data-testid="new-session-restart-to-update-btn"
+          onClick={() => { void handleRestartToUpdate() }}
+        >
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M13.5 8a5.5 5.5 0 1 1-1.4-3.66M13.5 2.5v2.75h-2.75"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>{updating ? t('updater.restarting') : t('updater.restartToUpdate')}</span>
+        </button>
+      </Portal>
+    )
+  }
 
   const versionBadge = notes.version ? `v${notes.version}` : t('updater.island.badge')
   const footerText = t('updater.island.badge')
