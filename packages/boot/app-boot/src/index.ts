@@ -58,6 +58,7 @@ export {
   ensureStartupAutoUpdate,
   findLocalUpdateFile,
   findRepoRoot,
+  prefetchTraceAgentUpdate,
   readUpdaterPreferences,
   resolveChangedWorkspaces,
   resolveTraceAgentHome,

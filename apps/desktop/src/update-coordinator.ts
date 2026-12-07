@@ -28,8 +28,9 @@ export class DesktopUpdateCoordinator {
     ),
     private readonly autoUpdate: () => boolean = () => false,
   ) {
-    this.updater.autoDownload = false
-    this.updater.autoInstallOnAppQuit = false
+    const auto = this.autoUpdate()
+    this.updater.autoDownload = auto
+    this.updater.autoInstallOnAppQuit = auto
   }
 
   /** Check the configured Desktop release stream and retain an available version. */

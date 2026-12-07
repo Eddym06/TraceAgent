@@ -623,6 +623,23 @@ export async function applyIncrementalUpdate(
 }
 
 /**
+ * Check for updates and pre-fetch `origin/main` Git objects in the background
+ * without modifying any working-tree files of the running application.
+ *
+ * @param options - Optional checkout directory, env, fetch, and timeout settings.
+ * @returns The {@link UpdateCheckResult} and whether Git objects were prefetched.
+ */
+export async function prefetchTraceAgentUpdate(
+  options: UpdaterOptions = {},
+): Promise<{ check: UpdateCheckResult; prefetched: boolean }> {
+  const check = await checkForTraceAgentUpdate(options)
+  return {
+    check,
+    prefetched: Boolean(check.available && !check.error),
+  }
+}
+
+/**
  * Run the startup update check/apply flow across TraceAgent entrypoints.
  * Never throws so offline or restricted environments continue booting normally.
  *

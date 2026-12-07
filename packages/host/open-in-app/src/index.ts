@@ -404,6 +404,24 @@ export function apply(ctx: Context, config: Config): void {
   }), `open-in-app: POST ${OPEN_IN_APP_REVEAL_ROUTE}`)
 
   let lastCheck: import('@eddym06/traceagent-app-boot').UpdateCheckResult | null = null
+  let prefetchedUpdate = false
+  const BACKGROUND_CHECK_INTERVAL_MS = 30 * 60_000
+  const backgroundTimer = setInterval(() => {
+    if (process.env.TA_SKIP_AUTO_UPDATE === '1' || process.env.NODE_ENV === 'test' || process.env.VITEST) {
+      return
+    }
+    void import('@eddym06/traceagent-app-boot').then(async ({ prefetchTraceAgentUpdate, readUpdaterPreferences }) => {
+      if (!readUpdaterPreferences().autoUpdate) return
+      const result = await prefetchTraceAgentUpdate()
+      lastCheck = result.check
+      prefetchedUpdate = result.prefetched
+    }).catch(() => {
+      // Background check is best-effort and never interrupts the host.
+    })
+  }, BACKGROUND_CHECK_INTERVAL_MS)
+  backgroundTimer.unref()
+  ctx.effect(() => () => { clearInterval(backgroundTimer) }, 'open-in-app: updater background check')
+
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: '/_ta/updater',
@@ -425,7 +443,7 @@ export function apply(ctx: Context, config: Config): void {
           if (url.searchParams.get('check') === '1' || lastCheck === null) {
             lastCheck = await checkForTraceAgentUpdate()
           }
-          sendJson(res, 200, { ...readUpdaterPreferences(), currentRelease, check: lastCheck })
+          sendJson(res, 200, { ...readUpdaterPreferences(), currentRelease, prefetched: prefetchedUpdate, check: lastCheck })
           return
         }
         if (req.method === 'POST') {
