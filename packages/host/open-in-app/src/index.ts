@@ -23,6 +23,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { isAbsolute } from 'node:path'
 import { stat } from 'node:fs/promises'
+import { createUpdaterController } from '@eddym06/traceagent-app-boot'
 import { platform as osPlatform } from 'node:os'
 import { revealInFileManager } from './reveal.ts'
 import type { Context } from '@eddym06/cordis'
@@ -403,91 +404,17 @@ export function apply(ctx: Context, config: Config): void {
     },
   }), `open-in-app: POST ${OPEN_IN_APP_REVEAL_ROUTE}`)
 
-  let lastCheck: import('@eddym06/traceagent-app-boot').UpdateCheckResult | null = null
-  let prefetchedUpdate = false
-  const BACKGROUND_CHECK_INTERVAL_MS = 30 * 60_000
-  const backgroundTimer = setInterval(() => {
-    if (process.env.TA_SKIP_AUTO_UPDATE === '1' || process.env.NODE_ENV === 'test' || process.env.VITEST) {
-      return
-    }
-    void import('@eddym06/traceagent-app-boot').then(async ({ prefetchTraceAgentUpdate, readUpdaterPreferences }) => {
-      if (!readUpdaterPreferences().autoUpdate) return
-      const result = await prefetchTraceAgentUpdate()
-      lastCheck = result.check
-      prefetchedUpdate = result.prefetched
-    }).catch(() => {
-      // Background check is best-effort and never interrupts the host.
-    })
-  }, BACKGROUND_CHECK_INTERVAL_MS)
-  backgroundTimer.unref()
-  ctx.effect(() => () => { clearInterval(backgroundTimer) }, 'open-in-app: updater background check')
+  const updater = createUpdaterController()
+  ctx.effect(() => updater.startBackgroundCheck(), 'open-in-app: updater background check')
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: '/_ta/updater',
     handler: async (req, res) => {
-      const {
-        applyIncrementalUpdate,
-        checkForTraceAgentUpdate,
-        dismissReleaseNotes,
-        findLocalUpdateFile,
-        findRepoRoot,
-        readUpdaterPreferences,
-        writeUpdaterPreferences,
-      } = await import('@eddym06/traceagent-app-boot')
-      try {
-        const url = new URL(req.url ?? '/_ta/updater', 'http://localhost')
-        const repoRoot = await findRepoRoot()
-        const currentRelease = repoRoot ? findLocalUpdateFile(repoRoot) : null
-        if (req.method === 'GET') {
-          if (url.searchParams.get('check') === '1' || lastCheck === null) {
-            lastCheck = await checkForTraceAgentUpdate()
-          }
-          sendJson(res, 200, { ...readUpdaterPreferences(), currentRelease, prefetched: prefetchedUpdate, check: lastCheck })
-          return
-        }
-        if (req.method === 'POST') {
-          const body = await readPostObject(req, res)
-          if (body === undefined) return
-          const action = body.action
-          if (action === 'setAutoUpdate') {
-            const updated = writeUpdaterPreferences({ autoUpdate: Boolean(body.autoUpdate) })
-            sendJson(res, 200, { ...updated, currentRelease, check: lastCheck })
-            return
-          }
-          if (action === 'dismissNotes') {
-            const updated = dismissReleaseNotes()
-            sendJson(res, 200, { ...updated, currentRelease, check: lastCheck })
-            return
-          }
-          if (action === 'check') {
-            lastCheck = await checkForTraceAgentUpdate()
-            sendJson(res, 200, { ...readUpdaterPreferences(), currentRelease, check: lastCheck })
-            return
-          }
-          if (action === 'apply') {
-            const applyResult = await applyIncrementalUpdate()
-            lastCheck = await checkForTraceAgentUpdate()
-            const afterRoot = await findRepoRoot()
-            const afterRelease = afterRoot ? findLocalUpdateFile(afterRoot) : currentRelease
-            sendJson(res, 200, {
-              ...readUpdaterPreferences(),
-              currentRelease: afterRelease,
-              apply: applyResult,
-              check: lastCheck,
-            })
-            return
-          }
-          sendJson(res, 400, { code: 'bad-request', message: 'Unsupported updater action' })
-          return
-        }
-        sendJson(res, 405, { code: 'method-not-allowed', message: 'Method not allowed' })
-      } catch (error) {
-        sendJson(res, 500, {
-          code: 'updater-error',
-          message: error instanceof Error ? error.message : String(error),
-        })
-      }
+      const body = req.method === 'POST' ? await readPostObject(req, res) : undefined
+      if (req.method === 'POST' && body === undefined) return
+      const result = await updater.handleAction(req.method ?? 'GET', req.url ?? '/_ta/updater', body)
+      sendJson(res, result.status, result.body)
     },
   }), 'open-in-app: /_ta/updater')
 }

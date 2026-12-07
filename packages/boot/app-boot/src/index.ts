@@ -54,6 +54,7 @@ export {
   DEFAULT_UPDATER_ORIGIN,
   applyIncrementalUpdate,
   checkForTraceAgentUpdate,
+  createUpdaterController,
   dismissReleaseNotes,
   ensureStartupAutoUpdate,
   findLocalUpdateFile,
@@ -70,6 +71,7 @@ export {
   type PendingReleaseNotes,
   type RemoteVersionInfo,
   type UpdateCheckResult,
+  type UpdaterController,
   type UpdaterOptions,
   type UpdaterPreferences,
 } from './updater.ts'

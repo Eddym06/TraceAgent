@@ -639,6 +639,135 @@ export async function prefetchTraceAgentUpdate(
   }
 }
 
+/** Controller for `/_ta/updater` HTTP endpoints and background polling. */
+export interface UpdaterController {
+  /** Handle a Web `Request` for `/_ta/updater` and return a Web `Response`. */
+  handleWebRequest: (request: Request) => Promise<Response>
+  /** Handle a parsed HTTP action (`GET` or `POST` JSON body) and return `{ status, body }`. */
+  handleAction: (
+    method: string,
+    urlStr: string,
+    body?: Record<string, unknown>,
+  ) => Promise<{ status: number; body: unknown }>
+  /** Start the 30-minute `.unref()` background check/prefetch loop; returns a stop disposer. */
+  startBackgroundCheck: () => () => void
+}
+
+/**
+ * Create a shared `/_ta/updater` controller used by both Web (`open-in-app`) and
+ * Electron Desktop (`desktop-host`).
+ *
+ * @param options - Optional checkout directory, env, fetch, and timeout settings.
+ * @returns {@link UpdaterController} instance.
+ */
+export function createUpdaterController(options: UpdaterOptions = {}): UpdaterController {
+  let lastCheck: UpdateCheckResult | null = null
+  let prefetched = false
+  const env = options.env ?? process.env
+
+  const handleAction: UpdaterController['handleAction'] = async (method, urlStr, body) => {
+    try {
+      const url = new URL(urlStr || '/_ta/updater', 'http://localhost')
+      const repoRoot = await findRepoRoot(options.cwd ?? process.cwd())
+      const currentRelease = repoRoot ? findLocalUpdateFile(repoRoot) : null
+
+      if (method === 'GET') {
+        if (url.searchParams.get('check') === '1' || lastCheck === null) {
+          lastCheck = await checkForTraceAgentUpdate(options)
+        }
+        return {
+          status: 200,
+          body: { ...readUpdaterPreferences(env), currentRelease, prefetched, check: lastCheck },
+        }
+      }
+
+      if (method === 'POST') {
+        const action = body?.action
+        if (action === 'setAutoUpdate') {
+          const updated = writeUpdaterPreferences({ autoUpdate: Boolean(body?.autoUpdate) }, env)
+          return {
+            status: 200,
+            body: { ...updated, currentRelease, prefetched, check: lastCheck },
+          }
+        }
+        if (action === 'dismissNotes') {
+          const updated = dismissReleaseNotes(env)
+          return {
+            status: 200,
+            body: { ...updated, currentRelease, prefetched, check: lastCheck },
+          }
+        }
+        if (action === 'check') {
+          lastCheck = await checkForTraceAgentUpdate(options)
+          return {
+            status: 200,
+            body: { ...readUpdaterPreferences(env), currentRelease, prefetched, check: lastCheck },
+          }
+        }
+        if (action === 'apply') {
+          const applyResult = await applyIncrementalUpdate(options)
+          lastCheck = await checkForTraceAgentUpdate(options)
+          const afterRoot = await findRepoRoot(options.cwd ?? process.cwd())
+          const afterRelease = afterRoot ? findLocalUpdateFile(afterRoot) : currentRelease
+          return {
+            status: 200,
+            body: {
+              ...readUpdaterPreferences(env),
+              currentRelease: afterRelease,
+              prefetched: false,
+              apply: applyResult,
+              check: lastCheck,
+            },
+          }
+        }
+        return { status: 400, body: { code: 'bad-request', message: 'Unsupported updater action' } }
+      }
+
+      return { status: 405, body: { code: 'method-not-allowed', message: 'Method not allowed' } }
+    } catch (error) {
+      return {
+        status: 500,
+        body: { code: 'updater-error', message: error instanceof Error ? error.message : String(error) },
+      }
+    }
+  }
+
+  const handleWebRequest: UpdaterController['handleWebRequest'] = async (request) => {
+    let body: Record<string, unknown> | undefined
+    if (request.method === 'POST') {
+      const text = (await request.text()).trim()
+      body = text ? (JSON.parse(text) as Record<string, unknown>) : {}
+    }
+    const result = await handleAction(request.method, request.url, body)
+    return new Response(JSON.stringify(result.body), {
+      status: result.status,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+      },
+    })
+  }
+
+  const startBackgroundCheck: UpdaterController['startBackgroundCheck'] = () => {
+    const timer = setInterval(() => {
+      if (env.TA_SKIP_AUTO_UPDATE === '1' || env.NODE_ENV === 'test' || Boolean(env.VITEST)) {
+        return
+      }
+      if (!readUpdaterPreferences(env).autoUpdate) return
+      void prefetchTraceAgentUpdate(options).then((result) => {
+        lastCheck = result.check
+        prefetched = result.prefetched
+      }).catch(() => {
+        // Background check is best-effort and never interrupts the host.
+      })
+    }, 30 * 60_000)
+    timer.unref()
+    return () => { clearInterval(timer) }
+  }
+
+  return { handleWebRequest, handleAction, startBackgroundCheck }
+}
+
 /**
  * Run the startup update check/apply flow across TraceAgent entrypoints.
  * Never throws so offline or restricted environments continue booting normally.

@@ -15,6 +15,7 @@ import type { PatchOptions } from '@eddym06/cordis-plugin-include'
 import {
   boot,
   composeEntries,
+  createUpdaterController,
   loadLayeredEnv,
   loadProfileDirectory,
   loadOverlayPatches,
@@ -315,10 +316,13 @@ export async function runDesktopHost(
     return await forwardBrowserViewer(request, webServer.port)
   }
   const requests = new Map<number, AbortController>()
+  const updater = createUpdaterController()
+  const stopUpdaterCheck = updater.startBackgroundCheck()
   let disposing: Promise<void> | undefined
 
   const dispose = async (): Promise<void> => {
     disposing ??= (async () => {
+      stopUpdaterCheck()
       for (const controller of requests.values()) controller.abort()
       requests.clear()
       await current?.fiber.dispose()
@@ -347,11 +351,13 @@ export async function runDesktopHost(
         const request = new Request(url, init)
         const response = url.pathname === DESKTOP_STREAM_PATH
           ? await streams.fetch(request)
-          : url.pathname.startsWith('/api/')
-            ? await api.fetch(request)
-            : isBrowserViewerPath(url.pathname)
-              ? await viewer(request)
-              : await assets.fetch(request)
+          : url.pathname === '/_ta/updater'
+            ? await updater.handleWebRequest(request)
+            : url.pathname.startsWith('/api/')
+              ? await api.fetch(request)
+              : isBrowserViewerPath(url.pathname)
+                ? await viewer(request)
+                : await assets.fetch(request)
         await writeResponse(encodeDesktopResponseStart(command.streamId, {
           status: response.status,
           headers: [...response.headers.entries()],
