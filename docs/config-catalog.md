@@ -270,7 +270,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/api/session-controller/src/index.ts:113`](../packages/api/session-controller/src/index.ts)
+Source: [`packages/api/session-controller/src/index.ts:114`](../packages/api/session-controller/src/index.ts)
 
 <a id="eddym06traceagent-api-settings-controller"></a>
 
@@ -1167,7 +1167,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/host/open-in-app/src/index.ts:53`](../packages/host/open-in-app/src/index.ts)
+Source: [`packages/host/open-in-app/src/index.ts:54`](../packages/host/open-in-app/src/index.ts)
 
 <a id="eddym06traceagent-host-remote-access"></a>
 
