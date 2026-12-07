@@ -36,6 +36,8 @@ export const en = {
   'dock.drop.bottom': 'Add bottom split',
   'tab.guide.title': 'Start',
   'tab.unavailable': 'Nothing here can view this kind of content yet.',
+  'update.restart': 'Restart to Update',
+  'update.restarting': 'Updating...',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -65,4 +67,6 @@ export const es: Record<keyof typeof en, string> = {
   'dock.drop.bottom': 'Añadir división abajo',
   'tab.guide.title': 'Inicio',
   'tab.unavailable': 'Nada aquí puede mostrar este tipo de contenido todavía.',
+  'update.restart': 'Restart to Update',
+  'update.restarting': 'Actualizando...',
 }

@@ -153,6 +153,7 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
   if (!notes) return null
 
   const versionBadge = notes.version ? `v${notes.version}` : t('updater.island.badge')
+  const footerText = t('updater.island.badge')
 
   return (
     <Portal>
@@ -186,9 +187,7 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
           </div>
 
           <footer className={css.footer}>
-            <span className={css.fileLabel}>
-              {notes.version ? `TraceAgent v${notes.version}` : 'TraceAgent'}
-            </span>
+            <span className={css.fileLabel}>{footerText}</span>
             <button
               type="button"
               className={css.exitBtn}

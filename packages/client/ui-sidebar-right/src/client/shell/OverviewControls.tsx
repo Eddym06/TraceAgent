@@ -1,12 +1,8 @@
 /**
- * The header's corner control: the toggle that opens and collapses the right Sidebar panel.
- *
- * The Overview itself is a floating island in the conversation's top-right corner (see `OverviewRail`), so the
- * corner carries no menu. The toggle opens a collapsed panel and collapses an expanded one, and reports which
- * through `aria-pressed`. It shares the panel's per-session store, which the slot runtime allows because both
- * seats are session-scoped.
+ * The header's corner control: the Restart-to-Update pill (when an update is
+ * available) plus the toggle that opens and collapses the right Sidebar panel.
  */
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { IconPanelLeftOutline16, Tooltip } from '@eddym06/traceagent-client-ui-primitives'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@eddym06/traceagent-client-ui-slots'
@@ -21,17 +17,83 @@ export type OverviewControlsProps =
   & PropsStore<ReturnType<typeof createSidebarRightStore>>
   & PropsLocale<'sidebarRight'>
 
+const POLL_INTERVAL_MS = 60_000
+
 /**
- * The sidebar toggle.
+ * The sidebar toggle and, when an update is ready, the blue Restart-to-Update button.
  * @param props - the corner seat's runtime currency, store, and copy.
- * @returns the toggle button.
+ * @returns the corner controls.
  */
 export function OverviewControls({ sessionId, useStore, actions, t }: OverviewControlsProps): ReactNode {
   // A session with no surface yet is collapsed: the panel seat materializes the
   // surface on its own mount, and until then there is nothing expanded.
   const expanded = useStore(state => state.bySession[sessionId]?.layout.expanded ?? false)
+  const [updateAvailable, setUpdateAvailable] = useState(false)
+  const [updating, setUpdating] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    const check = () => {
+      void fetch('/_ta/updater', { headers: { accept: 'application/json' } })
+        .then(async res => (res.ok ? ((await res.json()) as { check?: { available?: boolean } | null }) : null))
+        .then((payload) => {
+          if (active && payload?.check) {
+            setUpdateAvailable(Boolean(payload.check.available))
+          }
+        })
+        .catch(() => {
+          // Isolated unit tests without /_ta/updater keep the button hidden.
+        })
+    }
+    check()
+    const timer = window.setInterval(check, POLL_INTERVAL_MS)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [])
+
+  const handleRestartToUpdate = useCallback(async () => {
+    if (updating) return
+    setUpdating(true)
+    try {
+      const res = await fetch('/_ta/updater', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'apply' }),
+      })
+      if (res.ok) {
+        window.location.reload()
+        return
+      }
+    } catch {
+      // Fall through to reset busy state on network failure.
+    }
+    setUpdating(false)
+  }, [updating])
+
   return (
     <div className={css.root}>
+      {updateAvailable ? (
+        <button
+          type="button"
+          className={css.updateBtn}
+          disabled={updating}
+          data-testid="restart-to-update-btn"
+          onClick={() => { void handleRestartToUpdate() }}
+        >
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M13.5 8a5.5 5.5 0 1 1-1.4-3.66M13.5 2.5v2.75h-2.75"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>{updating ? t('update.restarting') : t('update.restart')}</span>
+        </button>
+      ) : null}
       <Tooltip label={t('chrome.toggle')} side="bottom" delayMs={500}>
         <button
           type="button"
