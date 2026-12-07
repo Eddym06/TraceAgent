@@ -127,21 +127,18 @@ describe('desktop macOS release signature', () => {
       TRACEAGENT_DESKTOP_TARGET_PLATFORM: 'win32',
       TRACEAGENT_DESKTOP_UNSIGNED: '1',
     }
-    const config = createElectronBuilderConfig(environment, 'win32', 'x64')
+    const config = createElectronBuilderConfig({ ...environment, TRACEAGENT_DESKTOP_GITHUB_UPDATES: '0' }, 'win32', 'x64')
     expect(portablePath(config.directories.output)).toContain('/targets/win-x64/unsigned-artifacts')
     expect(portablePath(config.nsis.include)).toMatch(/\/scripts\/installer\.nsh$/u)
     expect(config).toMatchObject({
       win: { forceCodeSigning: false, signtoolOptions: { sign: undefined } },
+      publish: null,
+    })
+    // Without the opt-out the build publishes to GitHub Releases, which is what
+    // carries delta updates for an unsigned Windows artifact.
+    expect(createElectronBuilderConfig(environment, 'win32', 'x64')).toMatchObject({
       publish: [{ provider: 'github', owner: 'Eddym06', repo: 'TraceAgent' }],
     })
-    // An unsigned build keeps a way to ship without update metadata, which is
-    // what TRACEAGENT_DESKTOP_GITHUB_UPDATES=0 asserts.
-    const withoutUpdates = createElectronBuilderConfig(
-      { ...environment, TRACEAGENT_DESKTOP_GITHUB_UPDATES: '0' },
-      'win32',
-      'x64',
-    )
-    expect(withoutUpdates).toMatchObject({ publish: null })
   })
 
   it('rejects unsigned macOS builds and malformed signing modes', async () => {

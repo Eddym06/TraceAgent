@@ -77,8 +77,9 @@ describe('shipped agent preset synchronization', () => {
 
       const problems = validateShippedPresetParity(fixture)
 
-      expect(problems).toHaveLength(1)
-      expect(problems[0]).toContain('presets/plan/agent.cordis.yml: row "shared-tool" is declared by the `agent` preset but missing here')
+      expect(problems).toEqual([
+        expect.stringContaining('presets/plan/agent.cordis.yml: row "shared-tool" is declared by the `agent` preset but missing here'),
+      ])
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }
