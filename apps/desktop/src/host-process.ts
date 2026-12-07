@@ -92,6 +92,7 @@ export class DesktopHostProcess {
    * @param inspectPort - optional loopback inspector port for workspace development.
    * @param environment - Child environment; runtime and package-manager overrides are removed.
    * @param onFailure - Receives the first fatal child or transport failure, including after readiness.
+   * @param allowLinkedProfile - Allow workspace-linked bundles outside the runtime directory (development mode).
    */
   constructor(
     private readonly node: string,
@@ -100,6 +101,7 @@ export class DesktopHostProcess {
     private readonly inspectPort?: number,
     private readonly environment: NodeJS.ProcessEnv = process.env,
     private readonly onFailure?: (error: Error) => void,
+    private readonly allowLinkedProfile = inspectPort !== undefined,
   ) {}
 
   /** Start the child once and resolve only after its complete composition is active. */
@@ -111,7 +113,7 @@ export class DesktopHostProcess {
       entry,
       this.runtimeDir,
       this.projectDir,
-      ...(this.inspectPort === undefined ? [] : ['--allow-linked-profile']),
+      ...(this.allowLinkedProfile ? ['--allow-linked-profile'] : []),
     ], {
       cwd: this.projectDir,
       env: Object.fromEntries(Object.entries(this.environment).filter(([name]) => (

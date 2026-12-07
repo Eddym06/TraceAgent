@@ -215,7 +215,7 @@ async function main(): Promise<void> {
     if (development === undefined) manager.assertProfileRuntime(activeProject)
     const hostInspectPort = developmentHostInspectPort(development !== undefined)
     const host = new DesktopHostProcess(resources.node, development ?? resources.traceagent, activeProject,
-      hostInspectPort, process.env, onFailure)
+      hostInspectPort, process.env, onFailure, development !== undefined)
     return {
       start: () => host.start(),
       stop: () => host.stop(),
