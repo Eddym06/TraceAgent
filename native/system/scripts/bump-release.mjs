@@ -18,10 +18,14 @@ function writeJson(file, value) {
 }
 
 function run(command, args, cwd = root) {
-  const result = spawnSync(command, args, {
+  // Windows installs pnpm and npm as .cmd shims, which spawnSync cannot launch
+  // without a shell; the same names resolve normally on POSIX.
+  const shim = process.platform === 'win32' && (command === 'pnpm' || command === 'npm');
+  const result = spawnSync(shim ? `${command}.cmd` : command, args, {
     cwd,
     stdio: 'inherit',
     env: { ...process.env, CI: 'true' },
+    ...(shim ? { shell: true } : {}),
   });
   if (result.error) throw result.error;
   if (result.status !== 0) {
@@ -30,7 +34,9 @@ function run(command, args, cwd = root) {
 }
 
 function packageFiles() {
-  return ['package.json', ...packageDirs().map((dir) => path.join(dir, 'package.json'))];
+  // Manifest paths stay repository-relative and slash-separated: `path.join`
+  // yields backslashes on Windows, and the release paths below match on `packages/`.
+  return ['package.json', ...packageDirs().map((dir) => path.join(dir, 'package.json').split(path.sep).join('/'))];
 }
 
 function parseVersion(version) {
