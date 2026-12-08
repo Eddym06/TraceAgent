@@ -49,9 +49,22 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
-          Get-ChildItem -Path apps/desktop -Recurse -Include 'TraceAgent.exe','TraceAgent.exe.blockmap','latest*.yml','rc*.yml' |
-            Where-Object { $_.FullName -match 'unsigned-artifacts' } |
-            ForEach-Object { Copy-Item $_.FullName -Destination release-assets/ -Force }
+          node -e "
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const wanted = new Set(['TraceAgent.exe', 'TraceAgent.exe.blockmap']);
+            function walk(dir) {
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (entry.name === 'node_modules' || entry.isSymbolicLink()) continue;
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) { walk(full); continue; }
+                if (full.includes('unsigned-artifacts') && (wanted.has(entry.name) || /^(latest|rc).*\.yml$/i.test(entry.name))) {
+                  fs.copyFileSync(full, path.join('release-assets', entry.name));
+                }
+              }
+            }
+            walk('apps/desktop');
+          "
           Get-ChildItem -Path release-assets
 
       - name: Publish GitHub Release
@@ -60,7 +73,7 @@ jobs:
           tag_name: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
           name: TraceAgent Desktop ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
           generate_release_notes: true
-          prerelease: true
+          prerelease: ${{ contains(inputs.tag != '' && inputs.tag || github.ref_name, '-') }}
           files: |
             release-assets/TraceAgent.exe
             release-assets/TraceAgent.exe.blockmap
