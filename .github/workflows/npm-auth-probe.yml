@@ -1,0 +1,36 @@
+# Temporary probe: does the NPM_TOKEN secret authenticate inside Actions?
+name: NPM auth probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Configure
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then echo "::error::NPM_TOKEN is empty"; exit 1; fi
+          echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
+          node -e "const f=process.env.NPM_CONFIG_USERCONFIG||process.env.HOME+'/.npmrc';const t=require('node:fs').readFileSync(f,'utf8');console.log('userconfig='+f+' lines='+t.trim().split(String.fromCharCode(10)).length+' tokenlen='+(t.split('_authToken=')[1]||'').trim().length)"
+
+      - name: Whoami
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm whoami
+          npm ping
