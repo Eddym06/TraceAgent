@@ -375,7 +375,7 @@ describe('native file manager', () => {
 
 it('uses the native runner for a file-manager handoff when none is injected', async () => {
   execFileMock.mockImplementation((_command, _args, _options, callback) => { callback(null, '', '') })
-  await revealNativePath('/tmp/report.txt', signal())
+  await revealNativePath('/tmp/report.txt', signal(), { platform: 'linux', osRelease: '6.8.0-generic', env: {} })
   expect(execFileMock).toHaveBeenCalled()
 })
 
