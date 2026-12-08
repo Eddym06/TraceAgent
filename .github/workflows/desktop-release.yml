@@ -55,7 +55,7 @@ jobs:
             const wanted = new Set(['TraceAgent.exe', 'TraceAgent.exe.blockmap']);
             function walk(dir) {
               for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-                if (entry.name === 'node_modules' || entry.isSymbolicLink()) continue;
+                if (entry.name === 'node_modules' || entry.name === 'win-unpacked' || entry.isSymbolicLink()) continue;
                 const full = path.join(dir, entry.name);
                 if (entry.isDirectory()) { walk(full); continue; }
                 if (full.includes('unsigned-artifacts') && (wanted.has(entry.name) || /^(latest|rc).*\.yml$/i.test(entry.name))) {
