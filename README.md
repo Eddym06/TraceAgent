@@ -64,7 +64,7 @@ $env:DEEPSEEK_API_KEY = "your-api-key"
 | **Web Workspace** | `npx @eddym06/traceagent web` |
 | **CLI Interactive (`tui`)** | `npx @eddym06/traceagent --profile tui` |
 | **CLI One-Shot (`headless`)** | `npx @eddym06/traceagent --profile headless "summarize this repo"` |
-| **Desktop App (Electron)** | `pnpm run start:desktop` *(from repo checkout)* |
+| **Desktop App (`.exe`)** | Download [`TraceAgent.exe`](https://github.com/Eddym06/TraceAgent/releases/latest) *(or `pnpm run start:desktop` from repo)* |
 
 ---
 
@@ -73,10 +73,15 @@ $env:DEEPSEEK_API_KEY = "your-api-key"
 
 ### 🖥️ 1. Desktop App (`.exe` / Electron)
 
-TraceAgent ships a native Electron desktop application (`apps/desktop`) with automatic local backend management.
+TraceAgent ships a native Electron desktop application (`apps/desktop`) with automatic local backend management and delta auto-updates via GitHub Releases.
 
-- **Install with `.exe` (Windows):** Download the latest `.exe` installer from [GitHub Releases](https://github.com/Eddym06/TraceAgent/releases) and run the setup wizard.
-- **Launch Electron from source:**
+#### Install on Windows (`.exe`)
+
+1. Download **`TraceAgent.exe`** from the latest [GitHub Release](https://github.com/Eddym06/TraceAgent/releases/latest).
+2. Run **`TraceAgent.exe`** and follow the setup wizard (if Windows SmartScreen prompts on an unsigned build, click **More info → Run anyway**).
+3. Launch **TraceAgent** from the Start Menu or Desktop shortcut. Future releases are fetched automatically in the background (or from **Settings → General**) and applied when you click **`Restart to Update`**.
+
+#### Launch Electron from source
 
 ```sh
 git clone https://github.com/Eddym06/TraceAgent.git
@@ -97,7 +102,7 @@ node install.mjs
 pnpm run package:desktop:win:x64:unsigned
 ```
 
-The generated `.exe` installer is written to `apps/desktop/release/`.
+The generated `TraceAgent.exe`, `.blockmap`, and `latest*.yml` artifacts are written under `apps/desktop/` (`unsigned-artifacts/`).
 
 </details>
 
