@@ -6,7 +6,7 @@
  * host application is touched.
  */
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { release as osRelease, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { NativeCommandRunner } from '@eddym06/traceagent-native-command'
@@ -129,7 +129,10 @@ describe('resolveOpenInAppApps', () => {
     expect(run).not.toHaveBeenCalled()
   })
 
-  it('does not offer the Linux file manager without a desktop session', async () => {
+  // The file manager's desktop requirement is read through `canOpenNativePath`,
+  // which has no kernel-release seam, so on a WSL host it answers for the Windows
+  // Explorer handoff rather than this Linux rule.
+  it.skipIf(process.platform === 'linux' && /microsoft/i.test(osRelease()))('does not offer the Linux file manager without a desktop session', async () => {
     const home = await tempRoot()
     const resolveExecutable = pathTable({ 'xdg-open': '/usr/bin/xdg-open' })
     await expect(resolveLaunch(byId('filemanager'), TIMEOUT_MS, bare({
