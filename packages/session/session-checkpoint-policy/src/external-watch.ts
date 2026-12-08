@@ -312,6 +312,12 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
   let changes = 0
   let restartTimer: NodeJS.Timeout | undefined
   let settleTimer: NodeJS.Timeout | undefined
+  /**
+   * Paths a batch reported whose recorded bytes the timeline has not confirmed. A
+   * write can land after the event that announced it, and the batch that carried
+   * the event read the bytes from before that write, so `flush` re-reads them.
+   */
+  const unsettledPaths = new Set<string>()
 
   const keyOf = (path: string): string => pathKey(path, caseInsensitive)
   const absolute = (path: string): string => join(root, ...path.split('/'))
@@ -674,6 +680,24 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
     })
     changes += out.filter(record => record.kind !== 'gap').length
     await append(out)
+    for (const path of batch.paths) unsettledPaths.add(path)
+  }
+
+  /**
+   * Re-read the paths the last batches reported, so a write that landed after the
+   * event announcing it is recorded. Agreement drops a path from the candidates; a
+   * difference keeps it, because the next `flush` is the next chance to read the
+   * bytes that are there by then.
+   */
+  async function reReadReported(): Promise<void> {
+    const paths = [...unsettledPaths]
+    const out: ExternalChangeRecord[] = []
+    await mapLimit(paths, config.ioConcurrency, async (path) => {
+      await classify(path, 'watch', contextAt(now()), false, out)
+    })
+    if (out.length === 0) unsettledPaths.clear()
+    changes += out.filter(record => record.kind !== 'gap').length
+    await append(out)
   }
 
   function scheduleRestart(reason: ExternalGapReason): void {
@@ -728,6 +752,9 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
   function onLoss(reason: string): void {
     if (stopping || lost) return
     lost = true
+    // The restart reconciles the whole workspace, so paths a live watcher reported
+    // are no longer the ones a flush has to confirm.
+    unsettledPaths.clear()
     warn(`external watcher lost: ${reason}`)
     openGaps += 1
     void enqueue(async () => { await append([gapRecord('watcher-died', contextAt(now()))]) })
@@ -849,6 +876,9 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
         new Promise<boolean>((done) => { timer = setTimeout(() => { done(false) }, config.flushTimeoutMs) }),
       ])
       clearTimeout(timer)
+      // Draining answers what the watcher reported; the re-read answers what the
+      // files hold now, which is what a caller asking for a flush wants to trust.
+      if (unsettledPaths.size > 0) await reReadReported()
       return { drained: drained && settled, coverage: this.coverage() }
     },
     coverage() {

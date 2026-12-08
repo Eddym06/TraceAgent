@@ -18,7 +18,7 @@ import type { TurnUndoState } from '@eddym06/traceagent-session'
 import { createChangeJournal } from '@eddym06/traceagent-workspace-change-journal'
 import type { ChangeJournal, ExternalChangeRecord, JournalTurnRecord } from '@eddym06/traceagent-workspace-change-journal'
 import { EXTERNAL_CHANGE_DURING_TURN, EXTERNAL_COVERAGE_INCOMPLETE, createInPlaceChangeJournal } from '../src/change-journal.ts'
-import { pathKey } from '../src/path-key.ts'
+import { FILESYSTEM_IGNORES_CASE, pathKey } from '../src/path-key.ts'
 import { createWorkspaceUndo, externalKey } from '../src/undo.ts'
 
 const SESSION = SessionId('marks-session')
@@ -69,7 +69,9 @@ describe('external records and an open turn', () => {
     expect(states.at(-1)).toMatchObject({ state: 'partial', reasons: [EXTERNAL_CHANGE_DURING_TURN] })
   })
 
-  it('marks the turn at seal when the shell comparison journals the path after the watcher reported it', async () => {
+  // Two spellings name one file only where the filesystem ignores case, which is
+  // the rule `pathKey` encodes by default.
+  it.skipIf(!FILESYSTEM_IGNORES_CASE)('marks the turn at seal when the shell comparison journals the path after the watcher reported it', async () => {
     const { tracker, states } = await rig()
     tracker.noteExternalRecord(SESSION, record({ path: 'late.txt', phase: 'tool' }))
     expect(states).toEqual([])
@@ -202,7 +204,9 @@ describe('undo conflicts and the external timeline', () => {
     return { undo, warn, replaceWithDirectory }
   }
 
-  it('annotates a conflict with the latest watcher observation for the path, in any case spelling', async () => {
+  // `externalKey` folds case by the platform default, so the annotation exists only
+  // where the filesystem treats `A.TXT` and `a.txt` as one file.
+  it.skipIf(!FILESYSTEM_IGNORES_CASE)('annotates a conflict with the latest watcher observation for the path, in any case spelling', async () => {
     const { undo } = await undoRig(async () => new Map([[externalKey('A.TXT'), { at: 5, change: 'modified' as const, phase: 'idle' as const }]]))
     const report = await undo.undo({ sessionId: 's1', fromTurn: 1, dryRun: true })
     expect(report.conflicts).toEqual([{ path: 'a.txt', reason: 'content-changed', external: { at: 5, change: 'modified', phase: 'idle' } }])
