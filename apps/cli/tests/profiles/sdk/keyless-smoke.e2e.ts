@@ -65,7 +65,11 @@ describe('Python SDK ta profile keyless smoke', () => {
       request.setEncoding('utf8')
       request.on('data', (chunk: string) => { body += chunk })
       request.on('end', () => {
-        modelRequests.push(JSON.parse(body) as Record<string, unknown>)
+        try {
+          modelRequests.push(JSON.parse(body) as Record<string, unknown>)
+        } catch (error) {
+          throw new Error(`the model request body is not one JSON document: ${String(error)}; body=${body.slice(0, 400)}`)
+        }
         response.writeHead(200, { 'content-type': 'text/event-stream' })
         response.write('data: {"choices":[{"delta":{"role":"assistant","content":null}}]}\n\n')
         response.write('data: {"choices":[{"delta":{"content":"done"}}]}\n\n')
@@ -216,7 +220,11 @@ describe('Python SDK ta profile keyless smoke', () => {
       request.setEncoding('utf8')
       request.on('data', (chunk: string) => { body += chunk })
       request.on('end', () => {
-        modelRequests.push(JSON.parse(body) as Record<string, unknown>)
+        try {
+          modelRequests.push(JSON.parse(body) as Record<string, unknown>)
+        } catch (error) {
+          throw new Error(`the model request body is not one JSON document: ${String(error)}; body=${body.slice(0, 400)}`)
+        }
         response.writeHead(200, { 'content-type': 'text/event-stream' })
         response.write('data: {"choices":[{"delta":{"role":"assistant","content":null}}]}\n\n')
         const toolCall = editorCalls[modelRequests.length - 1]
