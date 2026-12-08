@@ -104,7 +104,9 @@ describe('Python SDK ta profile keyless smoke', () => {
     let stderr = ''
     child.stdout.on('data', (chunk: Buffer) => {
       stdoutBuffer += chunk.toString('utf8')
-      const parts = stdoutBuffer.split('\n')
+      // The runtime's line terminators are the platform's; a bare carriage return
+      // separates documents there and would otherwise join two into one line.
+      const parts = stdoutBuffer.split(/\r\n|\r|\n/u)
       stdoutBuffer = parts.pop() ?? ''
       lines.push(...parts)
     })
@@ -262,7 +264,9 @@ describe('Python SDK ta profile keyless smoke', () => {
     let stderr = ''
     child.stdout.on('data', (chunk: Buffer) => {
       stdoutBuffer += chunk.toString('utf8')
-      const parts = stdoutBuffer.split('\n')
+      // The runtime's line terminators are the platform's; a bare carriage return
+      // separates documents there and would otherwise join two into one line.
+      const parts = stdoutBuffer.split(/\r\n|\r|\n/u)
       stdoutBuffer = parts.pop() ?? ''
       lines.push(...parts)
     })

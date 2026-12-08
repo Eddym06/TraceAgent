@@ -18,6 +18,8 @@ The remaining failures had one cause. `apps/cli/tests/profiles/acp/cordis.yml` i
 
 All seven files pass in a Linux lane with the real key: `web-agent-presets.e2e.ts` 31 of 31, `github-webhook-real.e2e.ts` its single case, and the ACP, hooks, escalation and todo files 6 of 8 with 2 skipped.
 
+`profiles/sdk/keyless-smoke.e2e.ts` was the last red, and only in CI: its reader split the runtime's stdout on a line feed alone, so a document separated by a bare carriage return joined the next one into a line that fails to parse. Both readers now split on any line terminator, which is what the runtime writes.
+
 ## Consequences
 
 - Two files in a lane that had never run now assert what ships, so the lane's remaining failures are about profiles rather than about presets.
