@@ -418,6 +418,31 @@ function linkProfilePackage(source: string, cwd: string, packageName: string): v
 }
 
 /**
+ * Read the patch entries one authored file stands for, following an include root.
+ *
+ * A profile patch is usually the entry array itself, and a checkout that keeps
+ * the entries beside the snapshot it belongs to writes one relative path instead,
+ * which is what the Loader's include root does. Relative plugin names resolve
+ * against the file that lists them, so the caller receives that file's path.
+ * @param source - authored profile patch path.
+ * @returns the file that lists the entries, and those entries.
+ */
+function loadPatchEntries(source: string): { readonly authored: string; readonly entries: PatchOptions[] } {
+  const seen = new Set<string>()
+  let current = resolve(source)
+  for (;;) {
+    if (seen.has(current)) throw new Error(`snapshot profile patch includes itself: ${current}`)
+    seen.add(current)
+    const parsed: unknown = yaml.load(readFileSync(current, 'utf8'), { schema: entryListSchema })
+    if (Array.isArray(parsed)) return { authored: current, entries: parsed as PatchOptions[] }
+    if (typeof parsed !== 'string') {
+      throw new Error(`snapshot profile patch must be a top-level array: ${current}`)
+    }
+    current = resolve(dirname(current), parsed)
+  }
+}
+
+/**
  * Copy one authored patch into the launch cwd with relative plugin names made absolute.
  * @param source - authored profile patch path.
  * @param cwd - isolated process cwd whose profile fallback receives package links.
@@ -426,13 +451,12 @@ function linkProfilePackage(source: string, cwd: string, packageName: string): v
  * @returns absolute materialized patch path.
  */
 export function materializeProfilePatch(source: string, cwd: string, targetDir: string, index: number): string {
-  const parsed = yaml.load(readFileSync(source, 'utf8'), { schema: entryListSchema })
-  if (!Array.isArray(parsed)) throw new Error(`snapshot profile patch must be a top-level array: ${source}`)
-  const patches = parsed as PatchOptions[]
-  const baseDir = dirname(source)
+  const { authored, entries } = loadPatchEntries(source)
+  const patches = entries
+  const baseDir = dirname(authored)
   const resolveName = (value: string): string => {
     const packageName = barePackageName(value)
-    if (packageName !== undefined) linkProfilePackage(source, cwd, packageName)
+    if (packageName !== undefined) linkProfilePackage(authored, cwd, packageName)
     return value.startsWith('./') || value.startsWith('../')
       ? pathToFileURL(resolve(baseDir, value)).href
       : value

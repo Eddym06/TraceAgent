@@ -49,7 +49,8 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('todo_write: real model records a
     expect(todoEvents.length).toBeGreaterThan(0)
 
     const todos = (todoEvents.at(-1)!).data.todos
-    expect(todos).toEqual([
+    // The tool assigns each row an id; this case is about the plan the model wrote.
+    expect(todos.map(({ content, status }) => ({ content, status }))).toEqual([
       { content: 'inspect the failing test', status: 'in_progress' },
       { content: 'watch the background build', status: 'in_progress' },
       { content: 'apply the fix', status: 'pending' },
