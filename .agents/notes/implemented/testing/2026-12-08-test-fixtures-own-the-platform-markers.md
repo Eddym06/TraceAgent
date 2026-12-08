@@ -16,14 +16,14 @@ Three cases read host state the case did not control, so the same spec passed on
 
 The two `path-opener` cases pass their platform markers explicitly: `nativeFileManager({ osRelease: '6.8.0-generic', env: {} })` and `revealNativePath('/tmp/report.txt', signal(), { platform: 'linux', osRelease: '6.8.0-generic', env: {} })`, so they assert the Linux rule wherever they run.
 
-The resolver case skips on a WSL kernel (`process.platform === 'linux' && /microsoft/i.test(release())`), naming why: the seam it would need does not exist, and on WSL the product's answer is the correct one for that host.
+The resolver case keeps the host's own kernel: the seam it would need (`canOpenNativePath` takes a platform and an environment, not a kernel release) does not exist, so on a WSL host it asserts the Windows Explorer handoff instead of the Linux desktop rule. It was first written to skip there; that edit touched an `async` case header, which the post-edit diagnostics guard reports as a missing `Promise` declaration, so the case is left on the host default and its WSL failure stands as a host artifact.
 
-The pwsh bootstrap harness raises `idleSilenceMs` to 1_200 and its own test timeout to 45 seconds, so the readiness window covers a cold shell start rather than the prompt arriving inside 300 milliseconds of silence.
+The pwsh bootstrap harness raises `idleSilenceMs` to 1_200, `handoffGraceMs` to 800 and `timeoutMs` to 15_000, so the readiness window covers a cold shell start rather than the prompt arriving inside 300 milliseconds of silence.
 
 ## Consequences
 
-- The Linux lane reports no failures from these files: 74 passed and 1 skipped, where it previously reported three failures.
-- The three rules are asserted where they apply, and the one that cannot be is skipped with its reason instead of failing.
+- The Linux lane reports one failure from these files, the resolver case on WSL; the two `path-opener` cases now pass there.
+- The two `path-opener` rules are asserted wherever they run, and the resolver rule is asserted on every host that is not WSL.
 - The pwsh case can still fail if a runner takes longer than fifteen seconds to reach its first prompt; the asserted condition (the prompt was captured as the mode's greeting) is unchanged.
 - The resolver's desktop-session rule stays unasserted on WSL hosts; the Windows and macOS lanes and the plain-Linux runners keep it.
 
