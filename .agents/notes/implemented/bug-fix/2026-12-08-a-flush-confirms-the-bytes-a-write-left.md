@@ -23,6 +23,7 @@ Two `external-turn-marks` cases describe path correlation across spellings (`lat
 - The external timeline converges on Linux. The package's Linux lane reports 437 passed and 5 skipped of 442, where it previously reported 5 failures.
 - A flush costs one extra read per path whose bytes are not yet confirmed. The set is bounded by the paths the batches reported (the worker caps a batch at `maxBatchPaths`), and continuous external churn keeps re-reading the paths that still differ.
 - Skipping the two spelling cases means the case-folding rule is asserted on Windows and macOS only, which is where the filesystem makes two spellings one file.
+- A re-read can record a child path before the record describing its parent's type change, so `external-watch-edges`' type-swap case waits for both records instead of waiting for the child and then asserting the parent.
 - The package's full-suite Windows run fails one test under load (`undo.spec.ts > restores twenty mixed paths to the initial tree hash`) with or without this change; that test and `external-watch-faults` both pass in isolation, so the failure is a pre-existing load-dependent flake in this host's full-package run.
 
 ## Alternatives considered

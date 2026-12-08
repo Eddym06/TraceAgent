@@ -72,7 +72,10 @@ describe('type swaps', () => {
     await rm(join(rig.root, 'swap'))
     await mkdir(join(rig.root, 'swap'))
     await writeFile(join(rig.root, 'swap', 'inner.txt'), 'inside')
-    let records = await rig.until(list => list.some(record => record.path === 'swap/inner.txt'))
+    // Both records are what this case is about, so the wait covers both: a flush
+    // can record the child before the parent's type change.
+    let records = await rig.until(list => list.some(record => record.path === 'swap/inner.txt')
+      && list.some(record => record.path === 'swap' && (record.kind === 'type-changed' || record.entry === 'directory')))
     expect(records.some(record => record.path === 'swap' && (record.kind === 'type-changed' || record.entry === 'directory'))).toBe(true)
 
     await rm(join(rig.root, 'swap'), { recursive: true })
