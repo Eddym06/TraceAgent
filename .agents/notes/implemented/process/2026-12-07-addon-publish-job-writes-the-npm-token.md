@@ -8,9 +8,11 @@ The first real publication of `@eddym06/node-addon-system@0.1.2` (run 4794678264
 
 The job authenticated indirectly: `actions/setup-node` with `registry-url` writes `//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}` into `NPM_CONFIG_USERCONFIG`, and a separate step appended `NODE_AUTH_TOKEN` to `GITHUB_ENV` only when the secret was non-empty, printing nothing when it was not. The same token published all five packages from a workstation minutes later, so the credential was valid and the runner never applied it.
 
+Writing the token into that file did not fix it. The 0.1.3 publication (run 47996805642, tag `node-addon-system-v0.1.3`) reached the registry with the token in place and still answered `E404` for the same `PUT`. The remaining difference was the job's `id-token: write` permission: the npm CLI prefers a detected OIDC environment over a configured token, and none of these packages carries a trusted publisher, so every write carried an identity the registry could not resolve to an owner.
+
 ## Decision
 
-The publish job writes the token itself, from a step-level `${{ secrets.NPM_TOKEN }}`, into the user config the publish step reads (`${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}`), and fails with an explicit `::error::` when the secret is empty. The publish step also carries `NODE_AUTH_TOKEN` in its own environment, so a config that interpolates the variable still resolves.
+The publish job writes the token itself, from a step-level `${{ secrets.NPM_TOKEN }}`, into the user config the publish step reads (`${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}`), and fails with an explicit `::error::` when the secret is empty. The publish step also carries `NODE_AUTH_TOKEN` in its own environment, so a config that interpolates the variable still resolves. The job keeps only `contents: read`, so no OIDC environment exists for the CLI to prefer over the token.
 
 The 0.1.2 family was completed by publishing the artifacts that same run built: the four platform tarballs came from `npm-tarballs` and were published unchanged, and the entry tarball came from a workstation `pnpm pack`.
 
@@ -19,6 +21,7 @@ The 0.1.2 family was completed by publishing the artifacts that same run built: 
 - A missing or empty secret is now a named failure at the step that needs it, instead of one registry 404 per package after four platform builds have already run.
 - The published `@eddym06/node-addon-system@0.1.2` entry tarball is not byte-identical to the one the run packed (a `pnpm pack` on Windows and on Linux produce different archives). The publish script compares published integrity before writing, so re-running the publish job for this version stops on the entry package with "already published with different content"; the next version publishes entirely from CI.
 - The workflow file a dispatch runs is the one at the dispatched ref, so this repair reaches the next release tag rather than the tag already cut.
+- A trusted publisher, once configured per package on npmjs.com, is the stronger credential and would let the job authenticate with OIDC again; the token stays because a brand-new package name cannot have one before its first publication.
 
 ## Alternatives considered
 

@@ -152,8 +152,10 @@ jobs:
     runs-on: ubuntu-24.04
     environment: npm-publish
     permissions:
+      # No `id-token: write`: the npm CLI prefers a detected OIDC environment over
+      # the auth token, and these packages carry no trusted publisher, so the
+      # request would leave the registry with an identity it cannot resolve.
       contents: read
-      id-token: write
     steps:
       # The publish script is the only repository file this job needs, and it
       # imports nothing outside Node's builtins, so there is no install step.
