@@ -34,7 +34,7 @@ const FIXTURE_PRESET_ROOT = join(REPO_ROOT, 'apps/cli/tests/fixtures/presets')
 /** The shell tool name each platform's composition mounts. */
 const SHELL = process.platform === 'win32' ? 'pwsh' : 'bash'
 /** The global MCP broker tools every agent sees beside its preset's catalog. */
-const GLOBAL_TOOLS = ['mcp_list', 'mcp_release', 'mcp_use'] as const
+const GLOBAL_TOOLS = ['mcp_list', 'mcp_release', 'mcp_use', 'terminal_dynamics_read'] as const
 /** The complete catalog a session composes from the minimal fixture. */
 const MINIMAL_TOOLS = [SHELL, ...GLOBAL_TOOLS].sort()
 const MINIMAL_PROMPT = 'You are a helpful software engineer assistant.'
@@ -249,7 +249,7 @@ describe('the shipped Web composition', () => {
     const listed = await ctx.agentPresets.list()
 
     expect(listed.filter(preset => preset.trust === 'system').map(preset => preset.id).sort())
-      .toEqual(['agent', 'ask', 'creator', 'plan'])
+      .toEqual(['agent', 'creator', 'manual', 'plan'])
     expect(ctx.agentPresets.defaultId).toBe('agent')
     // The one configured root contributes this file's minimal fixture.
     expect(listed.find(preset => preset.id === 'minimal')?.trust).toBe('user')
@@ -971,7 +971,7 @@ describe('a composition that configures its own preset roots', () => {
     ])
 
     const listed = await rootsCtx.agentPresets.list()
-    expect(listed.map(preset => preset.id).sort()).toEqual(['agent', 'ask', 'creator', 'plan', 'team-spec'])
+    expect(listed.map(preset => preset.id).sort()).toEqual(['agent', 'creator', 'manual', 'plan', 'team-spec'])
     expect(listed.every(preset => preset.broken === undefined)).toBe(true)
     // The shipped root comes first: a configured directory claiming a shipped
     // id is shadowed, never the other way around.
