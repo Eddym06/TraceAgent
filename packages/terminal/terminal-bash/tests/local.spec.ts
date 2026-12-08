@@ -324,12 +324,10 @@ describe.skipIf(!hasPwsh)('terminal-bash pwsh real shell', () => {
     const previous = process.env.TA_TEST_SECRET
     process.env.TA_TEST_SECRET = 'must-not-leak'
     try {
-      // A cold pwsh on a shared runner prints its prompt after the silence that
-      // settles readiness, which leaves `motd` empty; the window covers that start.
       const { ctx, root, agent } = await harness('danger-full-access', {
-        idleSilenceMs: 1_200,
-        handoffGraceMs: 800,
-        timeoutMs: 15_000,
+        idleSilenceMs: 300,
+        handoffGraceMs: 300,
+        timeoutMs: 8_000,
       }, 'pwsh')
       const created = await ctx.terminals.spawn(agent, { type: 'shell', name: 'main', cwd: root })
       expect(created.motd).toContain('ta> ')
@@ -367,7 +365,7 @@ describe.skipIf(!hasPwsh)('terminal-bash pwsh real shell', () => {
       if (previous === undefined) delete process.env.TA_TEST_SECRET
       else process.env.TA_TEST_SECRET = previous
     }
-  }, 45_000)
+  }, 30_000)
 
   it('pins UTF-8 output encoding so non-ASCII output survives the byte decode', async () => {
     const { ctx, root, agent } = await harness('danger-full-access', {
