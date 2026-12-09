@@ -435,7 +435,7 @@ async function main(): Promise<void> {
         void updates.install()
         return jsonResponse({
           ...readUpdaterPrefs(),
-          apply: { updated: true, reason: 'installing', message: `Installing TraceAgent ${version}...` },
+          apply: { updated: true, reason: 'installing' },
         })
       }
     }

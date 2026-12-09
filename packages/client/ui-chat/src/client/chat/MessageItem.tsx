@@ -408,11 +408,11 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
     }
     return (
       <div className={css.userRow}>
-        <div className={css.userStack}>
+        <div className={css.userStack} data-editing="true">
           <textarea
             className={css.editBox}
             value={draft}
-            rows={3}
+            rows={Math.min(12, Math.max(3, draft.split('\n').length))}
             autoFocus
             aria-label={t('message.editPlaceholder')}
             onChange={(event) => { setDraft(event.currentTarget.value) }}
