@@ -127,6 +127,16 @@ function createWindow(preload: string, show = false): BrowserWindow {
       if (!window.isDestroyed()) await showEmergencyDocument(window, `${page.message}\n${desktopErrorState(error).message}`)
     }).catch((error: unknown) => { console.error(error) }).finally(() => { page.busy = false })
   })
+  window.webContents.on('before-input-event', (event, input) => {
+    const toggleDevTools = input.type === 'keyDown' && (
+      input.key === 'F12'
+      || ((input.control || input.meta) && input.shift && input.key.toLowerCase() === 'i')
+    )
+    if (!toggleDevTools) return
+    event.preventDefault()
+    if (window.webContents.isDevToolsOpened()) window.webContents.closeDevTools()
+    else window.webContents.openDevTools({ mode: 'detach' })
+  })
   return window
 }
 

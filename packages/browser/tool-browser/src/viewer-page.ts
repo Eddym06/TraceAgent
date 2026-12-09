@@ -703,9 +703,16 @@ const SCRIPT = String.raw`
     pollAbort = ctl
     ;(function loop() {
       if (ctl.signal.aborted) return
-      fetch(V.base + '/events?tab=' + encodeURIComponent(st.tab) + '&since=' + st.cursor + '&wait=20000', { signal: ctl.signal })
+      var reqCtl = new AbortController()
+      var onParentAbort = function () { reqCtl.abort() }
+      ctl.signal.addEventListener('abort', onParentAbort, { once: true })
+      // Guard against a stalled custom-protocol pipe in Electron: wait=20000 must settle within 26s.
+      var reqTimer = setTimeout(function () { reqCtl.abort() }, 26000)
+      fetch(V.base + '/events?tab=' + encodeURIComponent(st.tab) + '&since=' + st.cursor + '&wait=20000', { signal: reqCtl.signal })
         .then(function (r) { if (!r.ok) throw new Error('Events unavailable'); return r.json() })
         .then(function (d) {
+          clearTimeout(reqTimer)
+          ctl.signal.removeEventListener('abort', onParentAbort)
           if (ctl.signal.aborted) return
           if (!st.connected) { st.connected = true; setMode(st.mode) }
           if (d.tabId && !st.tab) st.tab = d.tabId
@@ -715,7 +722,14 @@ const SCRIPT = String.raw`
           if (st.lost && Date.now() - st.lastSync > 2000) { st.lost = false; st.lastSync = Date.now(); st.cursor = 0 }
           setTimeout(loop, d.events && d.events.length ? 0 : 150)
         })
-        .catch(function () { if (ctl.signal.aborted) return; st.connected = false; setMode(st.mode); setTimeout(loop, 1200) })
+        .catch(function () {
+          clearTimeout(reqTimer)
+          ctl.signal.removeEventListener('abort', onParentAbort)
+          if (ctl.signal.aborted) return
+          st.connected = false
+          setMode(st.mode)
+          setTimeout(loop, 1200)
+        })
     })()
   }
 
