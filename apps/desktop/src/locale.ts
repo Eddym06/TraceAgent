@@ -83,7 +83,7 @@ export const es = {
   pluginManagerTitle: 'Plugins de escritorio',
   pluginWindowTitle: 'TraceAgent — Plugins de escritorio',
   pluginManagerDescription: 'Los plugins solo se instalan en el node_modules de Desktop y los gestiona el pnpm incluido.',
-  refresh: 'Actualizar',
+  refresh: 'Recargar',
   enable: 'Activar',
   disable: 'Desactivar',
   disabled: 'Desactivado',
@@ -91,7 +91,7 @@ export const es = {
   disableAll: 'Desactivar todos los plugins y reintentar',
   recoveryDescription: 'El backend no pudo iniciarse. Actualiza o desactiva los plugins incompatibles y reintenta. Los plugins instalados y la configuración se conservan.',
   changingActivation: 'Cambiando la activación del plugin…',
-  npmPackage: 'paquete npm',
+  npmPackage: 'Paquete npm',
   install: 'Instalar',
   installed: 'Instalado',
   noPlugins: 'No hay plugins de escritorio instalados.',
@@ -104,8 +104,8 @@ export const es = {
   updating: 'Actualizando {name}…',
   installing: 'Instalando {spec}…',
   operationComplete: 'Listo. El backend de Desktop se ha reiniciado.',
-  refreshing: 'Actualizando…',
-  refreshed: 'Lista de plugins actualizada.',
+  refreshing: 'Recargando…',
+  refreshed: 'Lista de plugins recargada.',
   loadingPlugins: 'Leyendo los plugins de escritorio…',
 } as const satisfies DesktopMessages
 
