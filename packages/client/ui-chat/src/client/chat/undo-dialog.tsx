@@ -23,6 +23,8 @@ export interface UndoTurnRow {
   readonly reasons: readonly string[]
   /** Tools the turn ran that may change files outside the journal. */
   readonly untrackedTools: readonly string[]
+  /** The turn recorded no file. */
+  readonly empty?: boolean
 }
 
 export interface UndoDialogProps {

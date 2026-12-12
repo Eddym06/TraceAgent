@@ -28,6 +28,13 @@ describe('workspaceModeOf', () => {
       .toEqual({ kind: 'in-place', reason })
   })
 
+  it('keeps the mark of an in-place turn that recorded no file', () => {
+    const undo = { state: 'tracking', empty: true }
+    const data = { turn: 1, rewindable: false, nonRewindableReasons: ['isolation-disabled'], undo }
+    expect(workspaceModeOf({ start: start(data), end: undefined }))
+      .toEqual({ kind: 'in-place', reason: 'isolation-disabled', undo: { state: 'tracking', reasons: [], untrackedTools: [], empty: true } })
+  })
+
   it('reads a copy whose checkpoint is incomplete, from the start or from the end of the turn', () => {
     expect(workspaceModeOf({ start: start({ turn: 1, rewindable: false, nonRewindableReasons: ['capture-failed'] }), end: undefined }))
       .toEqual({ kind: 'limited', reason: 'capture-failed' })

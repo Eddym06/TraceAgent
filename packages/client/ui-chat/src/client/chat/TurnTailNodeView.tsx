@@ -49,6 +49,8 @@ function UndoTurnAction({
   // Re-render when an undo in this tab marks the turn, so the footer says so at once.
   useUndoneRevision()
   const undone = isUndone(sessionId, turn)
+  // A turn that recorded no file has nothing to give back; offering it only opens an empty dialog.
+  if (!undone && rows.find(row => row.turn === turn)?.empty === true) return null
   return (
     <>
       {undone

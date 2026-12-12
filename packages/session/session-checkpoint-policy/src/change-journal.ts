@@ -422,7 +422,8 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
       for (const key of open.externalSeen) if (open.touched.has(key)) mark(open, EXTERNAL_CHANGE_DURING_TURN)
       try {
         const record = await open.handle.seal({ read: async path => await options.readAfter(open.root, path, open.observed.get(path)) })
-        const state = turnUndoState(turn, [...record.limits, ...open.reasons], record.untrackedTools ?? open.untrackedTools)
+        const sealed = turnUndoState(turn, [...record.limits, ...open.reasons], record.untrackedTools ?? open.untrackedTools)
+        const state = record.entries.length === 0 ? { ...sealed, empty: true as const } : sealed
         open.state = state
         open.onState?.(state)
         try {
