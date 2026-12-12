@@ -84,6 +84,9 @@ type InputNode = Extract<
 
 const CHECKPOINT_REASON_KEYS: Record<string, TrajectoryKey> = {
   'node-modules-excluded': 'checkpoint.reason.nodeModulesExcluded',
+  'assets-excluded': 'checkpoint.reason.assetsExcluded',
+  'isolation-disabled': 'checkpoint.reason.isolationDisabled',
+  'workspace-too-large': 'checkpoint.reason.workspaceTooLarge',
   'workspace-not-configured': 'checkpoint.reason.workspaceNotConfigured',
   'workspace-unstable': 'checkpoint.reason.workspaceUnstable',
   'capture-failed': 'checkpoint.reason.captureFailed',

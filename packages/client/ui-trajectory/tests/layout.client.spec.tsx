@@ -76,6 +76,19 @@ describe('checkpoint layout', () => {
     expect(turns[1]?.groups.flatMap(group => group.cells).map(cell => cell.text))
       .toContain('Turn is not rewindable · node_modules excluded')
   })
+
+  it.each([
+    ['isolation-disabled', 'workspace isolation is off'],
+    ['workspace-too-large', 'workspace too large to isolate'],
+    ['assets-excluded', 'excluded assets present'],
+  ])('names the host reason %s', (reason, copy) => {
+    const turns = deriveTrajectoryLayout({
+      nodes: [], partial: null, runningCalls: [],
+      checkpoints: [{ seq: 1, time: 1_000, turn: 1, rewindable: false, nonRewindableReasons: [reason] }],
+    })
+    expect(turns[0]?.groups.flatMap(group => group.cells).map(cell => cell.text))
+      .toContain(`Turn is not rewindable · ${copy}`)
+  })
 })
 
 describe('TrajectoryTurn', () => {
