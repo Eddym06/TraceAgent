@@ -5,6 +5,7 @@ import { act, cleanup, render } from '@testing-library/react'
 import { afterEach } from 'vitest'
 import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
 import type { DirectoryFlowOwnerProps } from '@eddym06/traceagent-client-ui-workspace/client'
+import type { PropsLocale } from '@eddym06/traceagent-client-ui-slots'
 import { apply, inject } from '../src/client/index.ts'
 import { NativeDirectoryFlow } from '../src/client/flow.ts'
 import { en, es } from '../src/client/locales.ts'
@@ -28,11 +29,14 @@ async function bench() {
   return { ctx, slots, pickDirectory, declare }
 }
 
-type OwnerProps = DirectoryFlowOwnerProps & { t: (key: keyof typeof en) => string }
+type OwnerProps = DirectoryFlowOwnerProps & PropsLocale<'directory-picker-native'>
+
+const translate = (dictionary: Record<keyof typeof en, string>) =>
+  ((key: keyof typeof en) => dictionary[key]) as OwnerProps['t']
 
 function owner(overrides: Partial<OwnerProps> = {}): OwnerProps {
   return {
-    open: true, busy: false, t: key => en[key],
+    open: true, busy: false, t: translate(en),
     onPicked: vi.fn(), onCancel: vi.fn(), onError: vi.fn(),
     ...overrides,
   }
@@ -227,7 +231,7 @@ describe('directory-picker-native client half', () => {
     vi.useFakeTimers()
     try {
       const pick = vi.fn(() => new Promise<string | null>(() => {}))
-      const props = owner({ t: key => es[key] })
+      const props = owner({ t: translate(es) })
       const view = render(<NativeDirectoryFlow {...props} pick={pick} />)
       await act(async () => { vi.advanceTimersByTime(3_000) })
       expect(view.getByRole('status').textContent).toContain('Esperando al explorador de archivos')
