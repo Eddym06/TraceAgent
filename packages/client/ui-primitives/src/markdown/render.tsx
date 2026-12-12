@@ -611,10 +611,13 @@ function renderSafeLink(href: string, children: ReactNode[], key: Key, glyph = t
   const safeHref = sanitizeUrl(href)
   if (safeHref === '') return <Fragment key={key}>{children}</Fragment>
   const external = ['http:', 'https:'].includes(new URL(safeHref).protocol)
+  // A URL shown as its own text has no spaces: it must be allowed to break beside its glyph.
+  const bareUrl = external && children.length === 1 && typeof children[0] === 'string' && /^https?:\/\//.test(children[0])
   return (
     <a
       key={key}
       href={safeHref}
+      {...(bareUrl ? { className: css.bareUrl } : {})}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     >
       {glyph && <LinkIcon kind="url" className={css.linkIcon} />}

@@ -73,6 +73,10 @@
   margin-right: -3px;
 }
 
+.markdown a.bareUrl {
+  word-break: break-all;
+}
+
 .markdown a:hover,
 .markdown a:focus {
   outline: none;
