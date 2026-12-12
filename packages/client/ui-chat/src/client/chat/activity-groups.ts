@@ -45,6 +45,8 @@ export interface ActivityItem {
   readonly startMs?: number
   /** First line of a failed call's output, so a failure can say what went wrong. */
   readonly errorText?: string
+  /** Files a terminal command changed, as its result lists them, and how many more it only counted. */
+  readonly shellChanges?: { readonly paths: readonly string[]; readonly omitted: number }
   /** True for a step that speaks without reasoning: its text is a message to the reader, not a thought. */
   readonly narration?: boolean
 }
@@ -189,6 +191,32 @@ function deltaOf(meta: unknown): { added: number; removed: number } {
   return { added, removed }
 }
 
+function shellChangesOf(meta: unknown): ActivityItem['shellChanges'] {
+  const saved = record(record(meta)?.changedFiles)
+  if (!Array.isArray(saved?.files)) return undefined
+  const paths = saved.files.flatMap((file) => {
+    const path = record(file)?.path
+    return typeof path === 'string' ? [path] : []
+  })
+  return paths.length === 0 ? undefined : { paths, omitted: typeof saved.omitted === 'number' ? saved.omitted : 0 }
+}
+
+/**
+ * Count the distinct files the terminal commands among some items changed.
+ * A folded summary states it, so an overwrite is not hidden behind the fold.
+ * @param items - items the summary stands for.
+ * @returns listed distinct paths plus the ones each result only counted.
+ */
+export function countShellChanges(items: readonly ActivityItem[]): number {
+  const paths = new Set<string>()
+  let omitted = 0
+  for (const item of items) {
+    for (const path of item.shellChanges?.paths ?? []) paths.add(path)
+    omitted += item.shellChanges?.omitted ?? 0
+  }
+  return paths.size + omitted
+}
+
 /**
  * First non-empty line of a tool result's text blocks.
  * @param content - the result's content blocks.
@@ -229,6 +257,8 @@ function toolItem(key: string, root: ToolRootLike): ActivityItem {
   const failed = settled && (root.isError === true || shellFailed)
   const delta = settled && !failed ? deltaOf(root.meta) : { added: 0, removed: 0 }
   const errorText = failed ? errorTextOf(root.content) : undefined
+  // A failed command still changed what it changed.
+  const shellChanges = settled ? shellChangesOf(root.meta) : undefined
   return {
     key,
     kind,
@@ -236,6 +266,7 @@ function toolItem(key: string, root: ToolRootLike): ActivityItem {
     ...(target === undefined ? {} : { target }),
     ...(kind === 'tool' && name !== '' ? { tool: name } : {}),
     ...(errorText === undefined ? {} : { errorText }),
+    ...(shellChanges === undefined ? {} : { shellChanges }),
     linesAdded: delta.added,
     linesRemoved: delta.removed,
     ...(settled && root.time !== undefined && typeof root.callTime === 'number'

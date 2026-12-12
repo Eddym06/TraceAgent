@@ -4,10 +4,10 @@ import type { ChatNode } from '../contract/chat-nodes.ts'
 import type { ChatNodeViewProps } from '../contract/slots.ts'
 import {
   activityAttention, activityItemFromNode, isProcessMember, liveAnswerKey,
-  summarizeActivity, type ActivityItem, type ActivitySummaryPart,
+  countShellChanges, summarizeActivity, type ActivityItem, type ActivitySummaryPart,
 } from './activity-groups.ts'
 import { ActivityKindIcon } from './ActivityKindIcon.tsx'
-import { liveKindOf, liveText, summaryText, verificationText } from './activity-labels.ts'
+import { liveKindOf, liveText, shellChangesText, summaryText, verificationText } from './activity-labels.ts'
 import { formatRunDuration } from './message-chrome.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
 import { assessVerification } from './verification.ts'
@@ -97,7 +97,13 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
     const worked = runMs === undefined
       ? t('activity.workedBare')
       : t('activity.worked', { duration: formatRunDuration(runMs, t) })
-    return [worked, ...parts.map(part => summaryText(t, part.kind, part.count)), ...verificationText(t, verification)]
+    const changed = countShellChanges(items)
+    return [
+      worked,
+      ...parts.map(part => summaryText(t, part.kind, part.count)),
+      ...changed === 0 ? [] : [shellChangesText(t, changed)],
+      ...verificationText(t, verification),
+    ]
       .join(t('message.turnProcess.separator'))
   }, [live, failedFlash, items, verification, spec, node.location, t])
   const liveKindNow = liveKindOf(items.findLast(isActive))

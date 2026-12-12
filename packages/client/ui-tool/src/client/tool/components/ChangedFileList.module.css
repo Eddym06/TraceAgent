@@ -1,0 +1,61 @@
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 2px 0 6px 22px;
+  padding: 0;
+  list-style: none;
+  font: var(--dsw-font-xs-13);
+}
+
+.item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  max-width: 100%;
+  padding: 1px 8px;
+  border: 0.5px solid var(--ta-line-2);
+  border-radius: var(--ta-radius-sm);
+}
+
+.kind {
+  flex: none;
+  color: var(--ta-ink-2);
+}
+
+.item[data-change='modified'] .kind {
+  color: var(--ta-warn);
+}
+
+.item[data-change='deleted'] .kind {
+  color: var(--ta-err);
+}
+
+.path {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  color: var(--ta-ink);
+  background: transparent;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.path {
+  cursor: pointer;
+}
+
+button.path:hover {
+  text-decoration: underline;
+}
+
+.item[data-change='deleted'] .path {
+  text-decoration: line-through;
+}
+
+.more {
+  align-self: center;
+  color: var(--ta-ink-2);
+}

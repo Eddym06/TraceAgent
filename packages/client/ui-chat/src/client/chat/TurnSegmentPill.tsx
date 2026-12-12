@@ -1,9 +1,9 @@
 import { memo, useMemo } from 'react'
 import { IconChevronDownOutline14, TraceGlyph } from '@eddym06/traceagent-client-ui-primitives'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
-import { activityAttention, summarizeActivity, type ActivityItem } from './activity-groups.ts'
+import { activityAttention, countShellChanges, summarizeActivity, type ActivityItem } from './activity-groups.ts'
 import { ActivityKindIcon } from './ActivityKindIcon.tsx'
-import { liveKindOf, liveText, summaryText } from './activity-labels.ts'
+import { liveKindOf, liveText, shellChangesText, summaryText } from './activity-labels.ts'
 import { pinDuringLayout } from './pin-scroll.ts'
 import type { TurnSegment } from './turn-segments.ts'
 import { useLiveDwell } from './use-dwell.ts'
@@ -32,9 +32,11 @@ export const TurnSegmentPill = memo(function TurnSegmentPill({
     if (segment.live) return liveText(t, segment.items.findLast(isActive))
     const parts = summarizeActivity(segment.items)
     if (parts.length === 0) return t('message.turnProcess.thoughtForAWhile')
-    return parts
-      .map(part => summaryText(t, part.kind, part.count))
-      .join(t('message.turnProcess.separator'))
+    const changed = countShellChanges(segment.items)
+    return [
+      ...parts.map(part => summaryText(t, part.kind, part.count)),
+      ...changed === 0 ? [] : [shellChangesText(t, changed)],
+    ].join(t('message.turnProcess.separator'))
   }, [segment.live, segment.items, t])
   const liveKindNow = liveKindOf(segment.items.findLast(isActive))
   const pair = useMemo(() => ({ label, kind: liveKindNow }), [label, liveKindNow])

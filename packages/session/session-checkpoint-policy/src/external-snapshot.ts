@@ -21,6 +21,40 @@ export interface ExternalSnapshot {
   readonly entries: ReadonlyMap<string, ExternalSnapshotEntry>
   /** Paths observed but not read, which must never be mistaken for new or deleted files. */
   readonly skipped: ReadonlySet<string>
+  /** Version of each regular file left unread for the limits, so a change to it is still seen. */
+  readonly unread: ReadonlyMap<string, FsVersion>
+}
+
+/** One file that differs between the snapshots taken around a shell call. */
+export interface ShellFileChange {
+  readonly path: string
+  readonly change: 'created' | 'modified' | 'deleted'
+}
+
+/**
+ * Name the files that differ between two snapshots of one workspace.
+ * Content hashes decide when both sides were read; otherwise versions do.
+ * @param before - snapshot taken before the call.
+ * @param after - snapshot taken after it.
+ * @returns the changes sorted by path; paths whose earlier or later state is unknown are left out.
+ */
+export function changedFiles(before: ExternalSnapshot, after: ExternalSnapshot): ShellFileChange[] {
+  const paths = new Set([...before.entries.keys(), ...before.unread.keys(), ...after.entries.keys(), ...after.unread.keys()])
+  const changes: ShellFileChange[] = []
+  for (const path of [...paths].sort()) {
+    const old = before.entries.get(path)
+    const next = after.entries.get(path)
+    const oldVersion = old?.version ?? before.unread.get(path)
+    const nextVersion = next?.version ?? after.unread.get(path)
+    if (oldVersion === undefined) {
+      if (!externalPathSkipped(path, before.skipped)) changes.push({ path, change: 'created' })
+    } else if (nextVersion === undefined) {
+      if (!externalPathSkipped(path, after.skipped)) changes.push({ path, change: 'deleted' })
+    } else if (old !== undefined && next !== undefined ? old.hash !== next.hash : oldVersion !== nextVersion) {
+      changes.push({ path, change: 'modified' })
+    }
+  }
+  return changes
 }
 
 /** A skipped file or ancestor makes the state of this path unknown. */
@@ -44,6 +78,7 @@ export async function captureExternalSnapshot(
   const base = await fs.resolve(root, signal === undefined ? {} : { signal })
   const result = new Map<string, ExternalSnapshotEntry>()
   const skipped = new Set<string>()
+  const unread = new Map<string, FsVersion>()
   let bytes = 0
   async function visit(directory: FsTarget, prefix: string): Promise<void> {
     const directoryBefore = await fs.stat(directory, signal)
@@ -60,6 +95,7 @@ export async function captureExternalSnapshot(
         if (result.size >= limits.maxFiles || info.size === undefined || info.size > limits.maxFileBytes
           || bytes + info.size > limits.maxBytes) {
           skipped.add(path)
+          unread.set(path, info.version)
           continue
         }
         const prior = previous?.entries.get(path)
@@ -83,5 +119,5 @@ export async function captureExternalSnapshot(
     }
   }
   await visit(base, '')
-  return { entries: result, skipped }
+  return { entries: result, skipped, unread }
 }

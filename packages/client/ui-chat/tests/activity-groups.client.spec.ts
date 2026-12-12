@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  activityAttention, activityItemFromNode, currentActivity, groupActivity, groupMembership,
+  activityAttention, activityItemFromNode, countShellChanges, currentActivity, groupActivity, groupMembership,
   isProcessMember, liveAnswerKey, phaseOf, summarizeActivity, type ActivityNodeLike,
 } from '../src/client/chat/activity-groups.ts'
 import { isNarrationStep } from '../src/client/contract/turn-process.ts'
@@ -272,5 +272,24 @@ describe('group recency', () => {
     const run = tool('bash', { command: 'ls' }, done)
     const membership = groupMembership(groupActivity(items([read, think, edit, run])))
     expect([read, think, edit, run].map(node => membership.get(node.key)?.recency)).toEqual([2, 0, 1, 0])
+  })
+})
+
+describe('files changed by terminal commands', () => {
+  const command = (key: string, meta: unknown, isError = false) => activityItemFromNode({
+    key, kind: 'tool-call',
+    data: { root: { callId: key, call: { name: 'pwsh', argsRaw: '{}' }, kind: 'tool-result', isError, meta } },
+  })
+
+  it('counts each file once across commands, including failed ones and unlisted paths', () => {
+    const changed = (...paths: string[]) => ({ changedFiles: { files: paths.map(path => ({ path, change: 'modified' })), omitted: 0 } })
+    const items = [
+      command('a', changed('x.txt', 'y.txt')),
+      command('b', changed('y.txt'), true),
+      command('c', { changedFiles: { files: [{ path: 'z.txt' }, null], omitted: 4 } }),
+      command('d', { changedFiles: { files: 'bad' } }),
+    ]
+    expect(countShellChanges(items)).toBe(7)
+    expect(countShellChanges([command('e', undefined)])).toBe(0)
   })
 })
