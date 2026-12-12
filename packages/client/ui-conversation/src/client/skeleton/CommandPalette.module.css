@@ -120,6 +120,8 @@
   cursor: pointer;
   border: none;
   border-radius: var(--ta-radius-md);
+  /* Shortcut rows are plain elements, so without this their padding adds to the full width. */
+  box-sizing: border-box;
   width: 100%;
   background: transparent;
   text-align: left;
