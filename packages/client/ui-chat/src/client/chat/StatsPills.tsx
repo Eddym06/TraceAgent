@@ -262,7 +262,10 @@ function TimePill({ stats, t, dialog }: {
   dialog: PillDialog
 }) {
   const { open, setOpen, rootRef, panelRef, pos } = useStatDialog(dialog)
-  const counts = t('stats.counts', { turns: stats.turns, steps: stats.steps })
+  const counts = t('stats.counts', {
+    turns: t(stats.turns === 1 ? 'stats.turns.one' : 'stats.turns.other', { count: stats.turns }),
+    steps: t(stats.steps === 1 ? 'stats.steps.one' : 'stats.steps.other', { count: stats.steps }),
+  })
   const tps = stats.decodeMs > 0
     ? t('message.tokensPerSecond', {
       tps: formatTokensPerSecond(stats.decodeTokens / (stats.decodeMs / 1_000)),

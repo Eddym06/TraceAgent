@@ -233,7 +233,7 @@ export const EditedFilesDock = memo(function EditedFilesDock({
               onClick={() => { if (mobile) setSheet(true); else setExpanded(value => !value) }}
             >
               <IconChevronDownOutline14 className={css.chevron} />
-              <span>{t('review.summary', { count: pending.length })}</span>
+              <span>{t(pending.length === 1 ? 'review.summary.one' : 'review.summary', { count: pending.length })}</span>
               <span className={css.delta}>
                 <span className={css.added}>+{added}</span>
                 <span className={css.removed}>−{removed}</span>

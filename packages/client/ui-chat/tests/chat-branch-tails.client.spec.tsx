@@ -1217,7 +1217,7 @@ describe('small branch tails', () => {
     )
     // The untimed counts pill renders static, so the usage pill is the only button.
     const [usagePill] = [...view.getAllByRole('button')] as [HTMLElement]
-    expect(view.getByText('1 turns 1 steps').closest('button')).toBeNull()
+    expect(view.getByText('1 turn 1 step').closest('button')).toBeNull()
     expect(usagePill.textContent).toBe('10 tok')
     // Pure output accounting still reaches the usage pill's click-open dialog rows.
     fireEvent.click(usagePill)

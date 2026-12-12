@@ -33,4 +33,4 @@
   - img
 - button "Send message" [disabled]
 - img
-- text: 1 turns 1 steps
+- text: 1 turn 1 step
