@@ -11,6 +11,15 @@
   min-height: calc(28px + var(--ta-content-font-delta, 0px));
 }
 
+/* Usage, run time and clock: one unit, which only breaks apart when it alone is wider than the row. */
+.tail {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  max-width: 100%;
+}
+
 /* Clock before icons (user figma 388:20051) / after (assistant 43:32997).
    Both read the secondary tier so the user row's clock matches the assistant
    tail's meta line. */

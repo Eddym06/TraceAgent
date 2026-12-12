@@ -134,8 +134,10 @@ export function MessageIconActions({
       {onBranch !== undefined && branchUnavailable && (
         <span id={reasonId} className={css.visuallyHidden}>{t('message.branchUnavailable')}</span>
       )}
-      {usageAction}
-      {clock === 'end' ? clockEl : null}
+      {/* The clock moves to a new line together with the measurements, never by itself. */}
+      {clock === 'end'
+        ? <span className={css.tail}>{usageAction}{clockEl}</span>
+        : usageAction}
     </div>
   )
 }
