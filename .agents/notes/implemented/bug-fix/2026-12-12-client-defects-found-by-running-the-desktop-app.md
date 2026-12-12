@@ -19,7 +19,7 @@ The Electron app was run in development and each screen was inspected in dark an
 
 ## Decision
 
-- The composer fill uses `--ta-lg-mix-strong` under the edge lens, and the floating glass fill rises from 64% to 84%.
+- The composer fill uses `--ta-lg-mix-strong` under the edge lens, and the floating glass fill rises from 64% to 92%.
 - Undefined custom properties are replaced by the existing radius, elevation and type tokens.
 - The directory-picker notice owns an `en`/`es` dictionary, uses `--ta-*` tokens, and draws Retry and Cancel as equal secondary actions.
 - Each listed checkpoint reason has its own copy.
