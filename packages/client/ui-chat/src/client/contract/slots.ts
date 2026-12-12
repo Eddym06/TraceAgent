@@ -94,7 +94,7 @@ export interface ChatNodeOwnerProps {
    * before the turn and submit the text into the branch. Absent when the view is
    * mounted without the capability.
    */
-  resubmit?: ((turn: number, text: string) => void) | undefined
+  resubmit?: ((turn: number, text: string, options?: { readonly keepFiles?: boolean }) => void) | undefined
   /**
    * Session-authorized image loader, down-threaded from the Chat view so a
    * chat-node renderer can render the attachment presentation slot directly
@@ -175,7 +175,7 @@ export interface ChatViewInjected {
   }
   forkAt: (seq: number) => void
   /** Re-run one user turn with (possibly edited) text; see {@link ChatNodeOwnerProps.resubmit}. */
-  resubmit?: ((turn: number, text: string) => void) | undefined
+  resubmit?: ((turn: number, text: string, options?: { readonly keepFiles?: boolean }) => void) | undefined
   fileMentions: (owner: TurnTailOwnerProps) => MarkdownFileMentions | undefined
   /** Optional cross-package coordinator keeping only one away-digest card visible at a time. */
   awayDigest?: AwayDigestCoordinator | undefined

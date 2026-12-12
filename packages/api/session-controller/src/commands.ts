@@ -295,6 +295,9 @@ export class SessionCommandController {
     )) {
       throw new RemoteError('gateway/bad-request', 'rewindTurn must be a positive integer without atSeq', {})
     }
+    if (request.keepFiles === true && request.rewindTurn === undefined) {
+      throw new RemoteError('gateway/bad-request', 'keepFiles needs rewindTurn', {})
+    }
     let atSeq: ReturnType<typeof SessionSeq> | undefined
     try {
       atSeq = request.atSeq === undefined ? undefined : SessionSeq(request.atSeq)
@@ -339,7 +342,8 @@ export class SessionCommandController {
       && source.events.findLast(event => event.type === 'turn/start')?.data.turn
         === source.events.findLast(event => event.type === 'turn/end')?.data.turn
     if (inPlaceRewind) {
-      await this.requireJournalUndone(request.sessionId, rewindStart.data.undo?.journalTurn ?? 1)
+      // The user may choose to keep the files; the conversation alone is rewound then.
+      if (request.keepFiles !== true) await this.requireJournalUndone(request.sessionId, rewindStart.data.undo?.journalTurn ?? 1)
     } else if (!textOnlyRewind && request.rewindTurn !== undefined && (rewindStart === undefined || rewindStart.type !== 'turn/start'
       || rewindStart.data.rewindable !== true || rewindManifestId === undefined
       || (rewindEnd?.type === 'turn/end' && (rewindEnd.data.nonRewindableReasons?.length ?? 0) > 0))) {

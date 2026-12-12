@@ -142,6 +142,18 @@ describe('MessageItem arms', () => {
       await vi.waitFor(() => { expect(resubmit).toHaveBeenCalledWith(1, 'hello') })
     })
 
+    it('can run the turn again without undoing any file', async () => {
+      const resubmit = vi.fn()
+      const undoTurns = vi.fn(async (request: { dryRun?: boolean }) => ({ ...planned, dryRun: request.dryRun === true }))
+      const props = { ...inPlaceNode('tracking', resubmit), undoTurns }
+      render(<UserMessageNodeView {...(props as unknown as ChatNodeViewProps<'user' | 'steering'>)} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Run again, keep files' }))
+      expect(resubmit).toHaveBeenCalledWith(1, 'hello', { keepFiles: true })
+      expect(undoTurns).not.toHaveBeenCalledWith(expect.not.objectContaining({ dryRun: true }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
     it('re-runs a fully tracked text-only turn without asking for a file undo', async () => {
       const resubmit = vi.fn()
       const undoTurns = vi.fn(async () => ({ applied: [], conflicts: [], skipped: 0, modeRestored: false, dryRun: false }))

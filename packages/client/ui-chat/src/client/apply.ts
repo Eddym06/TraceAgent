@@ -260,12 +260,15 @@ export function apply(ctx: Context): void {
                 // Fork or child-title failure leaves the source view unchanged.
               })
           },
-          resubmit: (turn, text) => {
+          resubmit: (turn, text, options) => {
             if (text.trim() === '') return
             // Branch just before this user turn (or, for the first turn, a fresh
             // session), then submit the text there so the run replays from here.
             void (async () => {
-              const childId = await ctx.sessions.fork({ sessionId, rewindTurn: turn, increaseTitle: true })
+              const childId = await ctx.sessions.fork({
+                sessionId, rewindTurn: turn, increaseTitle: true,
+                ...options?.keepFiles === true ? { keepFiles: true } : {},
+              })
               ctx.sessions.open(childId)
               const child = await waitForBinding(childId)
               await child.session.prompt([{ type: 'text', text }], 'queue')

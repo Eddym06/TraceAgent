@@ -321,8 +321,8 @@ export function PendingSubmissionBubble({ submission, renderMessageImages, t }: 
 
 /** The undo dialog over every journaled turn from `fromTurn` on, opened before an in-place turn is edited or resent. */
 function ResendUndoDialog({
-  sessionId, fromTurn, useChat, undoTurns, t, onClose, onUndone,
-}: Pick<UndoDialogProps, 'sessionId' | 'undoTurns' | 't' | 'onClose' | 'onUndone'> & {
+  sessionId, fromTurn, useChat, undoTurns, t, onClose, onUndone, resend,
+}: Pick<UndoDialogProps, 'sessionId' | 'undoTurns' | 't' | 'onClose' | 'onUndone' | 'resend'> & {
   fromTurn: number
   useChat: ChatNodeViewProps['useChat']
 }) {
@@ -337,6 +337,7 @@ function ResendUndoDialog({
       t={t}
       onClose={onClose}
       {...onUndone === undefined ? {} : { onUndone }}
+      {...resend === undefined ? {} : { resend }}
     />
   )
 }
@@ -440,6 +441,13 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
           undoTurns={undoTurns}
           t={t}
           onClose={() => { setAfterUndo(undefined) }}
+          resend={{
+            onKeepFiles: () => {
+              const next = afterUndo
+              setAfterUndo(undefined)
+              resubmit?.(turn, next.text, { keepFiles: true })
+            },
+          }}
           onUndone={(range) => {
             markUndone(optionalSessionId, range)
             const next = afterUndo

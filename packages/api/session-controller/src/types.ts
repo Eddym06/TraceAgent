@@ -368,6 +368,11 @@ export interface SessionForkRequest {
   readonly atSeq?: number
   /** Fork from the state immediately before this completed turn and rewind its workspace. */
   readonly rewindTurn?: number
+  /**
+   * With `rewindTurn` on an in-place turn: rewind the conversation and leave the
+   * workspace files as they are, so no journal undo is required first.
+   */
+  readonly keepFiles?: boolean
 }
 
 /** Files of one completed Turn to restore to the state they had when the Turn started. */

@@ -298,6 +298,24 @@ describe('session fork rewinding to an in-place turn', () => {
       .rejects.toMatchObject({ code: 'session/fork-unavailable', message: 'undo the file changes of this turn and the turns after it before rewinding the conversation' })
   })
 
+  it('skips the journal requirement when the user keeps the files', async () => {
+    const timeline = vi.fn(async () => timelineOf({ turn: 1 }))
+    const commands = controller({
+      undo: { undo: vi.fn(async () => report), timeline },
+      observe: async () => inPlaceTurn({ state: 'tracking', journalTurn: 1 }),
+    })
+    // The rewind goes on to build the child, which this bare controller cannot do.
+    await expect(commands.fork({ sessionId, rewindTurn: 1, keepFiles: true }))
+      .rejects.not.toMatchObject({ code: 'session/fork-unavailable' })
+    expect(timeline).not.toHaveBeenCalled()
+  })
+
+  it('refuses keepFiles without a turn to rewind to', async () => {
+    const commands = controller({})
+    await expect(commands.fork({ sessionId, keepFiles: true }))
+      .rejects.toMatchObject({ code: 'gateway/bad-request' })
+  })
+
   it('refuses when the deployment journals nothing', async () => {
     const commands = controller({ observe: async () => inPlaceTurn({ state: 'tracking', journalTurn: 1 }) })
     await expect(commands.fork({ sessionId, rewindTurn: 1 }))

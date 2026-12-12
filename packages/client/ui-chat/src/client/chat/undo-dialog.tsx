@@ -42,6 +42,8 @@ export interface UndoDialogProps {
   readonly onUndone?: (range: { readonly from: number; readonly through: number }) => void
   /** Finish an empty, fully covered undo automatically when resending a message. */
   readonly autoEmpty?: boolean
+  /** The dialog was opened to run a turn again, so that can happen without undoing any file. */
+  readonly resend?: { readonly onKeepFiles: () => void }
 }
 
 type View =
@@ -222,7 +224,7 @@ export function sumLineCounts(
  * Render the workspace undo dialog.
  * @param props - session, turns, busy flag, undo call, copy, and handlers.
  */
-export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUndone, autoEmpty = false }: UndoDialogProps) {
+export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUndone, autoEmpty = false, resend }: UndoDialogProps) {
   const first = turns[0]?.turn ?? 1
   const last = turns.at(-1)?.turn ?? first
   const [view, setView] = useState<View>({ kind: 'loading' })
@@ -366,17 +368,19 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
     })
   }
 
+  // Running the turn again is the main action then; undoing files is the alternative.
+  const undoClass = resend === undefined ? css.primary : css.button
   let primary: ReactNode = null
   if (plan !== undefined && files.length > 0) {
     if (plan.retry) {
-      primary = <button type="button" className={css.primary} disabled={disabled} onClick={() => { void run({ retryConflicts: true, ...hasConflicts ? { partial: true } : {} }) }}>{t('undo.retry')}</button>
+      primary = <button type="button" className={undoClass} disabled={disabled} onClick={() => { void run({ retryConflicts: true, ...hasConflicts ? { partial: true } : {} }) }}>{t('undo.retry')}</button>
     } else if (selected.length === 0) {
-      primary = <button type="button" className={css.primary} disabled>{t('undo.applySelected', { count: 0 })}</button>
+      primary = <button type="button" className={undoClass} disabled>{t('undo.applySelected', { count: 0 })}</button>
     } else if (allSelected) {
       primary = hasConflicts
-        ? <button type="button" className={css.primary} disabled={disabled} onClick={() => { void run({ partial: true }) }}>{t('undo.applyPartial')}</button>
+        ? <button type="button" className={undoClass} disabled={disabled} onClick={() => { void run({ partial: true }) }}>{t('undo.applyPartial')}</button>
         : (
-          <button type="button" className={css.primary} disabled={disabled} title={busy ? t('undo.busy') : undefined} onClick={() => { void run({}) }}>
+          <button type="button" className={undoClass} disabled={disabled} title={busy ? t('undo.busy') : undefined} onClick={() => { void run({}) }}>
             {t('undo.apply', { count: files.length })}
           </button>
         )
@@ -385,7 +389,7 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
       primary = (
         <button
           type="button"
-          className={css.primary}
+          className={undoClass}
           disabled={disabled}
           title={busy ? t('undo.busy') : undefined}
           onClick={() => { void run({ paths, partial: true }) }}
@@ -416,9 +420,10 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
         <header className={css.header}>
           <span className={css.headIcon} data-tone={tone}><UndoGlyph /></span>
           <div className={css.headText}>
-            <h2 ref={headingRef} id="undo-dialog-title" tabIndex={-1} className={css.title}>{t('undo.title')}</h2>
+            <h2 ref={headingRef} id="undo-dialog-title" tabIndex={-1} className={css.title}>{resend === undefined ? t('undo.title') : t('resend.title', { turn: first })}</h2>
             <p id="undo-dialog-subtitle" className={css.subtitle}>
-              {later > 0 ? t('undo.subtitleMore', { turn: first, count: later }) : t('undo.subtitle', { turn: first })}
+              {resend !== undefined ? t('resend.subtitle')
+                : later > 0 ? t('undo.subtitleMore', { turn: first, count: later }) : t('undo.subtitle', { turn: first })}
             </p>
           </div>
           <button type="button" className={css.close} aria-label={t('undo.closeDialog')} onClick={onClose}><CloseGlyph /></button>
@@ -577,13 +582,18 @@ export function UndoDialog({ sessionId, turns, busy, undoTurns, t, onClose, onUn
               )}
               <span className={css.spacer} />
               {view.kind === 'done' || view.kind === 'already' || view.kind === 'error' || (plan !== undefined && files.length === 0)
-                ? <button type="button" className={css.primary} onClick={onClose}>{view.kind === 'done' ? t('undo.done.close') : t('undo.close')}</button>
+                ? <button type="button" className={undoClass} onClick={onClose}>{view.kind === 'done' ? t('undo.done.close') : t('undo.close')}</button>
                 : (
                   <>
                     <button type="button" className={css.button} onClick={onClose}>{t('undo.cancel')}</button>
                     {primary}
                   </>
                 )}
+              {resend !== undefined && view.kind !== 'loading' && (
+                <button type="button" className={css.primary} disabled={disabled} onClick={resend.onKeepFiles}>
+                  {t('resend.keepFiles')}
+                </button>
+              )}
             </>
           )}
         </footer>
