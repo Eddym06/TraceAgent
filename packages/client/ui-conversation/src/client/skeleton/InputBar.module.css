@@ -97,11 +97,11 @@
     transform var(--ta-dur-base) var(--ta-ease-spring-snappy);
 }
 
-/* Chromium: the card is clear glass. Its fill is light and the backdrop is not blurred, so the
-   edge lens (glass-lens.ts) shows; text scrolling beneath stays faintly visible. */
+/* Chromium: the edge lens (glass-lens.ts) bends the backdrop along the rim. The backdrop is not
+   blurred, so the fill keeps the theme's near-opaque share: chat text scrolling beneath must not
+   compete with the draft and the placeholder. */
 :global(body[data-ta-refract]) .card {
-  --ta-lg-mix-strong: 0%;
-  background: transparent;
+  background: color-mix(in srgb, var(--ta-surface-1) var(--ta-lg-mix-strong), transparent);
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
