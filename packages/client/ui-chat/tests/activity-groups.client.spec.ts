@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   activityAttention, activityItemFromNode, countShellChanges, currentActivity, groupActivity, groupMembership,
-  isProcessMember, liveAnswerKey, phaseOf, summarizeActivity, type ActivityNodeLike,
+  isProcessMember, liveAnswerKey, phaseOf, summarizeActivity, turnFinished, type ActivityNodeLike,
 } from '../src/client/chat/activity-groups.ts'
 import { isNarrationStep } from '../src/client/contract/turn-process.ts'
 
@@ -291,5 +291,12 @@ describe('files changed by terminal commands', () => {
     ]
     expect(countShellChanges(items)).toBe(7)
     expect(countShellChanges([command('e', undefined)])).toBe(0)
+  })
+})
+
+describe('turnFinished', () => {
+  it('keeps the finished check for completed turns only', () => {
+    for (const kind of [undefined, 'completed', 'max-tokens']) expect(turnFinished(kind)).toBe(true)
+    for (const kind of ['error', 'aborted', 'blocked', 'interrupted']) expect(turnFinished(kind)).toBe(false)
   })
 })

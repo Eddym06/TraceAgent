@@ -218,6 +218,15 @@ export function countShellChanges(items: readonly ActivityItem[]): number {
 }
 
 /**
+ * Whether a turn that ended did so by finishing its work.
+ * @param endKind - the turn's end reason, absent while it has no end marker.
+ * @returns false for a turn that errored, was stopped, was blocked or crashed.
+ */
+export function turnFinished(endKind: string | undefined): boolean {
+  return endKind === undefined || endKind === 'completed' || endKind === 'max-tokens'
+}
+
+/**
  * First non-empty line of a tool result's text blocks.
  * @param content - the result's content blocks.
  * @returns the line, or undefined when no block carries text.

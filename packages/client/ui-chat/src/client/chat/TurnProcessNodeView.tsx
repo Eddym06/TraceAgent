@@ -4,7 +4,7 @@ import type { ChatNode } from '../contract/chat-nodes.ts'
 import type { ChatNodeViewProps } from '../contract/slots.ts'
 import {
   activityAttention, activityItemFromNode, isProcessMember, liveAnswerKey,
-  countShellChanges, summarizeActivity, type ActivityItem, type ActivitySummaryPart,
+  countShellChanges, summarizeActivity, turnFinished, type ActivityItem, type ActivitySummaryPart,
 } from './activity-groups.ts'
 import { ActivityKindIcon } from './ActivityKindIcon.tsx'
 import { liveKindOf, liveText, shellChangesText, summaryText, verificationText } from './activity-labels.ts'
@@ -106,6 +106,9 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
     ]
       .join(t('message.turnProcess.separator'))
   }, [live, failedFlash, items, verification, spec, node.location, t])
+  // The check says the turn finished; a turn that errored, was stopped or crashed did not.
+  const endLocation = node.location.kind === 'turn' || node.location.kind === 'step' ? node.location.turn.end : undefined
+  const finished = turnFinished(endLocation?.type === 'turn/end' ? endLocation.data.reason.kind : undefined)
   const liveKindNow = liveKindOf(items.findLast(isActive))
   const pair = useMemo(() => ({ label, kind: liveKindNow }), [label, liveKindNow])
   const dwelled = useLiveDwell(pair, live && !failedFlash)
@@ -144,7 +147,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
           {t('activity.verification.inferred')}
         </span>
       )}
-      {!live && state === 'ok' && (
+      {!live && state === 'ok' && finished && (
         <svg className={css.check} viewBox="0 0 16 16" width="12" height="12" aria-hidden>
           <path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
