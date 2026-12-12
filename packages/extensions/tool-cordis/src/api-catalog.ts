@@ -4067,11 +4067,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ApprovalRequest',
-    declaration: 'export interface ApprovalRequest extends ApprovalRequestEvent {\n    readonly agent: Agent;\n    readonly toolName: string;\n    readonly callId?: ToolCallId;\n    readonly reason?: string;\n    readonly signal?: AbortSignal;\n}',
+    declaration: 'export interface ApprovalRequest extends ApprovalRequestEvent {\n    readonly agent: Agent;\n    readonly toolName: string;\n    readonly callId?: ToolCallId;\n    readonly reason?: string;\n    readonly reasonCode?: string;\n    readonly signal?: AbortSignal;\n}',
   },
   {
     name: 'ApprovalRequestEvent',
-    declaration: 'export interface ApprovalRequestEvent {\n    readonly agent: Agent;\n    readonly toolName: string;\n    readonly callId?: ToolCallId;\n    readonly reason?: string;\n    readonly signal?: AbortSignal;\n    readonly risk?: RiskLevel;\n    readonly reversible?: boolean;\n    readonly recommendation?: ApprovalRecommendation;\n}',
+    declaration: 'export interface ApprovalRequestEvent {\n    readonly agent: Agent;\n    readonly toolName: string;\n    readonly callId?: ToolCallId;\n    readonly reason?: string;\n    readonly reasonCode?: string;\n    readonly signal?: AbortSignal;\n    readonly risk?: RiskLevel;\n    readonly reversible?: boolean;\n    readonly recommendation?: ApprovalRecommendation;\n}',
   },
   {
     name: 'AskUserQuestionAnswer',
@@ -5403,7 +5403,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'PreToolDecision',
-    declaration: 'export type PreToolDecision = {\n    kind: \'allow\';\n} | {\n    kind: \'deny\';\n    reason: string;\n} | {\n    kind: \'ask\';\n    reason?: string;\n};',
+    declaration: 'export type PreToolDecision = {\n    kind: \'allow\';\n} | {\n    kind: \'deny\';\n    reason: string;\n} | {\n    kind: \'ask\';\n    reason?: string;\n    reasonCode?: string;\n};',
   },
   {
     name: 'ProjectionChangeListener',
@@ -6887,7 +6887,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'TurnUndoState',
-    declaration: 'export interface TurnUndoState {\n    journalTurn: number;\n    state: \'tracking\' | \'partial\' | \'unavailable\';\n    reasons?: readonly string[];\n    untrackedTools?: readonly string[];\n}',
+    declaration: 'export interface TurnUndoState {\n    journalTurn: number;\n    state: \'tracking\' | \'partial\' | \'unavailable\';\n    reasons?: readonly string[];\n    untrackedTools?: readonly string[];\n    empty?: true;\n}',
   },
   {
     name: 'TypertCodec',
