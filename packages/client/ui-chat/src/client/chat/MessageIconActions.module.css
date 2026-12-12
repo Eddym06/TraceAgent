@@ -5,8 +5,10 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: calc(28px + var(--ta-content-font-delta, 0px));
+  /* Longer translations move the meta labels to a second line instead of cutting them off. */
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-height: calc(28px + var(--ta-content-font-delta, 0px));
 }
 
 /* Clock before icons (user figma 388:20051) / after (assistant 43:32997).
