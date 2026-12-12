@@ -30,6 +30,7 @@ export function OverviewControls({ sessionId, useStore, actions, t }: OverviewCo
   const expanded = useStore(state => state.bySession[sessionId]?.layout.expanded ?? false)
   const [updateAvailable, setUpdateAvailable] = useState(false)
   const [updating, setUpdating] = useState(false)
+  const [applyFailure, setApplyFailure] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -56,21 +57,28 @@ export function OverviewControls({ sessionId, useStore, actions, t }: OverviewCo
   const handleRestartToUpdate = useCallback(async () => {
     if (updating) return
     setUpdating(true)
+    setApplyFailure(null)
+    let message: string | undefined
     try {
       const res = await fetch('/_ta/updater', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ action: 'apply' }),
       })
-      if (res.ok) {
+      const payload = await res.json().catch(() => null) as { apply?: { updated?: boolean; message?: string } | null } | null
+      // The host answers 200 for an update that did not apply (dirty worktree, failed
+      // rebuild); reloading then would only show the same button again.
+      if (res.ok && payload?.apply?.updated === true) {
         window.location.reload()
         return
       }
+      message = payload?.apply?.message
     } catch {
       // Fall through to reset busy state on network failure.
     }
+    setApplyFailure(message ?? t('update.failed'))
     setUpdating(false)
-  }, [updating])
+  }, [updating, t])
 
   return (
     <div className={css.root}>
@@ -79,6 +87,8 @@ export function OverviewControls({ sessionId, useStore, actions, t }: OverviewCo
           type="button"
           className={css.updateBtn}
           disabled={updating}
+          title={applyFailure ?? undefined}
+          data-failed={applyFailure === null ? undefined : 'true'}
           data-testid="restart-to-update-btn"
           onClick={() => { void handleRestartToUpdate() }}
         >
@@ -91,7 +101,9 @@ export function OverviewControls({ sessionId, useStore, actions, t }: OverviewCo
               strokeLinejoin="round"
             />
           </svg>
-          <span>{updating ? t('update.restarting') : t('update.restart')}</span>
+          <span>
+            {updating ? t('update.restarting') : applyFailure === null ? t('update.restart') : t('update.failed')}
+          </span>
         </button>
       ) : null}
       <Tooltip label={t('chrome.toggle')} side="bottom" delayMs={500}>

@@ -79,6 +79,9 @@ export function UpdaterRow({ t }: UpdaterRowProps) {
       })
       if (res.ok) {
         syncFromPayload((await res.json()) as UpdaterResponsePayload)
+      } else {
+        // The host did not save the preference: show what is actually stored.
+        setAutoUpdate(!nextValue)
       }
     } catch {
       setAutoUpdate(!nextValue)
@@ -95,14 +98,15 @@ export function UpdaterRow({ t }: UpdaterRowProps) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ action: isApply ? 'apply' : 'check' }),
       })
-      if (res.ok) {
-        const payload = (await res.json()) as UpdaterResponsePayload
+      const payload = await res.json().catch(() => null) as UpdaterResponsePayload | null
+      if (res.ok && payload !== null) {
         syncFromPayload(payload)
-        if (isApply && payload.apply?.updated && !payload.apply?.message) {
+        if (isApply && payload.apply?.updated && !payload.apply.message) {
           setMessage(t('updater.updated'))
         }
       } else {
-        setMessage(t('updater.error'))
+        if (payload !== null) syncFromPayload(payload)
+        setMessage(payload?.apply?.message ?? t(isApply ? 'updater.applyFailed' : 'updater.error'))
       }
     } catch {
       setMessage(t('updater.error'))

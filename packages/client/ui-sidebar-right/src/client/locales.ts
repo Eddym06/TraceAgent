@@ -38,6 +38,7 @@ export const en = {
   'tab.unavailable': 'Nothing here can view this kind of content yet.',
   'update.restart': 'Restart to Update',
   'update.restarting': 'Updating...',
+  'update.failed': 'Update failed',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -67,6 +68,7 @@ export const es: Record<keyof typeof en, string> = {
   'dock.drop.bottom': 'Añadir división abajo',
   'tab.guide.title': 'Inicio',
   'tab.unavailable': 'Nada aquí puede mostrar este tipo de contenido todavía.',
-  'update.restart': 'Restart to Update',
+  'update.restart': 'Reiniciar para actualizar',
   'update.restarting': 'Actualizando...',
+  'update.failed': 'No se pudo actualizar',
 }

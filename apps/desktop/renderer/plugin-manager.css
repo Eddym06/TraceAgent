@@ -1,8 +1,54 @@
+/*
+ * Desktop Plugins window. Colors mirror the TraceAgent `--ta-*` tokens
+ * (packages/client/ui-theme/src/styles/traceagent-tokens.css) so this shell page
+ * matches the application instead of the operating system's default controls.
+ */
 :root {
   color-scheme: light dark;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background: Canvas;
-  color: CanvasText;
+  --canvas: oklch(0.9672 0.0041 271.4);
+  --surface: oklch(1 0 0);
+  --ink: oklch(0.2 0.025 265);
+  --ink-2: oklch(0.4 0.02 265);
+  --ink-3: oklch(0.5 0.016 265);
+  --line: oklch(0.2 0.03 265 / 0.09);
+  --line-control: oklch(0.2 0.03 265 / 0.5);
+  --hover: oklch(0.3 0.05 265 / 0.06);
+  --accent: oklch(0.3871 0.0231 268.7);
+  --accent-hover: oklch(0.3134 0.0188 268.1);
+  --on-accent: oklch(1 0 0);
+  --focus: oklch(0.4321 0.0276 269);
+  --err: oklch(0.56 0.2 25);
+  --err-soft: oklch(0.56 0.2 25 / 0.07);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --ring: 2px;
+
+  font: 14px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: oklch(0.1869 0.0107 268.1);
+    --surface: oklch(0.2178 0.0145 266.9);
+    --ink: oklch(0.96 0.006 265);
+    --ink-2: oklch(0.8 0.01 265);
+    --ink-3: oklch(0.68 0.012 265);
+    --line: oklch(1 0 0 / 0.1);
+    --line-control: oklch(1 0 0 / 0.36);
+    --hover: oklch(1 0 0 / 0.07);
+    --accent: oklch(0.8471 0.0136 262.4);
+    --accent-hover: oklch(0.9181 0.0117 264.5);
+    --on-accent: oklch(0.17 0.012 265);
+    --focus: oklch(0.7879 0.0182 264.5);
+    --err: oklch(0.7 0.19 25);
+    --err-soft: oklch(0.7 0.19 25 / 0.16);
+  }
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
@@ -10,31 +56,41 @@ body {
 }
 
 main {
-  max-width: 680px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 32px;
-}
-
-header,
-.install-row,
-li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  padding: 36px 32px 48px;
 }
 
 header {
+  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 16px;
 }
 
-h1,
-h2,
+h1 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  margin: 0 0 10px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 p {
-  margin-top: 0;
+  margin: 0;
 }
 
 header p {
-  color: GrayText;
+  max-width: 52ch;
+  color: var(--ink-3);
 }
 
 form,
@@ -45,64 +101,199 @@ section {
 label {
   display: block;
   margin-bottom: 8px;
-  font-weight: 600;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.install-row,
+.version-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 input {
   flex: 1;
   min-width: 0;
-  padding: 9px 11px;
-  border: 1px solid ButtonBorder;
-  border-radius: 7px;
-  background: Field;
-  color: FieldText;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 13px/1 ui-monospace, "JetBrains Mono", "SF Mono", Consolas, monospace;
+}
+
+input::placeholder {
+  color: var(--ink-3);
 }
 
 button {
-  padding: 9px 14px;
-  border: 1px solid ButtonBorder;
-  border-radius: 7px;
-  background: AccentColor;
-  color: AccentColorText;
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-button.quiet,
-li button {
-  background: ButtonFace;
-  color: ButtonText;
+button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+button.quiet {
+  border-color: var(--line-control);
+  background: transparent;
+  color: var(--ink);
+}
+
+button.quiet:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+button.remove[data-armed="true"] {
+  border-color: var(--err);
+  background: var(--err);
+  color: var(--on-accent);
+}
+
+input:focus-visible,
+button:focus-visible {
+  outline: var(--ring) solid var(--focus);
+  outline-offset: 2px;
 }
 
 button:disabled,
 input:disabled {
   opacity: 0.55;
-  cursor: wait;
+  cursor: progress;
+}
+
+#recovery {
+  padding: 16px;
+  border: 1px solid var(--err);
+  border-radius: var(--radius);
+  background: var(--err-soft);
+}
+
+#recovery p + p {
+  margin-top: 8px;
+}
+
+#startup-error {
+  max-height: 160px;
+  overflow: auto;
+  color: var(--err);
+  font: 12px/1.6 ui-monospace, "JetBrains Mono", "SF Mono", Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#recovery button {
+  margin-top: 12px;
+  margin-right: 8px;
 }
 
 #status {
   min-height: 1.5em;
-  margin-top: 16px;
-  color: GrayText;
+  margin-top: 12px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+#status[data-tone="error"] {
+  color: var(--err);
 }
 
 ul {
   margin: 0;
   padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
   list-style: none;
 }
 
+ul:empty {
+  display: none;
+}
+
 li {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding: 12px 0;
-  border-bottom: 1px solid ButtonBorder;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 14px;
+}
+
+li + li {
+  border-top: 1px solid var(--line);
+}
+
+li[data-enabled="false"] .package-name {
+  color: var(--ink-3);
+}
+
+.package-identity {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.package-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .package-version {
-  color: GrayText;
-  margin-left: 8px;
+  flex: none;
+  color: var(--ink-3);
+  font: 12px/1 ui-monospace, "JetBrains Mono", "SF Mono", Consolas, monospace;
 }
 
-.package-actions {
+.package-actions,
+li .version-form {
   display: flex;
-  gap: 8px;
+  flex: none;
+  gap: 6px;
+  margin-top: 0;
+}
+
+li .version-form input {
+  width: 140px;
+  height: 32px;
+}
+
+li button {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+#empty {
+  padding: 28px 16px;
+  border: 1px dashed var(--line-control);
+  border-radius: var(--radius);
+  color: var(--ink-3);
+  text-align: center;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
 }
