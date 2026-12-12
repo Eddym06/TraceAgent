@@ -164,8 +164,13 @@ export class DesktopHostProcess {
     return this.readyPromise
   }
 
-  /** Forward one `traceagent-app://app` request to the child without buffering its body. */
-  async fetch(request: Request): Promise<Response> {
+  /**
+   * Forward one `traceagent-app://app` request to the child without buffering its body.
+   * @param request - the request; aborting its signal cancels it.
+   * @param canceled - a second signal that cancels it too, for a caller that learns of the abort another way.
+   * @returns the response, whose body streams from the child.
+   */
+  async fetch(request: Request, canceled?: AbortSignal): Promise<Response> {
     await this.start()
     const child = this.child
     if (child === undefined || !child.connected || this.requestPipe === undefined) {
@@ -184,7 +189,7 @@ export class DesktopHostProcess {
       }
       const abort = (): void => {
         if (!this.pending.has(streamId)) return
-        const error = errorOf(request.signal.reason, 'request aborted')
+        const error = errorOf(request.signal.aborted ? request.signal.reason : canceled?.reason, 'request aborted')
         pending.uploadOpen = false
         void pending.requestReader?.cancel(error).catch(() => undefined)
         this.enqueueRequestFrame(encodeDesktopRequestCancel(streamId)).catch((pipeError: unknown) => {
@@ -194,12 +199,16 @@ export class DesktopHostProcess {
         else pending.controller.error(error)
         this.finishPending(streamId, false)
       }
-      if (request.signal.aborted) {
-        reject(errorOf(request.signal.reason, 'request aborted'))
+      if (request.signal.aborted || canceled?.aborted === true) {
+        reject(errorOf(request.signal.aborted ? request.signal.reason : canceled?.reason, 'request aborted'))
         return
       }
       request.signal.addEventListener('abort', abort, { once: true })
-      pending.removeAbort = () => { request.signal.removeEventListener('abort', abort) }
+      canceled?.addEventListener('abort', abort, { once: true })
+      pending.removeAbort = () => {
+        request.signal.removeEventListener('abort', abort)
+        canceled?.removeEventListener('abort', abort)
+      }
       this.pending.set(streamId, pending)
       this.pumpRequest(streamId, request, hasBody).catch((error: unknown) => {
         this.failPending(streamId, errorOf(error, 'ta desktop request upload failed'))

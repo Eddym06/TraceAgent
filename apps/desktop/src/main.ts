@@ -19,6 +19,7 @@ import {
 import { resolveDesktopPaths } from './paths.ts'
 import { DesktopProjectManager, type DesktopProjectHooks } from './project-manager.ts'
 import { DesktopHostProcess } from './host-process.ts'
+import { DESKTOP_CANCEL_PATH, DESKTOP_RPC_ID_HEADER } from './host-protocol.ts'
 import { DesktopBackendController, type DesktopBackendState } from './backend-controller.ts'
 import { DESKTOP_IPC, type DesktopUpdateState } from './ipc.ts'
 import { formatDesktopMessage, resolveDesktopLocale } from './locale.ts'
@@ -265,7 +266,7 @@ async function main(): Promise<void> {
     return {
       start: () => host.start(),
       stop: () => host.stop(),
-      fetch: (request: Request) => host.fetch(request),
+      fetch: (request: Request, canceled?: AbortSignal) => host.fetch(request, canceled),
     }
   }, (state) => {
     if (state.phase === 'starting' && !emergencyDocument) pageError = undefined
@@ -499,6 +500,8 @@ async function main(): Promise<void> {
     return active.fetch(request)
   }
 
+  /** Calls the page may still cancel, by the id it put in {@link DESKTOP_RPC_ID_HEADER}. */
+  const calls = new Map<string, AbortController>()
   protocol.handle(SCHEME, (request) => {
     const url = new URL(request.url)
     if (url.hostname === 'shell') return serveShellAsset(request).then((response) => {
@@ -512,9 +515,19 @@ async function main(): Promise<void> {
     if (url.pathname === '/_ta/updater' && nativeUpdaterEnabled()) {
       return handlePackagedUpdaterRequest(request, url)
     }
+    if (url.pathname === DESKTOP_CANCEL_PATH && request.method === 'POST') {
+      return request.text().then((rpcId) => {
+        calls.get(rpcId)?.abort(new Error('the page canceled the request'))
+        return new Response(null, { status: 204 })
+      })
+    }
     const active = backend.host
     if (active === undefined) return Promise.resolve(new Response('backend unavailable', { status: 503 }))
-    return active.fetch(request)
+    const rpcId = request.headers.get(DESKTOP_RPC_ID_HEADER)
+    if (rpcId === null) return active.fetch(request)
+    const canceled = new AbortController()
+    calls.set(rpcId, canceled)
+    return active.fetch(request, canceled.signal).finally(() => { calls.delete(rpcId) })
   })
 
   const mutate = async (event: IpcMainInvokeEvent, mutation: Parameters<DesktopProjectManager['mutate']>[0]): Promise<void> => {

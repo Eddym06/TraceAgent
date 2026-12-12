@@ -39,4 +39,4 @@ The Electron app was run in development and each screen was inspected in dark an
 - Less of the backdrop shows through the composer, menus and dialogs; the lit rim and the edge lens remain.
 - Recorded Web expectations changed from "1 turns 1 steps" to "1 turn 1 step". They were edited textually; the Web replay suites were not run for this change.
 - A custom property that is used but never defined is still not rejected by any gate.
-- In the Electron app the chooser stays open after Cancel or Retry: aborting a renderer `fetch` does not abort the `Request.signal` that `protocol.handle` receives, so no cancellation reaches the Host. Closing it there needs a cancel message of its own.
+- In the Electron app the chooser stayed open after Cancel or Retry: aborting a renderer `fetch` does not abort the `Request.signal` that `protocol.handle` receives, so no cancellation reached the Host. A unary call made in the desktop app now carries an `x-ta-rpc-id` header, and aborting it posts that id to `/_ta/cancel`, which the main process turns into the cancel frame the Host process already understands. Streams are not covered.

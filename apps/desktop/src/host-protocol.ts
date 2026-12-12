@@ -123,6 +123,16 @@ export function encodeDesktopRequestEnd(streamId: number): Buffer {
   return encodeFrame(REQUEST_FRAME_END, streamId, Buffer.alloc(0))
 }
 
+/**
+ * Header a page puts on a unary call so the main process can cancel it later. Electron does not abort a
+ * `protocol.handle` request when the page aborts its fetch, so the page names the call and posts its id to
+ * {@link DESKTOP_CANCEL_PATH}. `packages/client/connection` spells both literally; keep them equal.
+ */
+export const DESKTOP_RPC_ID_HEADER = 'x-ta-rpc-id'
+
+/** Path of the application protocol that cancels the call a page named in {@link DESKTOP_RPC_ID_HEADER}. */
+export const DESKTOP_CANCEL_PATH = '/_ta/cancel'
+
 /** Encode cancellation of one request and its response. */
 export function encodeDesktopRequestCancel(streamId: number): Buffer {
   return encodeFrame(REQUEST_FRAME_CANCEL, streamId, Buffer.alloc(0))
