@@ -19,7 +19,7 @@ import {
 import { resolveDesktopPaths } from './paths.ts'
 import { DesktopProjectManager, type DesktopProjectHooks } from './project-manager.ts'
 import { DesktopHostProcess } from './host-process.ts'
-import { DESKTOP_CANCEL_PATH, DESKTOP_RPC_ID_HEADER } from './host-protocol.ts'
+import { DESKTOP_CANCEL_PATH, DESKTOP_RPC_ID_HEADER, DESKTOP_THEME_PATH } from './host-protocol.ts'
 import { DesktopBackendController, type DesktopBackendState } from './backend-controller.ts'
 import { DESKTOP_IPC, type DesktopUpdateState } from './ipc.ts'
 import { formatDesktopMessage, resolveDesktopLocale } from './locale.ts'
@@ -111,6 +111,37 @@ function openExternalUrl(url: string): void {
  * Painting it before the first document avoids a white flash while the startup page and
  * the application load; the application then applies the user's own theme preference.
  */
+/** File that keeps the application's theme, so the startup window opens in it. */
+function themeFile(): string {
+  return join(app.getPath('userData'), 'theme')
+}
+
+/**
+ * Make every window of the shell match the theme chosen in the application.
+ * @param theme - `light`, `dark` or `system`; anything else is ignored.
+ */
+function followTheme(theme: string): void {
+  if (theme !== 'light' && theme !== 'dark' && theme !== 'system') return
+  if (nativeTheme.themeSource === theme) return
+  nativeTheme.themeSource = theme
+  try {
+    writeFileSync(themeFile(), theme)
+  } catch (error: unknown) {
+    // Only the next launch's first paint depends on the file.
+    console.warn(error)
+  }
+}
+
+/** Apply the theme of the previous run; without a readable file the system's stays. */
+function restoreTheme(): void {
+  try {
+    if (existsSync(themeFile())) followTheme(readFileSync(themeFile(), 'utf8').trim())
+  } catch (error: unknown) {
+    // Cosmetic: startup continues in the system theme.
+    console.warn(error)
+  }
+}
+
 function windowBackgroundColor(): string {
   return nativeTheme.shouldUseDarkColors ? '#111318' : '#f3f4f7'
 }
@@ -206,6 +237,7 @@ async function serveShellAsset(request: Request): Promise<Response> {
 }
 
 async function main(): Promise<void> {
+  restoreTheme()
   const resources = runtimeResources()
   const paths = resolveDesktopPaths()
   const development = app.isPackaged ? undefined : join(app.getAppPath(), '.desktop-build', 'development', 'project')
@@ -518,6 +550,12 @@ async function main(): Promise<void> {
     if (url.pathname === DESKTOP_CANCEL_PATH && request.method === 'POST') {
       return request.text().then((rpcId) => {
         calls.get(rpcId)?.abort(new Error('the page canceled the request'))
+        return new Response(null, { status: 204 })
+      })
+    }
+    if (url.pathname === DESKTOP_THEME_PATH && request.method === 'POST') {
+      return request.text().then((theme) => {
+        followTheme(theme)
         return new Response(null, { status: 204 })
       })
     }

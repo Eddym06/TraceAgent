@@ -133,6 +133,12 @@ export const DESKTOP_RPC_ID_HEADER = 'x-ta-rpc-id'
 /** Path of the application protocol that cancels the call a page named in {@link DESKTOP_RPC_ID_HEADER}. */
 export const DESKTOP_CANCEL_PATH = '/_ta/cancel'
 
+/**
+ * Path the application page posts its theme to (`light`, `dark` or `system`), so the shell's own windows match.
+ * `packages/client/ui-theme` spells it literally; keep them equal.
+ */
+export const DESKTOP_THEME_PATH = '/_ta/theme'
+
 /** Encode cancellation of one request and its response. */
 export function encodeDesktopRequestCancel(streamId: number): Buffer {
   return encodeFrame(REQUEST_FRAME_CANCEL, streamId, Buffer.alloc(0))
