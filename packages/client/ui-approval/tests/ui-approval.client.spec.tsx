@@ -440,6 +440,17 @@ describe('ApprovalPanel', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Allow once' }).disabled).toBe(true)
   })
 
+  it('shows a reason the Host names in the dictionary of the page, and any other as written', () => {
+    const named = new PendingApproval(id('s1'), { toolName: 'bash', reason: 'Host sentence', reasonCode: 'confirm.gitPush' })
+    render(<ApprovalPanel {...panelProps(named)} />)
+    expect(screen.getByText(approvalMessages['reason.gitPush'])).toBeTruthy()
+    expect(screen.queryByText('Host sentence')).toBeNull()
+    cleanup()
+    const unknown = new PendingApproval(id('s1'), { toolName: 'bash', reason: 'Host sentence', reasonCode: 'confirm.unheard' })
+    render(<ApprovalPanel {...panelProps(unknown)} />)
+    expect(screen.getByText('Host sentence')).toBeTruthy()
+  })
+
   it('renders correlated detail and returns allow-once', async () => {
     const pending = new PendingApproval(id('s1'), {
       toolName: 'bash',

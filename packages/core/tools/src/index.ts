@@ -581,7 +581,7 @@ export type ToolExecutionResult = ToolExecutionSuccess | ToolExecutionFailure
 export type PreToolDecision =
   | { kind: 'allow' }
   | { kind: 'deny'; reason: string }
-  | { kind: 'ask'; reason?: string }
+  | { kind: 'ask'; reason?: string; reasonCode?: string }
 
 /**
  * Post-dispatch decision: accept, replace one projection, attach context for the
@@ -1698,6 +1698,7 @@ export class ToolRuntime extends Service {
       toolName: exec.name,
       callId: exec.callId,
       ...ask.reason !== undefined ? { reason: ask.reason } : {},
+      ...ask.reasonCode !== undefined ? { reasonCode: ask.reasonCode } : {},
       signal: exec.signal,
     })
     switch (outcome) {

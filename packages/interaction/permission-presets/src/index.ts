@@ -258,20 +258,20 @@ function confirmRuleReason(
   toolName: string,
   args: unknown,
   rules: Partial<ConfirmBeforeRules> | undefined,
-): string | undefined {
+): { readonly reason: string; readonly reasonCode: string } | undefined {
   const effective = { ...DEFAULT_CONFIRM_BEFORE, ...rules }
   const commandText = typeof (args as { command?: unknown } | undefined)?.command === 'string'
     ? (args as { command: string }).command
     : ''
   const isShell = toolName === 'bash' || toolName === 'pwsh'
   if (effective.gitPush && isShell && /\bgit\s+push\b/i.test(commandText)) {
-    return 'Confirmation required before running git push (Settings -> Permission)'
+    return { reason: 'Confirmation required before running git push (Settings -> Permission)', reasonCode: 'confirm.gitPush' }
   }
   if (effective.deleteFiles && (toolName === 'delete' || (isShell && /\b(rm|rmdir|del|erase|remove-item)\b/i.test(commandText)))) {
-    return 'Confirmation required before deleting files (Settings -> Permission)'
+    return { reason: 'Confirmation required before deleting files (Settings -> Permission)', reasonCode: 'confirm.deleteFiles' }
   }
   if (effective.externalCommands && isShell) {
-    return 'Confirmation required before running shell commands (Settings -> Permission)'
+    return { reason: 'Confirmation required before running shell commands (Settings -> Permission)', reasonCode: 'confirm.shell' }
   }
   return undefined
 }
@@ -402,10 +402,10 @@ export class PermissionPresetService extends Service {
       if (exec.agent === undefined) return next()
       const state = this.permissionState(exec.agent.session)
       if (this.effectiveApproval(state) !== 'ask') return next()
-      const ruleReason = confirmRuleReason(exec.name, exec.arguments, this.defaultSettings().confirmBefore)
-      if (ruleReason !== undefined) {
+      const rule = confirmRuleReason(exec.name, exec.arguments, this.defaultSettings().confirmBefore)
+      if (rule !== undefined) {
         const decision = await next()
-        return decision.kind === 'allow' ? { kind: 'ask', reason: ruleReason } : decision
+        return decision.kind === 'allow' ? { kind: 'ask', ...rule } : decision
       }
       if (!STEPWISE_GATED_TOOLS.has(exec.name)) return next()
       const projectionValues = this.ctx.sessionProjections.snapshot(exec.agent.session).values as Record<string, unknown>

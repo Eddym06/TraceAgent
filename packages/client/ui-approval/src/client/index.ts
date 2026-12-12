@@ -61,6 +61,7 @@ async function answerApproval(
       ? {}
       : { callId: request.callId }),
     ...(request.reason === undefined ? {} : { reason: request.reason }),
+    ...(request.reasonCode === undefined ? {} : { reasonCode: request.reasonCode }),
     ...(request.risk === undefined ? {} : { riskLevel: request.risk }),
     ...(request.reversible === undefined ? {} : { reversible: request.reversible }),
     ...(raw.summary === undefined ? {} : { summary: raw.summary }),
