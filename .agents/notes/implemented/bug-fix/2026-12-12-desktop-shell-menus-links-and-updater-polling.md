@@ -17,6 +17,14 @@ Reading the Electron main process and its two local renderer pages turned up ten
 - Remove deleted a plugin on one click with no confirmation.
 - The plugin window let the page title replace its localized window title.
 
+The web client's update surfaces had their own defects:
+
+- The host's `apply` answers `200` even when nothing applied (`dirty-worktree`, `apply-failed`), but the Restart to Update buttons in `OverviewControls` and `UpdateIsland` reloaded on any `200`. The window reloaded, the same button came back, and the reason was never shown.
+- `UpdaterRow` left the auto-update toggle flipped when the host answered with an error status.
+- `UpdateIsland` watched every DOM mutation of the page with a `MutationObserver` and ran a `querySelector` for each, which a streaming reply triggers many times a frame.
+- The release-notes dialog made the app root inert without moving focus into the dialog, and a poll that answered before the host stored a dismissal reopened the notes just closed.
+- The Spanish dictionaries showed the English "Restart to Update".
+
 The startup page also still used the legacy blue `#4d6bfe`, and the plugin manager used OS system colors, so both looked unrelated to the graphite palette in `packages/client/ui-theme/src/styles/traceagent-tokens.css`.
 
 ## Decision
@@ -28,6 +36,8 @@ The startup page also still used the legacy blue `#4d6bfe`, and the plugin manag
 - A POST whose body is not JSON answers 400 with `code: 'bad-request'`.
 - `apply` answers 409 with `reason: 'no-update-available'` unless the update phase is `available`, `installing` or `ready`. The install promise's rejection is logged.
 - The plugin manager edits a version in an inline form (input, Update, Cancel, Escape) and removes in two steps: the first click arms the button with a localized confirm label for four seconds. The window keeps its localized title by cancelling `page-title-updated`.
+- The client reloads after an update only when the response says `apply.updated === true`. Otherwise the restart button stays, reads "Update failed" (localized), and carries the host's message as its title; `UpdaterRow` shows the same message. `UpdaterRow` restores the toggle when the host does not save it.
+- `UpdateIsland` checks for the header corner at most once per animation frame, moves focus to the close button when the notes open and returns it when they close, and does not reopen notes for a file the user closed in this page load.
 - The startup page, the plugin manager and the emergency page take their colors from the TraceAgent token palette, in light and dark. The startup spinner is an indeterminate trace bar that stops under reduced motion.
 
 ## Alternatives considered
@@ -35,6 +45,7 @@ The startup page also still used the legacy blue `#4d6bfe`, and the plugin manag
 - **Keeping `Menu.setApplicationMenu(null)` on Windows and Linux and adding buttons inside the client instead.** Rejected: the plugin manager exists to recover from a broken plugin, and a client that fails to load cannot show those buttons. The native menu works even then.
 - **Debouncing the updater GET with a timer.** Rejected: one more timer to tear down, when the state the poll wants is already cached by the coordinator. An explicit `check=1` keeps the user's own check working.
 - **A native dialog for the version input.** Rejected: Electron has no prompt dialog, and a custom modal window adds a preload and IPC channel for one text field.
+- **One shared client helper for `apply`.** Rejected for now: `ui-sidebar-right` does not depend on `ui-settings-general`, and adding that edge for twenty lines would couple the header to Settings. Both surfaces read the same `apply.updated` field instead.
 - **A confirmation dialog for Remove.** Rejected: an armed button keeps the action in place and needs no extra window; four seconds is long enough to read the label and short enough that a stray click later does not remove anything.
 
 ## Consequences
