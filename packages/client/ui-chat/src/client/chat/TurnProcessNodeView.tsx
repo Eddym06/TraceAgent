@@ -108,7 +108,9 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
   }, [live, failedFlash, items, verification, spec, node.location, t])
   // The check says the turn finished; a turn that errored, was stopped or crashed did not.
   const endLocation = node.location.kind === 'turn' || node.location.kind === 'step' ? node.location.turn.end : undefined
-  const finished = turnFinished(endLocation?.type === 'turn/end' ? endLocation.data.reason.kind : undefined)
+  // Older projected snapshots may carry an end marker without its payload.
+  const endData = (endLocation as Partial<NonNullable<typeof endLocation>> | undefined)?.data
+  const finished = turnFinished(endLocation?.type === 'turn/end' ? endData?.reason.kind : undefined)
   const liveKindNow = liveKindOf(items.findLast(isActive))
   const pair = useMemo(() => ({ label, kind: liveKindNow }), [label, liveKindNow])
   const dwelled = useLiveDwell(pair, live && !failedFlash)
