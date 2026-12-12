@@ -926,7 +926,7 @@ describe('WorkspaceBrowser', () => {
       expect(screen.getByText('Needle title')).toBeTruthy()
       await act(async () => { await vi.advanceTimersByTimeAsync(250) })
       expect(screen.getByText('Needle title')).toBeTruthy()
-      expect(screen.getByText('Content search is temporarily unavailable. Showing name matches.')).toBeTruthy()
+      expect(screen.getByText('Content search is not available. Showing name matches.')).toBeTruthy()
       expect(screen.queryByText('No matching sessions')).toBeNull()
     } finally {
       vi.useRealTimers()
@@ -1000,7 +1000,7 @@ describe('WorkspaceBrowser', () => {
         rejectFirst(new Error('stale failure'))
         await Promise.resolve()
       })
-      expect(screen.queryByText('Content search is temporarily unavailable. Showing name matches.')).toBeNull()
+      expect(screen.queryByText('Content search is not available. Showing name matches.')).toBeNull()
     } finally {
       vi.useRealTimers()
     }
