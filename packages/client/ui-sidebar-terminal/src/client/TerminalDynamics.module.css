@@ -4,7 +4,7 @@
   flex-direction: column;
   flex: none;
   border: 0.5px solid var(--ta-line-1);
-  border-radius: var(--ta-radius-3);
+  border-radius: var(--ta-radius-lg);
   background: var(--ta-layer-2);
   box-shadow: var(--dsw-elevation-panel);
   overflow: hidden;
@@ -80,7 +80,7 @@
   height: 22px;
   padding: 0 7px;
   border: 0.5px solid var(--ta-line-control);
-  border-radius: var(--ta-radius-1);
+  border-radius: var(--ta-radius-sm);
   background: transparent;
   color: var(--ta-ink-2);
   font: inherit;
@@ -107,7 +107,7 @@
   height: 22px;
   padding: 0;
   border: 0.5px solid var(--ta-line-control);
-  border-radius: var(--ta-radius-1);
+  border-radius: var(--ta-radius-sm);
   background: transparent;
   color: var(--ta-ink-3);
   cursor: pointer;
