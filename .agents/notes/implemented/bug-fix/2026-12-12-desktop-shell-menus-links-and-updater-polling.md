@@ -53,4 +53,4 @@ The startup page also still used the legacy blue `#4d6bfe`, and the plugin manag
 - Users on every platform reach the plugin manager and the update check from the menu, and the standard editing shortcuts work on macOS.
 - An idle app stops hitting the release server every minute. A new release now shows up at the first check, at a user's explicit check, or at the next launch.
 - The desktop shell pages share the client palette, but they keep their own copy of the color values, because they load before the client bundle. A palette change in the tokens file has to be mirrored in `apps/desktop/renderer/*.css` and `startup-document.ts` by hand.
-- The visual changes are covered by the existing renderer text tests only; nobody has looked at them in a real Electron window yet.
+- The visual changes are covered by the existing renderer text tests only. The plugin manager's empty state was later inspected in a real Electron window, and its populated list and the startup page in a browser with a stubbed preload bridge ([follow-up](2026-12-12-client-defects-found-by-running-the-desktop-app.md)).
