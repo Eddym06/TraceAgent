@@ -152,8 +152,8 @@ describe('directory-picker-native client half', () => {
     b.declare()
     await b.ctx.plugin({ inject: [...inject], apply }).await()
     const entry = b.slots.entries(HOLES[0])[0]!
-    const injected = (entry.inject as () => { pick: () => Promise<string | null> })()
-    await expect(injected.pick()).resolves.toBe('/tmp/picked')
+    const injected = (entry.inject as () => { pick: (signal: AbortSignal) => Promise<string | null> })()
+    await expect(injected.pick(new AbortController().signal)).resolves.toBe('/tmp/picked')
     expect(b.pickDirectory).toHaveBeenCalledOnce()
   })
 
@@ -230,16 +230,23 @@ describe('directory-picker-native client half', () => {
   it('offers retry and cancel in the active language when the chooser is slow', async () => {
     vi.useFakeTimers()
     try {
-      const pick = vi.fn(() => new Promise<string | null>(() => {}))
+      const signals: AbortSignal[] = []
+      const pick = vi.fn((signal: AbortSignal) => {
+        signals.push(signal)
+        return new Promise<string | null>(() => {})
+      })
       const props = owner({ t: translate(es) })
       const view = render(<NativeDirectoryFlow {...props} pick={pick} />)
       await act(async () => { vi.advanceTimersByTime(3_000) })
       expect(view.getByRole('status').textContent).toContain('Esperando al explorador de archivos')
       await act(async () => { view.getByRole('button', { name: 'Reintentar' }).click() })
       expect(pick).toHaveBeenCalledTimes(2)
+      // The first chooser is closed, not merely forgotten.
+      expect(signals.map(signal => signal.aborted)).toEqual([true, false])
       await act(async () => { vi.advanceTimersByTime(3_000) })
       await act(async () => { view.getByRole('button', { name: 'Cancelar' }).click() })
       expect(props.onCancel).toHaveBeenCalledOnce()
+      expect(signals[1]?.aborted).toBe(true)
       expect(view.queryByRole('status')).toBeNull()
     } finally {
       vi.useRealTimers()

@@ -36,7 +36,7 @@ export const inject = ['slots', 'uiWorkspace', 'locale']
  * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
-  const injected = (): NativeFlowInjected => ({ pick: () => ctx.uiWorkspace.pickDirectory() })
+  const injected = (): NativeFlowInjected => ({ pick: signal => ctx.uiWorkspace.pickDirectory(signal) })
   ctx.effect(() => ctx.locale.register(NS, { es, en }), 'directory-picker-native: dictionaries')
   // Both declaration lifetimes must be live before the pair installs; the
   // generator makes the two registrations one transactional effect. The

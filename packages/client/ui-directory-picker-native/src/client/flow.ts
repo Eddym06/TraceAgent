@@ -15,8 +15,8 @@ const SLOW_PICK_NOTICE_MS = 2_500
 
 /** Injected face: the wire call the flow drives (bound in apply's closure). */
 export interface NativeFlowInjected {
-  /** Ask the local Host to open its native single-directory chooser. */
-  pick: () => Promise<string | null>
+  /** Ask the local Host to open its native single-directory chooser; aborting closes it. */
+  pick: (signal: AbortSignal) => Promise<string | null>
 }
 
 /**
@@ -41,15 +41,21 @@ export function NativeDirectoryFlow(
   const outcome = useRef(props)
   outcome.current = props
   const alive = useRef(true)
+  // Aborting is what closes the chooser on the Host; forgetting the request leaves its window open.
+  const chooser = useRef<AbortController | null>(null)
   useEffect(() => {
     alive.current = true
-    return () => { alive.current = false }
+    return () => {
+      alive.current = false
+      chooser.current?.abort()
+    }
   }, [])
 
   useEffect(() => {
     if (!open) {
       armed.current = false
       requestId.current += 1
+      chooser.current?.abort()
       setSlowPending(false)
       return
     }
@@ -60,7 +66,8 @@ export function NativeDirectoryFlow(
     const timer = window.setTimeout(() => {
       if (alive.current && id === requestId.current) setSlowPending(true)
     }, SLOW_PICK_NOTICE_MS)
-    pick().then(
+    chooser.current = new AbortController()
+    pick(chooser.current.signal).then(
       (path) => {
         window.clearTimeout(timer)
         if (!alive.current || id !== requestId.current) return
@@ -120,6 +127,7 @@ export function NativeDirectoryFlow(
         type: 'button',
         onClick: () => {
           armed.current = false
+          chooser.current?.abort()
           setSlowPending(false)
           setAttempt(n => n + 1)
         },
@@ -133,6 +141,7 @@ export function NativeDirectoryFlow(
         type: 'button',
         onClick: () => {
           requestId.current += 1
+          chooser.current?.abort()
           setSlowPending(false)
           outcome.current.onCancel()
         },
