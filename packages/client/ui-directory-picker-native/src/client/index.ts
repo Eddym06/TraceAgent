@@ -10,14 +10,24 @@
 import type { Context as ClientContext } from '@eddym06/cordis'
 // Type-only: pulls the SlotMap merge declaring the directory-flow holes.
 import type {} from '@eddym06/traceagent-client-ui-workspace/client'
+// Type-only: pulls the locale plugin's Context merge (ctx.locale).
+import type {} from '@eddym06/traceagent-client-locale/client'
 // Type-only: pulls the SlotRegistry service merge (ctx.slots).
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type { NativeFlowInjected } from './flow.ts'
 import { NativeDirectoryFlow } from './flow.ts'
+import { en, es, NS, type DirectoryPickerNativeKey } from './locales.ts'
+
+declare module '@eddym06/traceagent-client-ui-slots' {
+  interface LocaleNamespaceMap {
+    /** Copy of the notice shown while the operating-system chooser is pending. */
+    'directory-picker-native': DirectoryPickerNativeKey
+  }
+}
 
 
 /** Required services (cordis fiber inject): the slot registry and workspace UI service. */
-export const inject = ['slots', 'uiWorkspace']
+export const inject = ['slots', 'uiWorkspace', 'locale']
 
 /**
  * Client plugin body: register the renderless native flow into both
@@ -27,16 +37,17 @@ export const inject = ['slots', 'uiWorkspace']
  */
 export function apply(ctx: ClientContext): void {
   const injected = (): NativeFlowInjected => ({ pick: () => ctx.uiWorkspace.pickDirectory() })
+  ctx.effect(() => ctx.locale.register(NS, { es, en }), 'directory-picker-native: dictionaries')
   // Both declaration lifetimes must be live before the pair installs; the
   // generator makes the two registrations one transactional effect. The
   // outer/inner nesting order is arbitrary; neither hole has precedence.
   ctx.slots.inject('conversation.hero.workspace.directoryFlow', () =>
     ctx.slots.inject('sidebar.workspaces.directoryFlow', function* () {
       yield ctx.slots.register({
-        name: 'conversation.hero.workspace.directoryFlow', inject: injected,
+        name: 'conversation.hero.workspace.directoryFlow', locale: NS, inject: injected,
       }, NativeDirectoryFlow)
       yield ctx.slots.register({
-        name: 'sidebar.workspaces.directoryFlow', inject: injected,
+        name: 'sidebar.workspaces.directoryFlow', locale: NS, inject: injected,
       }, NativeDirectoryFlow)
     }))
 }

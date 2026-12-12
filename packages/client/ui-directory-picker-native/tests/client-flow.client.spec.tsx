@@ -7,6 +7,7 @@ import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
 import type { DirectoryFlowOwnerProps } from '@eddym06/traceagent-client-ui-workspace/client'
 import { apply, inject } from '../src/client/index.ts'
 import { NativeDirectoryFlow } from '../src/client/flow.ts'
+import { en, es } from '../src/client/locales.ts'
 import { apply as nodeApply } from '../src/index.ts'
 
 afterEach(cleanup)
@@ -18,6 +19,7 @@ async function bench() {
   await ctx.plugin(SlotRegistry).await()
   const pickDirectory = vi.fn(async (): Promise<string | null> => '/tmp/picked')
   ctx.provide('uiWorkspace', { pickDirectory } as never)
+  ctx.provide('locale', { register: () => () => {}, bind: () => (key: string) => key } as never)
   const slots = ctx.get('slots') as SlotRegistry
   const declare = () => slots.register({
     name: 'root',
@@ -26,9 +28,11 @@ async function bench() {
   return { ctx, slots, pickDirectory, declare }
 }
 
-function owner(overrides: Partial<DirectoryFlowOwnerProps> = {}): DirectoryFlowOwnerProps {
+type OwnerProps = DirectoryFlowOwnerProps & { t: (key: keyof typeof en) => string }
+
+function owner(overrides: Partial<OwnerProps> = {}): OwnerProps {
   return {
-    open: true, busy: false,
+    open: true, busy: false, t: key => en[key],
     onPicked: vi.fn(), onCancel: vi.fn(), onError: vi.fn(),
     ...overrides,
   }
@@ -36,7 +40,7 @@ function owner(overrides: Partial<DirectoryFlowOwnerProps> = {}): DirectoryFlowO
 
 describe('directory-picker-native client half', () => {
   it('declares the services it drives', () => {
-    expect(inject).toEqual(['slots', 'uiWorkspace'])
+    expect(inject).toEqual(['slots', 'uiWorkspace', 'locale'])
   })
 
   it('fills both directory-flow holes for declarations before or after apply, and leaves with its fiber', async () => {
@@ -217,6 +221,25 @@ describe('directory-picker-native client half', () => {
     render(<NativeDirectoryFlow {...nonError} pick={vi.fn(async () => { throw 'denied' })} />)
     await act(async () => {})
     expect(nonError.onError).toHaveBeenCalledWith('denied')
+  })
+
+  it('offers retry and cancel in the active language when the chooser is slow', async () => {
+    vi.useFakeTimers()
+    try {
+      const pick = vi.fn(() => new Promise<string | null>(() => {}))
+      const props = owner({ t: key => es[key] })
+      const view = render(<NativeDirectoryFlow {...props} pick={pick} />)
+      await act(async () => { vi.advanceTimersByTime(3_000) })
+      expect(view.getByRole('status').textContent).toContain('Esperando al explorador de archivos')
+      await act(async () => { view.getByRole('button', { name: 'Reintentar' }).click() })
+      expect(pick).toHaveBeenCalledTimes(2)
+      await act(async () => { vi.advanceTimersByTime(3_000) })
+      await act(async () => { view.getByRole('button', { name: 'Cancelar' }).click() })
+      expect(props.onCancel).toHaveBeenCalledOnce()
+      expect(view.queryByRole('status')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('renders nothing while closed and while open', () => {
