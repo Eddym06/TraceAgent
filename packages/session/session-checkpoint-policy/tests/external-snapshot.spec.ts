@@ -34,6 +34,24 @@ it('reuses unchanged bytes and never captures excluded assets', async () => {
   }
 })
 
+it('never enters the data home that sits inside the workspace', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'ta-shell-home-'))
+  const ctx = new Context()
+  try {
+    await ctx.plugin(LocalFileSystem, { cwd: root })
+    await mkdir(join(root, 'state', 'bin'), { recursive: true })
+    await writeFile(join(root, 'state', 'bin', 'tool'), 'x')
+    await mkdir(join(root, 'src', 'state'), { recursive: true })
+    await writeFile(join(root, 'src', 'state', 'kept.txt'), 'y')
+    const limits = { maxFiles: 10, maxBytes: 1024, maxFileBytes: 1024 }
+    const taken = await captureExternalSnapshot(ctx.fs, root, limits, resolveJournalExclusions(undefined), undefined, undefined, join(root, 'state'))
+    expect([...taken.entries.keys()]).toEqual(['src/state/kept.txt'])
+  } finally {
+    await ctx.fiber.dispose()
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+  }
+})
+
 it('treats a skipped ancestor as unknown', () => {
   expect(externalPathSkipped('folder/file.txt', new Set(['folder']))).toBe(true)
   expect(externalPathSkipped('other/file.txt', new Set(['folder']))).toBe(false)

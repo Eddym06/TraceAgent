@@ -857,6 +857,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
           journalExclusions,
           exec.signal,
           externalBySession.get(sessionId),
+          taHomePath(),
         )
       } catch (error) {
         externalBySession.delete(sessionId)
@@ -875,6 +876,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
             journalExclusions,
             undefined,
             before,
+            taHomePath(),
           )
           if (!overlaps()) {
             const changes = changedFiles(before, after)

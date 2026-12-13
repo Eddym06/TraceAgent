@@ -1,6 +1,6 @@
 /** Bounded, best-effort comparison around a completed shell call. */
 import { createHash } from 'node:crypto'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import type { FileSystem, FsTarget, FsVersion } from '@eddym06/traceagent-fs'
 import type { JournalExclusions } from './change-journal.ts'
 import { isExcludedJournalPath } from './change-journal.ts'
@@ -85,6 +85,7 @@ export async function captureExternalSnapshot(
   exclusions: JournalExclusions,
   signal?: AbortSignal,
   previous?: ExternalSnapshot,
+  dataHome?: string,
 ): Promise<ExternalSnapshot> {
   const base = await fs.resolve(root, signal === undefined ? {} : { signal })
   const result = new Map<string, ExternalSnapshotEntry>()
@@ -98,6 +99,8 @@ export async function captureExternalSnapshot(
       const path = prefix === '' ? entry.name : `${prefix}/${entry.name}`
       // Check a directory name as a parent too, before entering it.
       if (isExcludedJournalPath(entry.type === 'directory' ? `${path}/placeholder` : path, exclusions)) continue
+      // The harness's own data is not the user's work, even when it sits inside the workspace.
+      if (dataHome !== undefined && relative(dataHome, join(root, ...path.split('/'))) === '') continue
       const info = await fs.lstat(join(root, ...path.split('/')), undefined, signal)
       if (info === undefined) throw new Error('workspace changed during external snapshot')
       if (info.type === 'directory') {
