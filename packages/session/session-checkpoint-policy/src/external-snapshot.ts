@@ -66,6 +66,17 @@ export function externalPathSkipped(path: string, skipped: ReadonlySet<string>):
   return false
 }
 
+/**
+ * What the model reads about the files its command changed.
+ * @param changes - listed changes.
+ * @param omitted - further changed paths that are only counted.
+ * @returns one bracketed line.
+ */
+export function changedFilesNote(changes: readonly ShellFileChange[], omitted: number): string {
+  const listed = changes.map(({ path, change }) => `${change} ${path}`).join('; ')
+  return `[files changed by this command: ${listed}${omitted > 0 ? `; and ${String(omitted)} more` : ''}]`
+}
+
 /** Read a stable, bounded file baseline without retaining excluded paths. */
 export async function captureExternalSnapshot(
   fs: FileSystem,

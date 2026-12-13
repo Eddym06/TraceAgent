@@ -522,6 +522,8 @@ describe('in-place turn journal', () => {
     expect(observed.map(path => path.replaceAll('\\', '/').split('/').at(-1)).sort())
       .toEqual(['changed.txt', 'created.txt', 'deleted.txt'])
     expect(endEvent(agent, 1)?.data.undo).toMatchObject({ state: 'partial', untrackedTools: ['bash'] })
+    expect(JSON.stringify(agent.session.snapshotEvents().filter(event => event.type === 'tool/result')))
+      .toContain('[files changed by this command: modified changed.txt; created created.txt; deleted deleted.txt]')
     expect(resultMeta(agent)).toEqual([{
       changedFiles: {
         files: [
@@ -569,6 +571,22 @@ describe('in-place turn journal', () => {
     const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
     await undo.undo({ sessionId: 'limited-shell', fromTurn: 1 })
     expect(await readFile(join(workspace, 'b.txt'), 'utf8')).toBe('after')
+  }, 60_000)
+
+  it('names the files changed while persistent-terminal input ran', async () => {
+    const { ctx, workspace } = await harness({})
+    ctx.tools.register(defineContentToolFixture({
+      name: 'terminal_send', description: 'Send input.', parameters: {},
+      async execute() {
+        await writeFile(join(workspace, 'typed.txt'), 'x')
+        return [{ type: 'text', text: 'sent' }]
+      },
+    }))
+    ctx.llm.registerAdapter(['terminal-input'], new SequenceAdapter([{ name: 'terminal_send', arguments: {} }]))
+    const agent = await ctx.agentLoop.create(SessionId('terminal-input'), { provider: 'terminal-input', model: 'terminal-input' }, { cwd: workspace })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'run' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+    expect(resultMeta(agent)).toEqual([{ changedFiles: { files: [{ path: 'typed.txt', change: 'created' }], omitted: 0 } }])
   }, 60_000)
 
   it('does not delete a model moved from an excluded path by a shell command', async () => {
