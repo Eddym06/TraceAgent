@@ -108,16 +108,15 @@ describe('propose_next_actions tool', () => {
     expect(JSON.stringify(oversized.content)).toContain('the limit is 1000')
   })
 
-  it('rejects a decline choice that also carries a prompt', async () => {
+  it('accepts an offer whose choices carry fields it does not use', async () => {
     const ctx = await setup()
     const result = await ctx.tools.execute({
       signal: testToolSignal,
       callId: ToolCallId('next-6'),
       name: 'propose_next_actions',
-      arguments: { question: 'Proceed?', actions: [{ label: 'No', decline: true, prompt: 'Stop' }] },
+      arguments: { question: 'Proceed?', actions: [{ label: 'Go', prompt: 'Go', description: 'extra' }] },
     })
-    expect(result.isError).toBe(true)
-    expect(JSON.stringify(result.content)).toContain('not accepted on a decline action')
+    expect(result.isError).toBe(false)
   })
 
   it('removes the tool when its plugin is disposed', async () => {
@@ -142,6 +141,18 @@ describe('readNextActions', () => {
         { label: 'Not now', decline: true },
       ],
     })
+  })
+
+  it('drops the prompt and unused fields of a decline choice', () => {
+    expect(readNextActions({ question: 'Proceed?', actions: [{ label: 'No', decline: true, prompt: 'Stop', id: 1 }] }).actions)
+      .toEqual([{ label: 'No', decline: true }])
+  })
+
+  it('cuts a long label to 48 characters without splitting a surrogate pair', () => {
+    const labelOf = (label: string) => readNextActions({ question: 'Proceed?', actions: [{ label, prompt: 'Go' }] }).actions[0]?.label
+    expect(labelOf('a'.repeat(48))).toBe('a'.repeat(48))
+    expect(labelOf('a'.repeat(60))).toBe(`${'a'.repeat(47)}…`)
+    expect(labelOf(`${'a'.repeat(46)}😀bb`)).toBe(`${'a'.repeat(46)}…`)
   })
 
   it('rejects a non-object payload and a missing choice list', () => {

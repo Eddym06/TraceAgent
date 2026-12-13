@@ -148,7 +148,7 @@ Offer the user an optional end-of-turn follow-up card after you have finished th
       "description": "One to three choices, recommended first. A decline choice only dismisses the offer.",
       "items": {
         "type": "object",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "label": {
             "type": "string",

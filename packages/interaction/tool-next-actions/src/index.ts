@@ -67,8 +67,15 @@ function bounded(value: string, field: string, limit: number): string {
   return value
 }
 
+/** Cut a label to the button limit without splitting a surrogate pair. */
+function shortLabel(value: string): string {
+  if (value.length <= MAX_LABEL) return value
+  return `${value.slice(0, MAX_LABEL - 1).replace(/[\uD800-\uDBFF]$/, '').trimEnd()}…`
+}
+
 /**
- * Validate the model-supplied offer, rejecting rather than truncating.
+ * Validate the model-supplied offer. A long label is cut to fit, and a field the
+ * offer does not use is ignored; other limits reject the call.
  * @param args - raw model arguments.
  * @returns the offer every consumer renders.
  */
@@ -93,14 +100,9 @@ export function readNextActions(args: unknown): NextActionsArguments {
       throw new Error(`propose_next_actions: ${field} must be an object`)
     }
     const action = entry as Record<string, unknown>
-    const label = bounded(text(action.label, `${field}.label`), `${field}.label`, MAX_LABEL)
+    const label = shortLabel(text(action.label, `${field}.label`))
     const decline = action.decline === true
-    if (decline) {
-      if (action.prompt !== undefined) {
-        throw new Error(`propose_next_actions: ${field}.prompt is not accepted on a decline action; it sends nothing`)
-      }
-      return { label, decline }
-    }
+    if (decline) return { label, decline }
     const prompt = bounded(text(action.prompt, `${field}.prompt`), `${field}.prompt`, MAX_PROMPT)
     return { label, prompt }
   })
@@ -131,7 +133,7 @@ export function apply(ctx: Context): void {
         description: 'One to three choices, recommended first. A decline choice only dismisses the offer.',
         items: {
           type: 'object',
-          additionalProperties: false,
+          additionalProperties: true,
           properties: {
             label: {
               type: 'string',

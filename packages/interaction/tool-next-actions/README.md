@@ -42,7 +42,7 @@ The tool is for a finished turn that created, built, or changed something and le
 
 ### Bounds and failure
 
-Every limit rejects the call with a model-visible error instead of truncating: one to three actions, a question of at most 240 characters, a detail of at most 500, a label of at most 48, and a prompt of at most 1000. A `decline` action carrying a `prompt` is also rejected, because that choice sends nothing.
+An offer has one to three actions, a question of at most 240 characters, a detail of at most 500, and prompts of at most 1000; breaking one of these rejects the call with a model-visible error. Two slips are repaired instead, because rejecting them only cost the model a retry: a label longer than 48 characters is cut to fit with `…`, and fields a choice does not use, including a `prompt` on a `decline` action, are ignored.
 
 ### What the model gets back
 
