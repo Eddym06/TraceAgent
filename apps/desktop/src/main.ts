@@ -723,22 +723,44 @@ async function main(): Promise<void> {
     },
     { label: messages.checkUpdatesMenu, click: () => { void checkAndPrompt(true) } },
     { type: 'separator' },
-    { role: 'quit' },
+    { role: 'quit', label: messages.quitMenu },
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: process.platform === 'darwin' ? app.name : messages.application, submenu: applicationItems },
-    { role: 'editMenu' },
+    // Items with a role keep their behaviour; without a label Electron names them in English.
     {
-      role: 'viewMenu',
+      label: messages.editMenu,
       submenu: [
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
+        { role: 'undo', label: messages.undoMenu },
+        { role: 'redo', label: messages.redoMenu },
         { type: 'separator' },
-        { role: 'togglefullscreen' },
+        { role: 'cut', label: messages.cutMenu },
+        { role: 'copy', label: messages.copyMenu },
+        { role: 'paste', label: messages.pasteMenu },
+        { role: 'delete', label: messages.deleteMenu },
+        { role: 'selectAll', label: messages.selectAllMenu },
       ],
     },
-    { role: 'windowMenu' },
+    {
+      label: messages.viewMenu,
+      submenu: [
+        { role: 'resetZoom', label: messages.actualSizeMenu },
+        { role: 'zoomIn', label: messages.zoomInMenu },
+        { role: 'zoomOut', label: messages.zoomOutMenu },
+        { type: 'separator' },
+        { role: 'togglefullscreen', label: messages.fullScreenMenu },
+      ],
+    },
+    {
+      // The role keeps the macOS window list.
+      role: 'window',
+      label: messages.windowMenu,
+      submenu: [
+        { role: 'minimize', label: messages.minimizeMenu },
+        { role: 'zoom', label: messages.zoomWindowMenu },
+        { role: 'close', label: messages.closeWindowMenu },
+      ],
+    },
   ]))
 
   const createMainWindow = (): BrowserWindow => {
