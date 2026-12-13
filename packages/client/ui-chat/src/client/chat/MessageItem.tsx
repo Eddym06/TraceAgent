@@ -354,8 +354,8 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
   // Why the last attempt to run this turn again was refused.
   const [rerunError, setRerunError] = useState<string | undefined>(undefined)
   useUndoneRevision()
-  // A user turn can be re-run: edit-and-resend or re-run unchanged, each in a
-  // branch. Steering messages and non-turn-anchored nodes cannot.
+  // A user turn can be run again, edited or unchanged. Steering messages and
+  // non-turn-anchored nodes cannot.
   const location = node.location
   const turn = location.kind === 'turn' || location.kind === 'step' ? location.turn.turn : undefined
   const start = location.kind === 'turn' || location.kind === 'step' ? location.turn.start : undefined

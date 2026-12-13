@@ -546,6 +546,9 @@ describe('in-place turn journal', () => {
     expect(await readFile(join(workspace, 'deleted.txt'), 'utf8')).toBe('keep')
     await expect(readFile(join(workspace, 'created.txt'))).rejects.toMatchObject({ code: 'ENOENT' })
     expect(await readFile(join(workspace, 'weights.pt'), 'utf8')).toBe('model after')
+    // What an undo overwrote is kept: redo brings the command's content back.
+    await undo.redo('shell-diff')
+    expect(await readFile(join(workspace, 'changed.txt'), 'utf8')).toBe('after')
   }, 60_000)
 
   it('never treats an existing file skipped by the snapshot limit as newly created', async () => {

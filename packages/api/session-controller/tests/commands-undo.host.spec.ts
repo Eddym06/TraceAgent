@@ -308,14 +308,15 @@ describe('session fork rewinding to an in-place turn', () => {
     return host.assertRewindable({ status, inbox: { nextTurn: [], nextStep: [] }, session: { id: sessionId } }, turn, keepFiles)
   }
   const turnStart = (seq: number, turn: number, data: Record<string, unknown> = {}) => ({ seq, type: 'turn/start', data: { turn, rewindable: false, ...data } })
+  const prompt = (seq: number) => ({ seq, type: 'user/message', data: {}, surfaceOp: 'append' })
 
   it('runs a turn again once its files are undone, or at once when the user keeps them', async () => {
-    const events = [turnStart(0, 1, { undo: { state: 'tracking', journalTurn: 1 } })]
+    const events = [turnStart(0, 1, { undo: { state: 'tracking', journalTurn: 1 } }), prompt(1)]
     const applied = controller({ undo: { undo: vi.fn(async () => report), timeline: async () => timelineOf({ turn: 1 }) } })
     await expect(rewindable(applied, events, 1)).rejects.toMatchObject({ code: 'session/fork-unavailable' })
-    await expect(rewindable(applied, events, 1, true)).resolves.toBe(0)
+    await expect(rewindable(applied, events, 1, true)).resolves.toBe(1)
     const undone = controller({ undo: { undo: vi.fn(async () => report), timeline: async () => timelineOf({ turn: 1, undone: true }) } })
-    await expect(rewindable(undone, [turnStart(0, 1)], 1)).resolves.toBe(0)
+    await expect(rewindable(undone, [turnStart(0, 1), prompt(1)], 1)).resolves.toBe(1)
   })
 
   it('refuses to run again while busy, for an unknown turn, past a summary, or on an isolated copy', async () => {

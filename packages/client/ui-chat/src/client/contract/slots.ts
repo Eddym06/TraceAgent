@@ -101,9 +101,9 @@ export interface ChatNodeOwnerProps {
   inspectCall: (callId: ToolCallId) => void
   forkAt: (seq: number) => void
   /**
-   * Re-run one user turn with (possibly edited) text: branch the session just
-   * before the turn and submit the text into the branch. Absent when the view is
-   * mounted without the capability.
+   * Run one user turn again with (possibly edited) text: the Session rewinds to
+   * before it, or, for an isolated turn, a branch from there runs it. Rejects
+   * when the Host refuses. Absent when the view is mounted without the capability.
    */
   resubmit?: ((turn: number, text: string, options?: ResubmitOptions) => Promise<void>) | undefined
   /**

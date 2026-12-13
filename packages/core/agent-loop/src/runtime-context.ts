@@ -139,6 +139,14 @@ export class RuntimeContextProjection {
   }
 
   /**
+   * Treat a snapshot at or after a log position as gone, ahead of a rewind that hides it.
+   * @param seq - first node the rewind drops.
+   */
+  forgetFrom(seq: number): void {
+    if (this.retained !== undefined && this.retained !== null && this.retained.seq >= seq) this.retained = null
+  }
+
+  /**
    * Create an uncommitted snapshot only when the retained value differs.
    * @param current - fully rendered dynamic context.
    * @param sections - named contributions that formed the current snapshot.

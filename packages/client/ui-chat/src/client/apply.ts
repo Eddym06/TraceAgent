@@ -209,8 +209,8 @@ export function apply(ctx: Context): void {
               latest,
               turns: ctx.sessions.undoTimeline({ sessionId, fromTurn: 1 }).then(
                 timeline => new Set(timeline.turns.filter(entry => entry.empty === true).map(entry => entry.turn)),
-                // Without a readable journal every turn keeps its action.
-                () => new Set<number>(),
+                // Without a readable journal every turn keeps its action; the next footer asks again.
+                () => { empty = undefined; return new Set<number>() },
               ),
             }
           }

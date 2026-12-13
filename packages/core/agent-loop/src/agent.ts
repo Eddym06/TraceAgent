@@ -246,6 +246,8 @@ export class ReactLoopAgent implements Agent {
     const assembly = await this.loopCtx.systemPrompt.assemble(assembleContextFor(this, signal))
     signal.throwIfAborted()
     const sections = renderContextSections(assembly)
+    // Context this rewind is about to hide has to be injected again.
+    for (const from of claimed.map(rewindSeqOf)) if (from !== undefined) this.runtimeContext.forgetFrom(from)
     const context = this.runtimeContext.project(joinContextSections(sections), sections)
     const decision = await this.dispatch.waterfall(
       'agent/pre-step', { messages: claimed, ...position, signal },
@@ -303,9 +305,6 @@ export class ReactLoopAgent implements Agent {
       this.throwError(error)
     }
     phase.turn = turn
-    // Before the first step, so context that the rewind hides is injected again.
-    const rewindFrom = rewindSeqOf(this.inbox.nextTurn[0])
-    if (rewindFrom !== undefined) rewindSurface(this.session, rewindFrom, turn)
     let turnEnds: TurnEndReason | null = null
     let target: InboxTarget = 'next-turn'
     try {
@@ -407,6 +406,12 @@ export class ReactLoopAgent implements Agent {
     let firstAttempt = true
     while (true) {
       const { config, preparedCall } = await this.prepareRequest(turn, step, signal)
+      // Only now, with the request admitted, so a rejected or failed prompt hides nothing.
+      if (firstAttempt) {
+        for (const from of decision.messages.map(rewindSeqOf)) {
+          if (from !== undefined) rewindSurface(this.session, from, turn, step)
+        }
+      }
       const startsRequestSeries = firstAttempt && decision.startsRequestSeries === true
       const commits = this.systemPrompt.project(renderedPrompt, {
         inHistory: preparedCall?.systemPromptUpdate === 'in-history',

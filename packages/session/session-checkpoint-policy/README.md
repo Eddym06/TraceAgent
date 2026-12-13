@@ -9,7 +9,7 @@ English | [Español](README.es.md)
 
 ## Summary
 
-Use this package beside a session persistence backend to make work durable before a model request, before a top-level tool can have external effects, and before the next agent step. Turn checkpoints also clean up branch views whose session is absent from persistence; a new session's view, standby copy, and hash index are prepared ahead of its first turn under a resource governor. Checkpoint failures are fail-closed. A session that runs in place journals the files its tools mutate and restores a suffix of turns on request. The package adds no prompt or tool schema.
+Use this package beside a session persistence backend to make work durable before a model request, before a top-level tool can have external effects, and before the next agent step. Turn checkpoints also clean up branch views whose session is absent from persistence; a new session's view, standby copy, and hash index are prepared ahead of its first turn under a resource governor. Checkpoint failures are fail-closed. A session that runs in place journals the files its tools mutate and restores a suffix of turns on request. It adds no prompt or tool schema.
 
 ## Table of Contents
 
@@ -190,7 +190,7 @@ Read these pages when the package-level contract is not enough. They move from t
 
 #### What the model sees
 
-The plugin adds no prompt or tool schema. A hard crash after a tool checkpoint but before its result leaves a durable unmatched call; session recovery supplies the model-visible `TOOL_OUTCOME_UNKNOWN` result owned by `ta-session`. The message permits retry for read-only or idempotent work and requires state verification or user confirmation for calls that may have side effects.
+The plugin adds no prompt or tool schema; with `externalSnapshot.tellModel` it starts a terminal result with the changed-files line. A hard crash after a tool checkpoint but before its result leaves a durable unmatched call; session recovery supplies the model-visible `TOOL_OUTCOME_UNKNOWN` result owned by `ta-session`. The message permits retry for read-only or idempotent work and requires state verification or user confirmation for calls that may have side effects.
 
 #### Token effect
 

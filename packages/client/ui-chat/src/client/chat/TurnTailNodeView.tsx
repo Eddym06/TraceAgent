@@ -37,10 +37,12 @@ function ActionGlyph({ done }: { done: boolean }) {
 
 /** One per-turn action that opens the workspace undo dialog for this turn. */
 function UndoTurnAction({
-  sessionId, turn, rows, undoTurns, emptyUndoTurns, t,
+  sessionId, turn, latest, rows, undoTurns, emptyUndoTurns, t,
 }: {
   sessionId: string
   turn: number
+  /** Latest finished turn; the journal's answer is read again when it moves. */
+  latest: number
   rows: readonly UndoTurnRow[]
   undoTurns: UndoTurnsCall
   emptyUndoTurns: ChatNodeViewProps['emptyUndoTurns']
@@ -49,7 +51,6 @@ function UndoTurnAction({
   const [open, setOpen] = useState(false)
   // A turn that recorded no file has nothing to give back; offering it only opens an empty dialog.
   const [nothing, setNothing] = useState(false)
-  const latest = rows.at(-1)?.turn ?? turn
   useEffect(() => {
     if (emptyUndoTurns === undefined) return
     const alive = { current: true }
@@ -105,6 +106,9 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({
   const isLatestTurn = useChat(snapshot => snapshot.timeline.turnOrder.at(-1) === data.turn)
   // Every turn that reported journal coverage, so the dialog can name the suffix.
   const undoRows = useChat(undoRowsOf)
+  // A running turn is not sealed, so only finished ones may refresh what the journal says is empty.
+  const latestEnded = useChat(snapshot =>
+    snapshot.timeline.turnOrder.findLast(turn => snapshot.timeline.turns.get(turn)?.end !== undefined) ?? data.turn)
   const turn = node.location.kind === 'turn' || node.location.kind === 'step'
     ? node.location.turn
     : undefined
@@ -131,6 +135,7 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({
       <UndoTurnAction
         sessionId={optionalSessionId}
         turn={data.turn}
+        latest={latestEnded}
         rows={undoRows.filter(row => row.turn >= data.turn)}
         undoTurns={undoTurns}
         emptyUndoTurns={emptyUndoTurns}

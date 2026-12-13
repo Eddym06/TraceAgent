@@ -13,7 +13,6 @@ import { MockAdapter, textResponse } from './mock-adapter.ts'
 describe('rewindSeqOf', () => {
   it('reads the position only from a user prompt that asks to run again', () => {
     const content = [{ type: 'text' as const, text: 'x' }]
-    expect(rewindSeqOf(undefined)).toBeUndefined()
     expect(rewindSeqOf(createUserMessage({ content, source: { kind: 'user' } }))).toBeUndefined()
     expect(rewindSeqOf(createUserMessage({ content, source: { kind: 'user', rewindSeq: 2 } as never }))).toBe(2)
     expect(rewindSeqOf(createUserMessage({ content, source: { kind: 'plugin', plugin: 'x' } }))).toBeUndefined()
@@ -40,8 +39,7 @@ describe('running a turn again', () => {
         resolve()
       })
     })
-    const startOfTurn = (turn: number): number =>
-      agent.session.snapshotEvents().find(event => event.type === 'turn/start' && event.data.turn === turn)!.seq
+    const firstPrompt = (): number => agent.session.snapshotEvents().find(event => event.type === 'user/message')!.seq
     const send = async (text: string, rewindSeq?: number): Promise<void> => {
       const settled = idle()
       agent.followup(createUserMessage({
@@ -52,7 +50,7 @@ describe('running a turn again', () => {
     }
     await send('first')
     await send('second')
-    await send('first, again', startOfTurn(1))
+    await send('first, again', firstPrompt())
 
     const texts = adapter.requests.at(-1)!.messages
       .flatMap(message => message.content.flatMap(block => block.type === 'text' ? [block.text] : []))
