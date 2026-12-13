@@ -157,7 +157,9 @@ button.quiet:hover:not(:disabled) {
   background: var(--hover);
 }
 
-button.remove[data-armed="true"] {
+/* The pointer stays over the button after the first click, so the hover state must keep the armed colors. */
+button.remove[data-armed="true"],
+button.remove[data-armed="true"]:hover:not(:disabled) {
   border-color: var(--err);
   background: var(--err);
   color: var(--on-accent);

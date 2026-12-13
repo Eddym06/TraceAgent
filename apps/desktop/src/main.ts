@@ -148,6 +148,8 @@ function windowBackgroundColor(): string {
 
 function createWindow(preload: string, show = false): BrowserWindow {
   const window = new BrowserWindow({
+    // Without it the title bar shows the package name until the document loads.
+    title: 'TraceAgent',
     width: 1280,
     height: 840,
     minWidth: 880,
