@@ -201,8 +201,24 @@ export function apply(ctx: Context): void {
         if (binding === undefined) throw new Error(`ui-chat: unknown session "${sessionId}"`)
         const session = binding.session
         const chat = chatSource(binding)
+        // One journal read serves every turn footer until another turn lands.
+        let empty: { latest: number; turns: Promise<ReadonlySet<number>> } | undefined
+        const emptyUndoTurns = (latest: number): Promise<ReadonlySet<number>> => {
+          if (empty?.latest !== latest) {
+            empty = {
+              latest,
+              turns: ctx.sessions.undoTimeline({ sessionId, fromTurn: 1 }).then(
+                timeline => new Set(timeline.turns.filter(entry => entry.empty === true).map(entry => entry.turn)),
+                // Without a readable journal every turn keeps its action.
+                () => new Set<number>(),
+              ),
+            }
+          }
+          return empty.turns
+        }
         return {
           hooks: { transcriptView: transcriptView.mode },
+          emptyUndoTurns,
           undoTurns: async request => await ctx.sessions.undoTurns({ ...request, sessionId: request.sessionId as SessionId }),
           keyedHooks: {
             chatNode: key => chat.getSnapshot().nodes.source(key),

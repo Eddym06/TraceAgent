@@ -555,6 +555,8 @@ export interface UndoTimelineTurn {
   readonly turn: number
   /** The undo marker that consumed it, when one did. */
   readonly undone?: JournalUndoneMarker
+  /** The turn finished with no file recorded, so undoing it would restore nothing. */
+  readonly empty?: true
 }
 
 /** The session's restoration timeline: which turns were consumed, and the restorations that did it. */

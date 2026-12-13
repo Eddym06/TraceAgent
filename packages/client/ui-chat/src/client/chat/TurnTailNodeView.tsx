@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import type { PropsRenderSlots } from '@eddym06/traceagent-client-ui-slots'
 import type { ChatNodeViewProps, TurnTailOwnerProps } from '../contract/slots.ts'
 import { MessageIconActions } from './MessageIconActions.tsx'
@@ -37,20 +37,29 @@ function ActionGlyph({ done }: { done: boolean }) {
 
 /** One per-turn action that opens the workspace undo dialog for this turn. */
 function UndoTurnAction({
-  sessionId, turn, rows, undoTurns, t,
+  sessionId, turn, rows, undoTurns, emptyUndoTurns, t,
 }: {
   sessionId: string
   turn: number
   rows: readonly UndoTurnRow[]
   undoTurns: UndoTurnsCall
+  emptyUndoTurns: ChatNodeViewProps['emptyUndoTurns']
   t: ChatNodeViewProps['t']
 }) {
   const [open, setOpen] = useState(false)
+  // A turn that recorded no file has nothing to give back; offering it only opens an empty dialog.
+  const [nothing, setNothing] = useState(false)
+  const latest = rows.at(-1)?.turn ?? turn
+  useEffect(() => {
+    if (emptyUndoTurns === undefined) return
+    const alive = { current: true }
+    void emptyUndoTurns(latest).then((turns) => { if (alive.current) setNothing(turns.has(turn)) })
+    return () => { alive.current = false }
+  }, [emptyUndoTurns, latest, turn])
   // Re-render when an undo in this tab marks the turn, so the footer says so at once.
   useUndoneRevision()
   const undone = isUndone(sessionId, turn)
-  // A turn that recorded no file has nothing to give back; offering it only opens an empty dialog.
-  if (!undone && rows.find(row => row.turn === turn)?.empty === true) return null
+  if (!undone && nothing) return null
   return (
     <>
       {undone
@@ -88,7 +97,7 @@ function UndoTurnAction({
 
 /** Turn-local actions and feature tail over the Location index, independent of Assistant placement. */
 export const TurnTailNodeView = memo(function TurnTailNodeView({
-  node, sessionId, openFile, forkAt, renderSlot, renderSlotChain, t, useChat, undoTurns,
+  node, sessionId, openFile, forkAt, renderSlot, renderSlotChain, t, useChat, undoTurns, emptyUndoTurns,
 }: TurnTailNodeViewProps) {
   const data = node.data
   const hasLaterChatNode = useChat(snapshot =>
@@ -124,6 +133,7 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({
         turn={data.turn}
         rows={undoRows.filter(row => row.turn >= data.turn)}
         undoTurns={undoTurns}
+        emptyUndoTurns={emptyUndoTurns}
         t={t}
       />
     )

@@ -6887,7 +6887,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'TurnUndoState',
-    declaration: 'export interface TurnUndoState {\n    journalTurn: number;\n    state: \'tracking\' | \'partial\' | \'unavailable\';\n    reasons?: readonly string[];\n    untrackedTools?: readonly string[];\n    empty?: true;\n}',
+    declaration: 'export interface TurnUndoState {\n    journalTurn: number;\n    state: \'tracking\' | \'partial\' | \'unavailable\';\n    reasons?: readonly string[];\n    untrackedTools?: readonly string[];\n}',
   },
   {
     name: 'TypertCodec',
@@ -7003,7 +7003,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'UndoTimelineTurn',
-    declaration: 'export interface UndoTimelineTurn {\n    readonly turn: number;\n    readonly undone?: JournalUndoneMarker;\n}',
+    declaration: 'export interface UndoTimelineTurn {\n    readonly turn: number;\n    readonly undone?: JournalUndoneMarker;\n    readonly empty?: true;\n}',
   },
   {
     name: 'UndoTurnsReport',

@@ -881,6 +881,7 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
         turns: records.map(record => ({
           turn: record.turn,
           ...record.undone === undefined ? {} : { undone: record.undone },
+          ...record.sealed && record.entries.length === 0 ? { empty: true as const } : {},
         })),
         restorations: await options.journal.restorations(sessionId),
       }

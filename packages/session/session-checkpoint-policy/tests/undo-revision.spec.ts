@@ -160,6 +160,15 @@ describe('turn-suffix selection', () => {
     expect(await readFile(join(h.workspace, 'a.txt'), 'utf8')).toBe('a0\n')
   })
 
+  it('marks in the timeline the finished turns that recorded no file', async () => {
+    const h = await harness()
+    await writeFile(join(h.workspace, 'a.txt'), 'a0\n')
+    await turn(h, 1, async () => {})
+    await turn(h, 2, async (handle) => { await write(h, handle, 'a.txt', 'a1\n') })
+    const { turns } = await h.undo.timeline('s1')
+    expect(turns).toEqual([{ turn: 1, empty: true }, { turn: 2 }])
+  })
+
   it('chains over turns undone in full, as after a turn is run again', async () => {
     const h = await harness()
     for (const name of ['a', 'b', 'c', 'd']) await writeFile(join(h.workspace, `${name}.txt`), `${name}0\n`)

@@ -25,6 +25,9 @@ import type { TranscriptViewMode } from '../../chat-settings.ts'
 /** Selector hook over the current Conversation binding's Chat target. */
 export type UseChat = SnapshotSelectorHook<ChatSnapshot>
 
+/** Read which journaled turns recorded no file; `latestTurn` marks how fresh the answer must be. */
+export type EmptyUndoTurnsCall = (latestTurn: number) => Promise<ReadonlySet<number>>
+
 /** How a turn is run again. */
 export interface ResubmitOptions {
   /** Leave the workspace files as they are. */
@@ -119,6 +122,8 @@ export interface ChatNodeOwnerProps {
    * has no Host undo, which also hides the per-turn action.
    */
   undoTurns?: UndoTurnsCall | undefined
+  /** Turns whose journal recorded no file; their undo action is left out. */
+  emptyUndoTurns?: EmptyUndoTurnsCall | undefined
 }
 
 /** Shared presentation state for one Turn-process answer generation. */
@@ -158,6 +163,8 @@ export interface ChatScrollPosition {
 export interface ChatViewInjected {
   /** Workspace-undo call over `ctx.sessions.undoTurns`; omitted when the assembly cannot undo. */
   undoTurns?: UndoTurnsCall
+  /** Turns of this Session with nothing to restore, read once per latest turn. */
+  emptyUndoTurns?: EmptyUndoTurnsCall
   hooks: {
     /** Persisted completed-Turn transcript presentation. */
     transcriptView: SnapshotStore<TranscriptViewMode>

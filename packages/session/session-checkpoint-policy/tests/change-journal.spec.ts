@@ -446,7 +446,7 @@ describe('capture and seal', () => {
       await instance.capture(actor, target(join(root, 'a.txt')), 'write')
     })
     expect(instance.unattributed).toBe(0)
-    expect(await instance.seal(SessionId('suppressed'), 1)).toEqual({ journalTurn: 1, state: 'tracking', empty: true })
+    expect(await instance.seal(SessionId('suppressed'), 1)).toEqual({ journalTurn: 1, state: 'tracking' })
     expect((await journal.read('suppressed', 1))?.entries).toEqual([])
   })
 
@@ -459,7 +459,7 @@ describe('capture and seal', () => {
 
     const second = await instance.open(SessionId('reopen'), 2, root)
     expect(second).toEqual({ journalTurn: 2, state: 'tracking' })
-    expect(await instance.seal(SessionId('reopen'), 2)).toEqual({ journalTurn: 2, state: 'tracking', empty: true })
+    expect(await instance.seal(SessionId('reopen'), 2)).toEqual({ journalTurn: 2, state: 'tracking' })
     expect(await instance.seal(SessionId('reopen'), 2)).toBeUndefined()
   })
 

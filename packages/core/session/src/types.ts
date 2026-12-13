@@ -174,8 +174,6 @@ export interface TurnUndoState {
   reasons?: readonly string[]
   /** Tools the turn ran that may change files outside the journal; absent when tracking. */
   untrackedTools?: readonly string[]
-  /** The turn sealed with no file recorded, so undoing it would restore nothing. */
-  empty?: true
 }
 
 export interface WorkspaceTurnCheckpoint {

@@ -25,8 +25,6 @@ export interface WorkspaceUndoFacts {
   readonly reasons: readonly string[]
   /** Tools the turn ran that may change files outside the journal. */
   readonly untrackedTools: readonly string[]
-  /** The turn recorded no file, so there is nothing to restore for it. */
-  readonly empty?: boolean
 }
 
 /** Non-rewindable reasons that mean the workspace was deliberately not copied. */
@@ -39,16 +37,11 @@ const IN_PLACE_REASONS: ReadonlySet<string> = new Set(['workspace-too-large', 'i
  * @returns the facts, or `undefined` when the turn carries no `undo` field.
  */
 function undoFactsOf(data: {
-  undo?: { state: 'tracking' | 'partial' | 'unavailable'; reasons?: readonly string[]; untrackedTools?: readonly string[]; empty?: boolean }
+  undo?: { state: 'tracking' | 'partial' | 'unavailable'; reasons?: readonly string[]; untrackedTools?: readonly string[] }
 } | undefined): WorkspaceUndoFacts | undefined {
   const undo = data?.undo
   if (undo === undefined) return undefined
-  return {
-    state: undo.state,
-    reasons: undo.reasons ?? [],
-    untrackedTools: undo.untrackedTools ?? [],
-    ...undo.empty === true ? { empty: true } : {},
-  }
+  return { state: undo.state, reasons: undo.reasons ?? [], untrackedTools: undo.untrackedTools ?? [] }
 }
 
 /**
