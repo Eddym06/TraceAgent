@@ -97,13 +97,7 @@ export interface ISessions {
    * @returns the child session id.
    * @throws when the fork fails, or when a requested child-title rename fails after creation.
    */
-  fork(opts: {
-    sessionId: SessionId
-    atSeq?: number
-    rewindTurn?: number
-    keepFiles?: boolean
-    increaseTitle?: boolean
-  }): Promise<SessionId>
+  fork(opts: { sessionId: SessionId; atSeq?: number; rewindTurn?: number; increaseTitle?: boolean }): Promise<SessionId>
   /**
    * Restore an in-place session's workspace to its state before a turn suffix,
    * or report the plan a dry run would apply.

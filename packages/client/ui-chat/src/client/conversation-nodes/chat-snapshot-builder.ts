@@ -1,3 +1,4 @@
+import { collectRewoundTurns, withoutRewoundNodes, withoutRewoundTurns } from './rewound-turns.ts'
 import type { Context } from '@eddym06/cordis'
 import { notifySubscribers } from '@eddym06/traceagent-client-store'
 import type {
@@ -967,6 +968,14 @@ export class ChatSnapshotBuilder implements ConversationViewBuilder<ChatConversa
   private readonly referenceLabels = new ReferenceLabelProjector()
   private readonly skillNames = new SkillNameProjector()
   private order: readonly string[] = EMPTY_KEYS
+  /** Turns a later prompt ran again. */
+  private readonly rewound = new Set<number>()
+  /** The visible timeline derived from the last input timeline. */
+  private visible: {
+    readonly input: ConversationTimelineSnapshot
+    readonly rewound: number
+    readonly output: ConversationTimelineSnapshot
+  } | undefined
   /** Last published timeline: a Turn boundary can land without a new node. */
   private timeline: ConversationTimelineSnapshot | null = null
   readonly empty: ChatSnapshot
@@ -981,12 +990,16 @@ export class ChatSnapshotBuilder implements ConversationViewBuilder<ChatConversa
   }): ChatSnapshot {
     const nodes = this.skillNames.replace(this.referenceLabels.replace(input.nodes))
     this.store.replace(nodes)
-    this.order = orderedVisibleChatNodes(nodes).map(node => node.key)
+    this.rewound.clear()
+    collectRewoundTurns(nodes, this.rewound)
+    const shown = withoutRewoundNodes(nodes, this.rewound)
+    const timeline = this.visibleTimeline(input.timeline)
+    this.order = orderedVisibleChatNodes(shown).map(node => node.key)
     this.locations.rebuild(this.order, this.store)
     this.store.replaceProcesses(this.order, this.locations)
-    this.navigation.rebuild(input.timeline, this.locations, this.store)
-    this.timeline = input.timeline
-    const snapshot = this.snapshot(input.timeline, this.legacy.replace(nodes, input.timeline))
+    this.navigation.rebuild(timeline, this.locations, this.store)
+    this.timeline = timeline
+    const snapshot = this.snapshot(timeline, this.legacy.replace(shown, timeline))
     this.store.publish()
     return snapshot
   }
@@ -1016,22 +1029,34 @@ export class ChatSnapshotBuilder implements ConversationViewBuilder<ChatConversa
       }
     }
     this.store.upsert(upserts)
+    const newlyRewound = collectRewoundTurns(upserts, this.rewound)
+    structural ||= newlyRewound
+    const timeline = this.visibleTimeline(input.timeline)
     if (structural) {
-      const next = orderedVisibleChatNodes(this.store.values()).map(node => node.key)
+      const next = orderedVisibleChatNodes(withoutRewoundNodes(this.store.values(), this.rewound)).map(node => node.key)
       this.order = sameReferences(this.order, next) ? this.order : next
       this.locations.rebuild(this.order, this.store)
     }
     this.locations.touch(contentOnly)
     this.store.updateProcesses(processTurns, this.locations)
-    if (structural || input.timeline !== this.timeline) {
-      this.navigation.rebuild(input.timeline, this.locations, this.store)
+    if (structural || timeline !== this.timeline) {
+      this.navigation.rebuild(timeline, this.locations, this.store)
     } else {
       this.navigation.touch(turnsOf(contentOnly), this.locations, this.store)
     }
-    this.timeline = input.timeline
-    const snapshot = this.snapshot(input.timeline, this.legacy.apply(upserts, input.timeline))
+    this.timeline = timeline
+    const snapshot = this.snapshot(timeline, newlyRewound
+      ? this.legacy.replace(withoutRewoundNodes(this.store.values(), this.rewound), timeline)
+      : this.legacy.apply(withoutRewoundNodes(upserts, this.rewound), timeline))
     this.store.publish()
     return snapshot
+  }
+
+  private visibleTimeline(input: ConversationTimelineSnapshot): ConversationTimelineSnapshot {
+    if (this.visible?.input !== input || this.visible.rewound !== this.rewound.size) {
+      this.visible = { input, rewound: this.rewound.size, output: withoutRewoundTurns(input, this.rewound) }
+    }
+    return this.visible.output
   }
 
   private snapshot(

@@ -260,21 +260,23 @@ export function apply(ctx: Context): void {
                 // Fork or child-title failure leaves the source view unchanged.
               })
           },
-          resubmit: (turn, text, options) => {
+          resubmit: async (turn, text, options) => {
             if (text.trim() === '') return
-            // Branch just before this user turn (or, for the first turn, a fresh
-            // session), then submit the text there so the run replays from here.
-            void (async () => {
-              const childId = await ctx.sessions.fork({
-                sessionId, rewindTurn: turn, increaseTitle: true,
-                ...options?.keepFiles === true ? { keepFiles: true } : {},
-              })
+            const content = [{ type: 'text' as const, text }]
+            if (options?.branch === true) {
+              // An isolated turn has its own copy of the files, so it runs again in a branch of it.
+              const childId = await ctx.sessions.fork({ sessionId, rewindTurn: turn, increaseTitle: true })
               ctx.sessions.open(childId)
               const child = await waitForBinding(childId)
-              await child.session.prompt([{ type: 'text', text }], 'queue')
-            })().catch(() => {
-              // A fork/create/submit failure leaves the source view unchanged.
+              await child.session.prompt(content, 'queue')
+              return
+            }
+            // The same Session runs the turn again; the Host drops it and every later one first.
+            const result = await session.prompt(content, 'queue', undefined, undefined, {
+              turn,
+              ...options?.keepFiles === true ? { keepFiles: true } : {},
             })
+            if (!result.ok) throw new Error(result.error.message)
           },
         }
       },

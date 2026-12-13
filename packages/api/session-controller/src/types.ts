@@ -368,11 +368,6 @@ export interface SessionForkRequest {
   readonly atSeq?: number
   /** Fork from the state immediately before this completed turn and rewind its workspace. */
   readonly rewindTurn?: number
-  /**
-   * With `rewindTurn` on an in-place turn: rewind the conversation and leave the
-   * workspace files as they are, so no journal undo is required first.
-   */
-  readonly keepFiles?: boolean
 }
 
 /** Files of one completed Turn to restore to the state they had when the Turn started. */
@@ -486,6 +481,13 @@ export interface SessionPromptRequest {
   /** At least one non-whitespace text part or attachment. */
   readonly content: readonly PromptContentPart[]
   readonly clientTimeZone?: string
+  /**
+   * Run again from before this turn in the same Session: its messages and every
+   * later one leave the model's history and the transcript. Needs an idle Agent.
+   */
+  readonly rewindTurn?: number
+  /** With `rewindTurn`: leave the workspace files as they are instead of requiring their undo first. */
+  readonly keepFiles?: boolean
 }
 
 /** Receipt after one prompt enters the target Agent inbox. */
@@ -562,7 +564,7 @@ export type SessionRequestId = Branded<'session-request-id'>
 declare module '@eddym06/traceagent-llm' {
   interface MessageSourceMap {
     /** Browser prompt correlation and optional Host-validated time zone. */
-    'user-rpc': { kind: 'user'; rpcId: SessionRequestId; clientTimeZone?: string }
+    'user-rpc': { kind: 'user'; rpcId: SessionRequestId; clientTimeZone?: string; rewindTurn?: number }
   }
 }
 

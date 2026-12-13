@@ -534,11 +534,9 @@ describe('in-place turn journal', () => {
     }])
     const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
     const plan = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1, dryRun: true })
-    expect(plan.conflicts).toEqual(expect.arrayContaining([
-      { path: 'created.txt', reason: 'shell-origin-unknown' },
-      { path: 'changed.txt', reason: 'shell-origin-unknown' },
-      { path: 'deleted.txt', reason: 'shell-origin-unknown' },
-    ]))
+    // Changed and deleted content goes back without asking; removing a created file needs the user.
+    expect(plan.conflicts).toEqual([{ path: 'created.txt', reason: 'shell-origin-unknown' }])
+    expect(plan.applied.map(entry => entry.path).sort()).toEqual(['changed.txt', 'deleted.txt'])
     const result = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1, force: true })
     expect(result.conflicts).toEqual([])
     expect(result.applied.every(entry => entry.origin === 'shell-comparison')).toBe(true)

@@ -240,7 +240,8 @@ describe('MessageItem arms', () => {
     render(<UserMessageNodeView {...nodeFor(true)} />)
     expect(screen.getByRole('button', { name: 'Edit message' }).getAttribute('aria-disabled')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
-    expect(resubmit).toHaveBeenCalledWith(1, 'hello')
+    // An isolated turn has its own copy of the files, so it runs again in a branch.
+    expect(resubmit).toHaveBeenCalledWith(1, 'hello', { branch: true })
   })
 
   it('allows a completed message without a workspace to be rerun', () => {

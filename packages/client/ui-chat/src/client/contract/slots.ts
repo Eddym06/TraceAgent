@@ -25,6 +25,14 @@ import type { TranscriptViewMode } from '../../chat-settings.ts'
 /** Selector hook over the current Conversation binding's Chat target. */
 export type UseChat = SnapshotSelectorHook<ChatSnapshot>
 
+/** How a turn is run again. */
+export interface ResubmitOptions {
+  /** Leave the workspace files as they are. */
+  readonly keepFiles?: boolean
+  /** The turn ran on an isolated copy: run it in a branch from that copy instead of rewinding. */
+  readonly branch?: boolean
+}
+
 /** Per-key selector hook over one Chat Node. */
 export type UseChatNode = KeyedSnapshotSelectorHook<ChatConversationViewNode | undefined>
 
@@ -94,7 +102,7 @@ export interface ChatNodeOwnerProps {
    * before the turn and submit the text into the branch. Absent when the view is
    * mounted without the capability.
    */
-  resubmit?: ((turn: number, text: string, options?: { readonly keepFiles?: boolean }) => void) | undefined
+  resubmit?: ((turn: number, text: string, options?: ResubmitOptions) => Promise<void>) | undefined
   /**
    * Session-authorized image loader, down-threaded from the Chat view so a
    * chat-node renderer can render the attachment presentation slot directly
@@ -175,7 +183,7 @@ export interface ChatViewInjected {
   }
   forkAt: (seq: number) => void
   /** Re-run one user turn with (possibly edited) text; see {@link ChatNodeOwnerProps.resubmit}. */
-  resubmit?: ((turn: number, text: string, options?: { readonly keepFiles?: boolean }) => void) | undefined
+  resubmit?: ((turn: number, text: string, options?: ResubmitOptions) => Promise<void>) | undefined
   fileMentions: (owner: TurnTailOwnerProps) => MarkdownFileMentions | undefined
   /** Optional cross-package coordinator keeping only one away-digest card visible at a time. */
   awayDigest?: AwayDigestCoordinator | undefined

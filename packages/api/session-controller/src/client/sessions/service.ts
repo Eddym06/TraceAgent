@@ -448,7 +448,6 @@ export class ClientSessions implements ISessions {
     sessionId: SessionId
     atSeq?: number
     rewindTurn?: number
-    keepFiles?: boolean
     increaseTitle?: boolean
   }): Promise<SessionId> {
     const sourceTitle = opts.increaseTitle
@@ -461,7 +460,6 @@ export class ClientSessions implements ISessions {
       // on that turn — never clipped back to the previous one.
       ...(opts.atSeq === undefined ? {} : { atSeq: SessionSeq(Math.floor(opts.atSeq)) }),
       ...(opts.rewindTurn === undefined ? {} : { rewindTurn: opts.rewindTurn }),
-      ...(opts.keepFiles === true ? { keepFiles: true } : {}),
     })
     if (!result.ok) throw new SessionForkError(result.error, opts.sessionId)
     this.projectList()

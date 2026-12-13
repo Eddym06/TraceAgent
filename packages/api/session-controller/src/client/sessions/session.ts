@@ -234,6 +234,7 @@ export class Session implements SessionFace {
     mode: 'queue' | 'steer',
     signal?: AbortSignal,
     requestId?: SessionRequestId,
+    rewind?: { readonly turn: number; readonly keepFiles?: boolean },
   ): Promise<RemoteResult<{ accepted: true }>> {
     this.promptError = null
     this.lastAgentError = null
@@ -252,6 +253,8 @@ export class Session implements SessionFace {
         mode,
         content,
         clientTimeZone,
+        ...rewind === undefined ? {} : { rewindTurn: rewind.turn },
+        ...rewind?.keepFiles === true ? { keepFiles: true } : {},
       }, signal)
     } else if (content.some(part => part.type === 'file')) {
       result = {

@@ -97,23 +97,31 @@ async function bench() {
 }
 
 describe('Chat inject API', () => {
-  it('resubmits through the server rewind fork before prompting the child', async () => {
+  it('runs a turn again by rewinding the same Session', async () => {
     const b = await bench()
     const { injected } = b.chatViewApi(ROOT)
-    injected.resubmit?.(1, '   ')
-    expect(b.runtime.sessions.calls.some(call => call.method === 'fork')).toBe(false)
+    await injected.resubmit?.(1, '   ')
+    expect(b.session.prompt).not.toHaveBeenCalled()
 
-    injected.resubmit?.(2, 'revised prompt')
-    await vi.waitFor(() => {
-      expect(b.runtime.sessions.calls).toContainEqual({
-        method: 'fork', args: [{ sessionId: ROOT, rewindTurn: 2, increaseTitle: true }],
-      })
-      expect(b.session.prompt).toHaveBeenCalledWith([{ type: 'text', text: 'revised prompt' }], 'queue')
-    })
+    await injected.resubmit?.(2, 'revised prompt')
+    expect(b.session.prompt).toHaveBeenCalledWith(
+      [{ type: 'text', text: 'revised prompt' }], 'queue', undefined, undefined, { turn: 2 })
+    await injected.resubmit?.(2, 'again', { keepFiles: true })
+    expect(b.session.prompt).toHaveBeenLastCalledWith(
+      [{ type: 'text', text: 'again' }], 'queue', undefined, undefined, { turn: 2, keepFiles: true })
+    expect(b.runtime.sessions.calls.some(call => call.method === 'fork')).toBe(false)
     await b.runtime.dispose()
   })
 
-  it('waits for a rewound child binding before sending', async () => {
+  it('reports a refused rewind to the caller', async () => {
+    const b = await bench()
+    const { injected } = b.chatViewApi(ROOT)
+    b.session.prompt.mockResolvedValueOnce({ ok: false, error: { message: 'the agent is busy' } } as never)
+    await expect(injected.resubmit?.(1, 'revised')).rejects.toThrow('the agent is busy')
+    await b.runtime.dispose()
+  })
+
+  it('branches an isolated turn and waits for the child binding before sending', async () => {
     const b = await bench()
     const { injected } = b.chatViewApi(ROOT)
     const originalBinding = b.runtime.sessions.binding.bind(b.runtime.sessions)
@@ -123,23 +131,18 @@ describe('Chat inject API', () => {
       bindingAttempts += 1
       return ready ? originalBinding(id) : undefined
     })
-    injected.resubmit?.(1, 'after wait')
+    const done = injected.resubmit?.(2, 'isolated prompt', { branch: true })
     await new Promise<void>((resolve) => { setTimeout(resolve, 50) })
     ready = true
-    await vi.waitFor(() => { expect(b.session.prompt).toHaveBeenCalledOnce() })
+    await done
+    expect(b.runtime.sessions.calls).toContainEqual({
+      method: 'fork', args: [{ sessionId: ROOT, rewindTurn: 2, increaseTitle: true }],
+    })
+    expect(b.session.prompt).toHaveBeenCalledWith([{ type: 'text', text: 'isolated prompt' }], 'queue')
     expect(bindingAttempts).toBeGreaterThan(2)
     await b.runtime.dispose()
   })
 
-  it('leaves the source visible when the rewind fork fails', async () => {
-    const b = await bench()
-    const { injected } = b.chatViewApi(ROOT)
-    const fork = vi.spyOn(b.runtime.sessions, 'fork').mockRejectedValueOnce(new Error('checkpoint unavailable'))
-    injected.resubmit?.(1, 'revised')
-    await vi.waitFor(() => { expect(fork).toHaveBeenCalledOnce() })
-    expect(b.session.prompt).not.toHaveBeenCalled()
-    await b.runtime.dispose()
-  })
   it('loads older history and forks through the Session Controller', async () => {
     const b = await bench()
     const { injected } = b.chatViewApi(ROOT)

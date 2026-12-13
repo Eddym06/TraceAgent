@@ -314,14 +314,16 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
       throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_OPEN)
     }
     // Stepping back one turn at a time: turns undone from the newest end are already
-    // reflected in the workspace, so only the turns still pending are restored. An
-    // undone turn older than a pending one would leave a hole the plan cannot chain over.
+    // reflected in the workspace, so only the turns still pending are restored. A
+    // turn undone in full left nothing behind, so later turns chain over it, as they
+    // do after a turn is run again. One a `partial` undo left older than a pending
+    // turn would leave a hole the plan cannot chain over.
     const pending = selected.filter(record => record.undone === undefined)
     if (pending.length === 0) {
       throw new UndoUnavailableError(sessionId, UNDO_REASON_ALREADY_UNDONE)
     }
     const newestPending = Math.max(...pending.map(record => record.turn))
-    if (selected.some(record => record.undone !== undefined && record.turn < newestPending)) {
+    if (selected.some(record => record.undone !== undefined && record.undone.mode !== 'all' && record.turn < newestPending)) {
       throw new UndoUnavailableError(sessionId, UNDO_REASON_UNDONE_IN_RANGE)
     }
     if (pending.some(record => !record.limits.every(isPartialLimit))) {
@@ -447,7 +449,9 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     if (current.kind === 'conflict') {
       return { path: plan.path, reason: current.reason, ...current.detail === undefined ? {} : { detail: current.detail } }
     }
-    if (plan.origin === 'shell-comparison' && !force) {
+    // Content a command changed or deleted is safe to put back while the path is as the turn left it.
+    // Removing what a command created is not: it can be the only copy of an excluded file it moved.
+    if (plan.origin === 'shell-comparison' && plan.action === 'removed' && !force) {
       return { path: plan.path, reason: UNDO_REASON_SHELL_ORIGIN_UNKNOWN }
     }
     if (current.kind === 'absent') {

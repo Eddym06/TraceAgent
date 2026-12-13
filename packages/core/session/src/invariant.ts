@@ -143,6 +143,11 @@ function validateEvent(
       break
     }
     case 'system/message': {
+      // A replacement hides history rather than speaking in a step; rewinding does that before the first one.
+      if (event.surfaceOp !== 'append') {
+        if (trace.openTurn === null) fail('system/message surface replacement appended outside any open turn')
+        break
+      }
       requireOpenStep(trace, 'system/message', event.data.turn, event.data.step, fail)
       break
     }

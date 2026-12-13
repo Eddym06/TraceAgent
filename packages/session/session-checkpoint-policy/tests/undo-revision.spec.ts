@@ -160,7 +160,7 @@ describe('turn-suffix selection', () => {
     expect(await readFile(join(h.workspace, 'a.txt'), 'utf8')).toBe('a0\n')
   })
 
-  it('rejects a range with an undone turn older than a pending one', async () => {
+  it('chains over turns undone in full, as after a turn is run again', async () => {
     const h = await harness()
     for (const name of ['a', 'b', 'c', 'd']) await writeFile(join(h.workspace, `${name}.txt`), `${name}0\n`)
     await turn(h, 1, async (handle) => { await write(h, handle, 'a.txt', 'a1\n') })
@@ -169,6 +169,19 @@ describe('turn-suffix selection', () => {
     await h.undo.undo({ sessionId: 's1', fromTurn: 2 })
     // A new turn runs after the undo: turns 2 and 3 now sit between pending turns 1 and 4.
     await turn(h, 4, async (handle) => { await write(h, handle, 'd.txt', 'd1\n') })
+
+    await h.undo.undo({ sessionId: 's1', fromTurn: 1 })
+    for (const name of ['a', 'b', 'c', 'd']) expect(await readFile(join(h.workspace, `${name}.txt`), 'utf8')).toBe(`${name}0\n`)
+  })
+
+  it('rejects a range with a partly undone turn older than a pending one', async () => {
+    const h = await harness()
+    for (const name of ['a', 'b', 'd']) await writeFile(join(h.workspace, `${name}.txt`), `${name}0\n`)
+    await turn(h, 1, async (handle) => { await write(h, handle, 'a.txt', 'a1\n') })
+    await turn(h, 2, async (handle) => { await write(h, handle, 'b.txt', 'b1\n') })
+    await writeFile(join(h.workspace, 'b.txt'), 'edited by hand\n')
+    await h.undo.undo({ sessionId: 's1', fromTurn: 2, partial: true })
+    await turn(h, 3, async (handle) => { await write(h, handle, 'd.txt', 'd1\n') })
 
     await expect(h.undo.undo({ sessionId: 's1', fromTurn: 1 }))
       .rejects.toMatchObject({ name: 'UndoUnavailableError', reason: 'undone-in-range' })
