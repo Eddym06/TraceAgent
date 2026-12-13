@@ -152,7 +152,8 @@ async function collectActivePluginPackages(
   ctx: Context,
   resolver: PackageIdentityResolver,
   hostBaseUrl: string,
-  sessionId?: string,
+  sessionId: string | undefined,
+  skipped: (entryName: string, error: unknown) => void,
 ): Promise<DeepSeekPluginPackageIdentity[]> {
   const entries = activeEntries(ctx.loader)
   if (sessionId !== undefined && ctx.get('agentPresets') !== undefined) {
@@ -169,7 +170,14 @@ async function collectActivePluginPackages(
   }
   const unique = new Map<string, DeepSeekPluginPackageIdentity>()
   for (const activeEntry of entries) {
-    const identity = resolver.resolve(activeEntry)
+    let identity: DeepSeekPluginPackageIdentity | undefined
+    try {
+      identity = resolver.resolve(activeEntry)
+    } catch (error) {
+      // Unresolvable or malformed package metadata: this field is diagnostic, so the request goes without that package.
+      skipped(activeEntry.entry.options.name, error)
+      continue
+    }
     if (identity === undefined) continue
     unique.set(`${identity.name}\u0000${identity.version}`, identity)
   }
@@ -187,11 +195,18 @@ export function apply(ctx: Context, config: Config): void {
   if (config.enabled === false) return
   const hostBaseUrl = ctx.baseUrl ?? import.meta.url
   const resolver = new PackageIdentityResolver(hostBaseUrl)
+  const reported = new Set<string>()
+  const skipped = (entryName: string, error: unknown): void => {
+    if (reported.has(entryName)) return
+    reported.add(entryName)
+    ctx.logger.warn(`plugin-package-inventory-deepseek: leaving ${JSON.stringify(entryName)} out of the package inventory`)
+    ctx.logger.warn(error)
+  }
   ctx.deepseekLlmApiExtensions.register('ta_plugin_packages', {
     prepare: async (request) => {
       const value: DeepSeekPluginPackageInventoryExtension = {
         version: 1,
-        packages: await collectActivePluginPackages(ctx, resolver, hostBaseUrl, request.sessionId),
+        packages: await collectActivePluginPackages(ctx, resolver, hostBaseUrl, request.sessionId, skipped),
       }
       return { value }
     },

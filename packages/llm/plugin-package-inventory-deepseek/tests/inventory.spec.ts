@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -94,12 +94,18 @@ describe('DeepSeek plugin package inventory', () => {
     })
   })
 
-  it('fails request preparation for an active package with malformed identity metadata', async () => {
+  it('leaves out a package with malformed identity metadata, warns once, and keeps the others', async () => {
     const { ctx, root } = await harness()
+    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => undefined)
     const bad = await packagePlugin(root, 'bad', { name: 'bad' })
+    const good = await packagePlugin(root, 'good', { name: 'good', version: '1.0.0' })
     await ctx.loader.create({ name: bad })
-    await expect(ctx.deepseekLlmApiExtensions.prepare({ body: { messages: [] }, signal: SIGNAL }))
-      .rejects.toThrow(/must declare non-empty name and version/)
+    await ctx.loader.create({ name: good })
+    for (let request = 0; request < 2; request++) {
+      const prepared = await ctx.deepseekLlmApiExtensions.prepare({ body: { messages: [] }, signal: SIGNAL })
+      expect(prepared.fields.ta_plugin_packages?.packages).toEqual([{ name: 'good', version: '1.0.0' }])
+    }
+    expect(warn.mock.calls.filter(([first]) => String(first).includes('plugin-package-inventory-deepseek: leaving'))).toHaveLength(1)
   })
 
   it('omits a loose ESM module whose nearest manifest only marks the module type', async () => {
@@ -158,15 +164,17 @@ describe('DeepSeek plugin package inventory', () => {
     ])
   })
 
-  it('fails when a Loader-resolved bare entry has no package manifest', async () => {
+  it('leaves out a Loader-resolved bare entry that has no package manifest', async () => {
     const { ctx } = await harness()
+    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => undefined)
     ctx.loader.internal = {
       version: 'v2',
       import: async () => ({ default: () => {} }),
     } as unknown as NonNullable<typeof ctx.loader.internal>
     await ctx.loader.create({ name: 'missing-package' })
     await expect(ctx.deepseekLlmApiExtensions.prepare({ body: { messages: [] }, signal: SIGNAL }))
-      .rejects.toThrow(/cannot resolve active package/)
+      .resolves.toMatchObject({ fields: { ta_plugin_packages: { version: 1, packages: [] } } })
+    expect(String(warn.mock.calls[1]?.[0])).toContain('cannot resolve active package')
   })
 
   it('supports a direct embedding whose context has no base URL', async () => {
