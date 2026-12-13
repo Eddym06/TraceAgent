@@ -58,9 +58,10 @@
 
 .sectionLabel {
   flex: none;
-  max-width: 45%;
+  max-width: 60%;
   min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   line-height: 20px;
   opacity: 1;

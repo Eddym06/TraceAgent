@@ -8,6 +8,13 @@ import css from './ApprovalPanel.module.css'
 const NOOP_SUBSCRIBE = () => () => {}
 const ZERO_VERSION = () => 0
 
+/** Dictionary key of each reason code the Host's confirmation rules send. */
+const REASON_COPY: Readonly<Record<string, ApprovalKey>> = {
+  'confirm.gitPush': 'reason.gitPush',
+  'confirm.deleteFiles': 'reason.deleteFiles',
+  'confirm.shell': 'reason.shell',
+}
+
 const RISK_COPY: Record<ApprovalRiskLevel, ApprovalKey> = {
   low: 'risk.low',
   medium: 'risk.medium',
@@ -162,7 +169,11 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
             const hasBadges = item.riskLevel !== undefined
               || item.reversible !== undefined
               || (isTray && item.originSessionTitle !== undefined)
-            const headline = item.summary ?? item.reason ?? t('escalation', { toolName: item.toolName })
+            // A fixed reason the Host names is shown in the reader's language; any other stays as written.
+            const reason = item.reasonCode !== undefined && item.reasonCode in REASON_COPY
+              ? t(REASON_COPY[item.reasonCode] as ApprovalKey)
+              : item.reason
+            const headline = item.summary ?? reason ?? t('escalation', { toolName: item.toolName })
             return (
               <div key={item.key} className={isTray ? css.trayItem : css.singleItem} data-risk={item.riskLevel}>
                 {hasBadges && (
@@ -185,8 +196,8 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
                   </div>
                 )}
                 <div className={css.headline}>{headline}</div>
-                {item.summary !== undefined && item.reason !== undefined && item.reason !== item.summary && (
-                  <div className={css.secondaryReason}>{item.reason}</div>
+                {item.summary !== undefined && reason !== undefined && reason !== item.summary && (
+                  <div className={css.secondaryReason}>{reason}</div>
                 )}
                 {detail !== null && <div className={css.command}>{detail}</div>}
                 {item.recommendation !== undefined && (

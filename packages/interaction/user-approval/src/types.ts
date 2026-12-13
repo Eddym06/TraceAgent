@@ -90,6 +90,8 @@ export interface ApprovalRequestEvent {
   readonly callId?: ToolCallId
   /** Human-readable reason supplied by the asker. */
   readonly reason?: string
+  /** Stable name of a fixed reason, so a Client can show it in its own language. */
+  readonly reasonCode?: string
   /** Cancellation lifetime of the pending request. */
   readonly signal?: AbortSignal
   /** Classified risk level of the requested operation. */

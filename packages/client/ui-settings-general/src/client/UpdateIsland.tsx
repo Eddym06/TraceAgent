@@ -1,5 +1,5 @@
 /** Floating Update Island displaying `UPDATE*.md` release notes after an update. */
-import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { IconCloseOutline16, Portal } from '@eddym06/traceagent-client-ui-primitives'
 import type { SettingsKey } from './locales.ts'
 import css from './UpdateIsland.module.css'
@@ -16,6 +16,35 @@ export interface ReleaseNotesPayload {
 export const OPEN_UPDATE_ISLAND_EVENT = 'ta:open-update-island'
 
 const EXIT_ANIMATION_MS = 200
+
+/** Result of a `POST /_ta/updater` `apply` call, as far as the island reads it. */
+interface ApplyResponsePayload {
+  apply?: { updated?: boolean; message?: string } | null
+}
+
+/**
+ * Ask the host to apply the pending update.
+ *
+ * The host answers `200` even when the update did not apply (a dirty worktree, a failed
+ * rebuild), so success is `apply.updated`, never the status code alone.
+ *
+ * @returns `{ updated: true }` when the window may reload, otherwise the host's reason.
+ */
+export async function requestUpdateApply(): Promise<{ updated: boolean; message?: string }> {
+  try {
+    const res = await fetch('/_ta/updater', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'apply' }),
+    })
+    const payload = await res.json().catch(() => null) as ApplyResponsePayload | null
+    if (res.ok && payload?.apply?.updated === true) return { updated: true }
+    const message = payload?.apply?.message
+    return message === undefined ? { updated: false } : { updated: false, message }
+  } catch {
+    return { updated: false }
+  }
+}
 
 function renderInline(text: string): ReactNode[] {
   const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g)
@@ -90,6 +119,12 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
   const [updateAvailable, setUpdateAvailable] = useState(false)
   const [updating, setUpdating] = useState(false)
   const [hasSessionCorner, setHasSessionCorner] = useState(false)
+  const [applyFailure, setApplyFailure] = useState<string | null>(null)
+  // Notes the user already closed stay closed even if a poll answers before the host
+  // has persisted the dismissal (or the dismissal request failed).
+  const dismissed = useRef(new Set<string>())
+  const closeTimer = useRef<number | undefined>(undefined)
+  const closeButton = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
     let active = true
@@ -105,7 +140,7 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
         )
         .then((payload) => {
           if (!active || !payload) return
-          if (payload.pendingReleaseNotes) {
+          if (payload.pendingReleaseNotes && !dismissed.current.has(payload.pendingReleaseNotes.file)) {
             setClosing(false)
             setNotes(payload.pendingReleaseNotes)
           }
@@ -121,6 +156,8 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
     const onOpen = (event: Event) => {
       const custom = event as CustomEvent<ReleaseNotesPayload | undefined>
       if (custom.detail) {
+        // Opening on demand (Settings > Release notes) always shows the notes again.
+        dismissed.current.delete(custom.detail.file)
         setClosing(false)
         setNotes(custom.detail)
       }
@@ -130,6 +167,7 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
       active = false
       window.clearInterval(poll)
       window.removeEventListener(OPEN_UPDATE_ISLAND_EVENT, onOpen)
+      window.clearTimeout(closeTimer.current)
     }
   }, [])
 
@@ -142,33 +180,39 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
       setHasSessionCorner(document.querySelector('[data-sidebar-right-expand]') !== null)
     }
     checkCorner()
-    const observer = new MutationObserver(checkCorner)
+    // Streaming a reply mutates the DOM many times a frame; query once per frame at most.
+    let frame: number | undefined
+    const observer = new MutationObserver(() => {
+      if (frame !== undefined) return
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined
+        checkCorner()
+      })
+    })
     observer.observe(document.body, { childList: true, subtree: true })
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
+    }
   }, [updateAvailable])
 
   const handleRestartToUpdate = useCallback(() => {
     if (updating) return
     setUpdating(true)
-    void fetch('/_ta/updater', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action: 'apply' }),
+    setApplyFailure(null)
+    void requestUpdateApply().then((result) => {
+      if (result.updated) {
+        window.location.reload()
+        return
+      }
+      setApplyFailure(result.message ?? t('updater.applyFailed'))
+      setUpdating(false)
     })
-      .then((res) => {
-        if (res.ok) {
-          window.location.reload()
-          return
-        }
-        setUpdating(false)
-      })
-      .catch(() => {
-        setUpdating(false)
-      })
-  }, [updating])
+  }, [updating, t])
 
   const handleClose = useCallback(() => {
     if (closing) return
+    if (notes) dismissed.current.add(notes.file)
     setClosing(true)
     void fetch('/_ta/updater', {
       method: 'POST',
@@ -177,17 +221,22 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
     }).catch(() => {
       // Best-effort dismissal persistence.
     })
-    window.setTimeout(() => {
+    window.clearTimeout(closeTimer.current)
+    closeTimer.current = window.setTimeout(() => {
       setNotes(null)
       setClosing(false)
     }, EXIT_ANIMATION_MS)
-  }, [closing])
+  }, [closing, notes])
 
   useEffect(() => {
     if (!notes) return
     const appRoot = document.getElementById('root')
     const previous = appRoot?.inert ?? false
+    // The rest of the app turns inert, so focus left there would be stranded: move it into
+    // the dialog and give it back when the notes close.
+    const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if (appRoot !== null) appRoot.inert = true
+    closeButton.current?.focus()
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -198,6 +247,7 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
     return () => {
       if (appRoot !== null) appRoot.inert = previous
       window.removeEventListener('keydown', onKeyDown)
+      if (returnFocus?.isConnected === true) returnFocus.focus()
     }
   }, [notes, handleClose])
 
@@ -209,8 +259,10 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
           type="button"
           className={css.floatingUpdateBtn}
           disabled={updating}
+          title={applyFailure ?? undefined}
+          data-failed={applyFailure === null ? undefined : 'true'}
           data-testid="new-session-restart-to-update-btn"
-          onClick={() => { void handleRestartToUpdate() }}
+          onClick={handleRestartToUpdate}
         >
           <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path
@@ -221,7 +273,11 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
               strokeLinejoin="round"
             />
           </svg>
-          <span>{updating ? t('updater.restarting') : t('updater.restartToUpdate')}</span>
+          <span>
+            {updating
+              ? t('updater.restarting')
+              : applyFailure === null ? t('updater.restartToUpdate') : t('updater.applyFailed')}
+          </span>
         </button>
       </Portal>
     )
@@ -248,6 +304,7 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
               <h2 className={css.title}>{t('updater.island.title')}</h2>
             </div>
             <button
+              ref={closeButton}
               type="button"
               className={css.closeBtn}
               aria-label={t('updater.island.close')}

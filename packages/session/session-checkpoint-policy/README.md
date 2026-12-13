@@ -9,7 +9,7 @@ English | [Español](README.es.md)
 
 ## Summary
 
-Use this package beside a session persistence backend to make work durable before a model request, before a top-level tool can have external effects, and before the next agent step. Turn checkpoints also clean up branch views whose session is absent from persistence; a new session's view, standby copy, and hash index are prepared ahead of its first turn under a resource governor. Checkpoint failures are fail-closed. A session that runs in place journals the files its tools mutate and restores a suffix of turns on request. The package adds no prompt or tool schema.
+Use this package beside a session persistence backend to make work durable before a model request, before a top-level tool can have external effects, and before the next agent step. Turn checkpoints also clean up branch views whose session is absent from persistence; a new session's view, standby copy, and hash index are prepared ahead of its first turn under a resource governor. Checkpoint failures are fail-closed. A session that runs in place journals the files its tools mutate and restores a suffix of turns on request. It adds no prompt or tool schema.
 
 ## Table of Contents
 
@@ -56,7 +56,7 @@ Every field is optional; the plugin is a single load beside one persistence back
 | `changeJournal.enabled` / `changeJournal.root` | `true` / `change-journal` under the data home | Journal in-place turns so they can be undone; disabling removes undo for this deployment |
 | `changeJournal.limits.maxFileBytes` / `.maxFilesPerTurn` / `.maxBytesPerSession` | 32 MiB / 2000 / 1 GiB | Capture caps; a file or turn past one proceeds unrecorded and reports the turn as limited |
 | `changeJournal.exclusions.directories` / `.extensions` | dependency directories / model formats | Replace the respective default exclusion list; excluded mutations are not read or retained and make the turn unavailable for complete undo |
-| `changeJournal.externalSnapshot.enabled` / `.maxBytes` / `.maxFiles` / `.maxConcurrent` | `true` / 128 MiB / 2000 / 2 | Bound temporary before/after comparisons around synchronous `bash` and `pwsh` tools; the journal's per-file byte limit also applies |
+| `changeJournal.externalSnapshot.enabled` / `.maxBytes` / `.maxFiles` / `.maxConcurrent` / `.maxListed` / `.tellModel` | `true` / 128 MiB / 2000 / 2 / 50 / `true` | Bound temporary before/after comparisons around synchronous `bash` and `pwsh` tools; the journal's per-file byte limit also applies |
 | `changeJournal.untracked` | shipped classification | Override the coverage class of one tool by name; see [Tool coverage](#tool-coverage) |
 
 Invalid values fail when the plugin loads, naming the field.
@@ -123,6 +123,10 @@ Direct mutation hooks cover `ctx.fs`; every tool is classified before it runs an
 
 For local synchronous `bash` and `pwsh` calls, a bounded comparison reads eligible files before and after the call and journals prior bytes only for changed paths. Entries carry `origin: 'shell-comparison'`: the comparison cannot distinguish the shell from concurrent writers, and the turn remains partial with `shell-not-tracked`. Excluded, oversized, over-budget, symbolic-link, or unreadable paths are not reliably captured; persistent terminals, background processes, external editors, and writes outside the workspace are not covered. If a snapshot fails, the shell still runs and remains marked untracked. The two in-memory snapshots can each use up to the configured byte cap. Never infer full coverage or a verified writer from a comparison.
 
+The comparison also names what each call created, modified, or deleted, in `changedFiles` of the result's presentation metadata, so the chat shows it under the command. With `tellModel`, the result also starts with one bracketed line naming the same paths, so the model can notice an overwrite. Files past the byte or file limits are compared by version, so they are named even though their content cannot be restored. At most `maxListed` paths are listed and the rest are counted. Excluded directories and the data home, when it sits inside the workspace, are never compared.
+
+`terminal_send` is compared the same way, for what changes before the call returns. Background jobs are not.
+
 Within one turn, later comparisons reuse unchanged bytes by the filesystem's version token; the cache is released when the turn ends or the plugin is disposed. Captured shell paths also emit a filesystem observation so the Files view can refresh after the command. When a tracked filesystem tool reports the version produced by a mutation, sealing verifies that version before and after reading. If another writer changed that path in the meantime, the turn becomes unavailable for undo instead of treating the external edit as the agent's final state. This check requires a mutation observation and does not identify the external writer. At most `maxConcurrent` comparisons run at once and at most that many session baselines are cached. A shell call that exceeds the concurrency bound runs without comparison and stays marked untracked. Overlapping shell calls in the same workspace invalidate their comparisons; if an overlap starts while entries are being saved, earlier entries can remain and still carry the unverified origin label.
 
 | Classification | Reason recorded | Tools |
@@ -186,7 +190,7 @@ Read these pages when the package-level contract is not enough. They move from t
 
 #### What the model sees
 
-The plugin adds no prompt or tool schema. A hard crash after a tool checkpoint but before its result leaves a durable unmatched call; session recovery supplies the model-visible `TOOL_OUTCOME_UNKNOWN` result owned by `ta-session`. The message permits retry for read-only or idempotent work and requires state verification or user confirmation for calls that may have side effects.
+The plugin adds no prompt or tool schema; with `externalSnapshot.tellModel` it starts a terminal result with the changed-files line. A hard crash after a tool checkpoint but before its result leaves a durable unmatched call; session recovery supplies the model-visible `TOOL_OUTCOME_UNKNOWN` result owned by `ta-session`. The message permits retry for read-only or idempotent work and requires state verification or user confirmation for calls that may have side effects.
 
 #### Token effect
 

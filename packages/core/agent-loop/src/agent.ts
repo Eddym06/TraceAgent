@@ -34,6 +34,7 @@ import type {} from '@eddym06/traceagent-session-projection'
 import type { Context } from '@eddym06/cordis'
 import { ReactLoopInbox } from './inbox.ts'
 import { RuntimeContextProjection } from './runtime-context.ts'
+import { rewindSeqOf, rewindSurface } from './rewind.ts'
 import { AssistantStreamAttempt } from './assistant-stream.ts'
 import { SystemPromptProjection } from './runtime-context.ts'
 import { executeToolCalls } from './tool-calls.ts'
@@ -245,6 +246,8 @@ export class ReactLoopAgent implements Agent {
     const assembly = await this.loopCtx.systemPrompt.assemble(assembleContextFor(this, signal))
     signal.throwIfAborted()
     const sections = renderContextSections(assembly)
+    // Context this rewind is about to hide has to be injected again.
+    for (const from of claimed.map(rewindSeqOf)) if (from !== undefined) this.runtimeContext.forgetFrom(from)
     const context = this.runtimeContext.project(joinContextSections(sections), sections)
     const decision = await this.dispatch.waterfall(
       'agent/pre-step', { messages: claimed, ...position, signal },
@@ -403,6 +406,12 @@ export class ReactLoopAgent implements Agent {
     let firstAttempt = true
     while (true) {
       const { config, preparedCall } = await this.prepareRequest(turn, step, signal)
+      // Only now, with the request admitted, so a rejected or failed prompt hides nothing.
+      if (firstAttempt) {
+        for (const from of decision.messages.map(rewindSeqOf)) {
+          if (from !== undefined) rewindSurface(this.session, from, turn, step)
+        }
+      }
       const startsRequestSeries = firstAttempt && decision.startsRequestSeries === true
       const commits = this.systemPrompt.project(renderedPrompt, {
         inHistory: preparedCall?.systemPromptUpdate === 'in-history',

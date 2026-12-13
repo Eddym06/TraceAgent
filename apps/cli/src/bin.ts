@@ -42,7 +42,7 @@ export async function runCli(): Promise<void> {
       const environment = loadLayeredEnv('traceagent')
       if (process.env.TA_SNAPSHOT !== 'replay') {
         await ensureStartupAutoUpdate({
-          log: message => console.error(message),
+          log: (message) => { console.error(message) },
         })
       }
       await runProfile({
@@ -61,7 +61,7 @@ export async function runCli(): Promise<void> {
     }
     case 'dev': {
       const { ensureStartupAutoUpdate } = await import('@eddym06/traceagent-app-boot')
-      await ensureStartupAutoUpdate({ log: message => console.error(message) })
+      await ensureStartupAutoUpdate({ log: (message) => { console.error(message) } })
       const { runDev } = await import('./dev.ts')
       process.exit(await runDev(invocation.args))
       break

@@ -402,7 +402,7 @@ export async function checkForTraceAgentUpdate(
   let remote: RemoteVersionInfo
   try {
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    const timer = setTimeout(() => { controller.abort() }, timeoutMs)
     try {
       const response = await fetchFn(`${origin}/api/version.json`, {
         headers: { accept: 'application/json' },
@@ -668,7 +668,7 @@ export async function prefetchTraceAgentUpdate(
   const check = await checkForTraceAgentUpdate(options)
   return {
     check,
-    prefetched: Boolean(check.available && !check.error),
+    prefetched: check.available && !check.error,
   }
 }
 

@@ -424,6 +424,9 @@ function dynamicToken(name: string): ThemeTokenInspection {
  */
 export const inject = ['slots', 'locale', 'remote', 'settingsScope']
 
+/** Where the desktop shell takes the theme; `apps/desktop/src/host-protocol.ts` spells the same path. */
+const DESKTOP_THEME_PATH = '/_ta/theme'
+
 /**
  * Client plugin body: provide the theme service and register the
  * feature-owned Appearance preference row into the General section's item
@@ -447,6 +450,18 @@ export function apply(ctx: ClientContext): void {
     fontSizeBound?.sync(snapshot.fontSize, snapshot.revision)
   }
   ctx.on('theme/change', sync)
+  // The desktop shell draws its own windows; tell it the chosen theme once the stored one has loaded.
+  const tellDesktopShell = (): void => {
+    if ((globalThis as { traceagentDesktop?: unknown }).traceagentDesktop === undefined) return
+    if (host.getSnapshot().value === undefined) return
+    const { preference, active } = theme.getTheme()
+    void fetch(DESKTOP_THEME_PATH, { method: 'POST', body: preference === 'system' ? 'system' : active.colorScheme })
+      // A shell without this path keeps following the system theme.
+      .catch(() => undefined)
+  }
+  ctx.on('theme/change', tellDesktopShell)
+  ctx.effect(() => host.subscribe(tellDesktopShell), 'ui-theme: desktop shell theme')
+  tellDesktopShell()
   const injected = (actions: BoundActions<typeof store>): AppearanceRowInjected => {
     bound = actions
     // Re-sync from the getter so no event is lost between registration and

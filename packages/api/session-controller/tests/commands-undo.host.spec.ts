@@ -298,6 +298,36 @@ describe('session fork rewinding to an in-place turn', () => {
       .rejects.toMatchObject({ code: 'session/fork-unavailable', message: 'undo the file changes of this turn and the turns after it before rewinding the conversation' })
   })
 
+  /** Drive the check a rewinding prompt runs, over a bare idle Agent whose log holds `events`. */
+  const rewindable = (commands: unknown, events: unknown[], turn: number, keepFiles = false, status = 'idle') => {
+    const host = commands as {
+      ctx: { sessionQuery: { observeSession: unknown } }
+      assertRewindable: (agent: unknown, turn: number, keepFiles: boolean) => Promise<number>
+    }
+    host.ctx.sessionQuery.observeSession = async () => ({ events, [Symbol.dispose]() {} })
+    return host.assertRewindable({ status, inbox: { nextTurn: [], nextStep: [] }, session: { id: sessionId } }, turn, keepFiles)
+  }
+  const turnStart = (seq: number, turn: number, data: Record<string, unknown> = {}) => ({ seq, type: 'turn/start', data: { turn, rewindable: false, ...data } })
+  const prompt = (seq: number) => ({ seq, type: 'user/message', data: {}, surfaceOp: 'append' })
+
+  it('runs a turn again once its files are undone, or at once when the user keeps them', async () => {
+    const events = [turnStart(0, 1, { undo: { state: 'tracking', journalTurn: 1 } }), prompt(1)]
+    const applied = controller({ undo: { undo: vi.fn(async () => report), timeline: async () => timelineOf({ turn: 1 }) } })
+    await expect(rewindable(applied, events, 1)).rejects.toMatchObject({ code: 'session/fork-unavailable' })
+    await expect(rewindable(applied, events, 1, true)).resolves.toBe(1)
+    const undone = controller({ undo: { undo: vi.fn(async () => report), timeline: async () => timelineOf({ turn: 1, undone: true }) } })
+    await expect(rewindable(undone, [turnStart(0, 1), prompt(1)], 1)).resolves.toBe(1)
+  })
+
+  it('refuses to run again while busy, for an unknown turn, past a summary, or on an isolated copy', async () => {
+    const commands = controller({})
+    await expect(rewindable(commands, [turnStart(0, 1)], 1, false, 'running')).rejects.toMatchObject({ code: 'session/agent-busy' })
+    await expect(rewindable(commands, [turnStart(0, 1)], 4)).rejects.toMatchObject({ message: 'that turn does not exist' })
+    const summary = { seq: 5, type: 'user/message', data: {}, surfaceOp: { op: 'replace', startSeq: 1, endSeq: 4 } }
+    await expect(rewindable(commands, [turnStart(3, 2), summary], 2)).rejects.toMatchObject({ code: 'session/fork-unavailable' })
+    await expect(rewindable(commands, [turnStart(0, 1, { rewindable: true })], 1)).rejects.toMatchObject({ code: 'session/fork-unavailable' })
+  })
+
   it('refuses when the deployment journals nothing', async () => {
     const commands = controller({ observe: async () => inPlaceTurn({ state: 'tracking', journalTurn: 1 }) })
     await expect(commands.fork({ sessionId, rewindTurn: 1 }))

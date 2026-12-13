@@ -14,7 +14,7 @@ import {
   ReasoningEffortId, assistantStreamChunks, createUserMessage, freezeMessage,
 } from '@eddym06/traceagent-llm'
 import type { MessageSource } from '@eddym06/traceagent-llm'
-import { SessionLogOffset, SessionSeq } from '@eddym06/traceagent-session'
+import { isAppendSurfaceEvent, isReplacementSurfaceEvent, SessionLogOffset, SessionSeq } from '@eddym06/traceagent-session'
 import type { SessionEvent, SessionHeader, SessionId, UserMessage } from '@eddym06/traceagent-session'
 import { SessionQueryError, type SessionObservation } from '@eddym06/traceagent-session-query'
 import { SessionTitleInvalidError } from '@eddym06/traceagent-session-title'
@@ -106,6 +106,11 @@ function undoRemoteError(error: unknown, sessionId: SessionId, action: string): 
     `${action} failed for session "${sessionId}": ${String(error)}`,
     {},
   )
+}
+
+/** Whether an Agent is idle with nothing queued. */
+function isQuiet(agent: Agent): boolean {
+  return agent.status === 'idle' && agent.inbox.nextTurn.length === 0 && agent.inbox.nextStep.length === 0
 }
 
 /** Implements Session business commands delegated by the Session Controller Remote service. */
@@ -446,6 +451,38 @@ export class SessionCommandController {
   }
 
   /**
+   * Refuse to run again from a turn when the rewind would not be faithful.
+   * @param agent - the Session's Agent.
+   * @param turn - turn to run again.
+   * @param keepFiles - whether the user chose to leave the files as they are.
+   * @returns the seq of the turn's first message, where the rewind cuts.
+   * @throws RemoteError when the Agent is busy, the turn is unknown, history before it was compacted
+   *   after it started, it ran on an isolated copy, or its file changes are still applied.
+   */
+  private async assertRewindable(agent: Agent, turn: number, keepFiles: boolean): Promise<number> {
+    const sessionId = agent.session.id
+    const refuse = (message: string): never => {
+      throw new RemoteError('session/fork-unavailable', message, { sessionId })
+    }
+    if (!isQuiet(agent)) {
+      throw new RemoteError('session/agent-busy', 'wait for the agent to finish before running a turn again', { reason: 'busy' })
+    }
+    using observed = await this.ctx.sessionQuery.observeSession(sessionId)
+    const events = observed.events
+    const start = events.findLast(event => event.type === 'turn/start' && event.data.turn === turn)
+    if (start?.type !== 'turn/start') return refuse('that turn does not exist')
+    // A summary written after the turn started can stand for messages from before it.
+    if (events.some(event => event.type === 'user/message' && event.seq > start.seq
+      && isReplacementSurfaceEvent(event) && event.surfaceOp.startSeq < start.seq)) {
+      return refuse('the conversation was compacted after this turn, so it cannot be run again from here')
+    }
+    if (start.data.rewindable === true) return refuse('this turn ran on an isolated copy; branch from it instead')
+    if (!keepFiles && start.data.undo !== undefined) await this.requireJournalUndone(sessionId, start.data.undo.journalTurn)
+    const first = events.find(event => event.seq > start.seq && isAppendSurfaceEvent(event) && event.type !== 'system/message')
+    return first?.seq ?? refuse('that turn has no message to run again')
+  }
+
+  /**
    * Refuse a conversation rewind to an in-place turn whose file changes are still applied.
    * @param sessionId - the in-place Session.
    * @param fromJournalTurn - lowest journal turn the rewound conversation would forget.
@@ -584,8 +621,17 @@ export class SessionCommandController {
         { value: request.clientTimeZone },
       )
     }
+    if (request.keepFiles === true && request.rewindTurn === undefined) {
+      throw new RemoteError('gateway/bad-request', 'keepFiles needs rewindTurn', {})
+    }
     const agent = await this.resolveAgent(request.sessionId)
     if (hasPromptRequest(agent, request.requestId)) return { accepted: true }
+    const rewindSeq = request.rewindTurn === undefined
+      ? undefined
+      : await this.assertRewindable(agent, request.rewindTurn, request.keepFiles === true)
+    if (rewindSeq !== undefined && request.mode === 'steer') {
+      throw new RemoteError('gateway/bad-request', 'a turn is run again as a queued prompt, not a steering one', {})
+    }
     const selection = this.agents.selectionFor(agent).current
     if (!routeServed(this.ctx, selection.provider)) {
       throw new RemoteError(
@@ -598,6 +644,7 @@ export class SessionCommandController {
       kind: 'user',
       rpcId: request.requestId,
       ...(clientTimeZone === undefined ? {} : { clientTimeZone }),
+      ...(rewindSeq === undefined ? {} : { rewindTurn: request.rewindTurn as number, rewindSeq }),
     }
     const hasImage = request.content.some(part => part.type === 'image')
     const admit = async (): Promise<SessionPromptValue> => {
@@ -625,6 +672,10 @@ export class SessionCommandController {
             `session "${agent.id}" was disposed during prompt admission`,
             { sessionId: agent.id },
           )
+        }
+        // Anything that arrived while the prompt was being admitted would be rewound with it.
+        if (rewindSeq !== undefined && !isQuiet(agent)) {
+          throw new RemoteError('session/agent-busy', 'wait for the agent to finish before running a turn again', { reason: 'busy' })
         }
         using binding = this.ctx.fileUploads.bindPrompt(agent, admission.receiptIds, request.requestId)
         if (request.mode === 'steer') agent.steer(message)

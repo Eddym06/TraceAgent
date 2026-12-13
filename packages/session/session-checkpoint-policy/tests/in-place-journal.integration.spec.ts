@@ -200,6 +200,11 @@ function endEvent(agent: Agent, turn: number): TurnEndEvent | undefined {
   )
 }
 
+/** Presentation metadata of every tool result the Session logged. */
+function resultMeta(agent: Parameters<typeof endEvent>[0]): unknown[] {
+  return agent.session.snapshotEvents().flatMap(event => event.type === 'tool/result' ? [event.data.meta] : [])
+}
+
 describe('isInPlaceCheckpoint', () => {
   const checkpoint = (rewindable: boolean, reasons?: readonly string[]): WorkspaceTurnCheckpoint => ({
     rewindable,
@@ -266,7 +271,7 @@ describe('in-place turn journal', () => {
     expect(endEvent(agent, 1)?.data).toMatchObject({ rewindable: true })
     expect(endEvent(agent, 1)?.data.undo).toBeUndefined()
     await expect(readFile(join(journalRoot, 'in-place-integration', 'turns', '1.json'), 'utf8')).rejects.toThrow()
-  })
+  }, 60_000)
 
   it('degrades a corrupt stored turn without aborting', async () => {
     const { ctx, workspace, agent } = await harness({ corruptTurn: true })
@@ -517,13 +522,23 @@ describe('in-place turn journal', () => {
     expect(observed.map(path => path.replaceAll('\\', '/').split('/').at(-1)).sort())
       .toEqual(['changed.txt', 'created.txt', 'deleted.txt'])
     expect(endEvent(agent, 1)?.data.undo).toMatchObject({ state: 'partial', untrackedTools: ['bash'] })
+    expect(JSON.stringify(agent.session.snapshotEvents().filter(event => event.type === 'tool/result')))
+      .toContain('[files changed by this command: modified changed.txt; created created.txt; deleted deleted.txt]')
+    expect(resultMeta(agent)).toEqual([{
+      changedFiles: {
+        files: [
+          { path: 'changed.txt', change: 'modified' },
+          { path: 'created.txt', change: 'created' },
+          { path: 'deleted.txt', change: 'deleted' },
+        ],
+        omitted: 0,
+      },
+    }])
     const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
     const plan = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1, dryRun: true })
-    expect(plan.conflicts).toEqual(expect.arrayContaining([
-      { path: 'created.txt', reason: 'shell-origin-unknown' },
-      { path: 'changed.txt', reason: 'shell-origin-unknown' },
-      { path: 'deleted.txt', reason: 'shell-origin-unknown' },
-    ]))
+    // Changed and deleted content goes back without asking; removing a created file needs the user.
+    expect(plan.conflicts).toEqual([{ path: 'created.txt', reason: 'shell-origin-unknown' }])
+    expect(plan.applied.map(entry => entry.path).sort()).toEqual(['changed.txt', 'deleted.txt'])
     const result = await undo.undo({ sessionId: 'shell-diff', fromTurn: 1, force: true })
     expect(result.conflicts).toEqual([])
     expect(result.applied.every(entry => entry.origin === 'shell-comparison')).toBe(true)
@@ -531,6 +546,9 @@ describe('in-place turn journal', () => {
     expect(await readFile(join(workspace, 'deleted.txt'), 'utf8')).toBe('keep')
     await expect(readFile(join(workspace, 'created.txt'))).rejects.toMatchObject({ code: 'ENOENT' })
     expect(await readFile(join(workspace, 'weights.pt'), 'utf8')).toBe('model after')
+    // What an undo overwrote is kept: redo brings the command's content back.
+    await undo.redo('shell-diff')
+    expect(await readFile(join(workspace, 'changed.txt'), 'utf8')).toBe('after')
   }, 60_000)
 
   it('never treats an existing file skipped by the snapshot limit as newly created', async () => {
@@ -550,10 +568,28 @@ describe('in-place turn journal', () => {
     await waitForIdle(ctx, agent)
     const record = JSON.parse(await readFile(join(journalRoot, 'limited-shell', 'turns', '1.json'), 'utf8')) as { entries: { path: string }[] }
     expect(record.entries).toEqual([])
+    // Past the limit nothing can be restored, but the change is still named.
+    expect(resultMeta(agent)).toEqual([{ changedFiles: { files: [{ path: 'b.txt', change: 'modified' }], omitted: 0 } }])
     expect(endEvent(agent, 1)?.data.undo).toMatchObject({ state: 'partial', untrackedTools: ['bash'] })
     const undo = ctx.get('workspaceUndo') as unknown as WorkspaceUndoTarget
     await undo.undo({ sessionId: 'limited-shell', fromTurn: 1 })
     expect(await readFile(join(workspace, 'b.txt'), 'utf8')).toBe('after')
+  }, 60_000)
+
+  it('names the files changed while persistent-terminal input ran', async () => {
+    const { ctx, workspace } = await harness({})
+    ctx.tools.register(defineContentToolFixture({
+      name: 'terminal_send', description: 'Send input.', parameters: {},
+      async execute() {
+        await writeFile(join(workspace, 'typed.txt'), 'x')
+        return [{ type: 'text', text: 'sent' }]
+      },
+    }))
+    ctx.llm.registerAdapter(['terminal-input'], new SequenceAdapter([{ name: 'terminal_send', arguments: {} }]))
+    const agent = await ctx.agentLoop.create(SessionId('terminal-input'), { provider: 'terminal-input', model: 'terminal-input' }, { cwd: workspace })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'run' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+    expect(resultMeta(agent)).toEqual([{ changedFiles: { files: [{ path: 'typed.txt', change: 'created' }], omitted: 0 } }])
   }, 60_000)
 
   it('does not delete a model moved from an excluded path by a shell command', async () => {

@@ -9,6 +9,7 @@
   </head>
   <body>
     <main aria-busy="true">
+      <p class="wordmark" aria-hidden="true"><span class="wordmark-trace"></span>TraceAgent</p>
       <div id="spinner" aria-hidden="true"></div>
       <h1 id="title" role="status" aria-live="polite"></h1>
       <p id="description"></p>
@@ -17,8 +18,8 @@
       <pre id="error" role="alert" hidden></pre>
       <div id="actions" hidden>
         <button id="restart" type="button"></button>
-        <button id="disable-plugins" type="button"></button>
-        <button id="reset-configuration" type="button"></button>
+        <button id="disable-plugins" class="quiet" type="button"></button>
+        <button id="reset-configuration" class="danger" type="button"></button>
       </div>
     </main>
     <script src="startup.js"></script>

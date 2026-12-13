@@ -5,8 +5,10 @@ import { act, cleanup, render } from '@testing-library/react'
 import { afterEach } from 'vitest'
 import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
 import type { DirectoryFlowOwnerProps } from '@eddym06/traceagent-client-ui-workspace/client'
+import type { PropsLocale } from '@eddym06/traceagent-client-ui-slots'
 import { apply, inject } from '../src/client/index.ts'
 import { NativeDirectoryFlow } from '../src/client/flow.ts'
+import { en, es } from '../src/client/locales.ts'
 import { apply as nodeApply } from '../src/index.ts'
 
 afterEach(cleanup)
@@ -18,6 +20,7 @@ async function bench() {
   await ctx.plugin(SlotRegistry).await()
   const pickDirectory = vi.fn(async (): Promise<string | null> => '/tmp/picked')
   ctx.provide('uiWorkspace', { pickDirectory } as never)
+  ctx.provide('locale', { register: () => () => {}, bind: () => (key: string) => key } as never)
   const slots = ctx.get('slots') as SlotRegistry
   const declare = () => slots.register({
     name: 'root',
@@ -26,9 +29,14 @@ async function bench() {
   return { ctx, slots, pickDirectory, declare }
 }
 
-function owner(overrides: Partial<DirectoryFlowOwnerProps> = {}): DirectoryFlowOwnerProps {
+type OwnerProps = DirectoryFlowOwnerProps & PropsLocale<'directory-picker-native'>
+
+const translate = (dictionary: Record<keyof typeof en, string>) =>
+  ((key: keyof typeof en) => dictionary[key]) as OwnerProps['t']
+
+function owner(overrides: Partial<OwnerProps> = {}): OwnerProps {
   return {
-    open: true, busy: false,
+    open: true, busy: false, t: translate(en),
     onPicked: vi.fn(), onCancel: vi.fn(), onError: vi.fn(),
     ...overrides,
   }
@@ -36,7 +44,7 @@ function owner(overrides: Partial<DirectoryFlowOwnerProps> = {}): DirectoryFlowO
 
 describe('directory-picker-native client half', () => {
   it('declares the services it drives', () => {
-    expect(inject).toEqual(['slots', 'uiWorkspace'])
+    expect(inject).toEqual(['slots', 'uiWorkspace', 'locale'])
   })
 
   it('fills both directory-flow holes for declarations before or after apply, and leaves with its fiber', async () => {
@@ -144,8 +152,8 @@ describe('directory-picker-native client half', () => {
     b.declare()
     await b.ctx.plugin({ inject: [...inject], apply }).await()
     const entry = b.slots.entries(HOLES[0])[0]!
-    const injected = (entry.inject as () => { pick: () => Promise<string | null> })()
-    await expect(injected.pick()).resolves.toBe('/tmp/picked')
+    const injected = (entry.inject as () => { pick: (signal: AbortSignal) => Promise<string | null> })()
+    await expect(injected.pick(new AbortController().signal)).resolves.toBe('/tmp/picked')
     expect(b.pickDirectory).toHaveBeenCalledOnce()
   })
 
@@ -217,6 +225,32 @@ describe('directory-picker-native client half', () => {
     render(<NativeDirectoryFlow {...nonError} pick={vi.fn(async () => { throw 'denied' })} />)
     await act(async () => {})
     expect(nonError.onError).toHaveBeenCalledWith('denied')
+  })
+
+  it('offers retry and cancel in the active language when the chooser is slow', async () => {
+    vi.useFakeTimers()
+    try {
+      const signals: AbortSignal[] = []
+      const pick = vi.fn((signal: AbortSignal) => {
+        signals.push(signal)
+        return new Promise<string | null>(() => {})
+      })
+      const props = owner({ t: translate(es) })
+      const view = render(<NativeDirectoryFlow {...props} pick={pick} />)
+      await act(async () => { vi.advanceTimersByTime(3_000) })
+      expect(view.getByRole('status').textContent).toContain('Esperando al explorador de archivos')
+      await act(async () => { view.getByRole('button', { name: 'Reintentar' }).click() })
+      expect(pick).toHaveBeenCalledTimes(2)
+      // The first chooser is closed, not merely forgotten.
+      expect(signals.map(signal => signal.aborted)).toEqual([true, false])
+      await act(async () => { vi.advanceTimersByTime(3_000) })
+      await act(async () => { view.getByRole('button', { name: 'Cancelar' }).click() })
+      expect(props.onCancel).toHaveBeenCalledOnce()
+      expect(signals[1]?.aborted).toBe(true)
+      expect(view.queryByRole('status')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('renders nothing while closed and while open', () => {

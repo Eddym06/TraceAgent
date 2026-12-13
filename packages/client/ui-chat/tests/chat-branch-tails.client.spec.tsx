@@ -142,6 +142,18 @@ describe('MessageItem arms', () => {
       await vi.waitFor(() => { expect(resubmit).toHaveBeenCalledWith(1, 'hello') })
     })
 
+    it('can run the turn again without undoing any file', async () => {
+      const resubmit = vi.fn()
+      const undoTurns = vi.fn(async (request: { dryRun?: boolean }) => ({ ...planned, dryRun: request.dryRun === true }))
+      const props = { ...inPlaceNode('tracking', resubmit), undoTurns }
+      render(<UserMessageNodeView {...(props as unknown as ChatNodeViewProps<'user' | 'steering'>)} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Run again, keep files' }))
+      expect(resubmit).toHaveBeenCalledWith(1, 'hello', { keepFiles: true })
+      expect(undoTurns).not.toHaveBeenCalledWith(expect.not.objectContaining({ dryRun: true }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
     it('re-runs a fully tracked text-only turn without asking for a file undo', async () => {
       const resubmit = vi.fn()
       const undoTurns = vi.fn(async () => ({ applied: [], conflicts: [], skipped: 0, modeRestored: false, dryRun: false }))
@@ -228,7 +240,8 @@ describe('MessageItem arms', () => {
     render(<UserMessageNodeView {...nodeFor(true)} />)
     expect(screen.getByRole('button', { name: 'Edit message' }).getAttribute('aria-disabled')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
-    expect(resubmit).toHaveBeenCalledWith(1, 'hello')
+    // An isolated turn has its own copy of the files, so it runs again in a branch.
+    expect(resubmit).toHaveBeenCalledWith(1, 'hello', { branch: true })
   })
 
   it('allows a completed message without a workspace to be rerun', () => {
@@ -1217,7 +1230,7 @@ describe('small branch tails', () => {
     )
     // The untimed counts pill renders static, so the usage pill is the only button.
     const [usagePill] = [...view.getAllByRole('button')] as [HTMLElement]
-    expect(view.getByText('1 turns 1 steps').closest('button')).toBeNull()
+    expect(view.getByText('1 turn 1 step').closest('button')).toBeNull()
     expect(usagePill.textContent).toBe('10 tok')
     // Pure output accounting still reaches the usage pill's click-open dialog rows.
     fireEvent.click(usagePill)

@@ -10,6 +10,7 @@ import { searchCardModel } from '../models/search-card-model.ts'
 import { terminalCardModel, terminalFailed } from '../models/terminal-card-model.ts'
 import { webCardModel } from '../models/web-card-model.ts'
 import { toolRowModel, type ToolRowVariant } from '../models/tool-call-model.ts'
+import { changedFilesModel } from '../models/changed-files-model.ts'
 import { ToolRow } from '../components/ToolRow.tsx'
 
 /** Variant leading icons (figma table); all glyphs render at 14 inside the 16px leading box. */
@@ -42,6 +43,8 @@ export function GenericToolCard({ toolName, block, cwd, home, openFile, inspect,
     ? 'error'
     : model.state
   const singleFile = model.filePath !== undefined
+  // A terminal command lists the files it changed; each of them opens like a tool's own path.
+  const changedFiles = changedFilesModel(block)
   return (
     <ToolRow
       t={t}
@@ -64,7 +67,8 @@ export function GenericToolCard({ toolName, block, cwd, home, openFile, inspect,
       web={web}
       state={state}
       filePath={model.filePath}
-      onOpenFile={singleFile ? openFile : undefined}
+      onOpenFile={singleFile || changedFiles !== null ? openFile : undefined}
+      changedFiles={changedFiles}
       inspect={inspect}
     />
   )

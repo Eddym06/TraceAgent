@@ -62,6 +62,7 @@ export interface ApprovalPresentationRequest {
   readonly callId?: ToolCallId
   /** Human-readable reason supplied by the requester. */
   readonly reason?: string
+  readonly reasonCode?: string
   /** Classified risk level (`low`, `medium`, `high`). */
   readonly riskLevel?: ApprovalRiskLevel
   /** Whether the operation is covered by workspace rollback/checkpointing. */
@@ -99,6 +100,8 @@ export class PendingApproval {
   readonly callId: ToolCallId | undefined
   /** Human-readable reason supplied by the asker. */
   readonly reason: string | undefined
+  /** Stable name of a fixed reason, when the asker gave one. */
+  readonly reasonCode: string | undefined
   /** Classified risk tier when provided by the Host classifier. */
   readonly riskLevel: ApprovalRiskLevel | undefined
   /** Reversibility marker when provided by the Host classifier. */
@@ -136,6 +139,7 @@ export class PendingApproval {
     this.toolName = request.toolName
     this.callId = request.callId
     this.reason = request.reason
+    this.reasonCode = request.reasonCode
     this.riskLevel = request.riskLevel
     this.reversible = request.reversible
     this.summary = request.summary

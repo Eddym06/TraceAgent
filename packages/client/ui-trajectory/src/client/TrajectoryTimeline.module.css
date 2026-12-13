@@ -13,14 +13,20 @@
 
 .plot {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  /* The label column follows the longest translated lane name. */
+  grid-template-columns: minmax(44px, max-content) minmax(0, 1fr);
   height: 50px;
   overflow: hidden;
   background: var(--ta-layer-2);
 }
 
 .labels {
-  position: relative;
+  display: grid;
+  grid-template-rows: repeat(3, 8px);
+  row-gap: 6px;
+  align-content: start;
+  justify-items: end;
+  padding: 7px 3px 0 6px;
   border-right: 0.5px solid var(--ta-line-1);
   color: var(--ta-ink-4);
   font: var(--dsw-font-xs-13);
@@ -29,25 +35,10 @@
 }
 
 .labels span {
-  position: absolute;
-  right: 3px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   height: 8px;
-  text-align: right;
-}
-
-.labels span:nth-child(1) {
-  top: 7px;
-}
-
-.labels span:nth-child(2) {
-  top: 21px;
-}
-
-.labels span:nth-child(3) {
-  top: 35px;
+  white-space: nowrap;
 }
 
 .track {

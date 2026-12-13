@@ -241,6 +241,35 @@ function onRequestFrame(frame) {
     }
   })
 
+  it('cancels a request through a second signal, as the page does when Electron never aborts the first', async () => {
+    const project = projectWithHost(`
+process.send({ type: 'ready', protocolVersion: 3, traceagentVersion: 'second-signal' })
+const urls = new Map()
+function onRequestFrame(frame) {
+  if (frame.type === 1) {
+    const request = JSON.parse(frame.payload)
+    urls.set(frame.streamId, request.url)
+    if (request.url.endsWith('/after')) {
+      responseStart(frame.streamId)
+      responseData(frame.streamId, 'alive')
+      responseEnd(frame.streamId)
+    }
+  }
+}
+`)
+    const host = new DesktopHostProcess(process.execPath, project, project)
+    try {
+      const canceled = new AbortController()
+      const pending = host.fetch(new Request('traceagent-app://app/hang'), canceled.signal)
+      canceled.abort(new Error('the page canceled the request'))
+      await expect(pending).rejects.toThrow('the page canceled the request')
+      const after = await host.fetch(new Request('traceagent-app://app/after'))
+      await expect(after.text()).resolves.toBe('alive')
+    } finally {
+      await host.stop().catch(() => undefined)
+    }
+  })
+
   it('rejects invalid response framing and a clean exit before readiness', async () => {
     const invalid = new DesktopHostProcess(process.execPath, projectWithHost(`
 process.send({ type: 'ready', protocolVersion: 3, traceagentVersion: 'invalid-frame' })

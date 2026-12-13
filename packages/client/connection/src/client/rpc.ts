@@ -12,6 +12,18 @@ const INTERNAL_BASE = 'http://ta.internal'
 const CHANNEL_PATTERN = /^\/[A-Za-z0-9._~-]+$/
 const ENDPOINT_SEGMENT_PATTERN = /^[A-Za-z0-9_$.-]+$/
 
+/**
+ * Header and path the desktop application protocol uses to cancel a call: Electron does not abort a handled
+ * request when the page aborts its fetch. `apps/desktop/src/host-protocol.ts` spells both literally; keep them equal.
+ */
+const DESKTOP_RPC_ID_HEADER = 'x-ta-rpc-id'
+const DESKTOP_CANCEL_PATH = '/_ta/cancel'
+
+/** Whether this page runs inside the desktop application, whose preload marks every application document. */
+function inDesktopApplication(): boolean {
+  return (globalThis as { traceagentDesktop?: unknown }).traceagentDesktop !== undefined
+}
+
 /** Transport this caller posts through; same signature as the global `fetch`. */
 export type RpcFetch = (input: URL, init: RequestInit) => Promise<Response>
 
@@ -40,23 +52,36 @@ export function createWebConnectionRpc(doFetch?: RpcFetch, openStream?: RpcStrea
         method: endpoint,
         payload,
       }
-      const response = await send(
-        new URL(`${channel}/${endpoint}`, resolveBase()),
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(message),
-          ...signal === undefined ? {} : { signal },
-        },
-      )
-      if (!response.ok) {
-        throw new Error(`transport failure for ${channel}/${endpoint}: HTTP ${response.status}`)
+      const cancelable = signal !== undefined && inDesktopApplication()
+      const cancel = (): void => {
+        void send(new URL(DESKTOP_CANCEL_PATH, resolveBase()), { method: 'POST', body: rpcId })
+          // The call already ended or the host is gone; there is nothing left to cancel.
+          .catch(() => undefined)
       }
-      const full = parseConnectionResponse(await response.json())
-      if (full.rpcId !== rpcId) {
-        throw new Error(`rpcId mismatch for ${endpoint}: sent ${rpcId}, got ${full.rpcId}`)
+      if (cancelable) signal.addEventListener('abort', cancel, { once: true })
+      try {
+        const response = await send(
+          new URL(`${channel}/${endpoint}`, resolveBase()),
+          {
+            method: 'POST',
+            headers: cancelable
+              ? { 'content-type': 'application/json', [DESKTOP_RPC_ID_HEADER]: rpcId }
+              : { 'content-type': 'application/json' },
+            body: JSON.stringify(message),
+            ...signal === undefined ? {} : { signal },
+          },
+        )
+        if (!response.ok) {
+          throw new Error(`transport failure for ${channel}/${endpoint}: HTTP ${response.status}`)
+        }
+        const full = parseConnectionResponse(await response.json())
+        if (full.rpcId !== rpcId) {
+          throw new Error(`rpcId mismatch for ${endpoint}: sent ${rpcId}, got ${full.rpcId}`)
+        }
+        return full.result
+      } finally {
+        if (cancelable) signal.removeEventListener('abort', cancel)
       }
-      return full.result
     },
     ...openStream === undefined ? {} : {
       open(channel, endpoint, payload, signal) {

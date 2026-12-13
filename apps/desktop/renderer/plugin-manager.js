@@ -27,7 +27,62 @@ async function main() {
 
   function setBusy(busy, statusMessage = '') {
     for (const control of document.querySelectorAll('button, input')) control.disabled = busy
+    document.querySelector('main').setAttribute('aria-busy', String(busy))
     status.textContent = statusMessage
+  }
+
+  function fail(error) {
+    status.textContent = error instanceof Error ? error.message : String(error)
+    status.dataset.tone = 'error'
+  }
+
+  const REMOVE_CONFIRM_MS = 4000
+
+  function button(label, className) {
+    const control = document.createElement('button')
+    control.type = 'button'
+    control.textContent = label
+    if (className !== undefined) control.className = className
+    return control
+  }
+
+  // Electron does not implement window.prompt (it returns undefined), so the target
+  // version is edited inline in the row instead of in a dialog.
+  function editVersion(plugin, actions) {
+    const form = document.createElement('form')
+    form.className = 'version-form'
+    const input = document.createElement('input')
+    input.value = plugin.version
+    input.required = true
+    input.autocomplete = 'off'
+    input.spellcheck = false
+    input.setAttribute('aria-label', message('targetVersion', { name: plugin.name }))
+    const submit = button(messages.update)
+    submit.type = 'submit'
+    const cancel = button(messages.cancel, 'quiet')
+    form.append(input, submit, cancel)
+    const close = () => {
+      form.replaceWith(actions)
+      actions.querySelector('.update')?.focus()
+    }
+    cancel.addEventListener('click', close)
+    form.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      close()
+    })
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      const next = input.value.trim()
+      if (next === '' || next === plugin.version) {
+        close()
+        return
+      }
+      void run(() => api.plugins.update(plugin.name, next), message('updating', { name: plugin.name }))
+    })
+    actions.replaceWith(form)
+    input.focus()
+    input.select()
   }
 
   async function render() {
@@ -37,34 +92,41 @@ async function main() {
     const plugins = await api.plugins.list()
     list.replaceChildren(...plugins.map(plugin => {
       const item = document.createElement('li')
+      item.dataset.enabled = String(plugin.enabled)
       const identity = document.createElement('span')
+      identity.className = 'package-identity'
+      const name = document.createElement('span')
+      name.className = 'package-name'
+      name.textContent = plugin.name
+      name.title = plugin.name
       const version = document.createElement('span')
       version.className = 'package-version'
       version.textContent = plugin.enabled ? plugin.version : `${plugin.version} · ${messages.disabled}`
-      identity.append(document.createTextNode(plugin.name), version)
-      const remove = document.createElement('button')
-      remove.type = 'button'
-      remove.textContent = messages.remove
-      remove.addEventListener('click', () => void run(
-        () => api.plugins.remove(plugin.name),
-        message('removing', { name: plugin.name }),
-      ))
-      const update = document.createElement('button')
-      update.type = 'button'
-      update.textContent = messages.update
-      update.addEventListener('click', () => {
-        const next = window.prompt(message('targetVersion', { name: plugin.name }), plugin.version)?.trim()
-        if (next === undefined || next === '' || next === plugin.version) return
-        void run(() => api.plugins.update(plugin.name, next), message('updating', { name: plugin.name }))
-      })
+      identity.append(name, version)
       const actions = document.createElement('span')
       actions.className = 'package-actions'
-      const toggle = document.createElement('button')
-      toggle.type = 'button'
-      toggle.textContent = plugin.enabled ? messages.disable : messages.enable
+      const toggle = button(plugin.enabled ? messages.disable : messages.enable, 'quiet')
       toggle.addEventListener('click', () => void run(
         () => api.plugins.toggle(plugin.name, !plugin.enabled), messages.changingActivation,
       ))
+      const update = button(messages.update, 'quiet update')
+      update.addEventListener('click', () => { editVersion(plugin, actions) })
+      // Removal deletes the package from Desktop, so the first press only arms it.
+      const remove = button(messages.remove, 'quiet remove')
+      let disarm
+      remove.addEventListener('click', () => {
+        if (remove.dataset.armed !== 'true') {
+          remove.dataset.armed = 'true'
+          remove.textContent = messages.confirmRemove
+          disarm = window.setTimeout(() => {
+            delete remove.dataset.armed
+            remove.textContent = messages.remove
+          }, REMOVE_CONFIRM_MS)
+          return
+        }
+        window.clearTimeout(disarm)
+        void run(() => api.plugins.remove(plugin.name), message('removing', { name: plugin.name }))
+      })
       actions.append(toggle, update, remove)
       item.append(identity, actions)
       return item
@@ -74,12 +136,13 @@ async function main() {
 
   async function run(operation, statusMessage) {
     setBusy(true, statusMessage)
+    delete status.dataset.tone
     try {
       await operation()
       await render()
       status.textContent = messages.operationComplete
     } catch (error) {
-      status.textContent = error instanceof Error ? error.message : String(error)
+      fail(error)
     } finally {
       setBusy(false, status.textContent)
     }
@@ -87,11 +150,12 @@ async function main() {
 
   async function load(statusMessage, success) {
     setBusy(true, statusMessage)
+    delete status.dataset.tone
     try {
       await render()
       status.textContent = success
     } catch (error) {
-      status.textContent = error instanceof Error ? error.message : String(error)
+      fail(error)
     } finally {
       setBusy(false, status.textContent)
     }

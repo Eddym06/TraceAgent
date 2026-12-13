@@ -30,7 +30,7 @@
   flex-direction: column;
   border-radius: var(--ta-menu-radius, 20px);
   background: var(--ta-surface-1);
-  box-shadow: var(--dsw-elevation-dialog);
+  box-shadow: var(--dsw-elevation-prominent);
   overflow: hidden;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
 }
@@ -46,7 +46,7 @@
     background: var(--ta-glass-bg);
     -webkit-backdrop-filter: var(--ta-glass-blur);
     backdrop-filter: var(--ta-glass-blur);
-    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift), var(--dsw-elevation-dialog);
+    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift), var(--dsw-elevation-prominent);
   }
 }
 
@@ -120,6 +120,8 @@
   cursor: pointer;
   border: none;
   border-radius: var(--ta-radius-md);
+  /* Shortcut rows are plain elements, so without this their padding adds to the full width. */
+  box-sizing: border-box;
   width: 100%;
   background: transparent;
   text-align: left;

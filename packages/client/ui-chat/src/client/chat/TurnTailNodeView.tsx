@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import type { PropsRenderSlots } from '@eddym06/traceagent-client-ui-slots'
 import type { ChatNodeViewProps, TurnTailOwnerProps } from '../contract/slots.ts'
 import { MessageIconActions } from './MessageIconActions.tsx'
@@ -37,18 +37,30 @@ function ActionGlyph({ done }: { done: boolean }) {
 
 /** One per-turn action that opens the workspace undo dialog for this turn. */
 function UndoTurnAction({
-  sessionId, turn, rows, undoTurns, t,
+  sessionId, turn, latest, rows, undoTurns, emptyUndoTurns, t,
 }: {
   sessionId: string
   turn: number
+  /** Latest finished turn; the journal's answer is read again when it moves. */
+  latest: number
   rows: readonly UndoTurnRow[]
   undoTurns: UndoTurnsCall
+  emptyUndoTurns: ChatNodeViewProps['emptyUndoTurns']
   t: ChatNodeViewProps['t']
 }) {
   const [open, setOpen] = useState(false)
+  // A turn that recorded no file has nothing to give back; offering it only opens an empty dialog.
+  const [nothing, setNothing] = useState(false)
+  useEffect(() => {
+    if (emptyUndoTurns === undefined) return
+    const alive = { current: true }
+    void emptyUndoTurns(latest).then((turns) => { if (alive.current) setNothing(turns.has(turn)) })
+    return () => { alive.current = false }
+  }, [emptyUndoTurns, latest, turn])
   // Re-render when an undo in this tab marks the turn, so the footer says so at once.
   useUndoneRevision()
   const undone = isUndone(sessionId, turn)
+  if (!undone && nothing) return null
   return (
     <>
       {undone
@@ -86,7 +98,7 @@ function UndoTurnAction({
 
 /** Turn-local actions and feature tail over the Location index, independent of Assistant placement. */
 export const TurnTailNodeView = memo(function TurnTailNodeView({
-  node, sessionId, openFile, forkAt, renderSlot, renderSlotChain, t, useChat, undoTurns,
+  node, sessionId, openFile, forkAt, renderSlot, renderSlotChain, t, useChat, undoTurns, emptyUndoTurns,
 }: TurnTailNodeViewProps) {
   const data = node.data
   const hasLaterChatNode = useChat(snapshot =>
@@ -94,6 +106,9 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({
   const isLatestTurn = useChat(snapshot => snapshot.timeline.turnOrder.at(-1) === data.turn)
   // Every turn that reported journal coverage, so the dialog can name the suffix.
   const undoRows = useChat(undoRowsOf)
+  // A running turn is not sealed, so only finished ones may refresh what the journal says is empty.
+  const latestEnded = useChat(snapshot =>
+    snapshot.timeline.turnOrder.findLast(turn => snapshot.timeline.turns.get(turn)?.end !== undefined) ?? data.turn)
   const turn = node.location.kind === 'turn' || node.location.kind === 'step'
     ? node.location.turn
     : undefined
@@ -120,8 +135,10 @@ export const TurnTailNodeView = memo(function TurnTailNodeView({
       <UndoTurnAction
         sessionId={optionalSessionId}
         turn={data.turn}
+        latest={latestEnded}
         rows={undoRows.filter(row => row.turn >= data.turn)}
         undoTurns={undoTurns}
+        emptyUndoTurns={emptyUndoTurns}
         t={t}
       />
     )

@@ -321,8 +321,8 @@ export function PendingSubmissionBubble({ submission, renderMessageImages, t }: 
 
 /** The undo dialog over every journaled turn from `fromTurn` on, opened before an in-place turn is edited or resent. */
 function ResendUndoDialog({
-  sessionId, fromTurn, useChat, undoTurns, t, onClose, onUndone,
-}: Pick<UndoDialogProps, 'sessionId' | 'undoTurns' | 't' | 'onClose' | 'onUndone'> & {
+  sessionId, fromTurn, useChat, undoTurns, t, onClose, onUndone, resend,
+}: Pick<UndoDialogProps, 'sessionId' | 'undoTurns' | 't' | 'onClose' | 'onUndone' | 'resend'> & {
   fromTurn: number
   useChat: ChatNodeViewProps['useChat']
 }) {
@@ -337,6 +337,7 @@ function ResendUndoDialog({
       t={t}
       onClose={onClose}
       {...onUndone === undefined ? {} : { onUndone }}
+      {...resend === undefined ? {} : { resend }}
     />
   )
 }
@@ -350,9 +351,11 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
   const [draft, setDraft] = useState('')
   // The original files stay untouched until the edited message is submitted.
   const [afterUndo, setAfterUndo] = useState<{ readonly text: string } | undefined>(undefined)
+  // Why the last attempt to run this turn again was refused.
+  const [rerunError, setRerunError] = useState<string | undefined>(undefined)
   useUndoneRevision()
-  // A user turn can be re-run: edit-and-resend or re-run unchanged, each in a
-  // branch. Steering messages and non-turn-anchored nodes cannot.
+  // A user turn can be run again, edited or unchanged. Steering messages and
+  // non-turn-anchored nodes cannot.
   const location = node.location
   const turn = location.kind === 'turn' || location.kind === 'step' ? location.turn.turn : undefined
   const start = location.kind === 'turn' || location.kind === 'step' ? location.turn.start : undefined
@@ -395,6 +398,14 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
     && journal.every(row => row.state !== 'unavailable')
   const needsUndo = canResendInPlace && journal.some(row => !isUndone(optionalSessionId, row.turn))
   const startEdit = (text: string): void => { setDraft(text); setEditing(true) }
+  const isolated = start?.type === 'turn/start' && startData?.rewindable === true
+  const runAgain = (from: number, text: string, keepFiles = false): void => {
+    if (resubmit === undefined) return
+    setRerunError(undefined)
+    const options = { ...keepFiles ? { keepFiles } : {}, ...isolated ? { branch: true } : {} }
+    void Promise.resolve(keepFiles || isolated ? resubmit(from, text, options) : resubmit(from, text))
+      .catch((error: unknown) => { setRerunError(error instanceof Error ? error.message : String(error)) })
+  }
   // The agent is still working on this message's Turn: the bubble shows it.
   const processing = useChat(snapshot => node.kind === 'user' && turn !== undefined
     && snapshot.timeline.turns.get(turn)?.status === 'open')
@@ -403,7 +414,7 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
     const send = (): void => {
       if (draft.trim() === '') return
       if (needsUndo) setAfterUndo({ text: draft })
-      else resubmit(turn, draft)
+      else runAgain(turn, draft)
       setEditing(false)
     }
     return (
@@ -440,12 +451,18 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
           undoTurns={undoTurns}
           t={t}
           onClose={() => { setAfterUndo(undefined) }}
+          resend={{
+            onKeepFiles: () => {
+              const next = afterUndo
+              setAfterUndo(undefined)
+              runAgain(turn, next.text, true)
+            },
+          }}
           onUndone={(range) => {
             markUndone(optionalSessionId, range)
             const next = afterUndo
             setAfterUndo(undefined)
-            if (resubmit === undefined) return
-            resubmit(turn, next.text)
+            runAgain(turn, next.text)
           }}
         />
       )}
@@ -466,7 +483,7 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
             {...resubmit !== undefined && turn !== undefined && node.kind === 'user'
               ? {
                 onEdit: () => { startEdit(text) },
-                onRetry: () => { if (needsUndo) setAfterUndo({ text }); else resubmit(turn, text) },
+                onRetry: () => { if (needsUndo) setAfterUndo({ text }); else runAgain(turn, text) },
                 resubmitUnavailable: canResendInPlace ? undefined : resubmitUnavailable,
               }
               : {}}
@@ -474,6 +491,7 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
           />
         )}
       />
+      {rerunError !== undefined && <p className={css.rerunError} role="alert">{t('resend.failed', { message: rerunError })}</p>}
     </>
   )
 })

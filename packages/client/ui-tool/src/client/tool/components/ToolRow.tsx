@@ -23,7 +23,9 @@ import {
   formatToolBody, type ToolRowState, type ToolRowVariant,
 } from '../models/tool-call-model.ts'
 import type { WebCardModelProps } from '../models/web-card-model.ts'
+import type { ChangedFiles } from '../models/changed-files-model.ts'
 import { AskQuestionCard } from './AskQuestionCard.tsx'
+import { ChangedFileList } from './ChangedFileList.tsx'
 import css from './ToolRow.module.css'
 
 export interface ToolRowProps {
@@ -55,6 +57,8 @@ export interface ToolRowProps {
   diff?: DiffCardModel | null | undefined
   /** Applied line counts per file from the tool's persisted presentation metadata. */
   fileDeltas?: readonly FileDeltaPill[] | undefined
+  /** Files a terminal command changed, listed under the row whether it is open or not. */
+  changedFiles?: ChangedFiles | null | undefined
   read?: ReadCardModel | null | undefined
   /**
    * Image-card material for a call whose result is an image (derived by
@@ -126,6 +130,7 @@ export function ToolRow({
   terminal,
   diff,
   fileDeltas = [],
+  changedFiles,
   read,
   image,
   renderSlot,
@@ -366,6 +371,7 @@ export function ToolRow({
           )}
         </div>
       </DisclosureRow>
+      {changedFiles != null && onOpenFile !== undefined && <ChangedFileList changes={changedFiles} onOpenFile={onOpenFile} t={t} />}
     </div>
   )
 }

@@ -6,6 +6,8 @@ import {
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { PropsLocale } from '@eddym06/traceagent-client-ui-slots'
 import type { ToolCallViewProps } from '../../contract/slots.ts'
+import { ChangedFileList } from '../components/ChangedFileList.tsx'
+import { changedFilesModel } from '../models/changed-files-model.ts'
 import {
   isSettledPersistentShellCall,
   isSpilledShellCall,
@@ -40,12 +42,13 @@ function stateStatus(state: ToolRowState, t: BashRowProps['t']): string | null {
 }
 
 /** Renders expandable Bash output with an accessible lifecycle label. */
-export function BashRow({ toolName, block, sessionId, useSessions, inspect, t }: BashRowProps) {
+export function BashRow({ toolName, block, sessionId, useSessions, openFile, inspect, t }: BashRowProps) {
   const model = toolRowModel(toolName, block)
   // An omitted shell workdir is the session workspace; relative values resolve
   // against it before reaching the terminal primitive.
   const cwd = useSessions(list => list.byId[sessionId]?.cwd)
   const terminalModel = terminalCardModel(block, cwd)
+  const changes = changedFilesModel(block)
   const terminal = terminalModel === null ? null : localizeTerminalCardModel(terminalModel, t)
   // A failing exit status is the terminal card's own error signal (the call
   // itself settles isError:false), surfaced as the row's red state dot.
@@ -113,6 +116,7 @@ export function BashRow({ toolName, block, sessionId, useSessions, inspect, t }:
           </>
         )}
       </div>
+      {changes !== null && <ChangedFileList changes={changes} onOpenFile={openFile} t={t} />}
       {open && (
         <div className={css.bodyWrap}>
           {terminal !== null

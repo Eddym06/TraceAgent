@@ -223,12 +223,12 @@
   flex: none;
 }
 
+/* A translated section name takes a second line instead of losing its end. */
 .navLabel {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  line-height: 18px;
 }
 
 /* Content column (figma Content 501:29980): header + options. */

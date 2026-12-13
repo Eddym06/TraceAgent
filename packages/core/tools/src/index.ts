@@ -581,14 +581,14 @@ export type ToolExecutionResult = ToolExecutionSuccess | ToolExecutionFailure
 export type PreToolDecision =
   | { kind: 'allow' }
   | { kind: 'deny'; reason: string }
-  | { kind: 'ask'; reason?: string }
+  | { kind: 'ask'; reason?: string; reasonCode?: string }
 
 /**
  * Post-dispatch decision: accept, replace one projection, attach context for the
  * next request, or block by turning corrective feedback into an error result.
  */
 export type PostToolDecision =
-  | { kind: 'accept'; content?: ContentBlock[]; value?: never; additionalContexts?: UserMessage[] }
+  | { kind: 'accept'; content?: ContentBlock[]; value?: never; meta?: JsonValue; additionalContexts?: UserMessage[] }
   | { kind: 'accept'; value: JsonValue; content?: never; additionalContexts?: UserMessage[] }
   | { kind: 'block'; feedback: ContentBlock[]; additionalContexts?: UserMessage[] }
 
@@ -1698,6 +1698,7 @@ export class ToolRuntime extends Service {
       toolName: exec.name,
       callId: exec.callId,
       ...ask.reason !== undefined ? { reason: ask.reason } : {},
+      ...ask.reasonCode !== undefined ? { reasonCode: ask.reasonCode } : {},
       signal: exec.signal,
     })
     switch (outcome) {
@@ -1766,6 +1767,7 @@ export class ToolRuntime extends Service {
     return this.markCanonical(exec, {
       ...result,
       ...decision.content !== undefined ? { content: decision.content } : {},
+      ...'meta' in decision ? { meta: decision.meta } : {},
       ...additionalContexts.length > 0 ? { additionalContexts } : {},
     })
   }

@@ -10,13 +10,16 @@ import {
   dialog,
   ipcMain,
   Menu,
+  nativeTheme,
   protocol,
   shell,
   type IpcMainInvokeEvent,
+  type MenuItemConstructorOptions,
 } from 'electron'
 import { resolveDesktopPaths } from './paths.ts'
 import { DesktopProjectManager, type DesktopProjectHooks } from './project-manager.ts'
 import { DesktopHostProcess } from './host-process.ts'
+import { DESKTOP_CANCEL_PATH, DESKTOP_RPC_ID_HEADER, DESKTOP_THEME_PATH } from './host-protocol.ts'
 import { DesktopBackendController, type DesktopBackendState } from './backend-controller.ts'
 import { DESKTOP_IPC, type DesktopUpdateState } from './ipc.ts'
 import { formatDesktopMessage, resolveDesktopLocale } from './locale.ts'
@@ -89,14 +92,71 @@ function developmentHostInspectPort(enabled: boolean): number | undefined {
   return port
 }
 
+/** Schemes that leave the shell for the operating system's default handler. */
+const EXTERNAL_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:', 'mailto:'])
+
+function openExternalUrl(url: string): void {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    // A malformed target has nowhere to open; the navigation itself stays denied.
+    return
+  }
+  if (EXTERNAL_PROTOCOLS.has(parsed.protocol)) void shell.openExternal(parsed.toString())
+}
+
+/**
+ * Canvas color of the TraceAgent theme (`--ta-canvas`) for the operating system scheme.
+ * Painting it before the first document avoids a white flash while the startup page and
+ * the application load; the application then applies the user's own theme preference.
+ */
+/** File that keeps the application's theme, so the startup window opens in it. */
+function themeFile(): string {
+  return join(app.getPath('userData'), 'theme')
+}
+
+/**
+ * Make every window of the shell match the theme chosen in the application.
+ * @param theme - `light`, `dark` or `system`; anything else is ignored.
+ */
+function followTheme(theme: string): void {
+  if (theme !== 'light' && theme !== 'dark' && theme !== 'system') return
+  if (nativeTheme.themeSource === theme) return
+  nativeTheme.themeSource = theme
+  try {
+    writeFileSync(themeFile(), theme)
+  } catch (error: unknown) {
+    // Only the next launch's first paint depends on the file.
+    console.warn(error)
+  }
+}
+
+/** Apply the theme of the previous run; without a readable file the system's stays. */
+function restoreTheme(): void {
+  try {
+    if (existsSync(themeFile())) followTheme(readFileSync(themeFile(), 'utf8').trim())
+  } catch (error: unknown) {
+    // Cosmetic: startup continues in the system theme.
+    console.warn(error)
+  }
+}
+
+function windowBackgroundColor(): string {
+  return nativeTheme.shouldUseDarkColors ? '#111318' : '#f3f4f7'
+}
+
 function createWindow(preload: string, show = false): BrowserWindow {
   const window = new BrowserWindow({
+    // Without it the title bar shows the package name until the document loads.
+    title: 'TraceAgent',
     width: 1280,
     height: 840,
     minWidth: 880,
     minHeight: 600,
     show,
     autoHideMenuBar: true,
+    backgroundColor: windowBackgroundColor(),
     icon: join(app.getAppPath(), 'build', 'icon.png'),
     webPreferences: {
       preload,
@@ -107,16 +167,25 @@ function createWindow(preload: string, show = false): BrowserWindow {
     },
   })
   window.webContents.setWindowOpenHandler(({ url }) => {
-    try {
-      const parsed = new URL(url)
-      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') void shell.openExternal(parsed.toString())
-    } catch {
-      // Ignore malformed URLs from window.open; the popup remains denied.
-    }
+    openExternalUrl(url)
     return { action: 'deny' }
   })
   window.webContents.on('will-navigate', (event, url) => {
-    if (new URL(url).protocol !== `${SCHEME}:`) event.preventDefault()
+    let protocol: string
+    try {
+      protocol = new URL(url).protocol
+    } catch {
+      // A target Chromium can navigate to but URL cannot parse is never an owned document.
+      event.preventDefault()
+      return
+    }
+    if (protocol === `${SCHEME}:`) return
+    event.preventDefault()
+    // A plain link (no target) in an application document opens in the browser instead of doing nothing.
+    if (EXTERNAL_PROTOCOLS.has(protocol)) {
+      openExternalUrl(url)
+      return
+    }
     const page = emergencyPages.get(window)
     if (page === undefined || page.busy || window.webContents.getURL() !== page.url) return
     const action = new URL(url)
@@ -170,6 +239,7 @@ async function serveShellAsset(request: Request): Promise<Response> {
 }
 
 async function main(): Promise<void> {
+  restoreTheme()
   const resources = runtimeResources()
   const paths = resolveDesktopPaths()
   const development = app.isPackaged ? undefined : join(app.getAppPath(), '.desktop-build', 'development', 'project')
@@ -230,7 +300,7 @@ async function main(): Promise<void> {
     return {
       start: () => host.start(),
       stop: () => host.stop(),
-      fetch: (request: Request) => host.fetch(request),
+      fetch: (request: Request, canceled?: AbortSignal) => host.fetch(request, canceled),
     }
   }, (state) => {
     if (state.phase === 'starting' && !emergencyDocument) pageError = undefined
@@ -238,8 +308,14 @@ async function main(): Promise<void> {
     if (state.phase === 'error') void navigateMain(startupUrl).catch((error: unknown) => { console.error(error) })
   })
 
+  // Polling `/_ta/updater` reads the last result; only an explicit check (or the first
+  // request before any check finished) reaches the release server.
+  let updateCheckStarted = false
+  let updateCheckSettled = false
   const publishUpdate = (state: DesktopUpdateState): DesktopUpdateState => {
     updateState = state
+    if (state.phase === 'checking') updateCheckStarted = true
+    else if (updateCheckStarted) updateCheckSettled = true
     for (const window of BrowserWindow.getAllWindows()) {
       window.webContents.send(DESKTOP_IPC.updatesState, state)
     }
@@ -377,7 +453,7 @@ async function main(): Promise<void> {
     })
 
     if (request.method === 'GET') {
-      if (url.searchParams.get('check') === '1' || updateState.phase === 'idle') {
+      if (url.searchParams.get('check') === '1' || !updateCheckSettled) {
         await updates.check()
       }
       const available = updateState.phase === 'available' || updateState.phase === 'installing' || updateState.phase === 'ready'
@@ -404,7 +480,12 @@ async function main(): Promise<void> {
 
     if (request.method === 'POST') {
       const text = (await request.clone().text()).trim()
-      const body = text ? (JSON.parse(text) as { action?: string }) : {}
+      let body: { action?: unknown }
+      try {
+        body = text ? (JSON.parse(text) as { action?: unknown }) : {}
+      } catch {
+        return jsonResponse({ code: 'bad-request' }, 400)
+      }
       if (body.action === 'check') {
         await updates.check()
         const available = updateState.phase === 'available' || updateState.phase === 'installing' || updateState.phase === 'ready'
@@ -428,11 +509,19 @@ async function main(): Promise<void> {
         })
       }
       if (body.action === 'apply') {
+        // Installing needs a release the last check verified; without one the window must
+        // not reload as if an update were on its way.
+        if (updateState.phase !== 'available' && updateState.phase !== 'installing' && updateState.phase !== 'ready') {
+          return jsonResponse({
+            ...readUpdaterPrefs(),
+            apply: { updated: false, reason: 'no-update-available' },
+          }, 409)
+        }
         const remote = cachedRemoteManifest ?? await fetchRemoteManifest()
         const version = remote?.updateVersion || updateState.version || app.getVersion()
         const file = remote?.updateFile || `UPDATEv${version}.md`
         writeUpdaterNotes(file, version, remote?.updateMarkdown ?? `# Novedades de TraceAgent ${version}\n`)
-        void updates.install()
+        void updates.install().catch((error: unknown) => { console.error(error) })
         return jsonResponse({
           ...readUpdaterPrefs(),
           apply: { updated: true, reason: 'installing' },
@@ -445,6 +534,8 @@ async function main(): Promise<void> {
     return active.fetch(request)
   }
 
+  /** Calls the page may still cancel, by the id it put in {@link DESKTOP_RPC_ID_HEADER}. */
+  const calls = new Map<string, AbortController>()
   protocol.handle(SCHEME, (request) => {
     const url = new URL(request.url)
     if (url.hostname === 'shell') return serveShellAsset(request).then((response) => {
@@ -458,9 +549,25 @@ async function main(): Promise<void> {
     if (url.pathname === '/_ta/updater' && nativeUpdaterEnabled()) {
       return handlePackagedUpdaterRequest(request, url)
     }
+    if (url.pathname === DESKTOP_CANCEL_PATH && request.method === 'POST') {
+      return request.text().then((rpcId) => {
+        calls.get(rpcId)?.abort(new Error('the page canceled the request'))
+        return new Response(null, { status: 204 })
+      })
+    }
+    if (url.pathname === DESKTOP_THEME_PATH && request.method === 'POST') {
+      return request.text().then((theme) => {
+        followTheme(theme)
+        return new Response(null, { status: 204 })
+      })
+    }
     const active = backend.host
     if (active === undefined) return Promise.resolve(new Response('backend unavailable', { status: 503 }))
-    return active.fetch(request)
+    const rpcId = request.headers.get(DESKTOP_RPC_ID_HEADER)
+    if (rpcId === null) return active.fetch(request)
+    const canceled = new AbortController()
+    calls.set(rpcId, canceled)
+    return active.fetch(request, canceled.signal).finally(() => { calls.delete(rpcId) })
   })
 
   const mutate = async (event: IpcMainInvokeEvent, mutation: Parameters<DesktopProjectManager['mutate']>[0]): Promise<void> => {
@@ -597,29 +704,64 @@ async function main(): Promise<void> {
     pluginWindow = createWindow(managementPreload)
     pluginWindow.setSize(900, 620)
     pluginWindow.setTitle(messages.pluginWindowTitle)
+    // Keep the localized window title instead of the document's (briefly empty) title.
+    pluginWindow.on('page-title-updated', (event) => { event.preventDefault() })
     pluginWindow.once('ready-to-show', () => { pluginWindow?.show() })
     pluginWindow.once('closed', () => { pluginWindow = undefined })
     void pluginWindow.loadURL(`${SCHEME}://shell/plugin-manager.html`)
   }
 
-  if (process.platform === 'darwin') {
-    Menu.setApplicationMenu(Menu.buildFromTemplate([{
-      label: app.name,
+  // Every platform gets a menu: without the Edit roles macOS drops Cmd+C/V/X/Z/A in text
+  // fields, and without any menu Windows and Linux had no way to reach Desktop Plugins or
+  // Check for Updates. The bar stays hidden on Windows and Linux until Alt is pressed.
+  const applicationItems: MenuItemConstructorOptions[] = [
+    {
+      label: development === undefined ? messages.pluginsMenu : messages.pluginsMenuPackagedOnly,
+      accelerator: 'CmdOrCtrl+,',
+      enabled: development === undefined,
+      click: openPluginWindow,
+    },
+    { label: messages.checkUpdatesMenu, click: () => { void checkAndPrompt(true) } },
+    { type: 'separator' },
+    { role: 'quit', label: messages.quitMenu },
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: process.platform === 'darwin' ? app.name : messages.application, submenu: applicationItems },
+    // Items with a role keep their behaviour; without a label Electron names them in English.
+    {
+      label: messages.editMenu,
       submenu: [
-        {
-          label: development === undefined ? messages.pluginsMenu : messages.pluginsMenuPackagedOnly,
-          accelerator: 'CmdOrCtrl+,',
-          enabled: development === undefined,
-          click: openPluginWindow,
-        },
-        { label: messages.checkUpdatesMenu, click: () => { void checkAndPrompt(true) } },
+        { role: 'undo', label: messages.undoMenu },
+        { role: 'redo', label: messages.redoMenu },
         { type: 'separator' },
-        { role: 'quit' },
+        { role: 'cut', label: messages.cutMenu },
+        { role: 'copy', label: messages.copyMenu },
+        { role: 'paste', label: messages.pasteMenu },
+        { role: 'delete', label: messages.deleteMenu },
+        { role: 'selectAll', label: messages.selectAllMenu },
       ],
-    }]))
-  } else {
-    Menu.setApplicationMenu(null)
-  }
+    },
+    {
+      label: messages.viewMenu,
+      submenu: [
+        { role: 'resetZoom', label: messages.actualSizeMenu },
+        { role: 'zoomIn', label: messages.zoomInMenu },
+        { role: 'zoomOut', label: messages.zoomOutMenu },
+        { type: 'separator' },
+        { role: 'togglefullscreen', label: messages.fullScreenMenu },
+      ],
+    },
+    {
+      // The role keeps the macOS window list.
+      role: 'window',
+      label: messages.windowMenu,
+      submenu: [
+        { role: 'minimize', label: messages.minimizeMenu },
+        { role: 'zoom', label: messages.zoomWindowMenu },
+        { role: 'close', label: messages.closeWindowMenu },
+      ],
+    },
+  ]))
 
   const createMainWindow = (): BrowserWindow => {
     const window = createWindow(appPreload, true)

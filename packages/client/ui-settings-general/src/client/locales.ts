@@ -36,6 +36,7 @@ export const en = {
   'updater.island.empty': 'Update installed successfully.',
   'updater.restartToUpdate': 'Restart to Update',
   'updater.restarting': 'Updating...',
+  'updater.applyFailed': 'Update failed',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -67,8 +68,9 @@ export const es: Record<keyof typeof en, string> = {
   'updater.island.badge': 'Actualizado',
   'updater.island.title': 'Novedades de la actualización',
   'updater.island.close': 'Cerrar novedades',
-  'updater.island.exit': 'Salir',
+  'updater.island.exit': 'Cerrar',
   'updater.island.empty': 'La actualización se instaló correctamente.',
-  'updater.restartToUpdate': 'Restart to Update',
+  'updater.restartToUpdate': 'Reiniciar para actualizar',
   'updater.restarting': 'Actualizando...',
+  'updater.applyFailed': 'No se pudo actualizar',
 }

@@ -33,6 +33,9 @@ export const en = {
   'recommendation.allowOnce': 'Recommended: allow once',
   'recommendation.reject': 'Recommended: review carefully',
   'origin.subagent': 'From {title}',
+  'reason.gitPush': 'Confirmation required before running git push (Settings -> Permission)',
+  'reason.deleteFiles': 'Confirmation required before deleting files (Settings -> Permission)',
+  'reason.shell': 'Confirmation required before running shell commands (Settings -> Permission)',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -65,4 +68,7 @@ export const es: Record<keyof typeof en, string> = {
   'recommendation.allowOnce': 'Recomendado: permitir una vez',
   'recommendation.reject': 'Recomendado: revisar con cuidado',
   'origin.subagent': 'Desde {title}',
+  'reason.gitPush': 'Se necesita confirmación antes de ejecutar git push (Ajustes -> Permisos)',
+  'reason.deleteFiles': 'Se necesita confirmación antes de borrar archivos (Ajustes -> Permisos)',
+  'reason.shell': 'Se necesita confirmación antes de ejecutar comandos de terminal (Ajustes -> Permisos)',
 }

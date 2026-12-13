@@ -27,7 +27,7 @@ export const TurnChanges = memo(function TurnChanges({ groups, t }: TurnChangesP
       <div className={css.header}>
         <span>{t('activity.changes.title')}</span>
         <span className={css.totals}>
-          {t('activity.changes.files', { count: files.length })}
+          {t(files.length === 1 ? 'activity.changes.files.one' : 'activity.changes.files', { count: files.length })}
           <span className={css.added}>+{added}</span>
           <span className={css.removed}>−{removed}</span>
         </span>

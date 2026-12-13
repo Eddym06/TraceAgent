@@ -201,8 +201,24 @@ export function apply(ctx: Context): void {
         if (binding === undefined) throw new Error(`ui-chat: unknown session "${sessionId}"`)
         const session = binding.session
         const chat = chatSource(binding)
+        // One journal read serves every turn footer until another turn lands.
+        let empty: { latest: number; turns: Promise<ReadonlySet<number>> } | undefined
+        const emptyUndoTurns = (latest: number): Promise<ReadonlySet<number>> => {
+          if (empty?.latest !== latest) {
+            empty = {
+              latest,
+              turns: ctx.sessions.undoTimeline({ sessionId, fromTurn: 1 }).then(
+                timeline => new Set(timeline.turns.filter(entry => entry.empty === true).map(entry => entry.turn)),
+                // Without a readable journal every turn keeps its action; the next footer asks again.
+                () => { empty = undefined; return new Set<number>() },
+              ),
+            }
+          }
+          return empty.turns
+        }
         return {
           hooks: { transcriptView: transcriptView.mode },
+          emptyUndoTurns,
           undoTurns: async request => await ctx.sessions.undoTurns({ ...request, sessionId: request.sessionId as SessionId }),
           keyedHooks: {
             chatNode: key => chat.getSnapshot().nodes.source(key),
@@ -260,18 +276,23 @@ export function apply(ctx: Context): void {
                 // Fork or child-title failure leaves the source view unchanged.
               })
           },
-          resubmit: (turn, text) => {
+          resubmit: async (turn, text, options) => {
             if (text.trim() === '') return
-            // Branch just before this user turn (or, for the first turn, a fresh
-            // session), then submit the text there so the run replays from here.
-            void (async () => {
+            const content = [{ type: 'text' as const, text }]
+            if (options?.branch === true) {
+              // An isolated turn has its own copy of the files, so it runs again in a branch of it.
               const childId = await ctx.sessions.fork({ sessionId, rewindTurn: turn, increaseTitle: true })
               ctx.sessions.open(childId)
               const child = await waitForBinding(childId)
-              await child.session.prompt([{ type: 'text', text }], 'queue')
-            })().catch(() => {
-              // A fork/create/submit failure leaves the source view unchanged.
+              await child.session.prompt(content, 'queue')
+              return
+            }
+            // The same Session runs the turn again; the Host drops it and every later one first.
+            const result = await session.prompt(content, 'queue', undefined, undefined, {
+              turn,
+              ...options?.keepFiles === true ? { keepFiles: true } : {},
             })
+            if (!result.ok) throw new Error(result.error.message)
           },
         }
       },

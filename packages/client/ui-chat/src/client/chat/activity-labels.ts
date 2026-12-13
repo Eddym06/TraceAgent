@@ -170,3 +170,13 @@ export function baseName(path: string): string {
   const trimmed = path.replace(/[\\/]+$/, '')
   return trimmed.split(/[\\/]/).pop() || trimmed
 }
+
+/**
+ * Words for the files terminal commands changed.
+ * @param t - copy resolver of the Chat namespace.
+ * @param count - distinct changed files.
+ * @returns the localized phrase.
+ */
+export function shellChangesText(t: ChatViewSlotProps['t'], count: number): string {
+  return t(count === 1 ? 'activity.summary.shellChanges.one' : 'activity.summary.shellChanges.other', { count })
+}

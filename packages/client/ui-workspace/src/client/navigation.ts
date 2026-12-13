@@ -50,9 +50,10 @@ export interface UiWorkspace {
   archiveSession(sessionId: SessionId): Promise<void>
   /**
    * Open the Host-native directory picker.
+   * @param signal - aborting closes the chooser and rejects.
    * @returns the selected directory, or null when cancelled.
    */
-  pickDirectory(): Promise<string | null>
+  pickDirectory(signal?: AbortSignal): Promise<string | null>
   /**
    * List one Host directory level.
    * @param path - directory path; absent selects the Host home.
@@ -176,8 +177,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     await this.workspaces.archiveSession(sessionId)
   }
 
-  async pickDirectory(): Promise<string | null> {
-    const result = await this.directoryPicker.pick()
+  async pickDirectory(signal?: AbortSignal): Promise<string | null> {
+    const result = await this.directoryPicker.pick(signal)
     if (!result.ok) throw new Error(`directory picker failed: ${result.error.message}`)
     return result.value
   }

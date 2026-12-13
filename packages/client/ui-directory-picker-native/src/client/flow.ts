@@ -7,14 +7,16 @@ import { createElement, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 // Type-only: the owner contract of the directory-flow holes.
 import type { DirectoryFlowOwnerProps } from '@eddym06/traceagent-client-ui-workspace/client'
+import type { PropsLocale } from '@eddym06/traceagent-client-ui-slots'
+import type { NS } from './locales.ts'
 
 /** Delay before showing the non-blocking Cancel / Retry pill when the OS picker has not returned. */
 const SLOW_PICK_NOTICE_MS = 2_500
 
 /** Injected face: the wire call the flow drives (bound in apply's closure). */
 export interface NativeFlowInjected {
-  /** Ask the local Host to open its native single-directory chooser. */
-  pick: () => Promise<string | null>
+  /** Ask the local Host to open its native single-directory chooser; aborting closes it. */
+  pick: (signal: AbortSignal) => Promise<string | null>
 }
 
 /**
@@ -26,8 +28,10 @@ export interface NativeFlowInjected {
  * @param props - owner conversation plus the injected pick call.
  * @returns nothing while closed or fast; a floating Cancel/Retry notice if slow.
  */
-export function NativeDirectoryFlow(props: DirectoryFlowOwnerProps & NativeFlowInjected): ReactElement | null {
-  const { open, busy, pick } = props
+export function NativeDirectoryFlow(
+  props: DirectoryFlowOwnerProps & NativeFlowInjected & PropsLocale<typeof NS>,
+): ReactElement | null {
+  const { open, busy, pick, t } = props
   const armed = useRef(false)
   const requestId = useRef(0)
   const [attempt, setAttempt] = useState(0)
@@ -37,15 +41,21 @@ export function NativeDirectoryFlow(props: DirectoryFlowOwnerProps & NativeFlowI
   const outcome = useRef(props)
   outcome.current = props
   const alive = useRef(true)
+  // Aborting is what closes the chooser on the Host; forgetting the request leaves its window open.
+  const chooser = useRef<AbortController | null>(null)
   useEffect(() => {
     alive.current = true
-    return () => { alive.current = false }
+    return () => {
+      alive.current = false
+      chooser.current?.abort()
+    }
   }, [])
 
   useEffect(() => {
     if (!open) {
       armed.current = false
       requestId.current += 1
+      chooser.current?.abort()
       setSlowPending(false)
       return
     }
@@ -56,7 +66,8 @@ export function NativeDirectoryFlow(props: DirectoryFlowOwnerProps & NativeFlowI
     const timer = window.setTimeout(() => {
       if (alive.current && id === requestId.current) setSlowPending(true)
     }, SLOW_PICK_NOTICE_MS)
-    pick().then(
+    chooser.current = new AbortController()
+    pick(chooser.current.signal).then(
       (path) => {
         window.clearTimeout(timer)
         if (!alive.current || id !== requestId.current) return
@@ -75,6 +86,17 @@ export function NativeDirectoryFlow(props: DirectoryFlowOwnerProps & NativeFlowI
 
   if (!open || busy || !slowPending) return null
 
+  // Both actions are secondary: the pending chooser is the primary surface.
+  const action = {
+    border: '0.5px solid var(--ta-line-control)',
+    background: 'transparent',
+    color: 'inherit',
+    borderRadius: 'var(--ta-radius-pill)',
+    padding: '3px 10px',
+    font: 'inherit',
+    fontSize: 'var(--ta-text-xs)',
+    cursor: 'pointer',
+  }
   return createElement(
     'div',
     {
@@ -89,35 +111,29 @@ export function NativeDirectoryFlow(props: DirectoryFlowOwnerProps & NativeFlowI
         alignItems: 'center',
         gap: '10px',
         padding: '8px 14px',
-        borderRadius: '999px',
-        background: 'var(--ds-surface-elevated, #1e1f24)',
-        color: 'var(--ds-text-primary, #f4f4f5)',
-        border: '1px solid var(--ds-border-subtle, rgba(255,255,255,0.14))',
-        boxShadow: '0 10px 28px rgba(0,0,0,0.32)',
-        fontSize: '13px',
+        borderRadius: 'var(--ta-radius-pill)',
+        background: 'var(--ta-surface-1)',
+        color: 'var(--ta-ink)',
+        border: '0.5px solid var(--ta-line-2)',
+        boxShadow: 'var(--dsw-elevation-prominent)',
+        fontSize: 'var(--ta-text-sm)',
+        whiteSpace: 'nowrap',
       },
     },
-    createElement('span', null, 'Waiting for the file explorer…'),
+    createElement('span', null, t('waiting')),
     createElement(
       'button',
       {
         type: 'button',
         onClick: () => {
           armed.current = false
+          chooser.current?.abort()
           setSlowPending(false)
           setAttempt(n => n + 1)
         },
-        style: {
-          border: '1px solid var(--ds-border-subtle, rgba(255,255,255,0.18))',
-          background: 'transparent',
-          color: 'inherit',
-          borderRadius: '999px',
-          padding: '3px 10px',
-          fontSize: '12px',
-          cursor: 'pointer',
-        },
+        style: action,
       },
-      'Retry',
+      t('retry'),
     ),
     createElement(
       'button',
@@ -125,20 +141,13 @@ export function NativeDirectoryFlow(props: DirectoryFlowOwnerProps & NativeFlowI
         type: 'button',
         onClick: () => {
           requestId.current += 1
+          chooser.current?.abort()
           setSlowPending(false)
           outcome.current.onCancel()
         },
-        style: {
-          border: 'none',
-          background: 'var(--ds-accent-primary, #3b82f6)',
-          color: '#fff',
-          borderRadius: '999px',
-          padding: '3px 10px',
-          fontSize: '12px',
-          cursor: 'pointer',
-        },
+        style: action,
       },
-      'Cancel',
+      t('cancel'),
     ),
   )
 }

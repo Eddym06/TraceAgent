@@ -9,7 +9,9 @@ import { realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Session, SessionId, WorkspaceTurnCheckpoint } from '@eddym06/traceagent-session'
 import type { StreamChunk } from '@eddym06/traceagent-llm'
-import { TOOL_ABORTED_BEFORE_DISPATCH, type ToolExecutionResult } from '@eddym06/traceagent-tools'
+import {
+  TOOL_ABORTED_BEFORE_DISPATCH, type PostToolDecision, type ToolExecution, type ToolExecutionResult,
+} from '@eddym06/traceagent-tools'
 import type { PreStepDecision } from '@eddym06/traceagent-agent'
 import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { runWithFsMutationActor } from '@eddym06/traceagent-fs'
@@ -33,7 +35,9 @@ import type { ExternalWatchConfig } from './external-watch.ts'
 import { resolveToolTracking, SHELL_NOT_TRACKED, untrackedToolReason } from './untracked-tools.ts'
 import type { ToolTracking } from './untracked-tools.ts'
 import type { WorkspaceUndoTarget } from '@eddym06/traceagent-workspace-change-journal'
-import { captureExternalSnapshot, externalPathSkipped } from './external-snapshot.ts'
+import {
+  captureExternalSnapshot, changedFiles, changedFilesNote, externalPathSkipped, type ShellFileChange,
+} from './external-snapshot.ts'
 
 export * from './resource-governor.ts'
 export * from './change-journal.ts'
@@ -119,6 +123,10 @@ export interface ChangeJournalConfig {
     maxFiles?: number
     /** Most snapshots that may be taken at the same time. */
     maxConcurrent?: number
+    /** Most changed paths one shell result lists before the rest are only counted. */
+    maxListed?: number
+    /** Whether the model is told the changed paths at the start of the result. */
+    tellModel?: boolean
   }
   /**
    * Watcher for changes the file tools did not make: shell commands, other processes,
@@ -568,6 +576,8 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     maxBytes: config.changeJournal?.externalSnapshot?.maxBytes ?? 128 * 1024 ** 2,
     maxFiles: config.changeJournal?.externalSnapshot?.maxFiles ?? 2000,
     maxConcurrent: config.changeJournal?.externalSnapshot?.maxConcurrent ?? 2,
+    maxListed: config.changeJournal?.externalSnapshot?.maxListed ?? 50,
+    tellModel: config.changeJournal?.externalSnapshot?.tellModel ?? true,
   }
   if (typeof externalSnapshot.enabled !== 'boolean') {
     throw new Error('changeJournal.externalSnapshot.enabled must be a boolean')
@@ -577,6 +587,12 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   }
   if (!Number.isSafeInteger(externalSnapshot.maxFiles) || externalSnapshot.maxFiles < 1) {
     throw new Error('changeJournal.externalSnapshot.maxFiles must be a positive integer')
+  }
+  if (typeof externalSnapshot.tellModel !== 'boolean') {
+    throw new Error('changeJournal.externalSnapshot.tellModel must be a boolean')
+  }
+  if (!Number.isSafeInteger(externalSnapshot.maxListed) || externalSnapshot.maxListed < 1) {
+    throw new Error('changeJournal.externalSnapshot.maxListed must be a positive integer')
   }
   if (!Number.isSafeInteger(externalSnapshot.maxConcurrent) || externalSnapshot.maxConcurrent < 1) {
     throw new Error('changeJournal.externalSnapshot.maxConcurrent must be a positive integer')
@@ -768,6 +784,28 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     return session === undefined ? next() : afterCheckpoint(ctx, session, next)
   })
 
+  // The files each shell call changed, waiting to ride on that call's result for the person to see.
+  const shellChanges = new WeakMap<ToolExecution, readonly ShellFileChange[]>()
+  ctx.on('tools/post-execute', async (exec, result, next): Promise<PostToolDecision> => {
+    const decision = await next()
+    const changes = shellChanges.get(exec)
+    if (changes === undefined || decision.kind !== 'accept' || decision.value !== undefined) return decision
+    const meta = result.meta
+    const listed = changes.slice(0, externalSnapshot.maxListed)
+    const omitted = changes.length - listed.length
+    return {
+      ...decision,
+      // First, so the exit status stays the last line of the result.
+      ...externalSnapshot.tellModel
+        ? { content: [{ type: 'text' as const, text: changedFilesNote(listed, omitted) }, ...decision.content ?? result.content] }
+        : {},
+      meta: {
+        ...typeof meta === 'object' && meta !== null && !Array.isArray(meta) ? meta : {},
+        changedFiles: { files: listed.map(({ path, change }) => ({ path, change })), omitted },
+      },
+    }
+  })
+
   ctx.on('tools/execute', async (exec, next): Promise<ToolExecutionResult> => {
     if (exec.agent === undefined) return next()
     if (exec.parent === undefined) {
@@ -788,7 +826,8 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     )
     const files = ctx.get('fs')
     const root = exec.agent.session.header.cwd
-    const isShell = exec.name === 'bash' || exec.name === 'pwsh'
+    // Persistent-terminal input runs commands too; what a command changes after the call returns is not seen.
+    const isShell = exec.name === 'bash' || exec.name === 'pwsh' || exec.name === 'terminal_send'
     const rootKey = isShell && root !== undefined ? files?.processPathFromHostPath(root) : undefined
     let shell: { overlap: boolean } | undefined
     if (rootKey !== undefined) {
@@ -818,6 +857,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
           journalExclusions,
           exec.signal,
           externalBySession.get(sessionId),
+          taHomePath(),
         )
       } catch (error) {
         externalBySession.delete(sessionId)
@@ -836,8 +876,11 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
             journalExclusions,
             undefined,
             before,
+            taHomePath(),
           )
           if (!overlaps()) {
+            const changes = changedFiles(before, after)
+            if (exec.parent === undefined && changes.length > 0) shellChanges.set(exec, changes)
             externalBySession.delete(sessionId)
             while (externalBySession.size >= externalSnapshot.maxConcurrent) {
               const oldest = externalBySession.keys().next().value

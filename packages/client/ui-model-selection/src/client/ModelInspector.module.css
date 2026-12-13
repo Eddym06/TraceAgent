@@ -267,7 +267,7 @@
 }
 
 .title {
-  font-size: var(--ta-text-base);
+  font-size: var(--ta-text-body);
   font-weight: 650;
 }
 
