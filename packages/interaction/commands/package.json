@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-commands",
   "description": "Plugin-owned human command registry for TraceAgent UIs",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "publishConfig": {
     "access": "public"
   },

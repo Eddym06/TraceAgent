@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-browser",
   "description": "Agentic browser: indexed page distillation, Set-of-Marks and grid vision, rrweb session recording, and the model-facing browser_* tools",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-workspace-change-journal",
   "description": "Per-turn change journal for in-place workspaces: prior file bytes, after hashes, and explicit undo limits",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "publishConfig": {
     "access": "public"
   },
