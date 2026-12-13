@@ -3,6 +3,7 @@ import { mkdtemp, mkdir, rm, writeFile, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
+import { existsSync } from 'node:fs'
 import { Context } from '@eddym06/cordis'
 import LocalFileSystem from '@eddym06/traceagent-fs-local'
 import Lsp from '@eddym06/traceagent-lsp'
@@ -146,10 +147,13 @@ describe('getDiagnostics without diagnosticProvider (push fallback)', () => {
   })
 
   it('rejects with the abort reason during the wait and keeps the instance alive', async () => {
-    const instance = makeInstance({}, { pushDiagnosticsTimeoutMs: 5_000 })
+    const opened = join(root, 'opened')
+    const instance = makeInstance({ LSP_FAKE_OPEN_MARKER: opened }, { pushDiagnosticsTimeoutMs: 5_000 })
     const controller = new AbortController()
     const outcome = diagnose(instance, controller.signal).then(() => undefined, (error: unknown) => error)
-    setTimeout(() => { controller.abort(new Error('give-up')) }, 100)
+    // Abort only once the server has the document: an abort during the handshake tears the instance down.
+    await expect.poll(() => existsSync(opened), { timeout: 4_000 }).toBe(true)
+    controller.abort(new Error('give-up'))
     const failure = await outcome
     expect(() => { throw failure }).toThrow(/give-up/)
     expect(instance.dead).toBe(false)
