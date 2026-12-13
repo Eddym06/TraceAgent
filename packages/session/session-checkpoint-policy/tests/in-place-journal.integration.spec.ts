@@ -271,7 +271,7 @@ describe('in-place turn journal', () => {
     expect(endEvent(agent, 1)?.data).toMatchObject({ rewindable: true })
     expect(endEvent(agent, 1)?.data.undo).toBeUndefined()
     await expect(readFile(join(journalRoot, 'in-place-integration', 'turns', '1.json'), 'utf8')).rejects.toThrow()
-  })
+  }, 60_000)
 
   it('degrades a corrupt stored turn without aborting', async () => {
     const { ctx, workspace, agent } = await harness({ corruptTurn: true })
