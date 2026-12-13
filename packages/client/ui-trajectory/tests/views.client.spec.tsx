@@ -294,7 +294,14 @@ async function bench(snapshot = historySnapshot(NODES)) {
   // inject); its settings scope needs a connection handle and the
   // forwarded-event port.
   ctx.provide('connection', { api: { settings: {} }, isLoopback: false } as never)
-  ctx.provide('remote', { $on: () => () => {} } as never)
+  const checkpointDiff = vi.fn(() => Promise.resolve({ ok: true, value: { entries: [] } }))
+  // Another plugin provides the Remote, as in the app: what the root provides is readable without inject.
+  await runtime.mount({
+    apply: (provider) => {
+      provider.provide('remote', { $on: () => () => {}, session: { checkpointDiff } } as never)
+      provider.provide('remote.session', { checkpointDiff } as never)
+    },
+  })
   ctx.provide('settingsScope', { bind: () => stubSettingsScope().scope } as never)
   await runtime.mount({ inject: [...localeInject], apply: localeApply })
   const provide = vi.spyOn(ctx.uiSession, 'provide')
@@ -303,7 +310,7 @@ async function bench(snapshot = historySnapshot(NODES)) {
   if (sourceDescriptor === undefined) throw new Error('ui-trajectory did not provide its standard source')
   return {
     runtime, ctx, slots, feature, loadOlder, trajectoryStore, conversationStore,
-    events, views, sourceDescriptor,
+    events, views, sourceDescriptor, checkpointDiff,
   }
 }
 
@@ -1536,6 +1543,14 @@ describe('undo and redo face', () => {
     if (injectEntry === undefined) throw new Error('trajectory view injects no face')
     return injectEntry(SID)
   }
+
+  it('reads a checkpoint diff through the declared Session remote', async () => {
+    const fixture = await bench()
+    const face = faceOf(fixture.slots)
+
+    await expect(face.loadCheckpointDiff('base', 'head')).resolves.toEqual({ entries: [] })
+    expect(fixture.checkpointDiff).toHaveBeenCalledWith({ sessionId: SID, baseManifestId: 'base', headManifestId: 'head' })
+  })
 
   it('reads the restoration timeline and clears the in-tab undone marker after a redo', async () => {
     const fixture = await bench()

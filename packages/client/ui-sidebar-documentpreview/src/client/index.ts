@@ -81,9 +81,12 @@ declare module '@eddym06/traceagent-client-ui-slots' {
  */
 export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote.workspaceFiles']
 
-/** The `workspaceGit` namespace, absent when the Client assembly did not mount it. */
-function optionalWorkspaceGit(remote: ClientRemote): ClientRemote['workspaceGit'] | undefined {
-  return remote.workspaceGit
+/**
+ * The `workspaceGit` namespace, absent when the Client assembly did not mount it.
+ * It is read as a service: `ctx.remote.workspaceGit` throws without the injection.
+ */
+function optionalWorkspaceGit(ctx: ClientContext): ClientRemote['workspaceGit'] | undefined {
+  return ctx.get('remote.workspaceGit') as ClientRemote['workspaceGit'] | undefined
 }
 
 /**
@@ -112,7 +115,7 @@ export function apply(ctx: ClientContext): void {
       inject: (sessionId, actions): TextPreviewInjected => ({
         ...face(sessionId, actions),
         readDiff: (targetSessionId, path, signal) => {
-          const git = optionalWorkspaceGit(ctx.remote)
+          const git = optionalWorkspaceGit(ctx)
           return git === undefined
             ? Promise.resolve({ ok: true, value: { available: false, path, kind: 'unchanged', patch: '', added: 0, removed: 0, truncated: false } })
             : git.diff(targetSessionId, path, signal)

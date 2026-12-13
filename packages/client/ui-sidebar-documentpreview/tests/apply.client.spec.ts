@@ -70,7 +70,12 @@ async function boot(workspaceGit?: { diff: ReturnType<typeof vi.fn> }) {
   ctx.provide('sidebarRightTabs', tabs as never)
   ctx.provide('slots', slots as never)
   ctx.provide('locale', locale as never)
-  ctx.provide('remote', { workspaceFiles, ...(workspaceGit === undefined ? {} : { workspaceGit }) } as never)
+  // The real carrier rejects a namespace the plugin did not declare; an optional one is read from its own service.
+  ctx.provide('remote', {
+    workspaceFiles,
+    get workspaceGit(): never { throw new Error('cannot get property "remote.workspaceGit" without inject') },
+  } as never)
+  if (workspaceGit !== undefined) ctx.provide('remote.workspaceGit', workspaceGit as never)
   ctx.provide('remote.workspaceFiles', workspaceFiles as never)
   const fiber = ctx.plugin({ inject: [...inject], apply })
   onTestFinished(async () => { await fiber.dispose() })
