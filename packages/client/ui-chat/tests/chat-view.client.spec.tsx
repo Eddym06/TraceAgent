@@ -1361,6 +1361,22 @@ describe('ChatView', () => {
     ])
   })
 
+  it('turns a raw provider error body into readable text', () => {
+    const body = (seq: number, message: string): TurnErrorNode => ({ ...turnError(seq), message })
+    const h = makeHarness({ nodes: [
+      user(1, 'try'),
+      body(2, '404: {"message":"Not Found","code":404}'),
+      body(3, '{"error":{"message":"","code":502}}'),
+      body(4, '{"error":{"message":"Overloaded"}}'),
+    ] })
+    const view = render(<h.ChatView {...h.props} />)
+    expect(view.getAllByRole('status').map(status => status.textContent)).toEqual([
+      'This turn failedThe provider could not find this model or address. Choose another model or check its base URL in Settings → Models.',
+      'This turn failedThe model provider rejected the request (HTTP 502).',
+      'This turn failedOverloaded',
+    ])
+  })
+
   it('renders the max-tokens notice with localized guidance, distinct from turn errors', () => {
     const h = makeHarness({ nodes: [user(1, 'try'), assistant(2, 'truncated'), turnMaxTokens(3)] })
     const view = render(<h.ChatView {...h.props} />)

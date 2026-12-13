@@ -6,6 +6,7 @@ import { fileExtension, FileTypeIcon, fileSizeText, JsonBlock, projectUserText, 
 import type { ChatNodeOwnerProps, ChatNodeViewProps, ChatViewSlotProps } from '../contract/slots.ts'
 import type { ModelRetryNode, TurnErrorNode, UserMessageNode } from '../contract/snapshot.ts'
 import { CompactionItem } from './CompactionItem.tsx'
+import { readProviderFailure } from './provider-failure.ts'
 import { ContextInjectionRow } from './ContextInjectionRow.tsx'
 import { MessageIconActions } from './MessageIconActions.tsx'
 import { UndoDialog, type UndoDialogProps } from './undo-dialog.tsx'
@@ -57,7 +58,14 @@ function failureMessage(
 ): string {
   if (code === 'AUTH') return t('message.failure.auth')
   if (code === 'QUOTA') return t('message.failure.quota')
-  return message
+  const provider = readProviderFailure(message)
+  if (provider === undefined) return message
+  const { status, detail } = provider
+  if (status === 404) {
+    const hint = t('message.failure.notFound')
+    return detail === undefined || detail === 'Not Found' ? hint : `${hint} (${detail})`
+  }
+  return detail ?? t('message.failure.status', { status: status as number })
 }
 
 function ModelRetryItem({ node, active, t }: {
