@@ -120,7 +120,7 @@ export function UpdaterRow({ t }: UpdaterRowProps) {
     if (check?.error) return t('updater.error')
     if (check?.available) {
       const sha = (check.remote?.commitShort ?? check.remote?.shortSha)
-        ? ` (${check.remote?.commitShort ?? check.remote?.shortSha})`
+        ? ` (${check.remote.commitShort ?? check.remote.shortSha})`
         : ''
       return `${t('updater.available')}${sha}`
     }

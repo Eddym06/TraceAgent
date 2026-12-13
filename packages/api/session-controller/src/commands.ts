@@ -450,10 +450,11 @@ export class SessionCommandController {
    * @param agent - the Session's Agent.
    * @param turn - turn to run again.
    * @param keepFiles - whether the user chose to leave the files as they are.
+   * @returns the log position of the turn's start.
    * @throws RemoteError when the Agent is busy, the turn is unknown, history before it was compacted
    *   after it started, it ran on an isolated copy, or its file changes are still applied.
    */
-  private async assertRewindable(agent: Agent, turn: number, keepFiles: boolean): Promise<void> {
+  private async assertRewindable(agent: Agent, turn: number, keepFiles: boolean): Promise<number> {
     const sessionId = agent.session.id
     const refuse = (message: string): never => {
       throw new RemoteError('session/fork-unavailable', message, { sessionId })
@@ -461,7 +462,8 @@ export class SessionCommandController {
     if (agent.status !== 'idle' || agent.inbox.nextTurn.length > 0 || agent.inbox.nextStep.length > 0) {
       throw new RemoteError('session/agent-busy', 'wait for the agent to finish before running a turn again', { reason: 'busy' })
     }
-    const events = agent.session.snapshotEvents()
+    using observed = await this.ctx.sessionQuery.observeSession(sessionId)
+    const events = observed.events
     const start = events.findLast(event => event.type === 'turn/start' && event.data.turn === turn)
     if (start?.type !== 'turn/start') return refuse('that turn does not exist')
     // A summary written after the turn started can stand for messages from before it.
@@ -471,6 +473,7 @@ export class SessionCommandController {
     }
     if (start.data.rewindable === true) return refuse('this turn ran on an isolated copy; branch from it instead')
     if (!keepFiles && start.data.undo !== undefined) await this.requireJournalUndone(sessionId, start.data.undo.journalTurn)
+    return start.seq
   }
 
   /**
@@ -617,7 +620,9 @@ export class SessionCommandController {
     }
     const agent = await this.resolveAgent(request.sessionId)
     if (hasPromptRequest(agent, request.requestId)) return { accepted: true }
-    if (request.rewindTurn !== undefined) await this.assertRewindable(agent, request.rewindTurn, request.keepFiles === true)
+    const rewindSeq = request.rewindTurn === undefined
+      ? undefined
+      : await this.assertRewindable(agent, request.rewindTurn, request.keepFiles === true)
     const selection = this.agents.selectionFor(agent).current
     if (!routeServed(this.ctx, selection.provider)) {
       throw new RemoteError(
@@ -630,7 +635,7 @@ export class SessionCommandController {
       kind: 'user',
       rpcId: request.requestId,
       ...(clientTimeZone === undefined ? {} : { clientTimeZone }),
-      ...(request.rewindTurn === undefined ? {} : { rewindTurn: request.rewindTurn }),
+      ...(rewindSeq === undefined ? {} : { rewindTurn: request.rewindTurn as number, rewindSeq }),
     }
     const hasImage = request.content.some(part => part.type === 'image')
     const admit = async (): Promise<SessionPromptValue> => {

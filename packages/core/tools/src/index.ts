@@ -1767,7 +1767,7 @@ export class ToolRuntime extends Service {
     return this.markCanonical(exec, {
       ...result,
       ...decision.content !== undefined ? { content: decision.content } : {},
-      ...'meta' in decision && decision.meta !== undefined ? { meta: decision.meta } : {},
+      ...'meta' in decision ? { meta: decision.meta } : {},
       ...additionalContexts.length > 0 ? { additionalContexts } : {},
     })
   }

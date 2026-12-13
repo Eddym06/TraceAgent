@@ -34,7 +34,7 @@ import type {} from '@eddym06/traceagent-session-projection'
 import type { Context } from '@eddym06/cordis'
 import { ReactLoopInbox } from './inbox.ts'
 import { RuntimeContextProjection } from './runtime-context.ts'
-import { rewindSurface, rewindTurnOf } from './rewind.ts'
+import { rewindSeqOf, rewindSurface } from './rewind.ts'
 import { AssistantStreamAttempt } from './assistant-stream.ts'
 import { SystemPromptProjection } from './runtime-context.ts'
 import { executeToolCalls } from './tool-calls.ts'
@@ -304,7 +304,7 @@ export class ReactLoopAgent implements Agent {
     }
     phase.turn = turn
     // Before the first step, so context that the rewind hides is injected again.
-    const rewindFrom = rewindTurnOf(this.inbox.nextTurn[0])
+    const rewindFrom = rewindSeqOf(this.inbox.nextTurn[0])
     if (rewindFrom !== undefined) rewindSurface(this.session, rewindFrom, turn)
     let turnEnds: TurnEndReason | null = null
     let target: InboxTarget = 'next-turn'

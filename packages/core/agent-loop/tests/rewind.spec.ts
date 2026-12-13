@@ -7,16 +7,16 @@ import SystemPrompt from '@eddym06/traceagent-system-prompt'
 import ToolRuntime from '@eddym06/traceagent-tools'
 import AgentRegistry from '@eddym06/traceagent-agent'
 import AgentLoop from '@eddym06/traceagent-agent-loop'
-import { rewindTurnOf } from '../src/rewind.ts'
+import { rewindSeqOf } from '../src/rewind.ts'
 import { MockAdapter, textResponse } from './mock-adapter.ts'
 
-describe('rewindTurnOf', () => {
-  it('reads the turn only from a user prompt that asks to run again', () => {
+describe('rewindSeqOf', () => {
+  it('reads the position only from a user prompt that asks to run again', () => {
     const content = [{ type: 'text' as const, text: 'x' }]
-    expect(rewindTurnOf(undefined)).toBeUndefined()
-    expect(rewindTurnOf(createUserMessage({ content, source: { kind: 'user' } }))).toBeUndefined()
-    expect(rewindTurnOf(createUserMessage({ content, source: { kind: 'user', rewindTurn: 2 } as never }))).toBe(2)
-    expect(rewindTurnOf(createUserMessage({ content, source: { kind: 'plugin', plugin: 'x' } }))).toBeUndefined()
+    expect(rewindSeqOf(undefined)).toBeUndefined()
+    expect(rewindSeqOf(createUserMessage({ content, source: { kind: 'user' } }))).toBeUndefined()
+    expect(rewindSeqOf(createUserMessage({ content, source: { kind: 'user', rewindSeq: 2 } as never }))).toBe(2)
+    expect(rewindSeqOf(createUserMessage({ content, source: { kind: 'plugin', plugin: 'x' } }))).toBeUndefined()
   })
 })
 
@@ -40,17 +40,19 @@ describe('running a turn again', () => {
         resolve()
       })
     })
-    const send = async (text: string, rewindTurn?: number): Promise<void> => {
+    const startOfTurn = (turn: number): number =>
+      agent.session.snapshotEvents().find(event => event.type === 'turn/start' && event.data.turn === turn)!.seq
+    const send = async (text: string, rewindSeq?: number): Promise<void> => {
       const settled = idle()
       agent.followup(createUserMessage({
         content: [{ type: 'text', text }],
-        source: { kind: 'user', ...rewindTurn === undefined ? {} : { rewindTurn } } as never,
+        source: { kind: 'user', ...rewindSeq === undefined ? {} : { rewindSeq } } as never,
       }))
       await settled
     }
     await send('first')
     await send('second')
-    await send('first, again', 1)
+    await send('first, again', startOfTurn(1))
 
     const texts = adapter.requests.at(-1)!.messages
       .flatMap(message => message.content.flatMap(block => block.type === 'text' ? [block.text] : []))

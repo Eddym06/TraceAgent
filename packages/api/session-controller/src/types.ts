@@ -564,7 +564,7 @@ export type SessionRequestId = Branded<'session-request-id'>
 declare module '@eddym06/traceagent-llm' {
   interface MessageSourceMap {
     /** Browser prompt correlation and optional Host-validated time zone. */
-    'user-rpc': { kind: 'user'; rpcId: SessionRequestId; clientTimeZone?: string; rewindTurn?: number }
+    'user-rpc': { kind: 'user'; rpcId: SessionRequestId; clientTimeZone?: string; rewindTurn?: number; rewindSeq?: number }
   }
 }
 

@@ -299,19 +299,23 @@ describe('session fork rewinding to an in-place turn', () => {
   })
 
   /** Drive the check a rewinding prompt runs, over a bare idle Agent whose log holds `events`. */
-  const rewindable = (commands: unknown, events: unknown[], turn: number, keepFiles = false, status = 'idle') =>
-    (commands as { assertRewindable: (agent: unknown, turn: number, keepFiles: boolean) => Promise<void> }).assertRewindable({
-      status, inbox: { nextTurn: [], nextStep: [] }, session: { id: sessionId, snapshotEvents: () => events },
-    }, turn, keepFiles)
+  const rewindable = (commands: unknown, events: unknown[], turn: number, keepFiles = false, status = 'idle') => {
+    const host = commands as {
+      ctx: { sessionQuery: { observeSession: unknown } }
+      assertRewindable: (agent: unknown, turn: number, keepFiles: boolean) => Promise<number>
+    }
+    host.ctx.sessionQuery.observeSession = async () => ({ events, [Symbol.dispose]() {} })
+    return host.assertRewindable({ status, inbox: { nextTurn: [], nextStep: [] }, session: { id: sessionId } }, turn, keepFiles)
+  }
   const turnStart = (seq: number, turn: number, data: Record<string, unknown> = {}) => ({ seq, type: 'turn/start', data: { turn, rewindable: false, ...data } })
 
   it('runs a turn again once its files are undone, or at once when the user keeps them', async () => {
     const events = [turnStart(0, 1, { undo: { state: 'tracking', journalTurn: 1 } })]
     const applied = controller({ undo: { undo: vi.fn(async () => report), timeline: async () => timelineOf({ turn: 1 }) } })
     await expect(rewindable(applied, events, 1)).rejects.toMatchObject({ code: 'session/fork-unavailable' })
-    await expect(rewindable(applied, events, 1, true)).resolves.toBeUndefined()
+    await expect(rewindable(applied, events, 1, true)).resolves.toBe(0)
     const undone = controller({ undo: { undo: vi.fn(async () => report), timeline: async () => timelineOf({ turn: 1, undone: true }) } })
-    await expect(rewindable(undone, [turnStart(0, 1)], 1)).resolves.toBeUndefined()
+    await expect(rewindable(undone, [turnStart(0, 1)], 1)).resolves.toBe(0)
   })
 
   it('refuses to run again while busy, for an unknown turn, past a summary, or on an isolated copy', async () => {
