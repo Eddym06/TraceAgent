@@ -7,9 +7,14 @@ import electronUpdater, { type AppUpdater } from 'electron-updater'
 import type { DesktopUpdateState } from './ipc.ts'
 const { autoUpdater } = electronUpdater
 
-/** Checks, downloads, and installs one complete Desktop release. */
+/**
+ * Checks, downloads, and installs one complete Desktop release. With automatic updates on, a release
+ * downloads while the application keeps running and installs when the person restarts or quits.
+ */
 export class DesktopUpdateCoordinator {
   private availableVersion: string | undefined
+  private downloadedVersion: string | undefined
+  private downloadOperation: { version: string; done: Promise<void> } | undefined
   private checkOperation: Promise<DesktopUpdateState> | undefined
   private installOperation: Promise<DesktopUpdateState> | undefined
 
@@ -18,6 +23,7 @@ export class DesktopUpdateCoordinator {
    * @param beforeRestart - stop application-owned processes before replacement.
    * @param updater - Electron artifact updater; replaceable for tests.
    * @param enabled - whether this packaged process carries updater configuration.
+   * @param autoUpdate - whether to download a found release without being asked.
    */
   constructor(
     private readonly publish: (state: DesktopUpdateState) => DesktopUpdateState,
@@ -28,9 +34,19 @@ export class DesktopUpdateCoordinator {
     ),
     private readonly autoUpdate: () => boolean = () => false,
   ) {
-    const auto = this.autoUpdate()
-    this.updater.autoDownload = auto
-    this.updater.autoInstallOnAppQuit = auto
+    this.updater.autoDownload = false
+    // Only a release this coordinator downloaded can be installed on quit.
+    this.updater.autoInstallOnAppQuit = true
+  }
+
+  /** Version that is downloaded and installs on the next restart or quit, if any. */
+  get readyVersion(): string | undefined {
+    return this.downloadedVersion
+  }
+
+  /** Whether a release is downloading now; a restart would have to wait for it. */
+  get downloading(): boolean {
+    return this.downloadOperation !== undefined
   }
 
   /** Check the configured Desktop release stream and retain an available version. */
@@ -41,7 +57,7 @@ export class DesktopUpdateCoordinator {
     return this.checkOperation
   }
 
-  /** Wait for an in-flight check, then download and install its retained release. */
+  /** Wait for an in-flight check, download its release if needed, then restart into it. */
   async install(): Promise<DesktopUpdateState> {
     if (this.installOperation !== undefined) return this.installOperation
     this.installOperation = (async () => {
@@ -52,7 +68,8 @@ export class DesktopUpdateCoordinator {
   }
 
   private async doCheck(): Promise<DesktopUpdateState> {
-    this.publish({ phase: 'checking' })
+    // A downloaded release stays offered while a later check runs or fails.
+    if (this.downloadedVersion === undefined) this.publish({ phase: 'checking' })
     try {
       if (!this.enabled()) {
         this.availableVersion = undefined
@@ -62,14 +79,24 @@ export class DesktopUpdateCoordinator {
       const version = result?.isUpdateAvailable === true ? result.updateInfo.version : undefined
       this.availableVersion = version
       if (version === undefined) {
+        this.downloadedVersion = undefined
         return this.publish({ phase: 'idle' })
       }
+      if (version === this.downloadedVersion) return this.publish({ phase: 'ready', version })
+      this.downloadedVersion = undefined
       const availableState = this.publish({ phase: 'available', version })
       if (this.autoUpdate()) {
-        void this.install()
+        // In the background: a failure leaves the release offered, and a restart tries again.
+        void this.download(version).then(() => {
+          this.publish({ phase: 'ready', version })
+        }).catch((error: unknown) => {
+          console.error(error)
+          this.publish({ phase: 'available', version })
+        })
       }
       return availableState
     } catch (error) {
+      if (this.downloadedVersion !== undefined) return this.publish({ phase: 'ready', version: this.downloadedVersion })
       this.availableVersion = undefined
       return this.publish({
         phase: 'error',
@@ -78,18 +105,33 @@ export class DesktopUpdateCoordinator {
     }
   }
 
+  /** Download one release once, shared by the background download and an install waiting for it. */
+  private download(version: string): Promise<void> {
+    if (this.downloadOperation?.version === version) return this.downloadOperation.done
+    const done = (async () => {
+      await this.updater.downloadUpdate()
+      this.downloadedVersion = version
+    })().finally(() => {
+      if (this.downloadOperation?.version === version) this.downloadOperation = undefined
+    })
+    this.downloadOperation = { version, done }
+    return done
+  }
+
   private async doInstall(): Promise<DesktopUpdateState> {
     const version = this.availableVersion
     if (version === undefined) {
       throw new Error('desktop update: no verified update is available')
     }
-    this.publish({ phase: 'installing', version })
     try {
-      await this.updater.downloadUpdate()
-      this.availableVersion = undefined
+      if (version !== this.downloadedVersion) {
+        this.publish({ phase: 'installing', version })
+        await this.download(version)
+      }
       const ready = this.publish({ phase: 'ready', version })
       await this.beforeRestart()
-      this.updater.quitAndInstall(false, true)
+      // Silent install into the same directory, then start the application again.
+      this.updater.quitAndInstall(true, true)
       return ready
     } catch (error) {
       return this.publish({

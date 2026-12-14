@@ -316,6 +316,8 @@ async function main(): Promise<void> {
     updateState = state
     if (state.phase === 'checking') updateCheckStarted = true
     else if (updateCheckStarted) updateCheckSettled = true
+    // The notes are fetched while the network is known to work, ahead of an install on quit.
+    if (state.phase === 'ready') void fetchRemoteManifest()
     for (const window of BrowserWindow.getAllWindows()) {
       window.webContents.send(DESKTOP_IPC.updatesState, state)
     }
@@ -419,7 +421,7 @@ async function main(): Promise<void> {
     },
     undefined,
     undefined,
-    () => false,
+    () => readUpdaterPrefs().autoUpdate,
   )
 
   const nativeUpdaterEnabled = (): boolean => (
@@ -446,6 +448,9 @@ async function main(): Promise<void> {
     return cachedRemoteManifest
   }
 
+  const updateOffered = (): boolean => updateState.phase === 'installing' || updateState.phase === 'ready'
+    || (updateState.phase === 'available' && !updates.downloading)
+
   const handlePackagedUpdaterRequest = async (request: Request, url: URL): Promise<Response> => {
     const jsonResponse = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), {
       status,
@@ -456,7 +461,7 @@ async function main(): Promise<void> {
       if (url.searchParams.get('check') === '1' || !updateCheckSettled) {
         await updates.check()
       }
-      const available = updateState.phase === 'available' || updateState.phase === 'installing' || updateState.phase === 'ready'
+      const available = updateOffered()
       const remote = available ? (cachedRemoteManifest ?? await fetchRemoteManifest()) : cachedRemoteManifest
       const prefs = readUpdaterPrefs()
       return jsonResponse({
@@ -488,7 +493,7 @@ async function main(): Promise<void> {
       }
       if (body.action === 'check') {
         await updates.check()
-        const available = updateState.phase === 'available' || updateState.phase === 'installing' || updateState.phase === 'ready'
+        const available = updateOffered()
         const remote = available ? await fetchRemoteManifest() : cachedRemoteManifest
         return jsonResponse({
           ...readUpdaterPrefs(),
@@ -666,7 +671,7 @@ async function main(): Promise<void> {
       }
       return
     }
-    if (state.phase !== 'available') {
+    if (state.phase !== 'available' && state.phase !== 'ready') {
       if (manual) {
         await dialog.showMessageBox({
           type: 'info',
@@ -801,6 +806,13 @@ async function main(): Promise<void> {
     if (shellInstallerOwnsQuit || quitting) return
     event.preventDefault()
     quitting = true
+    // A downloaded release installs as the application quits: leave its notes for the next start.
+    const pending = updates.readyVersion
+    if (pending !== undefined) {
+      const version = cachedRemoteManifest?.updateVersion || pending
+      writeUpdaterNotes(cachedRemoteManifest?.updateFile || `UPDATEv${version}.md`, version,
+        cachedRemoteManifest?.updateMarkdown ?? `# Novedades de TraceAgent ${version}\n`)
+    }
     void backend.close().catch((error: unknown) => { console.error(error) }).finally(() => { app.quit() })
   })
 
