@@ -167,6 +167,19 @@ export class WebRuntime extends Service {
   }
 
   /**
+   * Run one search through a named provider, for a provider that delegates.
+   * @param id - registered search provider id.
+   * @param request - the query and optional result limit.
+   * @param signal - optional cancellation signal forwarded to the provider.
+   * @returns that provider's results, capped to `request.maxResults`.
+   * @throws {@link WebError} when the provider is not registered or unusable.
+   */
+  async searchWith(id: string, request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
+    const provider = resolveProvider({ providers: this.searchProviders, configuredId: id })
+    return capSources(await provider.search(request, signal), request.maxResults)
+  }
+
+  /**
    * Retrieve one URL through the selected provider. Resolves the provider at
    * call time with the selection rules above; throws {@link WebError} when the
    * capability cannot run. A non-2xx response is a result, not a throw.

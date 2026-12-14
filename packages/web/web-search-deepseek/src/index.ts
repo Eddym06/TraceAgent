@@ -25,6 +25,7 @@ import type { DeepSeekSearchProviderOptions } from './provider.ts'
 
 export {
   DeepSeekSearchProvider,
+  mapAnthropicResponse,
   DEEPSEEK_DEFAULT_API_VERSION,
   DEEPSEEK_DEFAULT_BASE_URL,
   DEEPSEEK_DEFAULT_MAX_TOKENS,

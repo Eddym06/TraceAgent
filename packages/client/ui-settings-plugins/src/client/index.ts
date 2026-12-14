@@ -28,6 +28,8 @@ import type { PluginsSettingsSectionInjected, PluginsSettingsTabEntry } from './
 import { SubagentModelSelectionCard } from './SubagentModelSelectionCard.tsx'
 import { TodoReminderCard } from './TodoReminderCard.tsx'
 import { WebSearchCard } from './WebSearchCard.tsx'
+import { WebSearchEnginesCard } from './WebSearchEnginesCard.tsx'
+import { WEB_SEARCH_ENGINES_NS, WebSearchEnginesCardController } from './web-search-engines-card-controller.ts'
 import { AGENT_LOOP_NS, AgentLoopCardController } from './agent-loop-card-controller.ts'
 import { SHELL_NS, BashCardController } from './bash-card-controller.ts'
 import { ConfigurablePluginsTabController } from './tab-store.ts'
@@ -73,6 +75,8 @@ export function apply(ctx: ClientContext): void {
   const todoReminder = new TodoReminderCardController(ctx.settingsScope.bind({ namespace: TODO_REMINDER_NS }))
   const webSearch = new WebSearchCardController(
     ctx.settingsScope.bind({ namespace: WEB_SEARCH_NS }), ctx)
+  const webEngines = new WebSearchEnginesCardController(
+    ctx.settingsScope.bind({ namespace: WEB_SEARCH_ENGINES_NS }), ctx)
   const subagentModelSelection = new SubagentModelSelectionCardController(
     ctx.settingsScope.bind({ namespace: SUBAGENT_MODEL_SELECTION_NS }),
     ctx,
@@ -82,7 +86,10 @@ export function apply(ctx: ClientContext): void {
   // scope publishes nothing when one is written. This is the only signal that
   // a key written on another surface reached the Host.
   ctx.effect(
-    () => ctx.remote.$on('credentials/reference-updated', (ref) => { webSearch.refreshCredential(ref) }),
+    () => ctx.remote.$on('credentials/reference-updated', (ref) => {
+      webSearch.refreshCredential(ref)
+      webEngines.refreshCredential(ref)
+    }),
     'ui-settings-plugins: credential invalidations',
   )
   ctx.effect(
@@ -195,6 +202,12 @@ export function apply(ctx: ClientContext): void {
       locale: NS,
       inject: () => subagentModelSelection.inject(),
     }, SubagentModelSelectionCard)
+    yield ctx.slots.register({
+      name: 'settings.plugin.item',
+      key: WEB_SEARCH_ENGINES_NS,
+      locale: NS,
+      inject: () => webEngines.inject(),
+    }, WebSearchEnginesCard)
     yield ctx.slots.register({
       name: 'settings.plugin.item',
       key: WEB_SEARCH_NS,

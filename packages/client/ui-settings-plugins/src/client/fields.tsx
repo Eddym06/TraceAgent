@@ -122,3 +122,33 @@ export function SecretField(props: Pick<FieldProps, 'id' | 'label' | 'hint' | 't
     </div>
   )
 }
+
+/**
+ * A staged choice among fixed values.
+ * @param props - the field's copy, the staged value, its options, and the edit action.
+ * @returns the labelled control.
+ */
+export function SelectField(props: Pick<FieldProps, 'id' | 'label' | 'hint' | 'disabled'> & {
+  value: string
+  /** Value and label of each choice, in order. */
+  options: readonly (readonly [string, string])[]
+  onSelect: (value: string) => void
+}) {
+  return (
+    <div className={css.field}>
+      <div className={css.head}>
+        <label className={css.label} htmlFor={props.id}>{props.label}</label>
+      </div>
+      <select
+        id={props.id}
+        className={css.input}
+        value={props.value}
+        disabled={props.disabled}
+        onChange={(event) => { props.onSelect(event.target.value) }}
+      >
+        {props.options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+      <p className={css.hint}>{props.hint}</p>
+    </div>
+  )
+}

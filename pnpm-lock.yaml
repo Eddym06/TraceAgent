@@ -1839,6 +1839,9 @@ importers:
       '@eddym06/traceagent-web-search-obscura':
         specifier: workspace:^
         version: link:../../web/web-search-obscura
+      '@eddym06/traceagent-web-search-providers':
+        specifier: workspace:^
+        version: link:../../web/web-search-providers
       '@eddym06/traceagent-workflow-worker-thread':
         specifier: workspace:^
         version: link:../../workflow/workflow-worker-thread
@@ -12165,6 +12168,46 @@ importers:
         specifier: workspace:^
         version: link:../web
 
+  packages/web/web-search-providers:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-web-search-deepseek':
+        specifier: workspace:^
+        version: link:../web-search-deepseek
+      '@eddym06/traceagent-web-search-exa':
+        specifier: workspace:^
+        version: link:../web-search-exa
+      '@eddym06/traceagent-web-search-perplexity':
+        specifier: workspace:^
+        version: link:../web-search-perplexity
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-credentials':
+        specifier: workspace:^
+        version: link:../../credentials/credentials
+      '@eddym06/traceagent-credentials-local':
+        specifier: workspace:^
+        version: link:../../credentials/credentials-local
+      '@eddym06/traceagent-launch-environment':
+        specifier: workspace:^
+        version: link:../../util/launch-environment
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-settings':
+        specifier: workspace:^
+        version: link:../../settings/settings
+      '@eddym06/traceagent-web':
+        specifier: workspace:^
+        version: link:../web
+
   packages/webhook/webhook:
     dependencies:
       '@eddym06/traceagent-brand':
@@ -12902,6 +12945,9 @@ importers:
       '@eddym06/traceagent-web-search-perplexity':
         specifier: workspace:^
         version: link:../../packages/web/web-search-perplexity
+      '@eddym06/traceagent-web-search-providers':
+        specifier: workspace:^
+        version: link:../../packages/web/web-search-providers
       '@eddym06/traceagent-workflow':
         specifier: workspace:^
         version: link:../../packages/workflow/workflow

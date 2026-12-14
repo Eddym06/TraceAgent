@@ -42,7 +42,7 @@ describe('ta-base bundle', () => {
     })
     expect(rows.filter(row => row.id === 'subagent-codex')).toHaveLength(0)
     expect(rows.filter(row => row.id === 'subagent-claude-code')).toHaveLength(0)
-    expect(rows.find(row => row.id === 'web')?.config).toMatchObject({ searchProvider: 'deepseek-official', searchFallbackProvider: 'obscura', fetchProvider: 'http' })
+    expect(rows.find(row => row.id === 'web')?.config).toMatchObject({ searchProvider: 'auto', searchFallbackProvider: 'obscura', fetchProvider: 'http' })
     expect(rows.find(row => row.id === 'web-search-obscura')).toMatchObject({ name: '@eddym06/traceagent-web-search-obscura' })
     expect(rows.find(row => row.id === 'web-search-deepseek')).toMatchObject({ name: '@eddym06/traceagent-web-search-deepseek' })
     expect(rows.find(row => row.id === 'web-fetch-http')).toBeDefined()

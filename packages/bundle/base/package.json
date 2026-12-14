@@ -132,6 +132,7 @@
     "@eddym06/traceagent-web-fetch-http": "workspace:^",
     "@eddym06/traceagent-web-search-deepseek": "workspace:^",
     "@eddym06/traceagent-web-search-obscura": "workspace:^",
+    "@eddym06/traceagent-web-search-providers": "workspace:^",
     "@eddym06/traceagent-workflow-worker-thread": "workspace:^",
     "@eddym06/traceagent-workspace-branch-view": "workspace:^",
     "@eddym06/traceagent-workspace-change-journal": "workspace:^",

@@ -459,8 +459,8 @@
     # The shared base enables the stable model-facing web_search and web_fetch
     # tools. The Web app disables this host row and composes both tools per agent
     # preset; products with a stricter network policy override tool-web. Search is
-    # served by DeepSeek's native search with the DEEPSEEK_API_KEY credential, which
-    # costs one model turn per search. Without the key, or when that request fails,
+    # served by the auto provider: the session's model provider searches with its
+    # own key, else the chosen external service, else DeepSeek. When none answers,
     # a managed Obscura headless engine answers: it starts with the process, runs on
     # loopback, needs no key, and reads public result pages, which may refuse it.
     # Its pinned release is downloaded and SHA-256 verified on first use (under
@@ -471,9 +471,12 @@
     - id: web
       name: '@eddym06/traceagent-web'
       config:
-        searchProvider: deepseek-official
+        searchProvider: auto
         searchFallbackProvider: obscura
         fetchProvider: http
+
+    - id: web-search-providers
+      name: '@eddym06/traceagent-web-search-providers'
 
     - id: web-search-deepseek
       name: '@eddym06/traceagent-web-search-deepseek'

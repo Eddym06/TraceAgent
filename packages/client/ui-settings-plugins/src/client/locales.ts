@@ -11,6 +11,8 @@ export type PluginsSettingsLocaleKey =
   | 'todoReminderTitle' | 'todoReminderDescription' | 'todoReminderAfter' | 'todoReminderAfterHint'
   | 'todoReminderMax' | 'todoReminderMaxHint'
   | 'webSearchTitle' | 'webSearchDescription'
+  | 'webEnginesTitle' | 'webEnginesDescription' | 'webEnginesEngine' | 'webEnginesEngineHint' | 'webEnginesAuto'
+  | 'webEnginesLocal' | 'webEnginesExternal' | 'webEnginesExternalHint' | 'webEnginesNone' | 'webEnginesKeyUnset'
   | 'webSearchApiKey' | 'webSearchApiKeyHint' | 'webSearchApiKeySet' | 'webSearchApiKeyUnset'
   | 'webSearchBaseUrl' | 'webSearchBaseUrlHint' | 'webSearchMaxUses' | 'webSearchMaxUsesHint'
   | 'subagentModelSelectionTitle' | 'subagentModelSelectionDescription'
@@ -55,7 +57,17 @@ export const en: Record<PluginsSettingsLocaleKey, string> = {
   todoReminderAfterHint: 'Tool calls without a task list update, while tasks remain unfinished, before the agent is reminded. 0 turns the reminder off.',
   todoReminderMax: 'Reminders in a row',
   todoReminderMaxHint: 'How many reminders the agent may ignore before it is left alone until it updates the list or you write again. 0 turns the reminder off.',
-  webSearchTitle: 'Web search',
+  webEnginesTitle: 'Search engine',
+  webEnginesDescription: 'Which service answers web searches. Model providers search with the key already set under Models.',
+  webEnginesEngine: 'Engine',
+  webEnginesEngineHint: 'Automatic asks the provider of the model in use, then your external service, then DeepSeek.',
+  webEnginesAuto: 'Automatic, by the model in use',
+  webEnginesLocal: 'Local engine, no key',
+  webEnginesExternal: 'External service',
+  webEnginesExternalHint: 'Used when the model provider has no search of its own.',
+  webEnginesNone: 'None',
+  webEnginesKeyUnset: 'No key is configured.',
+  webSearchTitle: 'DeepSeek search',
   webSearchDescription: 'The DeepSeek search provider.',
   webSearchApiKey: 'API key',
   webSearchApiKeyHint: 'Stored outside the settings file. Leave blank to keep the current key.',
@@ -117,7 +129,17 @@ export const es: Record<PluginsSettingsLocaleKey, string> = {
   todoReminderAfterHint: 'Llamadas a herramientas sin actualizar la lista de tareas, mientras queden tareas sin terminar, antes de avisar al agente. 0 desactiva el aviso.',
   todoReminderMax: 'Avisos seguidos',
   todoReminderMaxHint: 'Cuántos avisos puede ignorar el agente antes de dejarlo en paz hasta que actualice la lista o tú escribas de nuevo. 0 desactiva el aviso.',
-  webSearchTitle: 'Búsqueda web',
+  webEnginesTitle: 'Buscador web',
+  webEnginesDescription: 'Qué servicio responde las búsquedas. Los proveedores de modelos buscan con la clave que ya pusiste en Modelos.',
+  webEnginesEngine: 'Buscador',
+  webEnginesEngineHint: 'Automático pregunta al proveedor del modelo en uso, después a tu servicio externo y después a DeepSeek.',
+  webEnginesAuto: 'Automático, según el modelo en uso',
+  webEnginesLocal: 'Motor local, sin clave',
+  webEnginesExternal: 'Servicio externo',
+  webEnginesExternalHint: 'Se usa cuando el proveedor del modelo no tiene búsqueda propia.',
+  webEnginesNone: 'Ninguno',
+  webEnginesKeyUnset: 'No hay ninguna clave configurada.',
+  webSearchTitle: 'Búsqueda de DeepSeek',
   webSearchDescription: 'El proveedor de búsqueda de DeepSeek.',
   webSearchApiKey: 'Clave de API',
   webSearchApiKeyHint: 'Se guarda fuera del archivo de ajustes. Déjala en blanco para conservar la clave actual.',

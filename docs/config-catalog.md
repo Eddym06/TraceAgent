@@ -4024,7 +4024,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/web/web-search-deepseek/src/index.ts:46`](../packages/web/web-search-deepseek/src/index.ts)
+Source: [`packages/web/web-search-deepseek/src/index.ts:47`](../packages/web/web-search-deepseek/src/index.ts)
 
 <a id="eddym06traceagent-web-search-exa"></a>
 
@@ -4101,6 +4101,24 @@ export interface Config {
 ```
 
 Source: [`packages/web/web-search-perplexity/src/index.ts:30`](../packages/web/web-search-perplexity/src/index.ts)
+
+<a id="eddym06traceagent-web-search-providers"></a>
+
+## `@eddym06/traceagent-web-search-providers`
+
+Requires: `web`
+
+```ts config-catalog
+/** The person's choice of search engine. */
+export interface Config {
+  /** `auto`, or the id of the one engine to use. */
+  engine?: string
+  /** External service used when the model provider cannot search: `brave`, `exa`, `perplexity`, or empty. */
+  external?: string
+}
+```
+
+Source: [`packages/web/web-search-providers/src/index.ts:46`](../packages/web/web-search-providers/src/index.ts)
 
 <a id="eddym06traceagent-webhook-github"></a>
 

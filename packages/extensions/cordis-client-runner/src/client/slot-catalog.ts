@@ -1962,6 +1962,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-settings-plugins AgentLoopCard',
       'client-ui-settings-plugins TodoReminderCard',
       'client-ui-settings-plugins SubagentModelSelectionCard',
+      'client-ui-settings-plugins WebSearchEnginesCard',
       'client-ui-settings-plugins WebSearchCard',
     ],
     replaceRisk: 'none',
