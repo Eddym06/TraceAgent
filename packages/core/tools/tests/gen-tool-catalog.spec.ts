@@ -38,7 +38,7 @@ describe('gen-tool-catalog collectToolCatalog', () => {
       'multi_file_edit', 'ports', 'ports', 'present', 'propose_next_actions', 'pwsh', 'pwsh', 'ralph',
       'read', 'read_document', 'read_document', 'read_image', 'replace_lines', 'run_code', 'run_tests', 'run_tests', 'schedule_create', 'schedule_delete',
       'schedule_list', 'send_message', 'send_message', 'session_event_read', 'session_event_search',
-      'session_event_trace', 'session_search', 'session_trace', 'skill', 'spawn_teammate',
+      'session_event_trace', 'session_search', 'session_trace', 'show_widget', 'skill', 'spawn_teammate',
       'str_replace_editor', 'subagent', 'team_task_create',
       'team_task_get', 'team_task_list', 'team_task_update', 'terminal_close', 'terminal_list',
       'terminal_open', 'terminal_read', 'terminal_send', 'terminal_signal', 'todo_write',

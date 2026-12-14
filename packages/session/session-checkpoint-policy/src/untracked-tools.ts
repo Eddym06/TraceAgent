@@ -143,6 +143,7 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   // Tools that only read or record session-side state.
   ask_user_question: 'read-only',
   propose_next_actions: 'read-only',
+  show_widget: 'read-only',
   exit_plan_mode: 'read-only',
   todo_write: 'read-only',
   create_goal: 'read-only',

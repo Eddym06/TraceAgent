@@ -35,6 +35,7 @@ describe('tool tracking defaults', () => {
     expect(toolTracking('browser_network')).toBe('read-only')
     expect(toolTracking('browser_perf')).toBe('read-only')
     expect(toolTracking('propose_next_actions')).toBe('read-only')
+    expect(toolTracking('show_widget')).toBe('read-only')
     expect(toolTracking('bash')).toBe(SHELL_NOT_TRACKED)
     expect(toolTracking('mcp__github__create_issue')).toBe(MCP_NOT_TRACKED)
     expect(toolTracking('not_a_registered_tool')).toBe(TOOL_NOT_TRACKED)
