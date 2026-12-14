@@ -2,7 +2,14 @@ import { Fragment, memo, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { PendingSubmission } from '@eddym06/traceagent-api-session-controller/client'
 import type { MessageImageSource } from '@eddym06/traceagent-client-ui-conversation/client'
-import { fileExtension, FileTypeIcon, fileSizeText, JsonBlock, projectUserText, StateDot } from '@eddym06/traceagent-client-ui-primitives'
+import {
+  fileExtension,
+  fileSizeText,
+  JsonBlock,
+  MaterialFileIcon,
+  projectUserText,
+  StateDot,
+} from '@eddym06/traceagent-client-ui-primitives'
 import type { ChatNodeOwnerProps, ChatNodeViewProps, ChatViewSlotProps } from '../contract/slots.ts'
 import type { ModelRetryNode, TurnErrorNode, UserMessageNode } from '../contract/snapshot.ts'
 import { CompactionItem } from './CompactionItem.tsx'
@@ -216,7 +223,7 @@ function UserStyleBubble({
               )
               : (
                 <span key={`file:${index}`} className={css.fileCard} title={attachment.file.name}>
-                  <FileTypeIcon path={attachment.file.name} className={css.fileIcon} />
+                  <MaterialFileIcon name={attachment.file.name} size={28} className={css.fileIcon} />
                   <span className={css.fileContent}>
                     <span className={css.fileName}>{attachment.file.name}</span>
                     <span className={css.fileMeta}>

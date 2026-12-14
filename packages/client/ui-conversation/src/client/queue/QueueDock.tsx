@@ -4,9 +4,18 @@ import type { FileAttachmentRef, ImageAttachmentRef } from '@eddym06/traceagent-
 import type { PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import {
-  IconCheckOutline16, IconChevronDownOutline14, IconChevronUpOutline14, IconCloseOutline16,
-  FileTypeIcon, fileSizeText, IconEditOutline16, IconQueueOutline14, IconSendOutline14,
-  IconTrashOutline16, projectUserText, Tooltip,
+  fileSizeText,
+  IconCheckOutline16,
+  IconChevronDownOutline14,
+  IconChevronUpOutline14,
+  IconCloseOutline16,
+  IconEditOutline16,
+  IconQueueOutline14,
+  IconSendOutline14,
+  IconTrashOutline16,
+  MaterialFileIcon,
+  projectUserText,
+  Tooltip,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { QueueAction, QueueItemId, QueueRow } from '../contract/queue.ts'
 import { NS } from '../locales.ts'
@@ -52,7 +61,7 @@ function queueAttachments(content: QueueRow['content']): Array<
 function QueueFile({ attachment, label }: { attachment: FileAttachmentRef; label: string }) {
   return (
     <span className={css.file} aria-label={label} title={attachment.name}>
-      <span className={css.fileIcon} aria-hidden><FileTypeIcon path={attachment.name} size={16} /></span>
+      <span className={css.fileIcon} aria-hidden><MaterialFileIcon name={attachment.name} size={16} /></span>
       <span className={css.fileName}>{attachment.name}</span>
       <span className={css.fileSize}>{fileSizeText(attachment.bytes)}</span>
     </span>

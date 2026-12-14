@@ -288,12 +288,34 @@ function WorkspacePicker({ workspaces, selectedId, onSelect, t }: {
   )
 }
 
+/** The Workspace Memory opens on: the current Session's, else the most recently active one. */
+function preferredWorkspace(
+  workspaces: readonly { readonly workspaceId: string; readonly sessionIds: readonly string[] }[],
+  current: string | undefined,
+  sessions: Readonly<Partial<Record<string, { readonly updatedAt: number }>>>,
+): string | undefined {
+  const owner = current === undefined ? undefined : workspaces.find(item => item.sessionIds.includes(current))
+  if (owner !== undefined) return owner.workspaceId
+  const activity = (item: { readonly sessionIds: readonly string[] }): number =>
+    Math.max(0, ...item.sessionIds.map(id => sessions[id]?.updatedAt ?? 0))
+  return workspaces.reduce<(typeof workspaces)[number] | undefined>(
+    (latest, item) => latest === undefined || activity(item) > activity(latest) ? item : latest, undefined)?.workspaceId
+}
+
 /**
  * Render the Memory settings section.
  * @param props - see {@link MemorySectionProps}.
  * @returns the section body.
  */
-export function MemorySection({ listWorkspaces, listEntries, remember, forget, t }: MemorySectionProps): ReactNode {
+export function MemorySection({
+  listWorkspaces, listEntries, remember, forget, t, useSessions, useWorkspaces,
+}: MemorySectionProps): ReactNode {
+  // The Workspace of the open Session; with none open, the one with the latest activity.
+  const current = useSessions(state => state.current)
+  const byId = useSessions(state => state.byId)
+  const registry = useWorkspaces(state => state.items)
+  const preferredRef = useRef<string | undefined>(undefined)
+  preferredRef.current = preferredWorkspace(registry, current, byId)
   const [workspaces, setWorkspaces] = useState<AgentMemoryWorkspaceRow[] | undefined>(undefined)
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
   const [state, setState] = useState<EntriesState>({ status: 'loading' })
@@ -305,7 +327,10 @@ export function MemorySection({ listWorkspaces, listEntries, remember, forget, t
     void listWorkspaces().then((rows) => {
       if (!current) return
       setWorkspaces(rows)
-      setSelectedId(previous => previous !== undefined && rows.some(row => row.id === previous) ? previous : rows[0]?.id)
+      const preferred = rows.find(row => row.id === preferredRef.current)?.id
+      setSelectedId(previous => previous !== undefined && rows.some(row => row.id === previous)
+        ? previous
+        : preferred ?? rows[0]?.id)
     })
     return () => { current = false }
   }, [listWorkspaces])

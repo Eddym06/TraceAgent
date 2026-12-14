@@ -5,6 +5,8 @@ import type { Context as ClientContext } from '@eddym06/cordis'
 import type {} from '@eddym06/traceagent-client-ui-settings/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-api-remotes/client'
+import { IconDatabaseOutline16 } from '@eddym06/traceagent-client-ui-primitives'
+import type {} from '@eddym06/traceagent-client-ui-commands/client'
 import { MemorySection } from './MemorySection.tsx'
 import type { MemorySectionInjected } from './MemorySection.tsx'
 import { en, es } from './locales.ts'
@@ -24,9 +26,9 @@ declare module '@eddym06/traceagent-client-ui-slots' {
 export const NS = 'settings.memory'
 
 /** Services required by the Settings registration and generated Remote face. */
-export const inject = ['slots', 'locale', 'remote', 'remote.agentMemoryManager']
+export const inject = ['slots', 'locale', 'remote', 'remote.agentMemoryManager', 'settingsNavigation']
 
-/** Contribute the Memory section to Web Settings, right after Plugins. */
+/** Contribute the Memory section to Web Settings, right after Plugins, and the `/memory` command that opens it. */
 export function apply(ctx: ClientContext): void {
   // Single-locale form: see the doc comment on `locales.ts`'s `en` export.
   ctx.effect(() => ctx.locale.register(NS, { en, es }), 'ui-settings-memory: copy dictionary')
@@ -54,6 +56,17 @@ export function apply(ctx: ClientContext): void {
       return result.value
     },
   }
+
+  ctx.inject(['commandUi'], (scope: ClientContext) => {
+    scope.effect(() => scope.commandUi.register({
+      name: 'memory',
+      label: () => t('commandLabel'),
+      description: () => t('commandDescription'),
+      icon: IconDatabaseOutline16,
+      available: () => true,
+      ui: { kind: 'action', run: () => { ctx.settingsNavigation.open('agent-memory') } },
+    }), 'ui-settings-memory: /memory command')
+  })
 
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',

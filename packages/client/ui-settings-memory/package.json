@@ -30,7 +30,8 @@
       "inject": [
         "@eddym06/traceagent-api-remotes",
         "@eddym06/traceagent-client-ui-settings",
-        "@eddym06/traceagent-client-locale"
+        "@eddym06/traceagent-client-locale",
+        "@eddym06/traceagent-client-ui-commands"
       ],
       "platform": "web"
     }
@@ -48,6 +49,7 @@
     "@eddym06/traceagent-api-remotes": "workspace:^",
     "@eddym06/traceagent-client-locale": "workspace:^",
     "@eddym06/traceagent-client-test-runtime": "workspace:^",
+    "@eddym06/traceagent-client-ui-commands": "workspace:^",
     "@eddym06/traceagent-client-ui-primitives": "workspace:^",
     "@eddym06/traceagent-client-ui-renderer": "workspace:^",
     "@eddym06/traceagent-client-ui-settings": "workspace:^",
