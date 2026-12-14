@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-invariants",
   "description": "Registry service for package-owned TraceAgent runtime invariants",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "publishConfig": {
     "access": "public"
   },

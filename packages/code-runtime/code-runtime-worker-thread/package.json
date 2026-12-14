@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-code-runtime-worker-thread",
   "description": "Worker-thread implementation of the TraceAgent code-execution seam",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-session-title-llm",
   "description": "Shared LLM generation policy for TraceAgent session-title providers",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "publishConfig": {
     "access": "public"
   },
