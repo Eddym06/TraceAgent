@@ -3075,6 +3075,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the provider\'s results, capped to `request.maxResults`.',
       },
       {
+        signature: 'async searchWith(id: string, request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult>',
+        description: 'Run one search through a named provider, for a provider that delegates.',
+        parameters: [{ name: 'id', description: 'registered search provider id.' }, { name: 'request', description: 'the query and optional result limit.' }, { name: 'signal', description: 'optional cancellation signal forwarded to the provider.' }],
+        returns: 'that provider\'s results, capped to `request.maxResults`.',
+        throws: ['{@link WebError} when the provider is not registered or unusable.'],
+      },
+      {
         signature: 'async fetch(request: WebFetchRequest, signal?: AbortSignal): Promise<WebFetchResult>',
         description: 'Retrieve one URL through the selected provider. Resolves the provider at call time with the selection rules above; throws WebError when the capability cannot run. A non-2xx response is a result, not a throw.',
         parameters: [{ name: 'request', description: 'the URL plus retrieval options.' }, { name: 'signal', description: 'optional cancellation signal forwarded to the provider.' }],
