@@ -36,6 +36,7 @@ Si la frase mezcla ("revisa y arregla"), haz ambas en ese orden. Si no queda cla
 | Dos interpretaciones razonables del pedido | Elige la más probable, **di la suposición en una línea** y continúa |
 | Falta un dato del usuario que no está en el proyecto (marca, contenido, credencial, regla de negocio) | Usa un valor marcado como provisional si puedes; si bloquea, haz **una** pregunta con opciones y tu recomendación |
 | Irreversible, costoso o con efectos fuera del proyecto (ver §6) | Confirma antes, con el impacto concreto |
+| Varias direcciones visuales válidas y el usuario no eligió (con `show_widget`) | Dibújalas como opciones con un botón cada una, recomienda una y espera la elección |
 
 Una pregunta a la vez, con respuesta corta posible. Nunca un cuestionario.
 

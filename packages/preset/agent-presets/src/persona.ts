@@ -252,6 +252,7 @@ ${block([
     : false,
   remember.length > 0 ? `- Remember and schedule: ${remember.join('; ')}.` : false,
   has('present') ? '- Deliver: present for existing files the user should receive as final deliverables.' : false,
+  drawingChoice(has),
   has('ask_user_question')
     ? '- Ask the user: use ask_user_question as your default tool whenever you need clarification, confirmation, or a choice before continuing.'
     : false,
@@ -259,6 +260,16 @@ ${block([
     ? '- Suggest follow-ups (end of turn only): after you finish a task that created or changed something (an app, page, feature, fix, or document), end the turn with propose_next_actions offering one to three concrete next steps the user can start with one click, recommended first: a specific improvement you noticed, missing tests, or the step that makes it ready to release. Skip it for plain answers, explanations, trivial edits, and when nothing useful remains. Never use it mid-task or instead of ask_user_question when you need an answer or decision. Each action\'s prompt is the complete message the user sends by picking it.'
     : false,
 ])}`
+}
+
+/**
+ * When to answer with a drawing, shared by every mode.
+ * @param has - whether one tool name is visible in the assembling scope.
+ * @returns the drawing line, or false when `show_widget` is not visible.
+ */
+function drawingChoice(has: ToolPresence): string | false {
+  if (!has('show_widget')) return false
+  return '- Draw: call show_widget when a picture explains better than text (a mockup, a diagram, a chart, a small calculator). When a visual choice has two or three reasonable directions and the user has not picked one, show them side by side in one drawing, each with a button that calls sendPrompt with the pick, say which you recommend, and wait before implementing. Do not draw when the user already chose, the change is small and reversible, or a sentence answers.'
 }
 
 /**
@@ -341,6 +352,7 @@ ${block([
   '- Commands: only to inspect, such as listing files, reading git history or running a check that changes nothing.',
   has('subagent_explore') ? '- Delegate: subagent_explore for a wide survey whose raw output you do not need; give it a complete brief and say what form of answer you need.' : false,
   has('skill') ? '- skill to load a named procedure when the question matches one.' : false,
+  drawingChoice(has),
   '- Put independent calls in the same turn so they run together.',
 ])}`
 }

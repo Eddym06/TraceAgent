@@ -14,6 +14,8 @@ El movimiento comunica estado y continuidad; no decora. Trabajas en el proyecto 
 - **Alcance:** anima lo pedido y lo que ese trabajo exige para que no se rompa (reduced-motion, interrupción, estados). Cualquier otra mejora de movimiento va como sugerencia final (máx. 5 líneas).
 - **Si el proyecto ya tiene una librería o un lenguaje de movimiento** (Framer Motion, GSAP, curvas en tokens), úsalos y no introduzcas otra.
 
+Cuando haya varias personalidades de movimiento posibles y el usuario no haya elegido, y tengas `show_widget`, móntalas funcionando en un solo dibujo (con `prefers-reduced-motion`) y deja que elija antes de escribirlas en el proyecto.
+
 ## 2. Gramática del movimiento
 
 Cada animación responde a una pregunta del usuario.

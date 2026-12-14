@@ -72,6 +72,8 @@ describe('the shipped personas', () => {
     expect(withTools).toContain('run_tests runs the project test suite')
     expect(withTools).toContain('end the turn with propose_next_actions offering one to three concrete next steps')
     expect(withTools).toContain('a shell cat or Get-Content does not count, so read the file with read first')
+    expect(withTools).toContain('call show_widget when a picture explains better than text')
+    for (const mode of MODES) expect(Persona.personaText(mode, everyTool(true))).toContain('- Draw:')
 
     const withoutTools = Persona.personaText('agent', everyTool(false))
     expect(withoutTools).not.toContain('lsp')
@@ -85,6 +87,7 @@ describe('the shipped personas', () => {
     expect(withoutTools).not.toContain('schedule_create')
     expect(withoutTools).not.toContain('move_file')
     expect(withoutTools).not.toContain('run_tests')
+    expect(withoutTools).not.toContain('show_widget')
     // Guidance that needs no tool survives.
     expect(withoutTools).toContain('grep for text')
     expect(withoutTools).toContain('Run commands: bash')
