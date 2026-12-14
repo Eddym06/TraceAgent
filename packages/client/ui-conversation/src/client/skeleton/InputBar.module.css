@@ -342,11 +342,9 @@
 }
 
 /* Attach circle (figma + control): 28px, selector fill, primary glyph.
-   It answers the pointer without any glow: the plus turns a quarter on hover and
-   becomes a cross while the menu is open, a press squeezes it and sends one grey
-   ring outward. All of it is transform and opacity. */
+   Hover only tints it, a press compresses it, and while its menu is open the
+   plus has turned into a cross. */
 .add {
-  position: relative;
   display: grid;
   place-items: center;
   flex: none;
@@ -359,67 +357,30 @@
   color: var(--ta-ink);
   cursor: pointer;
   transition:
-    background var(--ta-dur-base, 200ms) var(--ta-ease-out, ease-out),
-    transform var(--ta-dur-slow, 360ms) var(--ta-ease-spring, ease-out);
-}
-
-/* Press ring: one grey outline that leaves the button when it is pressed. */
-.add::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 1.5px solid var(--ta-ink-3);
-  opacity: 0;
-  pointer-events: none;
+    background var(--ta-dur-fast, 100ms) var(--ta-ease-out, ease-out),
+    transform var(--ta-dur-base, 180ms) var(--ta-ease-spring-bounce, ease-out);
 }
 
 .add > svg {
-  transition: transform 460ms var(--ta-ease-spring, ease-out);
+  transition: transform var(--ta-dur-slow, 280ms) var(--ta-ease-spring-bounce, ease-out);
 }
 
-.add:hover:not(:disabled) {
-  background: var(--ta-surface-2);
-  transform: scale(1.06);
-}
-
-.add:hover:not(:disabled) > svg {
-  transform: rotate(90deg);
-}
-
-.add:active:not(:disabled) {
-  transform: scale(0.88);
-  transition-duration: 90ms;
-}
-
-.add:active:not(:disabled)::after {
-  animation: ta-add-ring 560ms var(--ta-ease-out, ease-out);
-}
-
-/* Menu open: the plus has become a cross. */
+.add:hover:not(:disabled),
 .add[aria-expanded='true'] {
   background: var(--ta-surface-2);
 }
 
+.add:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
 .add[aria-expanded='true'] > svg {
-  transform: rotate(135deg);
+  transform: rotate(45deg);
 }
 
 .add:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-@keyframes ta-add-ring {
-  from {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-
-  to {
-    opacity: 0;
-    transform: scale(2.2);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -428,18 +389,9 @@
     transition: background var(--ta-dur-fast, 120ms) linear;
   }
 
-  .add:hover:not(:disabled),
-  .add:active:not(:disabled) {
-    transform: none;
-  }
-
-  .add:hover:not(:disabled) > svg,
+  .add:active:not(:disabled),
   .add[aria-expanded='true'] > svg {
     transform: none;
-  }
-
-  .add:active:not(:disabled)::after {
-    animation: none;
   }
 }
 /* Plan / Read-only / model — native <select>, chip-like closed chrome

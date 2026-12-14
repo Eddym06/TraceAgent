@@ -59,7 +59,11 @@ afterEach(() => {
 // unknown source comes back verbatim (its raw name).
 const t = makeTranslate(en, commonEn)
 
-function mount(state: MenuState, crumbs: ReadonlyMap<string, readonly InputTriggerCrumb[]> = new Map()) {
+function mount(
+  state: MenuState,
+  crumbs: ReadonlyMap<string, readonly InputTriggerCrumb[]> = new Map(),
+  launched: string | null = null,
+) {
   const menu = createSnapshotStore<MenuState>(state)
   const headers = createSnapshotStore<ReadonlyMap<string, readonly InputTriggerCrumb[]>>(crumbs)
   const onPick = vi.fn()
@@ -70,6 +74,7 @@ function mount(state: MenuState, crumbs: ReadonlyMap<string, readonly InputTrigg
     <MenuView
       menu={menu}
       headers={headers}
+      launcher={createSnapshotStore<string | null>(launched)}
       onPick={onPick}
       onCrumb={onCrumb}
       onHover={onHover}
@@ -284,6 +289,20 @@ describe('MenuView', () => {
     expect(onDismiss).not.toHaveBeenCalled()
   })
 
+  it('draws a button-opened menu as a compact card of titles and command names', () => {
+    mount(openState(), new Map(), 'command')
+    expect(menuShell().hasAttribute('data-launched')).toBe(true)
+    const goal = screen.getAllByRole('option')[0]
+    expect(goal?.textContent).toBe('goal/goal')
+    expect(goal?.getAttribute('title')).toBe('Set up a goal')
+  })
+
+  it('keeps the wide menu with descriptions for a typed trigger', () => {
+    mount(openState())
+    expect(menuShell().hasAttribute('data-launched')).toBe(false)
+    expect(screen.getAllByRole('option')[0]?.textContent).toContain('Set up a goal')
+  })
+
   it('pointerdown inside the surrounding composer card does not dismiss; outside it does', () => {
     const menu = createSnapshotStore<MenuState>(openState())
     const onDismiss = vi.fn()
@@ -292,6 +311,7 @@ describe('MenuView', () => {
         <MenuView
           menu={menu}
           headers={createSnapshotStore<ReadonlyMap<string, readonly InputTriggerCrumb[]>>(new Map())}
+          launcher={createSnapshotStore<string | null>(null)}
           onPick={vi.fn()}
           onCrumb={vi.fn()}
           onHover={vi.fn()}

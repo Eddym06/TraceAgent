@@ -300,3 +300,57 @@
   display: inline-flex;
   color: var(--ta-ink-4);
 }
+
+/* Opened from the composer's + button: a narrow card that rises from the
+   button's corner, one line per action. The typed `/` menu keeps the full width. */
+.menu[data-launched] {
+  right: auto;
+  width: min(300px, 100%);
+  transform-origin: bottom left;
+  animation: ta-menu-from-button var(--ta-dur-slow, 280ms) var(--ta-ease-spring-bounce, ease-out);
+}
+
+.menu[data-launched] .item {
+  min-height: 32px;
+  padding-block: 5px;
+  font-size: var(--ta-text-sm);
+  transition: transform var(--ta-dur-fast, 100ms) var(--ta-ease-out, ease-out);
+}
+
+.menu[data-launched] .item:active {
+  transform: scale(0.98);
+}
+
+.menu[data-launched] .itemName {
+  max-width: none;
+  min-width: 0;
+}
+
+.itemCommand {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--ta-ink-4);
+  font-size: var(--ta-text-xs);
+}
+
+@keyframes ta-menu-from-button {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu[data-launched] {
+    animation: none;
+  }
+
+  .menu[data-launched] .item {
+    transition: none;
+  }
+
+  .menu[data-launched] .item:active {
+    transform: none;
+  }
+}

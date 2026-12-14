@@ -10,6 +10,8 @@ export interface MenuViewInjected {
   menu: SnapshotStore<MenuState>
   /** Crumbs published per source for the open menu; sources without a header never appear. */
   headers: SnapshotStore<ReadonlyMap<string, readonly InputTriggerCrumb[]>>
+  /** Source opened by a button rather than a typed trigger, or null; a button menu draws as a compact card. */
+  launcher: SnapshotStore<string | null>
   /**
    * Pointer pick routed back through the service pipeline.
    * @param source - source (group) name.

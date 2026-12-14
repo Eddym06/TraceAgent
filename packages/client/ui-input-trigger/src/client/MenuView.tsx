@@ -36,7 +36,12 @@ function optionId(source: string, index: number): string {
  * @param props - injected face (the menu store and the pick route); `t` rides the standard locale seat.
  * @returns the dropdown while open; null while closed.
  */
-export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t }: MenuViewProps) {
+export function MenuView({ menu, headers, launcher, onPick, onCrumb, onHover, onDismiss, t }: MenuViewProps) {
+  // Opened from the composer button: a narrow card rising from it, rows as title and `/name`.
+  const launched = useSyncExternalStore(
+    fn => launcher.subscribe(fn),
+    () => launcher.getSnapshot(),
+  ) !== null
   const state = useSyncExternalStore(
     fn => menu.subscribe(fn),
     () => menu.getSnapshot(),
@@ -91,6 +96,7 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
       className={css.menu}
       style={{ maxHeight }}
       data-trigger-menu=""
+      data-launched={launched || undefined}
       data-overflow-below={hasOverflowBelow || undefined}
     >
       {state.groups.map((group) => {
@@ -167,6 +173,7 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
                         // shared highlight; keyboard scrolling rows under a resting
                         // pointer must not steal it back.
                         onMouseMove={active ? undefined : () => { onHover(group.source, index) }}
+                        title={launched ? item.description : undefined}
                       >
                         {item.icon !== undefined && (
                           <span className={css.itemIcon} aria-hidden>
@@ -176,10 +183,16 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
                           </span>
                         )}
                         <span className={css.itemName}>{item.label ?? item.name}</span>
-                        {item.label !== undefined && item.label.toLowerCase() !== item.name.toLowerCase() && (
-                          <span className={css.itemAlias}>{item.name}</span>
-                        )}
-                        {item.description !== undefined && <span className={css.itemDescription}>{item.description}</span>}
+                        {launched
+                          ? <span className={css.itemCommand}>{`/${item.name}`}</span>
+                          : (
+                            <>
+                              {item.label !== undefined && item.label.toLowerCase() !== item.name.toLowerCase() && (
+                                <span className={css.itemAlias}>{item.name}</span>
+                              )}
+                              {item.description !== undefined && <span className={css.itemDescription}>{item.description}</span>}
+                            </>
+                          )}
                         {item.drill === true && (
                           <span className={css.trailing}>
                             {/* Visual hint only: Tab drills the highlighted row (the
