@@ -512,7 +512,7 @@ describe('web-search-deepseek plugin registration', () => {
     try {
       await ctx.plugin(WebRuntime, { searchProvider: DEEPSEEK_PROVIDER_ID })
       await ctx.plugin(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
-      await ctx.plugin(deepseekPlugin, { baseURL: 'https://api.deepseek.test/anthropic/v1' })
+      await ctx.plugin(deepseekPlugin, { baseURL: 'https://api.deepseek.com/anthropic/v1' })
 
       await expect(ctx.web.search({ query: 'missing' }))
         .rejects.toThrow(expect.objectContaining({ code: 'WEB_PROVIDER_CREDENTIAL_MISSING' }))
@@ -530,6 +530,29 @@ describe('web-search-deepseek plugin registration', () => {
       await rm(dir, { recursive: true, force: true })
       if (previous === undefined) delete process.env.DEEPSEEK_API_KEY
       else process.env.DEEPSEEK_API_KEY = previous
+    }
+  })
+
+  it('never sends the DeepSeek credential to another server, unless that server has its own', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ta-web-search-credentials-'))
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse(searchResponse()))
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      for (const [apiKeyEnv, sent] of [['DEEPSEEK_API_KEY', 0], ['OTHER_SEARCH_KEY', 1]] as const) {
+        const ctx = new Context()
+        await ctx.plugin(WebRuntime, { searchProvider: DEEPSEEK_PROVIDER_ID })
+        await ctx.plugin(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
+        await ctx.credentials.set(credentialRef(apiKeyEnv), 'some-key')
+        await ctx.plugin(deepseekPlugin, { apiKeyEnv, baseURL: 'https://api.search.example.com/v1' })
+        fetchMock.mockClear()
+        const search = ctx.web.search({ query: 'q' })
+        if (sent === 0) await expect(search).rejects.toThrow(/sent only to deepseek\.com/)
+        else await search
+        expect(fetchMock).toHaveBeenCalledTimes(sent)
+        await ctx.fiber.dispose()
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true })
     }
   })
 

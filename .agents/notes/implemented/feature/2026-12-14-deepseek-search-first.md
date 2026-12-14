@@ -10,6 +10,7 @@ Web search read public result pages with a local headless engine. Eight of twelv
 
 - The base composition selects DeepSeek's native search and names the local engine as `searchFallbackProvider`, a new field of the web service.
 - The local engine drops results that mention no word of the query.
+- The `DEEPSEEK_API_KEY` credential is sent only to DeepSeek's hosts or this machine. A stored endpoint of another service, unused until DeepSeek search was mounted, received the key in the first live run.
 
 ## Alternatives considered
 

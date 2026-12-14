@@ -85,6 +85,18 @@ const SEARCH_BASE_URL_ENV = 'DEEPSEEK_SEARCH_BASE_URL'
 export const WEB_SEARCH_DEEPSEEK_SETTINGS_NAMESPACE = 'web-search-deepseek'
 
 /**
+ * Whether the DeepSeek credential may be sent to an endpoint: DeepSeek's own hosts,
+ * or this machine. The endpoint is a setting a person can mistype or paste from
+ * another service, and the request carries the key in two headers.
+ */
+function isDeepSeekOrLocal(baseURL: string): boolean {
+  if (!URL.canParse(baseURL)) return false
+  const host = new URL(baseURL).hostname
+  return host === 'deepseek.com' || host.endsWith('.deepseek.com')
+    || host === 'localhost' || host === '127.0.0.1' || host === '[::1]'
+}
+
+/**
  * Project one resolved section into the options the provider serves its next
  * search with. Environment fallbacks stay here rather than in the provider:
  * every value it reads is already fully defaulted.
@@ -97,9 +109,17 @@ function resolveOptions(ctx: Context, config: Config): DeepSeekSearchProviderOpt
   const literalApiKey = config.apiKey !== undefined && config.apiKey.length > 0
     ? config.apiKey
     : undefined
+  const baseURL = config.baseURL
+    ?? launchEnvironmentOf(ctx).get(SEARCH_BASE_URL_ENV)?.value
+    ?? DEEPSEEK_DEFAULT_BASE_URL
   return {
     ...literalApiKey === undefined ? {} : { apiKey: literalApiKey },
     resolveApiKey: async () => {
+      // A literal key or another credential name is the person's choice of key for that server.
+      if (apiKeyEnv === DEFAULT_API_KEY_ENV && !isDeepSeekOrLocal(baseURL)) {
+        throw new Error(`the ${DEFAULT_API_KEY_ENV} credential is sent only to deepseek.com or this machine; to use `
+          + `${new URL(baseURL).hostname}, give web-search-deepseek its own apiKeyEnv`)
+      }
       const credentials = ctx.get('credentials')
       if (credentials !== undefined) return (await credentials.resolve(apiKeyEnv))?.value
       // Without the seam the environment is the whole credential plane.
@@ -107,9 +127,7 @@ function resolveOptions(ctx: Context, config: Config): DeepSeekSearchProviderOpt
       return ambient !== undefined && ambient.value.length > 0 ? ambient.value : undefined
     },
     apiKeyEnv,
-    baseURL: config.baseURL
-      ?? launchEnvironmentOf(ctx).get(SEARCH_BASE_URL_ENV)?.value
-      ?? DEEPSEEK_DEFAULT_BASE_URL,
+    baseURL,
     model: config.model ?? DEEPSEEK_DEFAULT_MODEL,
     apiVersion: config.apiVersion ?? DEEPSEEK_DEFAULT_API_VERSION,
     maxTokens: config.maxTokens ?? DEEPSEEK_DEFAULT_MAX_TOKENS,

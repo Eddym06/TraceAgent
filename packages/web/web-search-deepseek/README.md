@@ -55,7 +55,9 @@ Load the web service and the provider; the key resolves from `ctx.credentials` w
 | `maxTokens` | `4096` | Positive-integer upper bound on generated tokens for the Messages request |
 | `maxUses` | `5` | Positive-integer maximum `web_search` server-tool uses per request |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-web-search-deepseek) is the exhaustive source for every accepted field and its JSDoc. The entry above is the base layer of the provider's Settings section; a user layer over it reaches the next search, because the provider projects the section per call rather than capturing it at registration.
+The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-web-search-deepseek) is the exhaustive source for every accepted field and its JSDoc. The `DEEPSEEK_API_KEY` credential is sent only to `deepseek.com` hosts or to this machine; an endpoint on another host needs its own `apiKeyEnv` or a literal `apiKey`, and otherwise the search fails before anything is sent.
+
+The entry above is the base layer of the provider's Settings section; a user layer over it reaches the next search, because the provider projects the section per call rather than capturing it at registration.
 
 ### What a search returns
 
