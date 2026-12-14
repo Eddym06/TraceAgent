@@ -45,6 +45,7 @@ Load the service and let a single mounted backend auto-select, or pin a provider
 |---|---|---|
 | `searchProvider` | (unset) | Pinned search provider id; unset auto-selects when exactly one is usable |
 | `fetchProvider` | (unset) | Pinned fetch provider id; unset auto-selects when exactly one is usable |
+| `searchFallbackProvider` | (unset) | Search provider that answers when the selected one is unusable or its search fails; a canceled search does not fall back |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-web) is the exhaustive source for every accepted field and its JSDoc.
 
@@ -73,6 +74,7 @@ Each call resolves its provider at execution time, and registration or load orde
 | configured id registered but unavailable | `WEB_PROVIDER_CONFIGURED_UNAVAILABLE` |
 | no id, exactly one registered usable provider | runs it |
 | no id, no usable provider | `WEB_PROVIDER_UNAVAILABLE` |
+| any search failure above or from the provider, with a usable `searchFallbackProvider` | runs the fallback and logs a warning; if it fails too, one `WEB_PROVIDER_ERROR` names both reasons |
 | no id, multiple usable providers | `WEB_PROVIDER_AMBIGUOUS` |
 
 A provider's availability is a cheap local check — for example whether its API key is present — and never makes network calls, so selection stays fast and deterministic.

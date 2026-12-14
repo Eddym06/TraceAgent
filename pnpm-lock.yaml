@@ -1833,6 +1833,9 @@ importers:
       '@eddym06/traceagent-web-fetch-http':
         specifier: workspace:^
         version: link:../../web/web-fetch-http
+      '@eddym06/traceagent-web-search-deepseek':
+        specifier: workspace:^
+        version: link:../../web/web-search-deepseek
       '@eddym06/traceagent-web-search-obscura':
         specifier: workspace:^
         version: link:../../web/web-search-obscura
@@ -1852,9 +1855,6 @@ importers:
       '@eddym06/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
-      '@eddym06/traceagent-web-search-deepseek':
-        specifier: workspace:^
-        version: link:../../web/web-search-deepseek
 
   packages/bundle/headless:
     dependencies:

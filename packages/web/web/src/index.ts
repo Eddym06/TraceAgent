@@ -2,7 +2,7 @@
  * Service Definition for the web access capability seam (`ctx.web`): registries and provider-selecting execution for search and
  * fetch. Duplicate ids are rejected. At execution time, a configured provider must exist and
  * be usable; without one, exactly one usable provider is required, so selection never depends
- * on registration order.
+ * on registration order. A search may name one fallback provider, used when the first fails.
  * @module @eddym06/traceagent-web
  */
 
@@ -57,6 +57,8 @@ export interface WebRuntimeConfig {
   readonly searchProvider?: string
   /** Explicit fetch provider id. Omitted = auto-select when exactly one usable. */
   readonly fetchProvider?: string
+  /** Search provider that answers when the selected one fails, for example for want of a key. */
+  readonly searchFallbackProvider?: string
 }
 
 /**
@@ -80,17 +82,20 @@ export class WebRuntime extends Service {
   static Config: z<WebRuntimeConfig> = z.object({
     searchProvider: z.string(),
     fetchProvider: z.string(),
+    searchFallbackProvider: z.string(),
   })
 
   private searchProviders = new Map<string, WebSearchProvider>()
   private fetchProviders = new Map<string, WebFetchProvider>()
   private readonly searchProviderId: string | undefined
   private readonly fetchProviderId: string | undefined
+  private readonly searchFallbackId: string | undefined
 
   constructor(ctx: Context, config: WebRuntimeConfig = {}) {
     super(ctx, 'web')
     this.searchProviderId = config.searchProvider ?? process.env.TA_WEB_SEARCH_PROVIDER
     this.fetchProviderId = config.fetchProvider ?? process.env.TA_WEB_FETCH_PROVIDER
+    this.searchFallbackId = config.searchFallbackProvider
   }
 
   /**
@@ -138,12 +143,27 @@ export class WebRuntime extends Service {
    * @returns the provider's results, capped to `request.maxResults`.
    */
   async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
-    const provider = resolveProvider({
-      providers: this.searchProviders,
-      ...this.searchProviderId !== undefined ? { configuredId: this.searchProviderId } : {},
-    })
-    const result = await provider.search(request, signal)
-    return capSources(result, request.maxResults)
+    try {
+      const provider = resolveProvider({
+        providers: this.searchProviders,
+        ...this.searchProviderId !== undefined ? { configuredId: this.searchProviderId } : {},
+      })
+      return capSources(await provider.search(request, signal), request.maxResults)
+    } catch (error) {
+      const fallback = this.searchFallbackId === undefined ? undefined : this.searchProviders.get(this.searchFallbackId)
+      // A canceled search stays canceled: the fallback is for a provider that could not answer.
+      if (fallback === undefined || fallback.id === this.searchProviderId || !fallback.available()
+        || signal?.aborted === true || (error instanceof WebError && error.code === 'WEB_ABORTED')) throw error
+      const reason = error instanceof Error ? error.message.split('\n')[0] as string : String(error)
+      this.ctx.logger.warn(`web search: answering with "${fallback.id}" after the selected provider failed: ${reason}`)
+      try {
+        return capSources(await fallback.search(request, signal), request.maxResults)
+      } catch (fallbackError) {
+        if (fallbackError instanceof WebError && fallbackError.code === 'WEB_ABORTED') throw fallbackError
+        const second = fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
+        throw new WebError(`${reason} The fallback "${fallback.id}" also failed: ${second}`, 'WEB_PROVIDER_ERROR', { cause: error })
+      }
+    }
   }
 
   /**

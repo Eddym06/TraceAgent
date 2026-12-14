@@ -112,15 +112,18 @@ export class ObscuraWeb {
           ...signal === undefined ? {} : { signal },
         }))
         const parsed = PARSERS[engine](visit.value.slice(0, MAX_HTML_CHARS))
-        if (parsed.sources.length > 0) {
-          const sources = parsed.sources.map(clip)
+        const related = relatedTo(query, parsed.sources)
+        if (related.length > 0) {
+          const sources = related.map(clip)
           if (ttl > 0) {
             if (this.cache.size >= 64) this.cache.delete(this.cache.keys().next().value as string)
             this.cache.set(query.toLowerCase(), { at: now, sources })
           }
           return { sources: sources.slice(0, limit), truncated: false }
         }
-        failures.push(`${engine}: ${parsed.blocked ? 'served a bot challenge' : 'no results'}`)
+        failures.push(`${engine}: ${parsed.blocked
+          ? 'served a bot challenge'
+          : parsed.sources.length > 0 ? 'results unrelated to the query' : 'no results'}`)
       } catch (error: unknown) {
         if (error instanceof WebError && error.code === 'WEB_ABORTED') throw error
         failures.push(`${engine}: ${error instanceof Error ? error.message : String(error)}`)
@@ -156,6 +159,26 @@ export class ObscuraWeb {
       truncated,
     }
   }
+}
+
+/** Lower-case text without accents, so "música" and "musica" compare equal. */
+function plain(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+
+/**
+ * Keep the results that mention at least one word of the query. A search page can
+ * answer an automated client with results for something else, which the model
+ * would otherwise take as real. A query without a word of three latin letters or
+ * digits is not filtered.
+ */
+function relatedTo(query: string, sources: readonly WebSearchSource[]): readonly WebSearchSource[] {
+  const words = plain(query).match(/[a-z0-9]{3,}/g)
+  if (words === null) return sources
+  return sources.filter((source) => {
+    const text = plain(`${source.title ?? ''} ${source.snippet ?? ''} ${source.url}`)
+    return words.some(word => text.includes(word))
+  })
 }
 
 function clip(source: WebSearchSource): WebSearchSource {

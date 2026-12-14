@@ -23,7 +23,7 @@ With `web-search-obscura`, TraceAgent searches the web through its own engine in
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount the provider in a composition that already loads the web service. It registers as the `obscura` search provider; the shipped base composition mounts it and pins `searchProvider: obscura`.
+Mount the provider in a composition that already loads the web service. It registers as the `obscura` search provider; the shipped base composition mounts it as the `searchFallbackProvider` behind DeepSeek search. A result that mentions no word of the query is dropped, and a page with only such results counts as a failed engine.
 
 ```yaml
 - name: '@eddym06/traceagent-web'

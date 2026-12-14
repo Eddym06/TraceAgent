@@ -51,6 +51,16 @@ describe('ObscuraSearchProvider', () => {
     expect(result.sources[0]?.url).toBe('https://nodejs.org/en/blog/release/v24.0.0')
   })
 
+  it('drops results that mention no word of the query and tries the next engine', async () => {
+    handler = url => ({ url, status: 200, value: fixture(url.includes('lite') ? 'ddg-lite-results.html' : 'ddg-results.html') })
+    const result = await new ObscuraSearchProvider(new ObscuraWeb({ source })).search({ query: 'node release' })
+    expect(visits.map(visit => new URL(visit.url).hostname)).toEqual(['html.duckduckgo.com', 'lite.duckduckgo.com'])
+    expect(result.sources[0]?.url).toBe('https://nodejs.org/en/blog/release/v24.0.0')
+
+    await expect(new ObscuraSearchProvider(new ObscuraWeb({ source, engines: ['duckduckgo'] })).search({ query: 'zzzz' }))
+      .rejects.toThrow(/duckduckgo: results unrelated to the query/)
+  })
+
   it('names every engine in the error when all of them fail, and never fabricates results', async () => {
     handler = url => url.includes('bing') ? { url, status: 200, value: '<li class="b_no">none</li>' } : new WebError('boom', 'WEB_TIMEOUT')
     await expect(new ObscuraSearchProvider(new ObscuraWeb({ source })).search({ query: 'x' }))
@@ -60,7 +70,7 @@ describe('ObscuraSearchProvider', () => {
   it('caps the query length and the result count, and rejects an empty query', async () => {
     handler = url => ({ url, status: 200, value: fixture('ddg-results.html') })
     const web = new ObscuraWeb({ source, maxQueryChars: 20, cacheTtlMs: 0 })
-    const result = await web.search({ query: 'q'.repeat(500), maxResults: 999 })
+    const result = await web.search({ query: `traceagent ${'q'.repeat(500)}`, maxResults: 999 })
     expect(new URL(visits[0]?.url ?? '').searchParams.get('q')).toHaveLength(20)
     expect(result.sources.length).toBeLessThanOrEqual(25)
     await expect(web.search({ query: '   ' })).rejects.toMatchObject({ code: 'WEB_INVALID_REQUEST' })

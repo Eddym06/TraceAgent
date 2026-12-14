@@ -25,7 +25,7 @@ With `ta-web-search-deepseek`, the harness searches the web through DeepSeek's n
 <a id="use-this-package"></a>
 ## Use this package
 
-> **Status: retained, not mounted.** The shipped composition no longer loads this provider: web search now runs through [`web-search-obscura`](../web-search-obscura/README.md), a managed local engine that needs no API key. The source and tests stay in the tree for deployments that want DeepSeek native search; mount it explicitly and pin `searchProvider: deepseek-official` to use it.
+> **Status: mounted first.** The shipped base composition pins `searchProvider: deepseek-official` with [`web-search-obscura`](../web-search-obscura/README.md) as its fallback, so a search with a `DEEPSEEK_API_KEY` costs one model turn, and one without it, or whose request fails, is answered by the local engine.
 
 Mount the provider in a composition that already loads the web service; it registers as the `deepseek-official` search provider, so `ctx.web.search()` resolves it automatically when it is the only usable search backend — or pin it with `searchProvider: deepseek-official`.
 

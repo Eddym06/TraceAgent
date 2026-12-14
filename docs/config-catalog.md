@@ -2300,6 +2300,10 @@ export interface ChangeJournalConfig {
     maxFiles?: number
     /** Most snapshots that may be taken at the same time. */
     maxConcurrent?: number
+    /** Most changed paths one shell result lists before the rest are only counted. */
+    maxListed?: number
+    /** Whether the model is told the changed paths at the start of the result. */
+    tellModel?: boolean
   }
   /**
    * Watcher for changes the file tools did not make: shell commands, other processes,
@@ -2367,7 +2371,7 @@ export type ToolTracking =
 
 Depends on: [`ChangeJournalLimits`](../packages/session/workspace-change-journal/src/index.ts)
 
-Source: [`packages/session/session-checkpoint-policy/src/index.ts:54`](../packages/session/session-checkpoint-policy/src/index.ts)
+Source: [`packages/session/session-checkpoint-policy/src/index.ts:58`](../packages/session/session-checkpoint-policy/src/index.ts)
 
 <a id="eddym06traceagent-session-log-deepseek"></a>
 
@@ -3567,6 +3571,22 @@ export interface Config {
 
 Source: [`packages/session-query/tool-session-query/src/index.ts:28`](../packages/session-query/tool-session-query/src/index.ts)
 
+<a id="eddym06traceagent-tool-show-widget"></a>
+
+## `@eddym06/traceagent-tool-show-widget`
+
+Requires: `tools`
+
+```ts config-catalog
+/** Deployment limits of the tool. */
+export interface Config {
+  /** Largest accepted drawing, in UTF-8 bytes. Defaults to 200 000. */
+  maxCodeBytes?: number
+}
+```
+
+Source: [`packages/interaction/tool-show-widget/src/index.ts:22`](../packages/interaction/tool-show-widget/src/index.ts)
+
 <a id="eddym06traceagent-tool-skill"></a>
 
 ## `@eddym06/traceagent-tool-skill`
@@ -3858,7 +3878,7 @@ export type ApprovalPolicy = 'ask' | 'never'
 export type AutonomyLevel = 'stepwise' | 'guided' | 'autonomous'
 ```
 
-Source: [`packages/interaction/user-approval/src/index.ts:211`](../packages/interaction/user-approval/src/index.ts)
+Source: [`packages/interaction/user-approval/src/index.ts:213`](../packages/interaction/user-approval/src/index.ts)
 
 <a id="eddym06traceagent-verify-before-finish"></a>
 
@@ -3920,6 +3940,8 @@ export interface WebRuntimeConfig {
   readonly searchProvider?: string
   /** Explicit fetch provider id. Omitted = auto-select when exactly one usable. */
   readonly fetchProvider?: string
+  /** Search provider that answers when the selected one fails, for example for want of a key. */
+  readonly searchFallbackProvider?: string
 }
 ```
 
@@ -4192,6 +4214,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-client-ui-tool` ([`packages/client/ui-tool/src/index.ts`](../packages/client/ui-tool/src/index.ts))
 - `@eddym06/traceagent-client-ui-trajectory` ([`packages/client/ui-trajectory/src/index.ts`](../packages/client/ui-trajectory/src/index.ts))
 - `@eddym06/traceagent-client-ui-user-questions` ([`packages/client/ui-user-questions/src/index.ts`](../packages/client/ui-user-questions/src/index.ts))
+- `@eddym06/traceagent-client-ui-widget` ([`packages/client/ui-widget/src/index.ts`](../packages/client/ui-widget/src/index.ts))
 - `@eddym06/traceagent-client-ui-workflow-run` ([`packages/client/ui-workflow-run/src/index.ts`](../packages/client/ui-workflow-run/src/index.ts))
 - `@eddym06/traceagent-client-ui-workspace` ([`packages/client/ui-workspace/src/index.ts`](../packages/client/ui-workspace/src/index.ts))
 - `@eddym06/traceagent-command-compact` — requires `commands` · `compaction` ([`packages/compaction/command-compact/src/index.ts`](../packages/compaction/command-compact/src/index.ts))

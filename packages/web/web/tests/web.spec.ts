@@ -213,3 +213,42 @@ describe('WebError', () => {
     expect(error.name).toBe('WebError')
   })
 })
+
+describe('search fallback', () => {
+  const failing = (code: string) => () => Promise.reject(new WebError('primary broke\nendpoint note', code))
+
+  async function withPair(primary: WebSearchProvider, fallbackAvailable = available) {
+    const { web } = await mountWeb({ searchProvider: 'keyed', searchFallbackProvider: 'free' })
+    web.registerSearchProvider(primary)
+    web.registerSearchProvider(makeSearchProvider('free', fallbackAvailable, () => Promise.resolve(searchResult('free'))))
+    return web
+  }
+
+  it('answers from the pinned provider while it works', async () => {
+    const web = await withPair(makeSearchProvider('keyed', available, () => Promise.resolve(searchResult('keyed'))))
+    await expect(web.search({ query: 'q' })).resolves.toMatchObject({ content: 'keyed' })
+  })
+
+  it('answers from the fallback when the pinned provider fails or is unavailable', async () => {
+    for (const primary of [
+      makeSearchProvider('keyed', available, failing('WEB_PROVIDER_CREDENTIAL_MISSING')),
+      makeSearchProvider('keyed', unavailable, () => Promise.resolve(searchResult('keyed'))),
+    ]) {
+      await expect((await withPair(primary)).search({ query: 'q' })).resolves.toMatchObject({ content: 'free' })
+    }
+  })
+
+  it('keeps the first error when the search was canceled or no fallback can run', async () => {
+    const canceled = await withPair(makeSearchProvider('keyed', available, failing('WEB_ABORTED')))
+    await expect(canceled.search({ query: 'q' })).rejects.toMatchObject({ code: 'WEB_ABORTED' })
+    const alone = await withPair(makeSearchProvider('keyed', available, failing('WEB_PROVIDER_ERROR')), unavailable)
+    await expect(alone.search({ query: 'q' })).rejects.toThrow('primary broke')
+  })
+
+  it('reports both reasons when the fallback fails too', async () => {
+    const { web } = await mountWeb({ searchProvider: 'keyed', searchFallbackProvider: 'free' })
+    web.registerSearchProvider(makeSearchProvider('keyed', available, failing('WEB_PROVIDER_ERROR')))
+    web.registerSearchProvider(makeSearchProvider('free', available, () => Promise.reject(new WebError('blocked', 'WEB_PROVIDER_ERROR'))))
+    await expect(web.search({ query: 'q' })).rejects.toThrow('primary broke The fallback "free" also failed: blocked')
+  })
+})
