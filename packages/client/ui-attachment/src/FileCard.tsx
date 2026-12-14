@@ -1,4 +1,4 @@
-import { fileExtension, FileTypeIcon, fileSizeText, IconCloseFill14 } from '@eddym06/traceagent-client-ui-primitives'
+import { fileExtension, fileSizeText, IconCloseFill14, MaterialFileIcon } from '@eddym06/traceagent-client-ui-primitives'
 import css from './FileCard.module.css'
 
 /** Localized strings consumed by one pending-file card. */
@@ -45,7 +45,7 @@ export function FileCard({
       <span className={css.icon} aria-hidden>
         {state === 'uploading'
           ? <span className={css.spinner} />
-          : <FileTypeIcon path={name} />}
+          : <MaterialFileIcon name={name} size={28} />}
       </span>
       {retryable
         ? (

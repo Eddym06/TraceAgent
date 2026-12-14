@@ -15,7 +15,7 @@ import type { ReactNode, RefObject } from 'react'
 import clsx from 'clsx'
 import type { ObservableSnapshot } from '@eddym06/traceagent-client-store'
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore } from '@eddym06/traceagent-client-ui-slots'
-import { FileTypeIcon, IconRefreshOutline16, Menu, Tooltip, classifyFileType } from '@eddym06/traceagent-client-ui-primitives'
+import { IconRefreshOutline16, MaterialFileIcon, Menu, Tooltip } from '@eddym06/traceagent-client-ui-primitives'
 import { pathPartsOf } from '@eddym06/traceagent-util-workspace-path'
 import type { RemoteResult } from '@eddym06/traceagent-api-remotes/client'
 import type { WorkspaceGitDiff } from '@eddym06/traceagent-api-workspace-git/types'
@@ -369,7 +369,7 @@ export function TextPreview({
             // With no content, retry the selected renderer's read; metadata
             // observation remains owned by the resource provider.
             <div className={css.empty} data-textpreview-failed={current.failure.code}>
-              <FileTypeIcon kind={classifyFileType(name)} size={36} className={css.emptyIcon} />
+              <MaterialFileIcon name={name} size={36} className={css.emptyIcon} />
               <p className={css.emptyLine}>{failureLine(t, current.failure)}</p>
               <button
                 type="button"

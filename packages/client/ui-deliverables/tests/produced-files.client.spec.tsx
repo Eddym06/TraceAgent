@@ -6,7 +6,7 @@
  * (HMR safety) against the real SlotRegistry.
  */
 import { Context } from '@eddym06/cordis'
-import { cleanup, fireEvent, render, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionLiveEventEntry, SessionListState } from '@eddym06/traceagent-api-session-controller/client'
 import {
@@ -21,6 +21,7 @@ import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
 import { apply as applyLocale, inject as localeInject } from '@eddym06/traceagent-client-locale/client'
 import type { ChatFileMentions, TurnTailOwnerProps } from '@eddym06/traceagent-client-ui-chat/client'
 import { makeTranslate, stubSettingsScope } from '@eddym06/traceagent-client-test-runtime'
+import { FALLBACK_MATERIAL_MAP, primeMaterialIconMap } from '@eddym06/traceagent-client-ui-primitives'
 import { Deliverables, selectDeliverables, type DeliverablesInjected } from '../src/client/Deliverables.tsx'
 import { PresentedOpenController } from '../src/client/present-open.ts'
 import { ProducedFiles } from '../src/client/ProducedFiles.tsx'
@@ -701,11 +702,12 @@ it('distinguishes PDF, Word, Markdown, and code files with compact decorative ca
   const view = render(<Deliverables {...openProps()} matched={{ produced: [], presented:
     paths.map((path, index) => ({ path, seq: 2, index })),
   }} openFile={() => {}} sessionId={SessionId('session')} t={makeTranslate(en)} />)
+  act(() => { primeMaterialIconMap({ ...FALLBACK_MATERIAL_MAP, fileExtensions: { pdf: 'pdf', docx: 'word', md: 'markdown', tsx: 'react_ts' } }) })
   const icons = [...view.container.querySelectorAll('[data-presented-file]')].map((card) => {
-    const icon = card.querySelector('svg')!
+    const icon = card.querySelector('img')!
     expect(icon.getAttribute('aria-hidden')).toBe('true')
     expect(icon.getAttribute('width')).toBe('20')
-    return icon.innerHTML
+    return icon.getAttribute('data-material-icon')
   })
   expect(new Set(icons).size).toBe(paths.length)
 })

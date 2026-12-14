@@ -7,6 +7,7 @@ import { en as commonEn } from '@eddym06/traceagent-client-locale/src/locales/en
 import type {
   ChatConversationViewNode, ConversationNode,
 } from '@eddym06/traceagent-client-ui-chat/client'
+import { FALLBACK_MATERIAL_MAP, primeMaterialIconMap } from '@eddym06/traceagent-client-ui-primitives'
 import type { ChatNodeViewProps } from '../src/client/contract/slots.ts'
 import {
   formatMessageClock, msUntilNextLocalMidnight, startOfLocalDay,
@@ -1262,8 +1263,10 @@ describe('user file attachments', () => {
     expect(view.getByTitle('notes.pdf').textContent).toContain('3.2MB')
     expect(view.getByTitle('tiny.txt').textContent).toContain('12B')
     expect(view.getByTitle('mid.csv').textContent).toContain('500KB')
+    // The same glyphs as the Files tree, one per file type once the lookup is loaded.
+    act(() => { primeMaterialIconMap({ ...FALLBACK_MATERIAL_MAP, fileExtensions: { pdf: 'pdf', txt: 'document', csv: 'table' } }) })
     const icons = ['notes.pdf', 'tiny.txt', 'mid.csv'].map(name =>
-      view.getByTitle(name).querySelector('svg')?.innerHTML,
+      view.getByTitle(name).querySelector('img')?.getAttribute('data-material-icon'),
     )
     expect(new Set(icons).size).toBe(icons.length)
     expect(view.getByText('summarize these')).toBeTruthy()

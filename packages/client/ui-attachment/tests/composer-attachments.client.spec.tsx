@@ -185,7 +185,8 @@ describe('ComposerAttachments', () => {
     })} />)
     const rail = view.getByRole('group', { name: 'Pending attachments' })
     expect([...rail.children].map((child) => {
-      const image = child.querySelector('img')
+      // A file card draws its type glyph as an image too; only a thumbnail names the attachment.
+      const image = child.querySelector('img:not([data-material-icon])')
       return image?.getAttribute('alt') ?? child.querySelector('[title]')?.getAttribute('title')
     })).toEqual(['first.png', 'middle.pdf', 'last.png'])
     expect(view.queryByRole('group', { name: 'Pending files' })).toBeNull()

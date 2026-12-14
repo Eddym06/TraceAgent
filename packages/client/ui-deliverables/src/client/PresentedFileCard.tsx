@@ -2,8 +2,12 @@
 import { useRef, useState } from 'react'
 import { resolveWorkspacePath } from '@eddym06/traceagent-util-workspace-path'
 import {
-  Menu, FileTypeIcon, fileExtension, IconRightUpOutline16,
-  IconChevronDownOutline14, IconFolderOpenOutline16,
+  fileExtension,
+  IconChevronDownOutline14,
+  IconFolderOpenOutline16,
+  IconRightUpOutline16,
+  MaterialFileIcon,
+  Menu,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { PropsLocale } from '@eddym06/traceagent-client-ui-slots'
 import type { PresentedAction, PresentedHost } from '../presented.ts'
@@ -51,7 +55,7 @@ export function PresentedFileCard({ file, cwd, phase, host, onPreview, onAction,
   return <div className={css.file} data-presented-file>
     <button type="button" className={css.cardPreview} title={resolveWorkspacePath(cwd, file.path)}
       aria-label={t('presented.previewCard', { name: file.path })} onClick={onPreview} />
-    <span className={css.fileIcon}><FileTypeIcon path={file.path} size={20} /></span>
+    <span className={css.fileIcon}><MaterialFileIcon name={file.path.slice(Math.max(file.path.lastIndexOf('/'), file.path.lastIndexOf('\\')) + 1)} size={20} /></span>
     <div className={css.fileBody}>
       <div className={css.details}>
         <span className={css.fileName}>{name}</span>

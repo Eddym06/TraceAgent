@@ -3,6 +3,8 @@
 /** English dictionary and key-set source of truth. */
 export const en = {
   nav: 'Memory',
+  commandLabel: 'Memory',
+  commandDescription: 'View and edit what TraceAgent remembers about this workspace',
   title: 'Workspace memory',
   subtitle: 'Durable notes the model writes to itself, scoped to one workspace and shown to it automatically at the start of every future session there.',
   workspace: 'Workspace',
@@ -45,6 +47,8 @@ export type MemoryLocaleKey = keyof typeof en
 /** Spanish dictionary, checked complete against the English key set. */
 export const es: Record<MemoryLocaleKey, string> = {
   nav: 'Memoria',
+  commandLabel: 'Memoria',
+  commandDescription: 'Ver y editar lo que TraceAgent recuerda de este workspace',
   title: 'Memoria del espacio de trabajo',
   subtitle: 'Notas duraderas que el modelo se escribe a sí mismo, limitadas a un espacio de trabajo y mostradas automáticamente al inicio de cada sesión futura en él.',
   workspace: 'Espacio de trabajo',
