@@ -319,6 +319,10 @@
 - id: tool-ask-user
   name: '@eddym06/traceagent-tool-ask-user'
 
+# Drawings in the chat, to compare options while planning.
+- id: tool-show-widget
+  name: '@eddym06/traceagent-tool-show-widget'
+
 - id: tool-todo
   name: '@eddym06/traceagent-tool-todo'
   config:

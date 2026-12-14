@@ -43,6 +43,7 @@ import * as SkillFileSystem from '@eddym06/traceagent-skill-filesystem'
 import LocalJobRegistry from '@eddym06/traceagent-jobs-local'
 import * as ToolAskUser from '@eddym06/traceagent-tool-ask-user'
 import * as ToolNextActions from '@eddym06/traceagent-tool-next-actions'
+import * as ToolShowWidget from '@eddym06/traceagent-tool-show-widget'
 import * as ToolBash from '@eddym06/traceagent-tool-bash'
 import * as ToolPwsh from '@eddym06/traceagent-tool-pwsh'
 import * as ToolBashPersistent from '@eddym06/traceagent-tool-bash-persistent'
@@ -221,6 +222,18 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'propose_next_actions records one optional next step and returns at once; a chosen action reaches the model later as an ordinary user message carrying that action\'s prompt, and a declined offer sends nothing.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-show-widget',
+    dir: 'tool-show-widget',
+    source: 'packages/interaction/tool-show-widget/src/index.ts',
+    requires: ['ctx.tools'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolShowWidget)
+    },
+    note:
+      'show_widget records one drawing and returns at once; the Web client runs it in an isolated frame and the Host runs none of it.',
   },
   {
     pkg: '@eddym06/traceagent-tools',

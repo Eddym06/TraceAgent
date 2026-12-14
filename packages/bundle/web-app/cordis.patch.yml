@@ -414,6 +414,8 @@
     # propose_next_actions offer, plus the suppressed raw Tool row.
     - id: ui-next-actions
       name: '@eddym06/traceagent-client-ui-next-actions'
+    - id: ui-widget
+      name: '@eddym06/traceagent-client-ui-widget'
 
     - id: ui-trajectory
       name: '@eddym06/traceagent-client-ui-trajectory'

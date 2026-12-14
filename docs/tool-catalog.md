@@ -17,6 +17,7 @@ This table connects model-visible tool names to the plugin package and service s
 | --- | --- | --- | --- | --- | --- |
 | `@eddym06/traceagent-tool-ask-user` | `ask_user_question` | `ctx.tools`, `ctx.userQuestions` | `tool/call`, `tool/result after a UI/provider answers the question` | - | ask_user_question pauses the tool call until the active UI provider returns a human answer. |
 | `@eddym06/traceagent-tool-next-actions` | `propose_next_actions` | `ctx.tools` | `tool/call`, `tool/result` | - | propose_next_actions records one optional next step and returns at once; a chosen action reaches the model later as an ordinary user message carrying that action's prompt, and a declined offer sends nothing. |
+| `@eddym06/traceagent-tool-show-widget` | `show_widget` | `ctx.tools` | `tool/call`, `tool/result` | - | show_widget records one drawing and returns at once; the Web client runs it in an isolated frame and the Host runs none of it. |
 | `@eddym06/traceagent-tools` | `run_code` | `ctx.tools`, `ctx.codeRuntime (execution time)`, `ctx.systemPrompt` | `tool/call`, `one tool/ptc-dispatch-start + tool/ptc-dispatch pair per bridged sub-call`, `tool/result` | - | Owned by the tool registry as a reserved transport outside filterable capability layers under `mode: ptc` / `mode: both` (see the PTC mode Agent Note). Under `ptc` it is the registry's only wire contribution; the other visible capabilities are declared in a generated SDK section in the loaded runtime's language, and a program calls them through bindings scheduled under the native concurrency contract (submission-ordered starts and policy; concurrency-safe bodies overlap up to `maxParallelSubCalls`) that re-enter the complete guarded tool pipeline and link each nested execution to this outer result. |
 | `@eddym06/traceagent-plan-mode` | `exit_plan_mode` | `ctx.tools`, `ctx.systemPrompt`, `ctx.userQuestions (execution time, opportunistic)` | `tool/call`, `plan/mode inactive on an approved review`, `tool/result` | - | exit_plan_mode stays in the model-facing schema while planning is inactive so transitions add no tool-catalog churn on top of the plan-policy change. Its execute path rejects calls outside plan mode; in plan mode it presents the plan over the user-questions seam (approve / keep planning with feedback), and approval logs plan mode inactive at the step boundary. |
 | `@eddym06/traceagent-tool-bash` | `bash` | `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The bash tool is the model-facing consumer of the bash executor seam. A `run_in_background` run registers with the generic `ctx.jobs` runtime and is collected/stopped through the `job_*` tools from `@eddym06/traceagent-tool-jobs`; the `enableRunInBackground` config (default true) removes the parameter entirely when disabled. |
@@ -179,6 +180,38 @@ Offer the user an optional end-of-turn follow-up card after you have finished th
 Source: [`packages/interaction/tool-next-actions/src/index.ts`](../packages/interaction/tool-next-actions/src/index.ts)
 
 propose_next_actions records one optional next step and returns at once; a chosen action reaches the model later as an ordinary user message carrying that action's prompt, and a declined offer sends nothing.
+
+<a id="eddym06traceagent-tool-show-widget"></a>
+
+## `@eddym06/traceagent-tool-show-widget`
+
+### `show_widget`
+
+Show an interactive drawing inside the chat: a mockup, diagram, chart or small calculator, written as an HTML fragment or an <svg>. Use it when a picture explains better than text, or to let the user compare design options. It runs in an isolated frame with no network and no file access: inline all CSS and JavaScript and use no external URLs. The frame has a transparent background and sizes itself to the content. Style with the CSS variables --widget-text, --widget-muted, --widget-border, --widget-surface and --widget-accent so it follows the app theme. Call sendPrompt(text) from a click handler to put text in the user's message box; the user decides whether to send it. Put explanations in your reply, not in the drawing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Short name of the drawing, shown above it."
+    },
+    "code": {
+      "type": "string",
+      "description": "The HTML fragment or <svg> element to draw."
+    }
+  },
+  "required": [
+    "title",
+    "code"
+  ]
+}
+```
+
+Source: [`packages/interaction/tool-show-widget/src/index.ts`](../packages/interaction/tool-show-widget/src/index.ts)
+
+show_widget records one drawing and returns at once; the Web client runs it in an isolated frame and the Host runs none of it.
 
 <a id="eddym06traceagent-tools"></a>
 

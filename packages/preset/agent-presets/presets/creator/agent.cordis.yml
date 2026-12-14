@@ -305,6 +305,10 @@
 - id: tool-next-actions
   name: '@eddym06/traceagent-tool-next-actions'
 
+# Drawings in the chat: mockups, diagrams and small calculators.
+- id: tool-show-widget
+  name: '@eddym06/traceagent-tool-show-widget'
+
 - id: tool-todo
   name: '@eddym06/traceagent-tool-todo'
   config:

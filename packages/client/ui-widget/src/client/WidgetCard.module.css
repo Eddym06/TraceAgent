@@ -1,0 +1,28 @@
+/* A drawing sits on the chat's own background; only its name frames it. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+  min-width: 0;
+  animation: ta-rise-in var(--ta-dur-base, 180ms) var(--ta-ease-spring-snappy, ease-out);
+}
+
+.title {
+  color: var(--ta-ink-3);
+  font-size: var(--ta-text-xs);
+  line-height: 18px;
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
