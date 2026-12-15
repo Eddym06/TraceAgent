@@ -27,7 +27,7 @@
   box-shadow: 0 24px 56px oklch(0 0 0 / 0.34);
   overflow: hidden;
   transform-origin: center center;
-  animation: island-enter 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: island-enter 260ms var(--ta-ease-enter) both;
 }
 
 .island[data-closing='true'] {
@@ -104,7 +104,7 @@
   background: var(--ta-surface-1);
   color: var(--ta-ink-2);
   cursor: pointer;
-  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease, color 150ms ease;
+  transition: transform 150ms var(--ta-ease-out), background-color 150ms ease, color 150ms ease;
 }
 
 .closeBtn:hover {
@@ -203,7 +203,7 @@
   font-size: var(--ta-text-sm);
   font-weight: 500;
   cursor: pointer;
-  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 150ms ease;
+  transition: transform 150ms var(--ta-ease-out), opacity 150ms ease;
 }
 
 .exitBtn:hover {
@@ -234,7 +234,7 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 150ms ease;
+  transition: transform 150ms var(--ta-ease-out), opacity 150ms ease;
 }
 
 .floatingUpdateBtn:hover:not(:disabled) {

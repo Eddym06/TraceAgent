@@ -116,7 +116,7 @@
   content: '';
   transform-origin: left center;
   transform: translateY(-50%) scaleX(0.6);
-  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms ease, opacity 140ms ease;
+  transition: transform 160ms var(--ta-ease-out), background-color 140ms ease, opacity 140ms ease;
 }
 
 /* Ordered before hover/active so those states keep their stronger tick. */

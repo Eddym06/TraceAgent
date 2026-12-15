@@ -1,7 +1,9 @@
 /**
  * Minimal CSS design-token lint rules for client stylesheets.
  * Enforces: no hex literals outside token sheets, no literal px border-radius,
- * and no fixed-width outline (use --ta-ring-width and --ta-* tokens instead).
+ * no fixed-width outline (use --ta-ring-width and --ta-* tokens instead), and no
+ * overshooting easing in transitions or animations: the only overshooting curve is
+ * --ta-ease-pop, reserved for completed actions (docs/design/UI-Motion-Design.md).
  */
 export default {
   ignoreFiles: [
@@ -19,6 +21,11 @@ export default {
     'declaration-property-value-disallowed-list': {
       'border-radius': ['/\\d+(?:\\.\\d+)?px/'],
       '/^outline(?:-width)?$/': ['/\\b\\d+(?:\\.\\d+)?px\\b/'],
+      // A literal cubic-bezier whose first y control point exceeds 1 overshoots its target.
+      '/^(?:transition|animation)(?:-timing-function)?$/': [
+        '/cubic-bezier\\(\\s*[\\d.]+\\s*,\\s*(?:1\\.\\d*[1-9]|[2-9])/',
+        '/--ta-ease-spring-bounce/',
+      ],
     },
   },
 }

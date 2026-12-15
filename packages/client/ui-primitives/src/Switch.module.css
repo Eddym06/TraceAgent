@@ -44,7 +44,7 @@
   corner-shape: round;
   background: var(--ta-switch-thumb-bg, var(--ta-on-ink));
   box-shadow: 0 1px 3px oklch(0 0 0 / 0.25), 0 0.5px 1px oklch(0 0 0 / 0.15);
-  transition: transform 260ms var(--ta-ease-spring-bounce), width 160ms var(--ta-ease-out);
+  transition: transform 260ms var(--ta-ease-pop), width 160ms var(--ta-ease-out);
 }
 
 .switch[aria-checked='true'] .thumb {

@@ -126,7 +126,7 @@
   white-space: nowrap;
   box-shadow: 0 1px 3px oklch(0 0 0 / 0.04);
   transition:
-    transform var(--ta-dur-fast) var(--ta-ease-spring-bounce),
+    transform var(--ta-dur-fast) var(--ta-ease-out),
     border-color var(--ta-dur-base) var(--ta-ease-out),
     box-shadow var(--ta-dur-fast) var(--ta-ease-out);
 }
@@ -235,7 +235,7 @@
 .chevron {
   flex: none;
   color: var(--ta-ink-4);
-  transition: transform 220ms var(--ta-ease-spring-bounce);
+  transition: transform 220ms var(--ta-ease-out);
 }
 
 .workspace[aria-expanded='true'] .chevron {

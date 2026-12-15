@@ -90,7 +90,7 @@
   corner-shape: round;
   cursor: pointer;
   transition:
-    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 220ms var(--ta-ease-out),
     background-color 140ms ease,
     color 140ms ease;
 }
@@ -257,7 +257,7 @@
   transition:
     opacity 120ms ease,
     background-color 140ms ease,
-    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform 200ms var(--ta-ease-out);
 }
 
 .rowAction:active:not(:disabled) {
@@ -356,7 +356,7 @@
   transition:
     opacity 120ms ease,
     background-color 140ms ease,
-    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform 200ms var(--ta-ease-out);
 }
 
 .rowAction:active:not(:disabled) {
@@ -473,12 +473,12 @@
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: background 120ms ease, color 120ms ease, transform 180ms var(--ta-ease-out);
 }
 .copyHash svg { width: 13px; height: 13px; }
 .copyHash:hover { color: var(--ta-ink); background: var(--ta-hover); }
 .copyHash:active { transform: scale(0.88); }
-.copyHash[data-copied] { color: var(--ta-ok); animation: copyPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.copyHash[data-copied] { color: var(--ta-ok); animation: copyPop 240ms var(--ta-ease-pop); }
 @keyframes copyPop { from { transform: scale(0.75); } to { transform: scale(1); } }
 .detailMeta { margin: 4px 0; color: var(--ta-ink-3); font-size: var(--ta-text-2xs); overflow-wrap: anywhere; }
 .detailMessage { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }

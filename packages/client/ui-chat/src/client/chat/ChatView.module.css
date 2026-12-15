@@ -266,7 +266,7 @@
   cursor: pointer;
   pointer-events: auto;
   transition:
-    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 220ms var(--ta-ease-out),
     background-color 140ms ease,
     box-shadow 180ms ease;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;

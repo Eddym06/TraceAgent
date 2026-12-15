@@ -307,7 +307,7 @@
   right: auto;
   width: min(300px, 100%);
   transform-origin: bottom left;
-  animation: ta-menu-from-button var(--ta-dur-slow, 280ms) var(--ta-ease-spring-bounce, ease-out);
+  animation: ta-menu-from-button var(--ta-dur-slow, 280ms) var(--ta-ease-enter, ease-out);
 }
 
 .menu[data-launched] .item {

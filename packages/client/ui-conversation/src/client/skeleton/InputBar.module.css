@@ -358,11 +358,11 @@
   cursor: pointer;
   transition:
     background var(--ta-dur-fast, 100ms) var(--ta-ease-out, ease-out),
-    transform var(--ta-dur-base, 180ms) var(--ta-ease-spring-bounce, ease-out);
+    transform var(--ta-dur-base, 180ms) var(--ta-ease-out, ease-out);
 }
 
 .add > svg {
-  transition: transform var(--ta-dur-slow, 280ms) var(--ta-ease-spring-bounce, ease-out);
+  transition: transform var(--ta-dur-slow, 280ms) var(--ta-ease-out, ease-out);
 }
 
 .add:hover:not(:disabled),
@@ -449,7 +449,7 @@
   box-shadow: 0 2px 6px -1px rgb(0 0 0 / 16%);
   transition:
     background-color 140ms ease,
-    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 260ms var(--ta-ease-out),
     box-shadow 200ms ease,
     opacity 160ms ease;
 }
@@ -474,7 +474,7 @@
 .primary > svg {
   position: relative;
   z-index: 2;
-  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 160ms ease;
+  transition: transform 240ms var(--ta-ease-out), opacity 160ms ease;
 }
 
 .primary:not([data-working]):hover:not(:disabled) > svg {
@@ -674,7 +674,7 @@
   width: 12px;
   height: 12px;
   animation: ta-work-spin-reverse 3.2s linear infinite;
-  transition: opacity 180ms ease, transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity 180ms ease, transform 240ms var(--ta-ease-out);
 }
 
 .workPrism i {
@@ -726,10 +726,10 @@
   cursor: pointer;
 }
 
-/* Send and stop swap glyphs: the incoming one settles in with a short pop, so the
+/* Send and stop swap glyphs: the incoming one scales and turns in without overshoot, so the
    state change reads as a morph instead of a jump. */
 .primary svg {
-  animation: ta-primary-glyph-in 240ms var(--ta-ease-spring-bounce);
+  animation: ta-primary-glyph-in 240ms var(--ta-ease-out);
 }
 
 @keyframes ta-primary-glyph-in {
