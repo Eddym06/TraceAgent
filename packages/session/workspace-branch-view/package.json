@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-workspace-branch-view",
   "description": "Isolated local workspace views for TraceAgent session branches",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "publishConfig": {
     "access": "public"
   },

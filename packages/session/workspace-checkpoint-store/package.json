@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-workspace-checkpoint-store",
   "description": "Local content-addressed workspace checkpoint storage for TraceAgent session branches",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "publishConfig": {
     "access": "public"
   },

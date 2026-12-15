@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-agent-presets",
   "description": "Per-session agent composition from preset cordis.yml files for the TraceAgent",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "publishConfig": {
     "access": "public"
   },

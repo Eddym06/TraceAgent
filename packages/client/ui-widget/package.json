@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-client-ui-widget",
   "description": "Web card for the show_widget tool: an interactive drawing in an isolated frame",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "publishConfig": {
     "access": "public"
   },
