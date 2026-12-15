@@ -392,6 +392,11 @@ describe('task admission and package contracts', () => {
       '--stdio',
     ])
 
+    // The user's own program runs directly, or through the command interpreter when it is a script shim.
+    expect(codexAppServerArgv('C:\\codex\\codex.exe')).toEqual(['C:\\codex\\codex.exe', 'app-server', '--stdio'])
+    expect(codexAppServerArgv('C:\\npm\\codex.cmd', 'cmd.exe'))
+      .toEqual(['cmd.exe', '/d', '/c', 'C:\\npm\\codex.cmd', 'app-server', '--stdio'])
+
     const lockfile = readFileSync(resolve(root, '../../../pnpm-lock.yaml'), 'utf8')
     for (const packageName of CODEX_PLATFORM_PACKAGES) {
       const suffix = packageName.slice('@openai/codex-'.length)

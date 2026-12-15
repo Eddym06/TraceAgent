@@ -966,7 +966,7 @@ describe('jobs a restart ended', () => {
 
     expect(injected).toHaveLength(1)
     const text = injected[0]!.content[0]!.text
-    expect(text).toContain('bash-2: `python train.py --epochs 90` — it had run 14 min.')
+    expect(text).toContain('bash-2: `python train.py --epochs 90` — it was stopped when the application closed, after running 14 min.')
     expect(text).toContain('epoch 61/90 loss 0.31')
     expect(text).toContain('Their ids are no longer valid')
     expect(injected[0]!.source.form).toBe('notice')
@@ -979,7 +979,7 @@ describe('jobs a restart ended', () => {
       { ...job, id: 'bash-1', label: 'npm run dev', service: true },
       ...[2, 3, 4, 5, 6, 7].map(n => ({ ...job, id: `bash-${String(n)}`, label: `job ${String(n)}`, interruptedAt: 60_000 })),
     ])
-    expect(text).toContain('bash-1 (a service): `npm run dev` — the stop was not recorded.')
+    expect(text).toContain('bash-1 (a service): `npm run dev` — it ended abruptly: the application died or was shut down without stopping it')
     expect(text).toContain('- and 2 more')
   })
 })

@@ -19,7 +19,7 @@ export interface DetectionHost {
 /** What detection found. */
 export interface Detection {
   readonly installed: boolean
-  /** Program path; empty for a shipped agent or when not found. */
+  /** Program path; empty when not found. */
   readonly path: string
   readonly signedIn: 'yes' | 'unknown'
 }
@@ -41,7 +41,7 @@ export function isRegularFile(path: string): boolean {
 /** Look on `PATH`, then in the agent's own install directories. */
 function findProgram(entry: ExternalAgentEntry, host: DetectionHost): string {
   const windows = host.platform === 'win32'
-  const extensions = windows ? ['.exe', '.cmd', '.bat'] : ['']
+  const extensions = windows ? entry.extensions ?? ['.exe', '.cmd', '.bat'] : ['']
   const localAppData = host.env['LOCALAPPDATA']
   const directories = [
     ...(host.env['PATH'] ?? host.env['Path'] ?? '').split(delimiter).filter(directory => directory !== ''),
@@ -68,10 +68,9 @@ function findProgram(entry: ExternalAgentEntry, host: DetectionHost): string {
  * @returns whether it can run here and whether a saved sign-in exists.
  */
 export function detectAgent(entry: ExternalAgentEntry, host: DetectionHost): Detection {
-  const shipped = entry.executables.length === 0
-  const path = shipped ? '' : findProgram(entry, host)
+  const path = findProgram(entry, host)
   const signedIn = entry.signInFiles.some(file => host.isFile(join(host.home, file))) ? 'yes' : 'unknown'
-  return { installed: shipped || path !== '', path, signedIn }
+  return { installed: path !== '', path, signedIn }
 }
 
 /**

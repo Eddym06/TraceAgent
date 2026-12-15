@@ -25,15 +25,15 @@ function minutes(from: number, to: number): number {
 export function interruptedNotice(jobs: readonly InterruptedJob[]): string {
   const listed = jobs.slice(0, MAX_LISTED).map((job) => {
     const ran = job.interruptedAt === undefined
-      ? 'the stop was not recorded'
-      : `it had run ${String(minutes(job.startedAt, job.interruptedAt))} min`
+      ? 'it ended abruptly: the application died or was shut down without stopping it, so nothing after its start was recorded'
+      : `it was stopped when the application closed, after running ${String(minutes(job.startedAt, job.interruptedAt))} min`
     const role = job.service === true ? ' (a service)' : ''
     const tail = job.outputTail === undefined ? '' : `\n  Last output:\n${job.outputTail.slice(-TAIL_CHARS).replace(/^/gmu, '    ')}`
     return `- ${job.id}${role}: \`${job.label}\` — ${ran}.${tail}`
   })
   const more = jobs.length > MAX_LISTED ? `\n- and ${String(jobs.length - MAX_LISTED)} more` : ''
   return [
-    'TraceAgent restarted while background jobs of this session were running. Their processes ended with it, and nothing they printed afterwards was recorded:',
+    'TraceAgent was closed or restarted while background jobs of this session were running. Their processes ended with it, and nothing they printed afterwards was recorded:',
     `${listed.join('\n')}${more}`,
     'Their ids are no longer valid and may be reused by new jobs. If you still need one, check what it already changed (files, services, partial results) before starting it again; a service has to be started again to run.',
   ].join('\n')

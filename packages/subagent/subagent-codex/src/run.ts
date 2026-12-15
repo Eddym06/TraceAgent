@@ -129,11 +129,19 @@ export function codexStartupFailure(cause: unknown): Error {
 }
 
 /**
- * Fixed package-local app-server command, independent of the host `PATH`.
- * @returns Node, the official wrapper, and the fixed app-server arguments.
+ * App-server command line. Without an executable it is the package-local wrapper run by this
+ * process's Node, independent of the host `PATH`; with one it is that program, through the command
+ * interpreter when it is a Windows script shim (the arguments are fixed, so the interpreter never
+ * sees user text).
+ * @param executable - the user's Codex program, when one is used.
+ * @param comspec - the command interpreter used for a script shim.
+ * @returns the program and the fixed app-server arguments.
  */
-export function codexAppServerArgv(): string[] {
-  return [process.execPath, CODEX_PACKAGE_BIN, 'app-server', '--stdio']
+export function codexAppServerArgv(executable?: string, comspec = process.env['ComSpec'] ?? 'cmd.exe'): string[] {
+  if (executable === undefined) return [process.execPath, CODEX_PACKAGE_BIN, 'app-server', '--stdio']
+  return /\.(cmd|bat)$/iu.test(executable)
+    ? [comspec, '/d', '/c', executable, 'app-server', '--stdio']
+    : [executable, 'app-server', '--stdio']
 }
 
 /** Fully resolved inputs for one Codex app-server run. */
@@ -148,6 +156,8 @@ export interface CodexRunSpec {
   readonly env: Record<string, string>
   /** Subprocess termination grace passed to the shared managed-range owner. */
   readonly disposeGraceMs: number
+  /** Program that runs Codex; omitted to use the `@openai/codex` package's wrapper. */
+  readonly executable?: string
   /** Shared subprocess service spawn operation. */
   readonly spawn: (spec: SubprocessSpawnSpec) => SubprocessHandle
   /** Diagnostic sink for a post-publication error flattened into a result. */
@@ -234,7 +244,7 @@ export async function startCodexRun(
   let child: SubprocessHandle
   try {
     child = spec.spawn({
-      argv: codexAppServerArgv(),
+      argv: codexAppServerArgv(spec.executable),
       cwd: spec.cwd,
       stdio: { stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' },
       graceMs: spec.disposeGraceMs,

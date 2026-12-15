@@ -184,16 +184,16 @@ export class ExternalAgentsGateway extends TypertRemoteService {
         return Promise.resolve()
       }
     }
-    // Loaded only when enabled: each shipped provider brings its product's own runtime.
+    // Loaded only when enabled: each provider brings its product's own SDK, and runs the user's installed program.
     const plugin = entry.kind === 'claude-code'
       ? await import('@eddym06/traceagent-subagent-claude-code')
       : entry.kind === 'codex'
         ? await import('@eddym06/traceagent-subagent-codex')
         : await import('@eddym06/traceagent-subagent-acp')
     const config = entry.kind === 'claude-code'
-      ? { providerName, ...model, permissionMode: allow ? 'acceptEdits' : 'dontAsk' }
+      ? { providerName, ...model, executable: desired.path, permissionMode: allow ? 'acceptEdits' : 'dontAsk' }
       : entry.kind === 'codex'
-        ? { providerName, ...model, permissionMode: allow ? 'approve-for-me' : 'never' }
+        ? { providerName, ...model, executable: desired.path, permissionMode: allow ? 'approve-for-me' : 'never' }
         : {
           providerName,
           ...launchCommand(desired.path, entry.args, process.env['ComSpec'] ?? 'cmd.exe'),

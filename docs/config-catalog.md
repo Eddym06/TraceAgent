@@ -2956,6 +2956,11 @@ export interface Config {
   permissionMode?: ClaudeCodePermissionMode
   /** Grace in milliseconds between Claude Code managed-range termination tiers. */
   disposeGraceMs?: number
+  /**
+   * Program that runs Claude Code, normally the user's own installation. Omitted to run the
+   * native binary the SDK package carries, which an installer that leaves it out does not have.
+   */
+  executable?: string
 }
 
 /** Profile-selectable non-interactive Claude Code permission mode. */
@@ -2986,6 +2991,11 @@ export interface Config {
   permissionMode?: CodexPermissionMode
   /** Grace in milliseconds between app-server managed-range termination tiers. */
   disposeGraceMs?: number
+  /**
+   * Program that runs Codex, normally the user's own installation. Omitted to run the
+   * wrapper the `@openai/codex` package carries, which needs that package's native binary.
+   */
+  executable?: string
 }
 
 /** Profile-selectable non-interactive Codex permission mode. */

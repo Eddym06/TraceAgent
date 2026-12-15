@@ -27,6 +27,9 @@ it('omits development artifacts while preserving executable modules, assets and 
     'node-pty/prebuilds/win32-x64/conpty.pdb',
     '@koromix/koffi-win32-x64/win32_x64/koffi.lib',
     '@mixmark-io/domino/test/entities.html',
+    '@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe',
+    '@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/codex/codex.exe',
+    'outer/node_modules/@openai/codex-linux-arm64/vendor/codex',
     '.modules.yaml', '.pnpm-workspace-state-v1.json', '.bin/tool', '.pnpm/cache',
   ]
   const retained = [
@@ -42,6 +45,7 @@ it('omits development artifacts while preserving executable modules, assets and 
     'node-pty/prebuilds/win32-x64/conpty/OpenConsole.exe',
     'node-pty/third_party/conpty/win10-x64/OpenConsole.exe',
     '@koromix/koffi-win32-x64/win32_x64/koffi.node',
+    '@anthropic-ai/claude-agent-sdk/sdk.mjs', '@openai/codex/bin/codex.js',
     '@mixmark-io/domino/lib/HTMLParser.js', '@mixmark-io/domino/lib/EntityParser.js',
     '@img/sharp-win32-x64/lib/libvips-42.dll',
   ]

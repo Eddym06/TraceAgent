@@ -25,10 +25,15 @@ describe('detection', () => {
     expect(detectAgent(entry('opencode'), host([])).installed).toBe(false)
   })
 
-  it('counts a shipped agent as installed, signed in only when its credential file exists', () => {
-    expect(detectAgent(entry('codex'), host([])).signedIn).toBe('unknown')
-    expect(detectAgent(entry('codex'), host([join('home', '.codex/auth.json')])))
-      .toEqual({ installed: true, path: '', signedIn: 'yes' })
+  it('finds the user\'s Codex and Claude Code, which the installer does not carry', () => {
+    expect(detectAgent(entry('codex'), host([])).installed).toBe(false)
+    expect(detectAgent(entry('codex'), host([join('home', '.codex/auth.json')]))).toEqual({ installed: false, path: '', signedIn: 'yes' })
+    expect(detectAgent(entry('codex'), host([join('bin', 'codex.cmd')]))).toEqual({ installed: true, path: join('bin', 'codex.cmd'), signedIn: 'unknown' })
+    expect(detectAgent(entry('claude-code'), host([join('bin', 'claude.exe')])).path).toBe(join('bin', 'claude.exe'))
+  })
+
+  it('does not take a Claude Code script shim, because the SDK would pass its arguments through the command interpreter', () => {
+    expect(detectAgent(entry('claude-code'), host([join('bin', 'claude.cmd')])).installed).toBe(false)
   })
 
   it('trusts the generic name `agent` only inside a Cursor directory', () => {

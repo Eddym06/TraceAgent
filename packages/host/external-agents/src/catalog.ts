@@ -6,7 +6,7 @@
 
 import type { ExternalAgentId } from './types.ts'
 
-/** How a run reaches the agent: a shipped provider, the Agent Client Protocol, or a one-shot print command. */
+/** How a run reaches the agent: a provider package for its SDK or app server, the Agent Client Protocol, or a one-shot print command. */
 export type ExternalAgentKind = 'claude-code' | 'codex' | 'acp' | 'print'
 
 /** One catalog entry. */
@@ -14,8 +14,10 @@ export interface ExternalAgentEntry {
   readonly id: ExternalAgentId
   readonly label: string
   readonly kind: ExternalAgentKind
-  /** Program names to look for, in order; empty when TraceAgent ships the agent. */
+  /** Program names to look for, in order. */
   readonly executables: readonly string[]
+  /** Windows file extensions accepted, in order; omitted accepts `.exe`, `.cmd` and `.bat`. */
+  readonly extensions?: readonly string[]
   /** Directories under `%LOCALAPPDATA%` searched after `PATH`. */
   readonly localAppData: readonly string[]
   /** Text the found path must contain, for a program name too generic to trust on its own. */
@@ -32,12 +34,14 @@ export interface ExternalAgentEntry {
 /** Every supported agent, in the order the settings card lists them. */
 export const EXTERNAL_AGENTS: readonly ExternalAgentEntry[] = [
   {
-    id: 'claude-code', label: 'Claude Code', kind: 'claude-code', executables: [], localAppData: [], args: [],
+    id: 'claude-code', label: 'Claude Code', kind: 'claude-code', executables: ['claude'], localAppData: [], args: [],
+    // The SDK starts the program itself and passes it text arguments, which a script shim would hand to the command interpreter.
+    extensions: ['.exe'],
     installCommand: 'irm https://claude.ai/install.ps1 | iex', loginCommand: 'claude',
     signInFiles: ['.claude/.credentials.json'], supportsModel: true,
   },
   {
-    id: 'codex', label: 'Codex', kind: 'codex', executables: [], localAppData: [], args: [],
+    id: 'codex', label: 'Codex', kind: 'codex', executables: ['codex'], localAppData: [], args: [],
     installCommand: 'npm install -g @openai/codex', loginCommand: 'codex login',
     signInFiles: ['.codex/auth.json'], supportsModel: true,
   },

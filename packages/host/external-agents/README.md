@@ -27,8 +27,8 @@ The Web bundle mounts it. Install an agent and sign in to it yourself, then open
 
 | Agent | How it runs | Found by |
 |---|---|---|
-| Claude Code | The Claude Code subagent provider | Shipped with TraceAgent |
-| Codex | The Codex subagent provider | Shipped with TraceAgent |
+| Claude Code | The Claude Code subagent provider, running your installed `claude.exe` | `PATH` |
+| Codex | The Codex subagent provider, running your installed `codex` | `PATH` |
 | OpenCode | `opencode acp` over the Agent Client Protocol | `PATH` |
 | Cursor | `agent acp` over the Agent Client Protocol | `PATH` or `%LOCALAPPDATA%\cursor-agent` |
 | Goose | `goose acp --with-builtin developer` | `PATH` |

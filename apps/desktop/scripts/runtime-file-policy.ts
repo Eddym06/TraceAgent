@@ -29,6 +29,9 @@ export function desktopRuntimeFileExclusion(
   if (name === 'fs-ext' && /^build\/(?:binding\.sln|config\.gypi|fs_ext\.vcxproj(?:\.filters)?)$/u.test(entry)) {
     return 'fs-ext build configuration'
   }
+  // The user installs Claude Code and Codex; the installer carries neither product's native program.
+  if (/^@anthropic-ai\/claude-agent-sdk-(?:darwin|linux|win32)-/u.test(name)) return 'Claude Code native program'
+  if (/^@openai\/codex-(?:darwin|linux|win32)-/u.test(name)) return 'Codex native program'
   if (name === '@mixmark-io/domino' && (entry === 'test' || entry.startsWith('test/'))) return 'Domino test fixtures'
   if (name === 'node-pty' && entry.startsWith('prebuilds/')) {
     const platform = packageParts[nameParts + 1]

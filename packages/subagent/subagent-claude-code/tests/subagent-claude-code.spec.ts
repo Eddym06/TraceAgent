@@ -977,6 +977,19 @@ describe('query options and result mapping', () => {
     ])
   })
 
+  it('runs the user\'s own Claude Code when an executable is configured', () => {
+    const child = fakeChild()
+    const options = claudeQueryOptions({
+      cwd: '/workspace',
+      permissionMode: 'dontAsk',
+      env: {},
+      disposeGraceMs: 17,
+      executable: 'C:\\Users\\me\\.local\\bin\\claude.exe',
+      spawn: () => child.handle,
+    }, new AbortController(), () => {}, () => {})
+    expect(options.pathToClaudeCodeExecutable).toBe('C:\\Users\\me\\.local\\bin\\claude.exe')
+  })
+
   it('accepts only a non-error success with a non-blank final result', () => {
     expect(successfulResult(success('exact final'))).toBe('exact final')
     expect(() => successfulResult(success('answer', true)))
