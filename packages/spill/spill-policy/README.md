@@ -46,6 +46,9 @@ Load the policy with a `maxInlineBytes` budget, in UTF-8 bytes, and a spill back
 | `failureLinesBytes` | `8000` | Most bytes of failure lines, each with its line number, kept verbatim in a terminal result that is summarized or cut; `0` keeps none |
 | `collapseRepeatedLines` | omitted | Shortest run of identical lines folded into one line with `(Nx)` |
 | `collapseCounterRuns` | omitted | Shortest run of lines that count up by one, folded into one line with `(first..last)` |
+| `collapseSimilarLines` | omitted | Shortest run of lines that differ only in their numbers, folded into one line with `(Nx, varying: name low–high)`; lossy |
+| `collapsePathPrefixes` | omitted | Shortest list of paths whose shared directories become `…/` between the first and last path |
+| `summaryMaxWords` | `700` | Most words a summary may use; the allowance grows with the square root of the output size, from 100 words |
 | `collapseCarriageReturns` | `false` | Keep only the last frame of a line redrawn with carriage returns |
 | `terminalTools` | `bash`, `pwsh`, `job_output`, `terminal_send`, `terminal_read` | Tools whose output is folded and summarized early |
 
@@ -64,6 +67,8 @@ An oversized plain-text result is replaced by a preview plus a notice inside the
 When the notice alone fills the budget (a tiny cap or a long locator), the preview is empty and only the notice is returned; if even that would exceed the cap, the policy keeps the original inline result — a within-cap replacement is always smaller than the original. The full text stays available in the spill file, and a successful replacement changes only the model-facing copy, never the canonical programmatic result.
 
 ### Terminal output
+
+Two more folds run after those. `collapseSimilarLines` folds a run of lines that differ only in their numbers, such as a status line repeating with a changing temperature, into the first line plus `(Nx, varying: temp 84–85)`; it keeps the range of each number that varies but not their order, so it is the one lossy fold and it never touches a line holding a failure word. `collapsePathPrefixes` shortens the directories shared by a list of paths, such as `git status` output, to `…/` on every line between the first and the last, which keep the full path; the shared part is what those two paths have in common, so the list can be written out again exactly. Lines holding a failure word, a URL or `…` are left alone.
 
 For the `terminalTools`, three folds run in this order. A line redrawn with carriage returns keeps only its last frame, as a terminal would show it. A run of at least `collapseCounterRuns` lines that are the same except for one number rising by exactly one becomes one line with `(first..last)` in place of that number, keeping zero padding, so `Cleaning 1/40` through `Cleaning 40/40` reads `Cleaning (1..40)/40`; a line holding a failure word is never part of such a run. A run of at least `collapseRepeatedLines` identical lines becomes one line ending in `(Nx)`, and runs of blank lines become one blank line. The counter and repeat folds lose nothing: the tests write folded output out again and compare it with the original over thousands of generated outputs. A summary is written by the calling agent's model, which receives the output and the call arguments but none of the conversation. The full text is saved first; without a saved copy nothing is summarized or cut. The result keeps every line that reports a failure (a fixed list of English and Spanish words) verbatim, each tagged `Lnnn` with its line in the full output, up to `failureLinesBytes`; when more do not fit, it says how many were left out. It also keeps the locator and the output's last lines, so an `[exit code: N]` marker stays at the end. The summarizer is told the failure lines are attached, so it describes them instead of listing them.
 
@@ -155,11 +160,11 @@ Prefix-stable while the configuration and tool visibility are unchanged.
 
 #### What the model sees
 
-`[AI summary of <bytes> bytes of output]`, the summary, the failure lines with their line numbers, `Full output stored at: <locator>. <retrievalHint>`, and the last lines verbatim.
+`[AI summary of <bytes> bytes of output; full text: <locator>]`, the summary, the failure lines with their line numbers, `Full output stored at: <locator>. <retrievalHint>`, and the last lines verbatim.
 
 #### Token effect
 
-The summary is at most 700 output tokens plus `summaryTailBytes` and `failureLinesBytes`; writing it costs one extra model request with up to 400,000 bytes of input.
+The summary asks for 100 to `summaryMaxWords` words depending on the output size (about 150 words at 20 KB, 340 at 100 KB), with a token limit of 2.5 per word plus 100, plus `summaryTailBytes` and `failureLinesBytes`; writing it costs one extra model request with up to 400,000 bytes of input.
 
 #### KV Cache effect
 

@@ -2768,6 +2768,12 @@ export interface Config {
   collapseRepeatedLines?: number
   /** Shortest run of lines that count up by one, folded into one line reading `(first..last)`. Omitted disables folding. */
   collapseCounterRuns?: number
+  /** Shortest run of lines that differ only in their numbers, folded into one line with the ranges. Lossy. Omitted disables folding. */
+  collapseSimilarLines?: number
+  /** Shortest list of paths whose shared directories are replaced by `…/` in the lines between the first and the last. Omitted disables folding. */
+  collapsePathPrefixes?: number
+  /** Most words a summary may use; smaller outputs get fewer. */
+  summaryMaxWords?: number
   /** Keep only the last frame of a line redrawn with carriage returns. */
   collapseCarriageReturns?: boolean
   /** Tools whose output is terminal output: folded, and summarized above `summarizeAboveBytes`. */

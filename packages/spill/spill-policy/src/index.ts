@@ -90,6 +90,12 @@ export interface Config {
   collapseRepeatedLines?: number
   /** Shortest run of lines that count up by one, folded into one line reading `(first..last)`. Omitted disables folding. */
   collapseCounterRuns?: number
+  /** Shortest run of lines that differ only in their numbers, folded into one line with the ranges. Lossy. Omitted disables folding. */
+  collapseSimilarLines?: number
+  /** Shortest list of paths whose shared directories become `…/` between its first and last path. Omitted disables folding. */
+  collapsePathPrefixes?: number
+  /** Most words a summary may use; smaller outputs get fewer. */
+  summaryMaxWords?: number
   /** Keep only the last frame of a line redrawn with carriage returns. */
   collapseCarriageReturns?: boolean
   /** Tools whose output is terminal output: folded, and summarized above `summarizeAboveBytes`. */
@@ -109,6 +115,9 @@ export const Config: z<Config> = z.object({
   failureLinesBytes: z.number().default(8000),
   collapseRepeatedLines: z.number(),
   collapseCounterRuns: z.number(),
+  collapseSimilarLines: z.number(),
+  collapsePathPrefixes: z.number(),
+  summaryMaxWords: z.number().default(700),
   collapseCarriageReturns: z.boolean().default(false),
   terminalTools: z.array(z.string()).default(['bash', 'pwsh', 'job_output', 'terminal_send', 'terminal_read']),
 })
@@ -155,20 +164,24 @@ export function apply(ctx: Context, config: Config): void {
   const maxInlineBytes = config.maxInlineBytes
   const minRun = config.collapseRepeatedLines
   const counterRun = config.collapseCounterRuns
+  const similarRun = config.collapseSimilarLines
+  const pathRun = config.collapsePathPrefixes
   const carriageReturns = config.collapseCarriageReturns === true
   const fold = {
     ...minRun === undefined ? {} : { repeatedRun: minRun },
     ...counterRun === undefined ? {} : { counterRun },
+    ...similarRun === undefined ? {} : { similarRun },
+    ...pathRun === undefined ? {} : { pathRun },
     carriageReturns,
   }
-  const folding = minRun !== undefined || counterRun !== undefined || carriageReturns
+  const folding = minRun !== undefined || counterRun !== undefined || similarRun !== undefined || pathRun !== undefined || carriageReturns
   const terminalTools = new Set(config.terminalTools)
   const tailBytes = config.summaryTailBytes as number
   const failureBytes = config.failureLinesBytes as number
   if (!Number.isInteger(failureBytes) || failureBytes < 0) {
     throw new Error(`spill-policy: failureLinesBytes must be a non-negative integer (got ${failureBytes})`)
   }
-  for (const [field, value] of [['collapseRepeatedLines', minRun], ['collapseCounterRuns', counterRun]] as const) {
+  for (const [field, value] of [['collapseRepeatedLines', minRun], ['collapseCounterRuns', counterRun], ['collapseSimilarLines', similarRun], ['collapsePathPrefixes', pathRun]] as const) {
     if (value !== undefined && (!Number.isInteger(value) || value < 2)) {
       throw new Error(`spill-policy: ${field} must be an integer of at least 2 (got ${value})`)
     }
@@ -183,6 +196,8 @@ export function apply(ctx: Context, config: Config): void {
             'TraceAgent shortens repetitive terminal output; the program did not print these marks, so do not search files for them or copy them into code.',
             ...minRun === undefined ? [] : ['A line ending in (Nx) is that line printed N times in a row: "Save checkpoint (4x)" is four identical lines.'],
             ...counterRun === undefined ? [] : ['A line holding (a..b) is the same line printed once for each number from a to b: "Cleaning (1..40)/40" is "Cleaning 1/40" through "Cleaning 40/40".'],
+            ...similarRun === undefined ? [] : ['A line ending in (Nx, varying: name low–high) stands for N lines like it whose numbers moved within those ranges; the line shown is the first of them.'],
+            ...pathRun === undefined ? [] : ['In a list of paths, a path starting with …/ shares its leading directories with the full paths that open and close that list.'],
             ...carriageReturns ? ['A progress line that was redrawn in place shows only its last state.'] : [],
           ].join(' ')
           : '',
@@ -322,10 +337,10 @@ export function apply(ctx: Context, config: Config): void {
     if (summarize) {
       const agent = (exec as SpillPolicyExec).agent
       const purpose = `${exec.name} call with arguments: ${JSON.stringify(exec.arguments).slice(0, 2000)}`
-      const summary = await summarizeOutput(ctx, agent, exec.name, purpose, text, exec.signal)
+      const summary = await summarizeOutput(ctx, agent, exec.name, purpose, text, config.summaryMaxWords as number, exec.signal)
       if (summary !== undefined) {
         // The last lines close the result, so exit-status markers stay where readers of the log look for them.
-        const summarized = `[AI summary of ${String(totalBytes)} bytes of output]\n${summary}${reviewHint(exec.name)}`
+        const summarized = `[AI summary of ${String(totalBytes)} bytes of output; full text: ${ref.locator}]\n${summary}${reviewHint(exec.name)}`
           + (failureBlock === '' ? '' : `\n\n${failureBlock}`)
           + `\n\nFull output stored at: ${ref.locator}. ${ref.retrievalHint}`
           + `\n\nLast lines of the output, verbatim:\n${lastLines(text, tailBytes)}`

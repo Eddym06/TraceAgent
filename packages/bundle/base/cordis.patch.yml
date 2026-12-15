@@ -423,6 +423,8 @@
         summaryTailBytes: 600
         collapseRepeatedLines: 3
         collapseCounterRuns: 5
+        collapseSimilarLines: 8
+        collapsePathPrefixes: 6
         collapseCarriageReturns: true
 
     # Durability checkpoints before each model request and top-level dispatch.
