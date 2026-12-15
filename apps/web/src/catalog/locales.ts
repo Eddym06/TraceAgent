@@ -9,8 +9,7 @@ export type CatalogPaletteId = 'light' | 'dark' | 'hc-light' | 'hc-dark'
 export interface TokenProposalCopy {
   readonly intro: string
   readonly hcNote: string
-  readonly current: string
-  readonly proposed: string
+  readonly columns: Readonly<Record<'current' | 'mono' | 'silver', string>>
   readonly inkTitle: string
   readonly inkLevels: readonly [string, string, string, string]
   readonly inkSample: string
@@ -245,10 +244,9 @@ const EN_COPY: CatalogCopy = {
     proposal: 'Token Proposal: Current vs Proposed',
   },
   proposal: {
-    intro: 'The same content drawn with today\'s tokens and with the proposed refinement: four distinct ink steps, one muted signal color for focus, selection and agent activity, tighter heading tracking, 4/8/12/16 radii and one elevation rule.',
-    hcNote: 'The proposal only overrides the light and dark palettes; in high contrast both columns show the current tokens.',
-    current: 'Current',
-    proposed: 'Proposed',
+    intro: 'The same content drawn with today\'s tokens and with the proposed refinement: four clearly separated ink steps, a neutral signal for focus, selection and agent activity (monochrome: white on dark, near-black on light; or a cool silver), tighter heading tracking, 4/8/12/16 radii and one elevation rule.',
+    hcNote: 'The proposal only overrides the light and dark palettes; in high contrast every column shows the current tokens.',
+    columns: { current: 'Current', mono: 'Proposal: monochrome', silver: 'Proposal: silver' },
     inkTitle: 'Ink scale',
     inkLevels: ['Primary', 'Secondary', 'Tertiary', 'Muted'],
     inkSample: 'Every step, traced',
@@ -470,10 +468,9 @@ const ES_COPY: CatalogCopy = {
   },
   proposal: {
     ...EN_COPY.proposal,
-    intro: 'El mismo contenido dibujado con los tokens de hoy y con el ajuste propuesto: cuatro escalones de tinta que se distinguen, un único color de señal apagado para foco, selección y actividad del agente, titulares con espaciado más ajustado, radios 4/8/12/16 y una sola regla de elevación.',
-    hcNote: 'La propuesta solo cambia las paletas clara y oscura; en alto contraste ambas columnas muestran los tokens actuales.',
-    current: 'Actual',
-    proposed: 'Propuesta',
+    intro: 'El mismo contenido dibujado con los tokens de hoy y con el ajuste propuesto: cuatro escalones de tinta bien separados, una señal neutra para foco, selección y actividad del agente (monocromo: blanco en oscuro y casi negro en claro; o un plateado frío), titulares con espaciado más ajustado, radios 4/8/12/16 y una sola regla de elevación.',
+    hcNote: 'La propuesta solo cambia las paletas clara y oscura; en alto contraste todas las columnas muestran los tokens actuales.',
+    columns: { current: 'Actual', mono: 'Propuesta: monocromo', silver: 'Propuesta: plateado' },
     inkTitle: 'Escala de tinta',
     inkLevels: ['Primaria', 'Secundaria', 'Terciaria', 'Atenuada'],
     inkSample: 'Cada paso, trazado',

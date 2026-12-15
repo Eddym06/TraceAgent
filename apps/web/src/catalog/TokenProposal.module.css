@@ -16,7 +16,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: var(--ta-space-4);
 }
 
@@ -24,6 +24,8 @@
 .column {
   --cmp-signal: var(--ta-accent);
   --cmp-signal-soft: var(--ta-active);
+  --cmp-signal-halo: transparent;
+  --cmp-signal-bar: var(--cmp-signal);
   --cmp-radius-xl: var(--ta-radius-lg);
   --cmp-card-bg: var(--ta-surface-1);
   --cmp-card-shadow: var(--ta-elevation-2);
@@ -39,18 +41,15 @@
   color: var(--ta-ink);
 }
 
-/* ---- Proposed tokens, light ------------------------------------------------------------- */
-/* Ink steps measured on --ta-canvas: 16.5 / 8.4 / 6.0 / 4.6 : 1. Signal: 5.6 : 1. */
+/* ---- Proposed tokens shared by both proposals, light ---------------------------------- */
+/* Ink steps measured on --ta-canvas: 16.5 / 9.9 / 6.2 / 4.6 : 1. */
 :global(body:not([data-ta-contrast='high'])) .proposed {
   --ta-ink: oklch(0.2 0.025 265);
-  --ta-ink-2: oklch(0.4 0.02 265);
-  --ta-ink-3: oklch(0.48 0.016 265);
+  --ta-ink-2: oklch(0.36 0.02 265);
+  --ta-ink-3: oklch(0.47 0.016 265);
   --ta-ink-4: oklch(0.54 0.014 265);
-  --cmp-signal: oklch(0.5 0.11 268);
-  --cmp-signal-soft: oklch(0.5 0.11 268 / 0.1);
   --ta-focus: var(--cmp-signal);
   --ta-focus-ring: var(--cmp-signal);
-  --ta-link: var(--cmp-signal);
 
   --ta-radius-sm: 4px;
   --ta-radius-md: 8px;
@@ -67,22 +66,50 @@
   --cmp-heading-tracking: -0.015em;
 }
 
-/* ---- Proposed tokens, dark ---------------------------------------------------------------- */
-/* Ink steps measured on --ta-canvas: 16.5 / 10.6 / 7.0 / 5.3 : 1. Signal: 8.0 : 1.
+/* ---- Proposed tokens shared by both proposals, dark ----------------------------------- */
+/* Ink steps measured on --ta-canvas: 17.0 / 12.1 / 7.5 / 5.3 : 1.
    Depth comes from a lighter surface per level plus a faint top edge, not from a heavier shadow. */
 :global(body[data-ds-dark-theme]:not([data-ta-contrast='high'])) .proposed {
-  --ta-ink: oklch(0.96 0.006 265);
-  --ta-ink-2: oklch(0.82 0.01 265);
-  --ta-ink-3: oklch(0.7 0.012 265);
+  --ta-ink: oklch(0.97 0.004 265);
+  --ta-ink-2: oklch(0.86 0.008 265);
+  --ta-ink-3: oklch(0.72 0.012 265);
   --ta-ink-4: oklch(0.63 0.012 265);
-  --cmp-signal: oklch(0.74 0.1 268);
-  --cmp-signal-soft: oklch(0.74 0.1 268 / 0.14);
 
   --cmp-card-bg: var(--ta-surface-3);
   --cmp-card-shadow:
     inset 0 0.5px 0 oklch(1 0 0 / 0.1),
     0 0 0 0.5px oklch(0 0 0 / 0.5),
     0 8px 20px -8px oklch(0 0 0 / 0.5);
+}
+
+/* ---- Signal: monochrome. Near-black on light (17.1 : 1), white on dark (17.5 : 1). -------- */
+:global(body:not([data-ta-contrast='high'])) .mono {
+  --cmp-signal: oklch(0.18 0.01 265);
+  --cmp-signal-soft: oklch(0.2 0.02 265 / 0.06);
+  --cmp-signal-halo: oklch(0.2 0.02 265 / 0.1);
+  --cmp-signal-bar: var(--cmp-signal);
+}
+
+:global(body[data-ds-dark-theme]:not([data-ta-contrast='high'])) .mono {
+  --cmp-signal: oklch(0.98 0 0);
+  --cmp-signal-soft: oklch(1 0 0 / 0.07);
+  --cmp-signal-halo: oklch(1 0 0 / 0.12);
+}
+
+/* ---- Signal: cool silver, with a short metallic gradient on the selection bar.
+   5.5 : 1 on light, 10.0 : 1 on dark. ------------------------------------------------------- */
+:global(body:not([data-ta-contrast='high'])) .silver {
+  --cmp-signal: oklch(0.5 0.012 255);
+  --cmp-signal-soft: oklch(0.5 0.012 255 / 0.09);
+  --cmp-signal-halo: oklch(0.5 0.012 255 / 0.16);
+  --cmp-signal-bar: linear-gradient(oklch(0.66 0.01 255), oklch(0.42 0.014 255));
+}
+
+:global(body[data-ds-dark-theme]:not([data-ta-contrast='high'])) .silver {
+  --cmp-signal: oklch(0.8 0.014 255);
+  --cmp-signal-soft: oklch(0.8 0.014 255 / 0.1);
+  --cmp-signal-halo: oklch(0.8 0.014 255 / 0.16);
+  --cmp-signal-bar: linear-gradient(oklch(0.93 0.006 255), oklch(0.68 0.016 255));
 }
 
 .columnTitle {
@@ -240,15 +267,26 @@
 }
 
 .listRow[data-selected] {
+  position: relative;
   background: var(--cmp-signal-soft);
   color: var(--ta-ink);
-  box-shadow: inset 2px 0 0 var(--cmp-signal);
+}
+
+.listRow[data-selected]::before {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 0;
+  width: 2px;
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  background: var(--cmp-signal-bar);
 }
 
 /* Drawn statically so the ring is visible without tabbing to it. */
 .listRow[data-focus] {
   outline: var(--ta-ring-width) solid var(--ta-focus-ring);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--cmp-signal-halo);
 }
 
 /* ---- Type --------------------------------------------------------------------------------- */

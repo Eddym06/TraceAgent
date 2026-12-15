@@ -2,13 +2,19 @@ import { Button, Pill, Tag } from '@eddym06/traceagent-client-ui-primitives'
 import css from './TokenProposal.module.css'
 import type { TokenProposalCopy } from './locales.ts'
 
-type Variant = 'current' | 'proposed'
+type Variant = 'current' | 'mono' | 'silver'
+
+const VARIANT_CLASS: Record<Variant, string | undefined> = {
+  current: undefined,
+  mono: css.mono,
+  silver: css.silver,
+}
 
 const INK_VARS = ['--ta-ink', '--ta-ink-2', '--ta-ink-3', '--ta-ink-4'] as const
 
 /**
- * One column of the comparison. Both columns render the same markup; the `proposed` column
- * redefines the `--ta-*` tokens in its own scope, so the real primitives inside it pick them up.
+ * One column of the comparison. Every column renders the same markup; the proposed columns
+ * redefine the `--ta-*` tokens in its own scope, so the real primitives inside it pick them up.
  * @param props - Column variant and its copy.
  * @returns the column.
  */
@@ -16,10 +22,10 @@ function ProposalColumn(props: { readonly variant: Variant; readonly copy: Token
   const { variant, copy } = props
   return (
     <div
-      className={variant === 'proposed' ? `${css.column} ${css.proposed}` : css.column}
+      className={[css.column, variant === 'current' ? undefined : css.proposed, VARIANT_CLASS[variant]].filter(Boolean).join(' ')}
       data-token-variant={variant}
     >
-      <h3 className={css.columnTitle}>{variant === 'proposed' ? copy.proposed : copy.current}</h3>
+      <h3 className={css.columnTitle}>{copy.columns[variant]}</h3>
 
       <div className={css.block}>
         <h4 className={css.blockTitle}>{copy.inkTitle}</h4>
@@ -92,7 +98,7 @@ function ProposalColumn(props: { readonly variant: Variant; readonly copy: Token
 }
 
 /**
- * Side-by-side comparison of the current `--ta-*` tokens and the proposed refinement,
+ * Side-by-side comparison of the current `--ta-*` tokens and two proposed refinements,
  * rendered in the `?catalog` page.
  * @param props - The comparison copy.
  * @returns the comparison grid.
@@ -104,7 +110,8 @@ export function TokenProposal(props: { readonly copy: TokenProposalCopy }) {
       <p className={css.note}>{props.copy.hcNote}</p>
       <div className={css.grid}>
         <ProposalColumn variant="current" copy={props.copy} />
-        <ProposalColumn variant="proposed" copy={props.copy} />
+        <ProposalColumn variant="mono" copy={props.copy} />
+        <ProposalColumn variant="silver" copy={props.copy} />
       </div>
     </>
   )
