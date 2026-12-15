@@ -10,8 +10,9 @@ export type UpdaterRowProps = PropsRuntime<'settings.general.item'> & PropsLocal
 interface UpdaterCheckPayload {
   available?: boolean
   currentSha?: string | null
+  currentVersion?: string | null
   localUpdateFile?: string | null
-  remote?: { commitShort?: string; shortSha?: string; updateFile?: string; version?: string } | null
+  remote?: { commitShort?: string; shortSha?: string; updateFile?: string; updateVersion?: string; version?: string } | null
   changedPackages?: string[]
   error?: string
 }
@@ -22,6 +23,11 @@ interface UpdaterResponsePayload {
   check?: UpdaterCheckPayload | null
   apply?: { updated?: boolean; message?: string; releaseNotes?: ReleaseNotesPayload | null }
   error?: string
+}
+
+/** Write a version the way npm and the release file name it, with one leading prefix: `0.1.9` becomes `v0.1.9`. */
+function versionLabel(prefix: string, version: string): string {
+  return `${prefix}${version.replace(/^v/i, '')}`
 }
 
 /**
@@ -119,10 +125,11 @@ export function UpdaterRow({ t }: UpdaterRowProps) {
     if (message) return message
     if (check?.error) return t('updater.error')
     if (check?.available) {
+      const next = check.remote?.updateVersion || check.remote?.version
       const sha = (check.remote?.commitShort ?? check.remote?.shortSha)
         ? ` (${check.remote.commitShort ?? check.remote.shortSha})`
         : ''
-      return `${t('updater.available')}${sha}`
+      return `${t('updater.available')}${next ? ` · ${versionLabel(t('updater.versionPrefix'), next)}` : ''}${sha}`
     }
     if (check?.currentSha) {
       return `${t('updater.upToDate')} (${check.currentSha.slice(0, 7)})`
@@ -141,6 +148,13 @@ export function UpdaterRow({ t }: UpdaterRowProps) {
       <div className={css.rowText}>
         <div className={css.title}>{t('updater.title')}</div>
         <div className={css.desc}>{t('updater.description')}</div>
+        {check?.currentVersion
+          ? (
+            <div className={css.version} data-testid="settings-updater-version">
+              {t('updater.currentVersion')} {versionLabel(t('updater.versionPrefix'), check.currentVersion)}
+            </div>
+          )
+          : null}
         {statusText ? <div className={css.status}>{statusText}</div> : null}
       </div>
       <div className={css.actions}>

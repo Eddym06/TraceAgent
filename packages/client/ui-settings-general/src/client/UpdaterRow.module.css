@@ -31,6 +31,13 @@
   color: var(--ta-ink-3);
 }
 
+.version {
+  font-size: var(--ta-text-xs);
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--ta-ink);
+}
+
 .status {
   font-size: var(--ta-text-xs);
   line-height: 18px;

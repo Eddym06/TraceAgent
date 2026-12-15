@@ -9,6 +9,7 @@ import { execFile as execFileCallback } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 const execFile = promisify(execFileCallback)
@@ -95,6 +96,8 @@ export interface UpdateCheckResult {
   available: boolean
   /** Local `HEAD` commit SHA, or `null` outside a git checkout. */
   currentSha: string | null
+  /** Version this installation runs, the same number npm and the `UPDATEv<version>.md` file carry; `null` when unreadable. */
+  currentVersion: string | null
   /** Local `UPDATE*.md` filename, or `null` if none exists. */
   localUpdateFile: string | null
   /** Remote version metadata, or `null` if the check failed. */
@@ -248,6 +251,29 @@ export function dismissReleaseNotes(env: NodeJS.ProcessEnv = process.env): Updat
 }
 
 /**
+ * Read the version this installation runs: the checkout's root manifest, else this package's own manifest, which
+ * carries the same version because every package in the release moves together.
+ *
+ * @param repoRoot - Absolute path to the TraceAgent repository root, or `null` outside a checkout.
+ * @returns The version such as `0.1.9`, or `null` when no manifest can be read.
+ */
+export function readInstalledVersion(repoRoot: string | null): string | null {
+  const manifests = [
+    ...repoRoot === null ? [] : [join(repoRoot, 'package.json')],
+    fileURLToPath(new URL('../package.json', import.meta.url)),
+  ]
+  for (const manifest of manifests) {
+    try {
+      const parsed = JSON.parse(readFileSync(manifest, 'utf8')) as { version?: unknown }
+      if (typeof parsed.version === 'string' && parsed.version !== '') return parsed.version
+    } catch {
+      // A missing or malformed manifest only means this candidate has no version; the next one is tried.
+    }
+  }
+  return null
+}
+
+/**
  * Locate and read the `UPDATE*.md` release file in the repository root.
  *
  * @param repoRoot - Absolute path to the TraceAgent repository root.
@@ -387,6 +413,7 @@ export async function checkForTraceAgentUpdate(
   const checkedAt = new Date().toISOString()
 
   const repoRoot = await findRepoRoot(cwd)
+  const currentVersion = readInstalledVersion(repoRoot)
   let currentSha: string | null = null
   let localUpdateFile: string | null = null
   if (repoRoot) {
@@ -412,6 +439,7 @@ export async function checkForTraceAgentUpdate(
         return {
           available: false,
           currentSha,
+          currentVersion,
           localUpdateFile,
           remote: null,
           changedFiles: [],
@@ -431,6 +459,7 @@ export async function checkForTraceAgentUpdate(
     return {
       available: false,
       currentSha,
+      currentVersion,
       localUpdateFile,
       remote: null,
       changedFiles: [],
@@ -454,6 +483,7 @@ export async function checkForTraceAgentUpdate(
     return {
       available,
       currentSha,
+      currentVersion,
       localUpdateFile,
       remote,
       changedFiles: [],
@@ -483,6 +513,7 @@ export async function checkForTraceAgentUpdate(
   return {
     available,
     currentSha,
+    currentVersion,
     localUpdateFile,
     remote,
     changedFiles,

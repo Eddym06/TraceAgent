@@ -7,6 +7,7 @@ import {
   dismissReleaseNotes,
   ensureStartupAutoUpdate,
   findLocalUpdateFile,
+  readInstalledVersion,
   readUpdaterPreferences,
   resolveChangedWorkspaces,
   resolveUpdaterOrigin,
@@ -131,6 +132,38 @@ describe('app-boot updater', () => {
     await expect(ensureStartupAutoUpdate({ env: { TA_SKIP_AUTO_UPDATE: '1' } })).resolves.toBeNull()
     await expect(ensureStartupAutoUpdate({ env: { NODE_ENV: 'test' } })).resolves.toBeNull()
     await expect(ensureStartupAutoUpdate({ env: { VITEST: 'true' } })).resolves.toBeNull()
+  })
+
+  it('reads the installed version from the checkout, and from this package when there is no checkout', () => {
+    const repoRoot = makeTempDir('ta-version-root-')
+    writeFileSync(join(repoRoot, 'package.json'), JSON.stringify({ version: '9.8.7' }))
+    expect(readInstalledVersion(repoRoot)).toBe('9.8.7')
+
+    const own = readInstalledVersion(null)
+    expect(own).toMatch(/^\d+\.\d+\.\d+/)
+    // A checkout without a readable version falls back to the package's own manifest.
+    writeFileSync(join(repoRoot, 'package.json'), '{ not json')
+    expect(readInstalledVersion(repoRoot)).toBe(own)
+  })
+
+  it('names the file version the way npm does: UPDATEv0.1.9.md is version 0.1.9', () => {
+    const repoRoot = makeTempDir('ta-updater-name-')
+    writeFileSync(join(repoRoot, 'UPDATEv0.1.9.md'), '# v0.1.9')
+    expect(findLocalUpdateFile(repoRoot)?.version).toBe('0.1.9')
+  })
+
+  it('reports the installed version in every check, including a failed one', async () => {
+    const taHome = makeTempDir('ta-version-home-')
+    const nonGitDir = makeTempDir('ta-version-nongit-')
+    const { checkForTraceAgentUpdate } = await import('../src/updater.ts')
+    const ok = (async () => new Response(JSON.stringify({ updateFile: 'UPDATEv0.1.9.md' }), { status: 200 })) as unknown as typeof fetch
+    const bad = (async () => new Response('no', { status: 500 })) as unknown as typeof fetch
+    const options = { cwd: nonGitDir, env: { TA_HOME: taHome } }
+    const good = await checkForTraceAgentUpdate({ ...options, fetchFn: ok })
+    const failed = await checkForTraceAgentUpdate({ ...options, fetchFn: bad })
+    expect(good.currentVersion).toBe(readInstalledVersion(null))
+    expect(failed.currentVersion).toBe(readInstalledVersion(null))
+    expect(failed.error).toContain('HTTP 500')
   })
 
   it('detects remote UPDATE*.md updates in packaged mode without a git repo', async () => {

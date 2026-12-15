@@ -410,6 +410,10 @@ function main(): void {
   for (const tag of [...new Set(planned.map(entry => entry.tag).filter(tag => tag !== undefined))]) {
     console.log(`  git tag ${tag} <merge commit> && git push origin ${tag}`)
   }
+  const first = planned.find(entry => entry.manifestPath === ROOT_MANIFEST)
+  if (first !== undefined) {
+    console.log(`Last, once the exe and the npm packages are published: git mv UPDATE*.md UPDATEv${first.to}.md, so the updater and npm carry the same version.`)
+  }
 }
 
 if (isEntry(import.meta.url)) main()
