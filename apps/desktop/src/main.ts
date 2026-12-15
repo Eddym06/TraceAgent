@@ -417,6 +417,8 @@ async function main(): Promise<void> {
     publishUpdate,
     async () => {
       shellInstallerOwnsQuit = true
+      // Leave the application page first: with the backend stopped it would only show 503 errors.
+      await navigateMain(`${startupUrl}#installing`).catch((error: unknown) => { console.error(error) })
       await backend.stop()
     },
     undefined,

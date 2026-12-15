@@ -9,12 +9,13 @@ async function main() {
   document.querySelector('#reset-configuration').textContent = messages.resetConfiguration
   document.querySelector('#reset-advice').textContent = messages.startupConfigurationAdvice
   document.querySelector('#reinstall-advice').textContent = messages.startupReinstallAdvice
+  const installing = location.hash === '#installing'
   function render(state) {
-    const failed = state.phase === 'error'
+    const failed = state.phase === 'error' && !installing
     document.querySelector('main').setAttribute('aria-busy', String(!failed))
     document.querySelector('#spinner').hidden = failed
-    document.querySelector('#title').textContent = failed ? messages.startupFailed : messages.startupLoading
-    document.querySelector('#description').textContent = failed ? messages.startupErrorDescription : messages.startupLoadingDescription
+    document.querySelector('#title').textContent = failed ? messages.startupFailed : installing ? messages.updateInstalling : messages.startupLoading
+    document.querySelector('#description').textContent = failed ? messages.startupErrorDescription : installing ? messages.updateInstallingDescription : messages.startupLoadingDescription
     document.querySelector('#error').hidden = !failed
     document.querySelector('#error').textContent = failed ? state.message : ''
     document.querySelector('#actions').hidden = !failed
