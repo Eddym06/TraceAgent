@@ -2764,12 +2764,16 @@ export interface Config {
   summaryTailBytes?: number
   /** Shortest run of identical lines folded into one line with a count. Omitted disables folding. */
   collapseRepeatedLines?: number
+  /** Shortest run of lines that count up by one, folded into one line reading `(first..last)`. Omitted disables folding. */
+  collapseCounterRuns?: number
+  /** Keep only the last frame of a line redrawn with carriage returns. */
+  collapseCarriageReturns?: boolean
   /** Tools whose output is terminal output: folded, and summarized above `summarizeAboveBytes`. */
   terminalTools?: string[]
 }
 ```
 
-Source: [`packages/spill/spill-policy/src/index.ts:68`](../packages/spill/spill-policy/src/index.ts)
+Source: [`packages/spill/spill-policy/src/index.ts:69`](../packages/spill/spill-policy/src/index.ts)
 
 <a id="eddym06traceagent-storage-domain"></a>
 

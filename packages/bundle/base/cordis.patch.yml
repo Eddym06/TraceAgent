@@ -422,6 +422,8 @@
         # Enough lines to keep the exit-status marker and the final error in view after a summary.
         summaryTailBytes: 600
         collapseRepeatedLines: 3
+        collapseCounterRuns: 5
+        collapseCarriageReturns: true
 
     # Durability checkpoints before each model request and top-level dispatch.
     - id: session-checkpoint-policy

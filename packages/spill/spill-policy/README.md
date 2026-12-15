@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Mount this package when oversized plain-text tool results should stay out of model context. Results above `maxInlineBytes` become a bounded head/tail preview with a locator and retrieval guidance, while the full text remains available through the configured spill backend. Terminal output can also have repeated lines folded and be summarized by the model. Spill failures leave the original result visible, and omitting both `maxInlineBytes` and `collapseRepeatedLines` disables the policy. The same limit bounds durable `run_code` sub-call log copies without changing the value returned to the program.
+Mount this package when oversized plain-text tool results should stay out of model context. Results above `maxInlineBytes` become a bounded head/tail preview with a locator and retrieval guidance, while the full text remains available through the configured spill backend. Terminal output can also have repeated, counting, and redrawn lines folded and be summarized by the model. Spill failures leave the original result visible, and omitting `maxInlineBytes` and every fold setting disables the policy. The same limit bounds durable `run_code` sub-call log copies without changing the value returned to the program.
 
 ## Table of Contents
 
@@ -44,6 +44,8 @@ Load the policy with a `maxInlineBytes` budget, in UTF-8 bytes, and a spill back
 | `summarizeAboveBytes` | omitted | Terminal results above this size are summarized; other results only above `maxInlineBytes` |
 | `summaryTailBytes` | `2000` | Bytes of the last lines kept verbatim after a summary |
 | `collapseRepeatedLines` | omitted | Shortest run of identical lines folded into one line with `(Nx)` |
+| `collapseCounterRuns` | omitted | Shortest run of lines that count up by one, folded into one line with `(first..last)` |
+| `collapseCarriageReturns` | `false` | Keep only the last frame of a line redrawn with carriage returns |
 | `terminalTools` | `bash`, `pwsh`, `job_output`, `terminal_send`, `terminal_read` | Tools whose output is folded and summarized early |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-spill-policy) is the exhaustive source for every accepted field. A negative or fractional cap fails plugin load rather than corrupting per-call behavior.
@@ -62,7 +64,7 @@ When the notice alone fills the budget (a tiny cap or a long locator), the previ
 
 ### Terminal output
 
-For the `terminalTools`, each run of at least `collapseRepeatedLines` identical lines becomes one line ending in `(Nx)`, and runs of blank lines become one blank line. Folding loses nothing. A summary is written by the calling agent's model, which receives the output and the call arguments but none of the conversation. The full text is saved first; without a saved copy nothing is summarized or cut. The result keeps the locator and the output's last lines, so an `[exit code: N]` marker stays at the end.
+For the `terminalTools`, three folds run in this order. A line redrawn with carriage returns keeps only its last frame, as a terminal would show it. A run of at least `collapseCounterRuns` lines that are the same except for one number rising by exactly one becomes one line with `(first..last)` in place of that number, keeping zero padding, so `Cleaning 1/40` through `Cleaning 40/40` reads `Cleaning (1..40)/40`; a line holding a failure word is never part of such a run. A run of at least `collapseRepeatedLines` identical lines becomes one line ending in `(Nx)`, and runs of blank lines become one blank line. The counter and repeat folds lose nothing: the tests write folded output out again and compare it with the original over thousands of generated outputs. A summary is written by the calling agent's model, which receives the output and the call arguments but none of the conversation. The full text is saved first; without a saved copy nothing is summarized or cut. The result keeps the locator and the output's last lines, so an `[exit code: N]` marker stays at the end.
 
 ### Which results are affected
 
@@ -137,7 +139,7 @@ Read these pages when the package-level contract is not enough.
 
 #### What the model sees
 
-When folding is enabled and a terminal tool is visible: `In terminal output, a line ending in (Nx) stands for that line printed N times in a row: "Save checkpoint (4x)" is four identical lines. TraceAgent adds the suffix, not the program, so do not search files for it or copy it into code.`
+When folding is enabled and a terminal tool is visible: `TraceAgent shortens repetitive terminal output; the program did not print these marks, so do not search files for them or copy them into code.`, followed by one sentence for each enabled fold: `A line ending in (Nx) is that line printed N times in a row: "Save checkpoint (4x)" is four identical lines.`, `A line holding (a..b) is the same line printed once for each number from a to b: "Cleaning (1..40)/40" is "Cleaning 1/40" through "Cleaning 40/40".`, and `A progress line that was redrawn in place shows only its last state.`
 
 #### Token effect
 

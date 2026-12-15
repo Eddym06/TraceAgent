@@ -83,6 +83,13 @@ describe('terminal results', () => {
     expect((await run(config, 'grep', output)).text).toBe(output)
   })
 
+  it('folds counting lines through the tool and explains the marks in the prompt', async () => {
+    const output = Array.from({ length: 12 }, (_, step) => `cleaning ${String(step + 1)}/12`).join('\n')
+    const { text } = await run({ ...config, collapseCounterRuns: 5 }, 'pwsh', output)
+
+    expect(text).toBe('cleaning (1..12)/12')
+  })
+
   it('saves the full output before summarizing, and ends with the last lines', async () => {
     const output = `${Array.from({ length: 200 }, (_, line) => `line ${String(line)}`).join('\n')}\n[exit code: 1]`
     const { text, store, llm } = await run(config, 'pwsh', output)

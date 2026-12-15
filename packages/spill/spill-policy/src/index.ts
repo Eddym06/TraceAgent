@@ -6,8 +6,9 @@
  * model-facing result with a bounded head/tail preview plus the backend's
  * locator and retrieval guidance.
  *
- * For the tools in `terminalTools` it also folds repeated lines
- * (`collapseRepeatedLines`) and, above `summarizeAboveBytes`, replaces the
+ * For the tools in `terminalTools` it also folds repeated lines, counting lines,
+ * and redrawn progress lines (`collapseRepeatedLines`, `collapseCounterRuns`,
+ * `collapseCarriageReturns`) and, above `summarizeAboveBytes`, replaces the
  * result with a model-written summary and the output's last lines.
  *
  * It registers NO service and owns NO storage or preview mechanics: preview is
@@ -59,7 +60,7 @@ import type { PostToolDecision, ToolExecution } from '@eddym06/traceagent-tools'
 import type { SpillPolicyExec } from './types.ts'
 import { formatSpillNotice } from './notice.ts'
 import { summarizeOutput, reviewHint } from './summarize.ts'
-import { collapseRepeatedLines } from './collapse.ts'
+import { foldTerminalOutput } from './collapse.ts'
 import type {} from '@eddym06/traceagent-system-prompt'
 
 export type { SpillPolicyExec } from './types.ts'
@@ -84,6 +85,10 @@ export interface Config {
   summaryTailBytes?: number
   /** Shortest run of identical lines folded into one line with a count. Omitted disables folding. */
   collapseRepeatedLines?: number
+  /** Shortest run of lines that count up by one, folded into one line reading `(first..last)`. Omitted disables folding. */
+  collapseCounterRuns?: number
+  /** Keep only the last frame of a line redrawn with carriage returns. */
+  collapseCarriageReturns?: boolean
   /** Tools whose output is terminal output: folded, and summarized above `summarizeAboveBytes`. */
   terminalTools?: string[]
 }
@@ -99,6 +104,8 @@ export const Config: z<Config> = z.object({
   summarizeAboveBytes: z.number(),
   summaryTailBytes: z.number().default(2000),
   collapseRepeatedLines: z.number(),
+  collapseCounterRuns: z.number(),
+  collapseCarriageReturns: z.boolean().default(false),
   terminalTools: z.array(z.string()).default(['bash', 'pwsh', 'job_output', 'terminal_send', 'terminal_read']),
 })
 
@@ -143,24 +150,39 @@ function lastLines(text: string, bytes: number): string {
 export function apply(ctx: Context, config: Config): void {
   const maxInlineBytes = config.maxInlineBytes
   const minRun = config.collapseRepeatedLines
+  const counterRun = config.collapseCounterRuns
+  const carriageReturns = config.collapseCarriageReturns === true
+  const fold = {
+    ...minRun === undefined ? {} : { repeatedRun: minRun },
+    ...counterRun === undefined ? {} : { counterRun },
+    carriageReturns,
+  }
+  const folding = minRun !== undefined || counterRun !== undefined || carriageReturns
   const terminalTools = new Set(config.terminalTools)
   const tailBytes = config.summaryTailBytes as number
-  if (minRun !== undefined) {
-    if (!Number.isInteger(minRun) || minRun < 2) {
-      throw new Error(`spill-policy: collapseRepeatedLines must be an integer of at least 2 (got ${minRun})`)
+  for (const [field, value] of [['collapseRepeatedLines', minRun], ['collapseCounterRuns', counterRun]] as const) {
+    if (value !== undefined && (!Number.isInteger(value) || value < 2)) {
+      throw new Error(`spill-policy: ${field} must be an integer of at least 2 (got ${value})`)
     }
+  }
+  if (folding) {
     ctx.inject(['systemPrompt'], (promptCtx) => {
       promptCtx.systemPrompt.section({
         name: 'tool:output-repeats',
         order: promptCtx.systemPrompt.getSectionOrder('TOOL_OUTPUT_REPEATS'),
         text: ({ scope }) => [...terminalTools].some(tool => promptCtx.tools.get(tool, scope) !== undefined)
-          ? 'In terminal output, a line ending in (Nx) stands for that line printed N times in a row: "Save checkpoint (4x)" is four identical lines. TraceAgent adds the suffix, not the program, so do not search files for it or copy it into code.'
+          ? [
+            'TraceAgent shortens repetitive terminal output; the program did not print these marks, so do not search files for them or copy them into code.',
+            ...minRun === undefined ? [] : ['A line ending in (Nx) is that line printed N times in a row: "Save checkpoint (4x)" is four identical lines.'],
+            ...counterRun === undefined ? [] : ['A line holding (a..b) is the same line printed once for each number from a to b: "Cleaning (1..40)/40" is "Cleaning 1/40" through "Cleaning 40/40".'],
+            ...carriageReturns ? ['A progress line that was redrawn in place shows only its last state.'] : [],
+          ].join(' ')
           : '',
       })
     })
   }
   // With neither a cap nor folding there is nothing to transform.
-  if (maxInlineBytes === undefined && minRun === undefined) return
+  if (maxInlineBytes === undefined && !folding) return
   // Validate at LOAD, not per call: a negative/fractional cap would reach
   // TextRetainer's assertBudget and throw, turning every oversized-result call
   // into an isError. A bad config must fail the deployment, not the tool.
@@ -259,7 +281,7 @@ export function apply(ctx: Context, config: Config): void {
     const original = flattenPlainText(content)
     if (original === undefined) return decision
     const terminal = terminalTools.has(exec.name)
-    const text = terminal && minRun !== undefined ? collapseRepeatedLines(original, minRun) : original
+    const text = terminal && folding ? foldTerminalOutput(original, fold) : original
     const totalBytes = Buffer.byteLength(text, 'utf8')
     const replace = (replacement: string): PostToolDecision => ({
       kind: 'accept',

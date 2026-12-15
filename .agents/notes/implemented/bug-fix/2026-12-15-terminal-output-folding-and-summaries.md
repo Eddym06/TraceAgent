@@ -8,11 +8,11 @@ A program that prints one line many times costs the model every copy. The summar
 
 ## Decision
 
-`spill-policy` folds runs of identical lines in terminal tool results into one line ending in `(Nx)` and registers one system-prompt paragraph that explains the suffix. Terminal results above `summarizeAboveBytes` are saved, then summarized by the session's model with the call arguments and reasoning disabled; the result carries the summary, the saved locator, and the last lines verbatim. A result that cannot be saved is neither summarized nor cut. The base composition raises the shell executors' output cap to 400,000 bytes so the whole output reaches this policy.
+`spill-policy` folds runs of identical lines in terminal tool results into one line ending in `(Nx)`, runs of lines that count up by one into one line reading `(first..last)`, and lines redrawn with carriage returns into their last frame, and registers one system-prompt paragraph that explains the marks. Terminal results above `summarizeAboveBytes` are saved, then summarized by the session's model with the call arguments and reasoning disabled; the result carries the summary, the saved locator, and the last lines verbatim. A result that cannot be saved is neither summarized nor cut. The base composition raises the shell executors' output cap to 400,000 bytes so the whole output reaches this policy.
 
 ## Alternatives considered
 
-Folding lines that differ only in numbers or timestamps was rejected because a count could no longer restore the original lines.
+Folding lines that differ in more than one number, or in timestamps or hashes, was rejected because the fold could no longer restore the original lines. A counting fold is limited to one number that rises by exactly one, keeps zero padding, and skips lines that hold a failure word, so tests can write the output out again and compare it with the original.
 
 Summarizing every tool's result above `summarizeAboveBytes` was rejected: search and fetch results are read for their exact text, so they are summarized only above the inline cap.
 
