@@ -51,5 +51,5 @@ export const SystemPromptNodeView = memo(function SystemPromptNodeView({
   node, t,
 }: Pick<ChatNodeViewProps<'system-prompt'>, 'node' | 't'>) {
   if (node.data.update) return null
-  return <SystemPromptRow text={node.data.text} update={node.data.update === true} t={t} />
+  return <SystemPromptRow text={node.data.text} t={t} />
 })
