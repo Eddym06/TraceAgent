@@ -5,6 +5,40 @@
 
 export type CatalogPaletteId = 'light' | 'dark' | 'hc-light' | 'hc-dark'
 
+/** Copy of the side-by-side comparison of the current tokens and the proposed refinement. */
+export interface TokenProposalCopy {
+  readonly intro: string
+  readonly hcNote: string
+  readonly current: string
+  readonly proposed: string
+  readonly inkTitle: string
+  readonly inkLevels: readonly [string, string, string, string]
+  readonly inkSample: string
+  readonly turnTitle: string
+  readonly turnRequest: string
+  readonly turnMeta: string
+  readonly turnBody: string
+  readonly toolRead: string
+  readonly toolEdit: string
+  readonly toolRun: string
+  readonly toolRunning: string
+  /** Target and duration of the four sample tool rows: read, edit, run, running. */
+  readonly toolRows: readonly [readonly [string, string], readonly [string, string], readonly [string, string], readonly [string, string]]
+  readonly radiusLabels: readonly [string, string, string, string]
+  readonly controlsTitle: string
+  readonly primary: string
+  readonly secondary: string
+  readonly selectedRow: string
+  readonly idleRow: string
+  readonly focusSample: string
+  readonly typeTitle: string
+  readonly typeHeading: string
+  readonly typeBody: string
+  readonly typeCode: string
+  readonly shapeTitle: string
+  readonly elevationCard: string
+}
+
 export interface CatalogCopy {
   readonly brandTitle: string
   readonly subtitle: string
@@ -18,7 +52,9 @@ export interface CatalogCopy {
     readonly code: string
     readonly markdown: string
     readonly brand: string
+    readonly proposal: string
   }
+  readonly proposal: TokenProposalCopy
   readonly samples: {
     readonly buttonPrimary: string
     readonly buttonGhost: string
@@ -206,6 +242,38 @@ const EN_COPY: CatalogCopy = {
     code: 'Terminal, Read, Diff, Search & Web Blocks',
     markdown: 'JSON Tree, Code Block & Markdown',
     brand: 'Brand Marks, Glyph & Reference Icons',
+    proposal: 'Token Proposal: Current vs Proposed',
+  },
+  proposal: {
+    intro: 'The same content drawn with today\'s tokens and with the proposed refinement: four distinct ink steps, one muted signal color for focus, selection and agent activity, tighter heading tracking, 4/8/12/16 radii and one elevation rule.',
+    hcNote: 'The proposal only overrides the light and dark palettes; in high contrast both columns show the current tokens.',
+    current: 'Current',
+    proposed: 'Proposed',
+    inkTitle: 'Ink scale',
+    inkLevels: ['Primary', 'Secondary', 'Tertiary', 'Muted'],
+    inkSample: 'Every step, traced',
+    turnTitle: 'A turn in the chat',
+    turnRequest: 'Fix the failing auth test',
+    turnMeta: '14:32 · 3 steps · 12.4 s',
+    turnBody: 'The token expiry check compared seconds with milliseconds. I converted both to milliseconds and the test passes.',
+    toolRead: 'Read',
+    toolEdit: 'Edited',
+    toolRun: 'Ran',
+    toolRunning: 'Running',
+    toolRows: [['src/auth/token.ts', '48 ms'], ['src/auth/token.ts', '+3 −2'], ['pnpm test auth', '6.1 s'], ['pnpm run typecheck', '2.3 s']],
+    radiusLabels: ['sm', 'md', 'lg', 'xl'],
+    controlsTitle: 'Controls, selection and focus',
+    primary: 'Commit',
+    secondary: 'Review diff',
+    selectedRow: 'Selected session',
+    idleRow: 'Another session',
+    focusSample: 'Keyboard focus',
+    typeTitle: 'Type',
+    typeHeading: 'Session overview',
+    typeBody: 'Body text at 14 px with relaxed leading, set for reading long agent answers.',
+    typeCode: 'const ok = expiresAt > Date.now() // 1,024 ms',
+    shapeTitle: 'Radii and elevation',
+    elevationCard: 'Floating card',
   },
   samples: {
     buttonPrimary: 'Primary action',
@@ -396,6 +464,40 @@ const ES_COPY: CatalogCopy = {
     'hc-dark': 'AC Oscuro',
   },
   navLabel: 'Secciones del catálogo',
+  sections: {
+    ...EN_COPY.sections,
+    proposal: 'Propuesta de tokens: actual frente a propuesta',
+  },
+  proposal: {
+    ...EN_COPY.proposal,
+    intro: 'El mismo contenido dibujado con los tokens de hoy y con el ajuste propuesto: cuatro escalones de tinta que se distinguen, un único color de señal apagado para foco, selección y actividad del agente, titulares con espaciado más ajustado, radios 4/8/12/16 y una sola regla de elevación.',
+    hcNote: 'La propuesta solo cambia las paletas clara y oscura; en alto contraste ambas columnas muestran los tokens actuales.',
+    current: 'Actual',
+    proposed: 'Propuesta',
+    inkTitle: 'Escala de tinta',
+    inkLevels: ['Primaria', 'Secundaria', 'Terciaria', 'Atenuada'],
+    inkSample: 'Cada paso, trazado',
+    turnTitle: 'Un turno en el chat',
+    turnRequest: 'Arregla el test de auth que falla',
+    turnMeta: '14:32 · 3 pasos · 12,4 s',
+    turnBody: 'La comprobación de caducidad del token comparaba segundos con milisegundos. Pasé ambos a milisegundos y el test pasa.',
+    toolRead: 'Leyó',
+    toolEdit: 'Editó',
+    toolRun: 'Ejecutó',
+    toolRunning: 'Ejecutando',
+    controlsTitle: 'Controles, selección y foco',
+    primary: 'Confirmar',
+    secondary: 'Revisar diff',
+    selectedRow: 'Sesión seleccionada',
+    idleRow: 'Otra sesión',
+    focusSample: 'Foco de teclado',
+    typeTitle: 'Tipografía',
+    typeHeading: 'Resumen de la sesión',
+    typeBody: 'Texto de cuerpo a 14 px con interlineado amplio, pensado para leer respuestas largas del agente.',
+    typeCode: 'const ok = expiresAt > Date.now() // 1.024 ms',
+    shapeTitle: 'Radios y elevación',
+    elevationCard: 'Tarjeta flotante',
+  },
 }
 
 /** Return locale copy matching the browser language (EN default, ES when `es*`). */

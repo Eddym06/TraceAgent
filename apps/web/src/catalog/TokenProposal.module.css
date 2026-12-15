@@ -1,0 +1,301 @@
+/* Side-by-side token comparison. Both columns read the same --ta-* names; .proposed redefines
+   them in its own scope (light and dark only, high contrast keeps the current tokens). The
+   --cmp-* names are the few roles the current tokens do not have yet. */
+
+.intro {
+  margin: 0 0 var(--ta-space-1);
+  max-width: 78ch;
+  color: var(--ta-ink-2);
+}
+
+.note {
+  margin: 0 0 var(--ta-space-4);
+  font-size: var(--ta-text-xs);
+  color: var(--ta-ink-3);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: var(--ta-space-4);
+}
+
+/* ---- Current tokens: map the comparison roles onto what exists today ---------------------- */
+.column {
+  --cmp-signal: var(--ta-accent);
+  --cmp-signal-soft: var(--ta-active);
+  --cmp-radius-xl: var(--ta-radius-lg);
+  --cmp-card-bg: var(--ta-surface-1);
+  --cmp-card-shadow: var(--ta-elevation-2);
+  --cmp-heading-tracking: normal;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--ta-space-4);
+  padding: var(--ta-space-4);
+  border: 0.5px solid var(--ta-line-2);
+  border-radius: var(--ta-radius-lg);
+  background: var(--ta-canvas);
+  color: var(--ta-ink);
+}
+
+/* ---- Proposed tokens, light ------------------------------------------------------------- */
+/* Ink steps measured on --ta-canvas: 16.5 / 8.4 / 6.0 / 4.6 : 1. Signal: 5.6 : 1. */
+:global(body:not([data-ta-contrast='high'])) .proposed {
+  --ta-ink: oklch(0.2 0.025 265);
+  --ta-ink-2: oklch(0.4 0.02 265);
+  --ta-ink-3: oklch(0.48 0.016 265);
+  --ta-ink-4: oklch(0.54 0.014 265);
+  --cmp-signal: oklch(0.5 0.11 268);
+  --cmp-signal-soft: oklch(0.5 0.11 268 / 0.1);
+  --ta-focus: var(--cmp-signal);
+  --ta-focus-ring: var(--cmp-signal);
+  --ta-link: var(--cmp-signal);
+
+  --ta-radius-sm: 4px;
+  --ta-radius-md: 8px;
+  --ta-radius-lg: 12px;
+  --cmp-radius-xl: 16px;
+
+  --cmp-card-bg: var(--ta-surface-1);
+  --cmp-card-shadow:
+    0 0 0 0.5px oklch(0.2 0.03 265 / 0.08),
+    0 1px 2px oklch(0.2 0.03 265 / 0.06),
+    0 6px 16px -6px oklch(0.2 0.03 265 / 0.12);
+
+  /* Headings tighten slightly; body text keeps Inter's default spacing. */
+  --cmp-heading-tracking: -0.015em;
+}
+
+/* ---- Proposed tokens, dark ---------------------------------------------------------------- */
+/* Ink steps measured on --ta-canvas: 16.5 / 10.6 / 7.0 / 5.3 : 1. Signal: 8.0 : 1.
+   Depth comes from a lighter surface per level plus a faint top edge, not from a heavier shadow. */
+:global(body[data-ds-dark-theme]:not([data-ta-contrast='high'])) .proposed {
+  --ta-ink: oklch(0.96 0.006 265);
+  --ta-ink-2: oklch(0.82 0.01 265);
+  --ta-ink-3: oklch(0.7 0.012 265);
+  --ta-ink-4: oklch(0.63 0.012 265);
+  --cmp-signal: oklch(0.74 0.1 268);
+  --cmp-signal-soft: oklch(0.74 0.1 268 / 0.14);
+
+  --cmp-card-bg: var(--ta-surface-3);
+  --cmp-card-shadow:
+    inset 0 0.5px 0 oklch(1 0 0 / 0.1),
+    0 0 0 0.5px oklch(0 0 0 / 0.5),
+    0 8px 20px -8px oklch(0 0 0 / 0.5);
+}
+
+.columnTitle {
+  margin: 0;
+  font-size: var(--ta-text-md);
+  font-weight: 600;
+  letter-spacing: var(--cmp-heading-tracking);
+  color: var(--ta-ink);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ta-space-2);
+}
+
+.blockTitle {
+  margin: 0;
+  font-size: var(--ta-text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ta-ink-3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ta-space-2);
+}
+
+/* ---- Ink scale ---------------------------------------------------------------------------- */
+.inkRow {
+  display: grid;
+  grid-template-columns: 14px auto 1fr;
+  align-items: center;
+  gap: var(--ta-space-3);
+}
+
+.inkSwatch {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+}
+
+.inkSample {
+  font-size: var(--ta-text-body);
+  font-weight: 500;
+}
+
+.inkLabel {
+  justify-self: end;
+  font-size: var(--ta-text-2xs);
+  color: var(--ta-ink-3);
+}
+
+/* ---- Turn mock ---------------------------------------------------------------------------- */
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--ta-space-3);
+  border-radius: var(--ta-radius-md);
+  background: var(--ta-surface-1);
+  border: 0.5px solid var(--ta-line-2);
+}
+
+.turnHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ta-space-3);
+  margin-bottom: var(--ta-space-2);
+}
+
+.turnRequest {
+  font-weight: 600;
+  letter-spacing: var(--cmp-heading-tracking);
+  color: var(--ta-ink);
+}
+
+.turnMeta {
+  font-size: var(--ta-text-xs);
+  font-feature-settings: var(--ta-font-numeric);
+  color: var(--ta-ink-3);
+}
+
+.tool {
+  display: grid;
+  grid-template-columns: 8px auto 1fr auto;
+  align-items: center;
+  gap: var(--ta-space-2);
+  min-height: 26px;
+  font-size: var(--ta-text-sm);
+  color: var(--ta-ink-2);
+}
+
+.toolDot,
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  background: var(--ta-ink-4);
+}
+
+.liveDot {
+  background: var(--cmp-signal);
+  animation: cmp-pulse var(--ta-motion-pulse) var(--ta-ease-standard) infinite;
+}
+
+@keyframes cmp-pulse {
+  50% { opacity: 0.35; }
+}
+
+.tool[data-live] {
+  color: var(--ta-ink);
+}
+
+.toolPath {
+  overflow: hidden;
+  font-family: var(--ds-font-family-code);
+  font-size: var(--ta-text-xs);
+  color: var(--ta-ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolTime {
+  font-size: var(--ta-text-xs);
+  font-feature-settings: var(--ta-font-numeric);
+  color: var(--ta-ink-4);
+}
+
+.turnBody {
+  margin: var(--ta-space-2) 0 0;
+  font-size: var(--ta-text-md);
+  line-height: 1.55;
+  color: var(--ta-ink);
+}
+
+/* ---- Selection and focus ------------------------------------------------------------------ */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.listRow {
+  padding: 6px var(--ta-space-3);
+  border-radius: var(--ta-radius-sm);
+  font-size: var(--ta-text-sm);
+  color: var(--ta-ink-2);
+}
+
+.listRow[data-selected] {
+  background: var(--cmp-signal-soft);
+  color: var(--ta-ink);
+  box-shadow: inset 2px 0 0 var(--cmp-signal);
+}
+
+/* Drawn statically so the ring is visible without tabbing to it. */
+.listRow[data-focus] {
+  outline: var(--ta-ring-width) solid var(--ta-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- Type --------------------------------------------------------------------------------- */
+.typeHeading {
+  margin: 0;
+  font-size: var(--ta-text-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: var(--cmp-heading-tracking);
+  color: var(--ta-ink);
+}
+
+.typeBody {
+  margin: 0;
+  font-size: var(--ta-text-md);
+  line-height: 1.55;
+  color: var(--ta-ink-2);
+}
+
+.typeCode {
+  font-family: var(--ds-font-family-code);
+  font-size: var(--ta-text-xs);
+  font-feature-settings: var(--ta-font-numeric);
+  color: var(--ta-ink-2);
+}
+
+/* ---- Radii and elevation ------------------------------------------------------------------ */
+.radius {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 36px;
+  border: 0.5px solid var(--ta-line-3);
+  background: var(--ta-surface-2);
+  font-size: var(--ta-text-2xs);
+  color: var(--ta-ink-3);
+}
+
+.radius[data-r='sm'] { border-radius: var(--ta-radius-sm); }
+.radius[data-r='md'] { border-radius: var(--ta-radius-md); }
+.radius[data-r='lg'] { border-radius: var(--ta-radius-lg); }
+.radius[data-r='xl'] { border-radius: var(--cmp-radius-xl); }
+
+.card {
+  padding: var(--ta-space-4);
+  border-radius: var(--ta-radius-lg);
+  background: var(--cmp-card-bg);
+  box-shadow: var(--cmp-card-shadow);
+  color: var(--ta-ink-2);
+}
