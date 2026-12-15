@@ -3110,7 +3110,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:246`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:247`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -4254,6 +4254,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-host-agent-memory-manager` — requires `agentMemory` · `workspaceRegistry` ([`packages/host/agent-memory-manager/src/index.ts`](../packages/host/agent-memory-manager/src/index.ts))
 - `@eddym06/traceagent-host-directory-picker-auto` — requires `webServer` · `loader` ([`packages/host/directory-picker-auto/src/index.ts`](../packages/host/directory-picker-auto/src/index.ts))
 - `@eddym06/traceagent-host-directory-picker-native` ([`packages/host/directory-picker-native/src/index.ts`](../packages/host/directory-picker-native/src/index.ts))
+- `@eddym06/traceagent-host-external-agents` — requires `subagents` · `subprocess` · `systemPrompt` · `sessionProjections` · `tools` ([`packages/host/external-agents/src/index.ts`](../packages/host/external-agents/src/index.ts))
 - `@eddym06/traceagent-host-plugin-inventory` — requires `loader` ([`packages/host/plugin-inventory/src/index.ts`](../packages/host/plugin-inventory/src/index.ts))
 - `@eddym06/traceagent-llm` ([`packages/llm/llm/src/index.ts`](../packages/llm/llm/src/index.ts))
 - `@eddym06/traceagent-lsp` ([`packages/lsp/lsp/src/index.ts`](../packages/lsp/lsp/src/index.ts))

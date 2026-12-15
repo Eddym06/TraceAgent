@@ -22,6 +22,10 @@ import { resolveSlotLabel } from '@eddym06/traceagent-client-ui-slots'
 import type {} from '@eddym06/traceagent-api-remotes/client'
 import { AgentLoopCard } from './AgentLoopCard.tsx'
 import { BashCard } from './BashCard.tsx'
+import { ExternalAgentsCard } from './ExternalAgentsCard.tsx'
+import {
+  EXTERNAL_AGENTS_NS, ExternalAgentsCardController, type ExternalAgentsSettings,
+} from './external-agents-card-controller.ts'
 import { ConfigurablePluginsTab } from './ConfigurablePluginsTab.tsx'
 import { PluginsSettingsSection } from './PluginsSettingsSection.tsx'
 import type { PluginsSettingsSectionInjected, PluginsSettingsTabEntry } from './PluginsSettingsSection.tsx'
@@ -176,6 +180,23 @@ export function apply(ctx: ClientContext): void {
     inject: () => configurable.inject(),
     children: { 'settings.plugin.item': { kind: 'keyed', scope: 'root' } },
   }, ConfigurablePluginsTab))
+
+  // Only this card needs the Host's agent list, so a deployment without it still gets every other card.
+  ctx.inject(['remote.externalAgents'], (scoped) => {
+    const externalAgents = new ExternalAgentsCardController(
+      scoped.settingsScope.bind<ExternalAgentsSettings>({ namespace: EXTERNAL_AGENTS_NS }), scoped)
+    // A saved change registers or removes agents on the Host, so the card asks again.
+    scoped.effect(
+      () => scoped.remote.$on('settings/document-updated', () => { externalAgents.refresh() }),
+      'ui-settings-plugins: external agents invalidations',
+    )
+    scoped.slots.inject('settings.plugin.item', () => scoped.slots.register({
+      name: 'settings.plugin.item',
+      key: EXTERNAL_AGENTS_NS,
+      locale: NS,
+      inject: () => externalAgents.inject(),
+    }, ExternalAgentsCard))
+  })
 
   ctx.slots.inject('settings.plugin.item', function* () {
     yield ctx.slots.register({

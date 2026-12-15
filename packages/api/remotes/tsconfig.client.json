@@ -42,6 +42,9 @@
       "path": "../../feedback/message-feedback"
     },
     {
+      "path": "../../host/external-agents"
+    },
+    {
       "path": "../../host/mcp-manager"
     },
     {
@@ -100,6 +103,9 @@
     },
     {
       "path": "../../host/agent-memory-manager"
+    },
+    {
+      "path": "../../host/external-agents"
     },
     {
       "path": "../../host/mcp-manager"

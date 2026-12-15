@@ -177,6 +177,7 @@
     { "path": "./packages/fs/tool-extras" },
     { "path": "./packages/host/agent-memory-manager" },
     { "path": "./packages/host/remote-access" },
+    { "path": "./packages/host/external-agents" },
     { "path": "./packages/host/mcp-manager" },
     { "path": "./packages/host/skill-manager" },
     { "path": "./packages/memory/agent-memory" },

@@ -158,6 +158,8 @@
       "@eddym06/traceagent-host-open-in-app/shared": ["./packages/host/open-in-app/src/shared.ts"],
       "@eddym06/traceagent-host-webserver": ["./packages/host/webserver/src"],
       "@eddym06/traceagent-host-frontend-static": ["./packages/host/frontend-static/src"],
+      "@eddym06/traceagent-host-external-agents": ["./packages/host/external-agents/src"],
+      "@eddym06/traceagent-host-external-agents/types": ["./packages/host/external-agents/src/types.ts"],
       "@eddym06/traceagent-host-mcp-manager": ["./packages/host/mcp-manager/src"],
       "@eddym06/traceagent-host-mcp-manager/types": ["./packages/host/mcp-manager/src/types.ts"],
       "@eddym06/traceagent-host-agent-memory-manager": ["./packages/host/agent-memory-manager/src"],

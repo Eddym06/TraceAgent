@@ -2,6 +2,10 @@
 
 /** Locale keys these surfaces render. */
 export type PluginsSettingsLocaleKey =
+  | 'agentsTitle' | 'agentsDescription' | 'agentsAppliesNext' | 'agentsChecking' | 'agentsCheckFailed' | 'agentsRefresh'
+  | 'agentsInstalled' | 'agentsMissing' | 'agentsSignedIn' | 'agentsSignInUnknown' | 'agentsActive'
+  | 'agentsInstall' | 'agentsSignIn' | 'agentsCopy' | 'agentsAccess' | 'agentsAccessHint' | 'agentsAccessRestricted'
+  | 'agentsAccessAllow' | 'agentsModel' | 'agentsModelHint' | 'agentsNote' | 'agentsNoteHint'
   | 'nav' | 'title' | 'intro' | 'tabs' | 'configurableTab' | 'empty'
   | 'overridden' | 'reset' | 'readOnly' | 'expand' | 'collapse'
   | 'save' | 'saving' | 'discard' | 'unsaved' | 'saveFailed' | 'invalidNumber'
@@ -24,6 +28,28 @@ export type PluginsSettingsLocaleKey =
 
 /** English copy. */
 export const en: Record<PluginsSettingsLocaleKey, string> = {
+  agentsTitle: 'External agents',
+  agentsDescription: 'Let TraceAgent delegate work to other coding agents installed on this computer.',
+  agentsAppliesNext: 'Install and sign in yourself, then enable. Changes apply when you save.',
+  agentsChecking: 'Looking for agents…',
+  agentsCheckFailed: 'Could not check this computer.',
+  agentsRefresh: 'Check again',
+  agentsInstalled: 'Installed',
+  agentsMissing: 'Not found',
+  agentsSignedIn: 'Signed in',
+  agentsSignInUnknown: 'Sign-in not checked',
+  agentsActive: 'Active',
+  agentsInstall: 'Install (PowerShell)',
+  agentsSignIn: 'Sign in',
+  agentsCopy: 'Copy',
+  agentsAccess: 'Permissions',
+  agentsAccessHint: 'The agent runs as its own program in this workspace, outside TraceAgent’s sandbox.',
+  agentsAccessRestricted: 'Restricted: do not approve changes',
+  agentsAccessAllow: 'Allow it to edit',
+  agentsModel: 'Model',
+  agentsModelHint: 'Leave empty to use the agent’s own default.',
+  agentsNote: 'When to use it',
+  agentsNoteHint: 'TraceAgent reads this to choose an agent.',
   nav: 'Plugins',
   title: 'Plugins',
   intro: 'Configure and inspect the plugins installed in this deployment.',
@@ -96,6 +122,28 @@ export const en: Record<PluginsSettingsLocaleKey, string> = {
 
 /** Spanish dictionary, checked complete against the English key set. */
 export const es: Record<PluginsSettingsLocaleKey, string> = {
+  agentsTitle: 'Agentes externos',
+  agentsDescription: 'Deja que TraceAgent delegue trabajo en otros agentes de código instalados en este equipo.',
+  agentsAppliesNext: 'Instala e inicia sesión tú, y luego actívalo. Los cambios se aplican al guardar.',
+  agentsChecking: 'Buscando agentes…',
+  agentsCheckFailed: 'No se pudo comprobar este equipo.',
+  agentsRefresh: 'Comprobar de nuevo',
+  agentsInstalled: 'Instalado',
+  agentsMissing: 'No encontrado',
+  agentsSignedIn: 'Sesión iniciada',
+  agentsSignInUnknown: 'Sesión sin verificar',
+  agentsActive: 'Activo',
+  agentsInstall: 'Instalar (PowerShell)',
+  agentsSignIn: 'Iniciar sesión',
+  agentsCopy: 'Copiar',
+  agentsAccess: 'Permisos',
+  agentsAccessHint: 'El agente corre como un programa propio en este espacio de trabajo, fuera del sandbox de TraceAgent.',
+  agentsAccessRestricted: 'Restringido: no aprobar cambios',
+  agentsAccessAllow: 'Permitir que edite',
+  agentsModel: 'Modelo',
+  agentsModelHint: 'Déjalo vacío para usar el modelo por defecto del agente.',
+  agentsNote: 'Cuándo usarlo',
+  agentsNoteHint: 'TraceAgent lee esto para elegir agente.',
   nav: 'Plugins',
   title: 'Plugins',
   intro: 'Configura e inspecciona los plugins instalados en esta instalación.',

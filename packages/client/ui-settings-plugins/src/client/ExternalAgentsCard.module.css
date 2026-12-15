@@ -1,0 +1,84 @@
+/* External agents: one block per agent, with its state, commands, and options. */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.summary {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--ta-text-xs);
+  line-height: 1.5;
+  color: var(--ta-ink-3);
+}
+
+.agent {
+  padding: 10px 12px;
+  border: 0.5px solid var(--ta-line-2);
+  border-radius: var(--ta-radius-md);
+}
+
+.agent + .agent {
+  margin-top: 8px;
+}
+
+.agentOn {
+  background: var(--ta-hover);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.check {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ta-ink);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--ta-text-sm);
+  font-weight: 500;
+  color: var(--ta-ink);
+}
+
+.command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--ta-text-xs);
+}
+
+.commandLabel {
+  color: var(--ta-ink-3);
+}
+
+.code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--ds-font-family-code);
+  color: var(--ta-ink-2);
+}
+
+.error {
+  margin: 8px 0 0;
+  font-size: var(--ta-text-xs);
+  color: var(--ta-err);
+}
+
+.options {
+  margin-top: 4px;
+}

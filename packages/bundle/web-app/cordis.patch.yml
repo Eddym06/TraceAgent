@@ -169,6 +169,9 @@
     - id: agent-memory-manager
       name: '@eddym06/traceagent-host-agent-memory-manager'
 
+    - id: external-agents
+      name: '@eddym06/traceagent-host-external-agents'
+
     - id: mcp-manager
       name: '@eddym06/traceagent-host-mcp-manager'
 

@@ -1011,6 +1011,9 @@ importers:
       '@eddym06/traceagent-host-agent-memory-manager':
         specifier: workspace:^
         version: link:../../host/agent-memory-manager
+      '@eddym06/traceagent-host-external-agents':
+        specifier: workspace:^
+        version: link:../../host/external-agents
       '@eddym06/traceagent-host-mcp-manager':
         specifier: workspace:^
         version: link:../../host/mcp-manager
@@ -2248,6 +2251,9 @@ importers:
       '@eddym06/traceagent-host-directory-picker-native':
         specifier: workspace:^
         version: link:../../host/directory-picker-native
+      '@eddym06/traceagent-host-external-agents':
+        specifier: workspace:^
+        version: link:../../host/external-agents
       '@eddym06/traceagent-host-frontend-static':
         specifier: workspace:^
         version: link:../../host/frontend-static
@@ -7854,6 +7860,58 @@ importers:
       tsx:
         specifier: ^4.19.2
         version: 4.22.4
+
+  packages/host/external-agents:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-subagent-acp':
+        specifier: workspace:^
+        version: link:../../subagent/subagent-acp
+      '@eddym06/traceagent-subagent-claude-code':
+        specifier: workspace:^
+        version: link:../../subagent/subagent-claude-code
+      '@eddym06/traceagent-subagent-codex':
+        specifier: workspace:^
+        version: link:../../subagent/subagent-codex
+      '@eddym06/traceagent-tool-subagent':
+        specifier: workspace:^
+        version: link:../../subagent/tool-subagent
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/cordis-plugin-loader':
+        specifier: workspace:^
+        version: link:../../../vendor/loader
+      '@eddym06/traceagent-scope':
+        specifier: workspace:^
+        version: link:../../core/scope
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-settings':
+        specifier: workspace:^
+        version: link:../../settings/settings
+      '@eddym06/traceagent-subagent':
+        specifier: workspace:^
+        version: link:../../subagent/subagent
+      '@eddym06/traceagent-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-typert-protocol':
+        specifier: workspace:^
+        version: link:../../typert/protocol
 
   packages/host/frontend-static:
     dependencies:
