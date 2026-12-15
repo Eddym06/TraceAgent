@@ -65,7 +65,7 @@ Settings → General exposes a persisted, localized `Normal` / `Compact` convers
 
 The Turn-usage dialog adds a `Cost (estimate)` row when the `ui-chat` settings section carries a `modelPricing` table (USD per million tokens, keyed `provider/model`, empty by default) and the Turn used exactly one priced route; cached input uses `cacheReadPerMTok` and every cache price falls back to the input price. Settings → General exposes this table for viewing and editing. `StatsPills` sums cumulative session USD cost (`deriveSessionCostUsd`) using the live `modelPricing` store and renders at most one `LimitPill` (amber on `warn`, red on `reached`) folded by `turnLimitDefinition` from `'guard/limit-event'`.
 
-In Compact mode the Turn's header keeps its chronological place under the opening User message from the first step to the last, so closing the Turn moves no row. While the Turn runs, the header appears once there is a step to unfold, and the latest run of steps shows its current action on its own pill.
+In Compact mode the Turn's header keeps its chronological place under the opening User message from the first step to the last, so closing the Turn moves no row. The header appears once the Turn has ended; while it runs, the latest run of steps shows its current action on its own pill.
 
 -----
 

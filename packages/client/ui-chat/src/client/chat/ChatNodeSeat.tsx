@@ -125,10 +125,10 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     }, [
     foldable, live, processOpen, processSpec, setOpen,
   ])
-  // The Turn's header stays at its top and unfolds every step downward; while the Turn runs it appears only
-  // once there is a step to show.
+  // The Turn's header sits at its top and unfolds every step downward. It appears once the Turn has ended:
+  // while it runs, the activity pill is the status, and a second mark would compete with it.
   const controllerInactive = routedNode?.kind === 'turn-process'
-    && (!foldable || (live && !processPresentation.hasExternalProcess))
+    && (!foldable || live)
   // The running Turn's candidate answer sits as close to the pill as the settled answer will.
   const liveAnswer = live
     && routedNode?.kind === 'assistant-step'

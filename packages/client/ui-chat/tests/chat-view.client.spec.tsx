@@ -1985,8 +1985,8 @@ describe('ChatView', () => {
     }, { running: true })
     const view = render(<h.ChatView {...h.props} />)
     expect(view.container.querySelector('[data-live-activity]')).toBeNull()
-    // The header is already at the top of the running Turn, and closed.
-    expect(turnProcessControl(view.container)!.closest('[data-turn-process-hidden]')).toBeNull()
+    // The Turn's header waits for the end of the Turn, so it never competes with the live pill.
+    expect(turnProcessControl(view.container)!.closest('[data-turn-process-hidden]')).not.toBeNull()
     expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(0)
     // A live segment starts closed; its steps show once the reader opens it.
     const livePill = view.container.querySelector<HTMLButtonElement>('[data-turn-segment]')!
