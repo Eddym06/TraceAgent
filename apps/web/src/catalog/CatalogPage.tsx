@@ -40,7 +40,7 @@ import {
 } from '@eddym06/traceagent-client-ui-primitives'
 import css from './CatalogPage.module.css'
 import { resolveCatalogCopy, type CatalogPaletteId } from './locales.ts'
-import { TokenProposal } from './TokenProposal.tsx'
+import { TokenProposal, TypeComparison } from './TokenProposal.tsx'
 
 const PALETTES: readonly CatalogPaletteId[] = ['light', 'dark', 'hc-light', 'hc-dark']
 const TAG_TONES: readonly TagTone[] = ['outline', 'solid', 'neutral', 'quiet', 'success', 'info', 'warning', 'danger']
@@ -141,6 +141,7 @@ export function CatalogPage() {
         <a className={css.navLink} href="#catalog-markdown">{copy.sections.markdown}</a>
         <a className={css.navLink} href="#catalog-brand">{copy.sections.brand}</a>
         <a className={css.navLink} href="#catalog-proposal">{copy.sections.proposal}</a>
+        <a className={css.navLink} href="#catalog-type">{copy.sections.type}</a>
       </nav>
 
       <main className={css.main}>
@@ -421,6 +422,11 @@ export function CatalogPage() {
         <section id="catalog-proposal" className={css.section}>
           <h2 className={css.sectionTitle}>{copy.sections.proposal}</h2>
           <TokenProposal copy={copy.proposal} />
+        </section>
+
+        <section id="catalog-type" className={css.section}>
+          <h2 className={css.sectionTitle}>{copy.sections.type}</h2>
+          <TypeComparison copy={copy.typeComparison} tokens={copy.proposal} />
         </section>
       </main>
 

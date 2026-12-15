@@ -38,6 +38,22 @@ export interface TokenProposalCopy {
   readonly elevationCard: string
 }
 
+/** Copy of the typeface comparison. Font names are proper nouns and stay the same in every locale. */
+export interface TypeComparisonCopy {
+  readonly intro: string
+  readonly fonts: Readonly<Record<'inter' | 'geist' | 'plex', { readonly name: string; readonly note: string }>>
+  readonly specimenTitle: string
+  readonly glyphsTitle: string
+  /** Letters and code characters whose shapes differ most between the candidate faces. */
+  readonly glyphs: string
+  readonly codeGlyphs: string
+  readonly display: string
+  readonly paragraph: string
+  readonly small: string
+  readonly numbers: string
+  readonly code: string
+}
+
 export interface CatalogCopy {
   readonly brandTitle: string
   readonly subtitle: string
@@ -52,8 +68,10 @@ export interface CatalogCopy {
     readonly markdown: string
     readonly brand: string
     readonly proposal: string
+    readonly type: string
   }
   readonly proposal: TokenProposalCopy
+  readonly typeComparison: TypeComparisonCopy
   readonly samples: {
     readonly buttonPrimary: string
     readonly buttonGhost: string
@@ -242,6 +260,24 @@ const EN_COPY: CatalogCopy = {
     markdown: 'JSON Tree, Code Block & Markdown',
     brand: 'Brand Marks, Glyph & Reference Icons',
     proposal: 'Token Proposal: Current vs Proposed',
+    type: 'Typeface Comparison',
+  },
+  typeComparison: {
+    intro: 'The same specimen, chat turn and controls in each candidate face. All three columns use the silver token proposal, so only the typeface changes.',
+    fonts: {
+      inter: { name: 'Inter + JetBrains Mono', note: 'Current. Neutral and very legible; the face most tools ship.' },
+      geist: { name: 'Geist + Geist Mono', note: 'Geometric and precise, with a matching mono; quiet but distinctive.' },
+      plex: { name: 'IBM Plex Sans + Plex Mono', note: 'Engineered character with grotesque details; more personality.' },
+    },
+    specimenTitle: 'Specimen',
+    glyphsTitle: 'Distinctive glyphs',
+    glyphs: 'Ragty 1lI0O',
+    codeGlyphs: 'il1| 0O {} => !=',
+    display: 'Every step, traced',
+    paragraph: 'The agent read three files, edited one and ran the tests. Each step stays in the trace, so you can open it, see what the model saw and undo it.',
+    small: 'Session · 7 turns · 22 steps · Cache hit 93%',
+    numbers: '0123456789 · 1,024 ms · 12.4 s · $0.0371 · +128 −64',
+    code: 'if (token.expiresAt <= Date.now()) throw new ExpiredError(id)',
   },
   proposal: {
     intro: 'The same content drawn with today\'s tokens and with the proposed refinement: four clearly separated ink steps, a neutral signal for focus, selection and agent activity (monochrome: white on dark, near-black on light; or a cool silver), tighter heading tracking, 4/8/12/16 radii and one elevation rule.',
@@ -465,6 +501,24 @@ const ES_COPY: CatalogCopy = {
   sections: {
     ...EN_COPY.sections,
     proposal: 'Propuesta de tokens: actual frente a propuesta',
+    type: 'Comparación tipográfica',
+  },
+  typeComparison: {
+    intro: 'El mismo espécimen, turno de chat y controles en cada fuente candidata. Las tres columnas usan la propuesta de tokens plateada, así que solo cambia la tipografía.',
+    fonts: {
+      inter: { name: 'Inter + JetBrains Mono', note: 'Actual. Neutra y muy legible; la que usan casi todas las herramientas.' },
+      geist: { name: 'Geist + Geist Mono', note: 'Geométrica y precisa, con una mono a juego; sobria pero reconocible.' },
+      plex: { name: 'IBM Plex Sans + Plex Mono', note: 'Carácter de ingeniería con detalles grotescos; más personalidad.' },
+    },
+    specimenTitle: 'Espécimen',
+    glyphsTitle: 'Glifos distintivos',
+    glyphs: 'Ragty 1lI0O',
+    codeGlyphs: 'il1| 0O {} => !=',
+    display: 'Cada paso, trazado',
+    paragraph: 'El agente leyó tres archivos, editó uno y ejecutó los tests. Cada paso queda en la traza: puedes abrirlo, ver lo que vio el modelo y deshacerlo.',
+    small: 'Sesión · 7 turnos · 22 pasos · Caché 93 %',
+    numbers: '0123456789 · 1.024 ms · 12,4 s · 0,0371 $ · +128 −64',
+    code: 'if (token.expiresAt <= Date.now()) throw new ExpiredError(id)',
   },
   proposal: {
     ...EN_COPY.proposal,

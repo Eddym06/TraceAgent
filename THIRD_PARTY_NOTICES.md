@@ -37,8 +37,12 @@ External packages installed for runtime use or distributed inside the prebuilt b
 | [`@ast-grep/cli`](https://github.com/ast-grep/ast-grep) | MIT |
 | [`@babel/code-frame`](https://github.com/babel/babel) | MIT |
 | [`@earendil-works/pi-ai`](https://github.com/earendil-works/pi) | MIT |
+| [`@fontsource-variable/geist`](https://github.com/fontsource/font-files) | OFL-1.1 |
+| [`@fontsource-variable/geist-mono`](https://github.com/fontsource/font-files) | OFL-1.1 |
 | [`@fontsource-variable/inter`](https://github.com/fontsource/font-files) | OFL-1.1 |
 | [`@fontsource-variable/jetbrains-mono`](https://github.com/fontsource/font-files) | OFL-1.1 |
+| [`@fontsource/ibm-plex-mono`](https://github.com/fontsource/font-files) | OFL-1.1 |
+| [`@fontsource/ibm-plex-sans`](https://github.com/fontsource/font-files) | OFL-1.1 |
 | [`@joplin/turndown-plugin-gfm`](https://github.com/laurent22/joplin-turndown-plugin-gfm) | MIT |
 | [`@jridgewell/gen-mapping`](https://github.com/jridgewell/sourcemaps) | MIT |
 | [`@lexical/history`](https://github.com/facebook/lexical) | MIT |

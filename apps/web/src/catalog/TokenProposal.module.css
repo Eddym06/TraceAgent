@@ -337,3 +337,82 @@
   box-shadow: var(--cmp-card-shadow);
   color: var(--ta-ink-2);
 }
+
+/* ---- Typeface comparison ------------------------------------------------------------------ */
+/* Each column sets the UI face and the code face. The primitives read --dsw-font-family and code
+   spans read --ds-font-family-code, so both are redefined in the column scope. */
+.column[data-font='inter'] {
+  --dsw-font-family: 'Inter Variable', sans-serif;
+  font-family: var(--dsw-font-family);
+  --ds-font-family-code: 'JetBrains Mono Variable', monospace;
+}
+
+.column[data-font='geist'] {
+  --dsw-font-family: 'Geist Variable', sans-serif;
+  font-family: var(--dsw-font-family);
+  --ds-font-family-code: 'Geist Mono Variable', monospace;
+}
+
+.column[data-font='plex'] {
+  --dsw-font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--dsw-font-family);
+  --ds-font-family-code: 'IBM Plex Mono', monospace;
+}
+
+.fontNote {
+  margin: var(--ta-space-1) 0 0;
+  font-size: var(--ta-text-xs);
+  color: var(--ta-ink-3);
+}
+
+.specimenDisplay {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--ta-ink);
+}
+
+.specimenSmall {
+  margin: 0;
+  font-size: var(--ta-text-2xs);
+  font-weight: 500;
+  color: var(--ta-ink-3);
+}
+
+.specimenNumbers {
+  margin: 0;
+  font-size: var(--ta-text-sm);
+  font-feature-settings: var(--ta-font-numeric);
+  color: var(--ta-ink-2);
+}
+
+.specimenCode {
+  display: block;
+  padding: var(--ta-space-2) var(--ta-space-3);
+  border-radius: var(--ta-radius-sm);
+  background: var(--ta-surface-2);
+  font-family: var(--ds-font-family-code);
+  font-size: var(--ta-text-xs);
+  color: var(--ta-ink);
+  white-space: pre-wrap;
+}
+
+/* Large glyphs: at UI sizes the faces look alike; their letter shapes differ here. */
+.glyphs {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ta-ink);
+}
+
+.codeGlyphs {
+  margin: 0;
+  font-family: var(--ds-font-family-code);
+  font-size: 30px;
+  line-height: 1.2;
+  color: var(--ta-ink-2);
+}
