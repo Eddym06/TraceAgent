@@ -97,6 +97,20 @@ export function formatTokensPerSecond(tps: number): string {
 }
 
 /**
+ * Date and clock for a Turn's header. Unlike {@link formatMessageClock} the date is always shown.
+ * @param time - Unix epoch ms of the Turn's start.
+ * @param t - translate seat supplying the `clock.md` / `clock.ymd` templates.
+ * @param now - Reference instant for the year cut (defaults to wall clock).
+ * @returns `<date> · HH:mm`, with the year only when it differs from now.
+ */
+export function formatTurnDate(time: number, t: ClockTranslate, now: number = Date.now()): string {
+  const d = new Date(time)
+  const params = { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }
+  const date = d.getFullYear() === new Date(now).getFullYear() ? t('clock.md', params) : t('clock.ymd', params)
+  return `${date} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+}
+
+/**
  * Compact local timestamp for message IconActions. Same calendar day →
  * `HH:mm`; earlier this year → the `clock.md` date template + clock; other
  * years → the `clock.ymd` template + clock. Pure: the date templates arrive

@@ -148,6 +148,24 @@ export function parsePytest(output: string): TestSummary | undefined {
   }
 }
 
+/** The lines from `start` that belong to a YAML block whose key is indented by `indent` columns. */
+function blockLines(lines: readonly string[], start: number, indent: number): string[] {
+  let end = start
+  while (end < lines.length) {
+    const line = lines[end] as string
+    if (line.trim() !== '' && line.length - line.trimStart().length <= indent) break
+    end += 1
+  }
+  return lines.slice(start, end)
+}
+
+/** Remove the indentation the block's lines share. */
+function dedent(block: readonly string[]): string {
+  const widths = block.filter(line => line.trim() !== '').map(line => line.length - line.trimStart().length)
+  const width = widths.length === 0 ? 0 : Math.min(...widths)
+  return block.map(line => line.slice(width)).join('\n').trim()
+}
+
 /**
  * Read the TAP stream of `node --test --test-reporter=tap`.
  * @param output - captured stdout.
@@ -158,7 +176,8 @@ export function parseTap(output: string): TestSummary | undefined {
   let rows = 0
   const found: { name: string; file?: string; message: string; suite: boolean }[] = []
   let current: { name: string; file?: string; message: string; suite: boolean } | undefined
-  for (const line of lines) {
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] as string
     const result = /^\s*(not ok|ok) \d+ - (.*)$/.exec(line)
     if (result !== null) {
       current = undefined
@@ -170,10 +189,20 @@ export function parseTap(output: string): TestSummary | undefined {
       continue
     }
     if (current === undefined) continue
-    const error = /^\s+error: (.*)$/.exec(line)
-    if (error !== null) current.message = (error[1] as string).replace(/^'|'$/g, '')
+    const error = /^(\s+)error: (.*)$/.exec(line)
+    if (error !== null) {
+      const [, indent = '', value = ''] = error
+      if (/^[|>][-+]?$/.test(value)) {
+        // A multi-line message is a YAML block: every following line indented deeper than its key.
+        const block = blockLines(lines, index + 1, indent.length)
+        current.message = dedent(block)
+        index += block.length
+      } else current.message = value.replace(/^'|'$/g, '')
+      continue
+    }
     const location = /^\s+location: '?(.*?)'?$/.exec(line)
-    if (location !== null) current.file = (location[1] as string).replace(/^file:\/\/\/?/, '')
+    // The reporter escapes backslashes, which would show every Windows separator twice.
+    if (location !== null) current.file = (location[1] as string).replace(/\\\\/g, '\\').replace(/^file:\/\/\/?/, '')
     // A suite row only repeats the failure of a test inside it.
     if (/^\s+failureType: 'subtestsFailed'/.test(line)) current.suite = true
   }

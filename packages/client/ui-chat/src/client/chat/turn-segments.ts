@@ -1,7 +1,10 @@
 import type { ChatNode } from '../contract/chat-nodes.ts'
 import type { ChatNodeStore } from '../contract/snapshot.ts'
+import { LIVE_ANSWER_STEP } from '../contract/store.ts'
 import { isNarrationStep } from '../contract/turn-process.ts'
-import { activityItemFromNode, isProcessMember, liveAnswerKey, type ActivityItem } from './activity-groups.ts'
+import {
+  activityItemFromNode, isProcessMember, liveAnswerKey, summarizeActivity, turnFinished, type ActivityItem,
+} from './activity-groups.ts'
 
 /** One contiguous process segment between agent narration messages in a Turn. */
 export interface TurnSegment {
@@ -14,12 +17,14 @@ export interface TurnSegment {
   readonly memberKeys: readonly string[]
   readonly items: readonly ActivityItem[]
   readonly live: boolean
+  /** The answer step the Turn's own disclosure is stored under, so a segment knows when the whole Turn is open. */
+  readonly answerStep: number
 }
 
 /** Derived process segment lookup maps for one Chat render pass. */
 export interface TurnSegmentsResult {
   readonly byMemberKey: ReadonlyMap<string, { readonly segment: TurnSegment; readonly indexInSegment: number }>
-  /** Each segment's pill hangs after its last member, so opening it reveals the steps above it. */
+  /** Each segment's pill hangs after its last member, where the work happened; opening it reveals the steps above it. */
   readonly pillAfterKey: ReadonlyMap<string, TurnSegment>
   readonly primaryByTurn: ReadonlyMap<number, TurnSegment>
 }
@@ -29,12 +34,10 @@ function turnStartSeq(node: ChatNode | undefined): number | undefined {
   return location?.kind === 'turn' || location?.kind === 'step' ? location.turn.start?.seq : undefined
 }
 
-function byKeyHasMember(segments: readonly TurnSegment[], key: string): boolean {
-  return segments.some(segment => segment.memberKeys.includes(key))
-}
-
-function lastMemberAnchor(nodes: readonly ChatNode[], key: string | undefined): number | undefined {
-  return key === undefined ? undefined : nodes.find(node => node.key === key)?.anchorSeq
+/** Whether a segment holds something worth a pill: a counted action or real reasoning, not only injected context. */
+function hasActivity(items: readonly ActivityItem[]): boolean {
+  return summarizeActivity(items).length > 0
+    || items.some(item => item.kind === 'reasoning' && item.text !== undefined)
 }
 
 /**
@@ -109,6 +112,7 @@ export function deriveTurnSegments(
         memberKeys: currentMembers.map(member => member.key),
         items: currentMembers.map(member => activityItemFromNode(member)),
         live: isLastLive,
+        answerStep: spec.answerStep ?? LIVE_ANSWER_STEP,
       }
       builtSegments.push(segment)
       currentMembers = []
@@ -134,18 +138,19 @@ export function deriveTurnSegments(
     })
     flush(live && (running || waitingOnUser))
 
-    // The Turn's last pill hangs below everything the model said, so its paragraphs always sit above it.
-    const lastContent = turnNodes.findLast(node => node.kind !== 'turn-process'
-      && (byKeyHasMember(builtSegments, node.key) || isNarrationStep(node)))
+    // Nothing hangs below a finished Turn's closing words: work that followed them is read from the Turn's header.
+    const completed = turnClosed
+      && turnFinished((location.turn.end as { data?: { reason?: { kind?: string } } } | undefined)?.data?.reason?.kind)
+    const closingAnchor = completed ? turnNodes.findLast(isNarrationStep)?.anchorSeq : undefined
 
     for (const segment of builtSegments) {
-      if (segment.primary) primaryByTurn.set(turn, segment)
-      const isLast = segment === builtSegments.at(-1)
+      const firstAnchor = turnNodes.find(node => node.key === segment.firstMemberKey)?.anchorSeq ?? 0
       const lastMemberKey = segment.memberKeys.at(-1)
-      const anchorKey = isLast && lastContent !== undefined && lastContent.anchorSeq >= (lastMemberAnchor(turnNodes, lastMemberKey) ?? 0)
-        ? lastContent.key
-        : lastMemberKey
-      if (anchorKey !== undefined) pillAfterKey.set(anchorKey, segment)
+      const afterClosing = closingAnchor !== undefined && firstAnchor > closingAnchor
+      if (!afterClosing && (segment.live || hasActivity(segment.items)) && lastMemberKey !== undefined) {
+        if (!primaryByTurn.has(turn)) primaryByTurn.set(turn, segment)
+        pillAfterKey.set(lastMemberKey, segment)
+      }
       segment.memberKeys.forEach((memberKey, indexInSegment) => {
         byMemberKey.set(memberKey, { segment, indexInSegment })
       })

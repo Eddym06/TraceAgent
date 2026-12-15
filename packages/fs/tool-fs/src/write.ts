@@ -73,7 +73,10 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
 
   ctx.tools.register(defineTool({
     name: 'write',
-    description: 'Create or fully replace a UTF-8 text file.',
+    description: 'Create a UTF-8 text file, or replace the whole content of an existing one. '
+      + 'content is the complete new file: anything left out is deleted. Missing parent directories are created. '
+      + 'Read an existing file before overwriting it. To change only part of a file, use a targeted edit instead. '
+      + 'Returns whether the file was created or updated, not its content.',
     parameters: {
       file_path: { type: 'string', required: true, description: 'Path to write, resolved by the filesystem backend.' },
       content: { type: 'string', required: true, description: 'Full UTF-8 text content to write.' },

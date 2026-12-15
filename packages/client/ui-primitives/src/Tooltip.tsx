@@ -1,7 +1,9 @@
-// Cloning the anchor preserves its layout context. Fixed positioning lets the
-// bubble escape ancestor overflow clipping without a portal.
+// Cloning the anchor preserves its layout context. The bubble is portaled to
+// `body`: an ancestor with `backdrop-filter`, `filter` or `transform` (the glass
+// surfaces) would otherwise become the containing block of its fixed position.
 
 import { cloneElement, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { FocusEventHandler, MouseEventHandler, MutableRefObject, ReactElement, Ref } from 'react'
 import css from './Tooltip.module.css'
 
@@ -145,7 +147,7 @@ export function Tooltip({ label, side = 'right', delayMs = 0, disabled = false, 
         onFocus: (e) => { children.props.onFocus?.(e); triggers.current.focus = true; cancelShow(); show() },
         onBlur: (e) => { children.props.onBlur?.(e); triggers.current.focus = false; hide() },
       })}
-      {pos !== null && (
+      {pos !== null && createPortal((
         <span
           ref={bubble}
           className={css.bubble}
@@ -155,7 +157,7 @@ export function Tooltip({ label, side = 'right', delayMs = 0, disabled = false, 
         >
           {resolvedLabel}
         </span>
-      )}
+      ), document.body)}
     </>
   )
 }

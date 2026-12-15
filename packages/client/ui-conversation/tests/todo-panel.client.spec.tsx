@@ -93,12 +93,9 @@ describe('TodoPanel', () => {
     expect(screen.getByText('1 completed · 3 in progress · 1 pending')).toBeTruthy()
   })
 
-  it('an all-completed list collapses the summary to the done count alone', () => {
-    render(<TodoPanel todos={[{ content: 'All done', status: 'completed' }]} t={t} />)
-    expect(screen.getByRole('button', { expanded: false })).toBeTruthy()
-    expect(screen.queryByText('All done')).toBeNull()
-    expect(screen.getByText('1 completed')).toBeTruthy()
-    expect(screen.queryByText(/in progress|pending/)).toBeNull()
+  it('retires once every task is completed', () => {
+    const { container } = render(<TodoPanel todos={[{ content: 'All done', status: 'completed' }]} t={t} />)
+    expect(container.innerHTML).toBe('')
   })
 })
 

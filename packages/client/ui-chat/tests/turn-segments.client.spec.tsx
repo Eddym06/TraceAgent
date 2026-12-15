@@ -39,10 +39,10 @@ describe('deriveTurnSegments', () => {
           subagentCount: 0,
         },
       } as unknown as ChatNode,
-      { key: 't1', kind: 'tool-call', anchorSeq: 3, location: loc, data: { callId: 'c1', name: 'read', argsRaw: '{}', status: 'settled' } } as unknown as ChatNode,
+      { key: 't1', kind: 'tool-call', anchorSeq: 3, location: loc, data: { root: { kind: 'tool-result', name: 'read', argsRaw: '{}' } } } as unknown as ChatNode,
       { key: 'a1', kind: 'assistant-step', anchorSeq: 4, location: loc, data: { step: 1, blocks: [{ kind: 'text', text: 'First comment' }] } } as unknown as ChatNode,
-      { key: 't2', kind: 'tool-call', anchorSeq: 5, location: loc, data: { callId: 'c2', name: 'bash', argsRaw: '{}', status: 'settled' } } as unknown as ChatNode,
-      { key: 't3', kind: 'tool-call', anchorSeq: 6, location: loc, data: { callId: 'c3', name: 'edit', argsRaw: '{}', status: 'settled' } } as unknown as ChatNode,
+      { key: 't2', kind: 'tool-call', anchorSeq: 5, location: loc, data: { root: { kind: 'tool-result', name: 'bash', argsRaw: '{}' } } } as unknown as ChatNode,
+      { key: 't3', kind: 'tool-call', anchorSeq: 6, location: loc, data: { root: { kind: 'tool-result', name: 'edit', argsRaw: '{}' } } } as unknown as ChatNode,
       { key: 'a2', kind: 'assistant-step', anchorSeq: 10, location: loc, data: { step: 3, blocks: [{ kind: 'text', text: 'Final answer' }] } } as unknown as ChatNode,
     ]
     const store = new Map(nodes.map(n => [n.key, n]))
@@ -51,10 +51,10 @@ describe('deriveTurnSegments', () => {
     expect(result.primaryByTurn.get(1)?.memberKeys).toEqual(['t1'])
     expect(result.pillAfterKey.get('t1')?.id).toBe('1:0')
     expect(result.pillAfterKey.has('t2')).toBe(false)
-    expect(result.pillAfterKey.has('t3')).toBe(false)
-    // The last pill hangs after the final narration step, below everything the model said.
-    expect(result.pillAfterKey.get('a2')?.id).toBe('1:1')
-    expect(result.pillAfterKey.get('a2')?.memberKeys).toEqual(['t2', 't3'])
+    // Each pill stays where its work happened, never below the closing words.
+    expect(result.pillAfterKey.get('t3')?.id).toBe('1:1')
+    expect(result.pillAfterKey.get('t3')?.memberKeys).toEqual(['t2', 't3'])
+    expect(result.pillAfterKey.has('a2')).toBe(false)
     expect(result.byMemberKey.get('t2')?.indexInSegment).toBe(0)
     expect(result.byMemberKey.get('t3')?.indexInSegment).toBe(1)
   })
@@ -73,8 +73,8 @@ describe('deriveTurnSegments', () => {
           inlineReasoning: false, messageCount: 0, toolCallCount: 2, subagentCount: 0,
         },
       } as unknown as ChatNode,
-      { key: 'r1', kind: 'tool-call', anchorSeq: 151, location: loc, data: { callId: 'c1', name: 'read', argsRaw: '{}', status: 'settled' } } as unknown as ChatNode,
-      { key: 'r2', kind: 'tool-call', anchorSeq: 152, location: loc, data: { callId: 'c2', name: 'edit', argsRaw: '{}', status: 'running' } } as unknown as ChatNode,
+      { key: 'r1', kind: 'tool-call', anchorSeq: 151, location: loc, data: { root: { kind: 'tool-result', name: 'read', argsRaw: '{}' } } } as unknown as ChatNode,
+      { key: 'r2', kind: 'tool-call', anchorSeq: 152, location: loc, data: { root: { kind: 'tool-call', name: 'edit', argsRaw: '{}' } } } as unknown as ChatNode,
     ]
     const store = new Map(nodes.map(n => [n.key, n]))
     const result = deriveTurnSegments(nodes.map(n => n.key), store, true, true)
@@ -97,7 +97,7 @@ describe('deriveTurnSegments', () => {
           inlineReasoning: false, messageCount: 0, toolCallCount: 1, subagentCount: 0,
         },
       } as unknown as ChatNode,
-      { key: 'r3', kind: 'tool-call', anchorSeq: 302, location: loc, data: { callId: 'c3', name: 'read', argsRaw: '{}', status: 'settled' } } as unknown as ChatNode,
+      { key: 'r3', kind: 'tool-call', anchorSeq: 302, location: loc, data: { root: { kind: 'tool-result', name: 'read', argsRaw: '{}' } } } as unknown as ChatNode,
     ]
     const store = new Map(nodes.map(n => [n.key, n]))
     const idle = deriveTurnSegments(nodes.map(n => n.key), store, true, false)
@@ -108,7 +108,7 @@ describe('deriveTurnSegments', () => {
     expect(running.primaryByTurn.get(3)?.live).toBe(true)
   })
 
-  it('anchors the last pill on the final narration step when narration follows the last tool member', () => {
+  it('keeps the pill above a narration step that follows the last tool member', () => {
     const loc = turnLocation(4, true)
     const nodes: ChatNode[] = [
       {
@@ -121,15 +121,34 @@ describe('deriveTurnSegments', () => {
           inlineReasoning: false, messageCount: 1, toolCallCount: 1, subagentCount: 0,
         },
       } as unknown as ChatNode,
-      { key: 't4', kind: 'tool-call', anchorSeq: 402, location: loc, data: { callId: 'c4', name: 'read', argsRaw: '{}', status: 'settled' } } as unknown as ChatNode,
+      { key: 't4', kind: 'tool-call', anchorSeq: 402, location: loc, data: { root: { kind: 'tool-result', name: 'read', argsRaw: '{}' } } } as unknown as ChatNode,
       { key: 'a4', kind: 'assistant-step', anchorSeq: 404, location: loc, data: { step: 2, blocks: [{ kind: 'text', text: 'Closing remark' }] } } as unknown as ChatNode,
     ]
     const store = new Map(nodes.map(n => [n.key, n]))
     const result = deriveTurnSegments(nodes.map(n => n.key), store, true, false)
 
-    expect(result.pillAfterKey.has('t4')).toBe(false)
-    expect(result.pillAfterKey.get('a4')?.memberKeys).toEqual(['t4'])
-    expect(result.pillAfterKey.get('a4')?.id).toBe('4:0')
+    expect(result.pillAfterKey.get('t4')?.id).toBe('4:0')
+    expect(result.pillAfterKey.has('a4')).toBe(false)
+  })
+
+  it('draws no pill for injected context alone, nor for work that follows the closing words', () => {
+    const loc = turnLocation(6, true)
+    const process = (answerAnchorSeq: number | null) => ({
+      key: 'tp6', kind: 'turn-process', anchorSeq: 601, location: loc,
+      data: {
+        turn: 6, controlAnchorSeq: 601, processStartSeq: 601, answerAnchorSeq, answerStep: null,
+        inlineReasoning: false, messageCount: 1, toolCallCount: 1, subagentCount: 0,
+      },
+    }) as unknown as ChatNode
+    const context = { key: 'c6', kind: 'context', anchorSeq: 602, location: loc, data: {} } as unknown as ChatNode
+    const words = { key: 'a6', kind: 'assistant-step', anchorSeq: 603, location: loc, data: { step: 1, blocks: [{ kind: 'text', text: 'Done' }] } } as unknown as ChatNode
+    const after = { key: 't6', kind: 'tool-call', anchorSeq: 604, location: loc, data: { root: { kind: 'tool-result', name: 'present', argsRaw: '{}' } } } as unknown as ChatNode
+    const nodes = [process(null), context, words, after]
+    const result = deriveTurnSegments(nodes.map(n => n.key), new Map(nodes.map(n => [n.key, n])), true, false)
+
+    expect(result.pillAfterKey.size).toBe(0)
+    // Both stay members, so the Turn's header still unfolds them.
+    expect([...result.byMemberKey.keys()]).toEqual(['c6', 't6'])
   })
 
   it('keeps an open Turn live while a question to the user is pending, but not for a pending next-actions offer', () => {

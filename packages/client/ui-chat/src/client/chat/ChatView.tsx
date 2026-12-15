@@ -9,12 +9,12 @@ import type {
 import type { SessionSeq } from '@eddym06/traceagent-session/types'
 import { Button, IconChevronDownOutline14, Modal } from '@eddym06/traceagent-client-ui-primitives'
 import type { ChatViewSlotProps, OpenFileOptions } from '../contract/slots.ts'
-import type { ChatNode } from '../contract/chat-nodes.ts'
-import type { ChatNodeStore, ChatSnapshot } from '../contract/snapshot.ts'
+import type { ChatSnapshot } from '../contract/snapshot.ts'
 import { PendingSteeringBubble, PendingSubmissionBubble } from './MessageItem.tsx'
 import { ChatNodeSeat } from './ChatNodeSeat.tsx'
 import { TurnSegmentPill } from './TurnSegmentPill.tsx'
-import { deriveTurnSegments } from './turn-segments.ts'
+import { deriveTurnSegments, type TurnSegment } from './turn-segments.ts'
+import { storedTurnProcessEntry } from '../stores.ts'
 import { placeOffersLast } from './closing-offers.ts'
 import { TurnNavigator } from './TurnNavigator.tsx'
 import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
@@ -203,17 +203,28 @@ function TurnStatus({ startTime, quiet, t }: {
 
 type ChatNodeListProps = Omit<
   ComponentProps<typeof ChatNodeSeat>,
-  'nodeKey' | 'segmentId' | 'segmentPrimary' | 'segmentIndexInSegment' | 'segmentOpen' | 'turnHasSegments' | 'onOpenSegment'
+  'nodeKey' | 'segmentId' | 'segmentPrimary' | 'segmentIndexInSegment' | 'segmentOpen' | 'onOpenSegment'
 > & {
   readonly order: readonly string[]
   /** Whether the agent is running now; a segment shows a live action only while it is. */
   readonly running: boolean
 }
 
-/** The Turn number a keyed node belongs to, or -1 for a node outside every Turn. */
-function turnOfKey(nodeStore: ChatNodeStore, key: string): number {
-  const location = (nodeStore.get(key) as ChatNode | undefined)?.location
-  return location?.kind === 'turn' || location?.kind === 'step' ? location.turn.turn : -1
+/** One segment pill. It stands down while its whole Turn is open, when every step is already on screen. */
+function SegmentPillSeat({ segment, open, onToggle, useStore, t }: {
+  readonly segment: TurnSegment
+  readonly open: boolean
+  readonly onToggle: (segmentId: string, open: boolean) => void
+  readonly useStore: ChatViewSlotProps['useStore']
+  readonly t: ChatViewSlotProps['t']
+}) {
+  const turnOpen = useStore(state => storedTurnProcessEntry(state, segment.turn)?.answerStep === segment.answerStep)
+  if (turnOpen && !segment.live) return null
+  return (
+    <div className={css.flowItem} data-segment-pill={segment.id}>
+      <TurnSegmentPill segment={segment} open={open} onToggle={onToggle} t={t} />
+    </div>
+  )
 }
 
 const ChatNodeList = memo(function ChatNodeList({ order, running, ...seatProps }: ChatNodeListProps) {
@@ -243,7 +254,6 @@ const ChatNodeList = memo(function ChatNodeList({ order, running, ...seatProps }
         segmentPrimary={segment?.primary}
         segmentIndexInSegment={memberInfo?.indexInSegment}
         segmentOpen={segment !== undefined && (segmentChoice.get(segment.id) ?? false)}
-        turnHasSegments={segments.primaryByTurn.has(turnOfKey(nodeStore, nodeKey))}
         onOpenSegment={toggleSegment}
         {...seatProps}
       />
@@ -251,14 +261,14 @@ const ChatNodeList = memo(function ChatNodeList({ order, running, ...seatProps }
     if (pill === undefined) return [seat]
     return [
       seat,
-      <div key={`${pill.id}:pill`} className={css.flowItem} data-segment-pill={pill.id}>
-        <TurnSegmentPill
-          segment={pill}
-          open={segmentChoice.get(pill.id) ?? false}
-          onToggle={toggleSegment}
-          t={seatProps.t}
-        />
-      </div>,
+      <SegmentPillSeat
+        key={`${pill.id}:pill`}
+        segment={pill}
+        open={segmentChoice.get(pill.id) ?? false}
+        onToggle={toggleSegment}
+        useStore={seatProps.useStore}
+        t={seatProps.t}
+      />,
     ]
   })
 })
@@ -278,7 +288,7 @@ function parseTurnViewFocus(focus: string): number | undefined {
 export function ChatView({
   useSession, useChat, useChatNode, useChatNodeProcess, useSessions, useStore, actions, renderSlot,
   sessionId, openFile, runTerminalCommand, openSkill, loadOlder, loadThrough, loadImage, openView, viewRequest, completeViewRequest,
-  chatScroll, forkAt, resubmit, undoTurns, emptyUndoTurns, fileMentions, awayDigest, openSession, useTranscriptView, useProjection, t,
+  chatScroll, forkAt, resubmit, undoTurns, fileMentions, awayDigest, openSession, useTranscriptView, useProjection, t,
 }: ChatViewSlotProps) {
   const order = useChat(s => s.order)
   const nodeStore = useChat(s => s.nodes)
@@ -1009,7 +1019,6 @@ export function ChatView({
             forkAt={forkAt}
             resubmit={resubmit}
             undoTurns={undoTurns}
-            emptyUndoTurns={emptyUndoTurns}
             sessionId={sessionId}
             loadImage={loadImage}
             renderMessageImages={renderMessageImages}

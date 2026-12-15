@@ -21,8 +21,6 @@ interface ChatNodeSeatProps extends ChatNodeOwnerProps {
   readonly segmentPrimary?: boolean | undefined
   readonly segmentIndexInSegment?: number | undefined
   readonly segmentOpen?: boolean | undefined
-  /** The Turn has at least one process segment, so its own top pill stands down. */
-  readonly turnHasSegments?: boolean | undefined
   /** Open or close one segment by id; used when find-in-page reveals a folded step. */
   readonly onOpenSegment?: ((segmentId: string, open: boolean) => void) | undefined
   readonly useStore: ChatViewSlotProps['useStore']
@@ -55,8 +53,8 @@ function turnOf(node: ChatNode | undefined): number | undefined {
 /** Subscribe, apply Turn-process visibility, and dispatch one stable Context key. */
 export const ChatNodeSeat = memo(function ChatNodeSeat({
   nodeKey, useChatNode, useChatNodeProcess, useChat, historyIncomplete, compactTranscript,
-  segmentId, segmentIndexInSegment, segmentOpen, turnHasSegments, onOpenSegment,
-  cwd, sessionId, openFile, runTerminalCommand, openSkill, inspectCall, forkAt, resubmit, undoTurns, emptyUndoTurns,
+  segmentId, segmentIndexInSegment, segmentOpen, onOpenSegment,
+  cwd, sessionId, openFile, runTerminalCommand, openSkill, inspectCall, forkAt, resubmit, undoTurns,
   loadImage, renderMessageImages, fileMentions, useStore, actions, renderSlot, t,
 }: ChatNodeSeatProps) {
   const node = useChatNode(nodeKey)
@@ -127,10 +125,10 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     }, [
     foldable, live, processOpen, processSpec, setOpen,
   ])
-  // The Turn's top pill gives way to the segment pills that sit where the work happened, and to the live
-  // strip while the Turn runs, so the status is always next to the newest content instead of scrolling away.
+  // The Turn's header stays at its top and unfolds every step downward; while the Turn runs it appears only
+  // once there is a step to show.
   const controllerInactive = routedNode?.kind === 'turn-process'
-    && (!foldable || turnHasSegments === true || live)
+    && (!foldable || (live && !processPresentation.hasExternalProcess))
   // The running Turn's candidate answer sits as close to the pill as the settled answer will.
   const liveAnswer = live
     && routedNode?.kind === 'assistant-step'
@@ -169,13 +167,12 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
       forkAt,
       resubmit,
       undoTurns,
-      emptyUndoTurns,
       loadImage,
       renderMessageImages,
       fileMentions,
       turnProcess,
     }, [
-    node, sessionId, cwd, openFile, runTerminalCommand, openSkill, inspectCall, forkAt, resubmit, undoTurns, emptyUndoTurns,
+    node, sessionId, cwd, openFile, runTerminalCommand, openSkill, inspectCall, forkAt, resubmit, undoTurns,
     loadImage, renderMessageImages, fileMentions, turnProcess,
   ])
   if (routedNode === undefined || owner === null) return null

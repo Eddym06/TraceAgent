@@ -19,6 +19,8 @@ export interface PresentedPath extends PresentedFile {
 interface ProducedPath {
   readonly seq: number
   readonly path: string
+  /** True when the call changed part of an existing file, so the file was not created by it. */
+  readonly inPlace?: boolean
 }
 
 /** Immutable produced-file facts published against one Turn. */
@@ -36,7 +38,7 @@ declare module '@eddym06/traceagent-client-ui-conversation/client' {
 
 interface DeliverablesState extends DeliverablesTurnData {
   readonly turn: number
-  readonly calls: ReadonlyMap<string, string | null>
+  readonly calls: ReadonlyMap<string, { readonly path: string; readonly inPlace: boolean } | null>
 }
 
 /**
@@ -146,7 +148,25 @@ export function producedForClosing(
 }
 
 /**
- * Claim the turn-tail chain only when its closing turn produced files.
+ * Whether the Turn only ever changed parts of this file, so it existed before and the edited-files bar lists it.
+ * @param data - engine-published Deliverables data for one Turn.
+ * @param path - declared path; matched against edited paths as written or as a trailing relative path.
+ * @param seq - closing Assistant seq; later settlements are excluded.
+ * @returns false for a file the Turn wrote whole, never touched, or created.
+ */
+export function modifiedInPlace(data: Readonly<DeliverablesTurnData> | undefined, path: string, seq: number): boolean {
+  const slashed = (value: string): string => value.replaceAll('\\', '/').replace(/^\.\//, '')
+  const target = slashed(path)
+  const touches = (data?.produced ?? []).filter((produced) => {
+    if (produced.seq > seq) return false
+    const candidate = slashed(produced.path)
+    return candidate === target || candidate.endsWith(`/${target}`) || target.endsWith(`/${candidate}`)
+  })
+  return touches.length > 0 && touches.every(produced => produced.inPlace === true)
+}
+
+/**
+ * The paths a closing turn produced, for file mentions in its prose.
  * @param owner - Turn-tail owner currency for the closing assistant.
  * @returns Produced paths as the component's match, or null to decline before mount.
  */
@@ -185,9 +205,11 @@ export const deliverablesDefinition: ConversationNodeDefinition<DeliverablesStat
     }
     if (match.event.type === 'tool/call') {
       const calls = new Map(context.state.calls)
+      const { name } = match.event.data
+      const path = mutationPath(name, match.event.data.arguments)
       calls.set(
         String(match.event.data.callId),
-        mutationPath(match.event.data.name, match.event.data.arguments),
+        path === null ? null : { path, inPlace: name === 'edit' || name === 'replace_lines' },
       )
       return { ...context.state, calls }
     }
@@ -195,10 +217,10 @@ export const deliverablesDefinition: ConversationNodeDefinition<DeliverablesStat
     const result = match.event.data.message.content[0]
     if (result.isError === true) return context.state
     const callId = String(match.event.data.message.source.callId)
-    const path = context.state.calls.get(callId)
-    return path === null || path === undefined
+    const call = context.state.calls.get(callId)
+    return call === null || call === undefined
       ? context.state
-      : { ...context.state, produced: [...context.state.produced, { seq: match.event.seq, path }] }
+      : { ...context.state, produced: [...context.state.produced, { seq: match.event.seq, ...call }] }
   },
   buildLocationData: (context, scope, previous) => {
     if (scope !== 'turn' || context.state === undefined) return null

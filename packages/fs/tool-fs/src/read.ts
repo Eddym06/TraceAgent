@@ -76,7 +76,10 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
 
   ctx.tools.register(defineTool({
     name: 'read',
-    description: 'Read a UTF-8 text file and return line-numbered content.',
+    description: 'Read a UTF-8 text file. Returns its lines numbered from 1, and the total line count. '
+      + `One call returns at most ${caps.limit} lines and ${Math.round(caps.maxBytes / 1024)} KB, and cuts lines longer than ${caps.maxLineLength} characters; `
+      + 'pass offset to continue. Read a file with this tool, not a shell command, before changing it: '
+      + 'the file-editing tools may refuse an existing file that has not been read.',
     parameters: {
       file_path: { type: 'string', required: true, description: 'Path to read, resolved by the filesystem backend.' },
       offset: { type: 'number', description: '1-based first line to return. Defaults to 1.' },

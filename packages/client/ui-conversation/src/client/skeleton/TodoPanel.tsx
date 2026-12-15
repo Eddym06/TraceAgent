@@ -44,18 +44,18 @@ function checklistLabels(t: TodoPanelProps['t']): TaskChecklistLabels {
   }
 }
 
-/** The plan strip above the composer: a one-line summary that opens into the checklist. */
+/** The plan strip above the composer while work remains: a one-line summary that opens into the checklist. */
 export function TodoPanel({ todos, t }: TodoPanelProps) {
   const [collapsed, setCollapsed] = useState(true)
-  if (todos.length === 0) return null
   const done = todos.filter(item => item.status === 'completed').length
+  // A finished plan has nothing left to report; its steps stay in the Turn's trace.
+  if (done === todos.length) return null
   const active = todos.filter(item => item.status === 'in_progress').length
 
   return (
     <section
       className={css.root}
       data-testid="todo-panel"
-      data-complete={done === todos.length || undefined}
       aria-label={t('todo.title')}
     >
       <div className={css.body}>

@@ -53,6 +53,18 @@ describe('Tooltip', () => {
     }
   })
 
+  it('renders the bubble on body, outside any ancestor that would capture fixed positioning', () => {
+    render(
+      <div style={{ transform: 'translateZ(0)' }}>
+        <Tooltip label="Stop">
+          <button type="button">anchor</button>
+        </Tooltip>
+      </div>,
+    )
+    fireEvent.mouseEnter(screen.getByText('anchor'))
+    expect(screen.getByRole('tooltip').parentElement).toBe(document.body)
+  })
+
   it('shows the bubble to the right on hover and hides it on leave', () => {
     render(
       <Tooltip label="Open sidebar">

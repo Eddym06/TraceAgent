@@ -228,6 +228,8 @@ describe('spawn construction (pure, every platform)', () => {
     expect(argv[5]).toBe(`${ENCODING_PREAMBLE}Write-Output 你好`)
     expect(ENCODING_PREAMBLE).toContain('[Console]::OutputEncoding')
     expect(ENCODING_PREAMBLE).toContain('$OutputEncoding')
+    // The caller's command starts on its own line, so an error never quotes the preamble.
+    expect(ENCODING_PREAMBLE.endsWith('\n')).toBe(true)
   })
 
   it('reports both unread stderr and an asynchronous provider rejection exactly once', async () => {

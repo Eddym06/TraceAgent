@@ -1,5 +1,5 @@
 /**
- * Deliverables plugin, browser half: registers the produced-files row into
+ * Deliverables plugin, browser half: registers the delivered-file cards into
  * the chat view's turn-tail chain, and provides the `chatFileMentions`
  * service that links inline-code mentions of produced or delivered files in the closing
  * prose. All policy lives here — the supported mutation calls, mention
@@ -29,7 +29,6 @@ declare module '@eddym06/traceagent-client-ui-slots' {
   }
 }
 
-export { ProducedFiles, type ProducedFilesProps } from './ProducedFiles.tsx'
 export { producedForClosing } from './turn-deliverables.ts'
 
 /** Required services for the tail-slot registration and its dictionaries. */

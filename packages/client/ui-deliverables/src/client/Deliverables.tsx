@@ -1,18 +1,20 @@
-/** Existing changed-file chips and explicitly declared files for a closing turn. */
+/**
+ * Explicitly declared files of a closing turn. Modified files are listed once, by the edited-files bar above the
+ * composer, so a declared file that the Turn only modified gets no second card here.
+ */
 import { useEffect, useState } from 'react'
 import type { TurnTailOwnerProps } from '@eddym06/traceagent-client-ui-chat/client'
 import { Button, IconChevronDownOutline14, IconChevronUpOutline14 } from '@eddym06/traceagent-client-ui-primitives'
 import type { GlobalStandardProps, InjectFace, PropsLocale, SessionStandardProps } from '@eddym06/traceagent-client-ui-slots'
 import type { ObservableSnapshot } from '@eddym06/traceagent-client-store'
 import type { PresentedOpenController } from './present-open.ts'
-import { ProducedFiles } from './ProducedFiles.tsx'
-import { presentedForClosing, selectProducedFiles, type PresentedPath } from './turn-deliverables.ts'
+import { modifiedInPlace, presentedForClosing, type PresentedPath } from './turn-deliverables.ts'
 import type { NS } from './locales.ts'
 import { presentedFileUrl } from '../presented.ts'
 import { PresentedFileCard } from './PresentedFileCard.tsx'
 import css from './Deliverables.module.css'
 
-interface DeliverablesMatch { produced: readonly string[]; presented: readonly PresentedPath[] }
+interface DeliverablesMatch { presented: readonly PresentedPath[] }
 
 const COLLAPSED_PRESENTED_COUNT = 4
 
@@ -27,14 +29,14 @@ export interface DeliverablesInjected {
 }
 
 /**
- * Claim turns containing modified paths or declared files.
+ * Claim turns that declared a file the edited-files bar does not already list.
  * @param owner - closing turn.
  * @returns matched files, or null for an empty turn.
  */
 export function selectDeliverables(owner: TurnTailOwnerProps): DeliverablesMatch | null {
-  const produced = selectProducedFiles(owner) ?? []
   const presented = presentedForClosing(owner)
-  return produced.length + presented.length === 0 ? null : { produced, presented }
+    .filter(file => !modifiedInPlace(owner.turn.data.get('deliverables'), file.path, owner.seq))
+  return presented.length === 0 ? null : { presented }
 }
 
 /**
@@ -57,11 +59,7 @@ export function Deliverables({ matched, openFile, t, sessionId, useSessions, ope
     if (matched.presented.length > 0 && host === null) void reloadPresentedHost()
   }, [matched.presented.length, host, reloadPresentedHost])
   return <>
-    {matched.produced.length > 0 && <ProducedFiles matched={matched.produced} openFile={openFile} t={t} />}
-    {matched.presented.length > 0 && <div
-      className={css.root}
-      data-after-produced-files={matched.produced.length > 0 || undefined}
-    >
+    {matched.presented.length > 0 && <div className={css.root}>
       {host === 'error' && <div className={css.hostStatus}>
         <span>{t('presented.hostError')}</span>
         <Button size="sm" onClick={() => { void reloadPresentedHost() }}>{t('presented.retry')}</Button>

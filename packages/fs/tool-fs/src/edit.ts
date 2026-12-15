@@ -85,7 +85,11 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
 
   ctx.tools.register(defineTool({
     name: 'edit',
-    description: 'Edit an existing UTF-8 text file by replacing literal text.',
+    description: 'Change part of an existing UTF-8 text file by replacing literal text. '
+      + 'Read the file first, unless you created or edited it in this session. '
+      + 'old_string must match the file exactly, including indentation, without the line numbers that read adds, '
+      + 'and must occur exactly once unless replace_all is true: include enough surrounding lines to make it unique. '
+      + 'Returns a confirmation, not the new content. When it fails, the file is unchanged.',
     parameters: {
       file_path: { type: 'string', required: true, description: 'Path to edit, resolved by the filesystem backend.' },
       old_string: { type: 'string', required: true, description: 'Literal text to replace. Must match exactly.' },

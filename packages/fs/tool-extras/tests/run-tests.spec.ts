@@ -167,6 +167,29 @@ describe('parseTap', () => {
     expect(parseTap('nothing')).toBeUndefined()
   })
 
+  it('reads a multi-line error block and single Windows separators', () => {
+    const summary = parseTap([
+      'not ok 1 - discount',
+      '  ---',
+      "  location: 'C:\\\\p\\\\a.test.js:5:1'",
+      '  error: |-',
+      '    Expected values to be strictly equal:',
+      '    ',
+      '    190 !== 180',
+      '    ',
+      "  code: 'ERR_ASSERTION'",
+      '  ...',
+      'ok 2 - other',
+    ].join('\n'))
+
+    expect(summary).toMatchObject({ total: 2, passed: 1, failed: 1 })
+    expect(summary?.failures).toEqual([{
+      name: 'discount',
+      file: 'C:\\p\\a.test.js:5:1',
+      message: 'Expected values to be strictly equal:\n\n190 !== 180',
+    }])
+  })
+
   it('skips error lines that belong to no failing row', () => {
     expect(parseTap("  error: 'stray'\nok 1 - a")?.failures).toEqual([])
   })

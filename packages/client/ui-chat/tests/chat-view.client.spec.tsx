@@ -1437,9 +1437,9 @@ describe('ChatView', () => {
       turnEnds: new Map([[1, 6]]),
     })
     const view = render(<h.ChatView {...h.props} />)
-    // With process segments the Turn's own pill stands down (its wrapper is hidden); its counts still describe the Turn.
+    // The Turn's header stays visible above its segment pills.
     const toggle = turnProcessControl(view.container)!
-    expect(toggle.closest('[data-turn-process-hidden]')).not.toBeNull()
+    expect(toggle.closest('[data-turn-process-hidden]')).toBeNull()
     const segmentPill = view.getByRole('button', { name: /ran 1 command/ })
     expect(segmentPill.getAttribute('aria-expanded')).toBe('false')
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
@@ -1601,25 +1601,16 @@ describe('ChatView', () => {
     expect(members.map(member => member.getAttribute('hidden'))).toEqual(['until-found', null])
   })
 
-  it('folds Context under the fallback title when every summary count is zero', () => {
+  it('draws no header and no pill for a Turn that only had injected Context', () => {
     const h = makeHarness({
       nodes: [user(1, 'question'), context(2, 'runtime policy', 1), assistant(3, 'final answer', 1, 1)],
       turnEnds: new Map([[1, 4]]),
     })
     const view = render(<h.ChatView {...h.props} />)
-    // The visible segment pill carries the fallback title; the Turn's own pill (hidden) keeps the counts.
-    const segmentPill = view.getByRole('button', { name: 'Thought for a while' })
-    const toggle = turnProcessControl(view.container)!
     const contextRow = view.container.querySelector<HTMLElement>('[data-chat-flow-kind="context"]')
 
-    expect(segmentPill.getAttribute('aria-expanded')).toBe('false')
-    expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    expect(toggle.getAttribute('data-turn-process-tool-calls')).toBe('0')
-    expect(toggle.getAttribute('data-turn-process-messages')).toBe('0')
-    expect(toggle.getAttribute('data-turn-process-subagents')).toBe('0')
-    expect(contextRow?.getAttribute('hidden')).toBe('until-found')
-    fireEvent.click(segmentPill)
-    expandGroups(view.container)
+    expect(view.queryByRole('button', { name: 'Thought for a while' })).toBeNull()
+    expect(turnProcessControl(view.container)).toBeNull()
     expect(contextRow?.getAttribute('hidden')).toBe('until-found')
   })
 
@@ -1666,7 +1657,8 @@ describe('ChatView', () => {
       running: true,
     })
     const view = render(<h.ChatView {...h.props} />)
-    expect(turnProcessControl(view.container)?.getAttribute('data-state')).toBe('running')
+    // The streaming words close the segment before them, so its pill has settled.
+    expect(view.container.querySelector('[data-turn-segment]')).not.toBeNull()
     expect(turnProcessControl(view.container)?.getAttribute('aria-expanded')).toBe('false')
     expect(view.container.querySelector('[data-live-activity]')).toBeNull()
     expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(0)
@@ -1695,16 +1687,15 @@ describe('ChatView', () => {
     expect(toolRow.getAttribute('hidden')).toBeNull()
   })
 
-  it('keeps the brand glyph on the pill while a tool in the Turn has failed', () => {
+  it('marks the segment pill of a running Turn when one of its tools failed', () => {
     const h = makeHarness({
       nodes: [user(1, 'question'), assistant(2, 'inspect', 1, 1), { ...toolResult(3, 'a'), isError: true }],
       partial: { turn: 1, step: 2, blocks: [{ kind: 'text', text: 'streaming answer' }] },
       running: true,
     })
     const view = render(<h.ChatView {...h.props} />)
-    const pill = turnProcessControl(view.container)
+    const pill = view.container.querySelector('[data-turn-segment]')
     expect(pill?.getAttribute('data-state')).toBe('error')
-    expect(pill?.querySelector('[data-glyph-reveal]')).not.toBeNull()
   })
 
   it('switches completed Turns between the persisted Normal and Compact modes', () => {
@@ -1728,7 +1719,7 @@ describe('ChatView', () => {
     expect(processRow.getAttribute('hidden')).toBe('until-found')
   })
 
-  it('folds final-step reasoning under the fallback title when every summary count is zero', () => {
+  it('folds final-step reasoning under the Turn header', () => {
     const final = {
       ...assistant(3, 'final answer', 1, 1),
       blocks: [
@@ -1738,7 +1729,7 @@ describe('ChatView', () => {
     }
     const h = makeHarness({ nodes: [user(1, 'question'), final], turnEnds: new Map([[1, 4]]) })
     const view = render(<h.ChatView {...h.props} />)
-    const toggle = view.getByRole('button', { name: 'Thought for a while' })
+    const toggle = turnProcessControl(view.container)!
     const reasoning = view.container.querySelector<HTMLElement>('[data-turn-process-inline]')
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(reasoning?.getAttribute('hidden')).toBe('until-found')
@@ -1783,10 +1774,11 @@ describe('ChatView', () => {
       nodes: [
         user(1, 'question'),
         context(2, 'runtime policy', 1),
-        assistant(3, 'final answer', 1, 1),
+        reasoningAssistant(3, 'inspect', 1, 1),
+        assistant(4, 'final answer', 1, 2),
       ],
       running: false,
-      turnEnds: new Map([[1, 4]]),
+      turnEnds: new Map([[1, 5]]),
     }) })
     const toggle = turnProcessControl(view.container)!
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
@@ -1807,10 +1799,11 @@ describe('ChatView', () => {
       nodes: [
         user(1, 'question'),
         context(2, 'runtime policy', 1),
-        assistant(3, 'final answer', 1, 1),
+        reasoningAssistant(3, 'inspect', 1, 1),
+        assistant(4, 'final answer', 1, 2),
       ],
       running: false,
-      turnEnds: new Map([[1, 4]]),
+      turnEnds: new Map([[1, 5]]),
     }) })
     const processToggle = turnProcessControl(view.container)!
     expect(processToggle.getAttribute('aria-expanded')).toBe('false')
@@ -1826,7 +1819,7 @@ describe('ChatView', () => {
       nodes: [
         user(1, 'question'),
         context(2, 'runtime policy', 1),
-        assistant(3, 'working', 1, 1),
+        reasoningAssistant(3, 'working', 1, 1),
         assistant(4, 'final answer', 1, 2),
       ],
       turnEnds: new Map([[1, 5]]),
@@ -1852,10 +1845,8 @@ describe('ChatView', () => {
       hasMore: true,
     })
     const view = render(<h.ChatView {...h.props} />)
-    // Turn 2 is still running with no loaded steps: its live pill exists, but its flow row stays hidden
-    // while older history is partial.
+    // Turn 2 is still running with no loaded steps: its header exists, but stays hidden until there is a step.
     const livePill = turnProcessControl(view.container)
-    expect(livePill?.getAttribute('data-live')).toBe('true')
     expect(livePill?.closest('[data-chat-flow-kind]')?.getAttribute('hidden')).toBe('until-found')
 
     act(() => {
@@ -1911,7 +1902,7 @@ describe('ChatView', () => {
       nodes: [
         user(1, 'question'),
         context(2, 'runtime policy', 1),
-        assistant(3, 'working', 1, 1),
+        reasoningAssistant(3, 'working', 1, 1),
         assistant(4, 'final answer', 1, 2),
       ],
       turnEnds: new Map([[1, 5]]),
@@ -1966,7 +1957,7 @@ describe('ChatView', () => {
     Object.defineProperty(host, 'scrollTop', { value: 0, writable: true, configurable: true })
     document.body.appendChild(host)
     try {
-      const first = assistant(2, 'first answer', 1, 1)
+      const first = reasoningAssistant(2, 'first thought', 1, 1)
       const h = makeHarness({
         nodes: [user(1, 'question'), first, assistant(4, 'new answer', 1, 2)],
         turnEnds: new Map([[1, 5]]),
@@ -1993,15 +1984,14 @@ describe('ChatView', () => {
       ],
     }, { running: true })
     const view = render(<h.ChatView {...h.props} />)
-    const pill = turnProcessControl(view.container)!
-    expect(pill.getAttribute('data-state')).toBe('running')
-    expect(pill.textContent).toContain('Thinking')
     expect(view.container.querySelector('[data-live-activity]')).toBeNull()
-    expect(pill.closest('[data-turn-process-hidden]')).not.toBeNull()
+    // The header is already at the top of the running Turn, and closed.
+    expect(turnProcessControl(view.container)!.closest('[data-turn-process-hidden]')).toBeNull()
     expect(view.container.querySelectorAll('[data-activity-group]')).toHaveLength(0)
     // A live segment starts closed; its steps show once the reader opens it.
     const livePill = view.container.querySelector<HTMLButtonElement>('[data-turn-segment]')!
     expect(livePill.getAttribute('data-live')).toBe('true')
+    expect(livePill.textContent).toContain('Thinking')
     expect(livePill.getAttribute('aria-expanded')).toBe('false')
     const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
     expect(calls.map(call => call.getAttribute('hidden'))).toEqual(['until-found', 'until-found'])
@@ -2026,8 +2016,8 @@ describe('ChatView', () => {
       turnTimings: new Map([[1, { startTime: 1_000 }]]),
     }, { running: true, hasMore: true })
     const view = render(<h.ChatView {...h.props} />)
-    const pill = turnProcessControl(view.container)!
-    expect(pill.getAttribute('data-state')).toBe('running')
+    const pill = view.container.querySelector('[data-turn-segment]')!
+    expect(pill.getAttribute('data-live')).toBe('true')
     expect(pill.textContent).toContain('Thinking')
     const calls = [...view.container.querySelectorAll<HTMLElement>('[data-chat-flow-kind="tool-call"]')]
     // The running Turn's live segment starts closed, so its tool rows stay folded until the reader opens it.

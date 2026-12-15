@@ -1,6 +1,7 @@
 .bubble {
   position: fixed;
-  z-index: 100;
+  /* The bubble sits on `body`, so it must clear modals (1000) and their menus and toasts (1100). */
+  z-index: 1200;
   /* Fixed-position shrink-to-fit measures only the space from `left` to the
      viewport edge, so anchors near the right edge would wrap early;
      max-content sizes by the label alone, capped at half the viewport. */

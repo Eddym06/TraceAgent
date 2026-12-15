@@ -858,7 +858,7 @@ Source: [`packages/fs/tool-fs/src/index.ts`](../packages/fs/tool-fs/src/index.ts
 
 ### `edit`
 
-Edit an existing UTF-8 text file by replacing literal text.
+Change part of an existing UTF-8 text file by replacing literal text. Read the file first, unless you created or edited it in this session. old_string must match the file exactly, including indentation, without the line numbers that read adds, and must occur exactly once unless replace_all is true: include enough surrounding lines to make it unique. Returns a confirmation, not the new content. When it fails, the file is unchanged.
 
 ```json
 {
@@ -965,7 +965,7 @@ Source: [`packages/fs/tool-fs/src/index.ts`](../packages/fs/tool-fs/src/index.ts
 
 ### `read`
 
-Read a UTF-8 text file and return line-numbered content.
+Read a UTF-8 text file. Returns its lines numbered from 1, and the total line count. One call returns at most 2000 lines and 50 KB, and cuts lines longer than 2000 characters; pass offset to continue. Read a file with this tool, not a shell command, before changing it: the file-editing tools may refuse an existing file that has not been read.
 
 ```json
 {
@@ -1054,7 +1054,7 @@ Source: [`packages/fs/tool-fs/src/index.ts`](../packages/fs/tool-fs/src/index.ts
 
 ### `write`
 
-Create or fully replace a UTF-8 text file.
+Create a UTF-8 text file, or replace the whole content of an existing one. content is the complete new file: anything left out is deleted. Missing parent directories are created. Read an existing file before overwriting it. To change only part of a file, use a targeted edit instead. Returns whether the file was created or updated, not its content.
 
 ```json
 {
