@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { browserStorage, collectEdits, ReviewDecisionStore, type DecisionStorage } from '../src/client/chat/review-edits.ts'
+import { browserStorage, collectEdits, revertThroughJournal, ReviewDecisionStore, type DecisionStorage } from '../src/client/chat/review-edits.ts'
 
 function toolNode(root: unknown, kind = 'tool-call') {
   return { key: 'k', kind, data: { root } }
@@ -120,5 +120,31 @@ describe('browserStorage', () => {
     expect(browserStorage()).toBeUndefined()
     if (original === undefined) Reflect.deleteProperty(globalThis, 'localStorage')
     else Object.defineProperty(globalThis, 'localStorage', original)
+  })
+})
+
+describe('revertThroughJournal', () => {
+  const report = (applied: string[]) => ({
+    applied: applied.map(path => ({ path, action: 'restored' as const })), conflicts: [], skipped: 0,
+  })
+
+  it('restores only the requested files of an in-place Turn, matching recorded paths to journal paths', async () => {
+    const undo = vi.fn()
+      .mockResolvedValueOnce(report(['src/a.ts', 'src/b.ts']))
+      .mockResolvedValueOnce(report(['src/a.ts']))
+    const outcome = await revertThroughJournal(undo, 's', 4, ['C:\\work\\src\\a.ts'])
+
+    expect(undo).toHaveBeenLastCalledWith({ sessionId: 's', fromTurn: 4, paths: ['src/a.ts'], partial: true })
+    expect(outcome).toEqual({ reverted: ['C:\\work\\src\\a.ts'], failed: [] })
+  })
+
+  it('reports files the journal does not hold or the Host refuses as unavailable', async () => {
+    const empty = vi.fn().mockResolvedValue(report([]))
+    const refused = vi.fn().mockRejectedValue(new Error('no journal'))
+    const unavailable = { reverted: [], failed: [{ path: 'a.ts', reason: 'unavailable' }] }
+
+    expect(await revertThroughJournal(empty, 's', 1, ['a.ts'])).toEqual(unavailable)
+    expect(await revertThroughJournal(refused, 's', 1, ['a.ts'])).toEqual(unavailable)
+    expect(empty).toHaveBeenCalledOnce()
   })
 })

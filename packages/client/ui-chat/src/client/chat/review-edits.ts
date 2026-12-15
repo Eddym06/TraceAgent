@@ -1,7 +1,9 @@
 /** Folds one Turn's tool results into per-file edit totals and tracks the user's keep/undo decisions. */
 
 import type { DiffHunk } from '@eddym06/traceagent-client-ui-primitives'
+import type { UndoTurnsCall } from '../contract/undo.ts'
 import type { ActivityNodeLike } from './activity-groups.ts'
+import type { RevertOutcome } from './EditedFilesDock.tsx'
 
 /** Net line change of one file across a Turn's successful mutations. */
 export interface EditedFile {
@@ -62,6 +64,45 @@ export function collectEdits(nodes: readonly ActivityNodeLike[]): EditedFile[] {
     linesRemoved: total.removed,
     ...total.hunks.length === 0 ? {} : { hunks: total.hunks },
   }))
+}
+
+/** Whether a path as a tool recorded it names a journal path, which is workspace-relative. */
+function namesJournalPath(recorded: string, journal: string): boolean {
+  const slashed = (value: string): string => value.replaceAll('\\', '/').replace(/^\.\//, '')
+  const path = slashed(recorded)
+  const relative = slashed(journal)
+  return path === relative || path.endsWith(`/${relative}`)
+}
+
+/**
+ * Restore files through the change journal, for a Turn that ran directly in the workspace and so has no
+ * checkpoint to copy from.
+ * @param undo - the Host undo call.
+ * @param sessionId - Session whose journal holds the prior content.
+ * @param turn - the latest Turn; only it is undone.
+ * @param paths - files to restore, as the tools recorded them.
+ * @returns the requested paths that were restored and those left unchanged.
+ */
+export async function revertThroughJournal(
+  undo: UndoTurnsCall,
+  sessionId: string,
+  turn: number,
+  paths: readonly string[],
+): Promise<RevertOutcome> {
+  const unchanged = (rest: readonly string[], reason: 'unavailable' | 'failed') => rest.map(path => ({ path, reason }))
+  try {
+    const plan = await undo({ sessionId, fromTurn: turn, dryRun: true })
+    const journalPaths = [...plan.applied, ...plan.conflicts]
+      .map(file => file.path)
+      .filter(journal => paths.some(path => namesJournalPath(path, journal)))
+    if (journalPaths.length === 0) return { reverted: [], failed: unchanged(paths, 'unavailable') }
+    const report = await undo({ sessionId, fromTurn: turn, paths: journalPaths, partial: true })
+    const reverted = paths.filter(path => report.applied.some(file => namesJournalPath(path, file.path)))
+    return { reverted, failed: unchanged(paths.filter(path => !reverted.includes(path)), 'failed') }
+  } catch {
+    // The Host refuses a Turn it has no journal for; the files stay as they are.
+    return { reverted: [], failed: unchanged(paths, 'unavailable') }
+  }
 }
 
 /** Files of one Turn the user has settled. */

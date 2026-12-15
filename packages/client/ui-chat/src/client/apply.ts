@@ -27,7 +27,7 @@ import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.ts'
 import { ChatView } from './chat/ChatView.tsx'
 import { registerChatNodeRenderers } from './chat/register-node-renderers.ts'
 import { EditedFilesDock, type EditedFilesInjected } from './chat/EditedFilesDock.tsx'
-import { browserStorage, ReviewDecisionStore } from './chat/review-edits.ts'
+import { browserStorage, ReviewDecisionStore, revertThroughJournal } from './chat/review-edits.ts'
 import { StatsPills } from './chat/StatsPills.tsx'
 import {
   isUndone, markRedone, markUndone, resetUndone, useUndoneRevision,
@@ -291,7 +291,13 @@ export function apply(ctx: Context): void {
         decisions: reviewDecisions(sessionId),
         revert: async (turn, paths) => {
           const result = await ctx.remote.session.revertFiles({ sessionId, turn, paths: [...paths] })
-          if (!result.ok) return { reverted: [], failed: paths.map(path => ({ path, reason: 'unavailable' as const })) }
+          // A Turn that ran in place has no checkpoint; its journal still holds the prior content.
+          if (!result.ok) {
+            return await revertThroughJournal(
+              async request => await ctx.sessions.undoTurns({ ...request, sessionId }),
+              sessionId, turn, paths,
+            )
+          }
           return {
             reverted: result.value.reverted,
             failed: result.value.failed.map(failure => ({ path: failure.path, reason: 'failed' as const })),

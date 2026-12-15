@@ -12,7 +12,7 @@ The agent and the reader were both shown something other than what happened. `ru
 
 Each Turn has one header at its top, the TraceAgent glyph and the date, which unfolds every step downward. Segment pills stay after their own steps. No pill is drawn below the closing words of a completed Turn, or for a segment with neither a counted action nor reasoning text.
 
-The edited-files bar is the one place that lists modified files and offers Undo; editing or re-running a user message keeps its own restore offer. The per-Turn "Undo changes" button and the "Files changed" row are removed, and a declared file the Turn only modified gets no card. A plan with every task completed leaves the dock. Tooltips are portaled to `body`.
+The edited-files bar is the one place that lists modified files and offers Undo; editing or re-running a user message keeps its own restore offer. The per-Turn "Undo changes" button and the "Files changed" row are removed, and a declared file the Turn only modified gets no card. When the latest Turn ran in the workspace without an isolated copy, the bar's Undo has no checkpoint to copy from and restores through the change journal instead. A plan with every task completed leaves the dock. Tooltips are portaled to `body`.
 
 ## Alternatives considered
 
