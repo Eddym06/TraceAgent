@@ -43,13 +43,10 @@ export function SystemPromptRow({ text, update = false, t }: SystemPromptRowProp
 }
 
 /**
- * System-prompt keyed Chat renderer. The first prompt of a series is shown; a later update is not, since it
- * only repeats the prompt with a change the reader did not make. The update stays in the session log and in
+ * System-prompt keyed Chat renderer. It draws nothing: the prompt is the same text at the top of every conversation
+ * and a later update only repeats it with a change the reader did not make. Both stay in the session log and in
  * the trajectory view.
  */
-export const SystemPromptNodeView = memo(function SystemPromptNodeView({
-  node, t,
-}: Pick<ChatNodeViewProps<'system-prompt'>, 'node' | 't'>) {
-  if (node.data.update) return null
-  return <SystemPromptRow text={node.data.text} t={t} />
+export const SystemPromptNodeView = memo(function SystemPromptNodeView(_props: Pick<ChatNodeViewProps<'system-prompt'>, 'node' | 't'>) {
+  return null
 })
