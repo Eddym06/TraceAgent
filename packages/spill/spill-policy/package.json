@@ -36,6 +36,7 @@
     "@eddym06/traceagent-output-retention": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
     "@eddym06/traceagent-spill": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/cordis": "workspace:^"
   },
@@ -49,6 +50,7 @@
     "@eddym06/traceagent-output-retention": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
     "@eddym06/traceagent-spill": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/cordis": "workspace:^"
   }

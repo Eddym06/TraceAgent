@@ -81,7 +81,8 @@ function reasoningEffort(effort: NonNullable<GenerateOptions['reasoningEffort']>
 
 /** Resolve one legal thinking/effort pair without exposing `off` as a wire effort. */
 function resolveThinking(options: GenerateOptions, defaults: RequestDefaults): ResolvedThinking {
-  if (options.purpose === 'session-title') return { thinking: 'disabled' }
+  // Both calls have a small output budget that reasoning would use up before any text.
+  if (options.purpose === 'session-title' || options.purpose === 'tool-output-summary') return { thinking: 'disabled' }
   const effort = options.reasoningEffort === undefined
     ? defaults.reasoningEffort
     : reasoningEffort(options.reasoningEffort)

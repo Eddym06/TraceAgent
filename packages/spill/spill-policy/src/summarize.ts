@@ -72,7 +72,9 @@ export async function summarizeOutput(
   const provider = agent?.options?.provider
   const model = agent?.options?.model
   if (agent === undefined || provider === undefined || provider === '' || model === undefined || model === '') return undefined
-  if (!ctx.get('llm')) return undefined
+  // `llm` is optional here and not injected, so it is read through `get`: the `ctx.llm` property would throw.
+  const llm = ctx.get('llm')
+  if (llm === undefined) return undefined
   const prompt = `Tool: ${toolName}\nWhat the call was meant to do:\n${purpose}\n\nOutput:\n${sampleForSummary(text)}`
   const options: GenerateOptions = {
     provider,
@@ -84,12 +86,12 @@ export async function summarizeOutput(
     system: SYSTEM,
     maxTokens: SUMMARY_MAX_TOKENS,
     sessionId: agent.session.header.id as never,
-    purpose: 'tool-output-summary' as never,
+    purpose: 'tool-output-summary',
     ...signal === undefined ? {} : { signal },
   }
   try {
     const assembler = new BlockAssembler()
-    for await (const chunk of ctx.llm.stream(options)) assembler.push(chunk)
+    for await (const chunk of llm.stream(options)) assembler.push(chunk)
     const summary = assembler.blocks()
       .filter((block): block is Extract<ReturnType<BlockAssembler['blocks']>[number], { type: 'text' }> => block.type === 'text')
       .map(block => block.text)

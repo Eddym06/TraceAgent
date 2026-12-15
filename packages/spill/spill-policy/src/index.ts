@@ -6,6 +6,10 @@
  * model-facing result with a bounded head/tail preview plus the backend's
  * locator and retrieval guidance.
  *
+ * For the tools in `terminalTools` it also folds repeated lines
+ * (`collapseRepeatedLines`) and, above `summarizeAboveBytes`, replaces the
+ * result with a model-written summary and the output's last lines.
+ *
  * It registers NO service and owns NO storage or preview mechanics: preview is
  * `@eddym06/traceagent-output-retention` (`TextRetainer`), storage is `ctx.spillStore`.
  * The policy only decides WHEN to spill and composes the notice.
@@ -55,6 +59,8 @@ import type { PostToolDecision, ToolExecution } from '@eddym06/traceagent-tools'
 import type { SpillPolicyExec } from './types.ts'
 import { formatSpillNotice } from './notice.ts'
 import { summarizeOutput, reviewHint } from './summarize.ts'
+import { collapseRepeatedLines } from './collapse.ts'
+import type {} from '@eddym06/traceagent-system-prompt'
 
 export type { SpillPolicyExec } from './types.ts'
 
@@ -67,13 +73,19 @@ export interface Config {
    */
   maxInlineBytes?: number
   /**
-   * When a plain-text result exceeds this byte size AND the tool call has an
-   * owning agent with a configured model, the policy asks the model for a
-   * factual summary instead of a head/tail preview. Falls back to the normal
-   * spill preview when the summarizer is unavailable or fails.
+   * Terminal results larger than this, and any result larger than
+   * `maxInlineBytes`, are summarized by the calling agent's model when the full
+   * text could be saved first. Falls back to the inline content or the preview
+   * when the summarizer is unavailable or fails.
    * Must be ≤ maxInlineBytes when both are set.
    */
   summarizeAboveBytes?: number
+  /** Bytes of the output's last lines kept verbatim after a summary. */
+  summaryTailBytes?: number
+  /** Shortest run of identical lines folded into one line with a count. Omitted disables folding. */
+  collapseRepeatedLines?: number
+  /** Tools whose output is terminal output: folded, and summarized above `summarizeAboveBytes`. */
+  terminalTools?: string[]
 }
 
 /** Cordis plugin name used by loader diagnostics. */
@@ -85,6 +97,9 @@ export const inject = ['tools']
 export const Config: z<Config> = z.object({
   maxInlineBytes: z.number(),
   summarizeAboveBytes: z.number(),
+  summaryTailBytes: z.number().default(2000),
+  collapseRepeatedLines: z.number(),
+  terminalTools: z.array(z.string()).default(['bash', 'pwsh', 'job_output', 'terminal_send', 'terminal_read']),
 })
 
 /** All-text content flattened to one UTF-8 string, or `undefined` if any block is non-text. */
@@ -112,14 +127,44 @@ function preview(text: string, budget: number): { text: string; omitted: Omitted
   return { text: kept.text, omitted: kept.omittedBytes }
 }
 
+/** The last whole lines of `text` within `bytes`, so a summary never hides how the output ended. */
+function lastLines(text: string, bytes: number): string {
+  const lines = text.replace(/\s+$/, '').split('\n')
+  let start = lines.length
+  let size = 0
+  while (start > 0) {
+    size += Buffer.byteLength(lines[start - 1] as string, 'utf8') + 1
+    if (size > bytes) break
+    start -= 1
+  }
+  return lines.slice(start).join('\n')
+}
+
 export function apply(ctx: Context, config: Config): void {
   const maxInlineBytes = config.maxInlineBytes
-  // Omitted ⇒ no automatic spill policy: register nothing at all.
-  if (maxInlineBytes === undefined) return
+  const minRun = config.collapseRepeatedLines
+  const terminalTools = new Set(config.terminalTools)
+  const tailBytes = config.summaryTailBytes as number
+  if (minRun !== undefined) {
+    if (!Number.isInteger(minRun) || minRun < 2) {
+      throw new Error(`spill-policy: collapseRepeatedLines must be an integer of at least 2 (got ${minRun})`)
+    }
+    ctx.inject(['systemPrompt'], (promptCtx) => {
+      promptCtx.systemPrompt.section({
+        name: 'tool:output-repeats',
+        order: promptCtx.systemPrompt.getSectionOrder('TOOL_OUTPUT_REPEATS'),
+        text: ({ scope }) => [...terminalTools].some(tool => promptCtx.tools.get(tool, scope) !== undefined)
+          ? 'In terminal output, a line ending in (Nx) stands for that line printed N times in a row: "Save checkpoint (4x)" is four identical lines. TraceAgent adds the suffix, not the program, so do not search files for it or copy it into code.'
+          : '',
+      })
+    })
+  }
+  // With neither a cap nor folding there is nothing to transform.
+  if (maxInlineBytes === undefined && minRun === undefined) return
   // Validate at LOAD, not per call: a negative/fractional cap would reach
   // TextRetainer's assertBudget and throw, turning every oversized-result call
   // into an isError. A bad config must fail the deployment, not the tool.
-  if (!Number.isInteger(maxInlineBytes) || maxInlineBytes < 0) {
+  if (maxInlineBytes !== undefined && (!Number.isInteger(maxInlineBytes) || maxInlineBytes < 0)) {
     throw new Error(`spill-policy: maxInlineBytes must be a non-negative integer (got ${maxInlineBytes})`)
   }
   const summarizeAboveBytes = config.summarizeAboveBytes
@@ -127,28 +172,21 @@ export function apply(ctx: Context, config: Config): void {
     if (!Number.isInteger(summarizeAboveBytes) || summarizeAboveBytes < 0) {
       throw new Error(`spill-policy: summarizeAboveBytes must be a non-negative integer (got ${summarizeAboveBytes})`)
     }
-    if (summarizeAboveBytes > maxInlineBytes) {
+    if (maxInlineBytes !== undefined && summarizeAboveBytes > maxInlineBytes) {
       throw new Error(`spill-policy: summarizeAboveBytes (${summarizeAboveBytes}) must be ≤ maxInlineBytes (${maxInlineBytes})`)
     }
   }
-  // Narrowed once for the nested arms (closure narrowing does not survive awaits).
-  const cap: number = maxInlineBytes
+  // Folding alone leaves every size uncapped.
+  const cap: number = maxInlineBytes ?? Number.POSITIVE_INFINITY
 
-  /**
-   * Spill `text` and build the bounded replacement (preview + notice), or
-   * return `undefined` when the policy must keep the original (no session
-   * owner, no backend, storage failure, or no within-cap replacement).
-   * Shared verbatim by the model-facing post-execute arm and the durable
-   * dispatch-log arm so both produce byte-identical projections.
-   */
-  async function spillReplacement(
+  /** Save the full text, or `undefined` when there is no owner or backend, or the save failed. */
+  async function saveFull(
     text: string,
-    totalBytes: number,
     sessionId: SessionId | undefined,
     toolName: string,
     callId: ToolCallId,
     label: 'result' | 'dispatch',
-  ): Promise<string | undefined> {
+  ): Promise<SpillRef | undefined> {
     if (sessionId === undefined) {
       ctx.logger.warn(`spill-policy: no session owner for ${toolName} ${label}; keeping the inline content`)
       return undefined
@@ -164,16 +202,23 @@ export function apply(ctx: Context, config: Config): void {
       suggestedName: `${toolName}.txt`,
       content: text,
     }
-    let ref: SpillRef
     try {
-      ref = await spillStore.saveText(save)
+      return await spillStore.saveText(save)
     } catch (error: unknown) {
       // Best-effort: a storage failure (permissions, ENOSPC, backend down) must
       // never fail the call or hide the content — keep the original inline.
       ctx.logger.warn(`spill-policy: saveText failed for ${toolName}: ${String(error)}; keeping the inline content`)
       return undefined
     }
+  }
 
+  /**
+   * Build the bounded replacement (preview + notice) for an already saved
+   * `text`, or return `undefined` when no replacement fits within the cap.
+   * Shared verbatim by the model-facing post-execute arm and the durable
+   * dispatch-log arm so both produce byte-identical projections.
+   */
+  function previewReplacement(text: string, totalBytes: number, ref: SpillRef, toolName: string): string | undefined {
     // Reserve the notice's byte cost INSIDE maxInlineBytes so the replacement
     // (preview + blank line + notice) never exceeds the documented cap — a naive
     // preview that spent the whole budget then appended the notice could be
@@ -211,29 +256,40 @@ export function apply(ctx: Context, config: Config): void {
       || exec.parent !== undefined || exec.name === 'read') return decision
 
     const content = decision.content ?? result.content
-    const text = flattenPlainText(content)
-    if (text === undefined) return decision
+    const original = flattenPlainText(content)
+    if (original === undefined) return decision
+    const terminal = terminalTools.has(exec.name)
+    const text = terminal && minRun !== undefined ? collapseRepeatedLines(original, minRun) : original
     const totalBytes = Buffer.byteLength(text, 'utf8')
-    if (totalBytes <= maxInlineBytes) return decision
+    const replace = (replacement: string): PostToolDecision => ({
+      kind: 'accept',
+      content: [{ type: 'text', text: replacement }],
+      ...decision.additionalContexts ? { additionalContexts: decision.additionalContexts } : {},
+    })
+    // Folding loses nothing, so it stands on its own when no size rule applies.
+    const unsized = (): PostToolDecision => text === original ? decision : replace(text)
+    const summarize = summarizeAboveBytes !== undefined && totalBytes > summarizeAboveBytes
+      && (terminal || totalBytes > cap)
+    if (!summarize && totalBytes <= cap) return unsized()
 
-    // Optional AI summary arm: when configured and the output exceeds the
-    // summarization threshold, ask the owning model to condense the result.
-    if (summarizeAboveBytes !== undefined && totalBytes > summarizeAboveBytes) {
+    // The full text is saved before anything is left out of the result.
+    const ref = await saveFull(original, ownerSessionId(exec), exec.name, exec.callId, 'result')
+    if (ref === undefined) return unsized()
+    if (summarize) {
       const agent = (exec as SpillPolicyExec).agent
-      const purpose = `${exec.name} tool call`
+      const purpose = `${exec.name} call with arguments: ${JSON.stringify(exec.arguments).slice(0, 2000)}`
       const summary = await summarizeOutput(ctx, agent, exec.name, purpose, text, exec.signal)
       if (summary !== undefined) {
-        const hint = reviewHint(exec.name)
-        const summaryText = `[AI summary — full output saved]\n${summary}${hint}`
-        const replaced: ContentBlock[] = [{ type: 'text', text: summaryText }]
-        return { kind: 'accept', content: replaced, ...decision.additionalContexts ? { additionalContexts: decision.additionalContexts } : {} }
+        // The last lines close the result, so exit-status markers stay where readers of the log look for them.
+        const summarized = `[AI summary of ${String(totalBytes)} bytes of output]\n${summary}${reviewHint(exec.name)}`
+          + `\n\nFull output stored at: ${ref.locator}. ${ref.retrievalHint}`
+          + `\n\nLast lines of the output, verbatim:\n${lastLines(text, tailBytes)}`
+        if (Buffer.byteLength(summarized, 'utf8') <= cap) return replace(summarized)
       }
     }
-
-    const replacedText = await spillReplacement(text, totalBytes, ownerSessionId(exec), exec.name, exec.callId, 'result')
-    if (replacedText === undefined) return decision
-    const replaced: ContentBlock[] = [{ type: 'text', text: replacedText }]
-    return { kind: 'accept', content: replaced, ...decision.additionalContexts ? { additionalContexts: decision.additionalContexts } : {} }
+    if (totalBytes <= cap) return unsized()
+    const replacedText = previewReplacement(text, totalBytes, ref, exec.name)
+    return replacedText === undefined ? unsized() : replace(replacedText)
   }, { prepend: true })
 
   // The durable-log arm: bound the `tool/ptc-dispatch` event's copy of an
@@ -250,10 +306,11 @@ export function apply(ctx: Context, config: Config): void {
     const text = flattenPlainText(content)
     if (text === undefined) return content
     const totalBytes = Buffer.byteLength(text, 'utf8')
-    if (totalBytes <= maxInlineBytes) return content
+    if (totalBytes <= cap) return content
 
-    const replacedText = await spillReplacement(
-      text, totalBytes, ownerSessionId(dispatch.exec), dispatch.name, dispatch.subCallId, 'dispatch')
+    const ref = await saveFull(text, ownerSessionId(dispatch.exec), dispatch.name, dispatch.subCallId, 'dispatch')
+    if (ref === undefined) return content
+    const replacedText = previewReplacement(text, totalBytes, ref, dispatch.name)
     if (replacedText === undefined) return content
     return [{ type: 'text', text: replacedText }]
   }, { prepend: true })

@@ -2038,7 +2038,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/shell/pwsh-local/src/index.ts:58`](../packages/shell/pwsh-local/src/index.ts)
+Source: [`packages/shell/pwsh-local/src/index.ts:59`](../packages/shell/pwsh-local/src/index.ts)
 
 <a id="eddym06traceagent-pwsh-sandbox"></a>
 
@@ -2753,17 +2753,23 @@ export interface Config {
    */
   maxInlineBytes?: number
   /**
-   * When a plain-text result exceeds this byte size AND the tool call has an
-   * owning agent with a configured model, the policy asks the model for a
-   * factual summary instead of a head/tail preview. Falls back to the normal
-   * spill preview when the summarizer is unavailable or fails.
+   * Terminal results larger than this, and any result larger than
+   * `maxInlineBytes`, are summarized by the calling agent's model when the full
+   * text could be saved first. Falls back to the inline content or the preview
+   * when the summarizer is unavailable or fails.
    * Must be ≤ maxInlineBytes when both are set.
    */
   summarizeAboveBytes?: number
+  /** Bytes of the output's last lines kept verbatim after a summary. */
+  summaryTailBytes?: number
+  /** Shortest run of identical lines folded into one line with a count. Omitted disables folding. */
+  collapseRepeatedLines?: number
+  /** Tools whose output is terminal output: folded, and summarized above `summarizeAboveBytes`. */
+  terminalTools?: string[]
 }
 ```
 
-Source: [`packages/spill/spill-policy/src/index.ts:62`](../packages/spill/spill-policy/src/index.ts)
+Source: [`packages/spill/spill-policy/src/index.ts:68`](../packages/spill/spill-policy/src/index.ts)
 
 <a id="eddym06traceagent-storage-domain"></a>
 
@@ -3104,7 +3110,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:245`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:246`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 

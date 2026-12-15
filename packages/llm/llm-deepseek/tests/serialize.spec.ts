@@ -339,6 +339,14 @@ describe('serializeRequest', () => {
     expect(wire.reasoning_effort).toBeUndefined()
   })
 
+  it('disables thinking for tool-output summaries, so the output budget goes to the text', () => {
+    const wire = serializeRequest(
+      request({ messages: history, purpose: 'tool-output-summary' }),
+      { thinking: 'enabled', reasoningEffort: 'max' },
+    )
+    expect(wire.thinking).toEqual({ type: 'disabled' })
+  })
+
   it('omits thinking fields when unset (provider default applies)', () => {
     const wire = serializeRequest(request({ messages: history }))
     expect(wire.thinking).toBeUndefined()

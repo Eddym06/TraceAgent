@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Mount this package when oversized plain-text tool results should stay out of model context. Results above `maxInlineBytes` become a bounded head/tail preview with a locator and retrieval guidance, while the full text remains available through the configured spill backend. Spill failures leave the original result visible, and omitting `maxInlineBytes` disables the policy. The same limit bounds durable `run_code` sub-call log copies without changing the value returned to the program.
+Mount this package when oversized plain-text tool results should stay out of model context. Results above `maxInlineBytes` become a bounded head/tail preview with a locator and retrieval guidance, while the full text remains available through the configured spill backend. Terminal output can also have repeated lines folded and be summarized by the model. Spill failures leave the original result visible, and omitting both `maxInlineBytes` and `collapseRepeatedLines` disables the policy. The same limit bounds durable `run_code` sub-call log copies without changing the value returned to the program.
 
 ## Table of Contents
 
@@ -40,7 +40,11 @@ Load the policy with a `maxInlineBytes` budget, in UTF-8 bytes, and a spill back
 
 | Field | Default | Meaning |
 |---|---|---|
-| `maxInlineBytes` | omitted | Model-facing context cap for a plain-text result, in UTF-8 bytes; omitted disables the policy entirely |
+| `maxInlineBytes` | omitted | Model-facing context cap for a plain-text result, in UTF-8 bytes; omitted leaves sizes uncapped |
+| `summarizeAboveBytes` | omitted | Terminal results above this size are summarized; other results only above `maxInlineBytes` |
+| `summaryTailBytes` | `2000` | Bytes of the last lines kept verbatim after a summary |
+| `collapseRepeatedLines` | omitted | Shortest run of identical lines folded into one line with `(Nx)` |
+| `terminalTools` | `bash`, `pwsh`, `job_output`, `terminal_send`, `terminal_read` | Tools whose output is folded and summarized early |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-spill-policy) is the exhaustive source for every accepted field. A negative or fractional cap fails plugin load rather than corrupting per-call behavior.
 
@@ -56,13 +60,17 @@ An oversized plain-text result is replaced by a preview plus a notice inside the
 
 When the notice alone fills the budget (a tiny cap or a long locator), the preview is empty and only the notice is returned; if even that would exceed the cap, the policy keeps the original inline result — a within-cap replacement is always smaller than the original. The full text stays available in the spill file, and a successful replacement changes only the model-facing copy, never the canonical programmatic result.
 
+### Terminal output
+
+For the `terminalTools`, each run of at least `collapseRepeatedLines` identical lines becomes one line ending in `(Nx)`, and runs of blank lines become one blank line. Folding loses nothing. A summary is written by the calling agent's model, which receives the output and the call arguments but none of the conversation. The full text is saved first; without a saved copy nothing is summarized or cut. The result keeps the locator and the output's last lines, so an `[exit code: N]` marker stays at the end.
+
 ### Which results are affected
 
 The policy shapes only final, accepted, plain-text results. Results at or below the cap, results containing any non-text block, nested composite calls, `read` results, blocked decisions, and accepted value replacements all pass through unchanged. Provider-level truncation that already happened (for example `web-fetch-http.maxBodyChars`) cannot be recovered here — the spill file holds what the tool actually returned.
 
 ### Best-effort failure behavior
 
-A missing session owner, a missing `ctx.spillStore` backend, or a `saveText` rejection logs a warning and returns the original result. A spill failure never turns a successful call into an error and never hides the inline result.
+A failed or empty summary falls back to the inline text under the cap, or to the preview above it. A missing session owner, a missing `ctx.spillStore` backend, or a `saveText` rejection logs a warning and returns the original result. A spill failure never turns a successful call into an error and never hides the inline result.
 
 ### The durable log copy
 
@@ -96,6 +104,8 @@ The browser-safe `@eddym06/traceagent-spill-policy/notice` entry owns both `form
 | File | Role |
 |---|---|
 | [`src/index.ts`](src/index.ts) | Plugin entry: `Config` validation, the two waterfall listeners, the shared replacement helper |
+| [`src/collapse.ts`](src/collapse.ts) | Folding of repeated lines |
+| [`src/summarize.ts`](src/summarize.ts) | The model-written summary of an oversized result |
 | [`src/notice.ts`](src/notice.ts) | Browser-safe notice formatting and recognition, published as `./notice` |
 | [`src/types.ts`](src/types.ts) | `SpillPolicyExec`: the minimal structural view of a tool execution the policy reads for the owning session id |
 | — | No runtime invariant companion is published; this package exposes no independent event sequence or mutable data relation beyond contracts enforced at its owning seam. |
@@ -122,6 +132,34 @@ Read these pages when the package-level contract is not enough.
 
 <a id="model-experience"></a>
 ## Model Experience
+
+### Repeated-line guidance
+
+#### What the model sees
+
+When folding is enabled and a terminal tool is visible: `In terminal output, a line ending in (Nx) stands for that line printed N times in a row: "Save checkpoint (4x)" is four identical lines. TraceAgent adds the suffix, not the program, so do not search files for it or copy it into code.`
+
+#### Token effect
+
+One short fixed paragraph in the system prompt.
+
+#### KV Cache effect
+
+Prefix-stable while the configuration and tool visibility are unchanged.
+
+### Summarized result
+
+#### What the model sees
+
+`[AI summary of <bytes> bytes of output]`, the summary, `Full output stored at: <locator>. <retrievalHint>`, and the last lines verbatim.
+
+#### Token effect
+
+The summary is at most 700 output tokens plus `summaryTailBytes`; writing it costs one extra model request with up to 400,000 bytes of input.
+
+#### KV Cache effect
+
+Append-only; newly visible content follows the reusable request prefix and does not invalidate existing KV-cache entries.
 
 ### Oversized plain-text result
 

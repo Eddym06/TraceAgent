@@ -239,10 +239,15 @@
       disabled: !!js process.platform === 'win32'
       config:
         timeoutMs: 60000
+        # The whole output reaches spill-policy, which folds, saves, and summarizes it; a smaller cap would
+        # cut to the tail before the summary reads it.
+        maxOutputBytes: 400000
 
     - id: pwsh-sandbox
       name: '@eddym06/traceagent-pwsh-sandbox'
       disabled: !!js process.platform !== 'win32'
+      config:
+        maxOutputBytes: 400000
 
     - id: approval
       name: '@eddym06/traceagent-user-approval'
@@ -414,6 +419,7 @@
       config:
         maxInlineBytes: 50000
         summarizeAboveBytes: 20000
+        collapseRepeatedLines: 3
 
     # Durability checkpoints before each model request and top-level dispatch.
     - id: session-checkpoint-policy

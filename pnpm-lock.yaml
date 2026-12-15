@@ -10626,6 +10626,9 @@ importers:
       '@eddym06/traceagent-spill':
         specifier: workspace:^
         version: link:../spill
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools

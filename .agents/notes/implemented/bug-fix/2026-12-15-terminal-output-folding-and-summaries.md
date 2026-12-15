@@ -1,0 +1,23 @@
+# Agent Note: terminal output is folded, saved, and then summarized
+
+Status: implemented
+
+## Problem
+
+A program that prints one line many times costs the model every copy. The summary of oversized tool output never ran: `spill-policy` read the optional `llm` service through `ctx.llm` without injecting it, Cordis threw, and the failure was logged and replaced by the head and tail preview. The code behind that failure also claimed a saved full output it did not write, did not tell the summarizer what the call was for, ignored `summarizeAboveBytes` below `maxInlineBytes`, and received only the tail that the shell executor had already cut at 64,000 bytes.
+
+## Decision
+
+`spill-policy` folds runs of identical lines in terminal tool results into one line ending in `(Nx)` and registers one system-prompt paragraph that explains the suffix. Terminal results above `summarizeAboveBytes` are saved, then summarized by the session's model with the call arguments and reasoning disabled; the result carries the summary, the saved locator, and the last lines verbatim. A result that cannot be saved is neither summarized nor cut. The base composition raises the shell executors' output cap to 400,000 bytes so the whole output reaches this policy.
+
+## Alternatives considered
+
+Folding lines that differ only in numbers or timestamps was rejected because a count could no longer restore the original lines.
+
+Summarizing every tool's result above `summarizeAboveBytes` was rejected: search and fetch results are read for their exact text, so they are summarized only above the inline cap.
+
+Folding inside the shell executors was rejected because the policy already sees every terminal tool, including background job reads.
+
+## Consequences
+
+A summary costs one more model request. A program that itself prints a line ending in `(Nx)` cannot be told apart from a folded one. Sub-calls made by `run_code` receive up to 400,000 bytes of shell output as a program value.
