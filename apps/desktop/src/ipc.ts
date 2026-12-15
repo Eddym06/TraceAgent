@@ -23,11 +23,21 @@ export const DESKTOP_IPC = {
   updatesState: 'traceagent-desktop:updates-state',
 } as const
 
+/** Bytes of the release artifact received so far, as reported by the updater while it downloads. */
+export interface DesktopUpdateProgress {
+  readonly percent: number
+  readonly transferred: number
+  readonly total: number
+  readonly bytesPerSecond: number
+}
+
 /** Desktop release update state rendered by desktop-owned UI. */
 export interface DesktopUpdateState {
   readonly phase: 'idle' | 'checking' | 'available' | 'installing' | 'ready' | 'error'
   readonly version?: string
   readonly message?: string
+  /** Present only while the release downloads. */
+  readonly progress?: DesktopUpdateProgress
 }
 
 /** Narrow bridge exposed through context isolation. */
@@ -57,6 +67,7 @@ export interface TaDesktopApi {
 /** Startup-page controls, unavailable to backend-provided application documents. */
 export interface TaDesktopStartupApi extends Pick<TaDesktopApi, 'protocolVersion' | 'locale'> {
   readonly backend: Omit<TaDesktopApi['backend'], 'retry'>
+  readonly updates: Pick<TaDesktopApi['updates'], 'subscribe'>
   disablePlugins(): Promise<void>
   restart(): Promise<void>
   resetConfiguration(): Promise<void>

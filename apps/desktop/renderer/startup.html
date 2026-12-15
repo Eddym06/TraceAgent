@@ -11,8 +11,10 @@
     <main aria-busy="true">
       <p class="wordmark" aria-hidden="true"><span class="wordmark-trace"></span>TraceAgent</p>
       <div id="spinner" aria-hidden="true"></div>
+      <progress id="progress" max="100" value="0" hidden></progress>
       <h1 id="title" role="status" aria-live="polite"></h1>
       <p id="description"></p>
+      <p id="progress-text" hidden></p>
       <p id="reset-advice" hidden></p>
       <p id="reinstall-advice" hidden></p>
       <pre id="error" role="alert" hidden></pre>

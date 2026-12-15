@@ -258,6 +258,8 @@ async function main(): Promise<void> {
   const appPreload = fileURLToPath(new URL('./preload-app.cjs', import.meta.url))
   const managementPreload = fileURLToPath(new URL('./preload.cjs', import.meta.url))
   const startupUrl = `${SCHEME}://shell/startup.html`
+  const installingUrl = `${startupUrl}#installing`
+  let installing = false
   const applicationUrl = `${SCHEME}://app/index.html`
   let navigation: { window: BrowserWindow; url: string; promise: Promise<void> } | undefined
   let emergencyDocument = false
@@ -314,6 +316,11 @@ async function main(): Promise<void> {
   let updateCheckSettled = false
   const publishUpdate = (state: DesktopUpdateState): DesktopUpdateState => {
     updateState = state
+    if (installing && state.phase === 'error') {
+      // The download failed before the application stopped: return to it.
+      installing = false
+      void navigateMain(applicationUrl).catch((error: unknown) => { console.error(error) })
+    }
     if (state.phase === 'checking') updateCheckStarted = true
     else if (updateCheckStarted) updateCheckSettled = true
     // The notes are fetched while the network is known to work, ahead of an install on quit.
@@ -418,7 +425,7 @@ async function main(): Promise<void> {
     async () => {
       shellInstallerOwnsQuit = true
       // Leave the application page first: with the backend stopped it would only show 503 errors.
-      await navigateMain(`${startupUrl}#installing`).catch((error: unknown) => { console.error(error) })
+      await navigateMain(installingUrl).catch((error: unknown) => { console.error(error) })
       await backend.stop()
     },
     undefined,
@@ -473,6 +480,7 @@ async function main(): Promise<void> {
         check: {
           available,
           currentVersion: app.getVersion(),
+          progress: updateState.progress ?? null,
           remote: available
             ? {
               version: updateState.version ?? remote?.version ?? app.getVersion(),
@@ -504,6 +512,7 @@ async function main(): Promise<void> {
           check: {
             available,
             currentVersion: app.getVersion(),
+            progress: updateState.progress ?? null,
             remote: available
               ? {
                 version: updateState.version ?? remote?.version ?? app.getVersion(),
@@ -528,6 +537,10 @@ async function main(): Promise<void> {
         const version = remote?.updateVersion || updateState.version || app.getVersion()
         const file = remote?.updateFile || `UPDATEv${version}.md`
         writeUpdaterNotes(file, version, remote?.updateMarkdown ?? `# Novedades de TraceAgent ${version}\n`)
+        // The window leaves the application for the installing page, which shows the download.
+        installing = true
+        // Once loaded, the page is told where the download stands.
+        void navigateMain(installingUrl).then(() => { publishUpdate(updateState) }).catch((error: unknown) => { console.error(error) })
         void updates.install().catch((error: unknown) => { console.error(error) })
         return jsonResponse({
           ...readUpdaterPrefs(),

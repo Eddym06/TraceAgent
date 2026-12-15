@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
 import electronUpdater, { type AppUpdater } from 'electron-updater'
-import type { DesktopUpdateState } from './ipc.ts'
+import type { DesktopUpdateProgress, DesktopUpdateState } from './ipc.ts'
 const { autoUpdater } = electronUpdater
 
 /**
@@ -17,6 +17,7 @@ export class DesktopUpdateCoordinator {
   private downloadOperation: { version: string; done: Promise<void> } | undefined
   private checkOperation: Promise<DesktopUpdateState> | undefined
   private installOperation: Promise<DesktopUpdateState> | undefined
+  private lastProgress: { percent: number; at: number } | undefined
 
   /**
    * @param publish - state sink for every desktop window.
@@ -37,6 +38,27 @@ export class DesktopUpdateCoordinator {
     this.updater.autoDownload = false
     // Only a release this coordinator downloaded can be installed on quit.
     this.updater.autoInstallOnAppQuit = true
+    this.updater.on('download-progress', (progress: DesktopUpdateProgress) => { this.publishProgress(progress) })
+  }
+
+  /** Publish download progress at most every 250 ms, and on every whole percent that changes. */
+  private publishProgress(progress: DesktopUpdateProgress): void {
+    const version = this.downloadOperation?.version
+    if (version === undefined) return
+    const now = Date.now()
+    const percent = Math.floor(progress.percent)
+    if (this.lastProgress !== undefined && percent === this.lastProgress.percent && now - this.lastProgress.at < 250) return
+    this.lastProgress = { percent, at: now }
+    this.publish({
+      phase: this.installOperation === undefined ? 'available' : 'installing',
+      version,
+      progress: {
+        percent: progress.percent,
+        transferred: progress.transferred,
+        total: progress.total,
+        bytesPerSecond: progress.bytesPerSecond,
+      },
+    })
   }
 
   /** Version that is downloaded and installs on the next restart or quit, if any. */
@@ -108,6 +130,7 @@ export class DesktopUpdateCoordinator {
   /** Download one release once, shared by the background download and an install waiting for it. */
   private download(version: string): Promise<void> {
     if (this.downloadOperation?.version === version) return this.downloadOperation.done
+    this.lastProgress = undefined
     const done = (async () => {
       await this.updater.downloadUpdate()
       this.downloadedVersion = version

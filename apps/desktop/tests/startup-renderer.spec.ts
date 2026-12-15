@@ -4,17 +4,18 @@ import { fileURLToPath } from 'node:url'
 import { JSDOM } from 'jsdom'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import type { DesktopBackendState } from '../src/backend-controller.ts'
-import type { TaDesktopStartupApi } from '../src/ipc.ts'
+import type { DesktopUpdateState, TaDesktopStartupApi } from '../src/ipc.ts'
 import { resolveDesktopLocale } from '../src/locale.ts'
 import { startupFailureDocument } from '../src/startup-document.ts'
 
-function startup(locale = 'en', status: Promise<DesktopBackendState> = Promise.resolve({ phase: 'starting' })) {
-  const dom = new JSDOM(readFileSync(new URL('../renderer/startup.html', import.meta.url), 'utf8'), { runScripts: 'outside-only' })
+function startup(locale = 'en', status: Promise<DesktopBackendState> = Promise.resolve({ phase: 'starting' }), url = 'https://shell.test/startup.html') {
+  const dom = new JSDOM(readFileSync(new URL('../renderer/startup.html', import.meta.url), 'utf8'), { runScripts: 'outside-only', url })
   onTestFinished(() => {
     dom.window.dispatchEvent(new dom.window.Event('pagehide'))
     dom.window.close()
   })
   const listeners = new Set<(state: DesktopBackendState) => void>()
+  const updateListeners = new Set<(state: DesktopUpdateState) => void>()
   const unsubscribe = vi.fn(() => { listeners.clear() })
   const disablePlugins = vi.fn(async () => {})
   const resetConfiguration = vi.fn(async () => {})
@@ -27,6 +28,7 @@ function startup(locale = 'en', status: Promise<DesktopBackendState> = Promise.r
       status: () => { queried.resolve(undefined); return status },
       subscribe: (listener) => { listeners.add(listener); return unsubscribe },
     },
+    updates: { subscribe: (listener) => { updateListeners.add(listener); return () => { updateListeners.delete(listener) } } },
     disablePlugins, resetConfiguration, restart,
   }
   Object.defineProperty(dom.window, 'traceagentDesktop', { value: api })
@@ -43,13 +45,14 @@ function startup(locale = 'en', status: Promise<DesktopBackendState> = Promise.r
     return result
   }
   const publish = (state: DesktopBackendState): void => { for (const listener of listeners) listener(state) }
+  const publishUpdate = (state: DesktopUpdateState): void => { for (const listener of updateListeners) listener(state) }
   const copy = (): string => [element('#title').textContent, element('#description').textContent,
     ...['#reset-advice', '#reinstall-advice', '#error', '#actions'].filter(selector => !element(selector).hidden)
       .flatMap(selector => selector === '#actions'
         ? [...document.querySelectorAll<HTMLButtonElement>('#actions button')].filter(button => !button.hidden).map(button => button.textContent)
         : [element(selector).textContent]),
   ].join('\n')
-  return { dom, document, element, button, publish, copy,
+  return { dom, document, element, button, publish, publishUpdate, copy,
     disablePlugins, resetConfiguration, restart, unsubscribe, queried: queried.promise }
 }
 
@@ -172,4 +175,24 @@ it('offers only restart before emergency profile recovery is available', () => {
   const dom = new JSDOM(startupFailureDocument(resolveDesktopLocale('en'), 'Resources unavailable'))
   expect([...dom.window.document.querySelectorAll('form')].map(form => form.action)).toEqual(['traceagent-recovery://restart'])
   dom.window.close()
+})
+
+it('shows the update download as a percentage and megabytes, then the installer', async () => {
+  const page = startup('es', Promise.resolve({ phase: 'starting' }), 'https://shell.test/startup.html#installing')
+  await expect.poll(() => page.element('#title').textContent).toBe('Instalando la actualización…')
+  expect(page.element('#progress').hidden).toBe(true)
+
+  page.publishUpdate({
+    phase: 'installing', version: '0.1.10',
+    progress: { percent: 41.6, transferred: 160_500_000, total: 384_200_000, bytesPerSecond: 9_000_000 },
+  })
+  expect(page.element('#title').textContent).toBe('Descargando la actualización…')
+  expect(page.element('#progress-text').textContent).toBe('41% · 160,5 / 384,2 MB')
+  expect(page.element('#progress').hidden).toBe(false)
+  expect(page.element('#spinner').hidden).toBe(true)
+
+  page.publishUpdate({ phase: 'ready', version: '0.1.10' })
+  expect(page.element('#title').textContent).toBe('Instalando la actualización…')
+  expect(page.element('#progress').hidden).toBe(true)
+  expect(page.element('#spinner').hidden).toBe(false)
 })

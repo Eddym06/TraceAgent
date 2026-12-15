@@ -143,3 +143,13 @@
     transform: none;
   }
 }
+
+.progress {
+  width: 100%;
+  max-width: 280px;
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--ta-line-2);
+  accent-color: var(--ta-ink-2);
+}

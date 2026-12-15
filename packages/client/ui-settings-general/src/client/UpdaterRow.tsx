@@ -14,6 +14,8 @@ interface UpdaterCheckPayload {
   localUpdateFile?: string | null
   remote?: { commitShort?: string; shortSha?: string; updateFile?: string; updateVersion?: string; version?: string } | null
   changedPackages?: string[]
+  /** Release download in progress; `null` when none is. */
+  progress?: { percent: number; transferred: number; total: number } | null
   error?: string
 }
 
@@ -42,6 +44,25 @@ export function UpdaterRow({ t }: UpdaterRowProps) {
   const [check, setCheck] = useState<UpdaterCheckPayload | null>(null)
   const [currentRelease, setCurrentRelease] = useState<ReleaseNotesPayload | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const downloading = check?.progress != null
+  const polling = downloading || busy === 'updating'
+
+  // While a release downloads, ask the host where it stands once a second.
+  useEffect(() => {
+    if (!polling) return undefined
+    let active = true
+    const timer = setInterval(() => {
+      void fetch('/_ta/updater', { headers: { accept: 'application/json' } })
+        .then(async res => (res.ok ? ((await res.json()) as UpdaterResponsePayload) : null))
+        .then((payload) => {
+          if (active && payload?.check) setCheck(payload.check)
+        })
+        .catch(() => {
+          // The host is restarting into the update: the next poll or the new page takes over.
+        })
+    }, 1000)
+    return () => { active = false; clearInterval(timer) }
+  }, [polling])
 
   const syncFromPayload = useCallback((payload: UpdaterResponsePayload) => {
     if (typeof payload.autoUpdate === 'boolean') {
@@ -121,8 +142,18 @@ export function UpdaterRow({ t }: UpdaterRowProps) {
     }
   }, [check?.available, syncFromPayload, t])
 
+  const progressText = (() => {
+    const progress = check?.progress
+    if (progress == null) return null
+    const megabytes = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
+    const done = megabytes.format(progress.transferred / 1e6)
+    const total = megabytes.format(progress.total / 1e6)
+    return `${t('updater.downloading')} ${Math.floor(progress.percent)}% · ${done} / ${total} ${t('updater.megabytes')}`
+  })()
+
   const statusText = (() => {
     if (message) return message
+    if (progressText) return progressText
     if (check?.error) return t('updater.error')
     if (check?.available) {
       const next = check.remote?.updateVersion || check.remote?.version
@@ -156,6 +187,17 @@ export function UpdaterRow({ t }: UpdaterRowProps) {
           )
           : null}
         {statusText ? <div className={css.status}>{statusText}</div> : null}
+        {check?.progress != null
+          ? (
+            <progress
+              className={css.progress}
+              max={100}
+              value={check.progress.percent}
+              aria-label={t('updater.downloading')}
+              data-testid="settings-updater-progress"
+            />
+          )
+          : null}
       </div>
       <div className={css.actions}>
         {currentRelease ? (

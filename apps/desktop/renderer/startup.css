@@ -100,6 +100,32 @@ main {
   animation: trace 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
+/* Determinate download progress: the same hairline as the indeterminate spinner. */
+progress {
+  display: block;
+  width: 160px;
+  height: 2px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--track);
+  appearance: none;
+}
+
+progress::-webkit-progress-bar {
+  border-radius: var(--radius-sm);
+  background: var(--track);
+}
+
+progress::-webkit-progress-value {
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+}
+
+#progress-text {
+  font-variant-numeric: tabular-nums;
+}
+
 h1 {
   margin: 24px 0 8px;
   font-size: 20px;

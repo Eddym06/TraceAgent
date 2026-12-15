@@ -55,6 +55,7 @@ describe('desktop update coordinator', () => {
         updateInfo: { version: '1.1.0' },
       })),
       downloadUpdate,
+      on: vi.fn(),
       quitAndInstall,
     } as unknown as AppUpdater
     const coordinator = new DesktopUpdateCoordinator(
@@ -86,6 +87,7 @@ describe('desktop update coordinator', () => {
         updateInfo: { version: versions[Math.min(checks++, versions.length - 1)] },
       })),
       downloadUpdate,
+      on: vi.fn(),
       quitAndInstall: vi.fn(),
     }
     return { updater: updater as typeof updater & AppUpdater, downloadUpdate }
@@ -174,6 +176,7 @@ describe('desktop update coordinator', () => {
       autoInstallOnAppQuit: true,
       checkForUpdates: vi.fn(() => checked.promise),
       downloadUpdate,
+      on: vi.fn(),
       quitAndInstall: vi.fn(),
     } as unknown as AppUpdater
     const coordinator = new DesktopUpdateCoordinator(state => state, async () => {}, updater, () => true)
@@ -187,4 +190,33 @@ describe('desktop update coordinator', () => {
     await expect(installing).resolves.toEqual({ phase: 'ready', version: '1.2.0' })
     expect(downloadUpdate).toHaveBeenCalledOnce()
   })
+  it('publishes download progress while the release downloads, at most once per whole percent', async () => {
+    const states: DesktopUpdateState[] = []
+    const downloaded = Promise.withResolvers<never[]>()
+    let onProgress: (progress: unknown) => void = () => {}
+    const { updater } = updaterFor(['1.1.0'], vi.fn(() => downloaded.promise))
+    ;(updater.on as unknown as ReturnType<typeof vi.fn>).mockImplementation((event: string, listener: (progress: unknown) => void) => {
+      if (event === 'download-progress') onProgress = listener
+    })
+    const coordinator = new DesktopUpdateCoordinator(
+      (state) => { states.push(state); return state }, async () => {}, updater, () => true, () => true,
+    )
+    await coordinator.check()
+    const progress = (percent: number) => ({ percent, transferred: percent * 1000, total: 100_000, bytesPerSecond: 5000 })
+
+    onProgress(progress(10.2))
+    onProgress(progress(10.7))
+    expect(states.filter(state => state.progress !== undefined)).toEqual([
+      { phase: 'available', version: '1.1.0', progress: progress(10.2) },
+    ])
+
+    const installing = coordinator.install()
+    onProgress(progress(55))
+    expect(states.at(-1)).toEqual({ phase: 'installing', version: '1.1.0', progress: progress(55) })
+    downloaded.resolve([])
+    await installing
+    onProgress(progress(99))
+    expect(states.at(-1)?.progress).toBeUndefined()
+  })
+
 })

@@ -50,3 +50,25 @@ describe('UpdaterRow version', () => {
     expect(screen.queryByTestId('settings-updater-version')).toBeNull()
   })
 })
+
+describe('UpdaterRow download progress', () => {
+  it('shows percentage and megabytes, and follows the host while the release downloads', async () => {
+    const payloads = [
+      { autoUpdate: true, check: { available: false, currentVersion: '0.1.9', progress: { percent: 12.4, transferred: 48_000_000, total: 384_000_000 } } },
+      { autoUpdate: true, check: { available: false, currentVersion: '0.1.9', progress: { percent: 50, transferred: 192_000_000, total: 384_000_000 } } },
+    ]
+    let calls = 0
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(payloads[Math.min(calls++, payloads.length - 1)]), { status: 200 })))
+    mount()
+    expect(await screen.findByText('Downloading update 12% · 48 / 384 MB')).toBeTruthy()
+    expect((screen.getByTestId('settings-updater-progress') as HTMLProgressElement).value).toBeCloseTo(12.4)
+    expect(await screen.findByText('Downloading update 50% · 192 / 384 MB', {}, { timeout: 3000 })).toBeTruthy()
+  })
+
+  it('shows no progress when nothing downloads', async () => {
+    serve({ autoUpdate: true, check: { available: false, currentVersion: '0.1.9', progress: null } })
+    mount()
+    await screen.findByTestId('settings-updater-version')
+    expect(screen.queryByTestId('settings-updater-progress')).toBeNull()
+  })
+})

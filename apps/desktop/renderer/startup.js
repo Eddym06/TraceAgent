@@ -10,6 +10,21 @@ async function main() {
   document.querySelector('#reset-advice').textContent = messages.startupConfigurationAdvice
   document.querySelector('#reinstall-advice').textContent = messages.startupReinstallAdvice
   const installing = location.hash === '#installing'
+  const megabytes = new Intl.NumberFormat(id, { maximumFractionDigits: 1 })
+  // Download progress arrives only while the release downloads; afterwards the installer runs.
+  let progress
+  function renderProgress() {
+    const downloading = installing && progress !== undefined
+    document.querySelector('#progress').hidden = !downloading
+    document.querySelector('#progress-text').hidden = !downloading
+    if (!downloading) return
+    document.querySelector('#progress').value = progress.percent
+    const done = megabytes.format(progress.transferred / 1e6)
+    const total = megabytes.format(progress.total / 1e6)
+    document.querySelector('#progress-text').textContent = Math.floor(progress.percent) + '% · ' + done + ' / ' + total + ' MB'
+    document.querySelector('#spinner').hidden = true
+    document.querySelector('#title').textContent = messages.updateDownloading
+  }
   function render(state) {
     const failed = state.phase === 'error' && !installing
     document.querySelector('main').setAttribute('aria-busy', String(!failed))
@@ -24,6 +39,16 @@ async function main() {
       document.querySelector(selector).hidden = !failed || !state.profileRecovery
     }
     document.querySelector('#reinstall-advice').hidden = !failed
+  }
+  if (installing) {
+    api.updates?.subscribe(state => {
+      progress = state.progress
+      if (progress === undefined) {
+        document.querySelector('#spinner').hidden = false
+        document.querySelector('#title').textContent = messages.updateInstalling
+      }
+      renderProgress()
+    })
   }
   let changed = false
   const unsubscribe = api.backend.subscribe(state => { changed = true; render(state) })
