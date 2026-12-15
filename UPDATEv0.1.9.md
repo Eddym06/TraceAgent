@@ -1,4 +1,4 @@
-# Novedades de TraceAgent v1.10
+# Novedades de TraceAgent v0.1.9
 
 ## Terminal más ligera para el agente
 
@@ -31,3 +31,8 @@
 - Los errores de PowerShell ya no citan el preámbulo interno y la herramienta `pwsh` le indica al agente que no anide `powershell -Command`.
 - El tooltip del botón de parar ya no queda tapado.
 - Nueva skill `web-to-desktop-ta` para convertir una web en app de escritorio.
+
+## Actualizaciones
+
+- En Ajustes → Actualizaciones ahora se ve la versión en la que estás (por ejemplo `Versión v0.1.9`), y la versión que se ofrece cuando hay una actualización.
+- npm, el instalador de escritorio y estas novedades usan el mismo número de versión.
