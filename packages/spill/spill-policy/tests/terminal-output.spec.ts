@@ -101,6 +101,28 @@ describe('terminal results', () => {
     expect(JSON.stringify(llm.requests[0]?.messages)).toContain('node --test')
   })
 
+  it('keeps every one of 60 failures verbatim, even though the summary lists none of them', async () => {
+    const lines = Array.from({ length: 3000 }, (_, line) => line % 50 === 7
+      ? `[ERROR] E${String(line)} no se puede resolver el modulo en src/a${String(line)}.ts:${String(line)}`
+      : `[INFO] paso ${String(line)} correcto en ${String((line * 7) % 90)} ms`)
+    const { text, store } = await run(config, 'pwsh', `${lines.join('\n')}\n[exit code: 1]`)
+
+    const failures = lines.flatMap((line, index) => line.startsWith('[ERROR]') ? [`L${String(index + 1)}: ${line}`] : [])
+    expect(failures).toHaveLength(60)
+    for (const failure of failures) expect(text).toContain(failure)
+    expect(text).toContain('(60 of 60;')
+    expect(text.endsWith('[exit code: 1]')).toBe(true)
+    expect(store.saves).toHaveLength(1)
+  })
+
+  it('says how many failure lines it left out when they do not all fit', async () => {
+    const lines = Array.from({ length: 2000 }, (_, line) => `[ERROR] E${String(line)} en archivo${String(line)}.ts`)
+    const { text } = await run({ ...config, failureLinesBytes: 500 }, 'pwsh', lines.join('\n'))
+
+    expect(text).toMatch(/\.\.\. \d+ more failure lines are in the full output/)
+    expect(text).toContain('L1: [ERROR] E0')
+  })
+
   it('keeps the output inline when it cannot be saved', async () => {
     const output = Array.from({ length: 200 }, (_, line) => `line ${String(line)}`).join('\n')
     const { text, llm } = await run(config, 'pwsh', output, true)

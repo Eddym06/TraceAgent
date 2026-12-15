@@ -61,6 +61,7 @@ import type { SpillPolicyExec } from './types.ts'
 import { formatSpillNotice } from './notice.ts'
 import { summarizeOutput, reviewHint } from './summarize.ts'
 import { foldTerminalOutput } from './collapse.ts'
+import { failureLines } from './failures.ts'
 import type {} from '@eddym06/traceagent-system-prompt'
 
 export type { SpillPolicyExec } from './types.ts'
@@ -83,6 +84,8 @@ export interface Config {
   summarizeAboveBytes?: number
   /** Bytes of the output's last lines kept verbatim after a summary. */
   summaryTailBytes?: number
+  /** Most bytes of failure lines, each with its line number, kept verbatim in a terminal result that is summarized or cut. 0 keeps none. */
+  failureLinesBytes?: number
   /** Shortest run of identical lines folded into one line with a count. Omitted disables folding. */
   collapseRepeatedLines?: number
   /** Shortest run of lines that count up by one, folded into one line reading `(first..last)`. Omitted disables folding. */
@@ -103,6 +106,7 @@ export const Config: z<Config> = z.object({
   maxInlineBytes: z.number(),
   summarizeAboveBytes: z.number(),
   summaryTailBytes: z.number().default(2000),
+  failureLinesBytes: z.number().default(8000),
   collapseRepeatedLines: z.number(),
   collapseCounterRuns: z.number(),
   collapseCarriageReturns: z.boolean().default(false),
@@ -160,6 +164,10 @@ export function apply(ctx: Context, config: Config): void {
   const folding = minRun !== undefined || counterRun !== undefined || carriageReturns
   const terminalTools = new Set(config.terminalTools)
   const tailBytes = config.summaryTailBytes as number
+  const failureBytes = config.failureLinesBytes as number
+  if (!Number.isInteger(failureBytes) || failureBytes < 0) {
+    throw new Error(`spill-policy: failureLinesBytes must be a non-negative integer (got ${failureBytes})`)
+  }
   for (const [field, value] of [['collapseRepeatedLines', minRun], ['collapseCounterRuns', counterRun]] as const) {
     if (value !== undefined && (!Number.isInteger(value) || value < 2)) {
       throw new Error(`spill-policy: ${field} must be an integer of at least 2 (got ${value})`)
@@ -240,7 +248,13 @@ export function apply(ctx: Context, config: Config): void {
    * Shared verbatim by the model-facing post-execute arm and the durable
    * dispatch-log arm so both produce byte-identical projections.
    */
-  function previewReplacement(text: string, totalBytes: number, ref: SpillRef, toolName: string): string | undefined {
+  function previewReplacement(
+    text: string,
+    totalBytes: number,
+    ref: SpillRef,
+    toolName: string,
+    failures = '',
+  ): string | undefined {
     // Reserve the notice's byte cost INSIDE maxInlineBytes so the replacement
     // (preview + blank line + notice) never exceeds the documented cap — a naive
     // preview that spent the whole budget then appended the notice could be
@@ -249,11 +263,13 @@ export function apply(ctx: Context, config: Config): void {
     // count (the full byte total): its digit count bounds the real count's, so
     // the reserved size is a safe upper bound and the final notice is never
     // longer than what we reserved. `\n\n` is the 2-byte join.
+    const failureBlock = failures === '' ? '' : `${failures}\n\n`
     const reserve = Buffer.byteLength(formatSpillNotice({ kind: 'exact', count: totalBytes }, ref), 'utf8') + 2
+      + Buffer.byteLength(failureBlock, 'utf8')
     const previewBudget = Math.max(0, cap - reserve)
     const { text: previewText, omitted } = preview(text, previewBudget)
     const notice = formatSpillNotice(omitted, ref)
-    const replacedText = previewText.length > 0 ? `${previewText}\n\n${notice}` : notice
+    const replacedText = `${previewText.length > 0 ? `${previewText}\n\n` : ''}${failureBlock}${notice}`
     // Invariant: the policy NEVER emits a replacement larger than the cap. When
     // the notice alone exceeds maxInlineBytes (a tiny cap or a long spill root),
     // there is no within-cap replacement, so keep the inline content — spilling
@@ -294,6 +310,12 @@ export function apply(ctx: Context, config: Config): void {
       && (terminal || totalBytes > cap)
     if (!summarize && totalBytes <= cap) return unsized()
 
+    // Failure lines come from the original, so their numbers match the saved file the model can read.
+    const failures = terminal ? failureLines(original, failureBytes) : { text: '', shown: 0, total: 0 }
+    const failureBlock = failures.total === 0
+      ? ''
+      : `Lines that report a failure, verbatim (${String(failures.shown)} of ${String(failures.total)}; Lnnn is the line in the full output):\n${failures.text}`
+        + (failures.shown < failures.total ? `\n... ${String(failures.total - failures.shown)} more failure lines are in the full output` : '')
     // The full text is saved before anything is left out of the result.
     const ref = await saveFull(original, ownerSessionId(exec), exec.name, exec.callId, 'result')
     if (ref === undefined) return unsized()
@@ -304,13 +326,14 @@ export function apply(ctx: Context, config: Config): void {
       if (summary !== undefined) {
         // The last lines close the result, so exit-status markers stay where readers of the log look for them.
         const summarized = `[AI summary of ${String(totalBytes)} bytes of output]\n${summary}${reviewHint(exec.name)}`
+          + (failureBlock === '' ? '' : `\n\n${failureBlock}`)
           + `\n\nFull output stored at: ${ref.locator}. ${ref.retrievalHint}`
           + `\n\nLast lines of the output, verbatim:\n${lastLines(text, tailBytes)}`
         if (Buffer.byteLength(summarized, 'utf8') <= cap) return replace(summarized)
       }
     }
     if (totalBytes <= cap) return unsized()
-    const replacedText = previewReplacement(text, totalBytes, ref, exec.name)
+    const replacedText = previewReplacement(text, totalBytes, ref, exec.name, failureBlock)
     return replacedText === undefined ? unsized() : replace(replacedText)
   }, { prepend: true })
 

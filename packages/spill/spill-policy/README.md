@@ -43,6 +43,7 @@ Load the policy with a `maxInlineBytes` budget, in UTF-8 bytes, and a spill back
 | `maxInlineBytes` | omitted | Model-facing context cap for a plain-text result, in UTF-8 bytes; omitted leaves sizes uncapped |
 | `summarizeAboveBytes` | omitted | Terminal results above this size are summarized; other results only above `maxInlineBytes` |
 | `summaryTailBytes` | `2000` | Bytes of the last lines kept verbatim after a summary |
+| `failureLinesBytes` | `8000` | Most bytes of failure lines, each with its line number, kept verbatim in a terminal result that is summarized or cut; `0` keeps none |
 | `collapseRepeatedLines` | omitted | Shortest run of identical lines folded into one line with `(Nx)` |
 | `collapseCounterRuns` | omitted | Shortest run of lines that count up by one, folded into one line with `(first..last)` |
 | `collapseCarriageReturns` | `false` | Keep only the last frame of a line redrawn with carriage returns |
@@ -64,7 +65,7 @@ When the notice alone fills the budget (a tiny cap or a long locator), the previ
 
 ### Terminal output
 
-For the `terminalTools`, three folds run in this order. A line redrawn with carriage returns keeps only its last frame, as a terminal would show it. A run of at least `collapseCounterRuns` lines that are the same except for one number rising by exactly one becomes one line with `(first..last)` in place of that number, keeping zero padding, so `Cleaning 1/40` through `Cleaning 40/40` reads `Cleaning (1..40)/40`; a line holding a failure word is never part of such a run. A run of at least `collapseRepeatedLines` identical lines becomes one line ending in `(Nx)`, and runs of blank lines become one blank line. The counter and repeat folds lose nothing: the tests write folded output out again and compare it with the original over thousands of generated outputs. A summary is written by the calling agent's model, which receives the output and the call arguments but none of the conversation. The full text is saved first; without a saved copy nothing is summarized or cut. The result keeps the locator and the output's last lines, so an `[exit code: N]` marker stays at the end.
+For the `terminalTools`, three folds run in this order. A line redrawn with carriage returns keeps only its last frame, as a terminal would show it. A run of at least `collapseCounterRuns` lines that are the same except for one number rising by exactly one becomes one line with `(first..last)` in place of that number, keeping zero padding, so `Cleaning 1/40` through `Cleaning 40/40` reads `Cleaning (1..40)/40`; a line holding a failure word is never part of such a run. A run of at least `collapseRepeatedLines` identical lines becomes one line ending in `(Nx)`, and runs of blank lines become one blank line. The counter and repeat folds lose nothing: the tests write folded output out again and compare it with the original over thousands of generated outputs. A summary is written by the calling agent's model, which receives the output and the call arguments but none of the conversation. The full text is saved first; without a saved copy nothing is summarized or cut. The result keeps every line that reports a failure (a fixed list of English and Spanish words) verbatim, each tagged `Lnnn` with its line in the full output, up to `failureLinesBytes`; when more do not fit, it says how many were left out. It also keeps the locator and the output's last lines, so an `[exit code: N]` marker stays at the end. The summarizer is told the failure lines are attached, so it describes them instead of listing them.
 
 ### Which results are affected
 
@@ -106,7 +107,8 @@ The browser-safe `@eddym06/traceagent-spill-policy/notice` entry owns both `form
 | File | Role |
 |---|---|
 | [`src/index.ts`](src/index.ts) | Plugin entry: `Config` validation, the two waterfall listeners, the shared replacement helper |
-| [`src/collapse.ts`](src/collapse.ts) | Folding of repeated lines |
+| [`src/collapse.ts`](src/collapse.ts) | Folding of repeated, counting, and redrawn lines |
+| [`src/failures.ts`](src/failures.ts) | The failure lines kept verbatim beside a summary |
 | [`src/summarize.ts`](src/summarize.ts) | The model-written summary of an oversized result |
 | [`src/notice.ts`](src/notice.ts) | Browser-safe notice formatting and recognition, published as `./notice` |
 | [`src/types.ts`](src/types.ts) | `SpillPolicyExec`: the minimal structural view of a tool execution the policy reads for the owning session id |
@@ -153,11 +155,11 @@ Prefix-stable while the configuration and tool visibility are unchanged.
 
 #### What the model sees
 
-`[AI summary of <bytes> bytes of output]`, the summary, `Full output stored at: <locator>. <retrievalHint>`, and the last lines verbatim.
+`[AI summary of <bytes> bytes of output]`, the summary, the failure lines with their line numbers, `Full output stored at: <locator>. <retrievalHint>`, and the last lines verbatim.
 
 #### Token effect
 
-The summary is at most 700 output tokens plus `summaryTailBytes`; writing it costs one extra model request with up to 400,000 bytes of input.
+The summary is at most 700 output tokens plus `summaryTailBytes` and `failureLinesBytes`; writing it costs one extra model request with up to 400,000 bytes of input.
 
 #### KV Cache effect
 

@@ -10,7 +10,7 @@ The agent and the reader were both shown something other than what happened. `ru
 
 `parseTap` reads YAML block messages. The PowerShell preamble ends with a newline, so errors quote only the caller's command. The three file-tool descriptions state what the call returns, its limits, and what must be true before it.
 
-Each ended Turn has one header at its top, the TraceAgent glyph and the date, which unfolds every step downward. Segment pills stay after their own steps. No pill is drawn below the closing words of a completed Turn, or for a segment with neither a counted action nor reasoning text.
+Each ended Turn has one header at its top, the TraceAgent glyph and the date, which unfolds every step downward. Segment pills stay after their own steps. An in-history system prompt update is not drawn in the transcript; it stays in the session log and the trajectory view. No pill is drawn below the closing words of a completed Turn, or for a segment with neither a counted action nor reasoning text.
 
 The edited-files bar is the one place that lists modified files and offers Undo; editing or re-running a user message keeps its own restore offer. The per-Turn "Undo changes" button and the "Files changed" row are removed, and a declared file the Turn only modified gets no card. When the latest Turn ran in the workspace without an isolated copy, the bar's Undo has no checkpoint to copy from and restores through the change journal instead. A plan with every task completed leaves the dock. Tooltips are portaled to `body`.
 

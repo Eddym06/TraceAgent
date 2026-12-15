@@ -2762,6 +2762,8 @@ export interface Config {
   summarizeAboveBytes?: number
   /** Bytes of the output's last lines kept verbatim after a summary. */
   summaryTailBytes?: number
+  /** Most bytes of failure lines, each with its line number, kept verbatim in a terminal result that is summarized or cut. 0 keeps none. */
+  failureLinesBytes?: number
   /** Shortest run of identical lines folded into one line with a count. Omitted disables folding. */
   collapseRepeatedLines?: number
   /** Shortest run of lines that count up by one, folded into one line reading `(first..last)`. Omitted disables folding. */
@@ -2773,7 +2775,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/spill/spill-policy/src/index.ts:69`](../packages/spill/spill-policy/src/index.ts)
+Source: [`packages/spill/spill-policy/src/index.ts:70`](../packages/spill/spill-policy/src/index.ts)
 
 <a id="eddym06traceagent-storage-domain"></a>
 

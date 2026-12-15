@@ -28,6 +28,8 @@ const SYSTEM = [
   'Write a factual summary in the language of the output or the task. Keep what matters for the next decision:',
   'errors and their messages, failing test or check names, counts and totals, file paths, exit status, and any value the task asked for.',
   'Say plainly if the run succeeded or failed. Do not invent anything and do not give advice.',
+  'The lines that report failures are attached to your summary in full, so do not list them one by one:',
+  'say how many there are, what kinds, and what they have in common.',
   'Stay under 250 words and use short bullet lines.',
 ].join(' ')
 

@@ -8,7 +8,7 @@ A program that prints one line many times costs the model every copy. The summar
 
 ## Decision
 
-`spill-policy` folds runs of identical lines in terminal tool results into one line ending in `(Nx)`, runs of lines that count up by one into one line reading `(first..last)`, and lines redrawn with carriage returns into their last frame, and registers one system-prompt paragraph that explains the marks. Terminal results above `summarizeAboveBytes` are saved, then summarized by the session's model with the call arguments and reasoning disabled; the result carries the summary, the saved locator, and the last lines verbatim. A result that cannot be saved is neither summarized nor cut. The base composition raises the shell executors' output cap to 400,000 bytes so the whole output reaches this policy.
+`spill-policy` folds runs of identical lines in terminal tool results into one line ending in `(Nx)`, runs of lines that count up by one into one line reading `(first..last)`, and lines redrawn with carriage returns into their last frame, and registers one system-prompt paragraph that explains the marks. Terminal results above `summarizeAboveBytes` are saved, then summarized by the session's model with the call arguments and reasoning disabled; the result carries the summary, the saved locator, and the last lines verbatim. The result also carries the lines that report a failure, picked by a fixed word list and numbered against the saved file, because a summary with a small output budget drops some of many errors. A result that cannot be saved is neither summarized nor cut. The base composition raises the shell executors' output cap to 400,000 bytes so the whole output reaches this policy.
 
 ## Alternatives considered
 
@@ -20,4 +20,4 @@ Folding inside the shell executors was rejected because the policy already sees 
 
 ## Consequences
 
-A summary costs one more model request. A program that itself prints a line ending in `(Nx)` cannot be told apart from a folded one. Sub-calls made by `run_code` receive up to 400,000 bytes of shell output as a program value.
+A summary costs one more model request. A line that merely contains a failure word, such as `0 errores`, is kept too. A program that itself prints a line ending in `(Nx)` cannot be told apart from a folded one. Sub-calls made by `run_code` receive up to 400,000 bytes of shell output as a program value.

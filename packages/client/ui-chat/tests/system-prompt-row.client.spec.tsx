@@ -42,7 +42,7 @@ describe('SystemPromptNodeView', () => {
     expect(container.querySelector('[data-system-prompt-body]')).toBeNull()
   })
 
-  it('titles an in-history prompt update as an update of the same row', () => {
+  it('shows nothing for an in-history prompt update', () => {
     const node: ChatNode<'system-prompt'> = {
       key: 'system-message:10',
       kind: 'system-prompt',
@@ -55,8 +55,6 @@ describe('SystemPromptNodeView', () => {
     }
     const { container } = render(<SystemPromptNodeView node={node} t={makeTranslate(en)} />)
 
-    const disclosure = screen.getByRole('button', { name: 'System prompt update' })
-    fireEvent.click(disclosure)
-    expect(container.querySelector('[data-context-text]')?.textContent).toBe('# Updated rules')
+    expect(container.innerHTML).toBe('')
   })
 })

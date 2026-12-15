@@ -4,6 +4,8 @@
  * @module @eddym06/traceagent-spill-policy/collapse
  */
 
+import { FAILURE_WORDS } from './failures.ts'
+
 /**
  * Replace each run of at least `minRun` identical lines with the line followed by `(Nx)`; a run of blank lines
  * becomes one blank line. A run is left as it was when the folded form would not be shorter.
@@ -32,8 +34,6 @@ export function collapseRepeatedLines(text: string, minRun: number): string {
   return changed ? folded.join('\n') : text
 }
 
-/** Lines that carry a failure are never folded by counter, so each one stays where a reader looks for it. */
-const FAILURE_WORDS = /error|fail|fatal|exception|panic|denied|✗|✘/i
 /** The text a counter fold writes; a run already holding it is left alone so a folded line cannot be mistaken for an original. */
 const COUNTER_MARKER = /\(\d+\.\.\d+\)/
 /** Digits beyond this exceed what a number holds exactly. */
