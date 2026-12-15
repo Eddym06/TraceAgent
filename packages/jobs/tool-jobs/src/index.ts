@@ -16,6 +16,7 @@ import type { GenericCallView, ToolDefinition, ToolExecution } from '@eddym06/tr
 import { JobId } from '@eddym06/traceagent-jobs'
 import type { JobSnapshot } from '@eddym06/traceagent-jobs'
 import type { Agent } from '@eddym06/traceagent-agent'
+import { interruptedNotice } from './interrupted.ts'
 import { DEFAULT_REVIEW_SCHEDULE, installReviewSchedule } from './review.ts'
 
 /**
@@ -357,6 +358,22 @@ export function apply(ctx: Context, config: Config): void {
       return
     }
     owner.inject(message)
+  })
+
+  // A session reopened after a restart is told which of its jobs the restart ended. The notice is
+  // injected, not woken: the person who reopened the session decides when the model acts on it.
+  ctx.on('agent/created', ({ agent }) => {
+    const interrupted = ctx.jobs.interrupted(agent)
+    if (interrupted.length === 0) return
+    agent.inject(createUserMessage({
+      content: [{ type: 'text', text: interruptedNotice(interrupted) }],
+      source: {
+        kind: 'plugin',
+        plugin: 'tool-jobs',
+        form: 'notice',
+        summary: `${String(interrupted.length)} background job(s) ended by a restart`,
+      },
+    }))
   })
 
   // A lead agent also learns what happens to the jobs of agents it deployed:

@@ -1278,10 +1278,19 @@ export interface Config {
    * defaults to 524288. Output the model has not read yet is never trimmed.
    */
   outputRetentionChars?: number
+  /**
+   * Directory where each running job leaves a small record, so a restart can tell the
+   * session which jobs it interrupted. Omission keeps nothing across processes.
+   */
+  journalDir?: string
+  /** Characters of a job's last output recorded when the process stops in an orderly way; omission defaults to 4000. */
+  journalTailChars?: number
+  /** Days an unclaimed record is kept before it is deleted; omission defaults to 14. */
+  journalRetentionDays?: number
 }
 ```
 
-Source: [`packages/jobs/jobs-local/src/index.ts:34`](../packages/jobs/jobs-local/src/index.ts)
+Source: [`packages/jobs/jobs-local/src/index.ts:42`](../packages/jobs/jobs-local/src/index.ts)
 
 <a id="eddym06traceagent-llm-deepseek"></a>
 
@@ -3469,7 +3478,7 @@ export interface Config {
 export type CompletionDelivery = 'quiet' | 'wakeup'
 ```
 
-Source: [`packages/jobs/tool-jobs/src/index.ts:49`](../packages/jobs/tool-jobs/src/index.ts)
+Source: [`packages/jobs/tool-jobs/src/index.ts:50`](../packages/jobs/tool-jobs/src/index.ts)
 
 <a id="eddym06traceagent-tool-lsp"></a>
 

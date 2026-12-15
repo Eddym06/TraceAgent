@@ -80,6 +80,9 @@
 
     - id: jobs
       name: '@eddym06/traceagent-jobs-local'
+      config:
+        # One small record per running job, so a restart can tell the session which jobs it ended.
+        journalDir: !!js taHomePath('jobs')
 
     - id: llm-retry
       name: '@eddym06/traceagent-llm-retry'

@@ -9,6 +9,8 @@
  * @module @eddym06/traceagent-jobs-local
  */
 
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { Agent } from '@eddym06/traceagent-agent'
@@ -17,7 +19,7 @@ import type { ScopeLayer } from '@eddym06/traceagent-scope'
 import { deadline, timeoutOf } from '@eddym06/traceagent-timeout'
 import { JobRegistry, JobId } from '@eddym06/traceagent-jobs'
 import type {
-  JobDoneListener, JobKind, JobOutcome, JobPeek, JobRead, JobSnapshot, JobStart, JobStatus,
+  InterruptedJob, JobDoneListener, JobKind, JobOutcome, JobPeek, JobRead, JobSnapshot, JobStart, JobStatus,
   JobsChangedListener,
 } from '@eddym06/traceagent-jobs'
 
@@ -29,6 +31,12 @@ const DEFAULT_MAX_CONCURRENT_TASKS_PER_OWNER = 10
 
 /** Default characters of output retained per job for the viewer. */
 const DEFAULT_OUTPUT_RETENTION_CHARS = 512 * 1024
+
+/** Default characters of a job's last output recorded when the process stops in an orderly way. */
+const DEFAULT_JOURNAL_TAIL_CHARS = 4000
+
+/** Default days an unclaimed journal record is kept. */
+const DEFAULT_JOURNAL_RETENTION_DAYS = 14
 
 /** Configuration for the process-local job registry. */
 export interface Config {
@@ -42,6 +50,32 @@ export interface Config {
    * defaults to 524288. Output the model has not read yet is never trimmed.
    */
   outputRetentionChars?: number
+  /**
+   * Directory where each running job leaves a small record, so a restart can tell the
+   * session which jobs it interrupted. Omission keeps nothing across processes.
+   */
+  journalDir?: string
+  /** Characters of a job's last output recorded when the process stops in an orderly way; omission defaults to 4000. */
+  journalTailChars?: number
+  /** Days an unclaimed record is kept before it is deleted; omission defaults to 14. */
+  journalRetentionDays?: number
+}
+
+/** One job record in the journal directory. */
+interface JournalEntry extends InterruptedJob {
+  /** Process that started the job; a live process still owns the record. */
+  pid: number
+}
+
+/** Whether a process with this id is running. */
+function processAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error: unknown) {
+    // EPERM means the process exists but belongs to another user; only ESRCH means it ended.
+    return (error as NodeJS.ErrnoException).code === 'EPERM'
+  }
 }
 
 /** The registry's mutable per-job record (never handed out — see {@link LocalJobRegistry.snapshot}). */
@@ -71,6 +105,8 @@ interface TrackedTask {
   startedAt: number
   finishedAt: number | undefined
   reported: boolean
+  /** True once teardown recorded the job as interrupted; its journal record is kept for the next process. */
+  interrupted?: true
   /** Resolves once the terminal snapshot is recorded and listeners notified. */
   settled: Promise<void>
   /** Resolver for {@link settled}, called by the first effective settlement. */
@@ -119,11 +155,18 @@ export class LocalJobRegistry extends JobRegistry {
       .min(1024)
       .max(Number.MAX_SAFE_INTEGER)
       .default(DEFAULT_OUTPUT_RETENTION_CHARS),
+    journalDir: z.string(),
+    journalTailChars: z.number().step(1).min(0).max(1_000_000).default(DEFAULT_JOURNAL_TAIL_CHARS),
+    journalRetentionDays: z.number().min(0).default(DEFAULT_JOURNAL_RETENTION_DAYS),
   })
 
   /** Schemastery-defaulted active-job limit. */
   private readonly maxConcurrentJobsPerOwner: number
   private readonly outputRetentionChars: number
+  private readonly journalDir: string | undefined
+  private readonly journalTailChars: number
+  /** Journal files of this process's jobs, by job; records an orderly stop turned into interruptions stay. */
+  private readonly journalFiles = new Map<JobId, string>()
   private store = new Map<JobId, TrackedTask>()
   private counters = new Map<string, number>()
   /**
@@ -150,7 +193,10 @@ export class LocalJobRegistry extends JobRegistry {
     // Schemastery validates and fills the default before constructing the service.
     this.maxConcurrentJobsPerOwner = (config as Required<Config>).maxConcurrentJobsPerOwner
     this.outputRetentionChars = (config as Required<Config>).outputRetentionChars
+    this.journalDir = config.journalDir
+    this.journalTailChars = (config as Required<Config>).journalTailChars
     this.selfCtx = ctx
+    if (this.journalDir !== undefined) this.sweepJournal((config as Required<Config>).journalRetentionDays)
     ctx.effect(() => () => this.disposeAll(), 'jobs teardown')
   }
 
@@ -204,6 +250,7 @@ export class LocalJobRegistry extends JobRegistry {
       waitResolvers: new Set(),
     }
     this.store.set(id, job)
+    this.writeJournal(job)
 
     void hooks.done.then(
       (outcome) => { this.settle(job, outcome) },
@@ -500,6 +547,7 @@ export class LocalJobRegistry extends JobRegistry {
    */
   private settle(job: TrackedTask, outcome: JobOutcome): void {
     if (isTerminal(job.status)) return
+    this.forgetJournal(job)
     job.status = outcome.status
     job.detail = outcome.detail
     job.output = outcome.output
@@ -584,6 +632,97 @@ export class LocalJobRegistry extends JobRegistry {
     await Promise.all(ownerCleanups.map(cleanup => Promise.resolve(cleanup())))
   }
 
+  /** The journal directory of one session, or `undefined` when no journal is kept or the job has no owner. */
+  private sessionJournal(session: string | undefined): string | undefined {
+    return this.journalDir === undefined || session === undefined ? undefined : join(this.journalDir, session)
+  }
+
+  /** Leave a record that a job started, so a later process can report it if this one ends first. */
+  private writeJournal(job: TrackedTask): void {
+    const dir = this.sessionJournal(job.owner?.id)
+    if (dir === undefined) return
+    const file = join(dir, `${process.pid}-${job.id}.json`)
+    const entry: JournalEntry = {
+      pid: process.pid, id: job.id, kind: job.kind, label: job.label, startedAt: job.startedAt,
+      ...job.service ? { service: true } : {},
+    }
+    try {
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(file, JSON.stringify(entry))
+      this.journalFiles.set(job.id, file)
+    } catch (error: unknown) {
+      // The journal only improves what a restart can report; the job runs without it.
+      this.selfCtx.logger.warn(`jobs: cannot record ${job.id} in the journal: ${String(error)}`)
+    }
+  }
+
+  /** Remove the record of a job that ended while this process ran, except one an orderly stop interrupted. */
+  private forgetJournal(job: TrackedTask): void {
+    const file = this.journalFiles.get(job.id)
+    this.journalFiles.delete(job.id)
+    if (file === undefined || job.interrupted) return
+    rmSync(file, { force: true })
+  }
+
+  /** Mark a job the teardown is about to stop, with the end of what it printed, so the session can be told. */
+  private recordInterruption(job: TrackedTask): void {
+    const file = this.journalFiles.get(job.id)
+    if (file === undefined) return
+    job.interrupted = true
+    try {
+      this.pump(job)
+      const tail = job.tee.slice(-this.journalTailChars)
+      const entry: JournalEntry = {
+        pid: process.pid, id: job.id, kind: job.kind, label: job.label, startedAt: job.startedAt,
+        interruptedAt: Date.now(),
+        ...job.service ? { service: true } : {},
+        ...tail === '' ? {} : { outputTail: tail },
+      }
+      writeFileSync(file, JSON.stringify(entry))
+    } catch (error: unknown) {
+      // The record written at start still says the job was running when this process ended.
+      this.selfCtx.logger.warn(`jobs: cannot record the interruption of ${job.id}: ${String(error)}`)
+    }
+  }
+
+  /** Delete records nobody claimed within the retention period. */
+  private sweepJournal(retentionDays: number): void {
+    const root = this.journalDir
+    if (root === undefined) return
+    const oldest = Date.now() - retentionDays * 86_400_000
+    try {
+      for (const session of readdirSync(root)) {
+        const dir = join(root, session)
+        for (const name of readdirSync(dir)) {
+          const file = join(dir, name)
+          if (statSync(file).mtimeMs < oldest) rmSync(file, { force: true })
+        }
+      }
+    } catch (error: unknown) {
+      // A missing directory means nothing was ever recorded; any other failure leaves old records for the next start.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') this.selfCtx.logger.warn(`jobs: cannot sweep the journal: ${String(error)}`)
+    }
+  }
+
+  override interrupted(owner: Agent): InterruptedJob[] {
+    const dir = this.sessionJournal(owner.id)
+    if (dir === undefined) return []
+    const found: InterruptedJob[] = []
+    try {
+      for (const name of readdirSync(dir)) {
+        const file = join(dir, name)
+        const { pid, ...entry } = JSON.parse(readFileSync(file, 'utf8')) as JournalEntry
+        // A record without an orderly stop belongs to a process that may still be running.
+        if (entry.interruptedAt === undefined && processAlive(pid)) continue
+        rmSync(file, { force: true })
+        found.push(entry)
+      }
+    } catch (error: unknown) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') this.selfCtx.logger.warn(`jobs: cannot read the journal: ${String(error)}`)
+    }
+    return found.sort((a, b) => a.startedAt - b.startedAt)
+  }
+
   /**
    * Cancel jobs during teardown with per-job containment. A throwing cancel
    * force-fails the record and reports a possible orphan; a cancel that returns
@@ -600,6 +739,7 @@ export class LocalJobRegistry extends JobRegistry {
       // record too, so a throwing cancel must not be the one path that
       // announces an unreported completion into a disposing owner.
       job.reported = true
+      this.recordInterruption(job)
       try {
         job.cancel(reason)
         job.status = 'stopping'

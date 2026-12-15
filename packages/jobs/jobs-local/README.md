@@ -33,7 +33,7 @@ Choose it when jobs should live in the harness process and die with it. Avoid it
 
 ### Minimal configuration
 
-Loading the plugin registers `ctx.jobs`; `maxConcurrentJobsPerOwner` is optional and defaults to `10`.
+Loading the plugin registers `ctx.jobs`; every field is optional. The shipped bundle sets `journalDir` to `$TA_HOME/jobs`.
 
 ```yaml
 - name: '@eddym06/traceagent-jobs-local'
@@ -42,6 +42,9 @@ Loading the plugin registers `ctx.jobs`; `maxConcurrentJobsPerOwner` is optional
 | Field | Default | Meaning |
 |---|---|---|
 | `maxConcurrentJobsPerOwner` | `10` | Maximum `running` plus `stopping` jobs per exact owner, or in the shared unowned bucket |
+| `journalDir` | none | Directory where each running job leaves a record, so a later process can report the jobs a restart ended |
+| `journalTailChars` | `4000` | Characters of a job's last output recorded when the process stops in an orderly way |
+| `journalRetentionDays` | `14` | Days an unclaimed record is kept |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-jobs-local) is the exhaustive source for the accepted field.
 
@@ -52,6 +55,10 @@ The limit counts the exact owner's `running` and `stopping` records; all unowned
 ### Lifecycle
 
 Jobs belong to their owner and backend, not to the producer tool, so producer or controller reloads do not stop them. When an agent that owns jobs is disposed, its jobs are cancelled, their producers awaited, and their snapshots removed; service disposal does the same for every remaining job. A cancellation that throws during teardown force-fails the record and warns that the work may be orphaned, so teardown never deadlocks.
+
+### Jobs a restart ended
+
+With `journalDir` set, a job writes a small record when it starts and removes it when it ends. Teardown keeps the record and adds the stop time and the end of the output. `interrupted(owner)` returns the records of that owner's session once: those marked by an orderly stop, and those left by a process that no longer exists. The processes themselves do not survive, and nothing a job prints after the stop is recorded.
 
 ### What can go wrong
 
@@ -128,7 +135,7 @@ No direct invalidation; the named consumers own any request-prefix changes.
 
 These limits define when the registry is a poor fit. They are current package constraints, not a task backlog.
 
-- **Jobs are process-local** — records die with the harness process; durable or cross-restart execution needs a separate backend implementing the seam.
+- **Jobs are process-local** — records die with the harness process; the journal only lets a later process report the jobs that ended, it does not continue them. Durable execution needs a separate backend implementing the seam.
 - **A silently ineffective cancel can stall teardown and hold capacity** — if `cancel` returns without settling `done`, the registry cannot distinguish it from a slow stop; the job keeps one bucket slot for the rest of the service lifetime, and only an explicit throw can be force-failed safely.
 
 <a id="dev-note"></a>

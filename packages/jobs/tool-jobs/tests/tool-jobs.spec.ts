@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import { ToolCallId } from '@eddym06/traceagent-llm'
@@ -13,6 +16,7 @@ import LocalJobRegistry from '@eddym06/traceagent-jobs-local'
 import type { JobHooks, JobOutcome, JobSnapshot, JobStart } from '@eddym06/traceagent-jobs'
 import * as ToolTasks from '@eddym06/traceagent-tool-jobs'
 import { formatJobDuration, statusLine } from '@eddym06/traceagent-tool-jobs'
+import { interruptedNotice } from '../src/interrupted.ts'
 
 const testToolSignal = new AbortController().signal
 
@@ -938,5 +942,44 @@ describe('completion notices', () => {
     p2.settle({ status: 'failed' })
     await tick()
     expect(inject).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('jobs a restart ended', () => {
+  it('tells a reopened session what its earlier process left running, without waking the model', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ta-tool-jobs-'))
+    const sessionDir = join(dir, 'reopened')
+    mkdirSync(sessionDir, { recursive: true })
+    writeFileSync(join(sessionDir, 'old.json'), JSON.stringify({
+      pid: 2_147_483_000, id: 'bash-2', kind: 'bash', label: 'python train.py --epochs 90',
+      startedAt: 0, interruptedAt: 14 * 60_000, outputTail: 'epoch 61/90 loss 0.31',
+    }))
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(AgentRegistry)
+    await ctx.plugin(LocalJobRegistry, { journalDir: dir })
+    await ctx.plugin(ToolTasks, {})
+    const injected: { content: { text: string }[]; source: { form?: string } }[] = []
+    const followup = vi.fn()
+    fakeAgent(ctx, 'reopened', { inject: message => void injected.push(message as never), followup })
+
+    expect(injected).toHaveLength(1)
+    const text = injected[0]!.content[0]!.text
+    expect(text).toContain('bash-2: `python train.py --epochs 90` — it had run 14 min.')
+    expect(text).toContain('epoch 61/90 loss 0.31')
+    expect(text).toContain('Their ids are no longer valid')
+    expect(injected[0]!.source.form).toBe('notice')
+    expect(followup).not.toHaveBeenCalled()
+  })
+
+  it('words a crash, a service and a long list', () => {
+    const job = { kind: 'bash' as const, startedAt: 0 }
+    const text = interruptedNotice([
+      { ...job, id: 'bash-1', label: 'npm run dev', service: true },
+      ...[2, 3, 4, 5, 6, 7].map(n => ({ ...job, id: `bash-${String(n)}`, label: `job ${String(n)}`, interruptedAt: 60_000 })),
+    ])
+    expect(text).toContain('bash-1 (a service): `npm run dev` — the stop was not recorded.')
+    expect(text).toContain('- and 2 more')
   })
 })

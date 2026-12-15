@@ -16,6 +16,8 @@ Packaged Desktop builds read `https://actualizador-de-traceagent.vercel.app/_/ha
 
 Settings → General → Updates shows the version this installation runs (`Version v0.1.9`): the checkout's root `package.json`, or the app's own manifest outside a checkout, and `app.getVersion()` in the packaged Desktop. When a release is on offer it also shows the offered `v<version>` next to the commit.
 
+While the Desktop downloads a release, the same row shows the percentage and megabytes received. Pressing install moves the window to the installing page, which shows the same progress and then "Installing the update…" until the application restarts; if the download fails the window returns to the application. The jobs a restart ended are reported to their session when it is opened again ([note](../.agents/notes/implemented/feature/2026-12-15-jobs-interrupted-by-restart-are-reported.md)).
+
 ## Update Island UI and `/_ta/updater`
 
 After a successful update, `applyIncrementalUpdate` stores `pendingReleaseNotes` (`{ file, version, markdown, updatedAt }`) in `~/.ta/updater.json`. [`packages/host/open-in-app/src/index.ts`](../packages/host/open-in-app/src/index.ts) exposes `GET/POST /_ta/updater` (`check`, `apply`, `setAutoUpdate`, and `dismissNotes`).

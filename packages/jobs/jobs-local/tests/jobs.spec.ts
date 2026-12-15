@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, readdirSync, utimesSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import { Session, SessionId } from '@eddym06/traceagent-session'
@@ -1229,5 +1232,80 @@ describe('lead agent control', () => {
     expect(() => ctx.jobs.read(childJob, stranger)).toThrow('belongs to another session')
     expect(() => ctx.jobs.kill(childJob, grandchild)).toThrow('belongs to another session')
     expect(ctx.jobs.list(stranger)).toEqual([])
+  })
+})
+
+describe('job journal', () => {
+  async function journaled(dir: string) {
+    const ctx = await harness({ journalDir: dir, journalTailChars: 20 })
+    const agent = stubAgent(ctx, 'journal-session')
+    ctx.agents.register(agent)
+    return { ctx, agent }
+  }
+  const tmp = () => mkdtempSync(join(tmpdir(), 'ta-jobs-'))
+
+  it('forgets a job that ends while its process runs', async () => {
+    const dir = tmp()
+    const { ctx, agent } = await journaled(dir)
+    const task = producer({ owner: agent })
+    ctx.jobs.start(task.spec)
+    expect(readdirSync(join(dir, 'journal-session'))).toHaveLength(1)
+    task.settle({ status: 'completed' })
+    await tick()
+    expect(readdirSync(join(dir, 'journal-session'))).toEqual([])
+    expect(ctx.jobs.interrupted(agent)).toEqual([])
+  })
+
+  it('reports a job an orderly stop ended, once, with the end of its output', async () => {
+    const dir = tmp()
+    const first = await journaled(dir)
+    const task = producer({
+      owner: first.agent, label: 'python train.py', service: true,
+      readOutput: () => 'epoch 1 loss 0.9\nepoch 2 loss 0.7\n',
+      cancel() { task.settle({ status: 'killed', detail: 'owner disposed' }) },
+    })
+    first.ctx.jobs.start(task.spec)
+    await disposeAgentScope(first.agent)
+
+    // A new process: same directory, same session id.
+    const second = await journaled(dir)
+    const [job, ...rest] = second.ctx.jobs.interrupted(second.agent)
+    expect(rest).toEqual([])
+    expect(job).toMatchObject({ id: 'bash-1', kind: 'bash', label: 'python train.py', service: true })
+    expect(job?.interruptedAt).toBeTypeOf('number')
+    expect(job?.outputTail).toBe('epoch 1 loss 0.9\nepoch 2 loss 0.7\n'.slice(-20))
+    expect(second.ctx.jobs.interrupted(second.agent)).toEqual([])
+  })
+
+  it('reports a record left by a process that no longer exists, but not one a live process still owns', async () => {
+    const dir = tmp()
+    const { ctx, agent } = await journaled(dir)
+    const sessionDir = join(dir, 'journal-session')
+    mkdirSync(sessionDir, { recursive: true })
+    const entry = { id: 'bash-4', kind: 'bash', label: 'npm run build', startedAt: 5 }
+    writeFileSync(join(sessionDir, 'dead.json'), JSON.stringify({ ...entry, pid: 2_147_483_000 }))
+    writeFileSync(join(sessionDir, 'alive.json'), JSON.stringify({ ...entry, id: 'bash-5', pid: process.pid }))
+    expect(ctx.jobs.interrupted(agent).map(job => job.id)).toEqual(['bash-4'])
+    expect(readdirSync(sessionDir)).toEqual(['alive.json'])
+  })
+
+  it('keeps nothing across processes without a journal directory', async () => {
+    const ctx = await harness()
+    const agent = stubAgent(ctx, 'none')
+    ctx.agents.register(agent)
+    ctx.jobs.start(producer({ owner: agent }).spec)
+    expect(ctx.jobs.interrupted(agent)).toEqual([])
+  })
+
+  it('deletes records older than the retention period at start', async () => {
+    const dir = tmp()
+    const sessionDir = join(dir, 'old-session')
+    mkdirSync(sessionDir, { recursive: true })
+    const file = join(sessionDir, 'old.json')
+    writeFileSync(file, '{}')
+    const longAgo = new Date(Date.now() - 30 * 86_400_000)
+    utimesSync(file, longAgo, longAgo)
+    await harness({ journalDir: dir })
+    expect(readdirSync(sessionDir)).toEqual([])
   })
 })

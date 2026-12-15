@@ -9,11 +9,12 @@
 import { Context, Service } from '@eddym06/cordis'
 import type { Agent } from '@eddym06/traceagent-agent'
 import type {
-  JobDoneListener, JobId, JobPeek, JobRead, JobSnapshot, JobStart, JobsChangedListener,
+  InterruptedJob, JobDoneListener, JobId, JobPeek, JobRead, JobSnapshot, JobStart, JobsChangedListener,
 } from './types.ts'
 
 export { JobId } from './types.ts'
 export type {
+  InterruptedJob,
   JobDoneListener,
   JobHooks,
   JobKind,
@@ -142,6 +143,18 @@ export abstract class JobRegistry extends Service {
    * @returns snapshot at settlement or timeout.
    */
   abstract wait(id: JobId, timeoutMs: number, caller?: Agent, signal?: AbortSignal): Promise<JobSnapshot>
+
+  /**
+   * Take the jobs this owner's session left running in an earlier process. Each
+   * job is returned once and then forgotten. A registry that keeps nothing
+   * across processes returns none.
+   * @param owner - agent whose session is asked about.
+   * @returns the interrupted jobs, oldest first.
+   */
+  interrupted(owner: Agent): InterruptedJob[] {
+    void owner
+    return []
+  }
 
   /**
    * Register an effect-scoped completion listener. It receives the settlements

@@ -136,6 +136,28 @@ export interface JobSnapshot {
   reported: boolean
 }
 
+/**
+ * A job that was still running when the process that started it ended: the
+ * application restarted, closed, or crashed. Its work did not continue, and
+ * what it printed afterwards was never recorded.
+ */
+export interface InterruptedJob {
+  /** The id the job had in the earlier run; the current registry may reuse it for another job. */
+  id: string
+  /** The producer kind it was registered with. */
+  kind: JobKind
+  /** The producer-supplied one-line label (the command). */
+  label: string
+  /** True when it was registered as a service. */
+  service?: true
+  /** Epoch ms when it started. */
+  startedAt: number
+  /** Epoch ms when the stop was recorded; absent after a crash, when nothing could be recorded. */
+  interruptedAt?: number
+  /** The end of what it had printed, present only when the stop was orderly. */
+  outputTail?: string
+}
+
 /** Output and post-read state returned by {@link JobRegistry.read}. */
 export interface JobRead {
   /**
