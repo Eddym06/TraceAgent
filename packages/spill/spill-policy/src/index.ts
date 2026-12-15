@@ -196,7 +196,7 @@ export function apply(ctx: Context, config: Config): void {
             'TraceAgent shortens repetitive terminal output; the program did not print these marks, so do not search files for them or copy them into code.',
             ...minRun === undefined ? [] : ['A line ending in (Nx) is that line printed N times in a row: "Save checkpoint (4x)" is four identical lines.'],
             ...counterRun === undefined ? [] : ['A line holding (a..b) is the same line printed once for each number from a to b: "Cleaning (1..40)/40" is "Cleaning 1/40" through "Cleaning 40/40".'],
-            ...similarRun === undefined ? [] : ['A line ending in (Nx, varying: name low–high) stands for N lines like it whose numbers moved within those ranges; the line shown is the first of them.'],
+            ...similarRun === undefined ? [] : ['A line ending in (Nx, varying: name low–high) stands for N lines like it whose numbers moved within those ranges; the line shown is the first of them and the order of the values is not kept.'],
             ...pathRun === undefined ? [] : ['In a list of paths, a path starting with …/ shares its leading directories with the full paths that open and close that list.'],
             ...carriageReturns ? ['A progress line that was redrawn in place shows only its last state.'] : [],
           ].join(' ')
