@@ -4,6 +4,7 @@
  * @module @eddym06/traceagent-tool-bash/background
  */
 
+import { formatLimit } from '@eddym06/traceagent-shell'
 import type { ShellProcess, ShellRunResult } from '@eddym06/traceagent-shell'
 
 /**
@@ -54,8 +55,26 @@ export const MOVED_PREFIX = 'The command was still running after '
  * @param waitedMs - how long the call waited before moving it.
  * @returns the model-visible text.
  */
-export function movedNotice(jobId: string, startedAt: number, waitedMs: number): string {
+export function movedNotice(jobId: string, startedAt: number, waitedMs: number, timeoutMs?: number): string {
   return `${MOVED_PREFIX}${String(Math.round(waitedMs / 1000))}s, so it was moved to the background as job ${jobId} `
     + `(started ${new Date(startedAt).toISOString()}). It keeps running: continue with other work, check it later with job_output, or stop it with job_kill. `
-    + 'Its timeout still counts from the start, and its output arrives when it ends.'
+    + (timeoutMs === undefined
+      ? 'Its timeout still counts from the start, and its output arrives when it ends.'
+      : `It is stopped ${formatLimit(timeoutMs)} after its start if it has not ended (pass your own timeoutMs for longer work), and its output arrives when it ends.`)
+}
+
+/**
+ * The text a model reads when a command it started in the background is running.
+ * @param jobId - registry id of the new job.
+ * @param service - true when the job is a service with no deadline.
+ * @param timeoutMs - the deadline the job runs under, when it has one.
+ * @returns the model-visible text.
+ */
+export function backgroundStartedText(jobId: string, service: boolean, timeoutMs: number | undefined): string {
+  if (service) {
+    return `started background job ${jobId} as a service: it has no timeout and runs until you stop it with job_kill or the session ends. Read its log with job_output.`
+  }
+  return timeoutMs === undefined
+    ? `started background job ${jobId}`
+    : `started background job ${jobId}; it is stopped after ${formatLimit(timeoutMs)} if it has not ended (set your own timeoutMs for longer work, or service: true for a server).`
 }

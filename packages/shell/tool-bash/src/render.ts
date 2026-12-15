@@ -4,6 +4,7 @@
  * @module @eddym06/traceagent-tool-bash/render
  */
 
+import { outputHeldOpenMarker } from '@eddym06/traceagent-shell'
 import type { ShellProcessRead, ShellRunResult, ShellSandboxInfo, CollectedOutput } from '@eddym06/traceagent-shell'
 import type { SandboxMode } from '@eddym06/traceagent-sandbox'
 import { escalationHintMarker, sandboxDenialMarker } from '@eddym06/traceagent-sandbox'
@@ -51,6 +52,7 @@ export function renderResult(
   }
   // A command may trap SIGTERM and exit 0 after timeout; still report interruption.
   if (result.timedOut) markers.push(`[timed out after ${result.timeoutMs}ms]`)
+  if (result.outputHeldOpen === true) markers.push(outputHeldOpenMarker())
   if (result.signal !== null) {
     markers.push(`[killed by signal: ${result.signal}]`)
   } else if (result.exitCode !== 0) {

@@ -242,12 +242,15 @@
         # The whole output reaches spill-policy, which folds, saves, and summarizes it; a smaller cap would
         # cut to the tail before the summary reads it.
         maxOutputBytes: 400000
+        # A call that sets its own timeoutMs may run up to a day; one that sets none gets the tool's safety limit.
+        maxTimeoutMs: 86400000
 
     - id: pwsh-sandbox
       name: '@eddym06/traceagent-pwsh-sandbox'
       disabled: !!js process.platform !== 'win32'
       config:
         maxOutputBytes: 400000
+        maxTimeoutMs: 86400000
 
     - id: approval
       name: '@eddym06/traceagent-user-approval'

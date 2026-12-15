@@ -222,7 +222,7 @@ describe('Linux scope establishment and quiescence', () => {
     child.exit(null, 'SIGTERM')
     child.stdout.end()
     child.stderr.end()
-    await expect(handle.done).resolves.toEqual({ exitCode: null, signal: 'SIGTERM' })
+    await expect(handle.done).resolves.toMatchObject({ exitCode: null, signal: 'SIGTERM' })
     await expect(handle.waitForExit()).resolves.toBe(true)
     expect(existsSync(linuxLaunchFilesFromLocator(requestPath).directory)).toBe(false)
   })

@@ -33,8 +33,10 @@ export type {
   TaEnvironment,
   TaEnvironmentKey,
 } from './types.ts'
-export { parseExitStatus } from './render.ts'
+export { parseExitStatus, outputHeldOpenMarker } from './render.ts'
 export { runDetachable } from './detach.ts'
+export { killAfter, formatLimit } from './deadline.ts'
+export type { BackgroundDeadline } from './deadline.ts'
 export type { DetachableRun, DetachableRunOptions } from './detach.ts'
 export type { ParsedExitStatus } from './render.ts'
 

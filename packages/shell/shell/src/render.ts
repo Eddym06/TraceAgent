@@ -7,6 +7,14 @@
  */
 
 /**
+ * The marker a shell tool appends when a command left a child process running that still holds its output open.
+ * @returns the model-facing line.
+ */
+export function outputHeldOpenMarker(): string {
+  return '[the command ended but left a child process running that still holds its output open; what it prints later is not captured. To follow a long-running program, start the program itself with run_in_background]'
+}
+
+/**
  * The exit status recovered from a rendered result, with the output body that
  * status was split off from.
  */

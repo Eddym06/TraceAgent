@@ -61,7 +61,7 @@ function producer(overrides: Partial<Omit<JobStart, 'run'> & JobHooks> = {}) {
   let settle!: (outcome: JobOutcome) => void
   let reject!: (error: unknown) => void
   const cancels: (string | undefined)[] = []
-  const { kind = 'bash', label = 'sleep 60', owner, outputLimitBytes, ...hookOverrides } = overrides
+  const { kind = 'bash', label = 'sleep 60', owner, outputLimitBytes, service, ...hookOverrides } = overrides
   const hooks: JobHooks = {
     cancel(reason) { cancels.push(reason) },
     done: new Promise<JobOutcome>((res, rej) => { settle = res; reject = rej }),
@@ -72,6 +72,7 @@ function producer(overrides: Partial<Omit<JobStart, 'run'> & JobHooks> = {}) {
     label,
     ...owner !== undefined ? { owner } : {},
     ...outputLimitBytes !== undefined ? { outputLimitBytes } : {},
+    ...service === true ? { service: true as const } : {},
     run: () => hooks,
   }
   return { spec, settle, reject, cancels }
@@ -287,6 +288,14 @@ describe('LocalJobRegistry reads and settlement', () => {
     expect(read.text).toBe('rest')
     expect(read.snapshot).toMatchObject({ status: 'completed', detail: 'exit code: 0', reported: true })
     expect(read.snapshot.finishedAt).toBeTypeOf('number')
+  })
+
+  it('marks a job registered as a service, and no other', async () => {
+    const ctx = await harness()
+    const server = ctx.jobs.start(producer({ service: true }).spec)
+    const ordinary = ctx.jobs.start(producer().spec)
+    expect(ctx.jobs.get(server)).toMatchObject({ service: true })
+    expect(ctx.jobs.get(ordinary)).not.toHaveProperty('service')
   })
 
   it('projects a producer-owned model output limit into reads and snapshots', async () => {

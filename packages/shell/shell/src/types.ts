@@ -131,6 +131,8 @@ export interface ShellRunResult {
   aborted: boolean
   /** The effective timeout applied to this run (after defaulting/capping). */
   timeoutMs: number
+  /** Set when a child process outlived the command and kept its output open, so what it prints later is not collected. */
+  outputHeldOpen?: true
   stdout: CollectedOutput
   stderr: CollectedOutput
   /** Sandbox execution facts, absent for an unsandboxed executor. */

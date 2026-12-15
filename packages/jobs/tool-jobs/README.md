@@ -30,7 +30,7 @@ Load this plugin in any composition where the agent should start, observe, and s
 ### The three tools
 
 - `job_output(job_id, wait?, timeout_ms?)` — Read a job's output; while the job runs, a `[started <ISO time>, running for <duration>]` line precedes the status line, and `job_list` shows the same clause, so a model returning to a job can tell how long it has run. Every job snapshot carries `startedAt` and `runningMs`. Stream jobs return only the output since the previous read; final-output jobs return their result after settlement. Every response ends with `[status: ...]`. Reads are non-blocking unless `wait: true`, which waits up to the configured cap and leaves a still-running job alive on timeout.
-- `job_list()` — List your background jobs with their ids, kinds, and statuses, one per line: `<id> [<kind>] <status> — <label>`.
+- `job_list()` — List your background jobs with their ids, kinds, and statuses, one per line: `<id> [<kind>] <status> — <label>`, with `[<kind>, service]` for a job registered as a service.
 - `job_kill(job_id, reason?)` — Request cancellation of a running job immediately; the job settles as `killed` once its work actually stops. A terminal job returns its current snapshot, and the optional reason is recorded and forwarded to the job.
 
 The three tools return `{ text, job }`, `PublicJobSnapshot[]`, and `{ outcome: 'cancellation-requested' | 'already-finished', job }` respectively. A public snapshot carries id, kind, label, status/detail, and start/finish times and omits ownership and notification bookkeeping. All three render through generic UI cards: `read` for output and list, `execute` for kill.
@@ -124,7 +124,7 @@ Every request in this plugin's registration scope contains this guidance. Agent-
 ##### Background-job guidance
 
 ```markdown
-Track every background job id you start. You are notified in-session when a job finishes — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job's work. Before giving a final answer, collect every still-relevant job with job_output (set wait: true only when you are genuinely blocked on it), and job_kill jobs that stopped mattering.
+Track every background job id you start. You are notified in-session when a job finishes, and reminded to review one that keeps running (2, 10, 30 and 60 minutes after it started; a service is never reminded) — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job's work. When nothing else is left to do while a job runs, end your turn with a short note on what is running: you are woken when it finishes, so do not stay blocked on it. Set wait: true only for a job you expect to end within about a minute and need before your next step. Before a final answer that depends on a job, read it with job_output, and job_kill jobs that stopped mattering.
 ```
 
 #### Token effect

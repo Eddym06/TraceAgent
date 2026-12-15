@@ -209,7 +209,7 @@ describe('Windows parent runner contract', () => {
     child.emit('close', 127, null)
     child.targetStdout.end()
     child.targetStderr.end()
-    await expect(handle.done).resolves.toEqual({ exitCode: 7, signal: null })
+    await expect(handle.done).resolves.toMatchObject({ exitCode: 7, signal: null })
     await expect(handle.waitForExit()).rejects.toThrow('exit code 127')
   })
 
@@ -416,7 +416,7 @@ describe('Windows parent runner contract', () => {
     child.emit('message', { type: 'target-exit', exitCode: 7 })
     child.targetStdout.end()
     child.targetStderr.end()
-    await expect(handle.done).resolves.toEqual({ exitCode: 7, signal: null })
+    await expect(handle.done).resolves.toMatchObject({ exitCode: 7, signal: null })
 
     launched.result.owner.signal('SIGTERM')
     expect(child.pendingSendCallbacks).toHaveLength(1)
@@ -427,7 +427,7 @@ describe('Windows parent runner contract', () => {
     expect(child.killed).toEqual([])
     child.connected = false
     child.emit('close', 0, null)
-    await expect(handle.done).resolves.toEqual({ exitCode: 7, signal: null })
+    await expect(handle.done).resolves.toMatchObject({ exitCode: 7, signal: null })
     await expect(handle.waitForExit()).resolves.toBe(true)
   })
 

@@ -52,6 +52,15 @@ describe('job review schedule', () => {
     expect(injected).toHaveLength(0)
   })
 
+  it('never reviews a service, which is meant to keep running', () => {
+    const { job, notify, advance, injected, timers } = setup([120])
+    Object.assign(job, { service: true })
+    notify()
+    advance(3_600_000)
+    expect(timers).toHaveLength(0)
+    expect(injected).toHaveLength(0)
+  })
+
   it('an empty schedule disables reviews', () => {
     const { notify, timers } = setup([])
     expect(() => { notify() }).toThrow()

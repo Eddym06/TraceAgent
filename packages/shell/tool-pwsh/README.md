@@ -46,7 +46,8 @@ The single config field toggles background support.
 | Field | Default | Meaning |
 |---|---|---|
 | `enableRunInBackground` | `true` | Expose `run_in_background`; when `false`, forced background calls are rejected |
-| `moveToBackgroundMs` | `120000` | How long a foreground pwsh command is waited for before it moves to the background as a job; `0` turns the move off. It needs the job runtime, and a command whose own `timeoutMs` is not longer than this never moves. A command with no `timeoutMs` may then run up to the executor's cap while it waits |
+| `moveToBackgroundMs` | `120000` | How long a foreground pwsh command is waited for before it moves to the background as a job; `0` turns the move off. It needs the job runtime, and a command whose own `timeoutMs` is not longer than this never moves. A command with no `timeoutMs` gets `safetyTimeoutMs` while it waits |
+| `safetyTimeoutMs` | `600000` | Time limit for a command that sets no `timeoutMs` and runs in the background, from the start or after moving there; a service has none. A `timeoutMs` the model sets is used as given, up to the executor's `maxTimeoutMs` |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-pwsh) is the exhaustive source for every accepted field and its JSDoc; the generated [tool catalog](../../../docs/tool-catalog.md#eddym06traceagent-tool-pwsh) carries the full argument schema.
 
@@ -153,7 +154,7 @@ Prefix-stable while visibility and the tool definition are unchanged. A restrict
 
 #### What the model sees
 
-The renderer emits the data-dependent stdout tail, then optional `[stderr]` and the stderr tail. Conditional lines are exactly `[output truncated; full output: <path-or-(unavailable)>]`, `[sandbox: file access denied under <mode> mode]` plus the escalation hint `[sandbox: escalation available — …]` (only when the composition advertises escalation), `[timed out after <timeoutMs>ms]`, `[killed by signal: <signal>]`, and `[exit code: <exitCode>]` (nonzero exits only); an empty body renders as `(no output)`.
+The renderer emits the data-dependent stdout tail, then optional `[stderr]` and the stderr tail. Conditional lines are exactly `[output truncated; full output: <path-or-(unavailable)>]`, `[sandbox: file access denied under <mode> mode]` plus the escalation hint `[sandbox: escalation available — …]` (only when the composition advertises escalation), `[timed out after <timeoutMs>ms]`, `[the command ended but left a child process running that still holds its output open; …]` (when a descendant kept the output pipe open for the whole `graceMs` after the command exited, so what it prints later is not captured), `[killed by signal: <signal>]`, and `[exit code: <exitCode>]` (nonzero exits only); an empty body renders as `(no output)`.
 
 #### Token effect
 
@@ -181,7 +182,7 @@ Append-only; newly visible content follows the reusable request prefix and does 
 
 #### What the model sees
 
-A foreground `pwsh` call that is still running after `moveToBackgroundMs` (two minutes by default) stops blocking the model: the command keeps running as a `pwsh` job and the call returns the job id, the start time, and how long it waited. The model keeps working and checks the job with `job_output` (which then reports when the job started and how long it has run) or stops it with `job_kill`. The timeout the model set still counts from the start of the command, and the output arrives when the command ends, because a command moved after it started has no incremental output to read. A command that ends within the wait behaves exactly as before. This is separate from `run_in_background`, which the model chooses up front; the move is a safety net for commands whose length it could not predict.
+A foreground `pwsh` call that is still running after `moveToBackgroundMs` (two minutes by default) stops blocking the model: the command keeps running as a `pwsh` job and the call returns the job id, the start time, and how long it waited. The model keeps working and checks the job with `job_output` (which then reports when the job started and how long it has run) or stops it with `job_kill`. The timeout the model set (or `safetyTimeoutMs`, which the notice names) still counts from the start of the command, and the output arrives when the command ends, because a command moved after it started has no incremental output to read. A command that ends within the wait behaves exactly as before. This is separate from `run_in_background`, which the model chooses up front; the move is a safety net for commands whose length it could not predict. A background command is stopped when its own `timeoutMs`, or `safetyTimeoutMs` if it set none, passes, and the job ends as `killed` with `timed out after <ms>ms`. `service: true` starts a server or other process meant to stay up: it runs in the background with no timeout, is listed as a service, is never sent review reminders, and runs until `job_kill` or the end of the session; combining it with `timeoutMs` is rejected.
 
 #### Token effect
 

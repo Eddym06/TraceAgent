@@ -50,6 +50,7 @@ interface TrackedTask {
   kind: JobKind
   label: string
   outputLimitBytes: number | undefined
+  service: true | undefined
   /** Exact lifecycle owner; session-id authorization is derived from it. */
   owner: Agent | undefined
   cancel: (reason?: string) => void
@@ -184,6 +185,7 @@ export class LocalJobRegistry extends JobRegistry {
       kind: spec.kind,
       label: spec.label,
       outputLimitBytes: spec.outputLimitBytes,
+      service: spec.service,
       owner: spec.owner,
       cancel: hooks.cancel.bind(hooks),
       readOutput: hooks.readOutput?.bind(hooks),
@@ -449,6 +451,7 @@ export class LocalJobRegistry extends JobRegistry {
       kind: job.kind,
       label: job.label,
       ...job.outputLimitBytes !== undefined ? { outputLimitBytes: job.outputLimitBytes } : {},
+      ...job.service === true ? { service: true as const } : {},
       ...ownerSession !== undefined ? { ownerSession } : {},
       status: job.status,
       ...job.detail !== undefined ? { detail: job.detail } : {},

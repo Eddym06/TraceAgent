@@ -79,7 +79,7 @@
           },
           "timeoutMs": {
             "type": "number",
-            "description": "Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry."
+            "description": "Timeout in milliseconds; the command is killed when it expires. Without it, a command that runs in the background is stopped after 10 min: set your own for work that needs longer."
           },
           "workdir": {
             "type": "string",
@@ -87,7 +87,11 @@
           },
           "run_in_background": {
             "type": "boolean",
-            "description": "Run in the background and return a job id immediately (collect with job_output, stop with job_kill). No timeout applies."
+            "description": "Run in the background and return a job id immediately (collect with job_output, stop with job_kill). Stopped after timeoutMs, or after the default limit when it is not set."
+          },
+          "service": {
+            "type": "boolean",
+            "description": "Run a server or other process meant to stay up (dev server, watcher, tunnel) in the background with no timeout. It runs until you stop it with job_kill or the session ends. Implies run_in_background; do not set timeoutMs."
           },
           "sandbox_permissions": {
             "type": "string",

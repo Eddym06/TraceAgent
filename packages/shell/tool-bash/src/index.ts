@@ -21,10 +21,10 @@ import type {} from '@eddym06/traceagent-shell-env'
 import type { SandboxExecutionPolicy, SandboxMode } from '@eddym06/traceagent-sandbox'
 import { ESCALATION_TARGETS, approveEscalation, canonicalPath, validateEscalationArgs } from '@eddym06/traceagent-sandbox'
 import type { SandboxPolicyService } from '@eddym06/traceagent-sandbox-policy'
-import { TA_ENV_PREFIX, runDetachable } from '@eddym06/traceagent-shell'
+import { TA_ENV_PREFIX, formatLimit, killAfter, runDetachable } from '@eddym06/traceagent-shell'
 import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 import type { DetachableRun, ShellRunResult } from '@eddym06/traceagent-shell'
-import { MOVED_PREFIX, movedNotice, processOutcome, settledOutcome } from './background.ts'
+import { MOVED_PREFIX, backgroundStartedText, movedNotice, processOutcome, settledOutcome } from './background.ts'
 import { parseExitStatus, renderProcessRead, renderResult } from './render.ts'
 
 export const name = 'tool-bash'
@@ -39,12 +39,18 @@ export interface Config {
    * (default 120000; 0 turns the move off). Needs background jobs; a command whose own `timeoutMs` is not longer never moves.
    */
   moveToBackgroundMs?: number
+  /**
+   * Time limit, in milliseconds, for a command that sets no `timeoutMs` and runs in the background, either from the
+   * start or after moving there (default 600000). A server started with `service: true` has none.
+   */
+  safetyTimeoutMs?: number
 }
 
 /** Runtime configuration schema for the bash tool plugin. */
 export const Config: z<Config> = z.object({
   enableRunInBackground: z.boolean().default(true),
   moveToBackgroundMs: z.number().min(0).default(120_000),
+  safetyTimeoutMs: z.number().min(1).default(600_000),
 })
 
 /** Parsed tool args; execute validates value constraints absent from ParameterSchemaSpec. */
@@ -54,6 +60,7 @@ interface BashToolArgs {
   timeoutMs?: number
   workdir?: string
   run_in_background?: boolean
+  service?: boolean
   sandbox_permissions?: string
   justification?: string
 }
@@ -73,12 +80,17 @@ function validateBashArgs(args: BashToolArgs): void {
   validateEscalationArgs(args.sandbox_permissions, args.justification)
 }
 
-function bashDescription(backgroundEnabled: boolean, escalationModes: readonly SandboxMode[], moveToBackgroundMs: number): string {
+function bashDescription(
+  backgroundEnabled: boolean,
+  escalationModes: readonly SandboxMode[],
+  moveToBackgroundMs: number,
+  safetyTimeoutMs: number,
+): string {
   const moved = backgroundEnabled && moveToBackgroundMs > 0
-    ? ` A command still running after ${String(Math.round(moveToBackgroundMs / 1000))}s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its \`timeoutMs\` still counts from the start), and its output arrives when it ends. Keep working meanwhile and check it with \`job_output\`.`
+    ? ` A command still running after ${String(Math.round(moveToBackgroundMs / 1000))}s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its \`timeoutMs\` still counts from the start; without one it is stopped after ${formatLimit(safetyTimeoutMs)}), and its output arrives when it ends. Keep working meanwhile and check it with \`job_output\`.`
     : ''
   const background = backgroundEnabled
-    ? `Set \`run_in_background: true\` for long-running commands: the call returns a job id immediately; read its output with \`job_output\` and stop it with \`job_kill\`.${moved}`
+    ? `Set \`run_in_background: true\` for long-running commands: the call returns a job id immediately; read its output with \`job_output\` and stop it with \`job_kill\`. A background command without \`timeoutMs\` is stopped after ${formatLimit(safetyTimeoutMs)}, so set your own for longer work. For a server or other process that must stay up, set \`service: true\`: it has no timeout and runs until you stop it with \`job_kill\` or the session ends.${moved}`
     : 'Background execution is not available; long-running commands must finish within the timeout.'
   const base = 'Execute a bash command (`bash -c`) and return its stdout/stderr. '
     + 'Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — '
@@ -178,6 +190,7 @@ function canonicalBashResult(result: ShellRunResult) {
     timedOut: result.timedOut,
     aborted: result.aborted,
     timeoutMs: result.timeoutMs,
+    ...result.outputHeldOpen === true ? { outputHeldOpen: true } : {},
     stdout: output(result.stdout),
     stderr: output(result.stderr),
     ...result.sandbox !== undefined ? {
@@ -199,11 +212,16 @@ const BACKGROUND_OUTPUT_PROPERTIES = {
   movedToBackground: { type: 'boolean' },
   startedAt: { type: 'integer' },
   waitedMs: { type: 'integer' },
+  /** True for a server started with `service: true`. */
+  service: { type: 'boolean' },
+  /** The deadline the job runs under, in milliseconds; absent for a service. */
+  timeoutMs: { type: 'number' },
 } as const
 
 export function apply(ctx: Context, config: Config = {}): void {
   const backgroundEnabled = config.enableRunInBackground ?? true
   const moveToBackgroundMs = config.moveToBackgroundMs ?? 120_000
+  const safetyTimeoutMs = config.safetyTimeoutMs ?? 600_000
   const defaultMode = ctx.shell.sandboxMode
   const escalationModes: readonly SandboxMode[] = defaultMode === undefined ? [] : ESCALATION_TARGETS
   const sandboxPolicy: SandboxPolicyService | undefined = defaultMode === undefined ? undefined : ctx.get('sandboxPolicy')
@@ -256,7 +274,7 @@ export function apply(ctx: Context, config: Config = {}): void {
 
   ctx.tools.register(defineTool({
     name: 'bash',
-    description: bashDescription(backgroundEnabled, escalationModes, moveToBackgroundMs),
+    description: bashDescription(backgroundEnabled, escalationModes, moveToBackgroundMs, safetyTimeoutMs),
     parameters: {
       command: { type: 'string', required: true, description: 'The bash command to execute.' },
       description: {
@@ -266,10 +284,11 @@ export function apply(ctx: Context, config: Config = {}): void {
           + '5-10 words (shown in the UI). Examples: "ls" → "List files in current directory"; '
           + '"git status" → "Show working tree status"; "npm install" → "Install package dependencies".',
       },
-      timeoutMs: { type: 'number', description: 'Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry.' },
+      timeoutMs: { type: 'number', description: `Timeout in milliseconds; the command is killed when it expires. Without it, a command that runs in the background is stopped after ${formatLimit(safetyTimeoutMs)}: set your own for work that needs longer.` },
       workdir: { type: 'string', description: 'Working directory for this command. Defaults to the session workspace; a relative path is resolved against it.' },
       ...backgroundEnabled ? {
-        run_in_background: { type: 'boolean' as const, description: 'Run in the background and return a job id immediately (collect with job_output, stop with job_kill). No timeout applies.' },
+        run_in_background: { type: 'boolean' as const, description: 'Run in the background and return a job id immediately (collect with job_output, stop with job_kill). Stopped after timeoutMs, or after the default limit when it is not set.' },
+        service: { type: 'boolean' as const, description: 'Run a server or other process meant to stay up (dev server, watcher, tunnel) in the background with no timeout. It runs until you stop it with job_kill or the session ends. Implies run_in_background; do not set timeoutMs.' },
       } : {},
       ...escalationModes.length > 0 ? {
         sandbox_permissions: {
@@ -299,6 +318,7 @@ export function apply(ctx: Context, config: Config = {}): void {
               exitCode: { required: true, oneOf: [{ type: 'integer' }, { type: 'null' }] },
               signal: { required: true, oneOf: [{ type: 'string' }, { type: 'null' }] },
               timedOut: { type: 'boolean', required: true },
+              outputHeldOpen: { type: 'boolean' },
               aborted: { type: 'boolean', required: true },
               timeoutMs: { type: 'number', required: true },
               stdout: {
@@ -339,8 +359,8 @@ export function apply(ctx: Context, config: Config = {}): void {
         type: 'text',
         text: value.kind === 'background'
           ? value.movedToBackground === true
-            ? movedNotice(value.jobId, value.startedAt ?? 0, value.waitedMs ?? 0)
-            : `started background job ${value.jobId}`
+            ? movedNotice(value.jobId, value.startedAt ?? 0, value.waitedMs ?? 0, value.timeoutMs)
+            : backgroundStartedText(value.jobId, value.service === true, value.timeoutMs)
           : renderResult(value as { kind: 'foreground' } & ShellRunResult, escalationModes),
       }],
     },
@@ -369,7 +389,9 @@ export function apply(ctx: Context, config: Config = {}): void {
         taEnv,
         ...policy !== undefined ? { sandboxPolicy: policy } : {},
       }
-      if (args.run_in_background === true) {
+      const service = args.service === true
+      if (service && args.timeoutMs !== undefined) throw new Error('a service has no timeout: remove timeoutMs')
+      if (args.run_in_background === true || service) {
         // Undeclared keys are allowed, so schema omission also needs enforcement.
         if (!backgroundEnabled) {
           throw new Error('run_in_background is disabled for this deployment (enableRunInBackground: false)')
@@ -384,24 +406,38 @@ export function apply(ctx: Context, config: Config = {}): void {
           error.name = 'AbortError'
           throw error
         }
+        // A service has no deadline; any other background command gets the model's timeout or the safety limit.
+        const spec = ctx.shell.resolve(service ? request : { ...request, timeoutMs: args.timeoutMs ?? safetyTimeoutMs })
+        const limitMs = service ? undefined : spec.timeoutMs
         // Task preflight finishes before the starter can spawn a process.
         const id = jobs.start({
           kind: 'bash',
           label: args.command,
           ...exec.agent ? { owner: exec.agent } : {},
+          ...service ? { service: true as const } : {},
           run: () => {
-            const proc = ctx.shell.start(ctx.shell.resolve(request))
+            const proc = ctx.shell.start(spec)
+            const deadline = limitMs === undefined ? undefined : killAfter(() => void proc.kill(), limitMs, proc.done)
             return {
               cancel: () => void proc.kill(),
-              done: proc.done.then(() => processOutcome(proc)),
+              done: proc.done.then(() => deadline?.expired() === true
+                ? { status: 'killed' as const, detail: `timed out after ${String(limitMs)}ms` }
+                : processOutcome(proc)),
               readOutput: () => renderProcessRead(proc.readOutput(), proc.sandbox, escalationModes),
             }
           },
         })
-        return { kind: 'background' as const, jobId: id }
+        return {
+          kind: 'background' as const,
+          jobId: id,
+          ...service ? { service: true } : {},
+          ...limitMs === undefined ? {} : { timeoutMs: limitMs },
+        }
       }
       const registry = ctx.get('jobs')
       // A command may outlive the wait only when it can become a job and its own timeout allows it.
+      // A command that sets no timeout still gets the safety limit, so a moved command cannot run forever.
+      const detachRequest = args.timeoutMs === undefined ? { ...request, timeoutMs: safetyTimeoutMs } : request
       const detachAfterMs = backgroundEnabled && registry !== undefined && moveToBackgroundMs > 0
         && (args.timeoutMs === undefined || args.timeoutMs > moveToBackgroundMs) ? moveToBackgroundMs : 0
       const startMovedJob = (run: Extract<DetachableRun, { kind: 'running' }>): string | undefined => {
@@ -428,12 +464,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         ? await runDetachable({
           signal: exec.signal,
           afterMs: detachAfterMs,
-          // Without its own timeout a command may run to the executor's cap, so it can outlive the wait.
-          run: signal => ctx.shell.run(ctx.shell.resolve({
-            ...request,
-            ...args.timeoutMs === undefined ? { timeoutMs: Number.MAX_SAFE_INTEGER } : {},
-            signal,
-          })),
+          run: signal => ctx.shell.run(ctx.shell.resolve({ ...detachRequest, signal })),
         })
         : { kind: 'finished' as const, result: await ctx.shell.run(ctx.shell.resolve({ ...request, signal: exec.signal })) }
       if (foreground.kind === 'running') {
@@ -445,6 +476,7 @@ export function apply(ctx: Context, config: Config = {}): void {
             movedToBackground: true,
             startedAt: foreground.startedAt,
             waitedMs: Math.max(0, Date.now() - foreground.startedAt),
+            timeoutMs: ctx.shell.resolve(detachRequest).timeoutMs,
           }
         }
       }

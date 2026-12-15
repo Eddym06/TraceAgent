@@ -146,6 +146,11 @@ export interface SubprocessOutcome {
   exitCode: number | null
   /** Terminating signal (e.g. 'SIGTERM'); null on normal exit. */
   signal: NodeJS.Signals | null
+  /**
+   * Present when the command exited but a surviving descendant still held a collected pipe open until `graceMs`
+   * ran out: output that descendant prints later is not collected.
+   */
+  outputHeldOpen?: true
 }
 
 /** One incremental {@link SubprocessOutputReader.readFrom} read. */

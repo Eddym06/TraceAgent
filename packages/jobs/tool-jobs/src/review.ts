@@ -75,7 +75,7 @@ export function installReviewSchedule(
   const off = ctx.jobs.onJobsChanged((owner) => {
     if (owner === undefined) return
     for (const job of ctx.jobs.list(owner)) {
-      if (job.status !== 'running' || job.ownerSession !== owner.id || armed.has(String(job.id))) continue
+      if (job.status !== 'running' || job.service === true || job.ownerSession !== owner.id || armed.has(String(job.id))) continue
       // Skip times already in the past (a job adopted late), starting at the first still ahead.
       const first = Math.max(0, times.findIndex(time => job.startedAt + time * 1000 > now()))
       if (times.every(time => job.startedAt + time * 1000 <= now())) continue

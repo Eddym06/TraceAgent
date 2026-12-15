@@ -1100,6 +1100,16 @@ describe('coverage seams', () => {
     }
   })
 
+  it('reports no held-open output when every pipe closes with the command', async () => {
+    const running = spawnSubprocess({
+      ...spec('unused', { graceMs: 100 }),
+      argv: [process.execPath, '-e', 'console.log(1)'],
+    })
+    const outcome = await running.done
+    expect(outcome.exitCode).toBe(0)
+    expect(outcome).not.toHaveProperty('outputHeldOpen')
+  })
+
   it('settles through the pipe-drain timer when a descendant holds a collected pipe', async () => {
     // The leader spawns a detached grandchild inheriting the collected stdout
     // pipe, then exits: `close` cannot settle while the grandchild holds the
@@ -1127,6 +1137,7 @@ describe('coverage seams', () => {
     const outcome = await running.done
     expect(outcome.exitCode).toBe(0)
     expect(Date.now() - started).toBeGreaterThanOrEqual(90)
+    expect(outcome.outputHeldOpen).toBe(true)
     try {
       process.kill(helper, 'SIGKILL')
     } catch {

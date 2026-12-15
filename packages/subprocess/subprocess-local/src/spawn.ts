@@ -604,7 +604,7 @@ export function bindManagedProcess(
         settle(outcome)
         return
       }
-      pipeDrainTimer = setTimeout(() => { settle(outcome) }, spec.graceMs)
+      pipeDrainTimer = setTimeout(() => { settle({ ...outcome, outputHeldOpen: true }) }, spec.graceMs)
       void outputStreamsClosed.then(() => { settle(outcome) })
     }, fail)
     function cleanup(): void {

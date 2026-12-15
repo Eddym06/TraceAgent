@@ -692,7 +692,7 @@ describe('sandbox escalation through ctx.approval', () => {
     })
     expect(foreground.isError).toBe(false)
     const background = await call(ctx, 'pwsh', { ...escalate, run_in_background: true }, agent)
-    expect(text(background)).toBe('started background job pwsh-1')
+    expect(text(background)).toMatch(/^started background job pwsh-1; it is stopped after 10 min/)
     expect(bash.modes).toEqual(['workspace-write', 'workspace-write'])
   })
 
@@ -817,11 +817,11 @@ describe('moving a long foreground command to the background', () => {
     expect(text(await call(off.ctx, 'pwsh', { command: 'x', description: 'test command', timeoutMs: 20_000 }))).toContain('waited')
   })
 
-  it('lets a command without its own timeout run to the executor cap while it waits', async () => {
+  it('gives a command without its own timeout the safety limit while it waits', async () => {
     const { ctx, bash } = await setupWithTasks(MOVE)
     script(bash, 700, 'patient')
     await call(ctx, 'pwsh', { command: 'x', description: 'test command' })
-    expect(bash.requests.at(-1)?.timeoutMs).toBe(Number.MAX_SAFE_INTEGER)
+    expect(bash.requests.at(-1)?.timeoutMs).toBe(600_000)
     await call(ctx, 'job_output', { job_id: 'pwsh-1', wait: true, timeout_ms: 10_000 })
   })
 
@@ -857,8 +857,8 @@ describe('background execution through the job runtime', () => {
     const started = await call(ctx, 'pwsh', { command: 'Write-Output bg-ok', description: 'test command', run_in_background: true })
     expect(started.isError).toBe(false)
     if (started.isError) throw new Error('expected background pwsh success')
-    expect(started.value).toEqual({ kind: 'background', jobId: 'pwsh-1' })
-    expect(text(started)).toBe('started background job pwsh-1')
+    expect(started.value).toEqual({ kind: 'background', jobId: 'pwsh-1', timeoutMs: 600_000 })
+    expect(text(started)).toMatch(/^started background job pwsh-1; it is stopped after 10 min/)
 
     const read = await callUntilText(ctx, 'job_output', { job_id: 'pwsh-1' }, 'bg-ok')
     expect(text(read)).toContain('bg-ok')
@@ -884,7 +884,7 @@ describe('background execution through the job runtime', () => {
     const { ctx } = await setupWithTasks()
     const agent = registerFakeAgent(ctx, 'sess-owner')
     const started = await call(ctx, 'pwsh', { command: 'Start-Sleep -Seconds 60', description: 'test command', run_in_background: true }, agent)
-    expect(text(started)).toBe('started background job pwsh-1')
+    expect(text(started)).toMatch(/^started background job pwsh-1; it is stopped after 10 min/)
 
     const anon = await call(ctx, 'job_output', { job_id: 'pwsh-1' })
     expect(anon.isError).toBe(true)
@@ -893,6 +893,46 @@ describe('background execution through the job runtime', () => {
     const killed = await call(ctx, 'job_kill', { job_id: 'pwsh-1' }, agent)
     expect(killed.isError).toBe(false)
     await call(ctx, 'job_output', { job_id: 'pwsh-1', wait: true }, agent) // await settlement — no orphan
+  })
+
+  it('stops a background command at its own timeout and reports that as the cause', async () => {
+    const { ctx, bash } = await setupWithTasks()
+    bash.backgroundHandler = () => killableProcess()
+    const started = await call(ctx, 'pwsh', { command: 'Start-Sleep -Seconds 60', description: 'test command', run_in_background: true, timeoutMs: 40 })
+    if (started.isError) throw new Error('expected background success')
+    expect(started.value).toEqual({ kind: 'background', jobId: 'pwsh-1', timeoutMs: 40 })
+    const final = await call(ctx, 'job_output', { job_id: 'pwsh-1', wait: true })
+    expect(text(final)).toContain('timed out after 40ms')
+    expect(text(final)).toContain('[status: killed')
+  })
+
+  it('gives a background command that sets no timeout the safety limit', async () => {
+    const { ctx, bash } = await setupWithTasks()
+    bash.backgroundHandler = () => killableProcess()
+    await call(ctx, 'pwsh', { command: 'Start-Sleep -Seconds 60', description: 'test command', run_in_background: true })
+    expect(bash.specs.at(-1)?.timeoutMs).toBe(600_000)
+    await call(ctx, 'job_kill', { job_id: 'pwsh-1' })
+    await call(ctx, 'job_output', { job_id: 'pwsh-1', wait: true })
+  })
+
+  it('runs a service with no deadline, lists it as a service, and tells the model so', async () => {
+    const { ctx, bash } = await setupWithTasks()
+    bash.backgroundHandler = () => killableProcess()
+    const started = await call(ctx, 'pwsh', { command: 'Start-Sleep -Seconds 60', description: 'test command', service: true })
+    if (started.isError) throw new Error('expected service success')
+    expect(started.value).toEqual({ kind: 'background', jobId: 'pwsh-1', service: true })
+    expect(text(started)).toContain('as a service: it has no timeout')
+    await new Promise((resolve) => { setTimeout(resolve, 80) })
+    expect(text(await call(ctx, 'job_list', {}))).toContain('pwsh-1 [pwsh, service] running')
+    await call(ctx, 'job_kill', { job_id: 'pwsh-1' })
+    await call(ctx, 'job_output', { job_id: 'pwsh-1', wait: true })
+  })
+
+  it('refuses a service that also sets a timeout', async () => {
+    const { ctx } = await setupWithTasks()
+    const result = await call(ctx, 'pwsh', { command: 'Start-Sleep -Seconds 60', description: 'test command', service: true, timeoutMs: 1000 })
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain('a service has no timeout')
   })
 
   it('fails loud when the job runtime is not loaded', async () => {
@@ -1173,6 +1213,21 @@ describe('renderPwshProcessRead', () => {
       .toBe('x\n[sandbox: file access denied under read-only mode]\n'
         + '[sandbox: escalation available — retry this exact command once with sandbox_permissions '
         + '(the narrowest wider mode that suffices) + justification; the approval prompt asks the user]')
+  })
+})
+
+describe('limits and lingering children in what the model reads', () => {
+  it('names the time limit of a command moved to the background', () => {
+    expect(movedNotice('pwsh-1', Date.parse('2026-10-28T10:00:00.000Z'), 120_400, 600_000))
+      .toContain('stopped 10 min after its start')
+  })
+
+  it('warns when a child process outlived the command and kept its output', () => {
+    const result = renderPwshResult({ exitCode: 1, signal: null, timedOut: false, timeoutMs: 1000, outputHeldOpen: true, stdout: { text: 'main-done\n', truncated: false }, stderr: { text: '', truncated: false } })
+    const lines = result.trim().split('\n')
+    expect(lines.at(-1)).toBe('[exit code: 1]')
+    expect(lines.at(-2)).toContain('a child process running that still holds its output open')
+    expect(lines.at(-2)).toContain('start the program itself with run_in_background')
   })
 })
 

@@ -82,6 +82,8 @@ export interface PublicJobSnapshot {
   label: string
   status: JobSnapshot['status']
   detail?: string
+  /** True for a server registered with no deadline. */
+  service?: true
   startedAt: number
   finishedAt?: number
   /** Milliseconds from the start to now (running) or to the end (settled). */
@@ -102,6 +104,7 @@ const PUBLIC_TASK_SCHEMA = {
       enum: ['running', 'stopping', 'completed', 'killed', 'failed'],
     },
     detail: { type: 'string' },
+    service: { type: 'boolean' },
     startedAt: { type: 'integer', required: true },
     finishedAt: { type: 'integer' },
     runningMs: { type: 'integer', required: true },
@@ -117,6 +120,7 @@ function publicJob(snapshot: JobSnapshot): PublicJobSnapshot {
     label: snapshot.label,
     status: snapshot.status,
     ...snapshot.detail !== undefined ? { detail: snapshot.detail } : {},
+    ...snapshot.service === true ? { service: true as const } : {},
     startedAt: snapshot.startedAt,
     ...snapshot.finishedAt !== undefined ? { finishedAt: snapshot.finishedAt } : {},
     runningMs: Math.max(0, (snapshot.finishedAt ?? Date.now()) - snapshot.startedAt),
@@ -319,7 +323,7 @@ export function apply(ctx: Context, config: Config): void {
   ctx.systemPrompt.section({
     name: 'tool:jobs',
     order: ctx.systemPrompt.getSectionOrder('TOOL_JOBS'),
-    text: 'Track every background job id you start. You are notified in-session when a job finishes, and reminded to review one that keeps running (2, 10, 30 and 60 minutes after it started) — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job\'s work. Before giving a final answer, collect every still-relevant job with job_output (set wait: true only when you are genuinely blocked on it), and job_kill jobs that stopped mattering.',
+    text: 'Track every background job id you start. You are notified in-session when a job finishes, and reminded to review one that keeps running (2, 10, 30 and 60 minutes after it started; a service is never reminded) — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job\'s work. When nothing else is left to do while a job runs, end your turn with a short note on what is running: you are woken when it finishes, so do not stay blocked on it. Set wait: true only for a job you expect to end within about a minute and need before your next step. Before a final answer that depends on a job, read it with job_output, and job_kill jobs that stopped mattering.',
   })
 
   // Use the exact lifecycle owner; reusable ids could resolve to a replacement.
@@ -422,7 +426,7 @@ export function apply(ctx: Context, config: Config): void {
           ? '(no background jobs)'
           : jobs.map((t) => {
             const clause = runningClause(t)
-            return `${t.id} [${t.kind}] ${t.status}${clause === undefined ? '' : ` (${clause})`} — ${t.label}${t.owner === undefined ? '' : ` (owner: ${t.owner})`}`
+            return `${t.id} [${t.kind}${t.service === true ? ', service' : ''}] ${t.status}${clause === undefined ? '' : ` (${clause})`} — ${t.label}${t.owner === undefined ? '' : ` (owner: ${t.owner})`}`
           }).join('\n'),
       }],
     },

@@ -2770,7 +2770,7 @@ export interface Config {
   collapseCounterRuns?: number
   /** Shortest run of lines that differ only in their numbers, folded into one line with the ranges. Lossy. Omitted disables folding. */
   collapseSimilarLines?: number
-  /** Shortest list of paths whose shared directories are replaced by `…/` in the lines between the first and the last. Omitted disables folding. */
+  /** Shortest list of paths whose shared directories become `…/` between its first and last path. Omitted disables folding. */
   collapsePathPrefixes?: number
   /** Most words a summary may use; smaller outputs get fewer. */
   summaryMaxWords?: number
@@ -3261,6 +3261,11 @@ export interface Config {
    * (default 120000; 0 turns the move off). Needs background jobs; a command whose own `timeoutMs` is not longer never moves.
    */
   moveToBackgroundMs?: number
+  /**
+   * Time limit, in milliseconds, for a command that sets no `timeoutMs` and runs in the background, either from the
+   * start or after moving there (default 600000). A server started with `service: true` has none.
+   */
+  safetyTimeoutMs?: number
 }
 ```
 
@@ -3522,6 +3527,11 @@ export interface Config {
    * (default 120000; 0 turns the move off). Needs background jobs; a command whose own `timeoutMs` is not longer never moves.
    */
   moveToBackgroundMs?: number
+  /**
+   * Time limit, in milliseconds, for a command that sets no `timeoutMs` and runs in the background, either from the
+   * start or after moving there (default 600000). A server started with `service: true` has none.
+   */
+  safetyTimeoutMs?: number
 }
 ```
 

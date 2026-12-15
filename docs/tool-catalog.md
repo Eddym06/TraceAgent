@@ -278,7 +278,7 @@ exit_plan_mode stays in the model-facing schema while planning is inactive so tr
 
 ### `bash`
 
-Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$TA_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. A command still running after 120s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its `timeoutMs` still counts from the start), and its output arrives when it ends. Keep working meanwhile and check it with `job_output`.
+Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$TA_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. A background command without `timeoutMs` is stopped after 10 min, so set your own for longer work. For a server or other process that must stay up, set `service: true`: it has no timeout and runs until you stop it with `job_kill` or the session ends. A command still running after 120s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its `timeoutMs` still counts from the start; without one it is stopped after 10 min), and its output arrives when it ends. Keep working meanwhile and check it with `job_output`.
 
 ```json
 {
@@ -294,7 +294,7 @@ Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs 
     },
     "timeoutMs": {
       "type": "number",
-      "description": "Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry."
+      "description": "Timeout in milliseconds; the command is killed when it expires. Without it, a command that runs in the background is stopped after 10 min: set your own for work that needs longer."
     },
     "workdir": {
       "type": "string",
@@ -302,7 +302,11 @@ Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs 
     },
     "run_in_background": {
       "type": "boolean",
-      "description": "Run in the background and return a job id immediately (collect with job_output, stop with job_kill). No timeout applies."
+      "description": "Run in the background and return a job id immediately (collect with job_output, stop with job_kill). Stopped after timeoutMs, or after the default limit when it is not set."
+    },
+    "service": {
+      "type": "boolean",
+      "description": "Run a server or other process meant to stay up (dev server, watcher, tunnel) in the background with no timeout. It runs until you stop it with job_kill or the session ends. Implies run_in_background; do not set timeoutMs."
     }
   },
   "required": [
@@ -365,7 +369,7 @@ Deliveries belong to the calling Session; Web ui-deliverables supplies source-fi
 
 ### `pwsh`
 
-Execute a PowerShell command (`pwsh -Command`) and return its stdout/stderr. Each call runs in a fresh pwsh process: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Paths use native Windows form (`C:\...`); read environment variables with `$env:NAME`. Non-zero exits are reported as `[exit code: N]`. The command already runs inside PowerShell: write the code directly and do not wrap it in `powershell -Command` or `pwsh -Command`, whose extra layer rewrites quotes and `$` variables. Current harness environment facts are exposed through managed `$env:TA_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. On Windows a force-killed command settles as `[exit code: 1]` without a signal marker — treat it as an interruption, not a command failure. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. A command still running after 120s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its `timeoutMs` still counts from the start), and its output arrives when it ends. Keep working meanwhile and check it with `job_output`.
+Execute a PowerShell command (`pwsh -Command`) and return its stdout/stderr. Each call runs in a fresh pwsh process: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Paths use native Windows form (`C:\...`); read environment variables with `$env:NAME`. Non-zero exits are reported as `[exit code: N]`. The command already runs inside PowerShell: write the code directly and do not wrap it in `powershell -Command` or `pwsh -Command`, whose extra layer rewrites quotes and `$` variables. Current harness environment facts are exposed through managed `$env:TA_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. On Windows a force-killed command settles as `[exit code: 1]` without a signal marker — treat it as an interruption, not a command failure. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. A background command without `timeoutMs` is stopped after 10 min, so set your own for longer work. For a server or other process that must stay up, set `service: true`: it has no timeout and runs until you stop it with `job_kill` or the session ends. A command still running after 120s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its `timeoutMs` still counts from the start; without one it is stopped after 10 min), and its output arrives when it ends. Keep working meanwhile and check it with `job_output`.
 
 ```json
 {
@@ -381,7 +385,7 @@ Execute a PowerShell command (`pwsh -Command`) and return its stdout/stderr. Eac
     },
     "timeoutMs": {
       "type": "number",
-      "description": "Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry."
+      "description": "Timeout in milliseconds; the command is killed when it expires. Without it, a command that runs in the background is stopped after 10 min: set your own for work that needs longer."
     },
     "workdir": {
       "type": "string",
@@ -389,7 +393,11 @@ Execute a PowerShell command (`pwsh -Command`) and return its stdout/stderr. Eac
     },
     "run_in_background": {
       "type": "boolean",
-      "description": "Run in the background and return a job id immediately (collect with job_output, stop with job_kill). No timeout applies."
+      "description": "Run in the background and return a job id immediately (collect with job_output, stop with job_kill). Stopped after timeoutMs, or after the default limit when it is not set."
+    },
+    "service": {
+      "type": "boolean",
+      "description": "Run a server or other process meant to stay up (dev server, watcher, tunnel) in the background with no timeout. It runs until you stop it with job_kill or the session ends. Implies run_in_background; do not set timeoutMs."
     }
   },
   "required": [

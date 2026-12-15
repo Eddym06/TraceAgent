@@ -46,7 +46,8 @@ The single config field toggles background support.
 | Field | Default | Meaning |
 |---|---|---|
 | `enableRunInBackground` | `true` | Expose `run_in_background`; when `false`, forced background calls are rejected |
-| `moveToBackgroundMs` | `120000` | How long a foreground bash command is waited for before it moves to the background as a job; `0` turns the move off. It needs the job runtime, and a command whose own `timeoutMs` is not longer than this never moves. A command with no `timeoutMs` may then run up to the executor's cap while it waits |
+| `moveToBackgroundMs` | `120000` | How long a foreground bash command is waited for before it moves to the background as a job; `0` turns the move off. It needs the job runtime, and a command whose own `timeoutMs` is not longer than this never moves. A command with no `timeoutMs` gets `safetyTimeoutMs` while it waits |
+| `safetyTimeoutMs` | `600000` | Time limit for a command that sets no `timeoutMs` and runs in the background, from the start or after moving there; a service has none. A `timeoutMs` the model sets is used as given, up to the executor's `maxTimeoutMs` |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-bash) is the exhaustive source for every accepted field and its JSDoc; the generated [tool catalog](../../../docs/tool-catalog.md#eddym06traceagent-tool-bash) carries the full argument schema.
 
@@ -56,7 +57,7 @@ The tool executes `bash -c <command>` and returns the combined output. Commands 
 
 ### Running long commands in the background
 
-Passing `run_in_background: true` returns a job id immediately and no timeout applies; the command keeps running while the agent works on something else. The agent reads its output with `job_output` (non-blocking unless `wait: true`), lists jobs with `job_list`, and stops it with `job_kill`; a finished job notifies the owning agent in-session. Background support needs the generic job runtime (`ta-jobs-local`) and its control tools (`ta-tool-jobs`) mounted.
+Passing `run_in_background: true` returns a job id immediately; the command keeps running while the agent works on something else. The agent reads its output with `job_output` (non-blocking unless `wait: true`), lists jobs with `job_list`, and stops it with `job_kill`; a finished job notifies the owning agent in-session. Background support needs the generic job runtime (`ta-jobs-local`) and its control tools (`ta-tool-jobs`) mounted.
 
 ### Sandboxed execution and escalation
 
@@ -66,7 +67,7 @@ When the mounted executor confines commands (for example `ta-bash-sandbox`), a b
 
 ### Moving a long command to the background
 
-A foreground `bash` call that is still running after `moveToBackgroundMs` (two minutes by default) stops blocking the model: the command keeps running as a `bash` job and the call returns the job id, the start time, and how long it waited. The model keeps working and checks the job with `job_output` (which then reports when the job started and how long it has run) or stops it with `job_kill`. The timeout the model set still counts from the start of the command, and the output arrives when the command ends, because a command moved after it started has no incremental output to read. A command that ends within the wait behaves exactly as before. This is separate from `run_in_background`, which the model chooses up front; the move is a safety net for commands whose length it could not predict.
+A foreground `bash` call that is still running after `moveToBackgroundMs` (two minutes by default) stops blocking the model: the command keeps running as a `bash` job and the call returns the job id, the start time, and how long it waited. The model keeps working and checks the job with `job_output` (which then reports when the job started and how long it has run) or stops it with `job_kill`. The timeout the model set (or `safetyTimeoutMs`, which the notice names) still counts from the start of the command, and the output arrives when the command ends, because a command moved after it started has no incremental output to read. A command that ends within the wait behaves exactly as before. This is separate from `run_in_background`, which the model chooses up front; the move is a safety net for commands whose length it could not predict. A background command is stopped when its own `timeoutMs`, or `safetyTimeoutMs` if it set none, passes, and the job ends as `killed` with `timed out after <ms>ms`. `service: true` starts a server or other process meant to stay up: it runs in the background with no timeout, is listed as a service, is never sent review reminders, and runs until `job_kill` or the end of the session; combining it with `timeoutMs` is rejected.
 
 A composition with no executor provider never activates the tool. Background calls without the job runtime fail with `background jobs unavailable: load @eddym06/traceagent-jobs and @eddym06/traceagent-tool-jobs`, and `sandbox_permissions` without a sandboxing executor fails with `sandbox_permissions is not available in this composition (no sandboxing executor to escalate)`. `enableRunInBackground: false` removes the parameter and rejects a forced background call at execution time.
 
@@ -164,7 +165,7 @@ Prefix-stable while visibility, background support, and executor sandbox capabil
 
 #### What the model sees
 
-The renderer emits the data-dependent stdout tail, then optional `[stderr]` and the stderr tail. With no output it emits exactly `(no output)`. Conditional lines are exactly `[output truncated; full output: <path-or-(unavailable)>]`, `[sandbox: file access denied under <mode> mode]`, `[timed out after <timeoutMs>ms]`, `[killed by signal: <signal>]`, and `[exit code: <exitCode>]`; the sandbox escalation and runner-failure lines are quoted in [`ta-bash-sandbox`](../bash-sandbox/README.md).
+The renderer emits the data-dependent stdout tail, then optional `[stderr]` and the stderr tail. With no output it emits exactly `(no output)`. Conditional lines are exactly `[output truncated; full output: <path-or-(unavailable)>]`, `[sandbox: file access denied under <mode> mode]`, `[timed out after <timeoutMs>ms]`, `[the command ended but left a child process running that still holds its output open; …]` (when a descendant kept the output pipe open for the whole `graceMs` after the command exited, so what it prints later is not captured), `[killed by signal: <signal>]`, and `[exit code: <exitCode>]`; the sandbox escalation and runner-failure lines are quoted in [`ta-bash-sandbox`](../bash-sandbox/README.md).
 
 #### Token effect
 
