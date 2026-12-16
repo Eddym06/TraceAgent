@@ -201,10 +201,17 @@ describe('web e2e: Cordis tools use their owned cards', () => {
       () => page.getByRole('button', { name: 'Branch into a new conversation', exact: true }).count(),
       { timeout: 15_000 },
     ).toBe(3)
-    await page.locator('[data-conversation-scroll]').evaluate((host) => { host.scrollTop = host.scrollHeight })
+    // One scroll write is not enough on a slow runner: an expanded card can
+    // still grow before ChatView samples the scroll (every 500 ms), which
+    // leaves the reader 24+ px above the new floor and keeps "Back to bottom"
+    // shown. Each poll writes the floor again until the sample lands on it.
+    const scrollHost = page.locator('[data-conversation-scroll]')
     await expect.poll(
-      async () => page.getByRole('button', { name: 'Back to bottom', exact: true }).count(),
-      { timeout: 10_000 },
+      async () => {
+        await scrollHost.evaluate((host) => { host.scrollTop = host.scrollHeight })
+        return page.getByRole('button', { name: 'Back to bottom', exact: true }).count()
+      },
+      { timeout: 10_000, interval: 600 },
     ).toBe(0)
     await page.mouse.move(0, 0)
     const snapshot = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
