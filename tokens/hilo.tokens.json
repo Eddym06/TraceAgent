@@ -701,7 +701,7 @@
       },
       "link": {
         "$type": "color",
-        "$value": "oklch(0.78 0.08 260)"
+        "$value": "oklch(0.76 0.028 240)"
       },
       "mask-1": {
         "$type": "color",
@@ -1763,7 +1763,7 @@
       },
       "link": {
         "$type": "color",
-        "$value": "oklch(0.46 0.08 260)"
+        "$value": "oklch(0.45 0.025 240)"
       },
       "mask-1": {
         "$type": "color",

@@ -63,7 +63,9 @@
   font-weight: 500;
   transition: box-shadow var(--ds-transition-duration) var(--ds-ease-in-out);
   position: relative;
-  text-decoration: none;
+  /* A link is told apart from body ink by hue and a dotted underline at rest; hover makes it solid. */
+  text-decoration: underline dotted 1.5px color-mix(in oklch, var(--ta-link) 75%, transparent);
+  text-underline-offset: 4px;
   /* Transparent hit-area padding; literal zero-alpha only (no painted color). */
   border-left: 3px solid rgb(255 255 255 / 0);
   border-right: 3px solid rgb(255 255 255 / 0);
@@ -80,8 +82,8 @@
 .markdown a:hover,
 .markdown a:focus {
   outline: none;
-  text-decoration: underline dotted var(--ta-link);
-  text-underline-offset: 3px;
+  text-decoration: underline solid 1.5px var(--ta-link);
+  text-underline-offset: 4px;
 }
 
 .markdown a:focus-visible {
@@ -302,9 +304,8 @@
 }
 
 /* Inline file mention: the same link language this sheet gives anchors (and
-   thereby URL-promoted inline code) — link-blue at rest, dotted underline only
-   on hover/focus. An underline at rest reads badly inside the code chip, where
-   it collides with monospace descenders and the pill background. */
+   thereby URL-promoted inline code) — steel with a thin dotted underline at rest,
+   offset below monospace descenders; hover makes it solid. */
 .fileMention {
   margin: 0;
   padding: 0;
@@ -313,13 +314,14 @@
   font: inherit;
   font-weight: 500;
   color: var(--ta-link);
-  text-decoration: none;
+  text-decoration: underline dotted 1px color-mix(in oklch, var(--ta-link) 70%, transparent);
+  text-underline-offset: 5px;
   cursor: pointer;
 }
 
 .fileMention:hover,
 .fileMention:focus {
   outline: none;
-  text-decoration: underline dotted var(--ta-link);
-  text-underline-offset: 3px;
+  text-decoration: underline solid 1px var(--ta-link);
+  text-underline-offset: 5px;
 }
