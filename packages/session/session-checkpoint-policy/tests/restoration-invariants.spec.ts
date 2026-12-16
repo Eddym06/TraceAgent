@@ -650,7 +650,10 @@ describe('timeline', () => {
     }
   })
 
-  it('aborts a redo whose path changed shape between planning and writing', async () => {
+  // This test journals a turn, undoes it and starts a redo, so it does more file I/O than most here. On the
+  // Windows runners it took 348 ms, 409 ms, 836 ms and 2.8 s, and once 6.5 s when the rest of the file also ran
+  // about 3x slower (the next test took 605 ms against its usual ~100 ms). Give it 20 s, not the 5 s default.
+  it('aborts a redo whose path changed shape between planning and writing', { timeout: 20_000 }, async () => {
     const h = await harness()
     await editedAndCreated(h)
     await h.undo.undo({ sessionId: 's1', fromTurn: 1 })
