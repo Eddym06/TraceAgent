@@ -21,8 +21,21 @@ The name carries both meanings of the word. A *trace* is the record the agent le
 TraceAgent runs on your own machine as a desktop app, a browser workspace, a terminal UI, or a headless CLI, all driven by the same engine. It is tuned for DeepSeek models, which keeps a long session in the range of cents to a few dollars, and it works with any OpenAI- or Anthropic-compatible provider.
 
 <div align="center">
-  <img src=".github/assets/readme/tour.gif" alt="A tour of the TraceAgent workspace: agent presets, plugin settings, tool output blocks, status indicators and model providers" width="92%" />
+  <img src=".github/assets/readme/tour.gif" alt="Recording of the TraceAgent desktop app: a task to fix failing tests is typed, the agent runs the tests, edits the file and runs them again, then the Trajectory view shows every step" width="92%" />
+  <br />
+  <sub>The desktop app fixing a failing test on a demo project. Model replies are scripted for the recording; the commands and the edit run for real.</sub>
 </div>
+
+<table>
+  <tr>
+    <td width="50%" align="center"><a href=".github/assets/readme/app-home.png"><img src=".github/assets/readme/app-home.png" alt="TraceAgent new session screen with the todo-api workspace selected" /></a><br /><sub>Start from a folder and a task</sub></td>
+    <td width="50%" align="center"><a href=".github/assets/readme/app-trajectory.png"><img src=".github/assets/readme/app-trajectory.png" alt="Trajectory view with a timeline of model and tool steps and a checkpoint" /></a><br /><sub>Trajectory: every model and tool step</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href=".github/assets/readme/app-review.png"><img src=".github/assets/readme/app-review.png" alt="Chat next to the Files panel showing a one-line diff of src/paginate.js" /></a><br /><sub>Review the diff, then Keep or Undo</sub></td>
+    <td width="50%" align="center"><a href=".github/assets/readme/app-presets.png"><img src=".github/assets/readme/app-presets.png" alt="Agent presets settings with the Manual, Plan, Agent and Creator modes" /></a><br /><sub>Agent presets: Manual, Plan, Agent, Creator</sub></td>
+  </tr>
+</table>
 
 > [!WARNING]
 > TraceAgent is a developer preview and changes quickly, including breaking changes. Read the [safety notice](SAFETY.md) before you run untrusted tasks or plugins.
