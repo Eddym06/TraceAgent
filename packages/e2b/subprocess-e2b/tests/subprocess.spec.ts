@@ -1374,7 +1374,11 @@ describe('E2BSubprocessHandle', () => {
     invalidGroup.delaysKill = true
     invalidGroup.sdkKillStops = false
     invalidGroup.afterProbe = () => { invalidGroup.alive = false }
-    const invalid = testHandle(runtime(invalidGroup), spec(), '/runtime/invalid-group')
+    // The rollback's final liveness probe has graceMs to see the group gone. This fake reports
+    // it live on the first probe and dead from the next one, a poll (20 ms) later, so the
+    // default 5 ms grace passes only when the first probe returns in under 5 ms. On the
+    // Windows coverage lane it can take longer, and the rejection becomes the rollback failure.
+    const invalid = testHandle(runtime(invalidGroup), spec({ graceMs: 1_000 }), '/runtime/invalid-group')
     await expect(invalid.done).rejects.toThrow(/invalid process-group id/)
     expect(invalidGroup.handle.kills).toBe(1)
     expect(invalidGroup.commandsSeen).toContain('kill -KILL -- -4242')
@@ -1386,7 +1390,7 @@ describe('E2BSubprocessHandle', () => {
     unsafeGroup.delaysKill = true
     unsafeGroup.sdkKillStops = false
     unsafeGroup.afterProbe = () => { unsafeGroup.alive = false }
-    const unsafe = testHandle(runtime(unsafeGroup), spec(), '/runtime/unsafe-group')
+    const unsafe = testHandle(runtime(unsafeGroup), spec({ graceMs: 1_000 }), '/runtime/unsafe-group')
     await expect(unsafe.done).rejects.toThrow(/unsafe published process-group id 1/)
     expect(unsafeGroup.commandsSeen).not.toContain('kill -KILL -- -1')
     await expect(unsafe.waitForExit()).resolves.toBe(true)
