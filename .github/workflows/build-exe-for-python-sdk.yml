@@ -354,6 +354,16 @@ jobs:
             --installed-wheel \
             ${{ inputs.update_snapshots && '--update-snapshots' || '' }}
 
+      - name: Print rewritten behavior snapshots as a patch
+        if: inputs.update_snapshots && runner.os != 'Windows'
+        shell: bash
+        run: |
+          git add -N scripts/snapshots
+          echo "----- BEGIN SNAPSHOT PATCH -----"
+          git diff --no-color --binary -- scripts/snapshots | gzip -9 | base64 -w 0
+          echo
+          echo "----- END SNAPSHOT PATCH -----"
+
       - name: Upload rewritten behavior snapshots
         if: inputs.update_snapshots && runner.os != 'Windows'
         uses: actions/upload-artifact@v7
