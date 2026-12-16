@@ -28,7 +28,7 @@ export interface DevOptions {
   readonly rebuild: boolean
   /** Do not build anything first; fail later if a build is missing. */
   readonly skipBuild: boolean
-  /** Client watcher memory ceiling, as the `--max-rss=<mb>` flag it came from. */
+  /** How far the client watcher may grow past its first build, as the `--max-rss=<mb>` flag it came from. */
   readonly maxRss?: string
   /** Arguments for the web app (`--port`, ...). */
   readonly webArgs: readonly string[]
