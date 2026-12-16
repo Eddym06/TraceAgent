@@ -2,7 +2,7 @@ name: CI master
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 # New master pushes and manual runs replace obsolete checks in this workflow/ref.
@@ -21,20 +21,21 @@ env:
   TA_TELEMETRY_DISABLED: '1'
 
 jobs:
-  # These native runtime carriers are post-merge checks; release keeps all targets.
+  # The Python runtime matrix runs only on a manual dispatch, because its trusted
+  # installed-wheel tests spend paid DeepSeek API credit. Release keeps all targets.
   python-runtime:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    name: python runtime / macOS and Linux ARM64
+    if: github.event_name == 'workflow_dispatch'
+    name: python runtime / release-shaped matrix
     uses: ./.github/workflows/build-exe-for-python-sdk.yml
     with:
-      targets: node24-linux-arm64,node24-macos-arm64,node24-macos-x64
+      targets: node24-linux-x64,node24-win-x64,node24-linux-arm64,node24-macos-arm64,node24-macos-x64
       ci: true
     secrets:
       DEEPSEEK_API_KEY_EXTERNAL: ${{ secrets.DEEPSEEK_API_KEY_EXTERNAL }}
 
   # Wine runs the Windows gates once here, on a standard Linux runner.
   windows:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     name: windows node 24 / wine
     timeout-minutes: 15

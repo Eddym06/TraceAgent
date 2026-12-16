@@ -425,27 +425,19 @@ describe('CI workflow', () => {
     expect(config).not.toContain('packages/lsp/lsp-stdio/src/instance.ts')
   })
 
-  it('requires release-shaped Python runtime validation on Linux and Windows x64', () => {
+  it('keeps the paid-API Python runtime matrix out of pull-request CI', () => {
     const workflow = loadWorkflow('.github/workflows/ci.yml')
-    const pythonRuntime = workflowJob(workflow, 'python-runtime')
     const aggregate = workflowJob(workflow, 'all-checks-passed')
-    if (!Array.isArray(aggregate.needs)) {
+    if (!isRecord(workflow.jobs) || !Array.isArray(aggregate.needs)) {
       throw new TypeError('CI aggregate must define required job dependencies')
     }
 
-    expect(pythonRuntime).toMatchObject({
-      if: "github.event_name == 'pull_request'",
-      name: 'python runtime / release-shaped matrix',
-      uses: './.github/workflows/build-exe-for-python-sdk.yml',
-      with: {
-        targets: 'node24-linux-x64,node24-win-x64',
-        ci: true,
-      },
-      secrets: {
-        DEEPSEEK_API_KEY_EXTERNAL: '${{ secrets.DEEPSEEK_API_KEY_EXTERNAL }}',
-      },
-    })
-    expect(aggregate.needs).toContain('python-runtime')
+    expect(workflow.jobs['python-runtime']).toBeUndefined()
+    expect(aggregate.needs).not.toContain('python-runtime')
+  })
+
+  it('keeps the real DeepSeek e2e suite manual-only', () => {
+    expect(loadWorkflow('.github/workflows/e2e.yml').on).toEqual({ workflow_dispatch: null })
   })
 
   it('keeps every Vitest project process-isolated on native Windows', () => {
@@ -895,12 +887,10 @@ describe('Documentation site publication', () => {
     // Complete history: the release scripts read tags.
     expect(checkout).toMatchObject({ with: { 'fetch-depth': 0 } })
 
-    // Projected source links stay on the public repository's master. That
-    // repository advances only to each release commit, so its master never
-    // carries unreleased work, while it retains only the most recent tags:
-    // following the dispatched tag would leave every source link on a deploy
-    // from an older tag unresolvable.
-    expect(workflow.env.DOCS_REPOSITORY_REF).toBe('master')
+    // Projected source links stay on the public repository's default branch,
+    // main: following the dispatched tag would leave every source link on a
+    // deploy from an older tag unresolvable.
+    expect(workflow.env.DOCS_REPOSITORY_REF).toBe('main')
 
     // The environment owns the deployment tag policy and the required reviewers.
     expect(deploy.environment).toMatchObject({ name: 'github-pages' })
