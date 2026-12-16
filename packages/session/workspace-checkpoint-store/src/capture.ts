@@ -5,6 +5,7 @@ import { CheckpointInstabilityError, type CheckpointManifest, type IoLimiter, ty
 import { isExcludedAsset, isOversizedAsset } from './asset-policy.ts'
 import type { AssetPolicy } from './asset-policy.ts'
 
+/** One workspace root as captured in a checkpoint. */
 export interface CapturedRoot {
   manifest: RootManifest
   blobs: Map<string, Buffer>
@@ -40,6 +41,7 @@ export interface CaptureTuning {
   sink?: (hash: string, bytes: Buffer) => Promise<void>
 }
 
+/** File operations a capture uses. */
 export interface CaptureFileSystem {
   readdir(path: string, options: { withFileTypes: true }): Promise<Array<{ name: string }>>
   lstat(path: string): Promise<{
@@ -212,6 +214,9 @@ const RACY_WINDOW_MS = 2000
  * @param scanned - the scan to verify; it must carry `dirStamps`.
  * @param captureNodeModules - whether the scan descended into `node_modules`.
  * @returns whether the recorded tree still matches the disk.
+ * @param fs - filesystem service used for reads and writes.
+ * @param limiter - the limiter.
+ * @param assetPolicy - the asset policy.
  */
 export async function verifyScan(
   scanned: CapturedRoot,
@@ -267,7 +272,14 @@ export async function verifyScan(
   return results.every(Boolean)
 }
 
-/** Canonicalize a capture root and reject a checkpoint store nested inside it. */
+/**
+ * Canonicalize a capture root and reject a checkpoint store nested inside it.
+ * @param root - workspace root directory.
+ * @param storePath - directory that holds the checkpoint store.
+ * @param captureNodeModules - whether node_modules is captured too.
+ * @param platform - platform whose conventions apply.
+ * @returns resolves with the canonical absolute root.
+ */
 export async function canonicalRoot(
   root: string, storePath: string, captureNodeModules = false, platform = process.platform,
 ): Promise<string> {
@@ -283,7 +295,16 @@ export async function canonicalRoot(
   return canonical
 }
 
-/** Walk and hash a root; callers run this twice and compare generations. */
+/**
+ * Walk and hash a root; callers run this twice and compare generations.
+ * @param root - workspace root directory.
+ * @param captureNodeModules - whether node_modules is captured too.
+ * @param fs - filesystem service used for reads and writes.
+ * @param previousManifest - manifest of the previous checkpoint, if any.
+ * @param forceReadPaths - paths captured even when ignored.
+ * @param tuning - performance limits for this call.
+ * @returns resolves with the captured root.
+ */
 export async function captureRoot(
   root: string,
   captureNodeModules = false,
@@ -296,7 +317,16 @@ export async function captureRoot(
   return await walk(root, captureNodeModules, true, fs, previousRoot, forceReadPaths, tuning)
 }
 
-/** Hash a root without retaining bytes, for generation verification. */
+/**
+ * Hash a root without retaining bytes, for generation verification.
+ * @param root - workspace root directory.
+ * @param captureNodeModules - whether node_modules is captured too.
+ * @param fs - filesystem service used for reads and writes.
+ * @param previousManifest - manifest of the previous checkpoint, if any.
+ * @param forceReadPaths - paths captured even when ignored.
+ * @param tuning - performance limits for this call.
+ * @returns resolves with the root's manifest.
+ */
 export async function inspectRoot(
   root: string,
   captureNodeModules = false,
@@ -309,6 +339,17 @@ export async function inspectRoot(
   return (await walk(root, captureNodeModules, false, fs, previousRoot, forceReadPaths, tuning)).manifest
 }
 
+/**
+ * Capture a root and check that it did not change during the capture.
+ * @param root - workspace root to capture.
+ * @param captureNodeModules - whether node_modules is captured too.
+ * @param scan - captures the root.
+ * @param inspect - re-reads the root to check for changes.
+ * @param previousManifest - manifest of the previous checkpoint, if any.
+ * @param fs - file operations to use.
+ * @param tuning - performance limits.
+ * @returns resolves with the captured root.
+ */
 export async function captureVerifiedRoot(
   root: string,
   captureNodeModules = false,
@@ -343,7 +384,11 @@ export async function captureVerifiedRoot(
   throw new CheckpointInstabilityError(root)
 }
 
-/** Build a path-to-entry map while rejecting duplicate manifest paths. */
+/**
+ * Build a path-to-entry map while rejecting duplicate manifest paths.
+ * @param entries - entries to process.
+ * @returns the manifest entries keyed by path.
+ */
 export function entriesByPath(entries: ManifestEntry[]): Map<string, ManifestEntry> {
   const map = new Map<string, ManifestEntry>()
   for (const entry of entries) {
@@ -356,6 +401,12 @@ export function entriesByPath(entries: ManifestEntry[]): Map<string, ManifestEnt
   return map
 }
 
+/**
+ * Whether one path is inside another.
+ * @param parent - directory that may contain the other path.
+ * @param child - path to check.
+ * @returns whether `child` is `parent` or inside it.
+ */
 export function isPathInside(parent: string, child: string): boolean {
   return isInside(parent, child)
 }

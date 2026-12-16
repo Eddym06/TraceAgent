@@ -62,6 +62,7 @@ export interface BrowserSettings {
   persistentProfile?: boolean
 }
 
+/** Schema of the browser plugin's settings. */
 export const BrowserSettingsSchema: z<BrowserSettings> = z.object({
   persistentProfile: z.boolean(),
 })

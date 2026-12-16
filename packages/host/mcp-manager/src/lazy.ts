@@ -28,7 +28,11 @@ interface AgentState {
   lift: (() => void) | undefined
 }
 
-/** `mcp__<server>__<tool>` names among `names`, grouped by server. */
+/**
+ * `mcp__<server>__<tool>` names among `names`, grouped by server.
+ * @param names - tool names to group.
+ * @returns tool names keyed by server name.
+ */
 export function serverTools(names: readonly string[]): Map<string, string[]> {
   const byServer = new Map<string, string[]>()
   for (const name of names) {
@@ -67,7 +71,11 @@ export class McpSessionGate {
     this.register()
   }
 
-  /** Servers a session has activated. */
+  /**
+   * Servers a session has activated.
+   * @param agent - agent whose session is asked about.
+   * @returns servers a session has activated.
+   */
   enabledFor(agent: GateAgent): readonly string[] {
     return [...this.agents.get(agent)?.enabled ?? []]
   }

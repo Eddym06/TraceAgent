@@ -51,17 +51,31 @@ export const OBSCURA_RELEASE: ReleaseSpec = {
   },
 }
 
-/** File name of the executable inside the unpacked release. */
+/**
+ * File name of the executable inside the unpacked release.
+ * @param os - operating-system facts to apply.
+ * @returns the executable file name.
+ */
 export function executableName(os: string = platform()): string {
   return os === 'win32' ? 'obscura.exe' : 'obscura'
 }
 
-/** The asset key for this machine, e.g. `win32-x64`. */
+/**
+ * The asset key for this machine, e.g. `win32-x64`.
+ * @param os - operating-system facts to apply.
+ * @param cpu - processor architecture.
+ * @returns the asset key for this machine.
+ */
 export function platformKey(os: string = platform(), cpu: string = arch()): string {
   return `${os}-${cpu}`
 }
 
-/** Install directory for one version under the harness home: `<home>/bin/obscura/<version>`. */
+/**
+ * Install directory for one version under the harness home: `<home>/bin/obscura/<version>`.
+ * @param home - TraceAgent home directory.
+ * @param version - version to compare.
+ * @returns the install directory for this version.
+ */
 export function versionDir(home: string, version: string): string {
   return join(home, 'bin', 'obscura', version)
 }

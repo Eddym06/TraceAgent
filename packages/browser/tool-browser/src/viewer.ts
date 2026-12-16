@@ -21,6 +21,7 @@ export const VIEWER_PREFIX = '/_ta/browser'
 
 /** Asset names of the replay player's script and stylesheet under `<prefix>/assets/`. */
 export const PLAYER_SCRIPT = 'replay-player.js'
+/** File name of the replay player's style sheet. */
 export const PLAYER_STYLE = 'replay-player.css'
 
 let cachedPlayer: string | undefined
@@ -39,14 +40,22 @@ function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body))
 }
 
-/** A `Host` header that names an address rather than a domain, so DNS rebinding cannot reach this route. */
+/**
+ * A `Host` header that names an address rather than a domain, so DNS rebinding cannot reach this route.
+ * @param host - Host header of the request.
+ * @returns whether the header names an IP address or localhost.
+ */
 export function hostIsAddress(host: string | undefined): boolean {
   if (host === undefined) return false
   const name = host.startsWith('[') ? host.slice(1, host.indexOf(']')) : host.split(':')[0] ?? ''
   return name === 'localhost' || /^\d{1,3}(\.\d{1,3}){3}$/.test(name) || name.includes(':')
 }
 
-/** Whether a state-changing request comes from a page of this app rather than from another site. */
+/**
+ * Whether a state-changing request comes from a page of this app rather than from another site.
+ * @param req - incoming HTTP request.
+ * @returns whether a state-changing request comes from a page of this app rather than from another site.
+ */
 export function sameOrigin(req: IncomingMessage): boolean {
   const site = req.headers['sec-fetch-site']
   if (site !== undefined) return site === 'same-origin'

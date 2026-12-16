@@ -300,19 +300,25 @@ export interface SessionCheckpointStorageBySessionValue {
   }[]
 }
 
+/** Request to preview merging a child session's workspace into its parent. */
 export interface SessionMergePreviewRequest { readonly childSessionId: SessionId }
+/** Merge plan for a child session, with the parent it merges into. */
 export interface SessionMergePreviewValue { readonly parentSessionId: SessionId; readonly plan: MergePlan }
+/** Request for proposed resolutions of a merge plan's conflicts. */
 export interface SessionMergeProposalRequest {
   readonly childSessionId: SessionId
   readonly plan: MergePlan
   readonly context: string
 }
+/** Proposed resolutions for a merge plan's conflicts. */
 export interface SessionMergeProposalValue { readonly proposals: readonly ConflictProposal[] }
+/** Request to apply a merge plan with the conflict resolutions the user approved. */
 export interface SessionMergeApplyRequest {
   readonly childSessionId: SessionId
   readonly plan: MergePlan
   readonly approvedConflicts: readonly ApprovedConflict[]
 }
+/** Result of applying a merge: the parent's new checkpoint manifest. */
 export interface SessionMergeApplyValue { readonly resultManifestId: string }
 
 /** Session search request. */
@@ -399,26 +405,13 @@ export interface SessionCheckpointUsageValue {
   readonly bytesTotal: number
 }
 
-export interface SessionMergePreviewRequest { readonly childSessionId: SessionId }
-export interface SessionMergePreviewValue { readonly parentSessionId: SessionId; readonly plan: MergePlan }
-export interface SessionMergeProposalRequest {
-  readonly childSessionId: SessionId
-  readonly plan: MergePlan
-  readonly context: string
-}
-export interface SessionMergeProposalValue { readonly proposals: readonly ConflictProposal[] }
-export interface SessionMergeApplyRequest {
-  readonly childSessionId: SessionId
-  readonly plan: MergePlan
-  readonly approvedConflicts: readonly ApprovedConflict[]
-}
-export interface SessionMergeApplyValue { readonly resultManifestId: string }
-
+/** Request to send one test prompt to a session and wait for its reply. */
 export interface SessionPromptTestRequest {
   readonly sessionId: SessionId
   readonly prompt: string
   readonly timeoutMs?: number
 }
+/** Reply to a test prompt, with whether its turn can be rewound. */
 export interface SessionPromptTestValue {
   readonly turn: number
   readonly response: string

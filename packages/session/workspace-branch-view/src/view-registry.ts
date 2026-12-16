@@ -4,6 +4,7 @@ import { isAbsolute, join, resolve, win32 } from 'node:path'
 import { materializeBranchView, physicalBranchPath, prepareBranchSpares, validateBranchId } from './branch-view.ts'
 import type { BranchView, BranchViewConfig, BranchViewRegistry } from './types.ts'
 
+/** File operations the branch view registry uses. */
 export interface BranchViewRegistryOperations {
   lstat(path: string): Promise<Awaited<ReturnType<typeof lstat>>>
   readFile(path: string, encoding: 'utf8'): Promise<string>
@@ -13,6 +14,12 @@ export interface BranchViewRegistryOperations {
 
 const HOST_REGISTRY_FILES: BranchViewRegistryOperations = { lstat, readFile, readdir, rm }
 
+/**
+ * Whether a workspace path is absolute.
+ * @param path - path to check.
+ * @param hostCheck - the host's absolute-path check.
+ * @returns whether the path is absolute.
+ */
 export function isAbsoluteWorkspacePath(path: string, hostCheck: (value: string) => boolean = isAbsolute): boolean {
   return hostCheck(path) || win32.isAbsolute(path)
 }
@@ -53,7 +60,12 @@ async function readBranchView(viewsRoot: string, branchId: string, files: Branch
   return view
 }
 
-/** Create the durable registry for workspace branch views. */
+/**
+ * Create the durable registry for workspace branch views.
+ * @param config - resolved plugin configuration.
+ * @param files - files involved.
+ * @returns the branch view registry.
+ */
 export function createBranchViewRegistry(
   config: BranchViewConfig,
   files: BranchViewRegistryOperations = HOST_REGISTRY_FILES,

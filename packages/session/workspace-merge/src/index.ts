@@ -10,7 +10,11 @@ export { approvedConflictWrites, proposeConflictResolutions } from './assisted.t
 export { MergeConflictError, MergeStaleDestinationError } from './types.ts'
 export type { ApplyOptions, ApprovedConflict, AutoApplyEntry, ConflictProposal, ConflictProposalRequest, MergeConflictEntry, MergePlan, MergeStore, PlanOptions, TextMergeEntry, WorkspaceMerger } from './types.ts'
 
-/** Bind the three-way merge operations to one local checkpoint store. */
+/**
+ * Bind the three-way merge operations to one local checkpoint store.
+ * @param store - checkpoint store to read and write.
+ * @returns the workspace merger.
+ */
 export function createWorkspaceMerger(store: MergeStore): WorkspaceMerger {
   return {
     plan: options => buildMergePlan(store, options),

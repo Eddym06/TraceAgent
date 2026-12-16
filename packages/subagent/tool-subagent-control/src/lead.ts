@@ -21,7 +21,12 @@ interface Restriction {
 
 const restrictions = new WeakMap<Agent, Restriction>()
 
-/** Live agents that `leader` deployed, directly or through other agents, with their depth. */
+/**
+ * Live agents that `leader` deployed, directly or through other agents, with their depth.
+ * @param ctx - plugin context the call runs in.
+ * @param leader - agent whose descendants are listed.
+ * @returns every descendant agent.
+ */
 export function descendantsOf(ctx: Context, leader: Agent): { agent: Agent; parent: Agent; depth: number }[] {
   const agents = ctx.get('agents')
   if (agents === undefined) return []

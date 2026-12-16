@@ -8,6 +8,7 @@ import type { SparePoolContext } from './spare-pool.ts'
 import type { BranchView, BranchViewConfig } from './types.ts'
 import { isExcludedAsset } from './asset-policy.ts'
 
+/** File operations the workspace symlink audit uses. */
 export interface WorkspaceSymlinkAuditOperations {
   readdir(path: string, options: { withFileTypes: true }): Promise<Dirent[]>
   readlink(path: string): Promise<string>
@@ -16,6 +17,7 @@ export interface WorkspaceSymlinkAuditOperations {
 
 const HOST_SYMLINK_FILES: WorkspaceSymlinkAuditOperations = { readdir, readlink, realpath }
 
+/** Thrown when a symlink in the workspace points outside it. */
 export class WorkspaceSymlinkOutsideRootError extends Error {
   constructor(readonly linkPath: string, readonly targetPath: string) {
     super(`workspace symlink escapes its root: ${linkPath} -> ${targetPath}`)
@@ -23,12 +25,20 @@ export class WorkspaceSymlinkOutsideRootError extends Error {
   }
 }
 
+/**
+ * Throw unless the branch id is safe to use in a path.
+ * @param branchId - branch id to check.
+ */
 export function validateBranchId(branchId: string): void {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(branchId) || branchId === '.' || branchId === '..') {
     throw new Error(`invalid workspace branch id: ${branchId}`)
   }
 }
 
+/**
+ * Throw unless the session id is safe to use in a path.
+ * @param sessionId - session id to check.
+ */
 export function validateSessionId(sessionId: string): void {
   if (sessionId.trim().length === 0 || sessionId.includes('\0')) throw new Error('workspace branch session id must be non-empty')
 }
@@ -43,6 +53,12 @@ function assertSeparateRoots(logicalRoot: string, viewsRoot: string): void {
   if (inside(logical, views) || inside(views, logical)) throw new Error('workspace views and source workspace must be separate')
 }
 
+/**
+ * Resolve where a branch directory is or would be, following symlinks.
+ * @param path - branch directory path.
+ * @param resolveExisting - resolves an existing path to its real path.
+ * @returns resolves with the canonical path.
+ */
 export async function canonicalPotentialBranchPath(
   path: string,
   resolveExisting: (path: string) => Promise<string> = realpath,
@@ -68,7 +84,11 @@ function isPathWithin(root: string, target: string): boolean {
   return path === '' || (!path.startsWith(`..${sep}`) && path !== '..' && !isAbsolute(path))
 }
 
-/** Reject symlinks that resolve outside a workspace without traversing them. */
+/**
+ * Reject symlinks that resolve outside a workspace without traversing them.
+ * @param root - workspace root directory.
+ * @param files - files involved.
+ */
 export async function assertWorkspaceSymlinksContained(
   root: string,
   files: WorkspaceSymlinkAuditOperations = HOST_SYMLINK_FILES,
@@ -95,7 +115,12 @@ export async function assertWorkspaceSymlinksContained(
   await visit(canonicalRoot)
 }
 
-/** Return whether a workspace contains a symlink whose target escapes its root. */
+/**
+ * Return whether a workspace contains a symlink whose target escapes its root.
+ * @param root - workspace root directory.
+ * @param files - files involved.
+ * @returns resolves `true` when a symlink in the workspace points outside it.
+ */
 export async function hasExternalWorkspaceSymlink(
   root: string,
   files: WorkspaceSymlinkAuditOperations = HOST_SYMLINK_FILES,
@@ -109,6 +134,12 @@ export async function hasExternalWorkspaceSymlink(
   }
 }
 
+/**
+ * The directory that holds a branch's files.
+ * @param viewsRoot - directory that holds every branch view.
+ * @param branchId - branch to locate.
+ * @returns the branch's directory.
+ */
 export function physicalBranchPath(viewsRoot: string, branchId: string): string {
   validateBranchId(branchId)
   return join(resolve(viewsRoot), branchId)
@@ -155,6 +186,13 @@ export async function prepareBranchSpares(
   return prepared
 }
 
+/**
+ * Create a branch view's directory from its base workspace.
+ * @param config - branch view settings.
+ * @param options - branch, session, workspace root and optional manifest to start from.
+ * @param internals - overrides for tests.
+ * @returns resolves with the new branch view.
+ */
 export async function materializeBranchView(
   config: BranchViewConfig,
   options: { branchId: string; sessionId: string; logicalRoot: string; manifestId?: string },

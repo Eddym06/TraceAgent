@@ -6,6 +6,7 @@ import type { CheckpointManifest, ConflictEntry, ManifestEntry } from './types.t
 import { isExcludedAsset, isOversizedAsset } from './asset-policy.ts'
 import type { AssetPolicy } from './asset-policy.ts'
 
+/** Record of a restore in progress, for rolling it back. */
 export interface RestoreJournal {
   version: 1
   targetManifestId: string
@@ -13,6 +14,7 @@ export interface RestoreJournal {
   destinationRoots: Record<string, string>
 }
 
+/** File operations a restore uses. */
 export interface RestoreFileOperations {
   chmod(path: string, mode: number): Promise<void>
   lstat(path: string): Promise<Awaited<ReturnType<typeof lstat>>>
@@ -169,7 +171,14 @@ async function restoreRoot(rootManifest: CheckpointManifest['roots'][number], de
   return applied
 }
 
-// Keep the async contract used by restore callers and direct consumers.
+/**
+ * Compare a root on disk with its manifest.
+ * Async to keep the contract restore callers and direct consumers use.
+ * @param expected - manifest the roots should match.
+ * @param actualByRoot - captured roots keyed by root path.
+ * @param destinations - directory each root restores into.
+ * @returns resolves with the files that differ.
+ */
 // oxlint-disable-next-line typescript/require-await
 export async function compareRoots(
   expected: CheckpointManifest,
@@ -186,6 +195,16 @@ export async function compareRoots(
   return conflicts
 }
 
+/**
+ * Write a manifest's files into a root.
+ * @param manifest - manifest to write.
+ * @param destinations - directory each root restores into.
+ * @param readBlob - reads a blob by hash.
+ * @param previousManifest - manifest the roots now match, if known.
+ * @param createSymlink - creates a symlink.
+ * @param files - file operations to use.
+ * @returns resolves with the paths that were written.
+ */
 export async function applyManifest(
   manifest: CheckpointManifest,
   destinations: Record<string, string>,
@@ -217,6 +236,12 @@ export async function applyManifest(
   return results
 }
 
+/**
+ * Remove temporary files left by a restore.
+ * @param manifest - manifest that was restored.
+ * @param destinations - directory each root restored into.
+ * @param files - file operations to use.
+ */
 export async function cleanupRestoreTemps(
   manifest: CheckpointManifest, destinations: Record<string, string>, files: RestoreFileOperations = HOST_RESTORE_FILES,
 ): Promise<void> {
@@ -238,6 +263,12 @@ export async function cleanupRestoreTemps(
   }
 }
 
+/**
+ * Map each root to the directory it restores into.
+ * @param roots - roots in the checkpoint.
+ * @param destinations - directories the caller chose, keyed by root.
+ * @returns the restore directory for every root.
+ */
 export function mapDestinations(roots: string[], destinations?: Record<string, string>): Record<string, string> {
   const result: Record<string, string> = {}
   for (const root of roots) {

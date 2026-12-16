@@ -96,7 +96,11 @@ const OUTPUT = {
   },
 } as const
 
-/** The plain-language reason for a Playwright failure, without its call log. */
+/**
+ * The plain-language reason for a Playwright failure, without its call log.
+ * @param error - failure that ended the work.
+ * @returns the plain-language reason for a Playwright failure, without its call log.
+ */
 export function friendly(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error)
   const first = raw.split('\n')[0] ?? raw

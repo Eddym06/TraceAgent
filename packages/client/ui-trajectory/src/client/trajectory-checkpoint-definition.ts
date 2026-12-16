@@ -38,7 +38,10 @@ const trajectoryCheckpointDefinition: ConversationNodeDefinition<TrajectoryCheck
   },
 }
 
-/** Register persisted workspace checkpoint facts on each Trajectory target. */
+/**
+ * Register persisted workspace checkpoint facts on each Trajectory target.
+ * @param ctx - plugin context the call runs in.
+ */
 export function registerTrajectoryCheckpointDefinition(ctx: Context): void {
   ctx.uiConversation.events.register(trajectoryCheckpointDefinition)
 }

@@ -92,7 +92,11 @@ function getBlob(store: CheckpointStore, hash: string): Promise<Buffer> {
   return readFile(join(store.dir, 'blobs', hash))
 }
 
-/** Render the tree, children indented under their parent, with the current position marked. */
+/**
+ * Render the tree, children indented under their parent, with the current position marked.
+ * @param tree - checkpoint tree to render.
+ * @returns the rendered tree.
+ */
 export function renderTree(tree: { head: string | null; nodes: readonly CheckpointNode[] }): string {
   if (tree.nodes.length === 0) return 'No checkpoints yet.'
   const children = new Map<string | null, CheckpointNode[]>()
@@ -110,7 +114,12 @@ export function renderTree(tree: { head: string | null; nodes: readonly Checkpoi
   return lines.join('\n')
 }
 
-/** Count added and removed lines between two texts, ignoring order (a cheap summary, not a diff). */
+/**
+ * Count added and removed lines between two texts, ignoring order (a cheap summary, not a diff).
+ * @param before - text before the edit.
+ * @param after - text after the edit.
+ * @returns the added and removed line counts.
+ */
 export function lineDelta(before: string, after: string): { added: number; removed: number } {
   const count = (text: string): Map<string, number> => {
     const map = new Map<string, number>()
@@ -205,7 +214,12 @@ async function captureCheckpoint(
   return node
 }
 
-/** Paths an edit-like call is about to change, or an empty list for any other call. */
+/**
+ * Paths an edit-like call is about to change, or an empty list for any other call.
+ * @param name - name to look up.
+ * @param args - arguments of the call.
+ * @returns paths an edit-like call is about to change, or an empty list for any other call.
+ */
 export function editedPaths(name: string, args: unknown): string[] {
   const value = (typeof args === 'object' && args !== null ? args : {}) as Record<string, unknown>
   if (name === 'edit' || name === 'write' || name === 'replace_lines' || name === 'delete') return typeof value.file_path === 'string' ? [value.file_path] : []

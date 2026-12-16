@@ -51,7 +51,13 @@ function overlaps(a: Hunk, b: Hunk): boolean {
   return a.start < b.end && b.start < a.end
 }
 
-/** Merge disjoint line edits; null means the same base region was edited incompatibly. */
+/**
+ * Merge disjoint line edits; null means the same base region was edited incompatibly.
+ * @param baseText - common ancestor text.
+ * @param destText - text in the destination workspace.
+ * @param incomingText - text from the incoming branch.
+ * @returns the merged text.
+ */
 export function mergeText(baseText: string, destText: string, incomingText: string): string | null {
   const base = lines(baseText)
   const dest = lines(destText)
@@ -80,7 +86,11 @@ export function mergeText(baseText: string, destText: string, incomingText: stri
   return merged.join('')
 }
 
-/** Accept only bounded UTF-8 text without NUL; binary and huge files stay conflicted. */
+/**
+ * Accept only bounded UTF-8 text without NUL; binary and huge files stay conflicted.
+ * @param bytes - file contents to decode.
+ * @returns the decoded text.
+ */
 export function decodeText(bytes: Buffer): string | null {
   if (bytes.byteLength > 1024 * 1024 || bytes.includes(0)) return null
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch { return null }

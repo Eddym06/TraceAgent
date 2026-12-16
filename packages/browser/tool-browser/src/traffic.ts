@@ -86,7 +86,10 @@ export class TrafficRing<T> {
     return n
   }
 
-  /** @returns kept entries with their stable numbers, oldest first. */
+  /**
+   * List the entries still kept in the ring.
+   * @returns kept entries with their stable numbers, oldest first.
+   */
   entries(): Array<{ readonly n: number; readonly value: T }> {
     const first = this.next - this.items.length
     return this.items.map((value, index) => ({ n: first + index, value }))
@@ -133,7 +136,10 @@ export class TabTraffic {
     if (level === 'error' || level === 'warning') this.unread += 1
   }
 
-  /** @returns console errors and warnings recorded since the last read. */
+  /**
+   * Count the console problems the agent has not seen yet.
+   * @returns console errors and warnings recorded since the last read.
+   */
   unreadProblems(): number {
     return this.unread
   }

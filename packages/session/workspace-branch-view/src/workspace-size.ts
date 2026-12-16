@@ -13,6 +13,7 @@ export interface WorkspaceSizeLimits {
   maxFiles: number
 }
 
+/** File count and size of a workspace. */
 export interface WorkspaceMeasurement {
   /** Whether a limit was passed; the walk stops as soon as one is, so the totals are then lower bounds. */
   exceeded: boolean

@@ -5,6 +5,11 @@ import type { CheckpointManifest } from './types.ts'
 
 interface RetainedDocument { version: 1; manifestIds: string[] }
 
+/**
+ * Read the ids of checkpoints that garbage collection keeps.
+ * @param storePath - directory of the checkpoint store.
+ * @returns resolves with the retained checkpoint ids.
+ */
 export async function readRetained(storePath: string): Promise<Set<string>> {
   try {
     const value = JSON.parse(await readFile(join(storePath, 'gc', 'retained.json'), 'utf8')) as RetainedDocument
@@ -20,6 +25,12 @@ export async function readRetained(storePath: string): Promise<Set<string>> {
   }
 }
 
+/**
+ * Write the ids of checkpoints that garbage collection keeps.
+ * @param storePath - directory of the checkpoint store.
+ * @param ids - checkpoint ids to keep.
+ * @param atomicWrite - writes a file atomically.
+ */
 export async function writeRetained(
   storePath: string, ids: Set<string>, atomicWrite: (path: string, data: string) => Promise<void>,
 ): Promise<void> {
@@ -31,6 +42,12 @@ function isSha256(value: string): boolean {
   return /^[a-f0-9]{64}$/.test(value)
 }
 
+/**
+ * Delete blobs that no retained checkpoint uses.
+ * @param storePath - directory of the checkpoint store.
+ * @param retainedIds - checkpoint ids to keep.
+ * @returns resolves with how many blobs were removed and how many bytes were freed.
+ */
 export async function collectGarbage(storePath: string, retainedIds: Set<string>): Promise<{ blobsRemoved: number; bytesFreed: number }> {
   const manifestsPath = join(storePath, 'manifests')
   const blobsPath = join(storePath, 'blobs')

@@ -53,7 +53,10 @@ export function markRedone(sessionId: string): boolean {
   return true
 }
 
-/** Re-render the caller whenever a range is recorded; returns the current revision. */
+/**
+ * Re-render the caller whenever a range is recorded; returns the current revision.
+ * @returns the current undo revision.
+ */
 export function useUndoneRevision(): number {
   return useSyncExternalStore(
     (listener) => {

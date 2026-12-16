@@ -12,7 +12,9 @@ export const DENSITIES = ['compact', 'comfortable', 'spacious'] as const
 /** Contrast choices: follow the operating system, or force normal or high. */
 export const CONTRASTS = ['system', 'normal', 'high'] as const
 
+/** A display density choice. */
 export type Density = typeof DENSITIES[number]
+/** A display contrast choice. */
 export type Contrast = typeof CONTRASTS[number]
 
 /** One browser's display preferences. */
@@ -29,6 +31,7 @@ export const DISPLAY_STORAGE_KEY = 'ta.display'
 
 /** Body attributes the token sheet reads. */
 export const DENSITY_ATTRIBUTE = 'data-ta-density'
+/** Document attribute that carries the contrast choice. */
 export const CONTRAST_ATTRIBUTE = 'data-ta-contrast'
 
 type ReadableStorage = Pick<Storage, 'getItem'>
@@ -97,7 +100,10 @@ export function applyDisplayPreferences(body: HTMLElement, preferences: DisplayP
   else body.setAttribute(CONTRAST_ATTRIBUTE, preferences.contrast)
 }
 
-/** Remove what {@link applyDisplayPreferences} wrote. */
+/**
+ * Remove what {@link applyDisplayPreferences} wrote.
+ * @param body - element the preferences were written to.
+ */
 export function clearDisplayPreferences(body: HTMLElement): void {
   body.removeAttribute(DENSITY_ATTRIBUTE)
   body.removeAttribute(CONTRAST_ATTRIBUTE)

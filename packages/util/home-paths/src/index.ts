@@ -20,7 +20,10 @@ export const LEGACY_DSH_HOME_ENV = 'DSH_HOME'
 /** Preferred spelling of the override; it wins over {@link LEGACY_DSH_HOME_ENV} when both are set. */
 export const TA_HOME_ENV = 'TA_HOME'
 
-/** Resolve legacy DSH_* variables once into the preferred TA_* names. */
+/**
+ * Resolve legacy DSH_* variables once into the preferred TA_* names.
+ * @param env - environment variables to read.
+ */
 export function resolveTaEnvironment(env: NodeJS.ProcessEnv = process.env): void {
   for (const [legacyName, value] of Object.entries(env)) {
     if (!legacyName.startsWith('DSH_') || value === undefined) continue

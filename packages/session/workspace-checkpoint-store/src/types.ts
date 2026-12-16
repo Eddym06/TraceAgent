@@ -13,6 +13,7 @@ export interface IoLimiter {
   run<T>(task: () => Promise<T>): Promise<T>
 }
 
+/** Settings for the checkpoint store. */
 export interface CheckpointStoreConfig {
   /** Absolute directory for private checkpoint data, outside all captured roots. */
   storePath: string
@@ -22,6 +23,7 @@ export interface CheckpointStoreConfig {
   io?: IoLimiter
 }
 
+/** Options for capturing a checkpoint. */
 export interface CaptureOptions {
   /** Absolute roots whose complete file state is captured. */
   roots: string[]
@@ -53,6 +55,7 @@ export interface MappedCaptureOptions {
   hashScope?: string
 }
 
+/** One file in a checkpoint manifest. */
 export interface ManifestEntry {
   path: string
   kind: 'file' | 'dir' | 'symlink'
@@ -65,12 +68,14 @@ export interface ManifestEntry {
   readonly: boolean
 }
 
+/** The files of one root in a checkpoint. */
 export interface RootManifest {
   root: string
   entries: ManifestEntry[]
   generation: string
 }
 
+/** Everything a checkpoint holds: its roots and their files. */
 export interface CheckpointManifest {
   id: string
   branchId: string
@@ -82,12 +87,14 @@ export interface CheckpointManifest {
   roots: RootManifest[]
 }
 
+/** A file that changed on disk since the checkpoint a restore starts from. */
 export interface ConflictEntry {
   path: string
   expected: string
   found: string
 }
 
+/** What a restore changed and any conflicts it found. */
 export interface RestoreResult {
   restored: string[]
   conflicts: ConflictEntry[]
@@ -108,6 +115,7 @@ export interface RestoreOptions {
   destinationRoots?: Record<string, string>
 }
 
+/** Captures, restores, compares and cleans up workspace checkpoints. */
 export interface CheckpointStore {
   capture(options: CaptureOptions): Promise<CheckpointManifest>
   captureMapped(options: MappedCaptureOptions): Promise<CheckpointManifest>
@@ -128,7 +136,9 @@ export interface CheckpointStore {
   usage(): Promise<{ blobs: number; manifests: number; bytesTotal: number }>
 }
 
+/** Thrown when a root keeps changing while it is captured. */
 export class CheckpointInstabilityError extends Error {
+  /** The root that kept changing. */
   readonly root: string
 
   constructor(root: string) {
@@ -138,6 +148,7 @@ export class CheckpointInstabilityError extends Error {
   }
 }
 
+/** Thrown when the file system cannot hold a mutation lease. */
 export class LeaseUnsupportedError extends Error {
   constructor(message: string) {
     super(message)

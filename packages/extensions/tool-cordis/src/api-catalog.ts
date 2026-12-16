@@ -5931,6 +5931,30 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionLogSnapshot {\n    session: SessionHeader;\n    inheritedEventCount: SessionLogOffset;\n    events: SessionEvent[];\n}',
   },
   {
+    name: 'SessionMergeApplyRequest',
+    declaration: 'export interface SessionMergeApplyRequest {\n    readonly childSessionId: SessionId;\n    readonly plan: MergePlan;\n    readonly approvedConflicts: readonly ApprovedConflict[];\n}',
+  },
+  {
+    name: 'SessionMergeApplyValue',
+    declaration: 'export interface SessionMergeApplyValue {\n    readonly resultManifestId: string;\n}',
+  },
+  {
+    name: 'SessionMergePreviewRequest',
+    declaration: 'export interface SessionMergePreviewRequest {\n    readonly childSessionId: SessionId;\n}',
+  },
+  {
+    name: 'SessionMergePreviewValue',
+    declaration: 'export interface SessionMergePreviewValue {\n    readonly parentSessionId: SessionId;\n    readonly plan: MergePlan;\n}',
+  },
+  {
+    name: 'SessionMergeProposalRequest',
+    declaration: 'export interface SessionMergeProposalRequest {\n    readonly childSessionId: SessionId;\n    readonly plan: MergePlan;\n    readonly context: string;\n}',
+  },
+  {
+    name: 'SessionMergeProposalValue',
+    declaration: 'export interface SessionMergeProposalValue {\n    readonly proposals: readonly ConflictProposal[];\n}',
+  },
+  {
     name: 'SessionObservation',
     declaration: 'export interface SessionObservation extends Disposable {\n    readonly source: \'live\' | \'prepared\';\n    readonly header: SessionHeader;\n    readonly inheritedEventCount: SessionLogOffsetType;\n    readonly events: readonly SessionEvent[];\n    readonly cursor: SessionSeqCursor;\n    readonly revision?: SessionPersistenceRevision;\n    readonly projections?: ProjectionSnapshot;\n    retain(): SessionObservation;\n}',
   },

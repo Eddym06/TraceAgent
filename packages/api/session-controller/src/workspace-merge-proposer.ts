@@ -5,6 +5,12 @@ import type { ConflictProposalRequest } from '@eddym06/traceagent-workspace-merg
 
 const MAX_PROPOSAL_CHARS = 1_000_000
 
+/**
+ * Ask the session's default model to propose merged text for one conflicting file.
+ * @param ctx - plugin context the call runs in.
+ * @param request - conflict to propose merged text for.
+ * @returns resolves with the proposed file text.
+ */
 export async function proposeWorkspaceMergeText(ctx: Context, request: ConflictProposalRequest): Promise<string> {
   const selection = ctx.agentDefaultModel.currentSelection()
   const messages = [createUserMessage({

@@ -78,7 +78,10 @@ export class WebSearchEnginesCardController {
     this.store.set(this.projection())
   }
 
-  /** Read the keys again after one changed on any surface. */
+  /**
+   * Read the keys again after one changed on any surface.
+   * @param ref - credential reference that changed.
+   */
   refreshCredential(ref: string): void {
     if ((Object.values(EXTERNAL_KEY_REFS) as string[]).includes(ref)) void this.readKeys()
   }
@@ -89,6 +92,10 @@ export class WebSearchEnginesCardController {
     return response.ok
   }
 
+  /**
+   * Build the face the web search engines card renders.
+   * @returns the card's face.
+   */
   inject(): WebSearchEnginesCardFace {
     return { ...this.form.actions(), hooks: { webSearchEnginesCard: this.store } }
   }
