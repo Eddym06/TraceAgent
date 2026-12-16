@@ -214,7 +214,12 @@ describe('web e2e: Cordis tools use their owned cards', () => {
       { timeout: 10_000, interval: 600 },
     ).toBe(0)
     await page.mouse.move(0, 0)
-    const snapshot = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
+    // The clock pill sums the turns' wall-clock durations, so a slow runner
+    // reads 0:01 where a fast one reads 0:00. Tokenize the value it shows.
+    const elapsed = (await page.locator('[data-turn-clock]').innerText()).trim()
+    const snapshot = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd, {
+      replacements: [[`'button "Total time: ${elapsed}"': ${elapsed}`, '\'button "Total time: <elapsed>"\': <elapsed>']],
+    })
     await compareOrRefreshGolden(UI_EXPECTED, snapshot, MODE)
   })
 

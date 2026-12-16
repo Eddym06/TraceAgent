@@ -124,7 +124,7 @@
     - img
   - button "Dictate"
   - button "Send message" [disabled]
-  - 'button "Total time: 0:00"': 0:00
+  - 'button "Total time: <elapsed>"': <elapsed>
   - button "3 turns 7 steps":
     - img
     - text: 3 turns 7 steps
