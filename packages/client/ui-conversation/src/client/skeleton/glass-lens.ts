@@ -126,6 +126,14 @@ interface Applied {
   key: string
 }
 
+/** A surface's layout size and corner radius, read before any filter is written. */
+interface Lens {
+  element: HTMLElement
+  width: number
+  height: number
+  radius: number
+}
+
 /**
  * Starts the lens engine under `root`.
  * @param root - element whose subtree is scanned for `[data-ta-glass]` surfaces.
@@ -222,13 +230,17 @@ export function trackGlassLenses(root: HTMLElement): () => void {
     return key
   }
 
-  const apply = (element: HTMLElement) => {
-    if (!element.isConnected) return
-    // Layout size, not the painted box: entrance transforms (scale) must not size the lens.
+  /** Layout size, not the painted box: entrance transforms (scale) must not size the lens. */
+  const measure = (element: HTMLElement): Lens | undefined => {
+    if (!element.isConnected) return undefined
     const width = element.offsetWidth
     const height = element.offsetHeight
-    if (width < 8 || height < 8) return
+    if (width < 8 || height < 8) return undefined
     const radius = Math.round(Math.min(Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, width / 2, height / 2))
+    return { element, width, height, radius }
+  }
+
+  const write = ({ element, width, height, radius }: Lens) => {
     const key = ensureFilter(width, height, radius)
     const previous = applied.get(element)
     if (previous?.key === key) return
@@ -242,38 +254,57 @@ export function trackGlassLenses(root: HTMLElement): () => void {
     element.style.setProperty('-webkit-backdrop-filter', value)
   }
 
+  /**
+   * Every size is read before any filter is written. Setting `backdrop-filter` invalidates
+   * layout, so measuring and writing one element at a time forced a fresh layout per element:
+   * about 200 forced layouts when a page of earlier history brought 40 message bubbles.
+   */
+  const applyAll = (elements: Iterable<HTMLElement>) => {
+    const lenses: Lens[] = []
+    for (const element of elements) {
+      const lens = measure(element)
+      if (lens !== undefined) lenses.push(lens)
+    }
+    for (const lens of lenses) write(lens)
+  }
+  const apply = (element: HTMLElement) => { applyAll([element]) }
+
   const resizeObserver = new ResizeObserver((entries) => {
+    const first: HTMLElement[] = []
     for (const entry of entries) {
       const element = entry.target as HTMLElement
       const pending = timers.get(element)
       if (pending !== undefined) window.clearTimeout(pending)
       // The first measurement applies at once; later ones wait for the resize to settle.
-      if (!applied.has(element)) apply(element)
+      if (!applied.has(element)) first.push(element)
       else timers.set(element, window.setTimeout(() => { apply(element) }, RESIZE_DEBOUNCE_MS))
     }
+    applyAll(first)
   })
 
-  const adopt = (element: HTMLElement) => {
+  /** Start tracking new surfaces; they are applied together by the caller. */
+  const adopt = (element: HTMLElement, into: HTMLElement[]) => {
     if (tracked.has(element)) return
     tracked.add(element)
     resizeObserver.observe(element)
-    // Apply at once instead of waiting for the first observer callback, so the lens is there on the first paint.
-    apply(element)
+    into.push(element)
   }
-  const scan = (node: ParentNode) => {
-    for (const element of node.querySelectorAll<HTMLElement>('[data-ta-glass]')) adopt(element)
+  const scan = (node: ParentNode, into: HTMLElement[]) => {
+    for (const element of node.querySelectorAll<HTMLElement>('[data-ta-glass]')) adopt(element, into)
   }
   const mutations = new MutationObserver((records) => {
+    // Apply at once instead of waiting for the first observer callback, so the lens is there on the first paint.
+    const adopted: HTMLElement[] = []
     for (const record of records) {
       // An element that becomes glass after it was rendered (attribute set later) is adopted too.
       if (record.type === 'attributes' && record.target instanceof HTMLElement) {
-        adopt(record.target)
+        adopt(record.target, adopted)
         continue
       }
       for (const added of record.addedNodes) {
         if (!(added instanceof HTMLElement)) continue
-        if (added.matches('[data-ta-glass]')) adopt(added)
-        scan(added)
+        if (added.matches('[data-ta-glass]')) adopt(added, adopted)
+        scan(added, adopted)
       }
       // A removed surface gives its filter back so a long chat does not keep every size.
       for (const removed of record.removedNodes) {
@@ -287,8 +318,11 @@ export function trackGlassLenses(root: HTMLElement): () => void {
         }
       }
     }
+    applyAll(adopted)
   })
-  scan(root)
+  const initial: HTMLElement[] = []
+  scan(root, initial)
+  applyAll(initial)
   mutations.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ta-glass'] })
 
   return () => {

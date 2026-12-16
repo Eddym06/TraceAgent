@@ -345,9 +345,13 @@
   scrollbar-gutter: stable;
 }
 
-.flatList > * + *,
+/* `:not(:first-child)` selects the same rows as `* + *`. A universal subject
+   after `+` makes Chromium mark every parent in the document as affected by
+   sibling rules, so each row inserted into the chat transcript restyled the
+   rows after it. */
+.flatList > :not(:first-child),
 .searchTree > [role='treeitem'] + [role='treeitem'],
-.groupSection > * + * {
+.groupSection > :not(:first-child) {
   margin-top: 2px;
 }
 

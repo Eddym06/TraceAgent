@@ -41,14 +41,30 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
+  /* No transcript row reads the composer measurements ConversationRoot
+     publishes on the scroll body. Fixing them here stops a composer resize
+     from restyling every row of a long transcript. */
+  --ta-composer-height: initial;
+  --ta-conversation-viewport-height: initial;
 }
 
 /* `hidden="until-found"` retains a zero-height box so browser find can reveal
    its subtree. Direct Chat Node Seats and auxiliary rows share one flow;
    hidden and empty Seats do not contribute spacing. */
-.column > :not([hidden]):not(.flowItem:empty)
-  ~ :not([hidden]):not(.flowItem:empty) {
+.column > :not([hidden]) {
   margin-top: var(--ta-chat-flow-gap, 16px);
+}
+
+/* Every shown row carries its gap above it, and this zero-height first flex
+   item takes back the default 16px, so the first shown row sits at the top.
+   Empty Seats are `display: none` and take no part. The column does not use a
+   sibling combinator for this: with one, Chromium restyled the whole
+   transcript for each row added while a reply streams. The first shown row is
+   the older-history row, a status hint or the first user message, which all
+   use the default gap. */
+.column::before {
+  content: '';
+  margin-bottom: -16px;
 }
 
 /* Settled-flow identity boundary. It is neutral until it becomes the natural
