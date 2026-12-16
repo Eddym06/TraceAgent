@@ -89,9 +89,15 @@ export async function revertThroughJournal(
   turn: number,
   paths: readonly string[],
 ): Promise<RevertOutcome> {
-  const unchanged = (rest: readonly string[], reason: 'unavailable' | 'failed') => rest.map(path => ({ path, reason }))
+  const unchanged = (rest: readonly string[], reason: RevertOutcome['failed'][number]['reason']) => rest.map(path => ({ path, reason }))
   try {
     const plan = await undo({ sessionId, fromTurn: turn, dryRun: true })
+    // A turn that ran tools the journal cannot follow, or saw another program
+    // change its files, is undone only from the turn's undo dialog, which shows
+    // that plan first; a per-file revert here would hide it.
+    if ((plan.untracked?.length ?? 0) > 0 || (plan.coverage?.length ?? 0) > 0) {
+      return { reverted: [], failed: unchanged(paths, 'review') }
+    }
     const journalPaths = [...plan.applied, ...plan.conflicts]
       .map(file => file.path)
       .filter(journal => paths.some(path => namesJournalPath(path, journal)))

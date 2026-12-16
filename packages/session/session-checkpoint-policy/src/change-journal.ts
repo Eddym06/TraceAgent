@@ -96,6 +96,9 @@ const PARTIAL_REASONS = new Set([
   EXTERNAL_COVERAGE_INCOMPLETE,
 ])
 
+/** Reasons that describe something the journal saw but could not attribute to the turn. */
+const COVERAGE_GAPS = new Set([UNATTRIBUTED_MUTATION, EXTERNAL_CHANGE_DURING_TURN, EXTERNAL_COVERAGE_INCOMPLETE])
+
 /** Whether `reason` describes incomplete but still restorable coverage. */
 function isPartialReason(reason: string): boolean {
   return PARTIAL_REASONS.has(reason)
@@ -421,7 +424,12 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
       // The shell comparison may journal a path after the watcher reported it.
       for (const key of open.externalSeen) if (open.touched.has(key)) mark(open, EXTERNAL_CHANGE_DURING_TURN)
       try {
-        const record = await open.handle.seal({ read: async path => await options.readAfter(open.root, path, open.observed.get(path)) })
+        // Coverage gaps go into the durable record so an undo can name them later;
+        // tool gaps are already kept as `untrackedTools`.
+        const record = await open.handle.seal({
+          read: async path => await options.readAfter(open.root, path, open.observed.get(path)),
+          coverage: [...open.reasons].filter(reason => COVERAGE_GAPS.has(reason)),
+        })
         const state = turnUndoState(turn, [...record.limits, ...open.reasons], record.untrackedTools ?? open.untrackedTools)
         open.state = state
         open.onState?.(state)

@@ -20,8 +20,15 @@ export interface RevertOutcome {
   /** Paths restored to their pre-Turn state. */
   readonly reverted: readonly string[]
   /** Paths left unchanged with a localizable cause. */
-  readonly failed: readonly { readonly path: string; readonly reason: 'unavailable' | 'failed' }[]
+  readonly failed: readonly { readonly path: string; readonly reason: 'unavailable' | 'failed' | 'review' }[]
 }
+
+/** Copy key that explains each reason a file stayed as it was. */
+const REVERT_FAILURE_COPY = {
+  unavailable: 'review.unavailable',
+  failed: 'review.failed',
+  review: 'review.needsDialog',
+} as const satisfies Record<RevertOutcome['failed'][number]['reason'], string>
 
 /** Injected face of the dock entry. */
 export interface EditedFilesInjected {
@@ -159,7 +166,7 @@ export const EditedFilesDock = memo(function EditedFilesDock({
     void revert(turn, paths).then((outcome) => {
       decisions.markReverted(turn, outcome.reverted)
       setErrors(new Map(outcome.failed.map(failure => [
-        failure.path, failure.reason === 'unavailable' ? t('review.unavailable') : t('review.failed'),
+        failure.path, t(REVERT_FAILURE_COPY[failure.reason]),
       ])))
     }).finally(() => { setBusy(new Set()) })
   }
