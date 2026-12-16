@@ -194,6 +194,16 @@ function traceagentVersion(runtimeDir: string): string {
   return manifest.version
 }
 
+/**
+ * Content-Security-Policy of the app document. Widgets and HTML previews render
+ * in `srcdoc` and `blob:` frames, which inherit this policy, so it limits only
+ * what none of them use: plugin content, and framing of the app by another
+ * origin. Script, style, connect and frame sources stay open so those frames
+ * and the agent browser's live view (its own document with its own policy)
+ * keep working.
+ */
+export const DESKTOP_APP_CSP = "object-src 'none'; frame-ancestors 'self'"
+
 function assetHandler(ctx: Context, runtimeDir: string): ConnectionFetchHandler {
   const require = createRequire(join(runtimeDir, 'package.json'))
   const distIndex = require.resolve('@eddym06/traceagent-web-frontend/dist/index.html')
@@ -202,7 +212,12 @@ function assetHandler(ctx: Context, runtimeDir: string): ConnectionFetchHandler 
     const rows: IndexInjection[] = [{ kind: 'script', placement: 'head', text: DESKTOP_TRANSPORT_SCRIPT }]
     ctx.emit('webserver/index-inject', rows)
     const body = renderIndexInjections(await readFile(distIndex, 'utf8'), rows)
-    return new Response(body, { headers: { 'content-type': MIME['.html'] ?? 'text/html; charset=utf-8' } })
+    return new Response(body, {
+      headers: {
+        'content-type': MIME['.html'] ?? 'text/html; charset=utf-8',
+        'content-security-policy': DESKTOP_APP_CSP,
+      },
+    })
   }
   return {
     requestBodyMode: () => 'buffered',
