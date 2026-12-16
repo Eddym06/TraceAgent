@@ -44,7 +44,7 @@ describe('collapseSimilarLines', () => {
 })
 
 describe('collapsePathPrefixes', () => {
-  const files = Array.from({ length: 12 }, (_, index) => ` M packages/client/ui-chat/src/part${String(index)}.ts`)
+  const files = Array.from({ length: 12 }, (_, index) => ` M packages/demo/ui-demo/src/part${String(index)}.ts`)
 
   it('keeps the first and last path whole and shortens those between', () => {
     const result = collapsePathPrefixes(files.join('\n'), 6).split('\n')

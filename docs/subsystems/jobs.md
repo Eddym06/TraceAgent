@@ -53,6 +53,8 @@ interface JobStart {
    * outlived its foreground wait). Defaults to the registration time.
    */
   startedAt?: number
+  /** True for a server or other process meant to stay up: it has no deadline and is never reviewed. */
+  service?: true
   /**
    * Start the work after preflight and synchronously return its hooks. Called
    * once; a throw leaves nothing registered, and the producer must clean up any
@@ -128,6 +130,8 @@ interface JobSnapshot {
   status: JobStatus
   /** Kind-specific status detail, present once the producer supplied one (usually terminal). */
   detail?: string
+  /** True for a job registered as a service. */
+  service?: true
   /** Epoch ms when the job was registered. */
   startedAt: number
   /** Epoch ms when the job settled; absent while `running`/`stopping`. */
