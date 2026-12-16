@@ -160,4 +160,17 @@ describe('the shipped modes', () => {
       ['creator', 'Creator', 'danger-full-access'],
     ])
   })
+
+  it('open sessions recorded under a retired preset in the mode that replaced it', async () => {
+    const ctx = await roster({ includeUserRoot: false })
+    const retired = ['standard', 'ptc', 'minimal', 'ask', 'cordis']
+    const resolved = await Promise.all(retired.map(async id => [id, (await ctx.agentPresets.resolve(id)).id]))
+    expect(resolved).toEqual([
+      ['standard', 'agent'],
+      ['ptc', 'agent'],
+      ['minimal', 'manual'],
+      ['ask', 'manual'],
+      ['cordis', 'creator'],
+    ])
+  })
 })
