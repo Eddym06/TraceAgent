@@ -55,7 +55,7 @@ const SHELL_PACKAGE = '@eddym06/traceagent-web-frontend'
  */
 export const WATCH_MEMORY_RESTART_CODE = 75
 
-/** Default ceiling for the client watcher process, in megabytes. */
+/** Default memory the client watcher may add after its first build, in megabytes. */
 export const DEFAULT_WATCH_MAX_RSS_MB = 2048
 
 /** Source files whose change rebuilds the package that owns them. */
@@ -198,10 +198,10 @@ export async function watchClientPlugins(
 }
 
 /**
- * Resolve the watcher memory ceiling.
+ * Resolve how far the watcher's memory may grow past its first build.
  * @param env - process environment carrying `TA_DEV_MAX_RSS_MB`.
  * @param override - value named by `--max-rss`, when present.
- * @returns the ceiling in megabytes.
+ * @returns the allowed growth in megabytes.
  */
 export function watchMemoryLimitMb(env: NodeJS.ProcessEnv = process.env, override?: number): number {
   if (override !== undefined) return override
@@ -213,7 +213,13 @@ export function watchMemoryLimitMb(env: NodeJS.ProcessEnv = process.env, overrid
 /**
  * Stop the watcher before it exhausts the machine, so the supervisor can start
  * a fresh one instead of the operating system killing the whole session.
- * @param limitMb - ceiling in megabytes.
+ *
+ * The ceiling counts growth past the level the watcher reaches once its first
+ * build is done, not total memory: that first build of every client package
+ * already leaves about 2 GB resident (mostly native bundler memory the process
+ * keeps after the JS heap shrinks), so a total-memory ceiling near that level
+ * stopped the watcher on the first edit, and a restart only rebuilt back to it.
+ * @param limitMb - allowed growth in megabytes.
  * @param sample - reads resident set size in bytes; injectable for tests.
  * @param stop - tears down the child stages.
  * @returns the sampling interval.
@@ -223,11 +229,13 @@ export function startMemoryGuard(
   sample: () => number = () => process.memoryUsage.rss(),
   stop: () => void = () => {},
 ): NodeJS.Timeout {
+  const baselineMb = sample() / (1024 * 1024)
   const timer = setInterval(() => {
     const usedMb = sample() / (1024 * 1024)
-    if (usedMb < limitMb) return
+    if (usedMb - baselineMb < limitMb) return
     console.error(
-      `dev-web: ${usedMb.toFixed(0)} MB is above the ${String(limitMb)} MB ceiling; restarting the client watchers`,
+      `dev-web: ${usedMb.toFixed(0)} MB is ${String(limitMb)} MB or more above the ${baselineMb.toFixed(0)} MB`
+      + ' left by the first build; restarting the client watchers',
     )
     stop()
     process.exit(WATCH_MEMORY_RESTART_CODE)
@@ -347,6 +355,7 @@ if (isMain) {
 
   // A long editing session used to grow until the OS killed the whole loop.
   // Stop before that: the supervisor restarts this watcher with a clean heap.
+  // Started after the first build so the guard measures growth from there.
   startMemoryGuard(watchMemoryLimitMb(process.env, rssOverride), undefined, stop)
 
   console.log(

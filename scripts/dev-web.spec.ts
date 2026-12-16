@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { TsdownBundle } from 'tsdown'
 import { writeClientBuildRecord } from './client-build-environment.ts'
 import {
@@ -9,6 +9,8 @@ import {
   devWebBuildEnvironment,
   discoverLibraryDirs,
   discoverPluginDirs,
+  startMemoryGuard,
+  WATCH_MEMORY_RESTART_CODE,
   watchClientPlugins,
   watchMemoryLimitMb,
 } from './dev-web.ts'
@@ -124,4 +126,30 @@ it('resolves the watcher memory ceiling from the flag, the environment, and the 
   expect(watchMemoryLimitMb({ TA_DEV_MAX_RSS_MB: '1024' })).toBe(1024)
   expect(watchMemoryLimitMb({ TA_DEV_MAX_RSS_MB: 'nope' })).toBe(DEFAULT_WATCH_MAX_RSS_MB)
   expect(watchMemoryLimitMb({})).toBe(DEFAULT_WATCH_MAX_RSS_MB)
+})
+
+it('stops the watcher only when memory grows past the limit from where the first build left it', () => {
+  vi.useFakeTimers()
+  const exit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never)
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const mb = 1024 * 1024
+  let rss = 2_000 * mb
+  const stop = vi.fn()
+  const timer = startMemoryGuard(1_000, () => rss, stop)
+  try {
+    rss = 2_900 * mb
+    vi.advanceTimersByTime(5_000)
+    expect(stop).not.toHaveBeenCalled()
+    expect(exit).not.toHaveBeenCalled()
+
+    rss = 3_000 * mb
+    vi.advanceTimersByTime(5_000)
+    expect(stop).toHaveBeenCalledOnce()
+    expect(exit).toHaveBeenCalledWith(WATCH_MEMORY_RESTART_CODE)
+  } finally {
+    clearInterval(timer)
+    exit.mockRestore()
+    error.mockRestore()
+    vi.useRealTimers()
+  }
 })
