@@ -16,6 +16,8 @@ The `windows node 24 / coverage` job failed on most runs, each time on a differe
 - `isLockContention` also counts an EPERM or EACCES from the follow-up `lstat` as contention, because that is how Windows reports a delete-pending entry. ENOENT and other codes keep the original EPERM.
 - The watchdog test warms the SDK with one complete call, then uses a 500 ms idle timeout against a 5 s server gap, and waits for a close before the response finished (`mock-server.ts` now reports `responseAborted`). There is no wall-clock race left in it; the test timeout catches a request that never closes.
 - `workspace-preparation.spec.ts` cleanup removes temp trees with `maxRetries`, as other suites do, so a still-closing handle does not turn into ENOTEMPTY.
+- The two `browser.spec.ts` tests that launch Chromium twice (a session, `browser_close`, then a new session) get the 60 s timeout the file's other real-Chromium tests use. On the Windows coverage lane they took 24 s and over 30 s against their old 30 s limit; the other tests in that group launch once and took 5 to 10 s.
+- The storage-json retry is a deliberate copy of `atomic-write`'s, because storage-json does not depend on that package; it sits between `jscpd:ignore` markers so the duplication gate accepts it.
 
 ## Alternatives considered
 

@@ -45,6 +45,7 @@ export async function writeAtomic(path: string, data: string): Promise<void> {
   }
 }
 
+/* jscpd:ignore-start -- storage-json does not depend on @eddym06/traceagent-atomic-write, so it keeps its own rename retry */
 /**
  * Codes, attempts and backoff mirror `@eddym06/traceagent-atomic-write`'s
  * rename retry: about 1.1 s of waiting in all, Windows only, so a real
@@ -75,6 +76,7 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
     delay = Math.min(delay * 2, WINDOWS_RENAME_RETRY_MAX_MS)
   }
 }
+/* jscpd:ignore-end */
 
 /** fsync a POSIX directory so a just-renamed entry is crash-durable. */
 /* v8 ignore start -- Windows rejects O_RDONLY directory opens; POSIX coverage exercises this. */
