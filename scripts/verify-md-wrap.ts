@@ -2,9 +2,10 @@
  * Reject Markdown prose paragraphs spanning multiple physical lines. The GFM
  * AST distinguishes paragraphs—including those in lists and blockquotes—from
  * multiline structural nodes. The checker never rewrites; symlinked instruction
- * files are deduped. VitePress frontmatter, custom-container delimiters and
- * GitHub alert markers (`> [!WARNING]` on its own line) are masked before
- * parsing. The owning convention is in `docs/AGENTS.md`.
+ * files are deduped. VitePress frontmatter and custom-container delimiters are
+ * masked before parsing. A GitHub alert (`> [!WARNING]` and its kin) keeps its
+ * marker on its own line by syntax, so that one line break is allowed. The
+ * owning convention is in `docs/AGENTS.md`.
  */
 
 import { readFileSync } from 'node:fs'
@@ -30,6 +31,9 @@ const PATTERNS = [
   'snapshots/AGENTS.md',
 ]
 
+/** GitHub alert marker, which GitHub requires on its own line inside a blockquote. */
+const ALERT_MARKER = /^(?:>\s*)+\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/
+
 /** A located hard-wrap: a prose paragraph spanning more than one source line. */
 interface Violation {
   file: string
@@ -37,9 +41,6 @@ interface Violation {
   line: number
   text: string
 }
-
-/** A GitHub alert's opening marker line, such as `> [!NOTE]`. */
-const GITHUB_ALERT_MARKER = /^\s*>\s*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/
 
 function maskVitePressStructure(source: string): string {
   const lines = source.split('\n')
@@ -49,13 +50,7 @@ function maskVitePressStructure(source: string): string {
       for (let index = 0; index <= closing; index++) lines[index] = ''
     }
   }
-  return lines.map((line) => {
-    if (line.trimStart().startsWith(':::')) return ''
-    // GitHub requires an alert's marker on its own line, so the marker and the
-    // alert's text would otherwise parse as one two-line paragraph.
-    if (GITHUB_ALERT_MARKER.test(line)) return '>'
-    return line
-  }).join('\n')
+  return lines.map(line => line.trimStart().startsWith(':::') ? '' : line).join('\n')
 }
 
 /** Find every hard-wrapped prose paragraph in one Markdown file via its AST. */
@@ -69,8 +64,9 @@ function findViolations(absPath: string): Violation[] {
   visitMarkdown(tree, (node: Nodes): boolean | void => {
     if (node.type === 'paragraph' && node.position) {
       const { start, end } = node.position
-      if (end.line > start.line) {
-        const firstLine = source.split('\n')[start.line - 1] ?? ''
+      const firstLine = source.split('\n')[start.line - 1] ?? ''
+      const allowedBreaks = ALERT_MARKER.test(firstLine.trim()) ? 1 : 0
+      if (end.line - start.line > allowedBreaks) {
         out.push({ file, line: start.line, text: firstLine.trim() })
       }
       // Paragraph children are inline, so no further paragraph can be nested.
