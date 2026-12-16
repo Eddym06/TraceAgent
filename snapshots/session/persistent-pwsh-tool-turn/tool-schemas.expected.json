@@ -1,8 +1,235 @@
 {
   "initial": [
     {
+      "name": "agent_delete",
+      "description": "Stop and remove an agent you deployed, together with the agents it deployed. Its running turn is interrupted first. The agent is gone afterwards and cannot receive messages; deploy a new one if you need it again.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "description": "Id of an agent you deployed (see agent_status)."
+          }
+        },
+        "required": [
+          "agent_id"
+        ]
+      }
+    },
+    {
+      "name": "agent_restrict",
+      "description": "Limit which tools an agent you deployed can use, or lift the limit. Pass `allow` (only these tools stay) and/or `deny` (these are removed); pass lift: true to remove your restriction. The change applies to its next step. Use it to keep a helper read-only or away from a risky tool.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "description": "Id of an agent you deployed (see agent_status)."
+          },
+          "allow": {
+            "type": "array",
+            "description": "Tool names that stay visible; every other tool is hidden.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deny": {
+            "type": "array",
+            "description": "Tool names to hide.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lift": {
+            "type": "boolean",
+            "description": "Remove the restriction you set before."
+          }
+        },
+        "required": [
+          "agent_id"
+        ]
+      }
+    },
+    {
+      "name": "agent_status",
+      "description": "List the agents you deployed (directly or through other agents), whether each is running or idle, and any tool restriction you put on it. Agents deployed by others are never shown.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "ast_replace",
+      "description": "Rewrite source code by AST pattern with ast-grep, reusing the pattern's metavariables in a rewrite template. Transactional: all files change together or none do. Use preview: true first to validate and report the plan without modifying files.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "ast-grep pattern whose matched nodes are replaced, with optional metavariables, for example fetch($URL)."
+          },
+          "rewrite": {
+            "type": "string",
+            "description": "Replacement template reusing the pattern metavariables, for example request($URL)."
+          },
+          "lang": {
+            "type": "string",
+            "description": "Language grammar, for example ts, javascript, python, rust, go."
+          },
+          "paths": {
+            "type": "array",
+            "description": "Workspace-relative files or directories to rewrite; each must exist and stay inside the workspace.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "When true, plan and validate every rewrite, then roll back and report them without changing a file."
+          }
+        },
+        "required": [
+          "pattern",
+          "rewrite",
+          "lang",
+          "paths"
+        ]
+      }
+    },
+    {
+      "name": "ast_search",
+      "description": "Search source code by AST pattern with ast-grep. Read-only; requires a language grammar and explicit workspace paths.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "ast-grep pattern with optional metavariables, for example fetch($URL)."
+          },
+          "lang": {
+            "type": "string",
+            "description": "Language grammar, for example ts, javascript, python, rust, go."
+          },
+          "paths": {
+            "type": "array",
+            "description": "Workspace-relative files or directories to search; each must exist and stay inside the workspace.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "pattern",
+          "lang",
+          "paths"
+        ]
+      }
+    },
+    {
+      "name": "checkpoint_diff",
+      "description": "Compare the files of a checkpoint (default: the current one) with their present content. Reports which files changed and how many lines were added or removed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Checkpoint id such as cp-2. Defaults to the current checkpoint."
+          }
+        }
+      }
+    },
+    {
+      "name": "checkpoint_list",
+      "description": "Show the checkpoint tree of this session and which checkpoint you are on.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "checkpoint_restore",
+      "description": "Put every file of a checkpoint back exactly as it was saved (files that did not exist then are removed) and move to that checkpoint. Later checkpoints stay in the tree; new ones branch from here. Applied atomically: if any file fails, none change.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Checkpoint id such as cp-2."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "copy_file",
+      "description": "Copy one file or one whole directory tree to a new path, leaving the original in place. Symbolic links are refused.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Existing file or directory to copy."
+          },
+          "to": {
+            "type": "string",
+            "description": "Final path of the result, not its parent directory. Missing parent directories are created."
+          },
+          "overwrite": {
+            "type": "boolean",
+            "description": "Replace an existing destination FILE. A destination directory is never replaced. Defaults to false."
+          },
+          "sandbox_permissions": {
+            "type": "string",
+            "description": "The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.",
+            "enum": [
+              "workspace-write",
+              "danger-full-access"
+            ]
+          },
+          "justification": {
+            "type": "string",
+            "description": "Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access."
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    },
+    {
+      "name": "delete",
+      "description": "Delete one existing file. Directories and symbolic links are refused.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "Path of the file to delete, resolved by the filesystem backend."
+          },
+          "sandbox_permissions": {
+            "type": "string",
+            "description": "The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.",
+            "enum": [
+              "workspace-write",
+              "danger-full-access"
+            ]
+          },
+          "justification": {
+            "type": "string",
+            "description": "Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access."
+          }
+        },
+        "required": [
+          "file_path"
+        ]
+      }
+    },
+    {
       "name": "edit",
-      "description": "Edit an existing UTF-8 text file by replacing literal text.",
+      "description": "Change part of an existing UTF-8 text file by replacing literal text. Read the file first, unless you created or edited it in this session. old_string must match the file exactly, including indentation, without the line numbers that read adds, and must occur exactly once unless replace_all is true: include enough surrounding lines to make it unique. Returns a confirmation, not the new content. When it fails, the file is unchanged.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -55,6 +282,22 @@
         },
         "required": [
           "plan"
+        ]
+      }
+    },
+    {
+      "name": "file_info",
+      "description": "Report whether a path exists and what it is: type (file, directory, symbolic link), size in bytes, and for a directory its number of files and subdirectories. Never reads file content.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path to inspect."
+          }
+        },
+        "required": [
+          "path"
         ]
       }
     },
@@ -136,6 +379,118 @@
       }
     },
     {
+      "name": "make_dir",
+      "description": "Create a directory and any missing parent directories. Succeeds without change when the directory already exists.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Directory to create."
+          },
+          "sandbox_permissions": {
+            "type": "string",
+            "description": "The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.",
+            "enum": [
+              "workspace-write",
+              "danger-full-access"
+            ]
+          },
+          "justification": {
+            "type": "string",
+            "description": "Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "move_file",
+      "description": "Move or rename one file or one whole directory tree. Also use it to rename in place: give the new path. Symbolic links are refused.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Existing file or directory to move or rename."
+          },
+          "to": {
+            "type": "string",
+            "description": "Final path of the result, not its parent directory. Missing parent directories are created."
+          },
+          "overwrite": {
+            "type": "boolean",
+            "description": "Replace an existing destination FILE. A destination directory is never replaced. Defaults to false."
+          },
+          "sandbox_permissions": {
+            "type": "string",
+            "description": "The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.",
+            "enum": [
+              "workspace-write",
+              "danger-full-access"
+            ]
+          },
+          "justification": {
+            "type": "string",
+            "description": "Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access."
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    },
+    {
+      "name": "multi_file_edit",
+      "description": "Apply one exact literal replacement to several existing UTF-8 files atomically. No regex or AST matching is performed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "edits": {
+            "type": "array",
+            "description": "One entry per edit. A file may appear in several entries: they apply in order and each sees the previous result. Paths stay inside the workspace.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "file_path": {
+                  "type": "string",
+                  "description": "Existing file, relative to the workspace or absolute."
+                },
+                "old_string": {
+                  "type": "string",
+                  "description": "Literal text to replace. Must match exactly."
+                },
+                "new_string": {
+                  "type": "string",
+                  "description": "Literal replacement text."
+                }
+              },
+              "required": [
+                "file_path",
+                "old_string",
+                "new_string"
+              ]
+            }
+          },
+          "replace_all": {
+            "type": "boolean",
+            "description": "Replace every match in each file. Defaults to false."
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "Validate and summarize the complete operation without publishing any file changes."
+          }
+        },
+        "required": [
+          "edits"
+        ]
+      }
+    },
+    {
       "name": "pwsh",
       "description": "Run commands in a persistent PowerShell shell. State, including the current directory and exported environment variables, persists across calls for this agent.",
       "parameters": {
@@ -173,7 +528,7 @@
     },
     {
       "name": "read",
-      "description": "Read a UTF-8 text file and return line-numbered content.",
+      "description": "Read a UTF-8 text file. Returns its lines numbered from 1, and the total line count. One call returns at most 2000 lines and 50 KB, and cuts lines longer than 2000 characters; pass offset to continue. Read a file with this tool, not a shell command, before changing it: the file-editing tools may refuse an existing file that has not been read.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -208,6 +563,52 @@
         },
         "required": [
           "file_path"
+        ]
+      }
+    },
+    {
+      "name": "replace_lines",
+      "description": "Replace or delete an inclusive range of whole lines in an existing UTF-8 text file, by 1-based line number.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "Path to edit, resolved by the filesystem backend."
+          },
+          "start_line": {
+            "type": "number",
+            "description": "1-based first line to replace, as shown by read."
+          },
+          "end_line": {
+            "type": "number",
+            "description": "1-based last line to replace, inclusive. Must be at least start_line."
+          },
+          "new_text": {
+            "type": "string",
+            "description": "Text that takes the place of the lines. Defaults to the empty string, which deletes them."
+          },
+          "expected_text": {
+            "type": "string",
+            "description": "The exact current text of the lines. When given and different, nothing is written and the actual lines are reported."
+          },
+          "sandbox_permissions": {
+            "type": "string",
+            "description": "The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.",
+            "enum": [
+              "workspace-write",
+              "danger-full-access"
+            ]
+          },
+          "justification": {
+            "type": "string",
+            "description": "Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access."
+          }
+        },
+        "required": [
+          "file_path",
+          "start_line",
+          "end_line"
         ]
       }
     },
@@ -280,13 +681,13 @@
     },
     {
       "name": "todo_write",
-      "description": "Record and update a structured task list for the current work. Send the ENTIRE list every call — it REPLACES the previous list (there are no partial updates, no per-item edits). Use it to plan multi-step work and show progress: add one todo per concrete step before you start. Mark every todo being actively worked on `in_progress` — several at once when work genuinely runs in parallel (e.g. concurrent subagents or background commands), one for sequential work; while work remains, at least one task should be `in_progress`. Mark a todo `completed` the moment it is done (do not batch completions), and allow no `in_progress` item only once all work is complete. Skip the list for trivial single-step tasks. Statuses: `pending` (not started), `in_progress` (being worked on now), `completed` (finished).",
+      "description": "Keep a structured task list for the current work. Create it ONCE with `todos` (one concrete step per item) before you start multi-step work. After that never resend the list: change only what changed with `update` (by task id, for example mark `t2` completed), `add` tasks you discover (optionally `after` an id) and `remove` tasks that are no longer needed. Every call returns the current list with the id of each task. Passing `todos` again replaces the whole list and cannot be combined with `update`, `add` or `remove`. Mark every task being actively worked `in_progress` — several at once when work genuinely runs in parallel (e.g. concurrent subagents or background commands), one for sequential work; while work remains, at least one task should be `in_progress`. Mark a task `completed` the moment it is done (do not batch completions), and allow no `in_progress` task only once all work is complete. Skip the list for trivial single-step tasks. Statuses: `pending` (not started), `in_progress` (being worked on now), `completed` (finished).",
       "parameters": {
         "type": "object",
         "properties": {
           "todos": {
             "type": "array",
-            "description": "The COMPLETE task list, replacing any previous list.",
+            "description": "Create the task list, or replace it entirely. Use once at the start; never to change a status.",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -297,7 +698,7 @@
                 },
                 "status": {
                   "type": "string",
-                  "description": "pending (not started) | in_progress (now) | completed (done).",
+                  "description": "Defaults to pending.",
                   "enum": [
                     "pending",
                     "in_progress",
@@ -306,15 +707,78 @@
                 }
               },
               "required": [
-                "content",
-                "status"
+                "content"
               ]
             }
+          },
+          "update": {
+            "type": "array",
+            "description": "Change existing tasks by id: usually just a new status.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Task id from the list, for example t2."
+                },
+                "status": {
+                  "type": "string",
+                  "description": "pending (not started) | in_progress (now) | completed (done).",
+                  "enum": [
+                    "pending",
+                    "in_progress",
+                    "completed"
+                  ]
+                },
+                "content": {
+                  "type": "string",
+                  "description": "New text, only when the task itself changed."
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "add": {
+            "type": "array",
+            "description": "Add tasks you discovered. They go at the end unless `after` names a task id.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "content": {
+                  "type": "string",
+                  "description": "What the task is — a short imperative line."
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Defaults to pending.",
+                  "enum": [
+                    "pending",
+                    "in_progress",
+                    "completed"
+                  ]
+                },
+                "after": {
+                  "type": "string",
+                  "description": "Insert right after the task with this id."
+                }
+              },
+              "required": [
+                "content"
+              ]
+            }
+          },
+          "remove": {
+            "type": "array",
+            "description": "Ids of tasks that are no longer needed.",
+            "items": {
+              "type": "string"
+            }
           }
-        },
-        "required": [
-          "todos"
-        ]
+        }
       }
     },
     {
@@ -428,7 +892,7 @@
     },
     {
       "name": "write",
-      "description": "Create or fully replace a UTF-8 text file.",
+      "description": "Create a UTF-8 text file, or replace the whole content of an existing one. content is the complete new file: anything left out is deleted. Missing parent directories are created. Read an existing file before overwriting it. To change only part of a file, use a targeted edit instead. Returns whether the file was created or updated, not its content.",
       "parameters": {
         "type": "object",
         "properties": {
