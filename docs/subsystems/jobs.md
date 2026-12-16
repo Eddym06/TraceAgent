@@ -256,6 +256,15 @@ abstract kill(id: JobId, caller?: Agent, reason?: string): 'requested' | 'alread
 abstract wait(id: JobId, timeoutMs: number, caller?: Agent, signal?: AbortSignal): Promise<JobSnapshot>
 
 /**
+ * Take the jobs this owner's session left running in an earlier process. Each
+ * job is returned once and then forgotten. A registry that keeps nothing
+ * across processes returns none.
+ * @param owner - agent whose session is asked about.
+ * @returns the interrupted jobs, oldest first.
+ */
+interrupted(owner: Agent): InterruptedJob[]
+
+/**
  * Register an effect-scoped completion listener. It receives the settlements
  * of the owners its registering context's scope covers; each listener is
  * contained; returned promises are observed but not awaited. No listener runs
