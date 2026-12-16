@@ -1,11 +1,11 @@
 version: 1
-scenario: subagent-dsh-sdk-dynamic-route
+scenario: subagent-sdk-dynamic-route
 profile: sdk
 platform: posix
-composition: sdk-dsh-sdk-dynamic-route
+composition: sdk-subagent-dynamic-route
 recording: authored
 header:
-  class: sdk-dsh-sdk-dynamic-route
+  class: sdk-subagent-dynamic-route
   pin: true
   childSystemPrompts: [1]
   childToolSchemas: [1]

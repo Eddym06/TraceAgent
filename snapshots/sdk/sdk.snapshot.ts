@@ -936,7 +936,9 @@ describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
       if (assertions.expectedSystem !== undefined) {
         const parent = ordered[0]
         if (parent === undefined) throw new Error(`${scenario.name} has no parent session log`)
-        expect(assembledSystem(parent)).toBe(assertions.expectedSystem)
+        // The environment-selected prompt replaces the default persona and leads the
+        // system prompt; the pinned sidecar holds the exact text of every section.
+        expect(assembledSystem(parent).split('\n\n')[0]).toBe(assertions.expectedSystem)
       }
       if (assertions.expectedToolDescriptions !== undefined) {
         const parent = ordered[0]

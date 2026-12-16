@@ -47,10 +47,10 @@
                 inputModalities: [text, image]
                 # Route-priced request images at the provider cap. The window
                 # sits above the profile's static prefix (system prompt and
-                # tool schemas, about 10.5k tokens) and below what those
+                # tool schemas, about 12.3k tokens) and below what those
                 # images add on top, so only the visual tokens cross the
                 # threshold and one compaction clears it.
-                contextWindow: 14500
+                contextWindow: 16500
                 imageRequestTokens: 384
 
 - id: attachment-local

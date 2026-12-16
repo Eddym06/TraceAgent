@@ -1,0 +1,9 @@
+version: 1
+scenario: subagent-sdk-diagnostic
+profile: sdk
+platform: posix
+composition: sdk-subagent-diagnostic
+recording: live
+header:
+  class: sdk-subagent-diagnostic
+  pin: true

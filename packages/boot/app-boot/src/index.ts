@@ -869,12 +869,16 @@ export async function boot(
  * The package is resolved from the host's own install, not from this package, because only the host declares
  * `@eddym06/traceagent-skill-filesystem` as a dependency. A host that does not install it, or an install without
  * a `bundled-skills` directory, mounts no bundled skills. An existing `TA_BUNDLED_SKILL_DIR` (an explicit
- * choice, for example a hermetic test root) and `TA_SNAPSHOT=replay` (recorded catalogs must not change) both win.
+ * choice, for example a hermetic test root) and `TA_SNAPSHOT=replay` or `refresh` (both replay recorded model
+ * responses, so the recorded catalogs must not change) win.
  * @param installAnchor - absolute path of a file inside the host package, usually its `package.json`.
  * @returns the directory that was exported, or `undefined` when nothing was changed.
  */
 export function exposeBundledSkills(installAnchor: string): string | undefined {
-  if (process.env.TA_SNAPSHOT === 'replay' || process.env.TA_BUNDLED_SKILL_DIR !== undefined) return undefined
+  const snapshotMode = process.env.TA_SNAPSHOT
+  if (snapshotMode === 'replay' || snapshotMode === 'refresh' || process.env.TA_BUNDLED_SKILL_DIR !== undefined) {
+    return undefined
+  }
   let packageJsonPath: string
   try {
     packageJsonPath = createRequire(installAnchor).resolve('@eddym06/traceagent-skill-filesystem/package.json')
