@@ -8,6 +8,12 @@
  * backend's link()+unlink() no-clobber protocol, a unit file has exactly one
  * writer per process and last-write-wins is correct. After the rename the
  * parent directory is fsynced on POSIX so the new entry is crash-durable.
+ *
+ * On Windows `MoveFileExW` cannot replace a target that another handle still
+ * has open (a reader, or an antivirus or indexer scan of the fresh file); it
+ * reports EPERM, EACCES or EBUSY until that handle closes. The rename is
+ * retried for those codes, so a short-lived open does not turn into a lost
+ * write.
  * @module @eddym06/traceagent-storage-json/src/atomic
  */
 
@@ -31,11 +37,42 @@ export async function writeAtomic(path: string, data: string): Promise<void> {
     } finally {
       await handle.close()
     }
-    await rename(tmp, path)
+    await renameWithRetry(tmp, path)
     await fsyncDirectory(dirname(path))
   } catch (error) {
     await rm(tmp, { force: true })
     throw error
+  }
+}
+
+/**
+ * Codes, attempts and backoff mirror `@eddym06/traceagent-atomic-write`'s
+ * rename retry: about 1.1 s of waiting in all, Windows only, so a real
+ * permission error on POSIX is returned at once.
+ */
+const WINDOWS_TRANSIENT_RENAME_ERRORS: ReadonlySet<string> = new Set(['EACCES', 'EBUSY', 'EPERM'])
+const WINDOWS_RENAME_RETRY_INITIAL_MS = 20
+const WINDOWS_RENAME_RETRY_MAX_MS = 200
+const WINDOWS_RENAME_RETRY_LIMIT = 8
+
+/** Whether Windows reported a still-open target rather than a real failure. */
+function isTransientWindowsRenameError(error: unknown): boolean {
+  if (process.platform !== 'win32') return false
+  return WINDOWS_TRANSIENT_RENAME_ERRORS.has((error as NodeJS.ErrnoException | null)?.code ?? '')
+}
+
+/** Rename `from` over `to`, retrying while Windows reports the target still open. */
+async function renameWithRetry(from: string, to: string): Promise<void> {
+  let delay = WINDOWS_RENAME_RETRY_INITIAL_MS
+  for (let retries = 0; ; retries += 1) {
+    try {
+      await rename(from, to)
+      return
+    } catch (error) {
+      if (!isTransientWindowsRenameError(error) || retries >= WINDOWS_RENAME_RETRY_LIMIT) throw error
+    }
+    await new Promise(resolve => setTimeout(resolve, delay))
+    delay = Math.min(delay * 2, WINDOWS_RENAME_RETRY_MAX_MS)
   }
 }
 

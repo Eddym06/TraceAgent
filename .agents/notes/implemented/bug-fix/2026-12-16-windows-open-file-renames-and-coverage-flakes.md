@@ -1,0 +1,32 @@
+# Agent Note: Windows replaces held-open files by retrying, and the coverage lane stops racing short timers
+
+Status: implemented
+
+## Problem
+
+The `windows node 24 / coverage` job failed on most runs, each time on a different test, which read as slow tests timing out. The failures fell into three causes:
+
+- `packages/storage/storage-json/src/atomic.ts` published a record with one `rename()` over the target. Windows refuses to replace a file that another handle still has open (a reader, or an antivirus or indexer scan of the fresh file) and reports EPERM, EACCES or EBUSY. The projection cache writes fail-soft, so one refused rename left the record stale for good. `session-projection-cache` tests poll the record file with `readFile` while the write lands, which made this frequent: `writes at session disposal`, `writes a durable checkpoint at turn/end` and the archived-fixture rewrites each failed after a 20 s wait for a write that had already been dropped. `@eddym06/traceagent-atomic-write` already retried these codes; storage-json did not.
+- `withFileLock` in `@eddym06/traceagent-atomic-write` treated an EPERM from the exclusive lock create as contention only when `lstat` found the lock. A lock the holder has just removed can stay delete-pending while another handle is open; then `lstat` fails with EPERM too and the EPERM was returned to the writer (`settings-file` concurrency test).
+- `stops the SDK request when the adapter idle watchdog expires` in `llm-pi-ai` used a 20 ms idle timeout. The timer starts before the SDK sends the request, so on a cold SDK import or a loaded runner no request was ever sent. The test then waited 1 s for a server-side close, and it only passed on a fast host because the scripted response finished on its own in 800 ms, which the old check could not tell apart from an abort.
+
+## Decision
+
+- `writeAtomic` renames through `renameWithRetry`, which mirrors `atomic-write`'s cadence: on `win32` only, EPERM, EACCES and EBUSY are retried up to 8 times with backoff from 20 ms to 200 ms (about 1.1 s). Any other code, or the same codes on POSIX, is returned at once. `packages/storage/storage-json/tests/atomic.spec.ts` covers each path.
+- `isLockContention` also counts an EPERM or EACCES from the follow-up `lstat` as contention, because that is how Windows reports a delete-pending entry. ENOENT and other codes keep the original EPERM.
+- The watchdog test warms the SDK with one complete call, then uses a 500 ms idle timeout against a 5 s server gap, and waits for a close before the response finished (`mock-server.ts` now reports `responseAborted`). There is no wall-clock race left in it; the test timeout catches a request that never closes.
+- `workspace-preparation.spec.ts` cleanup removes temp trees with `maxRetries`, as other suites do, so a still-closing handle does not turn into ENOTEMPTY.
+
+## Alternatives considered
+
+**Raise the test timeouts again.** Rejected: the projection-cache waits had already been raised to 20 s; a refused rename never retries, so no timeout can pass.
+
+**Stop the tests from reading the record while it is written.** Rejected as the only fix: it would hide a production failure, since antivirus and indexers open fresh files on Windows the same way.
+
+**Retry the transient codes on every platform.** Rejected: on POSIX they are real permission errors, and a second of retries would only delay the report.
+
+**Make storage-json depend on `@eddym06/traceagent-atomic-write`.** Rejected for this fix: storage-json fsyncs the temp file and the parent directory, which `writeFileAtomic` does not, so sharing would mean changing that package's contract.
+
+## Consequences
+
+A storage-json write on Windows can take up to about 1.1 s longer before it reports a permanently held file, and a writer lock contender can wait out a delete-pending lock instead of failing. A real EPERM from a denied directory still surfaces at once. The watchdog test now fails if the idle watchdog stops closing the SDK request, which the old version did not detect.

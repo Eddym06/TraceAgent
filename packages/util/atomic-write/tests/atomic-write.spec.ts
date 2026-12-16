@@ -6,6 +6,7 @@ import { withFileLock, writeFileAtomic } from '../src/index.ts'
 
 const state = vi.hoisted(() => ({
   failLockCreateWithEPERM: false,
+  lockStatFailures: [] as string[],
   renameAttempts: 0,
   renameFailures: [] as string[],
 }))
@@ -23,6 +24,11 @@ vi.mock('node:fs/promises', async (importOriginal) => {
       }
       return actual.rename(...args)
     }),
+    lstat: (async (...args: Parameters<typeof actual.lstat>) => {
+      const code = String(args[0]).endsWith('.lock') ? state.lockStatFailures.shift() : undefined
+      if (code !== undefined) throw Object.assign(new Error(`${code}: injected lock lstat failure`), { code })
+      return actual.lstat(...args)
+    }) as typeof actual.lstat,
     writeFile: (async (path: unknown, ...rest: never[]) => {
       if (state.failLockCreateWithEPERM && String(path).endsWith('.lock')) {
         state.failLockCreateWithEPERM = false
@@ -39,6 +45,7 @@ afterEach(async () => {
   vi.useRealTimers()
   vi.restoreAllMocks()
   state.failLockCreateWithEPERM = false
+  state.lockStatFailures.length = 0
   state.renameAttempts = 0
   state.renameFailures.length = 0
   await Promise.all(scratchDirs.splice(0).map(dir => rm(dir, {
@@ -174,6 +181,26 @@ describe('withFileLock', () => {
       clearTimeout(release)
     }
     expect(called).toBe(true)
+  })
+
+  it('retries EPERM while a just-removed lock is still pending delete', async () => {
+    const dir = await scratch()
+    const operation = vi.fn(async () => {})
+    state.failLockCreateWithEPERM = true
+    state.lockStatFailures.push('EPERM')
+
+    await withFileLock(join(dir, 'document'), operation)
+    expect(operation).toHaveBeenCalledOnce()
+  })
+
+  it('preserves EPERM when the lock lstat fails for another reason', async () => {
+    const dir = await scratch()
+    const operation = vi.fn(async () => {})
+    state.failLockCreateWithEPERM = true
+    state.lockStatFailures.push('EIO')
+
+    await expect(withFileLock(join(dir, 'document'), operation)).rejects.toMatchObject({ code: 'EPERM' })
+    expect(operation).not.toHaveBeenCalled()
   })
 
   it('preserves EPERM when no lock path exists', async () => {

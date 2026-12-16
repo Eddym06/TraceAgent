@@ -6,8 +6,10 @@ export interface MockServer {
   paths: string[]
   requests: unknown[]
   headers: IncomingMessage['headers'][]
-  readonly closedResponses: number
-  responseClosed: Promise<void>
+  /** Responses whose connection closed before the server finished writing them. */
+  readonly abortedResponses: number
+  /** Resolves when the first response closes before it finished. */
+  responseAborted: Promise<void>
 }
 
 const servers: Server[] = []
@@ -36,12 +38,15 @@ export async function mockServer(script: {
   const paths: string[] = []
   const requests: unknown[] = []
   const headers: IncomingMessage['headers'][] = []
-  let closedResponses = 0
-  const responseClosed = Promise.withResolvers<undefined>()
+  let abortedResponses = 0
+  const responseAborted = Promise.withResolvers<undefined>()
   const server = createServer((request: IncomingMessage, response: ServerResponse) => {
+    // 'close' also fires after a normal end; only a close before the last
+    // write finished means the client dropped the request.
     response.on('close', () => {
-      closedResponses += 1
-      responseClosed.resolve(undefined)
+      if (response.writableFinished) return
+      abortedResponses += 1
+      responseAborted.resolve(undefined)
     })
     let body = ''
     request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8') })
@@ -81,7 +86,7 @@ export async function mockServer(script: {
     paths,
     requests,
     headers,
-    responseClosed: responseClosed.promise,
-    get closedResponses() { return closedResponses },
+    responseAborted: responseAborted.promise,
+    get abortedResponses() { return abortedResponses },
   }
 }

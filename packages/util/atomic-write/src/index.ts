@@ -100,9 +100,15 @@ async function isLockContention(error: unknown, lockPath: string): Promise<boole
   try {
     await lstat(lockPath)
     return true
-  } catch {
-    // Keep the original EPERM authoritative when lock existence is unproven.
-    return false
+  } catch (statError) {
+    // A lock the holder just removed can stay in Windows' delete-pending
+    // state while another handle (often an antivirus scan) still has it
+    // open. Both the exclusive create and the lstat then fail with EPERM or
+    // EACCES, so the entry still exists and this is contention. ENOENT, or
+    // any other code, leaves lock existence unproven: keep the original
+    // EPERM authoritative.
+    const statCode = (statError as NodeJS.ErrnoException | null)?.code
+    return statCode === 'EPERM' || statCode === 'EACCES'
   }
 }
 
@@ -143,9 +149,10 @@ export interface FileLockOptions {
  * lock is a `wx`-created sibling (`<filename>.lock`); paired with the
  * rename-based commit of {@link writeFileAtomic}, readers stay lock-free and
  * only writers contend. `EEXIST` is contention directly; an `EPERM` is
- * contention only when a fresh `lstat` confirms the lock path exists, covering
- * Windows exclusive-create behavior without hiding an unrelated permission
- * failure. Contention backs off exponentially and fails with a timed-out error
+ * contention only when a fresh `lstat` confirms the lock path exists (or
+ * itself reports EPERM/EACCES, Windows' answer for a delete-pending lock),
+ * covering Windows exclusive-create behavior without hiding an unrelated
+ * permission failure. Contention backs off exponentially and fails with a timed-out error
  * after the deadline. The contender never removes an existing lock because
  * file age cannot prove that its owner stopped; orphan recovery is an operator
  * action. The parent directory must exist.

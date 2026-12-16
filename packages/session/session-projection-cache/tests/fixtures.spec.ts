@@ -136,7 +136,9 @@ async function assertRewrite(ctx: Context, root: string, id: SessionId): Promise
       inheritedEventCount: 0,
     })
     expect(doc.record.rows['title']?.val).toBe('重写标题')
-    // 20 s: an instrumented Windows coverage partition missed the rewrite inside 5 s.
+    // These reads hold the document open, and Windows refuses to rename over
+    // an open file; storage-json's writeAtomic retries that rename. 20 s
+    // leaves room for an instrumented Windows coverage partition.
   }, { timeout: 20_000 })
 }
 
