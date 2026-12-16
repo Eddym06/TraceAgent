@@ -247,7 +247,7 @@ describe('app-boot updater', () => {
     const own = makeCheckoutBehindOrigin('@eddym06/traceagent-root')
     expect(isTraceAgentCheckout(own)).toBe(true)
     const found = await findRepoRoot(own)
-    expect(found === null ? null : realpathSync(found)).toBe(realpathSync(own))
+    expect(found === null ? null : realpathSync.native(found)).toBe(realpathSync.native(own))
   })
 
   it('searches from its own checkout, not the current directory, when no cwd is given', async () => {
