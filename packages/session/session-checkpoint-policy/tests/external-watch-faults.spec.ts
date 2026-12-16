@@ -14,6 +14,10 @@ import type { WatchHandlers } from '../src/external-watch-backend.ts'
 import type { ExternalWatchFiles } from '../src/external-watch.ts'
 import { cleanupHomes, killable, last, makeHome, makeRig, scripted, sha, sleep } from './external-watch-kit.ts'
 
+// A real watcher on a busy CI runner can take longer than vitest's 5 s default;
+// rig.until waits up to 10 s, so the test must outlast it.
+const WATCH_TEST_TIMEOUT_MS = 30_000
+
 afterEach(cleanupHomes)
 
 const linkKind = process.platform === 'win32' ? 'junction' : 'dir'
@@ -44,7 +48,7 @@ function fileStats(size: number, mtimeNs = 1n): unknown {
   return { isFile: () => true, isDirectory: () => false, isSymbolicLink: () => false, size: BigInt(size), mtimeNs, ino: 9n }
 }
 
-describe('the worker-thread backend', () => {
+describe('the worker-thread backend', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   const options = { batchMs: 10, maxBatchPaths: 100, excludedDirectories: [] as string[], stopTimeoutMs: 300 }
   const handlers = (events: string[]): WatchHandlers => ({
     onBatch: (batch) => { events.push(`batch:${batch.paths.join(',')}:${String(batch.overflow)}:${String(batch.rootEvent)}`) },
@@ -188,7 +192,7 @@ describe('the worker-thread backend', () => {
   })
 })
 
-describe('filesystem faults while walking', () => {
+describe('filesystem faults while walking', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('reports an index that could not read a directory, and treats a vanished directory as empty', async () => {
     const home = await makeHome()
     await mkdir(join(home.root, 'denied'))
@@ -259,7 +263,7 @@ describe('filesystem faults while walking', () => {
   })
 })
 
-describe('files that fail or change under the read', () => {
+describe('files that fail or change under the read', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   const create = async (files: ExternalWatchFiles, name = 'subject.txt', config = {}): Promise<Awaited<ReturnType<typeof makeRig>>> => {
     const script = scripted()
     const home = await makeHome()
@@ -352,7 +356,7 @@ describe('files that fail or change under the read', () => {
   }
 })
 
-describe('scripted batches', () => {
+describe('scripted batches', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('ignores an empty path, an excluded path, and a path whose mutation is still in flight', async () => {
     const script = scripted()
     const rig = await makeRig({ backend: script.backend })
@@ -480,7 +484,7 @@ describe('scripted batches', () => {
   })
 })
 
-describe('entries that are neither files, directories, nor links', () => {
+describe('entries that are neither files, directories, nor links', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('records a device or pipe as an entry of type other without reading it', async () => {
     const script = scripted()
     const rig = await makeRig({
@@ -501,7 +505,7 @@ describe('entries that are neither files, directories, nor links', () => {
   })
 })
 
-describe('events for paths whose state the index already holds', () => {
+describe('events for paths whose state the index already holds', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('ignores an event for an indexed file whose metadata did not change', async () => {
     const script = scripted()
     const home = await makeHome()
@@ -556,7 +560,7 @@ describe('events for paths whose state the index already holds', () => {
   })
 })
 
-describe('flush and baseline failures', () => {
+describe('flush and baseline failures', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('reports an undrained queue when processing outlasts the flush timeout', async () => {
     const script = scripted()
     const home = await makeHome()
@@ -631,7 +635,7 @@ describe('flush and baseline failures', () => {
   })
 })
 
-describe('verification after a dead watcher', () => {
+describe('verification after a dead watcher', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('finds every kind of change the watcher missed', async () => {
     const real = killable(createWorkerWatchBackend({ batchMs: 20, maxBatchPaths: 5000, excludedDirectories: [], stopTimeoutMs: 3000 }))
     const home = await makeHome()
@@ -674,7 +678,7 @@ describe('verification after a dead watcher', () => {
   })
 })
 
-describe('fan-out limits', () => {
+describe('fan-out limits', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('truncates the files listed for a removed directory and states it', async () => {
     const script = scripted()
     const home = await makeHome()
@@ -717,7 +721,7 @@ describe('fan-out limits', () => {
   })
 })
 
-describe('case folding', () => {
+describe('case folding', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('keeps names that differ only by case apart when the filesystem is case sensitive', async () => {
     const script = scripted()
     const rig = await makeRig({ backend: script.backend, caseInsensitive: false })

@@ -246,7 +246,7 @@ describe('SessionProjectionCache write policy', () => {
     await vi.waitFor(async () => {
       expect((await storedRows(root, session.id))?.['cache-test/marks']?.val).toEqual({ marks: ['3'] })
     }, { timeout: 5_000 })
-  })
+  }, 20_000) // two 5 s waits on disk, so the test needs more than the 5 s default
 
   it('flushes on the configured interval when the count threshold is not reached', async () => {
     const { ctx, cache } = await harness({ config: { writeEveryEvents: 100, writeIntervalMs: 20 } })

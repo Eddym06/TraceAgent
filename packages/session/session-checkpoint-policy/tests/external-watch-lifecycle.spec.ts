@@ -15,6 +15,10 @@ import type { WatchBackend, WatchBatch, WatchHandle } from '../src/external-watc
 import { createExternalWatchTracker, resolveExternalWatchConfig } from '../src/external-watch.ts'
 import { cleanupHomes, killable, last, makeHome, makeRig, scripted, SESSION, sha, sleep } from './external-watch-kit.ts'
 
+// A real watcher on a busy CI runner can take longer than vitest's 5 s default;
+// rig.until waits up to 10 s, so the test must outlast it.
+const WATCH_TEST_TIMEOUT_MS = 30_000
+
 afterEach(cleanupHomes)
 
 const exclusions = { directories: ['node_modules'], extensions: ['.safetensors'] }
@@ -25,7 +29,7 @@ function realBackend(): WatchBackend {
 
 const batch = (overrides: Partial<WatchBatch> = {}): WatchBatch => ({ paths: [], overflow: false, rootEvent: false, ...overrides })
 
-describe('a watcher that dies mid-turn', () => {
+describe('a watcher that dies mid-turn', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('records the gap, restarts, and recovers what changed while it was down by verification', async () => {
     const real = killable(realBackend())
     const rig = await makeRig({ backend: real, turn: 3 })
@@ -104,7 +108,7 @@ describe('a watcher that dies mid-turn', () => {
   })
 })
 
-describe('overflow and root events from the watcher', () => {
+describe('overflow and root events from the watcher', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('turns an overflow batch into a gap and a verification that finds the missing file', async () => {
     const script = scripted()
     const rig = await makeRig({ backend: script.backend })
@@ -171,7 +175,7 @@ describe('overflow and root events from the watcher', () => {
   })
 })
 
-describe('a timeline that cannot be written', () => {
+describe('a timeline that cannot be written', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('reports degraded coverage instead of dropping records silently', async () => {
     const home = await makeHome()
     const failing: ExternalTimeline = {
@@ -241,7 +245,7 @@ describe('a timeline that cannot be written', () => {
   })
 })
 
-describe('a session reopened after a restart', () => {
+describe('a session reopened after a restart', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('keeps the earlier records, states the unwatched interval, and rebuilds the index', async () => {
     const home = await makeHome()
     const first = await makeRig({ workspace: home })
@@ -269,7 +273,7 @@ describe('a session reopened after a restart', () => {
   })
 })
 
-describe('disposal', () => {
+describe('disposal', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('ends the watcher thread, ignores later changes, and tolerates repeated stops', async () => {
     const real = killable(realBackend())
     const rig = await makeRig({ backend: real })
@@ -321,7 +325,7 @@ describe('disposal', () => {
   })
 })
 
-describe('a torn timeline after a crash', () => {
+describe('a torn timeline after a crash', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('skips the torn line a killed process left and appends on a fresh line', async () => {
     const rig = await makeRig()
     await writeFile(join(rig.root, 'one.txt'), '1')
