@@ -127,6 +127,12 @@ export interface JournalTurnRecord {
   readonly entries: readonly JournalEntry[]
   /** Tools the turn ran that may change files outside the journal, deduplicated and capped. */
   readonly untrackedTools?: readonly string[]
+  /**
+   * Coverage gaps the tracker saw during the turn, such as another program
+   * changing a path the turn touched. They never block an undo; a client shows
+   * them before it restores anything.
+   */
+  readonly coverage?: readonly string[]
   /** Undo that consumed this turn; absent while the turn stays restorable. */
   readonly undone?: JournalUndoneMarker
 }
@@ -200,6 +206,8 @@ export interface SealOptions {
    * records that its after state is unavailable.
    */
   readonly read?: (path: string) => Promise<PriorFileState>
+  /** Coverage gaps to keep in the sealed record, deduplicated. */
+  readonly coverage?: readonly string[]
 }
 
 /** One open turn. */
@@ -471,6 +479,8 @@ export interface UndoTurnsReport {
   readonly dryRun: boolean
   /** Tools the selected turns ran that may change files outside the journal. */
   readonly untracked?: readonly string[]
+  /** Coverage gaps the selected turns recorded, such as a concurrent change by another program. */
+  readonly coverage?: readonly string[]
   /** Restoration this undo registered in the session timeline, when the journal could store it. */
   readonly restorationId?: string
   /**

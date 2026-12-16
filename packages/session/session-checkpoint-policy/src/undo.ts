@@ -944,14 +944,16 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     const partial = request.partial ?? false
     const dryRun = request.dryRun ?? false
     const untracked = [...new Set(records.flatMap(record => record.untrackedTools ?? []))]
-    // Every report names the tools the selected turns did not cover, so a client
-    // can say what an undo leaves behind.
+    const coverage = [...new Set(records.flatMap(record => record.coverage ?? []))]
+    // Every report names the tools and coverage gaps the selected turns did not
+    // cover, so a client can say what an undo leaves behind.
     const report = (fields: Pick<UndoTurnsReport, 'applied' | 'conflicts' | 'skipped'>): UndoTurnsReport => ({
       ...fields,
       ...totalDelta(fields.applied),
       modeRestored: false,
       dryRun,
       ...untracked.length === 0 ? {} : { untracked },
+      ...coverage.length === 0 ? {} : { coverage },
     })
 
     const collected = new Map<string, { oldest: JournalEntry; newest: JournalEntry; broken: boolean; shellObserved: boolean }>()

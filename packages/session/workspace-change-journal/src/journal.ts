@@ -182,6 +182,10 @@ function parseTurnRecord(value: unknown, sessionId: string, turn: number): Journ
     && (!Array.isArray(record.untrackedTools) || !record.untrackedTools.every(name => typeof name === 'string'))) {
     return undefined
   }
+  if (record.coverage !== undefined
+    && (!Array.isArray(record.coverage) || !record.coverage.every(reason => typeof reason === 'string'))) {
+    return undefined
+  }
   if (record.undone !== undefined && !isUndoneMarker(record.undone)) return undefined
   return {
     version: 1,
@@ -194,6 +198,7 @@ function parseTurnRecord(value: unknown, sessionId: string, turn: number): Journ
     limits: [...record.limits],
     entries: record.entries.map(entry => ({ ...entry })),
     ...record.untrackedTools === undefined ? {} : { untrackedTools: [...record.untrackedTools] },
+    ...record.coverage === undefined ? {} : { coverage: [...record.coverage] },
     ...record.undone === undefined ? {} : {
       undone: { ...record.undone, ...record.undone.conflicts === undefined ? {} : { conflicts: [...record.undone.conflicts] } },
     },
@@ -296,6 +301,7 @@ class ChangeJournalTurnHandle implements ChangeJournalTurn {
   private readonly entries: Map<string, JournalEntry>
   private readonly limits: string[]
   private readonly untrackedTools: string[]
+  private readonly coverage: string[]
   private readonly inFlight = new Map<string, Promise<CaptureResult>>()
   private persistTail: Promise<void> = Promise.resolve()
   private sealed: boolean
@@ -312,6 +318,7 @@ class ChangeJournalTurnHandle implements ChangeJournalTurn {
     this.entries = new Map(record.entries.map(entry => [entry.path, entry]))
     this.limits = [...record.limits]
     this.untrackedTools = [...record.untrackedTools ?? []]
+    this.coverage = [...record.coverage ?? []]
     this.sealed = record.sealed
     this.sealedAt = record.sealedAt
   }
@@ -415,6 +422,9 @@ class ChangeJournalTurnHandle implements ChangeJournalTurn {
         if (state.kind === 'absent') continue
         this.entries.set(entry.path, { ...entry, afterHash: sha256(state.bytes) })
       }
+      for (const reason of options?.coverage ?? []) {
+        if (!this.coverage.includes(reason)) this.coverage.push(reason)
+      }
       this.sealed = true
       this.sealedAt = this.journal.now()
       await this.persist()
@@ -440,6 +450,7 @@ class ChangeJournalTurnHandle implements ChangeJournalTurn {
       limits: [...this.limits],
       entries: [...this.entries.values()],
       ...this.untrackedTools.length === 0 ? {} : { untrackedTools: [...this.untrackedTools] },
+      ...this.coverage.length === 0 ? {} : { coverage: [...this.coverage] },
     }
   }
 

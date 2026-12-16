@@ -15,6 +15,7 @@ import { createChangeJournal } from '@eddym06/traceagent-workspace-change-journa
 import type { ChangeJournal, ChangeJournalTurn, PriorFileState } from '@eddym06/traceagent-workspace-change-journal'
 import {
   CHANGE_JOURNAL_IO,
+  EXTERNAL_COVERAGE_INCOMPLETE,
   OUTSIDE_WORKSPACE,
   UNATTRIBUTED_MUTATION,
   createFileSystemStateReader,
@@ -499,6 +500,19 @@ describe('tools the journal cannot cover', () => {
 
     expect(await instance.seal(SessionId('tools'), 1)).toMatchObject({ state: 'partial', untrackedTools: ['bash', 'mcp__fs__write'] })
     expect((await journal.read('tools', 1))?.untrackedTools).toEqual(['bash', 'mcp__fs__write'])
+    // Tool gaps live in `untrackedTools`; they are not repeated as coverage gaps.
+    expect((await journal.read('tools', 1))?.coverage).toBeUndefined()
+  })
+
+  it('keeps an external coverage gap in the sealed record', async () => {
+    const { root, journal, before, after, warn } = await fixture()
+    const instance = tracker(journal, before, after, warn)
+    await instance.open(SessionId('gap'), 1, root)
+
+    instance.noteExternalCoverage(SessionId('gap'))
+
+    expect(await instance.seal(SessionId('gap'), 1)).toMatchObject({ state: 'partial', reasons: [EXTERNAL_COVERAGE_INCOMPLETE] })
+    expect((await journal.read('gap', 1))?.coverage).toEqual([EXTERNAL_COVERAGE_INCOMPLETE])
   })
 
   it('caps the names one turn records', async () => {

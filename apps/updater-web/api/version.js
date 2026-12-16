@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { newestUpdateFile, UPDATE_FILE_RE } from '../shared/release-order.js'
 
 const REPO = 'Eddym06/TraceAgent'
 const BRANCH = 'main'
-const UPDATE_FILE_RE = /^UPDATE(?:v?(.+))?\.md$/i
 
 function readBuildMeta() {
   const here = dirname(fileURLToPath(import.meta.url))
@@ -20,6 +20,16 @@ function readBuildMeta() {
     }
   }
   return {}
+}
+
+function readPackageVersion() {
+  try {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const parsed = JSON.parse(readFileSync(resolve(here, '..', 'package.json'), 'utf8'))
+    return typeof parsed.version === 'string' ? parsed.version : ''
+  } catch {
+    return ''
+  }
 }
 
 async function fetchLatestGitHubCommit() {
@@ -58,10 +68,10 @@ async function fetchLiveUpdateMarkdown() {
     if (!response.ok) return null
     const entries = await response.json()
     if (!Array.isArray(entries)) return null
-    const matchEntry = entries
+    const files = entries
       .filter((entry) => entry && entry.type === 'file' && typeof entry.name === 'string' && UPDATE_FILE_RE.test(entry.name))
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .at(-1)
+    const newestName = newestUpdateFile(files.map((entry) => entry.name))
+    const matchEntry = files.find((entry) => entry.name === newestName)
     if (!matchEntry) return null
     const match = UPDATE_FILE_RE.exec(matchEntry.name)
     let markdown = ''
@@ -96,13 +106,13 @@ export default async function handler(req, res) {
   const commitShort = commitSha ? commitSha.slice(0, 7) : ''
   const host = req.headers?.host ? `https://${req.headers.host}` : 'https://actualizador-de-traceagent.vercel.app'
   const updateFile = buildMeta.updateFile || liveUpdate?.updateFile || 'UPDATE.md'
-  const updateVersion = buildMeta.updateVersion || liveUpdate?.updateVersion || buildMeta.version || '0.1.5-rc.2'
+  const updateVersion = buildMeta.updateVersion || liveUpdate?.updateVersion || buildMeta.version || readPackageVersion()
   const updateMarkdown = buildMeta.updateMarkdown ?? liveUpdate?.updateMarkdown ?? ''
 
   const payload = {
     schemaVersion: 2,
     product: 'TraceAgent',
-    version: buildMeta.version || '0.1.5-rc.2',
+    version: buildMeta.version || readPackageVersion(),
     channel: BRANCH,
     repo: buildMeta.repo || REPO,
     branch: buildMeta.branch || BRANCH,

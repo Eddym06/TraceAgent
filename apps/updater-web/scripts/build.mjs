@@ -1,13 +1,12 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { newestUpdateFile, UPDATE_FILE_RE } from '../shared/release-order.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = resolve(root, '..', '..')
 const distDir = resolve(root, 'dist')
 const publicDir = resolve(root, 'public')
-
-const UPDATE_FILE_RE = /^UPDATE(?:v?(.+))?\.md$/i
 
 function readRootVersion() {
   for (const candidate of [resolve(repoRoot, 'package.json'), resolve(root, 'package.json')]) {
@@ -19,17 +18,14 @@ function readRootVersion() {
       // Ignore unreadable manifest and continue fallback chain.
     }
   }
-  return '0.1.5-rc.2'
+  return '0.0.0'
 }
 
 function readUpdateReleaseFile() {
   for (const dir of [repoRoot, root]) {
     if (!existsSync(dir)) continue
     try {
-      const entries = readdirSync(dir)
-        .filter((name) => UPDATE_FILE_RE.test(name))
-        .sort()
-      const file = entries.at(-1)
+      const file = newestUpdateFile(readdirSync(dir).filter((name) => UPDATE_FILE_RE.test(name)))
       if (!file) continue
       const match = UPDATE_FILE_RE.exec(file)
       const version = match?.[1]?.trim() || readRootVersion()

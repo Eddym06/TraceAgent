@@ -34,7 +34,7 @@ export { checkUrl } from './policy.ts'
 export { reviewBrowserCall } from './approval.ts'
 export { presentBrowserCall, presentBrowserResult } from './presentation.ts'
 export type { ApprovalEnv, BrowserDecision } from './approval.ts'
-export { VIEWER_PREFIX } from './viewer.ts'
+export { VIEWER_PREFIX, VIEWER_TOKEN_HEADER } from './viewer.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-browser'
