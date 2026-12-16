@@ -2,55 +2,53 @@
 
 <img src=".github/assets/readme/hero.png" alt="TraceAgent: the autonomous coding agent you can supervise, because every step it takes leaves a trace" width="100%" />
 
-<h3>More efficient · Built for the agent · Every step on the record</h3>
+<p><b>An open-source coding agent that works autonomously and keeps a complete, reversible record of what it does.</b></p>
 
 [![npm](https://img.shields.io/npm/v/@eddym06/traceagent?style=flat-square&color=4b5160&label=npm)](https://www.npmjs.com/package/@eddym06/traceagent) [![Release](https://img.shields.io/github/v/release/Eddym06/TraceAgent?style=flat-square&color=4b5160&label=desktop)](https://github.com/Eddym06/TraceAgent/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE) [![Node.js](https://img.shields.io/badge/node-22.19%2B%20%7C%2024%2B-339933?style=flat-square)](package.json)
 
-[Quick start](#quick-start) · [Features](#features) · [Run it](#run) · [Tokens and time](#tokens-and-time) · [Architecture](#how-it-works) · [Docs](#documentation)
+[Quick start](#quick-start) · [Features](#features) · [Run](#run) · [Efficiency](#efficiency) · [Architecture](#how-it-works) · [Documentation](#documentation)
 
 English | [中文](README.zh.md)
 
 </div>
 
-## What is TraceAgent?
+## Overview
 
-**TraceAgent is an open-source coding agent that works on its own for long stretches and keeps a full record of everything it does.** You give it a task; it reads your project, plans, edits files, runs commands and tests, and delegates side work to subagents. Every step lands in a trace you can read, review, and roll back turn by turn, so you can let it run unattended and step in only when something needs you.
+TraceAgent is a coding agent for tasks that take more than a few turns. Given a goal, it reads the project, plans the work, edits files, runs commands and tests, and hands side work to subagents. It can run for long periods without supervision.
 
-The name carries both meanings of the word. A *trace* is the record the agent leaves behind: navigable, reviewable, reversible. To *trace* is to plot a path and follow it alone. The record is what makes the autonomy safe to use.
+Every model call, tool call, file edit and command output is written to a session trace. You can follow the trace while the agent works, review it afterwards, and roll back any turn from a checkpoint, with or without a Git repository.
 
-TraceAgent runs on your own machine as a desktop app, a browser workspace, a terminal UI, or a headless CLI, all driven by the same engine. It is not tied to a model: connect the provider you already use, including any OpenAI- or Anthropic-compatible endpoint. What TraceAgent adds is the agent around the model: how it spends tokens, how it uses the time of a task, and how much of its work you can see and undo.
+TraceAgent runs locally as a desktop application, a browser workspace, a terminal UI or a headless CLI. It is model-agnostic: it works with any provider that exposes an OpenAI- or Anthropic-compatible API.
 
-<table>
-  <tr>
-    <td width="33%" valign="top"><b>⚡ More efficient</b><br />Repeated output is folded, long logs reach the model as summaries that keep every error, and slow commands run in the background. Fewer tokens and less waiting for the same task.</td>
-    <td width="33%" valign="top"><b>🧠 Built for the agent</b><br />Tools, context and subagents are shaped around how a model works through a task, so its turns go to the work and not to noise in the conversation.</td>
-    <td width="33%" valign="top"><b>🧭 Every step on the record</b><br />Each model call and tool step lands in the trace with its tokens and time. Review it as it runs and undo a turn from a checkpoint.</td>
-  </tr>
-</table>
+The project is built around three goals:
+
+- **Efficiency.** Use fewer tokens and less wall-clock time for the same task.
+- **Designed for the agent.** Shape tools, context and delegation around how a model actually works through a task.
+- **Accountability.** Keep every step on the record, with its cost and duration, and make it reversible.
 
 <div align="center">
   <img src=".github/assets/readme/tour.gif" alt="Recording of the TraceAgent desktop app: a task to fix failing tests is typed, the agent runs the tests, edits the file and runs them again, then the Trajectory view shows every step" width="92%" />
   <br />
-  <sub>The desktop app fixing a failing test on a demo project. Model replies are scripted for the recording; the commands and the edit run for real.</sub>
+  <sub>The desktop app fixing a failing test in a demo project. Model replies are scripted for the recording; commands and edits run for real.</sub>
 </div>
 
 <table>
   <tr>
-    <td width="50%" align="center"><a href=".github/assets/readme/app-home.png"><img src=".github/assets/readme/app-home.png" alt="TraceAgent new session screen with the todo-api workspace selected" /></a><br /><sub>Start from a folder and a task</sub></td>
-    <td width="50%" align="center"><a href=".github/assets/readme/app-trajectory.png"><img src=".github/assets/readme/app-trajectory.png" alt="Trajectory view with a timeline of model and tool steps and a checkpoint" /></a><br /><sub>Trajectory: every model and tool step</sub></td>
+    <td width="50%" align="center"><a href=".github/assets/readme/app-home.png"><img src=".github/assets/readme/app-home.png" alt="TraceAgent new session screen with the todo-api workspace selected" /></a><br /><sub>New session: choose a folder and describe the task</sub></td>
+    <td width="50%" align="center"><a href=".github/assets/readme/app-trajectory.png"><img src=".github/assets/readme/app-trajectory.png" alt="Trajectory view with a timeline of model and tool steps and a checkpoint" /></a><br /><sub>Trajectory view: every model and tool step</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href=".github/assets/readme/app-review.png"><img src=".github/assets/readme/app-review.png" alt="Chat next to the Files panel showing a one-line diff of src/paginate.js" /></a><br /><sub>Review the diff, then Keep or Undo</sub></td>
-    <td width="50%" align="center"><a href=".github/assets/readme/app-presets.png"><img src=".github/assets/readme/app-presets.png" alt="Agent presets settings with the Manual, Plan, Agent and Creator modes" /></a><br /><sub>Agent presets: Manual, Plan, Agent, Creator</sub></td>
+    <td width="50%" align="center"><a href=".github/assets/readme/app-review.png"><img src=".github/assets/readme/app-review.png" alt="Chat next to the Files panel showing a one-line diff of src/paginate.js" /></a><br /><sub>Review: inspect the diff, then keep or undo it</sub></td>
+    <td width="50%" align="center"><a href=".github/assets/readme/app-presets.png"><img src=".github/assets/readme/app-presets.png" alt="Agent presets settings with the Manual, Plan, Agent and Creator modes" /></a><br /><sub>Presets: Manual, Plan, Agent and Creator</sub></td>
   </tr>
 </table>
 
 > [!WARNING]
-> TraceAgent is a developer preview and changes quickly, including breaking changes. Read the [safety notice](SAFETY.md) before you run untrusted tasks or plugins.
+> TraceAgent is a developer preview. Interfaces and formats change between releases, including breaking changes. Read the [safety notice](SAFETY.md) before running untrusted tasks or plugins.
 
 ## Quick start
 
-You need **Node.js 22.19+ or 24+** and an API key from a model provider.
+Requirements: Node.js 22.19+ or 24+, and an API key for a model provider.
 
 <div align="center">
   <img src=".github/assets/readme/quickstart.gif" alt="Terminal animation: start TraceAgent with npx as a web workspace, as a terminal UI, or as a headless task" width="80%" />
@@ -60,33 +58,35 @@ You need **Node.js 22.19+ or 24+** and an API key from a model provider.
 npx @eddym06/traceagent web
 ```
 
-The web workspace opens at `http://127.0.0.1:3080`. Add your provider and key in **Settings → Models**.
+The web workspace opens at `http://127.0.0.1:3080`. Add a provider and key under **Settings → Models**, choose a folder, and describe the task.
 
-| I want to… | Run |
+| Goal | Command |
 |---|---|
-| Use the browser workspace | `npx @eddym06/traceagent web` |
-| Stay in the terminal | `npx @eddym06/traceagent --profile tui` |
-| Run one task from a script or CI | `npx @eddym06/traceagent --profile headless "run the tests and explain any failures"` |
-| Use the desktop app | Download [`TraceAgent.exe`](https://github.com/Eddym06/TraceAgent/releases/latest) |
+| Browser workspace | `npx @eddym06/traceagent web` |
+| Terminal UI | `npx @eddym06/traceagent --profile tui` |
+| Single task from a script or CI | `npx @eddym06/traceagent --profile headless "run the tests and explain any failures"` |
+| Desktop app | Download [`TraceAgent.exe`](https://github.com/Eddym06/TraceAgent/releases/latest) |
 
 ## Features
 
-| | |
-|---|---|
-| **🧭 A trace you can trust**<br>Every turn is recorded: messages, tool calls, file edits, and command output. The **Trajectory** view shows the full path, and **Undo** rolls back a turn's file changes, even outside a Git repository. | **🌿 Git Control built in**<br>Inspect diffs, stage, commit, pull, push, and browse the commit graph from the Overview rail, and restore the automatic safety copies TraceAgent keeps of your files. |
-| **⚡ Run commands from chat**<br>Shell code blocks in chat get **Copy** and **Run**. A run opens a compact live terminal with clickable URLs, **Background**, and **Stop**, and the agent can read its output. | **🧠 Built for long, unattended runs**<br>Long commands move to the background on their own, servers stay alive as services, and the agent closes its turn and wakes up when a job finishes instead of blocking. |
-| **🎛️ Agent presets**<br>Pick how each new task works: **Manual** asks permission before edits or commands, **Plan** explores and produces a decision-complete plan before any change, **Agent** is the full autonomous coding agent, and **Creator** has full access for building Cordis plugins and changing TraceAgent itself. Duplicate any preset to make a custom mode. | **🧩 Everything is a plugin**<br>Tools, model providers, MCP servers, skills, subagents, workflows, and UI panels compose through `cordis.yml` profiles. Inspect and configure them live in **Settings → Plugins**. |
-| **🤝 Delegate to other agents**<br>Hand work to **Claude Code, Codex, OpenCode, Cursor, Goose, or Antigravity** from **Settings**, each with its own access mode and model. | **🪶 Frugal with tokens**<br>Repeated terminal lines fold into one, progress bars keep only their last state, and very large outputs reach the model as a summary that keeps every error line, so long sessions stay cheap. |
+- **Session trace and undo.** Each turn records messages, tool calls, file edits and command output. The Trajectory view shows the full sequence, and Undo restores the files changed in a turn, including outside a Git repository.
+- **Version control.** Diffs, staging, commits, pull, push and the commit graph are available from the Overview panel, together with the automatic safety copies TraceAgent keeps of edited files.
+- **Long-running work.** Slow commands move to the background, development servers stay up as managed services, and the agent resumes when a job finishes instead of blocking the turn.
+- **Commands from chat.** Shell blocks in a conversation can be copied or run. A run opens a live terminal with clickable URLs, background and stop controls, and its output is available to the agent.
+- **Presets.** Manual asks before edits and commands. Plan explores and produces a complete plan before changing anything. Agent works autonomously. Creator has full access for building plugins and modifying TraceAgent itself. Any preset can be duplicated into a custom mode.
+- **Delegation.** Tasks can be handed to other coding agents installed on the machine, each with its own access level and model.
+- **Compact tool output.** Repeated lines are folded, progress bars keep only their final state, and very large outputs reach the model as summaries that preserve every error line.
+- **Plugin architecture.** Tools, model providers, skills, subagents, workflows and interface panels are plugins that can be inspected and configured at runtime under **Settings → Plugins**.
 
-Also included: [MCP servers and memory](docs/user/guide/mcp-memory.md), [scheduled reminders](docs/user/guide/schedule.md), [review sessions from GitHub webhooks](docs/user/guide/github-review.md), a [Python SDK](docs/user/guide/python-sdk.md), an [Agent Client Protocol server](packages/acp/README.md), and an English and Spanish interface.
+Also available: [external tool servers and memory](docs/user/guide/mcp-memory.md), [scheduled reminders](docs/user/guide/schedule.md), [review sessions triggered from GitHub](docs/user/guide/github-review.md), a [Python SDK](docs/user/guide/python-sdk.md), an [Agent Client Protocol server](packages/acp/README.md), and an interface in English and Spanish.
 
 <a id="run"></a>
 
 ## Run
 
-TraceAgent has four interfaces over one engine. Pick the one that fits the moment.
+TraceAgent ships four interfaces over the same engine. Sessions, settings and history are shared between them.
 
-### 🖥️ Desktop app (Windows `.exe`)
+### Desktop app (Windows)
 
 1. Download **`TraceAgent.exe`** from the latest [GitHub Release](https://github.com/Eddym06/TraceAgent/releases/latest).
 2. Run the installer. On an unsigned build, Windows SmartScreen may ask for confirmation: choose **More info → Run anyway**.
@@ -108,7 +108,7 @@ Installer artifacts (`TraceAgent.exe`, `.blockmap`, `latest*.yml`) are written u
 
 </details>
 
-### 🌐 Web workspace
+### Web workspace
 
 ```sh
 npx @eddym06/traceagent web                      # http://127.0.0.1:3080
@@ -117,7 +117,7 @@ npx @eddym06/traceagent web --port 4000 --no-open
 
 Over SSH the command prints the host URL instead of opening a browser. The [Web UI guide](docs/user/guide/index.md) covers models, workspaces, and your first task.
 
-### ⌨️ Terminal UI and headless CLI
+### Terminal UI and headless CLI
 
 ```sh
 npx @eddym06/traceagent --profile tui
@@ -148,34 +148,32 @@ pnpm traceagent web     # pnpm traceagent dev for live reload
 
 `install.mjs` checks Node.js, sets up `pnpm`, installs dependencies, builds the project, and installs optional helpers into `~/.ta/tools`. From a checkout, replace `npx @eddym06/traceagent` with `pnpm traceagent` in any command above.
 
-## Tokens and time
+## Efficiency
 
-Claude Code, Codex, Cursor and TraceAgent can all take a task like "the tests fail, fix it". The useful comparison is what each one spends to finish it: **how many tokens** it consumes and **how long** it takes.
+Most coding agents can complete a task such as "the tests fail, fix it". What separates them is the cost of getting there: the tokens consumed and the time taken. TraceAgent is designed to reduce both, independently of the model behind it.
 
-TraceAgent is designed to keep both down, whichever model is behind it:
-
-| Where an agent loses tokens or time | What TraceAgent does |
+| Source of waste | How TraceAgent handles it |
 |---|---|
-| Command output repeats the same lines | Folds repeated lines into one and keeps only the last state of a progress bar |
-| A build or test log is very large | Sends the model a summary that keeps every error line |
-| A command takes minutes | Moves it to the background and wakes the agent when it finishes |
-| Side work fills the main conversation | Delegates it to subagents with their own context |
-| A wrong edit has to be taken back | Undoes the turn from a checkpoint, without spending another prompt on it |
+| Repetitive command output | Folds repeated lines and keeps only the final state of progress bars |
+| Large build or test logs | Sends a summary that keeps every error line |
+| Commands that run for minutes | Runs them in the background and resumes the agent on completion |
+| Side work in the main conversation | Delegates it to subagents with their own context |
+| An incorrect edit | Reverts the turn from a checkpoint without another prompt |
 
-You don't have to take that on faith: every session shows its tokens, cache hits, steps and run time, per turn and in total.
+Each session reports tokens, cache hits, steps and run time, per turn and in total.
 
-### How to compare it yourself
+### Measuring it
 
-1. Pick a task with a clear finish line, such as a failing test, and start every tool from the same commit.
-2. Use the same model in each tool where the tool allows it. Otherwise you are measuring the model and not the agent.
-3. Record total tokens (input, cached and output), wall-clock time until the tests pass, and whether it needed your help.
-4. Repeat a few times and compare medians, because a single run varies a lot.
+1. Choose a task with a clear completion criterion, such as a failing test, and start each agent from the same commit.
+2. Use the same model in every agent where possible; otherwise the comparison measures the model rather than the agent.
+3. Record total tokens (input, cached and output), wall-clock time to a passing result, and whether manual intervention was needed.
+4. Repeat several times and compare medians, since individual runs vary.
 
-We have not published head-to-head numbers yet. They will go here with the tasks, versions and logs needed to reproduce them.
+Comparative benchmarks have not been published yet. When they are, they will be added here with the tasks, versions and logs needed to reproduce them.
 
 ## How it works
 
-TraceAgent is built on [Cordis](https://github.com/cordiverse/cordis), a plugin system described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512). The engine owns the agent loop and the session record; everything else, from file tools to model providers, is a plugin that a profile mounts.
+The engine owns two things: the agent loop and the session record. Everything else, from file tools to model providers and interface panels, is a plugin loaded by a profile. A profile is a plain configuration file, so the same engine can run as a desktop app, a web server or a CI job by changing which plugins it mounts. The plugin system is [Cordis](https://github.com/cordiverse/cordis), described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512); see [Architecture](docs/architecture.md) for details.
 
 ```mermaid
 flowchart LR
@@ -183,11 +181,11 @@ flowchart LR
   W["Web workspace"] --> E
   T["Terminal UI"] --> E
   H["Headless CLI and CI"] --> E
-  E["Engine: agent loop and session trace"] --> P["Plugins composed by a cordis.yml profile"]
-  P --> Tools["Tools: files, shell, terminal, Git, web, browser"]
+  E["Engine: agent loop and session trace"] --> P["Plugins loaded by a profile"]
+  P --> Tools["Tools: files, shell, terminal, version control, web"]
   P --> Models["Models: any provider you connect"]
-  P --> Ext["MCP servers, skills, subagents, workflows"]
-  P --> Agents["External agents: Claude Code, Codex and more"]
+  P --> Ext["Extensions, skills, subagents, workflows"]
+  P --> Agents["Delegation to external coding agents"]
 ```
 
 <details>
