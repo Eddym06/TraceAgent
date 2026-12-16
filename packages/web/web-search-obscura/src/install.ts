@@ -220,10 +220,13 @@ function run(command: string, args: readonly string[]): Promise<void> {
 async function extract(archive: string, into: string, kind: ReleaseAsset['kind']): Promise<void> {
   if (kind === 'zip') {
     // Paths are passed as argv entries into a single-quoted PowerShell literal; quotes are doubled.
+    // Expand-Archive reports many failures as non-terminating errors, after which
+    // `-Command` still exits 0 and leaves an empty folder. Stop on the first error so
+    // the caller sees PowerShell's own reason instead of a missing executable.
     const q = (value: string): string => `'${value.replaceAll("'", "''")}'`
     await run('powershell.exe', [
       '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command',
-      `Expand-Archive -LiteralPath ${q(archive)} -DestinationPath ${q(into)} -Force`,
+      `$ErrorActionPreference = 'Stop'; Expand-Archive -LiteralPath ${q(archive)} -DestinationPath ${q(into)} -Force`,
     ])
     return
   }

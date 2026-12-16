@@ -239,7 +239,9 @@ describe('the sandbox/mode session kit', () => {
 })
 
 describe('approveRead', () => {
-  const outside = resolve(tmpdir(), '..', 'traceagent-outside-fixture', 'data', 'notes.txt')
+  // can be an 8.3 short path (C:\Users\RUNNER~1\...), so start from its real path.
+  // can be an 8.3 short path (C:\\Users\\RUNNER~1\\...), so start from its real path.
+  const outside = resolve(realpathSync.native(tmpdir()), '..', 'traceagent-outside-fixture', 'data', 'notes.txt')
   const asked: string[] = []
   const approval = (outcome: 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable' = 'allowed-once') => ({
     approver: {

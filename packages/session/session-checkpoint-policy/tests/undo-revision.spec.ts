@@ -416,7 +416,9 @@ describe('bounded reading', () => {
 
     expect(report.applied).toHaveLength(2000)
     expect(await readFile(join(h.workspace, 'small-1999.txt'), 'utf8')).toBe('old\n')
-  }, 300_000)
+    // About 25 s on Linux and 80 s on a plain Windows runner, but past 300 s in
+    // the instrumented Windows coverage partition, where every file call is slower.
+  }, 600_000)
 
   it('keeps peak memory bounded while restoring five hundred large files', async () => {
     const h = await harness()
