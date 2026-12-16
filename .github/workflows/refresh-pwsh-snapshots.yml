@@ -1,0 +1,42 @@
+name: Refresh pwsh snapshots (temporary)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      TA_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Use runner-owned temporary storage
+        run: echo "TMPDIR=${{ runner.temp }}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          bash scripts/prepare-ci-bubblewrap.sh
+          pnpm run build
+      - name: Refresh the pwsh scenarios and print the patch
+        shell: bash
+        run: |
+          command -v pwsh
+          TA_EXAMPLE_MODE=lib TA_SNAPSHOT=refresh pnpm exec vitest run --config vitest.snapshot.config.ts snapshots/session/headless.snapshot.ts -t "pwsh" || true
+          git diff --name-only | grep -E 'writer(\.[0-9]+)?\.expected\.jsonl$' | xargs -r git checkout --
+          git diff --stat
+          echo "BEGIN SNAPSHOT PATCH"
+          git diff --binary | gzip -9 | base64 -w 0
+          echo
+          echo "END SNAPSHOT PATCH"
+          TA_EXAMPLE_MODE=lib pnpm exec vitest run --config vitest.snapshot.config.ts snapshots/session/headless.snapshot.ts -t "pwsh"
