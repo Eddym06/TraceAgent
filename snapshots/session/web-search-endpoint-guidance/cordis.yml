@@ -9,3 +9,9 @@
     apiKey: snapshot-key
     # The fixture maps this recorded authority to its OS-assigned listener.
     baseURL: http://127.0.0.1:43118/anthropic/v1
+
+# The search must fail on the recorded endpoint alone. The base profile's
+# Obscura fallback would answer from the live web instead, which makes the
+# tool result depend on the host's network.
+- id: web-search-obscura
+  disabled: true
