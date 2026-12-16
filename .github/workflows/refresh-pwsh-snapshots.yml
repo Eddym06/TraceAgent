@@ -33,7 +33,7 @@ jobs:
         run: |
           command -v pwsh
           TA_EXAMPLE_MODE=lib TA_SNAPSHOT=refresh pnpm exec vitest run --config vitest.snapshot.config.ts snapshots/session/headless.snapshot.ts -t "pwsh" || true
-          git diff --name-only | grep -E 'writer(\.[0-9]+)?\.expected\.jsonl$' | xargs -r git checkout --
+          git diff --name-only | grep -E 'writer(\.[0-9]+)?\.expected\.jsonl$' | xargs -r git checkout -- || true
           git diff --stat
           echo "BEGIN SNAPSHOT PATCH"
           git diff --binary | gzip -9 | base64 -w 0
