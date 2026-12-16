@@ -220,17 +220,18 @@ jobs:
     runs-on: ubuntu-latest
     name: node 24 / snapshots and artifacts
     env:
-      TA_GATE_CONCURRENCY: '10'
+      # Sized for a 4-core GitHub-hosted runner: the process-level snapshots
+      # time out at 30s when more gates than cores run at once.
+      TA_GATE_CONCURRENCY: '4'
       TA_NODE_COMPAT_SKIP_TYPECHECK: '1'
-      TA_OXLINT_THREADS: '8'
-      TA_PUBLINT_CONCURRENCY: '8'
-      TA_WEB_SNAPSHOT_WORKERS: '6'
+      TA_OXLINT_THREADS: '4'
+      TA_PUBLINT_CONCURRENCY: '4'
+      TA_WEB_SNAPSHOT_WORKERS: '3'
       # A failing gate aborts its running siblings: a failing build stops the
       # independent Node compatibility smoke, and a failing reader (e.g.
       # publint) stops the remaining artifact consumers.
       TA_GATE_FAIL_FAST: '1'
-      # Failover halves snapshot concurrency for the shared 64-core VM.
-      TA_SNAPSHOT_MAX_CONCURRENCY: ${{ vars.TA_CI_FAILOVER_LINUX == 'selfhosted' && github.event.pull_request.user.login != 'dependabot[bot]' && '12' || '32' }}
+      TA_SNAPSHOT_MAX_CONCURRENCY: '4'
     steps:
       # Runner cleanup owns tool caches and fixtures, including cancelled runs.
       - name: Use runner-owned temporary storage
