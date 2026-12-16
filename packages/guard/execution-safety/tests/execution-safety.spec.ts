@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -17,7 +17,8 @@ afterEach(async () => {
 
 /** Mount the real filesystem, subprocess, and execution-safety stack over one temp workspace. */
 async function setup(config: Record<string, number> = {}): Promise<{ root: string; ctx: Context; safety: ExecutionSafetyService }> {
-  const root = await mkdtemp(join(tmpdir(), 'ta-execution-safety-'))
+  // Windows may report the temp dir by its 8.3 short name; the checkpoint reports canonical paths.
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'ta-execution-safety-')))
   roots.push(root)
   const ctx = new Context()
   await ctx.plugin(LocalFileSystem, { cwd: root })

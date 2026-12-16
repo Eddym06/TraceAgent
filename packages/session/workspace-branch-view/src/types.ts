@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import type {} from '@eddym06/cordis'
 
+/** Checkpoint store operations branch views use. */
 export interface BranchCheckpointStore {
   get(manifestId: string): Promise<{ roots: { root: string }[] }>
   restore(manifestId: string, options: { destinationRoots?: Record<string, string> }): Promise<{ conflicts: unknown[] }>
@@ -32,6 +33,7 @@ export interface BranchViewSpareConfig {
   maxBytes: number
 }
 
+/** Settings for branch views. */
 export interface BranchViewConfig {
   /** Absolute parent directory for materialized views, usually ~/.ta/branch-views. */
   viewsRoot: string
@@ -44,6 +46,7 @@ export interface BranchViewConfig {
   spares?: BranchViewSpareConfig
 }
 
+/** One session's isolated view of the workspace. */
 export interface BranchView {
   branchId: string
   sessionId: string
@@ -53,6 +56,7 @@ export interface BranchView {
   baseManifestId?: string
 }
 
+/** Creates, finds and removes branch views. */
 export interface BranchViewRegistry {
   create(options: { branchId: string; sessionId: string; logicalRoot: string; manifestId?: string }): Promise<BranchView>
   get(branchId: string): Promise<BranchView | undefined>
@@ -69,7 +73,13 @@ export interface BranchViewRegistry {
   prepareSpares(options?: { logicalRoot?: string }): Promise<string[]>
 }
 
-/** Resolve a session's isolated directory without changing its logical session cwd. */
+/**
+ * Resolve a session's isolated directory without changing its logical session cwd.
+ * @param registry - registry to read.
+ * @param sessionId - session the call is about.
+ * @param logicalRoot - workspace root the session sees.
+ * @returns the session's isolated branch directory.
+ */
 export async function resolveBranchWorkspaceRoot(
   registry: BranchViewRegistry | undefined,
   sessionId: string,

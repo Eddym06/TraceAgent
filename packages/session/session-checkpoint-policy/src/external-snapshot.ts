@@ -5,18 +5,21 @@ import type { FileSystem, FsTarget, FsVersion } from '@eddym06/traceagent-fs'
 import type { JournalExclusions } from './change-journal.ts'
 import { isExcludedJournalPath } from './change-journal.ts'
 
+/** Limits on how much of the workspace an external snapshot reads. */
 export interface ExternalSnapshotLimits {
   readonly maxFiles: number
   readonly maxBytes: number
   readonly maxFileBytes: number
 }
 
+/** One file in an external snapshot. */
 export interface ExternalSnapshotEntry {
   readonly bytes: Uint8Array
   readonly hash: string
   readonly version: FsVersion
 }
 
+/** Snapshot of workspace files, for spotting changes made outside the agent. */
 export interface ExternalSnapshot {
   readonly entries: ReadonlyMap<string, ExternalSnapshotEntry>
   /** Paths observed but not read, which must never be mistaken for new or deleted files. */
@@ -57,7 +60,12 @@ export function changedFiles(before: ExternalSnapshot, after: ExternalSnapshot):
   return changes
 }
 
-/** A skipped file or ancestor makes the state of this path unknown. */
+/**
+ * A skipped file or ancestor makes the state of this path unknown.
+ * @param path - path to work on.
+ * @param skipped - paths the snapshot could not read.
+ * @returns whether the path or one of its ancestors was skipped.
+ */
 export function externalPathSkipped(path: string, skipped: ReadonlySet<string>): boolean {
   const parts = path.split('/')
   for (let length = 1; length <= parts.length; length += 1) {
@@ -77,7 +85,17 @@ export function changedFilesNote(changes: readonly ShellFileChange[], omitted: n
   return `[files changed by this command: ${listed}${omitted > 0 ? `; and ${String(omitted)} more` : ''}]`
 }
 
-/** Read a stable, bounded file baseline without retaining excluded paths. */
+/**
+ * Read a stable, bounded file baseline without retaining excluded paths.
+ * @param fs - filesystem service used for reads and writes.
+ * @param root - workspace root directory.
+ * @param limits - file-count and size limits for the snapshot.
+ * @param exclusions - patterns left out of the capture.
+ * @param signal - aborts the work when signalled.
+ * @param previous - previous snapshot to reuse unchanged entries from.
+ * @param dataHome - TraceAgent data directory, left out of the snapshot.
+ * @returns resolves with the new snapshot.
+ */
 export async function captureExternalSnapshot(
   fs: FileSystem,
   root: string,

@@ -62,13 +62,21 @@ const PAGE = `<!doctype html><html><head><title>Fixture Shop</title>
 let server: Server
 let base = ''
 let dataDir = ''
+/** Whether /journey/dynamic may show its finished report. */
+let dynamicReady = false
 
 beforeAll(async () => {
   dataDir = await mkdtemp(join(tmpdir(), 'ta-browser-'))
   server = createServer((req, res) => {
     res.setHeader('content-type', 'text/html; charset=utf-8')
-    if (req.url?.startsWith('/journey/dynamic')) {
-      res.end('<title>Dynamic report</title><main><p>Loading report</p><script>setTimeout(()=>{document.querySelector("main").innerHTML="<h1>Report ready</h1><p>Fresh results</p>"},500)</script></main>')
+    if (req.url?.startsWith('/journey/dynamic-state')) {
+      res.end(dynamicReady ? 'ready' : 'loading')
+    } else if (req.url?.startsWith('/journey/dynamic')) {
+      // The report finishes only once the test says so, so the loading state
+      // is still on screen when a slow runner takes its first snapshot.
+      res.end('<title>Dynamic report</title><main><p>Loading report</p><script>const poll=setInterval(async()=>{'
+        + 'if((await (await fetch("/journey/dynamic-state")).text())!=="ready")return;clearInterval(poll);'
+        + 'document.querySelector("main").innerHTML="<h1>Report ready</h1><p>Fresh results</p>"},100)</script></main>')
     } else if (req.url?.startsWith('/journey/slow')) {
       setTimeout(() => res.end('<title>Slow report</title><h1>Report ready</h1><p>Delayed local result.</p>'), 700)
     } else if (req.url?.startsWith('/journey/login') && req.method === 'POST') {
@@ -408,8 +416,10 @@ describe('agent browser (real Chromium)', () => {
       await page?.locator('#q').evaluate((element) => { (element as HTMLInputElement).style.display = 'none' })
       expect((await run(ctx, 'browser_wait', { id: search, state: 'hidden', timeout_ms: 2000 })).isError).toBe(false)
 
+      dynamicReady = false
       const dynamic = await run(ctx, 'browser_navigate', { url: `${base}/journey/dynamic` })
       expect(dynamic.text).toContain('Loading report')
+      dynamicReady = true
       const waited = await run(ctx, 'browser_wait', { text: 'Report ready', timeout_ms: 5000 })
       expect(waited.isError).toBe(false)
       expect(waited.text).toContain('Report ready')
@@ -908,5 +918,5 @@ describe('upload, drag and a persistent profile (real Chromium)', () => {
     } finally {
       await ctx.fiber.dispose()
     }
-  })
+  }, 30_000)
 })

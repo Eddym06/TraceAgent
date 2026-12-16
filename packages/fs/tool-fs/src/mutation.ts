@@ -21,11 +21,14 @@
  */
 
 import type { Context } from '@eddym06/cordis'
-import type { FsTarget } from '@eddym06/traceagent-fs'
+import type { FsTarget, FsWriteOutcome } from '@eddym06/traceagent-fs'
+import type { ToolExecution } from '@eddym06/traceagent-tools'
 import type { SandboxExecutionPolicy } from '@eddym06/traceagent-sandbox'
-import type {} from '@eddym06/traceagent-execution-safety'
+import { rollbackAndRethrow } from '@eddym06/traceagent-execution-safety'
 import type {} from '@eddym06/traceagent-edit-validation'
 import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
+import { remediateFsError } from './error.ts'
+import type { FsSandboxController } from './sandbox.ts'
 
 /** What one mutation produced, whatever the tool's own result value is. */
 export interface MutationResult<T> {
@@ -106,16 +109,44 @@ export async function runMutation<T>(
     const outcome = await validation.verify(exec.signal)
     if (!outcome.ok) throw new Error(formatValidationFailure(outcome))
   } catch (error: unknown) {
-    const outcome = await transaction.rollback()
-    if (outcome.failures.length > 0) {
-      const detail = outcome.failures.map(failure => `${failure.path}: ${failure.reason}`).join('; ')
-      throw new Error(
-        `${error instanceof Error ? error.message : String(error)} — and the rollback could not restore ${String(outcome.failures.length)} file(s): ${detail}`,
-        { cause: error },
-      )
-    }
-    throw error
+    return await rollbackAndRethrow(transaction, error)
   }
   transaction.commit()
   return { value }
+}
+
+/**
+ * Run one tool's provider call through {@link runMutation}, give its failure the model-facing
+ * remedy, and record the surviving version as observed.
+ *
+ * @param ctx - the plugin context.
+ * @param exec - the tool execution, for cancellation and the observed event.
+ * @param target - the resolved target this mutation changes.
+ * @param sandbox - maps a sandbox denial to the shared marker.
+ * @param sandboxPolicy - the policy the call is stamped with, if any.
+ * @param mutate - performs the guarded provider call.
+ * @returns the provider's outcome.
+ */
+export async function runObservedMutation<O extends { version: FsWriteOutcome['version'] }>(
+  ctx: Context,
+  exec: ToolExecution,
+  target: FsTarget,
+  sandbox: Pick<FsSandboxController, 'mapError'>,
+  sandboxPolicy: SandboxExecutionPolicy | undefined,
+  mutate: () => Promise<O>,
+): Promise<O> {
+  const mutated = await runMutation(ctx, exec, target, async () => {
+    let value: O
+    try {
+      value = await mutate()
+    } catch (error: unknown) {
+      // A sandbox denial becomes the shared [sandbox: …] marker (the model
+      // recognizes it from bash); guarded mutation failures receive their
+      // stable model-facing diagnostic; anything else passes through.
+      throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
+    }
+    return { value }
+  }, sandboxPolicy)
+  ctx.emit('fs/observed', target, { kind: 'present', version: mutated.value.version }, exec)
+  return mutated.value
 }

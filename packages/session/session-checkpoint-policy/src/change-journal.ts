@@ -45,6 +45,7 @@ export const EXTERNAL_COVERAGE_INCOMPLETE = 'external-coverage-incomplete'
 
 /** Directories and model formats omitted from automatic prior-content capture. */
 export const DEFAULT_EXCLUDED_DIRECTORIES = ['node_modules', '.venv', 'venv', '__pycache__', '.git', '.hg', '.svn'] as const
+/** File extensions the change journal leaves out by default. */
 export const DEFAULT_EXCLUDED_EXTENSIONS = [
   '.pt', '.pth', '.safetensors', '.gguf', '.ckpt', '.trama', '.onnx', '.npy', '.npz', '.pkl', '.pickle', '.parquet',
 ] as const
@@ -61,7 +62,11 @@ function isStringArray(value: unknown): value is readonly string[] {
   return Array.isArray(value) && value.every((entry): entry is string => typeof entry === 'string')
 }
 
-/** Validate exclusion names before a session can perform filesystem writes. */
+/**
+ * Validate exclusion names before a session can perform filesystem writes.
+ * @param config - resolved plugin configuration.
+ * @returns the exclusions with every required entry present.
+ */
 export function resolveJournalExclusions(config: JournalExclusions | undefined): Required<JournalExclusions> {
   const directories = config?.directories ?? DEFAULT_EXCLUDED_DIRECTORIES
   const extensions = config?.extensions ?? DEFAULT_EXCLUDED_EXTENSIONS
@@ -74,7 +79,12 @@ export function resolveJournalExclusions(config: JournalExclusions | undefined):
   return { directories: [...directories], extensions: [...extensions] }
 }
 
-/** Resolve a workspace-relative path against the configured journal exclusions. */
+/**
+ * Resolve a workspace-relative path against the configured journal exclusions.
+ * @param path - path to work on.
+ * @param exclusions - patterns left out of the capture.
+ * @returns whether the path is excluded from the journal.
+ */
 export function isExcludedJournalPath(path: string, exclusions: JournalExclusions = {}): boolean {
   const segments = path.replaceAll('\\', '/').split('/')
   const directories = exclusions.directories ?? DEFAULT_EXCLUDED_DIRECTORIES

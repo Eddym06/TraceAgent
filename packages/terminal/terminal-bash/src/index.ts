@@ -97,6 +97,14 @@ function childEnvironment(spec: TerminalBackendSpawnSpec, dialect: ShellDialect)
 export const PWSH_PROMPT_SETUP =
   "function prompt { [Console]::Write([char]27 + ']133;D;' + [int]$LASTEXITCODE + [char]7); '" + CONTROLLED_PROMPT + "' }"
 
+/**
+ * The single line typed into a fresh pwsh session: the UTF-8 preamble and the
+ * prompt function, joined by `;`. A PTY submission drops the preamble's own
+ * newline, so without the separator pwsh reads `...($false)function prompt` and
+ * rejects the whole line.
+ */
+export const PWSH_STARTUP_LINE = `${ENCODING_PREAMBLE.trimEnd()}; ${PWSH_PROMPT_SETUP}`
+
 function spawnArgv(ctx: Context, config: ResolvedConfig, policy: SandboxExecutionPolicy): string[] {
   const argv = [config.shellPath, ...config.shellArgs]
   if (policy.mode === 'danger-full-access') return argv
@@ -132,7 +140,7 @@ async function startupSession(
     for (;;) {
       const first = viewport.length === 0
       startupOperation = session.startSend({
-        text: first ? ENCODING_PREAMBLE + PWSH_PROMPT_SETUP : '',
+        text: first ? PWSH_STARTUP_LINE : '',
         submit: first,
         ...signal !== undefined ? { signal } : {},
       })

@@ -90,6 +90,8 @@ export class ObscuraWeb {
    * @returns sources with title/url/snippet; `truncated` is left for the seam to set.
    * @throws {@link WebError}: `WEB_INVALID_REQUEST` for an empty query, `WEB_PROVIDER_UNAVAILABLE` when the engine
    * is not ready in time, `WEB_PROVIDER_ERROR` when every search engine failed.
+   * @param request - search request from the model.
+   * @param signal - aborts the work when signalled.
    */
   async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
     const maxChars = this.options.maxQueryChars ?? 400
@@ -139,6 +141,9 @@ export class ObscuraWeb {
   /**
    * Load a page in Obscura (JavaScript runs) and return its visible text.
    * @throws {@link WebError} `WEB_INVALID_URL` / `WEB_BLOCKED_URL` from the destination policy, or provider errors.
+   * @param url - address to open.
+   * @param signal - aborts the work when signalled.
+   * @returns resolves with the page's address, status, visible text and whether it was cut.
    */
   async readPage(url: string, signal?: AbortSignal): Promise<{ url: string; status: number; text: string; truncated: boolean }> {
     const target = await assertPublicPageUrl(url, this.options.resolver)

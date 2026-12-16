@@ -10,9 +10,8 @@ import { defineTool } from '@eddym06/traceagent-tools'
 import type { DiffCallView, DiffResultView, ToolResult } from '@eddym06/traceagent-tools'
 import type { FsWriteOutcome } from '@eddym06/traceagent-fs'
 import type {} from '@eddym06/traceagent-fs'
-import { changedLineCounts, computeHunkDiffs, diffsFromMeta } from './diff.ts'
-import { remediateFsError } from './error.ts'
-import { describeMutations, runMutation, validatesMutations } from './mutation.ts'
+import { changePresentation, diffsFromMeta } from './diff.ts'
+import { describeMutations, runObservedMutation, validatesMutations } from './mutation.ts'
 import { sessionResolveOptions } from './session-cwd.ts'
 import type { FsSandboxController } from './sandbox.ts'
 
@@ -100,16 +99,7 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
         },
       },
       render: (_args, value) => [{ type: 'text', text: formatWriteOutput(value.path, value) }],
-      presentationMeta: (args, value) => {
-        const delta = changedLineCounts(value.before ?? '', value.after)
-        return {
-          diffs: value.before === null
-            ? []
-            : computeHunkDiffs(args.file_path, value.before, value.after)
-              .map(({ path, oldText, newText }) => ({ path, oldText, newText })),
-          fileDeltas: [{ path: args.file_path, linesAdded: delta.added, linesRemoved: delta.removed }],
-        }
-      },
+      presentationMeta: (args, value) => changePresentation(args.file_path, value.before, value.after),
     },
     async execute(args: WriteToolArgs, exec) {
       const input = parseWriteArgs(args)
@@ -124,20 +114,8 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController): void
       // Single-slot decision: the policy plugin produces createIfAbsent/
       // replaceIfVersion; the bare default is undefined (unconditional). No stat.
       const intent = await ctx.waterfall('fs/write-intent', target, exec, () => undefined)
-      const mutated = await runMutation(ctx, exec, target, async () => {
-        let written: FsWriteOutcome
-        try {
-          written = await ctx.fs.writeText(target, input.content, intent, exec.signal, sandboxPolicy)
-        } catch (error: unknown) {
-          // A sandbox denial becomes the shared [sandbox: …] marker (the model
-          // recognizes it from bash); guarded mutation failures receive their
-          // stable model-facing diagnostic; anything else passes through.
-          throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
-        }
-        return { value: written }
-      }, sandboxPolicy)
-      const outcome = mutated.value
-      ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
+      const outcome = await runObservedMutation(ctx, exec, target, sandbox, sandboxPolicy,
+        () => ctx.fs.writeText(target, input.content, intent, exec.signal, sandboxPolicy))
       return {
         path: target.displayPath,
         operation: outcome.operation,

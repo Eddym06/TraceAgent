@@ -54,6 +54,7 @@ export const MOVED_PREFIX = 'The command was still running after '
  * @param startedAt - epoch ms the command began.
  * @param waitedMs - how long the call waited before moving it.
  * @returns the model-visible text.
+ * @param timeoutMs - longest time to wait, in milliseconds.
  */
 export function movedNotice(jobId: string, startedAt: number, waitedMs: number, timeoutMs?: number): string {
   return `${MOVED_PREFIX}${String(Math.round(waitedMs / 1000))}s, so it was moved to the background as job ${jobId} `

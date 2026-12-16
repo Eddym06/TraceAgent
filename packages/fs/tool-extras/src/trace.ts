@@ -129,7 +129,11 @@ finally:
 sys.exit(exit_code)
 `
 
-/** Split a command line into arguments, honouring single and double quotes. */
+/**
+ * Split a command line into arguments, honouring single and double quotes.
+ * @param command - command line to split.
+ * @returns the arguments, with quotes removed.
+ */
 export function splitCommand(command: string): string[] {
   const parts: string[] = []
   let current = ''
@@ -171,7 +175,7 @@ export interface PreparedTrace {
  * @param command - the program's own command line, for example `node app.js --flag`.
  * @param traceRoot - directory holding the runners (harness data, never the workspace).
  * @param reportDir - directory the program writes its report into; the program creates it, so the sandbox decides whether that is allowed.
- * @param nodeExecutable - the executable to use for Node programs.
+ * @param id - id of the trace run; defaults to a time-based id.
  * @returns the id, report path and command to run.
  */
 export function prepareTrace(command: string, traceRoot: string, reportDir: string = traceRoot, id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`): PreparedTrace {
@@ -229,7 +233,12 @@ export function renderTrace(report: TraceReport, top = 25): string {
   return lines.join('\n')
 }
 
-/** Read and render a report file. */
+/**
+ * Read and render a report file.
+ * @param path - path to work on.
+ * @param top - how many entries to include.
+ * @returns the rendered report.
+ */
 export function readTrace(path: string, top?: number): string {
   return renderTrace(JSON.parse(readFileSync(path, 'utf8')) as TraceReport, top)
 }

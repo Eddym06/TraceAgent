@@ -175,8 +175,13 @@ it('pins native DeepSeek Files offload and inline fallback in assembled requests
       {
         role: 'user',
         content: 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\n'
-          + 'Current TA file policy: danger-full-access. The TA file sandbox does not restrict file modifications by available operations.\n\n'
+          + 'Current TraceAgent file policy: danger-full-access. The TraceAgent file sandbox does not restrict file modifications by available operations.\n\n'
           + 'Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).',
+      },
+      {
+        // The bundled skill catalog is pinned in full by the ta badge snapshot.
+        role: 'user',
+        content: expect.stringMatching(/^<system-reminder>\nA skill is a reusable set of task-specific instructions\./) as unknown,
       },
       {
         role: 'assistant',

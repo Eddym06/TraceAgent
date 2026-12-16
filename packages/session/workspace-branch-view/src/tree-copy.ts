@@ -4,6 +4,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 import type { IoLimiter } from './types.ts'
 import { isExcludedAsset, MAX_ASSET_BYTES } from './asset-policy.ts'
 
+/** File operations a workspace copy uses. */
 export interface WorkspaceCopyOperations {
   lstat(path: string): Promise<Stats>
   mkdir(path: string, options?: { recursive?: boolean; mode?: number }): Promise<unknown>
@@ -22,6 +23,7 @@ export interface WorkspaceSyncOperations extends WorkspaceCopyOperations {
   rm(path: string, options: { recursive: boolean; force: boolean }): Promise<void>
 }
 
+/** Workspace copy operations backed by the host file system. */
 export const HOST_COPY_FILES: WorkspaceSyncOperations = { lstat, mkdir, readdir, readlink, symlink, copyFile, stat, chmod, rm, utimes }
 
 /** One source entry as it stood when the tree was copied. */
@@ -48,6 +50,7 @@ export interface WorkspaceTreeRecord {
   entries: WorkspaceTreeEntry[]
 }
 
+/** Options for copying a workspace. */
 export interface WorkspaceCopyOptions {
   /** Limiter for filesystem work; omitted runs one operation at a time. */
   limiter?: IoLimiter
@@ -67,6 +70,7 @@ export interface WorkspaceCopyOptions {
   measureFiles?: boolean
 }
 
+/** Thrown when a workspace is too large to copy. */
 export class WorkspaceTooLargeError extends Error {
   constructor(readonly maxBytes: number) {
     super(`workspace exceeds the ${maxBytes} byte copy limit`)
@@ -85,7 +89,10 @@ interface ScannedEntry {
 /** Version-control directories a copy never includes. */
 export const VCS_METADATA: ReadonlySet<string> = new Set(['.git', '.hg', '.svn'])
 
-/** A limiter that runs one task at a time, in submission order. */
+/**
+ * A limiter that runs one task at a time, in submission order.
+ * @returns the serial limiter.
+ */
 export function createSerialLimiter(): IoLimiter {
   let tail: Promise<unknown> = Promise.resolve()
   return {

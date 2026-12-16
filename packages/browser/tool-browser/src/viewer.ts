@@ -21,6 +21,7 @@ export const VIEWER_PREFIX = '/_ta/browser'
 
 /** Asset names of the replay player's script and stylesheet under `<prefix>/assets/`. */
 export const PLAYER_SCRIPT = 'replay-player.js'
+/** File name of the replay player's style sheet. */
 export const PLAYER_STYLE = 'replay-player.css'
 
 let cachedPlayer: string | undefined
@@ -39,14 +40,22 @@ function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body))
 }
 
-/** A `Host` header that names an address rather than a domain, so DNS rebinding cannot reach this route. */
+/**
+ * A `Host` header that names an address rather than a domain, so DNS rebinding cannot reach this route.
+ * @param host - Host header of the request.
+ * @returns whether the header names an IP address or localhost.
+ */
 export function hostIsAddress(host: string | undefined): boolean {
   if (host === undefined) return false
   const name = host.startsWith('[') ? host.slice(1, host.indexOf(']')) : host.split(':')[0] ?? ''
   return name === 'localhost' || /^\d{1,3}(\.\d{1,3}){3}$/.test(name) || name.includes(':')
 }
 
-/** Whether a state-changing request comes from a page of this app rather than from another site. */
+/**
+ * Whether a state-changing request comes from a page of this app rather than from another site.
+ * @param req - incoming HTTP request.
+ * @returns whether a state-changing request comes from a page of this app rather than from another site.
+ */
 export function sameOrigin(req: IncomingMessage): boolean {
   const site = req.headers['sec-fetch-site']
   if (site !== undefined) return site === 'same-origin'
@@ -148,8 +157,17 @@ async function driveForUser(manager: BrowserManager, sessionId: string, what: 'i
   }
   const input = parseUserInput(body)
   if (input === undefined) { reply(400, { error: 'not an input the viewer sends' }); return }
+  await replyWithOutcome(reply, () => manager.userInput(sessionId, input))
+}
+
+/**
+ * Run a user action against the session's browser and map its outcome to an HTTP reply.
+ * @param reply - JSON reply writer for the current response.
+ * @param act - The browser action; resolves to `'none'`, `'busy'`, or another success value.
+ */
+async function replyWithOutcome(reply: ReturnType<typeof replyJson>, act: () => Promise<'none' | 'busy' | 'done'>): Promise<void> {
   try {
-    const outcome = await manager.userInput(sessionId, input)
+    const outcome = await act()
     if (outcome === 'none') reply(404, { error: 'no browser is open for this session' })
     else if (outcome === 'busy') reply(409, { error: 'the agent is using the browser' })
     else reply(200, { ok: true })
@@ -166,14 +184,7 @@ async function navForUser(manager: BrowserManager, sessionId: string, req: Incom
     reply(400, { error: 'action must be back, forward, or reload' })
     return
   }
-  try {
-    const outcome = await manager.navigateAction(sessionId, action)
-    if (outcome === 'none') reply(404, { error: 'no browser is open for this session' })
-    else if (outcome === 'busy') reply(409, { error: 'the agent is using the browser' })
-    else reply(200, { ok: true })
-  } catch (error) {
-    reply(502, { error: error instanceof Error ? error.message : String(error) })
-  }
+  await replyWithOutcome(reply, () => manager.navigateAction(sessionId, action))
 }
 
 async function inspectForUser(manager: BrowserManager, sessionId: string, req: IncomingMessage, res: ServerResponse): Promise<void> {

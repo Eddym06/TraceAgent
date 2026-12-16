@@ -852,10 +852,18 @@ function toolSource(entry: ToolPackage, toolName: string): string {
   return source
 }
 
+/**
+ * Escape a raw `<` in model-facing prose so the docs site's Vue compiler does
+ * not read a tag such as `<svg>` as unclosed HTML. Code spans keep their text.
+ */
+function escapeProseAngles(text: string): string {
+  return text.split(/(`[^`]*`)/).map(part => part.startsWith('`') ? part : part.replace(/</g, '&lt;')).join('')
+}
+
 /** Render one tool's entry: name, description, JSON-Schema parameters, source. */
 function renderTool(schema: ToolSchema, source: string): string[] {
   const out = [`### \`${schema.name}\``, '']
-  if (schema.description) out.push(schema.description, '')
+  if (schema.description) out.push(escapeProseAngles(schema.description), '')
   out.push('```json', JSON.stringify(schema.parameters, null, 2), '```', '')
   out.push(`Source: [\`${source}\`](../${source})`, '')
   return out

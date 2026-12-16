@@ -149,7 +149,11 @@ export interface ExternalTimeline {
   read(sessionId: string): Promise<ExternalTimelineRead>
 }
 
-/** Validate one record read from disk or about to be written. */
+/**
+ * Validate one record read from disk or about to be written.
+ * @param value - value to check.
+ * @returns whether the value is an external change record.
+ */
 export function isExternalChangeRecord(value: unknown): value is ExternalChangeRecord {
   if (typeof value !== 'object' || value === null) return false
   const record = value as Record<string, unknown>

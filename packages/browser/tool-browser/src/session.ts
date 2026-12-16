@@ -60,7 +60,11 @@ export interface BrowserConfig extends BrowserPolicy {
 const NAV_TIMEOUT = 30_000
 const ACTION_TIMEOUT = 6_000
 
-/** Sleep that a caller can cancel. */
+/**
+ * Sleep that a caller can cancel.
+ * @param ms - duration in milliseconds.
+ * @param signal - aborts the work when signalled.
+ */
 export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     const timer = setTimeout(resolve, ms)
@@ -113,7 +117,10 @@ async function launchBrowser(config: BrowserConfig, started: (via: BrowserEngine
   return await firstThatLaunches(config, async attempt => await chromium.launch({ ...options, ...attempt }), started)
 }
 
-/** The user's own language and region (such as `es-ES`), so pages and Accept-Language match the person using the browser. */
+/**
+ * The user's own language and region (such as `es-ES`), so pages and Accept-Language match the person using the browser.
+ * @returns the user's own language and region (such as `es-ES`), so pages and Accept-Language match the person using the browser.
+ */
 export function systemLocale(): string {
   try {
     const locale = Intl.DateTimeFormat().resolvedOptions().locale
@@ -177,35 +184,53 @@ function userAgentFor(version: string): string {
 
 /** One tab. */
 export class Tab {
+  /** Console, network and action log for this tab. */
   readonly log: TabLog
+  /** Elements from the last observation, keyed by their id. */
   elems: ReadonlyMap<number, Elem> = new Map()
+  /** What the last observation saw, for the next delta. */
   memory: Memory | undefined
+  /** Element-id bases per frame. */
   readonly bases: FrameBases = new WeakMap()
+  /** Next frame number to hand out. */
   readonly frameCounter: { next: number } = { next: 1 }
   /** One-line notices (dialogs, downloads, console errors) to show with the next result. */
   readonly notes: string[] = []
   /** Bounded console and request records for this tab. */
   readonly traffic: TabTraffic = new TabTraffic()
+  /** The last observation shown to the agent. */
   lastObservation: Observation | undefined
+  /** The page title. */
   title: string = ''
+  /** A JavaScript dialog the page opened and nobody answered yet. */
   pendingDialog: Dialog | undefined
+  /** The action in flight, with its timeline number and start time. */
   pendingAction: { readonly seq: number; readonly started: number } | undefined
   private readonly dialogWaiters = new Set<(dialog: Dialog) => void>()
+  /** The coordinate grid drawn over the page, if one is shown. */
   grid: Grid | undefined
 
   constructor(readonly id: string, readonly page: Page, log: TabLog) {
     this.log = log
   }
 
+  /** The page's main frame. */
   get main(): Frame { return this.page.mainFrame() }
 
-  /** Keep a JavaScript dialog available for the model's next browser action. */
+  /**
+   * Keep a JavaScript dialog available for the model's next browser action.
+   * @param dialog - dialog the page opened.
+   */
   captureDialog(dialog: Dialog): void {
     this.pendingDialog = dialog
     for (const wake of [...this.dialogWaiters]) wake(dialog)
   }
 
-  /** Resolve when this page opens a JavaScript dialog, or return immediately if one is already open. */
+  /**
+   * Resolve when this page opens a JavaScript dialog, or return immediately if one is already open.
+   * @param signal - aborts the work when signalled.
+   * @returns resolves with the open dialog, or `undefined` when the wait is aborted.
+   */
   waitForDialog(signal: AbortSignal): Promise<Dialog | undefined> {
     if (this.pendingDialog !== undefined) return Promise.resolve(this.pendingDialog)
     return new Promise((resolve) => {
@@ -221,7 +246,11 @@ export class Tab {
     })
   }
 
-  /** Accept, dismiss, or answer the pending browser dialog. */
+  /**
+   * Accept, dismiss, or answer the pending browser dialog.
+   * @param action - whether to accept or dismiss.
+   * @param promptText - text to type into a prompt dialog.
+   */
   async resolveDialog(action: 'accept' | 'dismiss', promptText?: string): Promise<void> {
     const dialog = this.pendingDialog
     if (dialog === undefined) throw new Error('There is no browser dialog waiting for a decision.')
@@ -232,19 +261,26 @@ export class Tab {
 
   private cdpSession: CDPSession | undefined
 
-  /** A DevTools session, opened on first use; regions are captured through it at a higher scale. */
+  /**
+   * A DevTools session, opened on first use; regions are captured through it at a higher scale.
+   * @returns resolves with this tab's DevTools session.
+   */
   async cdp(): Promise<CDPSession> {
     this.cdpSession ??= await this.page.context().newCDPSession(this.page)
     return this.cdpSession
   }
 
-  /** Take and clear pending notices. */
+  /**
+   * Take and clear pending notices.
+   * @returns the pending notices, oldest first.
+   */
   drainNotes(): string[] { return this.notes.splice(0, this.notes.length) }
 
   /**
    * Wait until navigation has finished and the DOM stops changing.
    * @param signal - cancels the wait.
    * @param expectNavigation - the action probably navigates; give the browser time to start.
+   * @param navigated - reports whether a navigation happened.
    */
   async settle(signal: AbortSignal, expectNavigation: boolean, navigated: () => boolean): Promise<void> {
     if (expectNavigation && !navigated()) {
@@ -285,6 +321,7 @@ export class Tab {
    * @param scope - how much of the page to print.
    * @param maxChars - size budget.
    * @param tabs - tab counts for the header.
+   * @returns resolves with the full page text.
    */
   async fullView(scope: Scope, maxChars: number, tabs: { count: number; active: number }): Promise<string> {
     const obs = await this.observe()
@@ -297,6 +334,9 @@ export class Tab {
   /**
    * What an action changed: a delta when the same page merely updated, the full
    * view when the page changed for real.
+   * @param tabs - open tab count and the active index.
+   * @param maxChars - longest text to return, in characters.
+   * @returns resolves with the delta or the full view.
    */
   async afterAction(tabs: { count: number; active: number }, maxChars: number): Promise<string> {
     const obs = await this.observe()
@@ -319,6 +359,7 @@ export class Tab {
   /**
    * Resolve an id from the last observation to a live element.
    * @param id - the number shown as `[id]`.
+   * @returns resolves with the live element and its observed description.
    */
   async element(id: number): Promise<{ handle: ElementHandle; elem: Elem }> {
     let elem = this.elems.get(id)
@@ -343,7 +384,15 @@ export class Tab {
     return { handle, elem }
   }
 
-  /** Glide the agent cursor to a target so the action is visible in the live view. */
+  /**
+   * Glide the agent cursor to a target so the action is visible in the live view.
+   * @param x - horizontal position in CSS pixels.
+   * @param y - vertical position in CSS pixels.
+   * @param box - bounding box of the target, if known.
+   * @param label - short text shown to the user.
+   * @param paceMs - how long the movement takes, in milliseconds.
+   * @param signal - aborts the work when signalled.
+   */
   async showPointer(
     x: number,
     y: number,
@@ -357,6 +406,11 @@ export class Tab {
     await sleep(paceMs, signal)
   }
 
+  /**
+   * Show a click ripple at a point on the page.
+   * @param x - horizontal position in CSS pixels.
+   * @param y - vertical position in CSS pixels.
+   */
   async showRipple(x: number, y: number): Promise<void> {
     await this.main.evaluate(`window.__ta && window.__ta.ripple(${String(Math.round(x))},${String(Math.round(y))})`).catch(() => undefined)
   }
@@ -364,18 +418,23 @@ export class Tab {
 
 /** Marks around page-controlled text so it is read as data, not instructions. */
 export const UNTRUSTED_OPEN = '<page_content untrusted="true">'
+/** Closing tag around page text shown to the agent. */
 export const UNTRUSTED_CLOSE = '</page_content>'
 
 /** One agent's browser: an isolated context and its tabs. */
 export class BrowserSession {
+  /** Open tabs, keyed by tab id. */
   readonly tabs: Map<string, Tab> = new Map<string, Tab>()
+  /** The tab the agent is working in. */
   active: Tab | undefined
+  /** Timeline of the agent's browser actions. */
   readonly actions: BrowserActionEntry[] = []
   /** Hosts a tab's main frame has loaded, for the approval review of navigations to new hosts. */
   readonly visitedHosts: Set<string> = new Set<string>()
   private seq = 0
   private tabSeq = 0
   private idleTimer: NodeJS.Timeout | undefined
+  /** Size of each tab's viewport in pixels. */
   readonly viewport: { width: number; height: number }
 
   constructor(
@@ -464,7 +523,10 @@ export class BrowserSession {
     return tab
   }
 
-  /** The active tab, opening a first one when the session has none. */
+  /**
+   * The active tab, opening a first one when the session has none.
+   * @returns resolves with the active tab.
+   */
   async tab(): Promise<Tab> {
     this.touch()
     if (this.active !== undefined && !this.active.page.isClosed()) return this.active
@@ -472,6 +534,10 @@ export class BrowserSession {
     return this.tabFor(page) ?? this.register(page)
   }
 
+  /**
+   * Open a new tab and make it active.
+   * @returns resolves with the new tab.
+   */
   async newTab(): Promise<Tab> {
     this.touch()
     const page = await this.context.newPage()
@@ -652,7 +718,13 @@ export class BrowserSession {
     return list
   }
 
-  /** Add an action as soon as it starts so the viewer can show work in progress. */
+  /**
+   * Add an action as soon as it starts so the viewer can show work in progress.
+   * @param tool - tool that ran the action.
+   * @param label - short text shown to the user.
+   * @param tab - browser tab the action ran in.
+   * @returns the sequence number of the new timeline entry.
+   */
   beginAction(tool: string, label: string, tab: Tab): number {
     this.seq += 1
     const entry: BrowserActionEntry = {
@@ -665,7 +737,14 @@ export class BrowserSession {
     return entry.seq
   }
 
-  /** Finish a timeline entry after the page reports the action result. */
+  /**
+   * Finish a timeline entry after the page reports the action result.
+   * @param seq - sequence number of the entry.
+   * @param state - final state of the action.
+   * @param ms - duration in milliseconds.
+   * @param tab - browser tab the action ran in.
+   * @param detail - extra detail shown with the entry.
+   */
   finishAction(seq: number, state: 'waiting' | 'done' | 'unchanged' | 'error', ms: number, tab: Tab | undefined, detail?: string): void {
     const index = this.actions.findIndex(action => action.seq === seq)
     const previous = this.actions[index]
@@ -682,11 +761,19 @@ export class BrowserSession {
     tab?.log.annotate('ta:action', entry)
   }
 
+  /**
+   * Count the open tabs.
+   * @returns how many tabs are open and the index of the active one.
+   */
   tabCounts(): { count: number; active: number } {
     const list = [...this.tabs.values()]
     return { count: list.length, active: this.active === undefined ? 0 : list.indexOf(this.active) + 1 }
   }
 
+  /**
+   * Describe the session for the status view.
+   * @returns the session's status.
+   */
   status(): BrowserStatus {
     const tabs: BrowserTabInfo[] = [...this.tabs.values()].map(tab => ({
       id: tab.id, url: tab.page.url(), title: tab.title, active: tab === this.active,
@@ -706,6 +793,7 @@ export class BrowserSession {
     }
   }
 
+  /** Close every tab and the browser context. */
   async close(): Promise<void> {
     if (this.idleTimer !== undefined) clearTimeout(this.idleTimer)
     for (const tab of this.tabs.values()) tab.log.close()
@@ -757,6 +845,7 @@ export interface EndedBrowserSession {
 /** The shared Chromium process and its per-agent sessions. */
 export class BrowserManager {
   private browser: Promise<Browser> | undefined
+  /** Browser sessions, keyed by agent session id. */
   readonly sessions: Map<string, BrowserSession> = new Map<string, BrowserSession>()
   private readonly endedSessions = new Map<string, EndedBrowserSession>()
   private closing = false
@@ -765,7 +854,10 @@ export class BrowserManager {
 
   constructor(readonly config: BrowserConfig) {}
 
-  /** The browser this process started most recently, or `undefined` before the first one. */
+  /**
+   * The browser this process started most recently, or `undefined` before the first one.
+   * @returns the browser this process started most recently, or `undefined` before the first one.
+   */
   engine(): BrowserEngine | undefined {
     if (this.launchedVia === undefined) return undefined
     return { via: this.launchedVia, ...this.launchedVersion === undefined ? {} : { version: this.launchedVersion } }
@@ -774,6 +866,7 @@ export class BrowserManager {
   /**
    * The session for an agent, creating it (and launching Chromium) on first use.
    * @param sessionId - the agent session id.
+   * @returns resolves with the agent's browser session.
    */
   async session(sessionId: string): Promise<BrowserSession> {
     const existing = this.sessions.get(sessionId)
@@ -826,6 +919,11 @@ export class BrowserManager {
     return context
   }
 
+  /**
+   * Look up a session's browser without opening one.
+   * @param sessionId - agent session to look up.
+   * @returns the session's browser, or `undefined` when none is open.
+   */
   peek(sessionId: string): BrowserSession | undefined { return this.sessions.get(sessionId) }
 
   /**
@@ -897,6 +995,7 @@ export class BrowserManager {
   /**
    * The last state of a session whose browser closed, until that session opens a browser again.
    * @param sessionId - the agent session id.
+   * @returns the last state of a session whose browser closed, until that session opens a browser again.
    */
   ended(sessionId: string): EndedBrowserSession | undefined {
     return this.endedSessions.get(sessionId) ?? this.endedFromDisk(sessionId)
@@ -955,6 +1054,10 @@ export class BrowserManager {
     }
   }
 
+  /**
+   * Close one agent session's browser.
+   * @param sessionId - agent session whose browser closes.
+   */
   async closeSession(sessionId: string): Promise<void> {
     const session = this.sessions.get(sessionId)
     if (session === undefined) return
@@ -968,6 +1071,7 @@ export class BrowserManager {
     }
   }
 
+  /** Close every browser session and the browser itself. */
   async dispose(): Promise<void> {
     this.closing = true
     for (const id of [...this.sessions.keys()]) await this.closeSession(id)

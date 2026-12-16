@@ -20,6 +20,7 @@ import { WebError } from './types.ts'
 
 export {
   WebError,
+  parseHttpUrl,
 } from './types.ts'
 export type {
   WebFetchBody,

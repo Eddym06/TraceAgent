@@ -7,6 +7,7 @@ import {
   type ApprovedConflict, type ConflictProposal, type ConflictProposalRequest, type MergePlan,
 } from '@eddym06/traceagent-workspace-merge'
 
+/** Services a session workspace merge uses: the checkpoint store, branch views and the proposer. */
 export interface SessionMergeServices {
   store: CheckpointStore
   views: BranchViewRegistry
@@ -14,6 +15,7 @@ export interface SessionMergeServices {
   propose(request: ConflictProposalRequest): Promise<string>
 }
 
+/** Merge plan for a child session, with the parent it merges into. */
 export interface SessionMergePreview {
   parentSessionId: string
   plan: MergePlan
@@ -55,6 +57,11 @@ export class SessionWorkspaceMerger {
     return lineage
   }
 
+  /**
+   * Plan the merge of a child session's workspace into its parent's.
+   * @param childSessionId - session whose workspace is merged.
+   * @returns resolves with the plan and the parent session id.
+   */
   async preview(childSessionId: string): Promise<SessionMergePreview> {
     const { parentSessionId, child, parent } = await this.lineage(childSessionId)
     const dest = await this.services.store.capture({
@@ -79,12 +86,28 @@ export class SessionWorkspaceMerger {
     }
   }
 
+  /**
+   * Propose resolutions for a verified plan's conflicts.
+   * @param childSessionId - session whose workspace is merged.
+   * @param plan - plan from preview.
+   * @param context - what the user and agent were doing, for the proposer.
+   * @returns resolves with one proposal per conflict.
+   */
   async propose(childSessionId: string, plan: MergePlan, context: string): Promise<ConflictProposal[]> {
     await this.verified(childSessionId, plan)
     return await createWorkspaceMerger(this.services.store).propose(plan, context, request => this.services.propose(request))
   }
 
-  async apply(childSessionId: string, plan: MergePlan, approvedConflicts: readonly ApprovedConflict[]) {
+  /**
+   * Apply a verified plan to the parent workspace with the approved conflict resolutions.
+   * @param childSessionId - session whose workspace is merged.
+   * @param plan - plan from preview.
+   * @param approvedConflicts - conflict resolutions the user approved.
+   * @returns resolves with the parent's new manifest id.
+   */
+  async apply(
+    childSessionId: string, plan: MergePlan, approvedConflicts: readonly ApprovedConflict[],
+  ): Promise<{ resultManifestId: string }> {
     const { parent } = await this.verified(childSessionId, plan)
     return await createWorkspaceMerger(this.services.store).apply({
       plan, destPhysicalRoot: parent.physicalRoot, branchId: parent.branchId,

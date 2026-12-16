@@ -85,13 +85,13 @@ describe.skipIf(!builtArtifactsExist)('traceagent web browser-open assembled sna
       {
         "apiKeyPresent": false,
         "bootManifest": true,
-        "taHomePresent": false,
         "exitCode": 0,
         "openedUrl": "http://127.0.0.1:{{port}}/?token={{token}}",
         "opening": true,
         "readyUrl": "http://127.0.0.1:{{port}}/?token={{token}}",
         "status": 200,
         "stderr": "",
+        "taHomePresent": false,
       }
     `)
   })

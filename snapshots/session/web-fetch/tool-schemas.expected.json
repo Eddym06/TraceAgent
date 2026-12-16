@@ -127,7 +127,7 @@
     },
     {
       "name": "bash",
-      "description": "Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$DSH_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. A background command without `timeoutMs` is stopped after 10 min, so set your own for longer work. For a server or other process that must stay up, set `service: true`: it has no timeout and runs until you stop it with `job_kill` or the session ends. A command still running after 120s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its `timeoutMs` still counts from the start; without one it is stopped after 10 min), and its output arrives when it ends. Keep working meanwhile and check it with `job_output`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later.",
+      "description": "Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$TA_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. A background command without `timeoutMs` is stopped after 10 min, so set your own for longer work. For a server or other process that must stay up, set `service: true`: it has no timeout and runs until you stop it with `job_kill` or the session ends. A command still running after 120s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its `timeoutMs` still counts from the start; without one it is stopped after 10 min), and its output arrives when it ends. Keep working meanwhile and check it with `job_output`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -212,6 +212,43 @@
       }
     },
     {
+      "name": "copy_file",
+      "description": "Copy one file or one whole directory tree to a new path, leaving the original in place. Symbolic links are refused.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Existing file or directory to copy."
+          },
+          "to": {
+            "type": "string",
+            "description": "Final path of the result, not its parent directory. Missing parent directories are created."
+          },
+          "overwrite": {
+            "type": "boolean",
+            "description": "Replace an existing destination FILE. A destination directory is never replaced. Defaults to false."
+          },
+          "sandbox_permissions": {
+            "type": "string",
+            "description": "The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.",
+            "enum": [
+              "workspace-write",
+              "danger-full-access"
+            ]
+          },
+          "justification": {
+            "type": "string",
+            "description": "Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access."
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    },
+    {
       "name": "create_goal",
       "description": "Create one persisted same-session completion goal when the current direct human request is a long-running objective that should continue across autonomous goal rounds. You may infer that intent without requiring the user to say \"create a goal\". Do not use this for trivial single-turn work. Execution rejects non-human and subagent authority.",
       "parameters": {
@@ -261,7 +298,7 @@
     },
     {
       "name": "edit",
-      "description": "Edit an existing UTF-8 text file by replacing literal text.",
+      "description": "Change part of an existing UTF-8 text file by replacing literal text. Read the file first, unless you created or edited it in this session. old_string must match the file exactly, including indentation, without the line numbers that read adds, and must occur exactly once unless replace_all is true: include enough surrounding lines to make it unique. Returns a confirmation, not the new content. When it fails, the file is unchanged.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -314,6 +351,22 @@
         },
         "required": [
           "plan"
+        ]
+      }
+    },
+    {
+      "name": "file_info",
+      "description": "Report whether a path exists and what it is: type (file, directory, symbolic link), size in bytes, and for a directory its number of files and subdirectories. Never reads file content.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path to inspect."
+          }
+        },
+        "required": [
+          "path"
         ]
       }
     },
@@ -455,6 +508,71 @@
       }
     },
     {
+      "name": "make_dir",
+      "description": "Create a directory and any missing parent directories. Succeeds without change when the directory already exists.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Directory to create."
+          },
+          "sandbox_permissions": {
+            "type": "string",
+            "description": "The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.",
+            "enum": [
+              "workspace-write",
+              "danger-full-access"
+            ]
+          },
+          "justification": {
+            "type": "string",
+            "description": "Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "move_file",
+      "description": "Move or rename one file or one whole directory tree. Also use it to rename in place: give the new path. Symbolic links are refused.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Existing file or directory to move or rename."
+          },
+          "to": {
+            "type": "string",
+            "description": "Final path of the result, not its parent directory. Missing parent directories are created."
+          },
+          "overwrite": {
+            "type": "boolean",
+            "description": "Replace an existing destination FILE. A destination directory is never replaced. Defaults to false."
+          },
+          "sandbox_permissions": {
+            "type": "string",
+            "description": "The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.",
+            "enum": [
+              "workspace-write",
+              "danger-full-access"
+            ]
+          },
+          "justification": {
+            "type": "string",
+            "description": "Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access."
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    },
+    {
       "name": "multi_file_edit",
       "description": "Apply one exact literal replacement to several existing UTF-8 files atomically. No regex or AST matching is performed.",
       "parameters": {
@@ -462,7 +580,7 @@
         "properties": {
           "edits": {
             "type": "array",
-            "description": "One entry per file; paths must be unique and stay inside the workspace.",
+            "description": "One entry per edit. A file may appear in several entries: they apply in order and each sees the previous result. Paths stay inside the workspace.",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -523,7 +641,7 @@
     },
     {
       "name": "read",
-      "description": "Read a UTF-8 text file and return line-numbered content.",
+      "description": "Read a UTF-8 text file. Returns its lines numbered from 1, and the total line count. One call returns at most 2000 lines and 50 KB, and cuts lines longer than 2000 characters; pass offset to continue. Read a file with this tool, not a shell command, before changing it: the file-editing tools may refuse an existing file that has not been read.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -630,7 +748,7 @@
     },
     {
       "name": "skill",
-      "description": "Load the full instructions for an available skill. Call this with the exact skill name from the session skill catalog before acting on a task that names or clearly matches that skill.",
+      "description": "Load the full instructions for an available skill before planning or editing. Call this with the exact skill name from the session skill catalog whenever the task falls in a domain a listed skill describes, or names a skill. If a loaded skill links playbooks or references under its resourceBase directory, read the ones the task needs before implementing.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -929,7 +1047,7 @@
     },
     {
       "name": "write",
-      "description": "Create or fully replace a UTF-8 text file.",
+      "description": "Create a UTF-8 text file, or replace the whole content of an existing one. content is the complete new file: anything left out is deleted. Missing parent directories are created. Read an existing file before overwriting it. To change only part of a file, use a targeted edit instead. Returns whether the file was created or updated, not its content.",
       "parameters": {
         "type": "object",
         "properties": {

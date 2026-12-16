@@ -563,12 +563,16 @@ export class ProgressiveHighlightSession {
   private complete = 0
   private generation = 0
 
-  /** @returns the highlighted complete lines, in source order. */
+  /**
+   * The lines highlighted so far.
+   * @returns the highlighted complete lines, in source order.
+   */
   get highlighted(): readonly ProgressiveLine[] {
     return this.lines
   }
 
   /**
+   * The highlight generation.
    * @returns the generation; it changes whenever the previously highlighted
    * lines must be discarded, so a renderer can drop its own caches.
    */
@@ -576,7 +580,10 @@ export class ProgressiveHighlightSession {
     return this.generation
   }
 
-  /** @returns whether a step would still tokenize more lines. */
+  /**
+   * Whether highlighting has work left.
+   * @returns whether a step would still tokenize more lines.
+   */
   get pending(): boolean {
     return this.usable && this.lines.length < this.complete
   }

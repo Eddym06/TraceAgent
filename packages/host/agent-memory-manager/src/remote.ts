@@ -76,6 +76,7 @@ declare module '@eddym06/traceagent-typert-protocol' {
   }
 }
 
+/** Typert contribution for the agent memory manager's remote calls. */
 export const TYPERT_REMOTE: TypertRemoteContribution = {
   package: '@eddym06/traceagent-host-agent-memory-manager',
   descriptors: [

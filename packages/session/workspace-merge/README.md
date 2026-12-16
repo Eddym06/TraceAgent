@@ -27,6 +27,15 @@ Mount nothing: this is a library with no Cordis plugin. A host that owns a check
 
 ```ts
 import { createWorkspaceMerger } from '@eddym06/traceagent-workspace-merge'
+import type { ApprovedConflict, ConflictProposalRequest, MergeStore } from '@eddym06/traceagent-workspace-merge'
+
+// What the host already holds: its store, the three checkpoints, and the destination branch.
+declare const store: MergeStore
+declare const baseManifestId: string, destManifestId: string, incomingManifestId: string
+declare const destPhysicalRoot: string, branchId: string, sessionId: string
+declare const context: string
+declare const approvedConflicts: readonly ApprovedConflict[]
+declare function askTheAgent(request: ConflictProposalRequest): Promise<string>
 
 const merger = createWorkspaceMerger(store)
 const plan = await merger.plan({ baseManifestId, destManifestId, incomingManifestId })

@@ -20,6 +20,7 @@ const PARENT_PATH_SEGMENT = /(?:^|[\\/])\.\.(?:[\\/]|$)/
  * @param requestedPath - the path the provider will resolve; parent traversal
  *   makes a symlinked cwd's filesystem identity observable.
  * @returns the calling agent's session cwd, or undefined for a non-agent caller (the backend then applies its own default).
+ * @param ctx - plugin context the call runs in.
  */
 export async function sessionCwd(ctx: Context, exec: ToolExecution, requestedPath: string): Promise<string | undefined> {
   const cwd = exec.agent?.session.header.cwd
@@ -39,6 +40,7 @@ export async function sessionCwd(ctx: Context, exec: ToolExecution, requestedPat
  * @param requestedPath - the path the provider will resolve.
  * @param policyWorkspaceRoot - resolved per-call root, when a mutation carries sandbox policy.
  * @returns provider resolution options for the current tool call.
+ * @param ctx - plugin context the call runs in.
  */
 export function sessionResolveOptions(
   ctx: Context,

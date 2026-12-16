@@ -26,14 +26,12 @@ const MAX_FILTERS = 64
 const RESIZE_DEBOUNCE_MS = 140
 
 /**
- * Builds the RGBA displacement map for a rounded rectangle.
- * @param width - element width in CSS pixels.
- * @param height - element height in CSS pixels.
- * @param radius - corner radius in CSS pixels; clamped to half the shorter side.
- * @param bezel - bezel width in CSS pixels.
- * @returns width * height * 4 bytes; red/green encode the inward shift, blue is 128, alpha 255.
+ * Visits every pixel of a width x height RGBA buffer with its position relative to a rounded box.
+ * `px`/`py` are offsets from the centre; `qx`/`qy` are the distances past the straight edges.
  */
-export function buildLensMap(width: number, height: number, radius: number, bezel: number): Uint8ClampedArray {
+type BoxPixelPainter = (data: Uint8ClampedArray, at: number, px: number, py: number, qx: number, qy: number, r: number) => void
+
+function paintRoundedBox(width: number, height: number, radius: number, paint: BoxPixelPainter): Uint8ClampedArray {
   const data = new Uint8ClampedArray(width * height * 4)
   const r = Math.max(0, Math.min(radius, width / 2, height / 2))
   const hx = width / 2 - r
@@ -42,46 +40,57 @@ export function buildLensMap(width: number, height: number, radius: number, beze
     for (let x = 0; x < width; x++) {
       const px = x + 0.5 - width / 2
       const py = y + 0.5 - height / 2
-      const qx = Math.abs(px) - hx
-      const qy = Math.abs(py) - hy
-      const sx = px < 0 ? -1 : 1
-      const sy = py < 0 ? -1 : 1
-      // Outward normal and signed distance of the rounded box (negative inside).
-      let nx: number
-      let ny: number
-      let outside: number
-      if (qx > 0 && qy > 0) {
-        const length = Math.hypot(qx, qy)
-        nx = (sx * qx) / length
-        ny = (sy * qy) / length
-        outside = length - r
-      } else if (qx > qy) {
-        nx = sx
-        ny = 0
-        outside = qx - r
-      } else {
-        nx = 0
-        ny = sy
-        outside = qy - r
-      }
-      const depth = -outside
-      let shiftX = 0
-      let shiftY = 0
-      if (depth > -0.5 && depth < bezel) {
-        const edgeAA = Math.max(0, Math.min(1, (depth + 0.5) / 1.5))
-        const falloff = edgeAA * (1 - Math.max(0, depth) / bezel) ** 2
-        // Inward: the edge shows what lies deeper inside the pane.
-        shiftX = -nx * falloff
-        shiftY = -ny * falloff
-      }
-      const at = (y * width + x) * 4
-      data[at] = 128 + shiftX * 127
-      data[at + 1] = 128 + shiftY * 127
-      data[at + 2] = 128
-      data[at + 3] = 255
+      paint(data, (y * width + x) * 4, px, py, Math.abs(px) - hx, Math.abs(py) - hy, r)
     }
   }
   return data
+}
+
+/**
+ * Builds the RGBA displacement map for a rounded rectangle.
+ * @param width - element width in CSS pixels.
+ * @param height - element height in CSS pixels.
+ * @param radius - corner radius in CSS pixels; clamped to half the shorter side.
+ * @param bezel - bezel width in CSS pixels.
+ * @returns width * height * 4 bytes; red/green encode the inward shift, blue is 128, alpha 255.
+ */
+export function buildLensMap(width: number, height: number, radius: number, bezel: number): Uint8ClampedArray {
+  return paintRoundedBox(width, height, radius, (data, at, px, py, qx, qy, r) => {
+    const sx = px < 0 ? -1 : 1
+    const sy = py < 0 ? -1 : 1
+    // Outward normal and signed distance of the rounded box (negative inside).
+    let nx: number
+    let ny: number
+    let outside: number
+    if (qx > 0 && qy > 0) {
+      const length = Math.hypot(qx, qy)
+      nx = (sx * qx) / length
+      ny = (sy * qy) / length
+      outside = length - r
+    } else if (qx > qy) {
+      nx = sx
+      ny = 0
+      outside = qx - r
+    } else {
+      nx = 0
+      ny = sy
+      outside = qy - r
+    }
+    const depth = -outside
+    let shiftX = 0
+    let shiftY = 0
+    if (depth > -0.5 && depth < bezel) {
+      const edgeAA = Math.max(0, Math.min(1, (depth + 0.5) / 1.5))
+      const falloff = edgeAA * (1 - Math.max(0, depth) / bezel) ** 2
+      // Inward: the edge shows what lies deeper inside the pane.
+      shiftX = -nx * falloff
+      shiftY = -ny * falloff
+    }
+    data[at] = 128 + shiftX * 127
+    data[at + 1] = 128 + shiftY * 127
+    data[at + 2] = 128
+    data[at + 3] = 255
+  })
 }
 
 /**
@@ -96,26 +105,16 @@ export function buildLensMap(width: number, height: number, radius: number, beze
  * @returns width * height * 4 bytes of non-premultiplied RGBA.
  */
 export function buildEdgeGlow(width: number, height: number, radius: number, bezel: number, peak: number): Uint8ClampedArray {
-  const data = new Uint8ClampedArray(width * height * 4)
-  const r = Math.max(0, Math.min(radius, width / 2, height / 2))
-  const hx = width / 2 - r
-  const hy = height / 2 - r
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const qx = Math.abs(x + 0.5 - width / 2) - hx
-      const qy = Math.abs(y + 0.5 - height / 2) - hy
-      const depth = r - (Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0))
-      const at = (y * width + x) * 4
-      data[at] = 255
-      data[at + 1] = 255
-      data[at + 2] = 255
-      const edgeAA = Math.max(0, Math.min(1, (depth + 0.5) / 1.5))
-      data[at + 3] = depth > -0.5 && depth < bezel
-        ? 255 * peak * edgeAA * (1 - Math.max(0, depth) / bezel) ** 3
-        : 0
-    }
-  }
-  return data
+  return paintRoundedBox(width, height, radius, (data, at, _px, _py, qx, qy, r) => {
+    const depth = r - (Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0))
+    data[at] = 255
+    data[at + 1] = 255
+    data[at + 2] = 255
+    const edgeAA = Math.max(0, Math.min(1, (depth + 0.5) / 1.5))
+    data[at + 3] = depth > -0.5 && depth < bezel
+      ? 255 * peak * edgeAA * (1 - Math.max(0, depth) / bezel) ** 3
+      : 0
+  })
 }
 
 function supportsRefraction(): boolean {

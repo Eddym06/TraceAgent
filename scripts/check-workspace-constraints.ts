@@ -57,9 +57,12 @@ const experimentalPackageDirectory = /^packages\/experimental\/[^/]+$/
 /** npm namespace reserved for experimental packages. */
 const experimentalPackageNamePrefix = '@eddym06/traceagent-experimental-'
 /** Ordinary directories whose packages this repository publishes: one release member each. */
-const standardReleaseMemberDirectory = /^(?:packages\/(?!experimental\/)[^/]+\/[^/]+|apps\/(?!desktop(?:-host)?$)[^/]+|vendor\/[^/]+)$/
+const standardReleaseMemberDirectory =
+  /^(?:packages\/(?!experimental\/)[^/]+\/[^/]+|apps\/(?!desktop(?:-host)?$|updater-web$)[^/]+|vendor\/[^/]+)$/
 /** Installable application assembled by electron-builder rather than published to npm. */
 const desktopApplicationDirectory = 'apps/desktop'
+/** Private web portal deployed to Vercel rather than published to npm. */
+const updaterWebDirectory = 'apps/updater-web'
 const localArtifactDirs = new Set(['node_modules'])
 const appPackageFiles: Readonly<Record<string, readonly string[]>> = {
   '@eddym06/traceagent': ['lib/*.js'],
@@ -164,6 +167,8 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   '@eddym06/traceagent-experimental-code-runtime-python': ['py/**/*.py'],
   // The shipped preset compositions travel inside the roster package.
   '@eddym06/traceagent-agent-presets': ['presets'],
+  // The bundled skills are Markdown the provider loads from disk at runtime.
+  '@eddym06/traceagent-skill-filesystem': ['bundled-skills'],
   // The Web Host mounts the default-off settings owner independently of each
   // Agent-scoped delegation-tool instance.
   '@eddym06/traceagent-tool-subagent': ['lib/model-selection-settings.js'],
@@ -388,7 +393,12 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
     }
   }
 
-  if (dir.startsWith('apps/') && dir !== desktopApplicationDirectory && manifest.name?.startsWith('@eddym06/')) {
+  if (
+    dir.startsWith('apps/')
+    && dir !== desktopApplicationDirectory
+    && dir !== updaterWebDirectory
+    && manifest.name?.startsWith('@eddym06/')
+  ) {
     const expectedFiles = appPackageFiles[manifest.name]
     if (expectedFiles === undefined) {
       errors.push(`${label}: app package has no publication files policy`)

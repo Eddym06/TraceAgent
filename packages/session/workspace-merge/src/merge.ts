@@ -40,7 +40,12 @@ function conflict(
   }
 }
 
-/** Compare two heads against one ancestor without reading workspace files. */
+/**
+ * Compare two heads against one ancestor without reading workspace files.
+ * @param store - checkpoint store to read and write.
+ * @param options - settings for this call.
+ * @returns resolves with the merge plan.
+ */
 export async function buildMergePlan(store: MergeStore, options: PlanOptions): Promise<MergePlan> {
   const [baseManifest, destManifest, incomingManifest] = await Promise.all([
     store.get(options.baseManifestId), store.get(options.destManifestId), store.get(options.incomingManifestId),

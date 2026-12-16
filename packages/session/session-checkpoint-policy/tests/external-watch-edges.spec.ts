@@ -11,12 +11,16 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanupHomes, expectNoRecordFor, last, makeHome, makeRig, runNode, sha, sleep } from './external-watch-kit.ts'
 
+// A real watcher on a busy CI runner can take longer than vitest's 5 s default;
+// rig.until waits up to 10 s, so the test must outlast it.
+const WATCH_TEST_TIMEOUT_MS = 30_000
+
 afterEach(cleanupHomes)
 
 const linkKind = process.platform === 'win32' ? 'junction' : 'dir'
 const caseInsensitive = process.platform === 'win32' || process.platform === 'darwin'
 
-describe('editor-style saves', () => {
+describe('editor-style saves', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('reports an atomic save (temporary file renamed over the original) as one modification of the original', async () => {
     const rig = await makeRig()
     await writeFile(join(rig.root, 'doc.txt'), 'version 1')
@@ -64,7 +68,7 @@ describe('editor-style saves', () => {
   })
 })
 
-describe('type swaps', () => {
+describe('type swaps', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('reports a file replaced by a directory and a directory replaced by a file', async () => {
     const rig = await makeRig()
     await writeFile(join(rig.root, 'swap'), 'file first')
@@ -110,7 +114,7 @@ describe('type swaps', () => {
   })
 })
 
-describe('links', () => {
+describe('links', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('neither watches nor walks a link to a directory outside the workspace', async () => {
     const home = await makeHome()
     const outside = join(home.home, 'outside')
@@ -147,7 +151,7 @@ describe('links', () => {
   })
 })
 
-describe('unusual names and paths', () => {
+describe('unusual names and paths', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('reports spaces, accents, and emoji in file and directory names with `/` separators', async () => {
     const rig = await makeRig()
     const dir = join(rig.root, 'dir with spaces', 'Ωmega ñandú')
@@ -194,7 +198,7 @@ describe('unusual names and paths', () => {
   })
 })
 
-describe('content limits', () => {
+describe('content limits', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('records size without a hash for a file above the hash cap', async () => {
     const rig = await makeRig({ config: { maxHashBytes: 1024 } })
     await writeFile(join(rig.root, 'big.bin'), Buffer.alloc(5000, 7))
@@ -254,7 +258,7 @@ describe('content limits', () => {
   })
 })
 
-describe('clocks and metadata', () => {
+describe('clocks and metadata', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('detects a same-size rewrite whose timestamp was restored to the earlier value', async () => {
     const rig = await makeRig()
     const target = join(rig.root, 'coarse.txt')
@@ -280,7 +284,7 @@ describe('clocks and metadata', () => {
   })
 })
 
-describe('two writers', () => {
+describe('two writers', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('ends with the hash of the final content when two processes alternate writes to one file', async () => {
     const rig = await makeRig()
     const writer = `
@@ -296,7 +300,7 @@ describe('two writers', () => {
   })
 })
 
-describe('bursts and lost events', () => {
+describe('bursts and lost events', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('lists every file of a burst of thousands of writes, directly or through verification', async () => {
     const rig = await makeRig()
     const total = 4000
@@ -365,7 +369,7 @@ describe('bursts and lost events', () => {
   })
 })
 
-describe('events seen before the baseline finished', () => {
+describe('events seen before the baseline finished', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('reports a path that changed while the workspace was still being indexed as changed, not created', async () => {
     const home = await makeHome()
     for (let index = 0; index < 400; index += 1) await writeFile(join(home.root, `pre${index}.txt`), String(index))
@@ -380,7 +384,7 @@ describe('events seen before the baseline finished', () => {
   }, 30_000)
 })
 
-describe('a property over random operations', () => {
+describe('a property over random operations', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   function generator(seed: number): () => number {
     let state = seed
     return () => {

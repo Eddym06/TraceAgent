@@ -5,6 +5,7 @@ import {
   defaultConcurrency,
   formatGateResultReason,
   gatesForMode,
+  collectDescendants,
   parsePidPpidLines,
   runGate,
   runGates,
@@ -579,6 +580,13 @@ describe('Node 24 lane ownership', () => {
     }
     expect(subject.find(item => item.id === 'snapshot')?.env).toEqual({ TA_EXAMPLE_MODE: 'lib' })
     expect(subject.find(item => item.id === 'expected-output')?.env).toEqual({ TA_EXAMPLE_MODE: 'lib' })
+    expect(subject.find(item => item.id === 'expected-output')?.after).toEqual([
+      'publint',
+      'lint-and-duplication',
+      'snapshot',
+      'doc-typecheck',
+      'node-next-types',
+    ])
     expect(subject.find(item => item.id === 'doc-typecheck')?.env).toEqual({
       TA_DOC_TYPECHECK_USE_BUILD_OUTPUT: '1',
     })
@@ -927,6 +935,17 @@ describe('process-table parsing', () => {
 
   it('drops blank and malformed lines', () => {
     expect(parsePidPpidLines('  123   1\n\ncommand not found\n999 abc\n')).toEqual([[123, 1]])
+  })
+
+  it('walks each descendant once even when reused pids form a cycle', () => {
+    // 10 -> 11 -> 12, and a stale row makes 12 the parent of 11 again and of the root.
+    const rows: Array<[number, number]> = [[11, 10], [12, 11], [11, 12], [10, 12], [13, 13], [99, 1]]
+    expect(collectDescendants(10, rows)).toEqual([11, 12])
+  })
+
+  it('collects a wide tree without overflowing the call stack', () => {
+    const rows: Array<[number, number]> = Array.from({ length: 200_000 }, (_, index) => [index + 2, 1])
+    expect(collectDescendants(1, rows)).toHaveLength(200_000)
   })
 })
 

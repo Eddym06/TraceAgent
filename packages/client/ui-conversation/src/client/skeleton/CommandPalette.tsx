@@ -5,6 +5,7 @@ import type { SessionListState } from '@eddym06/traceagent-api-session-controlle
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { ConversationSlotProps } from '../contract/slots.ts'
 import { GLOBAL_SHORTCUTS } from './global-shortcuts.ts'
+import { useOverlayInput } from './overlay-input.ts'
 import css from './CommandPalette.module.css'
 
 type SelectFn<T> = <R>(selector: (state: T) => R) => R
@@ -37,23 +38,14 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
-  const inputRef = useRef<HTMLInputElement | null>(null)
+  // Focused on mount; Escape closes.
+  const inputRef = useOverlayInput(onClose)
   const resultsRef = useRef<HTMLDivElement | null>(null)
 
   const sessions = useSessions(s => s)
   const workspaces = useWorkspaces(s => s)
 
-  useEffect(() => { inputRef.current?.focus() }, [])
-
   // Close on backdrop click is handled in the backdrop handler below.
-  // Close on Escape is handled inside the portal.
-  useEffect(() => {
-    const handler = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose() }
-    }
-    window.addEventListener('keydown', handler, { capture: true })
-    return () => { window.removeEventListener('keydown', handler, { capture: true }) }
-  }, [onClose])
 
   const q = query.toLowerCase()
 

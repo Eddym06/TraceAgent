@@ -15,6 +15,7 @@ import { join, resolve, sep } from 'node:path'
 import { prepareTrace, readTrace } from './trace.ts'
 import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { capture } from './capture.ts'
+import { TEXT_OUTPUT } from './text-output.ts'
 import { registerPortsTool } from './ports.ts'
 import { registerRunTestsTool } from './run-tests.ts'
 
@@ -109,10 +110,7 @@ export function apply(ctx: Context): void {
     name: 'trace_prepare',
     description: 'Prepare a runtime trace of a Node.js or Python program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what code really ran — which functions, how often, in what order, and how it ended — instead of guessing from the source. Supports `node <script> [args]` and `python <script.py> [args]`.',
     parameters: { command: { type: 'string', required: true, description: 'The program own command line, for example "node app.js --port 3000" or "python main.py".' } },
-    output: {
-      schema: { type: 'object', additionalProperties: false, properties: { text: { type: 'string', required: true } } },
-      render: (_args, value) => [{ type: 'text', text: value.text }],
-    },
+    output: TEXT_OUTPUT,
     async execute(args: { command: string }, exec) {
       const prepared = prepareTrace(args.command, taHomePath('tools', 'trace'), await reportDir(exec))
       return { text: `Run this with the shell tool from the workspace directory:\n\n${prepared.command}\n\nThen call trace_report with id "${prepared.id}". Only functions in your own files are traced.${prepared.language === 'node' ? ' Node reports call counts, not call order.' : ''}` }
@@ -126,10 +124,7 @@ export function apply(ctx: Context): void {
       id: { type: 'string', required: true, description: 'The id returned by trace_prepare.' },
       top: { type: 'number', description: 'How many functions to list. Defaults to 25.' },
     },
-    output: {
-      schema: { type: 'object', additionalProperties: false, properties: { text: { type: 'string', required: true } } },
-      render: (_args, value) => [{ type: 'text', text: value.text }],
-    },
+    output: TEXT_OUTPUT,
     async execute(args: { id: string; top?: number }, exec) {
       if (!/^[a-z0-9]+$/i.test(args.id)) throw new Error('invalid trace id')
       const dir = await reportDir(exec)

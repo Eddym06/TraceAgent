@@ -111,7 +111,13 @@ export function countChangedLines(
   return counts(oldBytes.toString('utf8'), newBytes.toString('utf8'))
 }
 
-/** Compare two snapshots without exposing absolute workspace paths. */
+/**
+ * Compare two snapshots without exposing absolute workspace paths.
+ * @param store - checkpoint store to read and write.
+ * @param baseManifest - manifest to compare from.
+ * @param headManifest - manifest to compare to.
+ * @returns resolves with the differences between the two manifests.
+ */
 export async function diffManifests(
   store: CheckpointStore,
   baseManifest: CheckpointManifest,

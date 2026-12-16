@@ -176,6 +176,7 @@ export interface TurnUndoState {
   untrackedTools?: readonly string[]
 }
 
+/** Workspace checkpoint taken around one turn. */
 export interface WorkspaceTurnCheckpoint {
   readonly manifestId?: string
   /** Count of regular files in the captured manifest, when one was recorded. */

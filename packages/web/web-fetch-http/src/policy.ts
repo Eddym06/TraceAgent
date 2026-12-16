@@ -6,7 +6,7 @@
  * @module @eddym06/traceagent-web-fetch-http/policy
  */
 
-import { WebError } from '@eddym06/traceagent-web'
+import { WebError, parseHttpUrl } from '@eddym06/traceagent-web'
 
 /** Maximum accepted request URL length enforced by the public fetch provider. */
 export const WEB_FETCH_MAX_URL_LENGTH = 2048
@@ -23,18 +23,7 @@ export type FetchableKind = 'html' | 'text'
  * @returns the parsed `URL`.
  */
 export function parseFetchUrl(input: string): URL {
-  let url: URL
-  try {
-    url = new URL(input)
-  } catch (error: unknown) {
-    throw new WebError(`invalid URL: ${input}`, 'WEB_INVALID_URL', { cause: error })
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new WebError(`unsupported URL scheme "${url.protocol}" (only http and https are allowed)`, 'WEB_INVALID_URL')
-  }
-  if (url.username.length > 0 || url.password.length > 0) {
-    throw new WebError('credentials in URLs are not allowed', 'WEB_BLOCKED_URL')
-  }
+  const url = parseHttpUrl(input)
   return url
 }
 

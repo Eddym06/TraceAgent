@@ -9,9 +9,8 @@ import type { Context } from '@eddym06/cordis'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { DiffCallView, DiffResultView, ToolResult } from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-fs'
-import { changedLineCounts, computeHunkDiffs, diffsFromMeta } from './diff.ts'
-import { remediateFsError } from './error.ts'
-import { describeMutations, runMutation, validatesMutations } from './mutation.ts'
+import { BEFORE_AFTER_SCHEMA, appliedDiffView, changePresentation } from './diff.ts'
+import { describeMutations, runObservedMutation, validatesMutations } from './mutation.ts'
 import { sessionResolveOptions } from './session-cwd.ts'
 import type { FsSandboxController } from './sandbox.ts'
 
@@ -98,27 +97,12 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
       ...sandbox.escalationModes.length > 0 ? sandbox.schemaFields() : {},
     },
     output: {
-      schema: {
-        type: 'object',
-        additionalProperties: false,
-        properties: {
-          path: { type: 'string', required: true },
-          before: { type: 'string', required: true },
-          after: { type: 'string', required: true },
-        },
-      },
+      schema: BEFORE_AFTER_SCHEMA,
       render: (args, value) => [{
         type: 'text',
         text: formatEditOutput(value.path, args.replace_all ?? false),
       }],
-      presentationMeta: (args, value) => {
-        const delta = changedLineCounts(value.before, value.after)
-        return {
-          diffs: computeHunkDiffs(args.file_path, value.before, value.after)
-            .map(({ path, oldText, newText }) => ({ path, oldText, newText })),
-          fileDeltas: [{ path: args.file_path, linesAdded: delta.added, linesRemoved: delta.removed }],
-        }
-      },
+      presentationMeta: (args, value) => changePresentation(args.file_path, value.before, value.after),
     },
     async execute(args: EditToolArgs, exec) {
       const input = parseEditArgs(args)
@@ -135,27 +119,16 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
       // slot itself can throw FS_NOT_OBSERVED for an unread target, so it sits
       // inside the try: both that refusal and the provider's guarded-mutation
       // failure get the model-facing remedy below.
-      const mutated = await runMutation(ctx, exec, target, async () => {
-        let edited
-        try {
-          const intent = await ctx.waterfall('fs/edit-intent', target, exec, () => undefined)
-          edited = await ctx.fs.editText(
-            target,
-            { oldString: input.oldString, newString: input.newString, replaceAll: input.replaceAll },
-            intent,
-            exec.signal,
-            sandboxPolicy,
-          )
-        } catch (error: unknown) {
-          // A sandbox denial becomes the shared [sandbox: …] marker (the model
-          // recognizes it from bash); guarded mutation failures receive their
-          // stable model-facing diagnostic; anything else passes through.
-          throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
-        }
-        return { value: edited }
-      }, sandboxPolicy)
-      const outcome = mutated.value
-      ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
+      const outcome = await runObservedMutation(ctx, exec, target, sandbox, sandboxPolicy, async () => {
+        const intent = await ctx.waterfall('fs/edit-intent', target, exec, () => undefined)
+        return await ctx.fs.editText(
+          target,
+          { oldString: input.oldString, newString: input.newString, replaceAll: input.replaceAll },
+          intent,
+          exec.signal,
+          sandboxPolicy,
+        )
+      })
       return {
         path: target.displayPath,
         before: outcome.before,
@@ -176,10 +149,7 @@ export function applyEditTool(ctx: Context, sandbox: FsSandboxController): void 
     // Applied metadata replaces the call-time snippet; errors or malformed replay metadata use
     // the generic result rendering.
     presentResult(args, result: ToolResult): DiffResultView | undefined {
-      if (result.isError) return undefined
-      const diffs = diffsFromMeta(result.meta)
-      if (diffs === undefined) return undefined
-      return { card: 'diff', title: `Edit ${args.file_path}`, diffs }
+      return appliedDiffView(args.file_path, result)
     },
   }))
 }

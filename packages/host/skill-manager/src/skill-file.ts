@@ -17,6 +17,7 @@ export interface SkillFrontmatter {
 
 const KEY_LINE = /^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/
 
+/* jscpd:ignore-start -- the front-matter quoting mirrors ta-host-mcp-manager patch-file; both managers ship independently. */
 /** Single-quote one YAML scalar, the only quoting the manager writes. */
 function yamlString(value: string): string {
   return `'${value.replaceAll('\'', '\'\'')}'`
@@ -45,6 +46,7 @@ function unquote(raw: string): string {
 export function cleanDescription(value: string): string {
   return value.replaceAll(/\s+/g, ' ').trim().slice(0, MAX_DESCRIPTION_LENGTH)
 }
+/* jscpd:ignore-end */
 
 /** Line indexes of the frontmatter block: `[open, close]`, or undefined when the file has none. */
 function frontmatterSpan(lines: readonly string[]): { open: number; close: number } | undefined {

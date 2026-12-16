@@ -128,3 +128,26 @@ export interface WebFetchProvider {
  * structured error metadata.
  */
 export class WebError extends HarnessError {}
+
+/**
+ * Parse a URL and enforce the transport rules every web provider shares: HTTP(S)
+ * only and no embedded credentials. Destination checks stay with each provider.
+ * @param input - the raw URL string.
+ * @returns the parsed `URL`.
+ * @throws WebError `WEB_INVALID_URL` for a malformed URL or another scheme, `WEB_BLOCKED_URL` for credentials.
+ */
+export function parseHttpUrl(input: string): URL {
+  let url: URL
+  try {
+    url = new URL(input)
+  } catch (error: unknown) {
+    throw new WebError(`invalid URL: ${input}`, 'WEB_INVALID_URL', { cause: error })
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new WebError(`unsupported URL scheme "${url.protocol}" (only http and https are allowed)`, 'WEB_INVALID_URL')
+  }
+  if (url.username.length > 0 || url.password.length > 0) {
+    throw new WebError('credentials in URLs are not allowed', 'WEB_BLOCKED_URL')
+  }
+  return url
+}

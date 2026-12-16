@@ -166,7 +166,12 @@ export async function visitPage(endpoint: ObscuraEndpoint, url: string, options:
   }
 }
 
-/** Probe `/json/version` with the bearer token; true when the server answers 200. */
+/**
+ * Probe `/json/version` with the bearer token; true when the server answers 200.
+ * @param endpoint - DevTools endpoint to probe.
+ * @param timeoutMs - longest time to wait, in milliseconds.
+ * @returns resolves `true` when the endpoint answers.
+ */
 export async function probe(endpoint: ObscuraEndpoint, timeoutMs = 2000): Promise<boolean> {
   try {
     const response = await fetch(`http://${endpoint.host}:${String(endpoint.port)}/json/version`, {

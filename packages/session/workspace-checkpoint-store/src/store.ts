@@ -12,10 +12,17 @@ import { ASSET_POLICY } from './asset-policy.ts'
 
 const OWNER_MODE = 0o700
 
+/**
+ * Make the store directory readable by its owner only.
+ * @param path - store directory.
+ * @param platform - platform whose permission rules apply.
+ * @param setMode - changes a file mode.
+ */
 export async function secureStoreDirectory(path: string, platform = process.platform, setMode: typeof chmod = chmod): Promise<void> {
   if (platform !== 'win32') await setMode(path, OWNER_MODE)
 }
 
+/** File operations the blob store uses. */
 export interface BlobFileOperations {
   mkdir(path: string, options: { recursive: boolean; mode: number }): Promise<unknown>
   readFile(path: string): Promise<Buffer>
@@ -30,6 +37,13 @@ export interface BlobFileOperations {
 
 const HOST_BLOB_FILES: BlobFileOperations = { mkdir, readFile, rm, open, rename }
 
+/**
+ * Store a file's contents as a blob unless it is already stored.
+ * @param storePath - directory of the checkpoint store.
+ * @param hash - hash of the contents.
+ * @param content - file contents.
+ * @param files - blob file operations.
+ */
 export async function ensureCheckpointBlob(
   storePath: string, hash: string, content: Buffer, files: BlobFileOperations = HOST_BLOB_FILES,
 ): Promise<void> {
@@ -58,6 +72,12 @@ export async function ensureCheckpointBlob(
   }
 }
 
+/**
+ * Resolve where the store directory is or would be, following symlinks.
+ * @param path - store directory path.
+ * @param resolveExisting - resolves an existing path to its real path.
+ * @returns resolves with the canonical path.
+ */
 export async function canonicalPotentialStorePath(
   path: string, resolveExisting: (path: string) => Promise<string> = realpath,
 ): Promise<string> {
@@ -77,10 +97,19 @@ export async function canonicalPotentialStorePath(
   }
 }
 
+/** Lease operations a checkpoint change uses. */
 export interface MutationLeaseOperations {
   acquire(storePath: string, root: string, owner: { sessionId: string; branchId: string }): Promise<MutationLease>
 }
 
+/**
+ * Run work while holding the mutation lease of every root it touches.
+ * @param storePath - directory of the checkpoint store.
+ * @param roots - roots the work changes.
+ * @param operation - work to run while the leases are held.
+ * @param operations - lease operations.
+ * @returns resolves with the work's result.
+ */
 export async function withCheckpointMutationLeases<T>(
   storePath: string,
   roots: string[],
@@ -104,6 +133,12 @@ export async function withCheckpointMutationLeases<T>(
   }
 }
 
+/**
+ * Run a restore and roll it back if it fails.
+ * @param apply - the restore.
+ * @param rollback - undoes a failed restore.
+ * @returns resolves with the restore's result.
+ */
 export async function withRestoreRollback<T>(apply: () => Promise<T>, rollback: () => Promise<void>): Promise<T> {
   try {
     return await apply()
@@ -117,6 +152,7 @@ export async function withRestoreRollback<T>(apply: () => Promise<T>, rollback: 
   }
 }
 
+/** File operations an atomic write uses. */
 export interface AtomicWriteOperations {
   mkdir(path: string): Promise<void>
   open(path: string, flags: string, mode: number): Promise<{
@@ -135,6 +171,12 @@ const HOST_ATOMIC_WRITE: AtomicWriteOperations = {
   async rm(path) { await rm(path, { force: true }) },
 }
 
+/**
+ * Write a file so readers see either the old or the new contents.
+ * @param filename - file to write.
+ * @param data - new contents.
+ * @param operations - file operations to use.
+ */
 export async function writeCheckpointAtomic(filename: string, data: string, operations = HOST_ATOMIC_WRITE): Promise<void> {
   await operations.mkdir(dirname(filename))
   const temporary = `${filename}.${randomUUID()}.tmp`
@@ -182,6 +224,12 @@ export interface CheckpointStoreInternals {
   applyManifest?: typeof applyManifest
 }
 
+/**
+ * Open the checkpoint store, creating it if needed.
+ * @param config - store settings.
+ * @param internals - overrides for tests.
+ * @returns resolves with the checkpoint store.
+ */
 export async function createCheckpointStore(
   config: CheckpointStoreConfig, internals: CheckpointStoreInternals = {},
 ): Promise<CheckpointStore> {

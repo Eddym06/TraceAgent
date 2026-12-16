@@ -70,9 +70,9 @@ describe('exposeBundledSkills', () => {
     })
   })
 
-  it('exports nothing in snapshot replay so recorded catalogs stay unchanged', () => {
+  it.each(['replay', 'refresh'])('exports nothing in snapshot %s so recorded catalogs stay unchanged', (mode) => {
     const { anchor } = hostInstall(true)
-    withEnv({ TA_BUNDLED_SKILL_DIR: undefined, TA_SNAPSHOT: 'replay' }, () => {
+    withEnv({ TA_BUNDLED_SKILL_DIR: undefined, TA_SNAPSHOT: mode }, () => {
       expect(exposeBundledSkills(anchor)).toBeUndefined()
       expect(process.env['TA_BUNDLED_SKILL_DIR']).toBeUndefined()
     })

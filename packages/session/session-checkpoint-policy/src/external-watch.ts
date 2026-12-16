@@ -527,63 +527,67 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
     if (files > reported) out.push(gapRecord('fanout-truncated', context))
   }
 
-  /** Classify one path against the index, appending the record it produces to `out`. */
-  async function classify(path: string, source: 'watch' | 'reconcile', context: WatchContext, unsure: boolean, out: ExternalChangeRecord[]): Promise<void> {
+  /**
+   * Classify one path against the index, appending the record it produces to `out`.
+   * @returns whether the path was indexed and is now gone.
+   */
+  async function classify(path: string, source: 'watch' | 'reconcile', context: WatchContext, unsure: boolean, out: ExternalChangeRecord[]): Promise<boolean> {
     const key = keyOf(path)
-    if (key === '' || excludedDirectory(path, false) || inflight.has(key)) return
+    if (key === '' || excludedDirectory(path, false) || inflight.has(key)) return false
     const previous = index.get(key)
     const state = await statPath(path)
     if (state === 'error') {
       out.push({ ...baseRecord(source, context), kind: 'changed', path, hashSkipped: 'unreadable' })
-      return
+      return false
     }
     if (state === undefined) {
-      if (previous === undefined) return
+      if (previous === undefined) return false
       index.delete(key)
       if (previous.type === 'directory') forgetBelow(key, source, context, out, true)
       out.push(changeRecord(source, context, 'deleted', previous, previous, {}))
-      return
+      return true
     }
     const current: IndexEntry = { path, type: state.type, size: state.size, sig: state.sig }
     if (state.type === 'directory') {
-      if (previous?.type === 'directory') return
+      if (previous?.type === 'directory') return false
       forgetBelow(key, source, context, out, false)
       index.set(key, current)
       out.push(changeRecord(source, context, kindFor(previous, 'directory', unsure), current, previous, {}))
       await scanCreated(path, source, context, unsure, out)
-      return
+      return false
     }
     if (previous?.type === 'directory') forgetBelow(key, source, context, out, true)
     if (state.type !== 'file') {
-      if (previous?.sig === state.sig && previous.type === state.type) return
+      if (previous?.sig === state.sig && previous.type === state.type) return false
       index.set(key, current)
       out.push(changeRecord(source, context, kindFor(previous, state.type, unsure), current, previous, {}))
-      return
+      return false
     }
     if (previous?.type === 'file' && previous.sig === state.sig) {
       // Equal metadata is not proof of equal content: a coarse mtime clock or a restored timestamp
       // hides a same-size rewrite. A file whose hash is known is rehashed to settle it.
-      if (previous.own === true) return
+      if (previous.own === true) return false
       if (unsure) {
         // The baseline may already hold the post-change state, so an event seen before it finished is reported as unproven.
         const proof = await hashFile(path)
         index.set(key, { ...current, ...proof.hash === undefined ? {} : { hash: proof.hash } })
         out.push(changeRecord(source, context, 'changed', current, previous, proof))
-        return
+        return false
       }
-      if (previous.hash === undefined) return
+      if (previous.hash === undefined) return false
       const rehash = await hashFile(path)
-      if (rehash.hash === undefined || rehash.hash === previous.hash) return
+      if (rehash.hash === undefined || rehash.hash === previous.hash) return false
       index.set(key, { ...current, hash: rehash.hash })
       out.push(changeRecord(source, context, 'modified', current, previous, rehash))
-      return
+      return false
     }
     const hashed = await hashFile(path)
     const settled: IndexEntry = { ...current, ...hashed.state ?? {}, ...hashed.hash === undefined ? {} : { hash: hashed.hash } }
     index.set(key, settled)
     // A touch or a rewrite of identical bytes moved the metadata but not the content.
-    if (!unsure && hashed.hash !== undefined && previous?.type === 'file' && previous.hash === hashed.hash) return
+    if (!unsure && hashed.hash !== undefined && previous?.type === 'file' && previous.hash === hashed.hash) return false
     out.push(changeRecord(source, context, kindFor(previous, 'file', unsure), settled, previous, hashed))
+    return false
   }
 
   /** Index `entry` with the hash read for it, if any. */
@@ -655,6 +659,34 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
     await append([gapRecord('reconcile-incomplete', context, false)])
   }
 
+  /** The parent of a root-relative path, `''` for a top-level one. */
+  function parentOf(path: string): string {
+    const cut = path.lastIndexOf('/')
+    return cut < 0 ? '' : path.slice(0, cut)
+  }
+
+  /**
+   * The outermost ancestor of each of `paths` that the index holds as something other than a
+   * directory, or not at all while the index is complete, outermost first.
+   */
+  function staleAncestors(paths: readonly string[]): string[] {
+    const stale = new Set<string>()
+    for (const path of paths) {
+      const parts = path.split('/')
+      for (let depth = 1; depth < parts.length; depth += 1) {
+        const ancestor = parts.slice(0, depth).join('/')
+        // Nothing below an excluded directory is indexed, so its absence proves nothing either.
+        if (excludedDirectory(ancestor, true)) break
+        const entry = index.get(keyOf(ancestor))
+        if (entry?.type === 'directory') continue
+        // An incomplete index has unwalked directories; their absence proves nothing.
+        if (entry !== undefined || indexIsComplete) stale.add(ancestor)
+        break
+      }
+    }
+    return [...stale].sort((left, right) => left.split('/').length - right.split('/').length)
+  }
+
   async function processBatch(batch: WatchBatch, receivedAt: number, unsure: boolean): Promise<void> {
     if (stopping) return
     const context = contextAt(receivedAt - config.batchMs - LATE_EVENT_MS)
@@ -675,9 +707,28 @@ export function createExternalWatchTracker(options: ExternalWatchTrackerOptions)
       await append([gapRecord('watcher-overflow', context)])
       await closeGap('watcher-overflow')
     }
-    await mapLimit([...new Set(batch.paths)], config.ioConcurrency, async (path) => {
-      await classify(path, 'watch', context, unsure, out)
+    const paths = [...new Set(batch.paths)]
+    // A recursive watcher can drop the event of a file replaced by a directory and report only what
+    // was written inside it. A reported path below an ancestor the index does not hold as a directory
+    // proves that ancestor changed, so it is classified first: its scan indexes the children, and the
+    // reported paths below it then settle against those entries instead of being recorded twice.
+    for (const ancestor of staleAncestors(paths)) await classify(ancestor, 'watch', context, unsure, out)
+    const gone: string[] = []
+    await mapLimit(paths, config.ioConcurrency, async (path) => {
+      if (await classify(path, 'watch', context, unsure, out)) gone.push(path)
     })
+    // The same watcher can drop the event of a directory replaced by a file, reporting only the
+    // children that vanished with it, so the parent of a vanished path is checked too, upwards
+    // while each one turns out gone as well.
+    let parents = gone
+    while (parents.length > 0) {
+      const next: string[] = []
+      for (const parent of new Set(parents.map(parentOf))) {
+        if (index.get(keyOf(parent))?.type !== 'directory') continue
+        if (await classify(parent, 'watch', context, unsure, out)) next.push(parent)
+      }
+      parents = next
+    }
     changes += out.filter(record => record.kind !== 'gap').length
     await append(out)
     for (const path of batch.paths) unsettledPaths.add(path)

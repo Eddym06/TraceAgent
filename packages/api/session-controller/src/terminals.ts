@@ -36,7 +36,12 @@ interface Entry {
 /** Why a terminal request cannot be served; the Remote layer wraps it with the Session and reason. */
 export class UserTerminalError extends Error {}
 
-/** The shell the user gets: PowerShell on Windows, their login shell elsewhere. */
+/**
+ * The shell the user gets: PowerShell on Windows, their login shell elsewhere.
+ * @param platform - platform whose conventions apply.
+ * @param env - environment variables to read.
+ * @returns the shell the user gets: PowerShell on Windows, their login shell elsewhere.
+ */
 export function userShell(platform: NodeJS.Platform, env: NodeJS.ProcessEnv): readonly string[] {
   if (platform === 'win32') return ['powershell.exe', '-NoLogo']
   return [env['SHELL'] !== undefined && env['SHELL'] !== '' ? env['SHELL'] : '/bin/bash', '-i']
@@ -195,13 +200,22 @@ export class UserTerminals {
     await entry.handle.terminate()
   }
 
-  /** The ids of one Session's live terminals, oldest first. */
+  /**
+   * The ids of one Session's live terminals, oldest first.
+   * @param sessionId - session the call is about.
+   * @returns the ids of one Session's live terminals, oldest first.
+   */
   list(sessionId: SessionId): readonly string[] {
     const prefix = `${sessionId}\u0000`
     return [...this.entries.keys()].filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length))
   }
 
-  /** Read the retained scrollback and exit state of one terminal, or `undefined` if absent. */
+  /**
+   * Read the retained scrollback and exit state of one terminal, or `undefined` if absent.
+   * @param sessionId - session the call is about.
+   * @param terminalId - terminal to read.
+   * @returns the retained scrollback and exit state of one terminal, or `undefined` if absent.
+   */
   read(sessionId: SessionId, terminalId: string): {
     readonly text: string
     readonly exited: boolean

@@ -14,6 +14,10 @@ import type { WatchHandlers } from '../src/external-watch-backend.ts'
 import type { ExternalWatchFiles } from '../src/external-watch.ts'
 import { cleanupHomes, killable, last, makeHome, makeRig, scripted, sha, sleep } from './external-watch-kit.ts'
 
+// A real watcher on a busy CI runner can take longer than vitest's 5 s default;
+// rig.until waits up to 10 s, so the test must outlast it.
+const WATCH_TEST_TIMEOUT_MS = 30_000
+
 afterEach(cleanupHomes)
 
 const linkKind = process.platform === 'win32' ? 'junction' : 'dir'
@@ -44,7 +48,7 @@ function fileStats(size: number, mtimeNs = 1n): unknown {
   return { isFile: () => true, isDirectory: () => false, isSymbolicLink: () => false, size: BigInt(size), mtimeNs, ino: 9n }
 }
 
-describe('the worker-thread backend', () => {
+describe('the worker-thread backend', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   const options = { batchMs: 10, maxBatchPaths: 100, excludedDirectories: [] as string[], stopTimeoutMs: 300 }
   const handlers = (events: string[]): WatchHandlers => ({
     onBatch: (batch) => { events.push(`batch:${batch.paths.join(',')}:${String(batch.overflow)}:${String(batch.rootEvent)}`) },
@@ -176,11 +180,20 @@ describe('the worker-thread backend', () => {
     const events: string[] = []
     const handle = await createWorkerWatchBackend({ ...options, excludedDirectories: ['node_modules'] }).start(home.root, handlers(events))
     try {
+      // FSEvents can drop writes made just after the recursive watch starts,
+      // so rewrite a probe until one arrives before exercising the exclusion.
+      const observe = async (name: string): Promise<boolean> => {
+        const deadline = Date.now() + 5000
+        let attempt = 0
+        while (!events.some(event => event.includes(name)) && Date.now() < deadline) {
+          if (attempt++ % 20 === 0) await writeFile(join(home.root, name), String(attempt))
+          await sleep(10)
+        }
+        return events.some(event => event.includes(name))
+      }
+      expect(await observe('ready.txt')).toBe(true)
       await writeFile(join(home.root, 'node_modules', 'ignored.js'), 'x')
-      await writeFile(join(home.root, 'seen.txt'), 'x')
-      const deadline = Date.now() + 5000
-      while (!events.some(event => event.includes('seen.txt')) && Date.now() < deadline) await sleep(10)
-      expect(events.some(event => event.includes('seen.txt'))).toBe(true)
+      expect(await observe('seen.txt')).toBe(true)
       expect(events.some(event => event.includes('ignored.js'))).toBe(false)
     } finally {
       await handle.stop()
@@ -188,7 +201,7 @@ describe('the worker-thread backend', () => {
   })
 })
 
-describe('filesystem faults while walking', () => {
+describe('filesystem faults while walking', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('reports an index that could not read a directory, and treats a vanished directory as empty', async () => {
     const home = await makeHome()
     await mkdir(join(home.root, 'denied'))
@@ -259,7 +272,7 @@ describe('filesystem faults while walking', () => {
   })
 })
 
-describe('files that fail or change under the read', () => {
+describe('files that fail or change under the read', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   const create = async (files: ExternalWatchFiles, name = 'subject.txt', config = {}): Promise<Awaited<ReturnType<typeof makeRig>>> => {
     const script = scripted()
     const home = await makeHome()
@@ -352,7 +365,7 @@ describe('files that fail or change under the read', () => {
   }
 })
 
-describe('scripted batches', () => {
+describe('scripted batches', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('ignores an empty path, an excluded path, and a path whose mutation is still in flight', async () => {
     const script = scripted()
     const rig = await makeRig({ backend: script.backend })
@@ -397,6 +410,35 @@ describe('scripted batches', () => {
     script.current().handlers.onBatch({ paths: ['link'], overflow: false, rootEvent: false })
     const records = await rig.until(list => list.length > 0)
     expect(records[0]).toMatchObject({ kind: 'type-changed', path: 'link', entry: 'file', afterHash: sha('now a file') })
+  })
+
+  it('finds the type change of a swapped parent when the watcher reports only its child', async () => {
+    const script = scripted()
+    const home = await makeHome()
+    await writeFile(join(home.root, 'swap'), 'file first')
+    await mkdir(join(home.root, 'deep', 'nest'), { recursive: true })
+    await writeFile(join(home.root, 'deep', 'nest', 'leaf.txt'), 'leaf')
+    const rig = await makeRig({ workspace: home, backend: script.backend })
+    await rig.indexed()
+    // A recursive fs.watch on Linux can drop the parent's own events and keep only the child's.
+    await rm(join(rig.root, 'swap'))
+    await mkdir(join(rig.root, 'swap'))
+    await writeFile(join(rig.root, 'swap', 'inner.txt'), 'inside')
+    script.current().handlers.onBatch({ paths: ['swap/inner.txt'], overflow: false, rootEvent: false })
+    let records = await rig.until(list => list.some(record => record.path === 'swap/inner.txt'))
+    expect(last(records, 'swap')).toMatchObject({ kind: 'type-changed', entry: 'directory' })
+    expect(records.filter(record => record.path === 'swap/inner.txt')).toHaveLength(1)
+
+    await rm(join(rig.root, 'swap'), { recursive: true })
+    await writeFile(join(rig.root, 'swap'), 'file again')
+    await rm(join(rig.root, 'deep'), { recursive: true })
+    await writeFile(join(rig.root, 'deep'), 'deep is a file now')
+    script.current().handlers.onBatch({ paths: ['swap/inner.txt', 'deep/nest/leaf.txt'], overflow: false, rootEvent: false })
+    records = await rig.until(list => last(list, 'swap')?.entry === 'file' && last(list, 'deep')?.entry === 'file')
+    expect(last(records, 'swap/inner.txt', 'deleted')).toMatchObject({ beforeHash: sha('inside') })
+    expect(last(records, 'swap')).toMatchObject({ kind: 'type-changed', afterHash: sha('file again') })
+    expect(last(records, 'deep/nest', 'deleted')).toMatchObject({ entry: 'directory' })
+    expect(last(records, 'deep')).toMatchObject({ kind: 'type-changed', afterHash: sha('deep is a file now') })
   })
 
   it('reports an event that arrives before the baseline finished as unproven even when the metadata is unchanged', async () => {
@@ -480,7 +522,7 @@ describe('scripted batches', () => {
   })
 })
 
-describe('entries that are neither files, directories, nor links', () => {
+describe('entries that are neither files, directories, nor links', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('records a device or pipe as an entry of type other without reading it', async () => {
     const script = scripted()
     const rig = await makeRig({
@@ -501,7 +543,7 @@ describe('entries that are neither files, directories, nor links', () => {
   })
 })
 
-describe('events for paths whose state the index already holds', () => {
+describe('events for paths whose state the index already holds', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('ignores an event for an indexed file whose metadata did not change', async () => {
     const script = scripted()
     const home = await makeHome()
@@ -556,7 +598,7 @@ describe('events for paths whose state the index already holds', () => {
   })
 })
 
-describe('flush and baseline failures', () => {
+describe('flush and baseline failures', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('reports an undrained queue when processing outlasts the flush timeout', async () => {
     const script = scripted()
     const home = await makeHome()
@@ -631,7 +673,7 @@ describe('flush and baseline failures', () => {
   })
 })
 
-describe('verification after a dead watcher', () => {
+describe('verification after a dead watcher', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('finds every kind of change the watcher missed', async () => {
     const real = killable(createWorkerWatchBackend({ batchMs: 20, maxBatchPaths: 5000, excludedDirectories: [], stopTimeoutMs: 3000 }))
     const home = await makeHome()
@@ -639,7 +681,10 @@ describe('verification after a dead watcher', () => {
     await writeFile(join(home.root, 'olddir', 'inner', 'x.txt'), 'x')
     await writeFile(join(home.root, 'swap'), 'file that becomes a directory')
     await writeFile(join(home.root, 'victim.txt'), 'victim')
-    const rig = await makeRig({ workspace: home, backend: real })
+    // The restart waits long enough for every change below to land while no watcher
+    // runs; with the 20 ms default a slow Windows runner restarted the watcher before
+    // the last writes, which then arrived live instead of through the reconcile.
+    const rig = await makeRig({ workspace: home, backend: real, config: { restartDelayMs: 3000 } })
     await real.kill('died')
     await rm(join(home.root, 'olddir'), { recursive: true })
     await rm(join(home.root, 'victim.txt'))
@@ -674,7 +719,7 @@ describe('verification after a dead watcher', () => {
   })
 })
 
-describe('fan-out limits', () => {
+describe('fan-out limits', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('truncates the files listed for a removed directory and states it', async () => {
     const script = scripted()
     const home = await makeHome()
@@ -717,7 +762,7 @@ describe('fan-out limits', () => {
   })
 })
 
-describe('case folding', () => {
+describe('case folding', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('keeps names that differ only by case apart when the filesystem is case sensitive', async () => {
     const script = scripted()
     const rig = await makeRig({ backend: script.backend, caseInsensitive: false })

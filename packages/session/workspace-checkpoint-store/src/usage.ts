@@ -1,13 +1,18 @@
 import { lstat, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
+/** Disk use of the checkpoint store. */
 export interface CheckpointUsage {
   blobs: number
   manifests: number
   bytesTotal: number
 }
 
-/** Count physical blob and manifest files, including data awaiting GC. */
+/**
+ * Count physical blob and manifest files, including data awaiting GC.
+ * @param storePath - directory that holds the checkpoint store.
+ * @returns resolves with the store's disk usage.
+ */
 export async function measureCheckpointUsage(storePath: string): Promise<CheckpointUsage> {
   const usage: CheckpointUsage = { blobs: 0, manifests: 0, bytesTotal: 0 }
   for (const name of await readdir(join(storePath, 'manifests'))) {

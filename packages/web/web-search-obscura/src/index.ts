@@ -63,7 +63,10 @@ const KNOWN_ENGINES = new Set<string>(['duckduckgo', 'duckduckgo-lite', 'bing'])
 
 let current: ObscuraSupervisor | undefined
 
-/** Status of the engine started by the most recently applied plugin, for status surfaces. */
+/**
+ * Status of the engine started by the most recently applied plugin, for status surfaces.
+ * @returns the supervisor's current status.
+ */
 export function obscuraStatus(): SupervisorStatus | undefined {
   return current?.status()
 }

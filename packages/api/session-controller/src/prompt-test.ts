@@ -4,6 +4,7 @@ import type { SessionRequestId, SessionPromptTestValue } from './types.ts'
 
 /** Correlates one accepted user prompt with the exact completed Agent turn. */
 export class SessionPromptTurnWaiter {
+  /** Resolves with the turn's reply once the prompt test finishes. */
   readonly result: Promise<SessionPromptTestValue>
   private activeTurn: number | undefined
   private activeRewindable = false
@@ -37,7 +38,11 @@ export class SessionPromptTurnWaiter {
     }, timeoutMs)
   }
 
-  /** Consume one event, resolving only after the matching user message's turn ends. */
+  /**
+   * Consume one event, resolving only after the matching user message's turn ends.
+   * @param sessionId - session the call is about.
+   * @param event - session event to consume.
+   */
   observe(sessionId: SessionId, event: SessionEvent): void {
     if (this.settled || sessionId !== this.sessionId) return
     if (event.type === 'turn/start') {
@@ -71,7 +76,10 @@ export class SessionPromptTurnWaiter {
     }
   }
 
-  /** Release the timer after prompt admission fails. */
+  /**
+   * Release the timer after prompt admission fails.
+   * @param error - failure that ended the work.
+   */
   dispose(error: unknown = new Error('session prompt waiter was disposed')): void {
     this.finish({ error })
   }
