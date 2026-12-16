@@ -18,9 +18,9 @@ Generated from [traceagent-tokens.css](../../packages/client/ui-theme/src/styles
 | `--ta-surface-3` | `oklch(0.9247 0.01 267.4)` | `oklch(0.289 0.0214 265.8)` | `oklch(0.9247 0.01 267.4)` | `oklch(0.289 0.0214 265.8)` |
 | `--ta-overlay` | `oklch(0.9151 0.0117 264.5)` | `oklch(0.3288 0.0245 265.6)` | `oklch(0.9151 0.0117 264.5)` | `oklch(0.3288 0.0245 265.6)` |
 | `--ta-ink` | `oklch(0.2 0.025 265)` | `oklch(0.96 0.006 265)` | `oklch(0.1 0.02 265)` | `oklch(1 0 0)` |
-| `--ta-ink-2` | `oklch(0.4 0.02 265)` | `oklch(0.8 0.01 265)` | `oklch(0.22 0.02 265)` | `oklch(0.93 0.004 265)` |
-| `--ta-ink-3` | `oklch(0.5 0.016 265)` | `oklch(0.68 0.012 265)` | `oklch(0.3 0.02 265)` | `oklch(0.86 0.006 265)` |
-| `--ta-ink-4` | `oklch(0.51 0.014 265)` | `oklch(0.665 0.012 265)` | `oklch(0.38 0.02 265)` | `oklch(0.76 0.008 265)` |
+| `--ta-ink-2` | `oklch(0.36 0.02 265)` | `oklch(0.86 0.008 265)` | `oklch(0.22 0.02 265)` | `oklch(0.93 0.004 265)` |
+| `--ta-ink-3` | `oklch(0.44 0.016 265)` | `oklch(0.76 0.012 265)` | `oklch(0.3 0.02 265)` | `oklch(0.86 0.006 265)` |
+| `--ta-ink-4` | `oklch(0.51 0.014 265)` | `oklch(0.66 0.012 265)` | `oklch(0.38 0.02 265)` | `oklch(0.76 0.008 265)` |
 | `--ta-on-ink` | `oklch(1 0 0)` | `oklch(0.17 0.012 265)` | `oklch(1 0 0)` | `oklch(0.17 0.012 265)` |
 | `--ta-accent` | `oklch(0.3871 0.0231 268.7)` | `oklch(0.8471 0.0136 262.4)` | `oklch(0.27 0.016 265)` | `oklch(0.86 0.006 265)` |
 | `--ta-on-accent` | `oklch(1 0 0)` | `oklch(0.17 0.012 265)` | `oklch(1 0 0)` | `oklch(0.17 0.012 265)` |
@@ -42,8 +42,8 @@ Generated from [traceagent-tokens.css](../../packages/client/ui-theme/src/styles
 | Pair (fg / bg) | Light | Dark | HC Light | HC Dark |
 | --- | --- | --- | --- | --- |
 | `--ta-ink` / `--ta-canvas` | 16.47 | 16.54 | 18.72 | 18.58 |
-| `--ta-ink-3` / `--ta-canvas` | 5.46 | 6.45 | 12.41 | 12.14 |
-| `--ta-ink-4` / `--ta-canvas` | 5.23 | 6.09 | 9.11 | 8.65 |
+| `--ta-ink-3` / `--ta-canvas` | 7.06 | 8.65 | 12.41 | 12.14 |
+| `--ta-ink-4` / `--ta-canvas` | 5.23 | 5.97 | 9.11 | 8.65 |
 | `--ta-accent` / `--ta-canvas` | 8.85 | 11.64 | 13.71 | 12.14 |
 | `--ta-err` / `--ta-canvas` | 4.69 | 6.39 | 4.69 | 6.39 |
 | `--ta-line-control` / `--ta-canvas` | 3.37 | 3.33 | 12.72 | 12.6 |

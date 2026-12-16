@@ -27,8 +27,8 @@ Tres pruebas para cualquier cambio:
 
 - **Paleta grafito.** Superficies y tinta son neutros grafito (`--ta-canvas`, `--ta-layer-*`, `--ta-surface-*`, `--ta-ink`…`--ta-ink-5`). El acento (`--ta-accent`) también es grafito. No introduzcas cian, turquesa, neones ni degradados de marca como acento. El color saturado solo comunica estado: `--ta-ok`, `--ta-warn`, `--ta-err` y los tokens de riesgo.
 - **Señal plateada.** Foco de teclado, selección y actividad viva del agente usan `--ta-signal` (gris frío plateado: 5.5:1 en claro, 10:1 en oscuro) y `--ta-signal-soft` para rellenos. Nunca uses azul, índigo ni cian como señal; si algo necesita destacar más, sube el contraste de la tinta, no la saturación.
-- **Enlaces en acero.** Enlaces y referencias a archivos usan `--ta-link`, un gris acero (6.7:1 en claro, 8.7:1 en oscuro), con subrayado punteado siempre visible que pasa a continuo al pasar el ratón o con el foco. Un enlace se distingue por matiz y subrayado, nunca por un color saturado.
-- **Contraste medido, no estimado.** El texto cumple ≥ 4.5:1 sobre su fondo real y los componentes de interfaz (bordes de control, iconos con significado), ≥ 3:1. Compruébalo con `node docs/design/scripts/contrast.mjs current`. `--ta-ink-4` es el tono de texto más tenue permitido; `--ta-ink-5` es solo para decoración y separadores.
+- **Enlaces en acero.** Enlaces y referencias a archivos usan `--ta-link`, un gris acero (6.7:1 en claro, 8.7:1 en oscuro), con subrayado punteado siempre visible que pasa a continuo al pasar el ratón o con el foco. Un enlace se distingue por matiz y subrayado, nunca por un color saturado. En alto contraste, el enlace usa el color del texto con un subrayado continuo de 2 px.
+- **Contraste medido, no estimado.** El texto cumple ≥ 4.5:1 sobre su fondo real y los componentes de interfaz (bordes de control, iconos con significado), ≥ 3:1. Compruébalo con `node docs/design/scripts/contrast.mjs current`. Los cuatro escalones de texto miden sobre el fondo 16.5 · 9.9 · 7.1 · 5.2:1 en claro y 16.5 · 12.1 · 8.7 · 6.0:1 en oscuro, y `--ta-ink-4` mantiene 4.5:1 sobre todas las superficies; es el tono de texto más tenue permitido. `--ta-ink-5` es solo para decoración y separadores.
 - **Nunca bajes la legibilidad con `opacity`.** Para dar jerarquía o hacer que algo pierda protagonismo, baja un escalón de tinta (`--ta-ink` → `--ta-ink-2` → `--ta-ink-3` → `--ta-ink-4`). `opacity` sobre texto multiplica la pérdida de contraste: un `--ta-ink-2` al 18 % queda por debajo de 1.5:1. La opacidad sirve para elementos que entran o salen, no para texto en reposo.
 - **Tipografía: Geist y Geist Mono.** La interfaz usa Geist (`--dsw-font-family`) y el código, rutas, hashes y salidas de terminal usan Geist Mono (`--ds-font-family-code`), con Inter y JetBrains Mono como respaldo. Geist distingue `1`, `l` e `I`, lo que importa en una herramienta llena de rutas y código.
 - **Escala tipográfica fija.** Usa `--ta-text-2xs` (11) · `xs` (12) · `sm` (13) · `md` (14) · `body` (15) · `lg` (17) · `xl` (22) y `--ta-text-display` para títulos fluidos. No escribas `font-size` en píxeles sueltos ni lo multipliques por la densidad.
@@ -53,9 +53,9 @@ El cristal es el material de lo que **flota sobre el contenido**. No es un acaba
 
 ### Radios y formas
 
-- Usa los radios del tema: `--ta-radius-sm` (6), `--ta-radius-md` (10), `--ta-radius-lg` (14) y `--ta-radius-pill`. `pnpm run lint:css` rechaza `border-radius` en píxeles literales.
+- Usa los radios del tema, sobre una cuadrícula de 4 px: `--ta-radius-sm` (4), `--ta-radius-md` (8), `--ta-radius-lg` (12), `--ta-radius-xl` (16) y `--ta-radius-pill`. `pnpm run lint:css` rechaza `border-radius` en píxeles literales.
 - Un estilo global aplica `corner-shape: superellipse(1.5)` a todo (`ui-theme/src/styles/corner-shape.css`). Un círculo o una píldora real debe declarar en su propio selector `border-radius: var(--ta-radius-pill); corner-shape: round;`. Si además es un círculo de tamaño fijo, añade `box-sizing: border-box; padding: 0;`.
-- La elevación usa `--ta-elevation-0/1/2`. Las sombras grandes son para elementos flotantes; las filas y tarjetas del flujo no se elevan.
+- La elevación usa `--ta-elevation-0/1/2`. En oscuro, la profundidad sale de una capa más clara (`--ta-layer-2/3`), un borde superior luminoso y un filo fino, no de una sombra más pesada. Las filas y tarjetas del flujo no se elevan.
 
 ### Capas de tokens
 

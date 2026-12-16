@@ -75,6 +75,18 @@
   margin-right: -3px;
 }
 
+:global(body[data-ta-contrast='high']) .markdown a,
+:global(body[data-ta-contrast='high']) .fileMention {
+  text-decoration: underline solid 2px var(--ta-link);
+}
+
+@media (prefers-contrast: more) {
+  .markdown a,
+  .fileMention {
+    text-decoration: underline solid 2px var(--ta-link);
+  }
+}
+
 .markdown a.bareUrl {
   word-break: break-all;
 }

@@ -3,7 +3,7 @@
     "color-no-hex",
     "declaration-property-value-disallowed-list"
   ],
-  "totalViolations": 366,
+  "totalViolations": 335,
   "byFile": {
     "packages/client/locale/src/client/LanguageRow.module.css": {
       "declaration-property-value-disallowed-list": 1
@@ -73,9 +73,6 @@
       "color-no-hex": 6,
       "declaration-property-value-disallowed-list": 3
     },
-    "packages/client/ui-chat/src/client/chat/TurnTailNodeView.module.css": {
-      "declaration-property-value-disallowed-list": 2
-    },
     "packages/client/ui-chat/src/client/chat/TurnUsagePanel.module.css": {
       "declaration-property-value-disallowed-list": 1
     },
@@ -92,7 +89,7 @@
       "declaration-property-value-disallowed-list": 1
     },
     "packages/client/ui-commands/src/client/PopupSelectView.module.css": {
-      "declaration-property-value-disallowed-list": 3
+      "declaration-property-value-disallowed-list": 2
     },
     "packages/client/ui-conversation/src/client/mobile/StatusStrip.module.css": {
       "declaration-property-value-disallowed-list": 2
@@ -126,9 +123,6 @@
       "declaration-property-value-disallowed-list": 2
     },
     "packages/client/ui-deliverables/src/client/PresentRow.module.css": {
-      "declaration-property-value-disallowed-list": 1
-    },
-    "packages/client/ui-deliverables/src/client/ProducedFiles.module.css": {
       "declaration-property-value-disallowed-list": 1
     },
     "packages/client/ui-directory-picker-browse/src/client/DirectoryBrowser.module.css": {
@@ -230,10 +224,6 @@
     "packages/client/ui-primitives/src/markdown/PathRef.module.css": {
       "declaration-property-value-disallowed-list": 2
     },
-    "packages/client/ui-remote-access/src/client/RemoteAccessAction.module.css": {
-      "color-no-hex": 18,
-      "declaration-property-value-disallowed-list": 7
-    },
     "packages/client/ui-schedule/src/client/ScheduleCatalogAction.module.css": {
       "declaration-property-value-disallowed-list": 2
     },
@@ -289,10 +279,7 @@
       "declaration-property-value-disallowed-list": 4
     },
     "packages/client/ui-sidebar-files/src/client/GitPanel.module.css": {
-      "declaration-property-value-disallowed-list": 7
-    },
-    "packages/client/ui-sidebar-right/src/client/shell/OverviewControls.module.css": {
-      "declaration-property-value-disallowed-list": 1
+      "declaration-property-value-disallowed-list": 6
     },
     "packages/client/ui-sidebar-right/src/client/shell/OverviewRail.module.css": {
       "declaration-property-value-disallowed-list": 1
@@ -383,5 +370,5 @@
       "color-no-hex": 12
     }
   },
-  "updatedAt": "2026-11-20"
+  "updatedAt": "2026-12-16"
 }

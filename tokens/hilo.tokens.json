@@ -177,33 +177,33 @@
         "$type": "color",
         "$value": "oklch(0.88 0.008 265)"
       },
+      "275": {
+        "$type": "color",
+        "$value": "oklch(0.86 0.008 265)"
+      },
       "300": {
         "$type": "color",
         "$value": "oklch(0.84 0.01 265)"
       },
-      "350": {
+      "360": {
         "$type": "color",
-        "$value": "oklch(0.8 0.01 265)"
+        "$value": "oklch(0.76 0.012 265)"
       },
-      "400": {
+      "455": {
         "$type": "color",
-        "$value": "oklch(0.68 0.012 265)"
-      },
-      "450": {
-        "$type": "color",
-        "$value": "oklch(0.665 0.012 265)"
+        "$value": "oklch(0.66 0.012 265)"
       },
       "500": {
         "$type": "color",
         "$value": "oklch(0.51 0.014 265)"
       },
-      "550": {
+      "590": {
         "$type": "color",
-        "$value": "oklch(0.5 0.016 265)"
+        "$value": "oklch(0.44 0.016 265)"
       },
-      "600": {
+      "640": {
         "$type": "color",
-        "$value": "oklch(0.4 0.02 265)"
+        "$value": "oklch(0.36 0.02 265)"
       },
       "650": {
         "$type": "color",
@@ -481,11 +481,11 @@
       },
       "lg": {
         "$type": "dimension",
-        "$value": "14px"
+        "$value": "12px"
       },
       "md": {
         "$type": "dimension",
-        "$value": "10px"
+        "$value": "8px"
       },
       "pill": {
         "$type": "dimension",
@@ -493,7 +493,11 @@
       },
       "sm": {
         "$type": "dimension",
-        "$value": "6px"
+        "$value": "4px"
+      },
+      "xl": {
+        "$type": "dimension",
+        "$value": "16px"
       }
     },
     "space": {
@@ -609,11 +613,11 @@
       },
       "elevation-1": {
         "$type": "other",
-        "$value": "0 1px 2px oklch(0 0 0 / 0.4), inset 0 1px 0 oklch(1 0 0 / 0.06)"
+        "$value": "inset 0 0.5px 0 oklch(1 0 0 / 0.08), 0 0 0 0.5px oklch(0 0 0 / 0.4), 0 1px 2px oklch(0 0 0 / 0.3)"
       },
       "elevation-2": {
         "$type": "other",
-        "$value": "0 8px 24px -6px oklch(0 0 0 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.06)"
+        "$value": "inset 0 0.5px 0 oklch(1 0 0 / 0.1), 0 0 0 0.5px oklch(0 0 0 / 0.5), 0 8px 20px -8px oklch(0 0 0 / 0.5)"
       },
       "err": {
         "$type": "color",
@@ -653,15 +657,15 @@
       },
       "ink-2": {
         "$type": "color",
-        "$value": "{ref.graphite.350}"
+        "$value": "{ref.graphite.275}"
       },
       "ink-3": {
         "$type": "color",
-        "$value": "{ref.graphite.400}"
+        "$value": "{ref.graphite.360}"
       },
       "ink-4": {
         "$type": "color",
-        "$value": "{ref.graphite.450}"
+        "$value": "{ref.graphite.455}"
       },
       "ink-5": {
         "$type": "color",
@@ -963,11 +967,11 @@
       },
       "elevation-1": {
         "$type": "other",
-        "$value": "0 1px 2px oklch(0 0 0 / 0.4), inset 0 1px 0 oklch(1 0 0 / 0.06)"
+        "$value": "inset 0 0.5px 0 oklch(1 0 0 / 0.08), 0 0 0 0.5px oklch(0 0 0 / 0.4), 0 1px 2px oklch(0 0 0 / 0.3)"
       },
       "elevation-2": {
         "$type": "other",
-        "$value": "0 8px 24px -6px oklch(0 0 0 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.06)"
+        "$value": "inset 0 0.5px 0 oklch(1 0 0 / 0.1), 0 0 0 0.5px oklch(0 0 0 / 0.5), 0 8px 20px -8px oklch(0 0 0 / 0.5)"
       },
       "err": {
         "$type": "color",
@@ -1055,7 +1059,7 @@
       },
       "link": {
         "$type": "color",
-        "$value": "oklch(0.88 0.1 275)"
+        "$value": "{semantic.hcDark.ink}"
       },
       "mask-1": {
         "$type": "color",
@@ -1409,7 +1413,7 @@
       },
       "link": {
         "$type": "color",
-        "$value": "oklch(0.36 0.17 272)"
+        "$value": "{semantic.hcLight.ink}"
       },
       "mask-1": {
         "$type": "color",
@@ -1715,11 +1719,11 @@
       },
       "ink-2": {
         "$type": "color",
-        "$value": "{ref.graphite.600}"
+        "$value": "{ref.graphite.640}"
       },
       "ink-3": {
         "$type": "color",
-        "$value": "{ref.graphite.550}"
+        "$value": "{ref.graphite.590}"
       },
       "ink-4": {
         "$type": "color",

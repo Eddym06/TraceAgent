@@ -22,7 +22,7 @@ const TARGET_GLOBS = [
 function hintFor(rule) {
   if (rule === 'color-no-hex') return 'Use semantic --ta-* tokens (see docs/design/TOKENS.md).'
   if (rule === 'declaration-property-value-disallowed-list') {
-    return 'Use --ta-radius-{1..4}/--ta-radius-pill or --ta-ring-width + --ta-focus.'
+    return 'Use --ta-radius-{sm,md,lg,xl}/--ta-radius-pill or --ta-ring-width + --ta-focus.'
   }
   return 'Follow docs/design/TOKENS.md.'
 }

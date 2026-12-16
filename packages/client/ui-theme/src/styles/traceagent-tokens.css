@@ -32,13 +32,13 @@ body {
   /* Graphite */
   --ta-ref-graphite-125: oklch(0.96 0.006 265);
   --ta-ref-graphite-250: oklch(0.88 0.008 265);
+  --ta-ref-graphite-275: oklch(0.86 0.008 265);
   --ta-ref-graphite-300: oklch(0.84 0.01 265);
-  --ta-ref-graphite-350: oklch(0.8 0.01 265);
-  --ta-ref-graphite-400: oklch(0.68 0.012 265);
-  --ta-ref-graphite-450: oklch(0.665 0.012 265);
+  --ta-ref-graphite-360: oklch(0.76 0.012 265);
+  --ta-ref-graphite-455: oklch(0.66 0.012 265);
   --ta-ref-graphite-500: oklch(0.51 0.014 265);
-  --ta-ref-graphite-550: oklch(0.5 0.016 265);
-  --ta-ref-graphite-600: oklch(0.4 0.02 265);
+  --ta-ref-graphite-590: oklch(0.44 0.016 265);
+  --ta-ref-graphite-640: oklch(0.36 0.02 265);
   --ta-ref-graphite-650: oklch(0.36 0.012 265);
   --ta-ref-graphite-700: oklch(0.32 0.025 265);
   --ta-ref-graphite-725: oklch(0.32 0.016 265);
@@ -101,8 +101,9 @@ body {
   --ta-layer-3: var(--ta-surface-1);
 
   --ta-ink: var(--ta-ref-graphite-850);
-  --ta-ink-2: var(--ta-ref-graphite-600);
-  --ta-ink-3: var(--ta-ref-graphite-550);
+  /* Four clearly separated text steps, measured on the canvas at 16.5, 9.9, 7.1 and 5.2 to 1. */
+  --ta-ink-2: var(--ta-ref-graphite-640);
+  --ta-ink-3: var(--ta-ref-graphite-590);
   --ta-ink-4: var(--ta-ref-graphite-500);
   --ta-ink-5: var(--ta-ref-graphite-300);
   --ta-ink-hover: var(--ta-ref-graphite-700);
@@ -206,9 +207,10 @@ body[data-ds-dark-theme] {
   --ta-layer-3: var(--ta-surface-3);
 
   --ta-ink: var(--ta-ref-graphite-125);
-  --ta-ink-2: var(--ta-ref-graphite-350);
-  --ta-ink-3: var(--ta-ref-graphite-400);
-  --ta-ink-4: var(--ta-ref-graphite-450);
+  /* Dark text steps, measured on the canvas at 16.5, 12.1, 8.7 and 6.0 to 1. */
+  --ta-ink-2: var(--ta-ref-graphite-275);
+  --ta-ink-3: var(--ta-ref-graphite-360);
+  --ta-ink-4: var(--ta-ref-graphite-455);
   --ta-ink-5: var(--ta-ref-graphite-650);
   --ta-ink-hover: var(--ta-ref-graphite-250);
   --ta-on-ink: var(--ta-ref-graphite-900);
@@ -267,8 +269,9 @@ body[data-ds-dark-theme] {
   --ta-tooltip: var(--ta-ref-graphite-725);
   --ta-shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
   --ta-shadow-2: 0 6px 18px oklch(0 0 0 / 0.45), 0 1px 3px oklch(0 0 0 / 0.4);
-  --ta-elevation-1: 0 1px 2px oklch(0 0 0 / 0.4), inset 0 1px 0 oklch(1 0 0 / 0.06);
-  --ta-elevation-2: 0 8px 24px -6px oklch(0 0 0 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.06);
+  /* Dark depth comes from a lighter layer (--ta-layer-2/3), a faint top edge and a hairline, not a heavier shadow. */
+  --ta-elevation-1: inset 0 0.5px 0 oklch(1 0 0 / 0.08), 0 0 0 0.5px oklch(0 0 0 / 0.4), 0 1px 2px oklch(0 0 0 / 0.3);
+  --ta-elevation-2: inset 0 0.5px 0 oklch(1 0 0 / 0.1), 0 0 0 0.5px oklch(0 0 0 / 0.5), 0 8px 20px -8px oklch(0 0 0 / 0.5);
 
   --ta-beam-a: oklch(0.66 0.015 260);
   --ta-beam-b: oklch(0.78 0.012 260);
@@ -291,7 +294,8 @@ body[data-ta-contrast='high'] {
   --ta-line-control: oklch(0.2 0.03 265 / 0.9);
   --ta-accent: var(--ta-ref-graphite-800);
   --ta-accent-strong: var(--ta-ref-neutral-900);
-  --ta-link: oklch(0.36 0.17 272);
+  /* High contrast: links are body ink marked by a solid 2px underline, not by hue. */
+  --ta-link: var(--ta-ink);
   --ta-focus: oklch(0.38 0.16 255);
   --ta-ring-width: 3px;
   --ta-state-waiting-fill: var(--ta-ref-amber-750);
@@ -317,7 +321,7 @@ body[data-ds-dark-theme][data-ta-contrast='high'] {
   --ta-line-control: oklch(1 0 0 / 0.82);
   --ta-accent: var(--ta-ref-neutral-100);
   --ta-accent-strong: var(--ta-ref-neutral-0);
-  --ta-link: oklch(0.88 0.1 275);
+  --ta-link: var(--ta-ink);
   --ta-focus: oklch(0.9 0.14 100);
   --ta-state-waiting-fill: var(--ta-ref-amber-100);
   --ta-state-waiting-text: var(--ta-ref-amber-100);
@@ -343,6 +347,7 @@ body[data-ds-dark-theme][data-ta-contrast='high'] {
     --ta-line-control: oklch(0.2 0.03 265 / 0.9);
     --ta-accent: var(--ta-ref-teal-650);
     --ta-accent-strong: oklch(0.34 0.13 205);
+    --ta-link: var(--ta-ink);
     --ta-focus: oklch(0.38 0.16 255);
     --ta-ring-width: 3px;
     --ta-state-waiting-fill: var(--ta-ref-amber-750);
@@ -368,7 +373,7 @@ body[data-ds-dark-theme][data-ta-contrast='high'] {
     --ta-line-control: oklch(1 0 0 / 0.82);
     --ta-accent: var(--ta-ref-teal-150);
     --ta-accent-strong: oklch(0.92 0.09 200);
-    --ta-link: oklch(0.88 0.1 275);
+    --ta-link: var(--ta-ink);
     --ta-focus: oklch(0.9 0.14 100);
     --ta-state-waiting-fill: var(--ta-ref-amber-100);
     --ta-state-waiting-text: var(--ta-ref-amber-100);
@@ -432,9 +437,11 @@ body {
   --ta-motion-slow: 420ms;
   --ta-motion-pulse: 1600ms;
 
-  --ta-radius-sm: 6px;
-  --ta-radius-md: 10px;
-  --ta-radius-lg: 14px;
+  /* Radii on a 4 px grid. */
+  --ta-radius-sm: 4px;
+  --ta-radius-md: 8px;
+  --ta-radius-lg: 12px;
+  --ta-radius-xl: 16px;
   --ta-radius-pill: 999px;
 
   --ta-elevation-0: none;
