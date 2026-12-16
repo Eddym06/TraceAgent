@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import LlmRuntime from '@eddym06/traceagent-llm'
 import SessionStore, { SessionId } from '@eddym06/traceagent-session'
@@ -473,15 +473,22 @@ describe('plugin wiring', () => {
   it('leaves a large workspace unisolated in auto mode, and honours always and never', async () => {
     const { workspace, storePath, viewsRoot } = await home()
     for (let index = 0; index < 4; index += 1) await writeFile(join(workspace, `extra-${index}.txt`), 'x')
-    const wait = async (mode: 'auto' | 'always' | 'never', name: string) => {
+    const start = async (mode: 'auto' | 'always' | 'never', name: string) => {
       const ctx = await mount({ storePath, viewsRoot, spares: { enabled: false }, isolation: { mode, maxFiles: 2 } })
       ctx.sessions.create(SessionId(name), { meta: { cwd: workspace } })
-      await new Promise(resolve => setTimeout(resolve, 250))
-      return await ctx.get('workspaceBranchViews')!.get(name)
+      return ctx.get('workspaceBranchViews')!
     }
-    expect(await wait('auto', 'too-large')).toBeUndefined()
-    expect(await wait('never', 'disabled')).toBeUndefined()
-    expect(await wait('always', 'forced')).toBeDefined()
+    // Absence can only be observed after a pause; the forced view is polled,
+    // because a loaded Windows runner can take well over the pause to build it.
+    const notIsolated = async (mode: 'auto' | 'never', name: string) => {
+      const views = await start(mode, name)
+      await new Promise(resolve => setTimeout(resolve, 250))
+      return await views.get(name)
+    }
+    expect(await notIsolated('auto', 'too-large')).toBeUndefined()
+    expect(await notIsolated('never', 'disabled')).toBeUndefined()
+    const forced = await start('always', 'forced')
+    await vi.waitFor(async () => { expect(await forced.get('forced')).toBeDefined() }, { timeout: 15_000, interval: 50 })
   })
 
   it('keeps its data under the TraceAgent home when no directories are configured', async () => {

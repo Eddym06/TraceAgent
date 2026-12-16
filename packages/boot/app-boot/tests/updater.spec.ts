@@ -247,7 +247,8 @@ describe('app-boot updater', () => {
     const own = makeCheckoutBehindOrigin('@eddym06/traceagent-root')
     expect(isTraceAgentCheckout(own)).toBe(true)
     const found = await findRepoRoot(own)
-    expect(found === null ? null : realpathSync(found)).toBe(realpathSync(own))
+    // `.native` expands Windows 8.3 names (RUNNER~1) the way git's own path does.
+    expect(found === null ? null : realpathSync.native(found)).toBe(realpathSync.native(own))
   })
 
   it('searches from its own checkout, not the current directory, when no cwd is given', async () => {
