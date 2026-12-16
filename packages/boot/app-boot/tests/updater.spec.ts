@@ -1,14 +1,18 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   compareReleaseVersions,
   DEFAULT_UPDATER_ORIGIN,
+  applyIncrementalUpdate,
   dismissReleaseNotes,
   ensureStartupAutoUpdate,
   findLocalUpdateFile,
+  findRepoRoot,
   isNewerUpdateFile,
+  isTraceAgentCheckout,
   newestUpdateFile,
   readInstalledVersion,
   readUpdaterPreferences,
@@ -25,6 +29,45 @@ function makeTempDir(prefix: string): string {
   tempDirs.push(dir)
   return dir
 }
+
+function git(cwd: string, ...args: string[]): string {
+  return execFileSync('git', [
+    '-c', 'user.name=updater-test',
+    '-c', 'user.email=updater-test@example.invalid',
+    '-c', 'commit.gpgsign=false',
+    ...args,
+  ], { cwd, encoding: 'utf8' }).trim()
+}
+
+/**
+ * Build a bare `origin` whose `main` holds a release file and one newer commit, plus a clone
+ * of it that sits one commit behind. Returns the clone, which stands for a local checkout.
+ */
+function makeCheckoutBehindOrigin(rootPackageName: string): string {
+  const seed = makeTempDir('ta-updater-seed-')
+  git(seed, 'init', '--quiet', '-b', 'main')
+  writeFileSync(join(seed, 'package.json'), JSON.stringify({ name: rootPackageName, private: true }))
+  writeFileSync(join(seed, 'pnpm-workspace.yaml'), 'packages: []\n')
+  writeFileSync(join(seed, 'UPDATEv1.0.md'), '# v1.0')
+  git(seed, 'add', '.')
+  git(seed, 'commit', '--quiet', '-m', 'first')
+  const origin = makeTempDir('ta-updater-origin-')
+  git(origin, 'clone', '--quiet', '--bare', seed, '.')
+  const checkout = makeTempDir('ta-updater-checkout-')
+  git(checkout, 'clone', '--quiet', origin, '.')
+  git(seed, 'mv', 'UPDATEv1.0.md', 'UPDATEv1.1.md')
+  writeFileSync(join(seed, 'notes.txt'), 'newer work on origin')
+  git(seed, 'add', '.')
+  git(seed, 'commit', '--quiet', '-m', 'second')
+  git(seed, 'push', '--quiet', origin, 'main')
+  return checkout
+}
+
+const newerRelease = (async () => new Response(JSON.stringify({
+  updateFile: 'UPDATEv1.1.md',
+  updateVersion: '1.1',
+  updateMarkdown: '# v1.1',
+}), { status: 200 })) as unknown as typeof fetch
 
 afterEach(() => {
   while (tempDirs.length > 0) {
@@ -194,6 +237,68 @@ describe('app-boot updater', () => {
       fetchFn: mockFetch,
     })
     expect(second.available).toBe(false)
+  })
+
+  it('treats only the TraceAgent monorepo as a checkout it may update', async () => {
+    const other = makeCheckoutBehindOrigin('my-own-app')
+    expect(isTraceAgentCheckout(other)).toBe(false)
+    await expect(findRepoRoot(other)).resolves.toBeNull()
+
+    const own = makeCheckoutBehindOrigin('@eddym06/traceagent-root')
+    expect(isTraceAgentCheckout(own)).toBe(true)
+    const found = await findRepoRoot(own)
+    expect(found === null ? null : realpathSync(found)).toBe(realpathSync(own))
+  })
+
+  it('searches from its own checkout, not the current directory, when no cwd is given', async () => {
+    const root = await findRepoRoot()
+    expect(root).not.toBeNull()
+    expect(isTraceAgentCheckout(root ?? '')).toBe(true)
+  })
+
+  it('never pulls into another project that happens to be a pnpm workspace', async () => {
+    const project = makeCheckoutBehindOrigin('my-own-app')
+    git(project, 'switch', '--quiet', '-c', 'feature/my-work')
+    const headBefore = git(project, 'rev-parse', 'HEAD')
+
+    await applyIncrementalUpdate({
+      cwd: project,
+      env: { TA_HOME: makeTempDir('ta-updater-home-') },
+      fetchFn: newerRelease,
+    })
+
+    expect(git(project, 'rev-parse', 'HEAD')).toBe(headBefore)
+    expect(git(project, 'symbolic-ref', '--short', 'HEAD')).toBe('feature/my-work')
+  })
+
+  it('leaves a TraceAgent checkout alone when it is on another branch than main', async () => {
+    const checkout = makeCheckoutBehindOrigin('@eddym06/traceagent-root')
+    git(checkout, 'switch', '--quiet', '-c', 'fix/something')
+    const headBefore = git(checkout, 'rev-parse', 'HEAD')
+
+    const result = await applyIncrementalUpdate({
+      cwd: checkout,
+      env: { TA_HOME: makeTempDir('ta-updater-home-') },
+      fetchFn: newerRelease,
+    })
+
+    expect(result.updated).toBe(false)
+    expect(result.reason).toBe('not-on-main')
+    expect(git(checkout, 'rev-parse', 'HEAD')).toBe(headBefore)
+  })
+
+  it('fast-forwards a clean TraceAgent checkout on main', async () => {
+    const checkout = makeCheckoutBehindOrigin('@eddym06/traceagent-root')
+
+    const result = await applyIncrementalUpdate({
+      cwd: checkout,
+      env: { TA_HOME: makeTempDir('ta-updater-home-') },
+      fetchFn: newerRelease,
+    })
+
+    expect(result.reason).toBe('updated')
+    expect(result.releaseNotes?.file).toBe('UPDATEv1.1.md')
+    expect(git(checkout, 'rev-parse', 'HEAD')).toBe(git(checkout, 'rev-parse', 'origin/main'))
   })
 
   it('reads release versions from UPDATE filenames', () => {

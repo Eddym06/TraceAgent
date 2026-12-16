@@ -61,6 +61,7 @@ export {
   findLocalUpdateFile,
   findRepoRoot,
   isNewerUpdateFile,
+  isTraceAgentCheckout,
   newestUpdateFile,
   prefetchTraceAgentUpdate,
   readUpdaterPreferences,

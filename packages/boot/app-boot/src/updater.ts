@@ -7,7 +7,7 @@
  */
 import { execFile as execFileCallback } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -21,6 +21,10 @@ const DEFAULT_CHECK_TIMEOUT_MS = 4000
 const DEFAULT_GIT_TIMEOUT_MS = 20_000
 const DEFAULT_BUILD_TIMEOUT_MS = 180_000
 const UPDATE_FILE_RE = /^UPDATE(?:v?(.+))?\.md$/i
+/** `name` of the TraceAgent monorepo's root `package.json`; only that checkout is ever updated. */
+const TRACEAGENT_ROOT_PACKAGE = '@eddym06/traceagent-root'
+/** Branch the updater fast-forwards; a checkout on any other branch is left alone. */
+const UPDATE_BRANCH = 'main'
 
 /** Release notes payload queued to display in the UI island after an update. */
 export interface PendingReleaseNotes {
@@ -123,7 +127,14 @@ export interface ApplyUpdateResult {
   /** True when git fast-forwarded and all affected targets rebuilt cleanly. */
   updated: boolean
   /** Machine-readable reason when `updated` is false or succeeded. */
-  reason: 'updated' | 'up-to-date' | 'dirty-worktree' | 'not-git-repo' | 'check-failed' | 'apply-failed'
+  reason:
+    | 'updated'
+    | 'up-to-date'
+    | 'dirty-worktree'
+    | 'not-on-main'
+    | 'not-git-repo'
+    | 'check-failed'
+    | 'apply-failed'
   /** Workspace packages that were rebuilt. */
   rebuiltPackages: string[]
   /** Whether the web bundle was rebuilt. */
@@ -138,7 +149,10 @@ export interface ApplyUpdateResult {
 
 /** Options for {@link checkForTraceAgentUpdate} and {@link applyIncrementalUpdate}. */
 export interface UpdaterOptions {
-  /** Working directory inside the TraceAgent checkout (defaults to `process.cwd()`). */
+  /**
+   * Directory inside the TraceAgent checkout. Defaults to the directory of this module, so the
+   * updater finds TraceAgent's own source checkout and never the project the user launched it from.
+   */
   cwd?: string
   /** Environment variables map (defaults to `process.env`). */
   env?: NodeJS.ProcessEnv
@@ -411,15 +425,49 @@ async function runPnpm(args: string[], cwd: string, timeout = DEFAULT_BUILD_TIME
 }
 
 /**
+ * Directory the updater searches from when no `cwd` is given: the folder of this module.
+ * In a source checkout that folder sits inside TraceAgent's own repository; in a packaged
+ * build or an npm install it is outside any git checkout, so nothing is pulled.
+ *
+ * @returns Absolute path of the directory holding this module.
+ */
+export function defaultCheckoutDir(): string {
+  try {
+    return dirname(fileURLToPath(import.meta.url))
+  } catch {
+    // A bundle without a file URL has no checkout of its own; search from a directory outside any repo.
+    return tmpdir()
+  }
+}
+
+/**
+ * Tell whether a directory is the root of the TraceAgent monorepo, by its root
+ * `package.json` name and its `pnpm-workspace.yaml`.
+ *
+ * @param root - Candidate repository root.
+ * @returns `true` only for a TraceAgent checkout; any other pnpm workspace returns `false`.
+ */
+export function isTraceAgentCheckout(root: string): boolean {
+  if (!existsSync(join(root, 'pnpm-workspace.yaml'))) return false
+  try {
+    const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { name?: unknown }
+    return manifest.name === TRACEAGENT_ROOT_PACKAGE
+  } catch {
+    return false
+  }
+}
+
+/**
  * Locate the enclosing TraceAgent git repository root, if any.
  *
- * @param cwd - Starting directory.
- * @returns Repository root path, or `null` if `cwd` is not inside a TraceAgent repo.
+ * @param cwd - Starting directory; defaults to {@link defaultCheckoutDir}.
+ * @returns Repository root path, or `null` if `cwd` is not inside a TraceAgent checkout
+ *   (another project's repository, a packaged app, or a directory outside git).
  */
-export async function findRepoRoot(cwd: string = process.cwd()): Promise<string | null> {
+export async function findRepoRoot(cwd: string = defaultCheckoutDir()): Promise<string | null> {
   try {
     const root = await runGit(['rev-parse', '--show-toplevel'], cwd, 5000)
-    if (!root || !existsSync(join(root, 'pnpm-workspace.yaml'))) {
+    if (!root || !isTraceAgentCheckout(root)) {
       return null
     }
     return root
@@ -500,7 +548,7 @@ export async function checkForTraceAgentUpdate(
   options: UpdaterOptions = {},
 ): Promise<UpdateCheckResult> {
   const env = options.env ?? process.env
-  const cwd = options.cwd ?? process.cwd()
+  const cwd = options.cwd ?? defaultCheckoutDir()
   const fetchFn = options.fetchFn ?? fetch
   const timeoutMs = options.timeoutMs ?? DEFAULT_CHECK_TIMEOUT_MS
   const checkedAt = new Date().toISOString()
@@ -619,7 +667,7 @@ export async function checkForTraceAgentUpdate(
 }
 
 /**
- * Fast-forward `main` from `origin/main`, rebuild only the modified packages
+ * Fast-forward `main` from `origin/main` in TraceAgent's own checkout, rebuild only the modified packages
  * and affected app bundles, and queue the new `UPDATE*.md` release notes.
  *
  * @param options - Optional checkout directory, env, fetch, and logger settings.
@@ -629,7 +677,7 @@ export async function applyIncrementalUpdate(
   options: UpdaterOptions = {},
 ): Promise<ApplyUpdateResult> {
   const env = options.env ?? process.env
-  const cwd = options.cwd ?? process.cwd()
+  const cwd = options.cwd ?? defaultCheckoutDir()
   const log = options.log ?? (() => {})
   const repoRoot = await findRepoRoot(cwd)
 
@@ -709,6 +757,24 @@ export async function applyIncrementalUpdate(
         rebuiltWeb: false,
         rebuiltDesktop: false,
         message: 'Uncommitted local changes detected; skipping automatic pull to preserve work.',
+      }
+    }
+
+    let branch = ''
+    try {
+      branch = await runGit(['symbolic-ref', '--quiet', '--short', 'HEAD'], repoRoot, 5000)
+    } catch {
+      // A detached HEAD has no symbolic ref; it is treated like any other branch than main.
+      branch = ''
+    }
+    if (branch !== UPDATE_BRANCH) {
+      return {
+        updated: false,
+        reason: 'not-on-main',
+        rebuiltPackages: [],
+        rebuiltWeb: false,
+        rebuiltDesktop: false,
+        message: `The TraceAgent checkout is on ${branch === '' ? 'a detached HEAD' : `branch ${branch}`}, not ${UPDATE_BRANCH}; skipping automatic pull to preserve work.`,
       }
     }
 
@@ -825,7 +891,7 @@ export function createUpdaterController(options: UpdaterOptions = {}): UpdaterCo
   const handleAction: UpdaterController['handleAction'] = async (method, urlStr, body) => {
     try {
       const url = new URL(urlStr || '/_ta/updater', 'http://localhost')
-      const repoRoot = await findRepoRoot(options.cwd ?? process.cwd())
+      const repoRoot = await findRepoRoot(options.cwd ?? defaultCheckoutDir())
       const currentRelease = repoRoot ? findLocalUpdateFile(repoRoot) : null
 
       if (method === 'GET') {
@@ -864,7 +930,7 @@ export function createUpdaterController(options: UpdaterOptions = {}): UpdaterCo
         if (action === 'apply') {
           const applyResult = await applyIncrementalUpdate(options)
           lastCheck = await checkForTraceAgentUpdate(options)
-          const afterRoot = await findRepoRoot(options.cwd ?? process.cwd())
+          const afterRoot = await findRepoRoot(options.cwd ?? defaultCheckoutDir())
           const afterRelease = afterRoot ? findLocalUpdateFile(afterRoot) : currentRelease
           return {
             status: 200,
