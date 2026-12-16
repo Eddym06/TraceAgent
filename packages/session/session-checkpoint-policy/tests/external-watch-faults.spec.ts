@@ -412,6 +412,35 @@ describe('scripted batches', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
     expect(records[0]).toMatchObject({ kind: 'type-changed', path: 'link', entry: 'file', afterHash: sha('now a file') })
   })
 
+  it('finds the type change of a swapped parent when the watcher reports only its child', async () => {
+    const script = scripted()
+    const home = await makeHome()
+    await writeFile(join(home.root, 'swap'), 'file first')
+    await mkdir(join(home.root, 'deep', 'nest'), { recursive: true })
+    await writeFile(join(home.root, 'deep', 'nest', 'leaf.txt'), 'leaf')
+    const rig = await makeRig({ workspace: home, backend: script.backend })
+    await rig.indexed()
+    // A recursive fs.watch on Linux can drop the parent's own events and keep only the child's.
+    await rm(join(rig.root, 'swap'))
+    await mkdir(join(rig.root, 'swap'))
+    await writeFile(join(rig.root, 'swap', 'inner.txt'), 'inside')
+    script.current().handlers.onBatch({ paths: ['swap/inner.txt'], overflow: false, rootEvent: false })
+    let records = await rig.until(list => list.some(record => record.path === 'swap/inner.txt'))
+    expect(last(records, 'swap')).toMatchObject({ kind: 'type-changed', entry: 'directory' })
+    expect(records.filter(record => record.path === 'swap/inner.txt')).toHaveLength(1)
+
+    await rm(join(rig.root, 'swap'), { recursive: true })
+    await writeFile(join(rig.root, 'swap'), 'file again')
+    await rm(join(rig.root, 'deep'), { recursive: true })
+    await writeFile(join(rig.root, 'deep'), 'deep is a file now')
+    script.current().handlers.onBatch({ paths: ['swap/inner.txt', 'deep/nest/leaf.txt'], overflow: false, rootEvent: false })
+    records = await rig.until(list => last(list, 'swap')?.entry === 'file' && last(list, 'deep')?.entry === 'file')
+    expect(last(records, 'swap/inner.txt', 'deleted')).toMatchObject({ beforeHash: sha('inside') })
+    expect(last(records, 'swap')).toMatchObject({ kind: 'type-changed', afterHash: sha('file again') })
+    expect(last(records, 'deep/nest', 'deleted')).toMatchObject({ entry: 'directory' })
+    expect(last(records, 'deep')).toMatchObject({ kind: 'type-changed', afterHash: sha('deep is a file now') })
+  })
+
   it('reports an event that arrives before the baseline finished as unproven even when the metadata is unchanged', async () => {
     const script = scripted()
     const home = await makeHome()
