@@ -10,7 +10,7 @@
 
 import { lookup } from 'node:dns/promises'
 import { BlockList, isIP } from 'node:net'
-import { WebError } from '@eddym06/traceagent-web'
+import { WebError, parseHttpUrl } from '@eddym06/traceagent-web'
 
 /** Same bound as `web-fetch-http`. */
 export const MAX_URL_LENGTH = 2048
@@ -26,7 +26,11 @@ for (const [net, prefix] of [
   ['64:ff9b::', 96], ['64:ff9b:1::', 48], ['2002::', 16], ['2001::', 32],
 ] as const) NON_PUBLIC.addSubnet(net, prefix, 'ipv6')
 
-/** True only for a globally routable unicast address (IPv4-mapped IPv6 judged by its IPv4). */
+/**
+ * True only for a globally routable unicast address (IPv4-mapped IPv6 judged by its IPv4).
+ * @param address - IP address to check.
+ * @returns whether the address is public.
+ */
 export function isPublicAddress(address: string): boolean {
   const bare = address.replace(/^\[|\]$/g, '')
   const family = isIP(bare)
@@ -36,23 +40,16 @@ export function isPublicAddress(address: string): boolean {
   return !NON_PUBLIC.check(bare, family === 4 ? 'ipv4' : 'ipv6')
 }
 
-/** Network-free half: parse and apply scheme/credential/length/host-name rules. */
+/**
+ * Network-free half: parse and apply scheme/credential/length/host-name rules.
+ * @param input - raw input to check.
+ * @returns the parsed URL.
+ */
 export function parsePageUrl(input: string): URL {
   if (input.length > MAX_URL_LENGTH) {
     throw new WebError(`URL exceeds the maximum length of ${String(MAX_URL_LENGTH)}`, 'WEB_INVALID_URL')
   }
-  let url: URL
-  try {
-    url = new URL(input)
-  } catch (error: unknown) {
-    throw new WebError(`invalid URL: ${input}`, 'WEB_INVALID_URL', { cause: error })
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new WebError(`unsupported URL scheme "${url.protocol}" (only http and https are allowed)`, 'WEB_INVALID_URL')
-  }
-  if (url.username.length > 0 || url.password.length > 0) {
-    throw new WebError('credentials in URLs are not allowed', 'WEB_BLOCKED_URL')
-  }
+  const url = parseHttpUrl(input)
   const host = url.hostname.toLowerCase().replace(/\.$/, '')
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
     throw new WebError(`URL hostname "${url.hostname}" is not a public host`, 'WEB_BLOCKED_URL')
@@ -72,6 +69,8 @@ const systemResolver: Resolver = hostname => lookup(hostname, { all: true, order
  * Full pre-navigation check: {@link parsePageUrl} plus a DNS answer set in which every address must be public.
  * @returns the parsed URL.
  * @throws {@link WebError} `WEB_INVALID_URL` / `WEB_BLOCKED_URL`.
+ * @param input - raw input to check.
+ * @param resolve - resolver used to look up the host address.
  */
 export async function assertPublicPageUrl(input: string, resolve: Resolver = systemResolver): Promise<URL> {
   const url = parsePageUrl(input)

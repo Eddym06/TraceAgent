@@ -465,6 +465,22 @@ describe('workspace undo', () => {
     expect((await h.journal.read('s1', 1))?.undone).toBeUndefined()
   })
 
+  it('names the coverage gaps the selected turns recorded', async () => {
+    const h = await harness()
+    await writeFile(join(h.workspace, 'a.txt'), 'a0\n')
+    const handle = await h.journal.begin('s1', 1, h.workspace)
+    await writeTurned(h, handle, 'a.txt', 'a1\n')
+    await handle.seal({
+      read: async path => await readFileState(h.ctx.fs, await h.ctx.fs.resolve(path, { cwd: h.workspace }), MAX_BYTES),
+      coverage: ['external-change-detected'],
+    })
+
+    const report = await h.undo.undo({ sessionId: 's1', fromTurn: 1, dryRun: true })
+
+    expect(report.coverage).toEqual(['external-change-detected'])
+    expect(report.applied).toHaveLength(1)
+  })
+
   it('restores twenty mixed paths to the initial tree hash', async () => {
     const h = await harness({ maxFilesPerTurn: 100 })
     const created: string[] = []

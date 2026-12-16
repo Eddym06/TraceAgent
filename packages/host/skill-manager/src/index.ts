@@ -96,6 +96,7 @@ export class SkillManagerGateway extends TypertRemoteService {
     return rows
   }
 
+  /* jscpd:ignore-start -- the description generator mirrors ta-host-mcp-manager; both managers ship independently. */
   /** Ask the default model for a short routing description from a skill's instructions. */
   private async generate(name: string, body: string): Promise<string> {
     const selection = this.ctx.get('agentDefaultModel')?.currentSelection()
@@ -131,6 +132,7 @@ export class SkillManagerGateway extends TypertRemoteService {
     if (note === '') throw new Error('the model returned an empty description')
     return note
   }
+  /* jscpd:ignore-end */
 
   /**
    * List the skills the model can choose from.

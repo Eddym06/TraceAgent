@@ -474,7 +474,16 @@ function ciConsumerGates(): Gate[] {
       needs: validatedBuild,
     }),
     snapshotGate(validatedBuild),
-    expectedOutputGate(validatedBuild),
+    // The expected-output suite boots real application processes against 30s
+    // deadlines. On a 4-core hosted runner the compiler- and lint-bound gates
+    // starve those children past the deadline, so let them settle first.
+    expectedOutputGate(validatedBuild, [
+      'publint',
+      'lint-and-duplication',
+      'snapshot',
+      'doc-typecheck',
+      'node-next-types',
+    ]),
     webSnapshotGate(validatedBuild, buildArtifactReaders),
     pnpmScript('doc-typecheck', 'doc-typecheck:contracts-ready', {
       needs: validatedBuild,
@@ -659,10 +668,11 @@ function snapshotGate(needs: string[] = ['build']): Gate {
 
 // Owner-local process expectations consume built package exports without entering
 // the recorded-session corpus or the credentialed provider lane.
-function expectedOutputGate(needs: string[] = ['build']): Gate {
+function expectedOutputGate(needs: string[] = ['build'], after?: string[]): Gate {
   return pnpmScript('expected-output', 'test:expected', {
     env: { TA_EXAMPLE_MODE: 'lib' },
     needs,
+    ...after === undefined ? {} : { after },
   })
 }
 
@@ -1508,21 +1518,33 @@ export function taskkillArgs(rootPid: number, descendants: number[]): string[][]
   return [rootPid, ...descendants].map(pid => ['/PID', String(pid), '/T', '/F'])
 }
 
-/** Breadth-first walk of the pid/ppid rows starting at `root`. */
-function collectDescendants(root: number, rows: Array<[number, number]>): number[] {
+/**
+ * Breadth-first walk of the pid/ppid rows starting at `root`. Each pid is
+ * visited once: Windows reuses pids without reparenting, so a stale ppid can
+ * close a cycle (or point back at `root`), and an unguarded walk then grows
+ * its queue until the call stack overflows.
+ * @param root - the gate's direct child pid.
+ * @param rows - `pid ppid` rows from a process-table dump.
+ * @returns every pid reachable below `root`, each once, `root` excluded.
+ */
+export function collectDescendants(root: number, rows: Array<[number, number]>): number[] {
   const byParent = new Map<number, number[]>()
   for (const [pid, ppid] of rows) {
+    if (pid === ppid) continue
     const children = byParent.get(ppid) ?? []
     children.push(pid)
     byParent.set(ppid, children)
   }
   const result: number[] = []
-  const queue = byParent.get(root) ?? []
+  const seen = new Set<number>([root])
+  const queue = [root]
   for (let index = 0; index < queue.length; index += 1) {
-    const pid = queue[index]
-    if (pid === undefined) continue
-    result.push(pid)
-    queue.push(...(byParent.get(pid) ?? []))
+    for (const pid of byParent.get(queue[index] ?? -1) ?? []) {
+      if (seen.has(pid)) continue
+      seen.add(pid)
+      result.push(pid)
+      queue.push(pid)
+    }
   }
   return result
 }

@@ -45,6 +45,7 @@ export const EXTERNAL_COVERAGE_INCOMPLETE = 'external-coverage-incomplete'
 
 /** Directories and model formats omitted from automatic prior-content capture. */
 export const DEFAULT_EXCLUDED_DIRECTORIES = ['node_modules', '.venv', 'venv', '__pycache__', '.git', '.hg', '.svn'] as const
+/** File extensions the change journal leaves out by default. */
 export const DEFAULT_EXCLUDED_EXTENSIONS = [
   '.pt', '.pth', '.safetensors', '.gguf', '.ckpt', '.trama', '.onnx', '.npy', '.npz', '.pkl', '.pickle', '.parquet',
 ] as const
@@ -61,7 +62,11 @@ function isStringArray(value: unknown): value is readonly string[] {
   return Array.isArray(value) && value.every((entry): entry is string => typeof entry === 'string')
 }
 
-/** Validate exclusion names before a session can perform filesystem writes. */
+/**
+ * Validate exclusion names before a session can perform filesystem writes.
+ * @param config - resolved plugin configuration.
+ * @returns the exclusions with every required entry present.
+ */
 export function resolveJournalExclusions(config: JournalExclusions | undefined): Required<JournalExclusions> {
   const directories = config?.directories ?? DEFAULT_EXCLUDED_DIRECTORIES
   const extensions = config?.extensions ?? DEFAULT_EXCLUDED_EXTENSIONS
@@ -74,7 +79,12 @@ export function resolveJournalExclusions(config: JournalExclusions | undefined):
   return { directories: [...directories], extensions: [...extensions] }
 }
 
-/** Resolve a workspace-relative path against the configured journal exclusions. */
+/**
+ * Resolve a workspace-relative path against the configured journal exclusions.
+ * @param path - path to work on.
+ * @param exclusions - patterns left out of the capture.
+ * @returns whether the path is excluded from the journal.
+ */
 export function isExcludedJournalPath(path: string, exclusions: JournalExclusions = {}): boolean {
   const segments = path.replaceAll('\\', '/').split('/')
   const directories = exclusions.directories ?? DEFAULT_EXCLUDED_DIRECTORIES
@@ -95,6 +105,9 @@ const PARTIAL_REASONS = new Set([
   EXTERNAL_CHANGE_DURING_TURN,
   EXTERNAL_COVERAGE_INCOMPLETE,
 ])
+
+/** Reasons that describe something the journal saw but could not attribute to the turn. */
+const COVERAGE_GAPS = new Set([UNATTRIBUTED_MUTATION, EXTERNAL_CHANGE_DURING_TURN, EXTERNAL_COVERAGE_INCOMPLETE])
 
 /** Whether `reason` describes incomplete but still restorable coverage. */
 function isPartialReason(reason: string): boolean {
@@ -421,7 +434,12 @@ export function createInPlaceChangeJournal(options: InPlaceChangeJournalOptions)
       // The shell comparison may journal a path after the watcher reported it.
       for (const key of open.externalSeen) if (open.touched.has(key)) mark(open, EXTERNAL_CHANGE_DURING_TURN)
       try {
-        const record = await open.handle.seal({ read: async path => await options.readAfter(open.root, path, open.observed.get(path)) })
+        // Coverage gaps go into the durable record so an undo can name them later;
+        // tool gaps are already kept as `untrackedTools`.
+        const record = await open.handle.seal({
+          read: async path => await options.readAfter(open.root, path, open.observed.get(path)),
+          coverage: [...open.reasons].filter(reason => COVERAGE_GAPS.has(reason)),
+        })
         const state = turnUndoState(turn, [...record.limits, ...open.reasons], record.untrackedTools ?? open.untrackedTools)
         open.state = state
         open.onState?.(state)

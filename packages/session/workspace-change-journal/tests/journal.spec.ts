@@ -662,6 +662,40 @@ describe('recorded tool coverage', () => {
     expect(sealed.untrackedTools).toEqual(['bash', 'mcp__fs__write'])
     expect((await store.read('session-tools', 1))?.untrackedTools).toEqual(['bash', 'mcp__fs__write'])
   })
+
+  it('keeps the coverage gaps passed at seal, once each', async () => {
+    const { journal: store } = await journal()
+    const turn = await store.begin('session-coverage', 1, process.cwd())
+
+    const sealed = await turn.seal({
+      read: async () => ({ kind: 'absent' }),
+      coverage: ['external-change-detected', 'external-change-detected', 'unattributed-mutation'],
+    })
+
+    expect(sealed.coverage).toEqual(['external-change-detected', 'unattributed-mutation'])
+    expect((await store.read('session-coverage', 1))?.coverage).toEqual(['external-change-detected', 'unattributed-mutation'])
+  })
+
+  it('leaves coverage out of a record that saw no gap', async () => {
+    const { journal: store } = await journal()
+    const turn = await store.begin('session-clean', 1, process.cwd())
+
+    const sealed = await turn.seal({ read: async () => ({ kind: 'absent' }), coverage: [] })
+
+    expect(sealed).not.toHaveProperty('coverage')
+  })
+
+  it('treats malformed coverage as corrupt', async () => {
+    const { root, journal: store } = await journal()
+    const turn = await store.begin('session-coverage', 1, process.cwd())
+    await turn.seal({ read: async () => text('after') })
+    const file = join(root, 'session-coverage', 'turns', '1.json')
+    const record = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>
+
+    await writeFile(file, JSON.stringify({ ...record, coverage: [1] }))
+
+    expect(await store.read('session-coverage', 1)).toMatchObject({ limits: [CHANGE_JOURNAL_CORRUPT] })
+  })
 })
 
 describe('interrupted turns', () => {

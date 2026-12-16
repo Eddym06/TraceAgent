@@ -22,7 +22,11 @@ const ENTITIES: Readonly<Record<string, string>> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '...', ndash: '-', mdash: '-', middot: '·',
 }
 
-/** Decode the HTML entities that appear in result pages. */
+/**
+ * Decode the HTML entities that appear in result pages.
+ * @param input - raw input to check.
+ * @returns the decoded text.
+ */
 export function decodeEntities(input: string): string {
   return input.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
     if (body.startsWith('#x') || body.startsWith('#X')) return safeCodePoint(Number.parseInt(body.slice(2), 16), whole)
@@ -36,7 +40,11 @@ function safeCodePoint(code: number, fallback: string): string {
   return String.fromCodePoint(code)
 }
 
-/** Strip tags, decode entities, collapse whitespace. */
+/**
+ * Strip tags, decode entities, collapse whitespace.
+ * @param html - page HTML to process.
+ * @returns the element's visible text.
+ */
 export function textOf(html: string): string {
   // Inline emphasis tags vanish ("Node<b>.js</b>" stays one word); other tags become a space.
   const flattened = html.replace(/<\/?(?:b|i|em|strong|span|wbr|mark|u)\b[^>]*>/gi, '').replace(/<[^>]*>/g, ' ')
@@ -48,6 +56,8 @@ export function textOf(html: string): string {
  * `//duckduckgo.com/l/?uddg=<encoded url>`; other engines link directly. Returns undefined
  * for anything that is not an absolute http(s) URL after unwrapping (relative links,
  * `javascript:`, ad redirects).
+ * @param href - result link as the page wrote it.
+ * @returns the destination URL.
  */
 export function resolveResultUrl(href: string): string | undefined {
   const raw = decodeEntities(href).trim()
@@ -106,7 +116,11 @@ function source(url: string, title: string, snippet: string): WebSearchSource {
   }
 }
 
-/** DuckDuckGo `html.duckduckgo.com/html/` results. */
+/**
+ * DuckDuckGo `html.duckduckgo.com/html/` results.
+ * @param html - page HTML to process.
+ * @returns the parsed results.
+ */
 export function parseDuckDuckGoHtml(html: string): ParsedPage {
   const sources: WebSearchSource[] = []
   const blocks = html.split(/<div class="result results_links[^"]*"/).slice(1)
@@ -124,7 +138,11 @@ export function parseDuckDuckGoHtml(html: string): ParsedPage {
   return { sources: dedupe(sources), blocked }
 }
 
-/** DuckDuckGo `lite.duckduckgo.com/lite/` results (table layout). */
+/**
+ * DuckDuckGo `lite.duckduckgo.com/lite/` results (table layout).
+ * @param html - page HTML to process.
+ * @returns the parsed results.
+ */
 export function parseDuckDuckGoLite(html: string): ParsedPage {
   const sources: WebSearchSource[] = []
   const anchors = [...html.matchAll(/<a[^>]*class=['"]result-link['"][^>]*>/g)]
@@ -146,6 +164,8 @@ export function parseDuckDuckGoLite(html: string): ParsedPage {
 /**
  * Bing results (`li.b_algo`). Bing may answer an automated client with a page that claims
  * there are no results; that is reported as an empty, unblocked page and the caller moves on.
+ * @param html - page HTML to process.
+ * @returns the parsed results.
  */
 export function parseBing(html: string): ParsedPage {
   const sources: WebSearchSource[] = []
@@ -170,7 +190,12 @@ export const PARSERS: Readonly<Record<EngineId, (html: string) => ParsedPage>> =
   bing: parseBing,
 }
 
-/** Search-page URL for each engine; `query` is encoded here. */
+/**
+ * Search-page URL for each engine; `query` is encoded here.
+ * @param engine - search engine to use.
+ * @param query - search terms.
+ * @returns the search page URL.
+ */
 export function searchUrl(engine: EngineId, query: string): string {
   const q = encodeURIComponent(query).replace(/%20/g, '+')
   switch (engine) {

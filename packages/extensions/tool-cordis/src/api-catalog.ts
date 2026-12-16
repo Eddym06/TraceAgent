@@ -1330,6 +1330,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'snapshot at settlement or timeout.',
       },
       {
+        signature: 'interrupted(owner: Agent): InterruptedJob[]',
+        description: 'Take the jobs this owner\'s session left running in an earlier process. Each job is returned once and then forgotten. A registry that keeps nothing across processes returns none.',
+        parameters: [{ name: 'owner', description: 'agent whose session is asked about.' }],
+        returns: 'the interrupted jobs, oldest first.',
+      },
+      {
         signature: 'abstract onJobDone(listener: JobDoneListener): () => void',
         description: 'Register an effect-scoped completion listener. It receives the settlements of the owners its registering context\'s scope covers; each listener is contained; returned promises are observed but not awaited. No listener runs after service disposal.',
         parameters: [{ name: 'listener', description: 'receives each terminal snapshot and its exact owner.' }],
@@ -4574,7 +4580,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'DeepSeekLlmApiExtensionRequest',
-    declaration: 'export interface DeepSeekLlmApiExtensionRequest {\n    readonly body: Readonly<Record<string, DeepSeekLlmApiJson>>;\n    readonly sessionId?: string;\n    readonly purpose?: \'compaction\' | \'session-title\';\n    readonly signal: AbortSignal;\n}',
+    declaration: 'export interface DeepSeekLlmApiExtensionRequest {\n    readonly body: Readonly<Record<string, DeepSeekLlmApiJson>>;\n    readonly sessionId?: string;\n    readonly purpose?: \'compaction\' | \'session-title\' | \'tool-output-summary\';\n    readonly signal: AbortSignal;\n}',
   },
   {
     name: 'DeepSeekLlmApiJson',
@@ -4826,7 +4832,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'GenerateOptions',
-    declaration: 'export interface GenerateOptions {\n    provider: string;\n    model: string;\n    reasoningEffort?: ReasoningEffortId;\n    messages: Message[];\n    system?: string;\n    tools?: ToolSchema[];\n    temperature?: number;\n    maxTokens?: number;\n    stop?: string[];\n    signal?: AbortSignal;\n    sessionId?: Branded<\'SessionId\'>;\n    purpose?: \'compaction\' | \'session-title\';\n}',
+    declaration: 'export interface GenerateOptions {\n    provider: string;\n    model: string;\n    reasoningEffort?: ReasoningEffortId;\n    messages: Message[];\n    system?: string;\n    tools?: ToolSchema[];\n    temperature?: number;\n    maxTokens?: number;\n    stop?: string[];\n    signal?: AbortSignal;\n    sessionId?: Branded<\'SessionId\'>;\n    purpose?: \'compaction\' | \'session-title\' | \'tool-output-summary\';\n}',
   },
   {
     name: 'GenericCallView',
@@ -4949,6 +4955,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type InspectorJsonValue = InspectorJsonPrimitive | readonly InspectorJsonValue[] | InspectorJsonObject;',
   },
   {
+    name: 'InterruptedJob',
+    declaration: 'export interface InterruptedJob {\n    id: string;\n    kind: JobKind;\n    label: string;\n    service?: true;\n    startedAt: number;\n    interruptedAt?: number;\n    outputTail?: string;\n}',
+  },
+  {
     name: 'InvariantFailure',
     declaration: 'export type InvariantFailure = (message: string) => never;',
   },
@@ -5014,11 +5024,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'JobSnapshot',
-    declaration: 'export interface JobSnapshot {\n    id: JobId;\n    kind: JobKind;\n    label: string;\n    outputLimitBytes?: number;\n    ownerSession?: SessionId;\n    status: JobStatus;\n    detail?: string;\n    startedAt: number;\n    finishedAt?: number;\n    reported: boolean;\n}',
+    declaration: 'export interface JobSnapshot {\n    id: JobId;\n    kind: JobKind;\n    label: string;\n    outputLimitBytes?: number;\n    ownerSession?: SessionId;\n    status: JobStatus;\n    detail?: string;\n    service?: true;\n    startedAt: number;\n    finishedAt?: number;\n    reported: boolean;\n}',
   },
   {
     name: 'JobStart',
-    declaration: 'export interface JobStart {\n    kind: JobKind;\n    label: string;\n    outputLimitBytes?: number;\n    owner?: Agent;\n    startedAt?: number;\n    run(): JobHooks;\n}',
+    declaration: 'export interface JobStart {\n    kind: JobKind;\n    label: string;\n    outputLimitBytes?: number;\n    owner?: Agent;\n    startedAt?: number;\n    service?: true;\n    run(): JobHooks;\n}',
   },
   {
     name: 'JobStatus',
@@ -5921,6 +5931,30 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionLogSnapshot {\n    session: SessionHeader;\n    inheritedEventCount: SessionLogOffset;\n    events: SessionEvent[];\n}',
   },
   {
+    name: 'SessionMergeApplyRequest',
+    declaration: 'export interface SessionMergeApplyRequest {\n    readonly childSessionId: SessionId;\n    readonly plan: MergePlan;\n    readonly approvedConflicts: readonly ApprovedConflict[];\n}',
+  },
+  {
+    name: 'SessionMergeApplyValue',
+    declaration: 'export interface SessionMergeApplyValue {\n    readonly resultManifestId: string;\n}',
+  },
+  {
+    name: 'SessionMergePreviewRequest',
+    declaration: 'export interface SessionMergePreviewRequest {\n    readonly childSessionId: SessionId;\n}',
+  },
+  {
+    name: 'SessionMergePreviewValue',
+    declaration: 'export interface SessionMergePreviewValue {\n    readonly parentSessionId: SessionId;\n    readonly plan: MergePlan;\n}',
+  },
+  {
+    name: 'SessionMergeProposalRequest',
+    declaration: 'export interface SessionMergeProposalRequest {\n    readonly childSessionId: SessionId;\n    readonly plan: MergePlan;\n    readonly context: string;\n}',
+  },
+  {
+    name: 'SessionMergeProposalValue',
+    declaration: 'export interface SessionMergeProposalValue {\n    readonly proposals: readonly ConflictProposal[];\n}',
+  },
+  {
     name: 'SessionObservation',
     declaration: 'export interface SessionObservation extends Disposable {\n    readonly source: \'live\' | \'prepared\';\n    readonly header: SessionHeader;\n    readonly inheritedEventCount: SessionLogOffsetType;\n    readonly events: readonly SessionEvent[];\n    readonly cursor: SessionSeqCursor;\n    readonly revision?: SessionPersistenceRevision;\n    readonly projections?: ProjectionSnapshot;\n    retain(): SessionObservation;\n}',
   },
@@ -6310,7 +6344,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ShellRunResult',
-    declaration: 'export interface ShellRunResult {\n    exitCode: number | null;\n    signal: NodeJS.Signals | null;\n    timedOut: boolean;\n    aborted: boolean;\n    timeoutMs: number;\n    stdout: CollectedOutput;\n    stderr: CollectedOutput;\n    sandbox?: ShellSandboxInfo;\n}',
+    declaration: 'export interface ShellRunResult {\n    exitCode: number | null;\n    signal: NodeJS.Signals | null;\n    timedOut: boolean;\n    aborted: boolean;\n    timeoutMs: number;\n    outputHeldOpen?: true;\n    stdout: CollectedOutput;\n    stderr: CollectedOutput;\n    sandbox?: ShellSandboxInfo;\n}',
   },
   {
     name: 'ShellSandboxInfo',
@@ -6522,7 +6556,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SubprocessOutcome',
-    declaration: 'export interface SubprocessOutcome {\n    exitCode: number | null;\n    signal: NodeJS.Signals | null;\n}',
+    declaration: 'export interface SubprocessOutcome {\n    exitCode: number | null;\n    signal: NodeJS.Signals | null;\n    outputHeldOpen?: true;\n}',
   },
   {
     name: 'SubprocessOutputMode',

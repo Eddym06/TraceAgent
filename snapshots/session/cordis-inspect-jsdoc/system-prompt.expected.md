@@ -7,17 +7,21 @@ Verify your work by running the code or tests. Keep answers brief and factual.
 
 Check the [exit code: N] marker on every bash result; investigate failures before moving on.
 
+TraceAgent shortens repetitive terminal output; the program did not print these marks, so do not search files for them or copy them into code. A line ending in (Nx) is that line printed N times in a row: "Save checkpoint (4x)" is four identical lines. A line holding (a..b) is the same line printed once for each number from a to b: "Cleaning (1..40)/40" is "Cleaning 1/40" through "Cleaning 40/40". A line ending in (Nx, varying: name low–high) stands for N lines like it whose numbers moved within those ranges; the line shown is the first of them and the order of the values is not kept. In a list of paths, a path starting with …/ shares its leading directories with the full paths that open and close that list. A progress line that was redrawn in place shows only its last state.
+
 Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files.
 
 Use the write tool to create files or completely replace file contents. Existing files are overwritten, so read an existing file first (the default fs-observation-policy requires it) and prefer edit for targeted changes.
 
 Use the edit tool for targeted changes to existing UTF-8 text files. It replaces literal old_string with new_string; by default old_string must appear exactly once. If old_string appears multiple times, provide a more specific old_string or set replace_all to true. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session.
 
-Use multi_file_edit only when one exact literal change must be applied to several explicitly named files. It is atomic: if any file is stale, missing, or does not match, every file is restored. Use ast_search or lsp first when symbol identity or syntax matters.
+Use multi_file_edit only when one exact literal change must be applied to several explicitly named files. It is atomic: if any file is stale, missing, or does not match, every file is restored and the error names the failing entry; one file may have several entries, applied in order. Use ast_search or lsp first when symbol identity or syntax matters.
 
 Use the replace_lines tool to replace or delete whole lines of an existing UTF-8 text file when you already know their 1-based line numbers, both ends inclusive, as read shows them. An empty new_text deletes the lines. Pass expected_text with the current lines so a wrong range fails instead of overwriting other code. Line numbers move after every change, so read again before the next call. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session. Prefer edit when the change is easier to locate by its text.
 
 Use the delete tool to remove one whole file instead of a shell command such as rm. It never deletes directories or symbolic links. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session.
+
+Use move_file to rename or move a file or a whole directory, copy_file to duplicate one, make_dir to create a directory, and file_info to check whether a path exists and what it is before acting on it; prefer them over shell commands such as mv, cp, mkdir, or ls, because they keep the change journal and undo accurate. They never follow symbolic links, never replace a directory, and move_file / copy_file refuse a destination that already exists unless overwrite is true for a file.
 
 Use the glob tool — not shell find — to discover files by path pattern. A pattern with no "/" matches basenames at any depth, so "*" matches every file in the tree rather than its top level. Results are files only, never directories, and include hidden and ignored files: a result that fits comes back in modification-time order, while a larger one keeps the modification-time-ordered head.
 
@@ -35,7 +39,7 @@ Use goal tools for one long-running completion objective in the current session.
 
 # Dynamic Cordis Plugins
 
-Dynamic Cordis plugins temporarily extend the current DSH process. A Plugin uses apply(ctx) to consume Services, listen to Events, provide Services, register model Tools, or register browser UI in Slots.
+Dynamic Cordis plugins temporarily extend the current TA process. A Plugin uses apply(ctx) to consume Services, listen to Events, provide Services, register model Tools, or register browser UI in Slots.
 
 - Plugin and Package definitions exist only in the current process. define itself does not modify repository source, configuration, or disk, and definitions do not survive a process restart.
 - The restricted execution environment prevents accidental misuse; it is not a security boundary for malicious code. Services obtained by dynamic code connect to the real runtime.
@@ -114,7 +118,7 @@ return {
 
 ### Data: do not serialize live data
 
-- Services, Events, Slots, Sessions, and their derived Cordis/DSH objects are internal live data, not ordinary JSON that can be dumped.
+- Services, Events, Slots, Sessions, and their derived Cordis/TA objects are internal live data, not ordinary JSON that can be dumped.
 - Do not apply JSON.stringify, structuredClone, recursive enumeration, full copying, or whole-object display to live data.
 - Read only the leaf fields required by the task, then construct the smallest owned data object without Host references.
 
@@ -126,7 +130,7 @@ return {
 
 ## Host and Client
 
-- Host runs in the DSH Node.js process and is appropriate for files, networking, commands, Agent/Session access, Host Events, Services, model Tools, and JSON methods callable by the Client.
+- Host runs in the TA Node.js process and is appropriate for files, networking, commands, Agent/Session access, Host Events, Services, model Tools, and JSON methods callable by the Client.
 - Client runs in the browser page and is appropriate for themes, layout, current page state, Tool cards, and Slot UI.
 - Host and Client communicate through Package-private JSON methods: Host uses harness.handle(method, handler), and Client uses host.call(method, args). The direction is Client→Host, and only lossless JSON may cross it.
 - Client UI must be registered in a queried Slot; apply() cannot directly return a React Element. Query Slots.listSubTree without root to choose from the compact purpose/topology tree, then query the exact root for its full registration contract and props before writing code.
@@ -204,7 +208,7 @@ interface ToolArgsMap {
     /** Workspace-relative files or directories to search; each must exist and stay inside the workspace. */
     paths: string[];
   } & Record<string, JsonValue>;
-  /** Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$DSH_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. A background command without `timeoutMs` is stopped after 10 min, so set your own for longer work. For a server or other process that must stay up, set `service: true`: it has no timeout and runs until you stop it with `job_kill` or the session ends. A command still running after 120s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its `timeoutMs` still counts from the start; without one it is stopped after 10 min), and its output arrives when it ends. Keep working meanwhile and check it with `job_output`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later. */
+  /** Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$TA_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. A background command without `timeoutMs` is stopped after 10 min, so set your own for longer work. For a server or other process that must stay up, set `service: true`: it has no timeout and runs until you stop it with `job_kill` or the session ends. A command still running after 120s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its `timeoutMs` still counts from the start; without one it is stopped after 10 min), and its output arrives when it ends. Keep working meanwhile and check it with `job_output`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later. */
   bash: {
     /** The bash command to execute. */
     command: string;
@@ -223,13 +227,6 @@ interface ToolArgsMap {
     /** Required with sandbox_permissions: one sentence for the user explaining why this exact command needs the wider access. */
     justification?: string;
   } & Record<string, JsonValue>;
-  /** Save the current content of the named files as a checkpoint you can return to. Checkpoints form a tree: each one is a child of where you are now. Omit `files` to re-save every file earlier checkpoints already track. */
-  checkpoint: {
-    /** Short note on what state this is, for example "tests pass". */
-    label?: string;
-    /** Files to capture, relative to the workspace or absolute. Files that do not exist yet are recorded as absent. */
-    files?: string[];
-  } & Record<string, JsonValue>;
   /** Compare the files of a checkpoint (default: the current one) with their present content. Reports which files changed and how many lines were added or removed. */
   checkpoint_diff: {
     /** Checkpoint id such as cp-2. Defaults to the current checkpoint. */
@@ -241,6 +238,19 @@ interface ToolArgsMap {
   checkpoint_restore: {
     /** Checkpoint id such as cp-2. */
     id: string;
+  } & Record<string, JsonValue>;
+  /** Copy one file or one whole directory tree to a new path, leaving the original in place. Symbolic links are refused. */
+  copy_file: {
+    /** Existing file or directory to copy. */
+    from: string;
+    /** Final path of the result, not its parent directory. Missing parent directories are created. */
+    to: string;
+    /** Replace an existing destination FILE. A destination directory is never replaced. Defaults to false. */
+    overwrite?: boolean;
+    /** The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval. */
+    sandbox_permissions?: "workspace-write" | "danger-full-access";
+    /** Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access. */
+    justification?: string;
   } & Record<string, JsonValue>;
   /** Define an immutable Cordis Package. For a new Plugin, use kind:"new" and provide only a semantic prefix of 3–6 lowercase English letters; the Host returns the final pluginId and packageId. To modify an existing Plugin, use kind:"existing" with its exact pluginId to append a Package without overwriting older versions. Provide at least one of code.host and code.client. Each value is a plain JavaScript function body that returns a Cordis Plugin; no TypeScript, JSX, or import transformation occurs. Query Inspect before depending on a Service, Event, Builtin, Slot, or token. Define only validates parameters and syntax and records source: it does not request approval, execute apply, or change currentPackageId. On success, call cordis_run with the returned IDs. */
   cordis_define: {
@@ -319,7 +329,7 @@ interface ToolArgsMap {
     /** Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access. */
     justification?: string;
   } & Record<string, JsonValue>;
-  /** Edit an existing UTF-8 text file by replacing literal text. */
+  /** Change part of an existing UTF-8 text file by replacing literal text. Read the file first, unless you created or edited it in this session. old_string must match the file exactly, including indentation, without the line numbers that read adds, and must occur exactly once unless replace_all is true: include enough surrounding lines to make it unique. Returns a confirmation, not the new content. When it fails, the file is unchanged. */
   edit: {
     /** Path to edit, resolved by the filesystem backend. */
     file_path: string;
@@ -338,6 +348,11 @@ interface ToolArgsMap {
   exit_plan_mode: {
     /** The complete plan, as markdown, starting with a # heading that names it. */
     plan: string;
+  } & Record<string, JsonValue>;
+  /** Report whether a path exists and what it is: type (file, directory, symbolic link), size in bytes, and for a directory its number of files and subdirectories. Never reads file content. */
+  file_info: {
+    /** Path to inspect. */
+    path: string;
   } & Record<string, JsonValue>;
   /** Read the current same-session goal, including its exact id/revision, objective, phase, completed continuation rounds, round limit, blocker reason when present, and whether another continuation is armed. Call this before updating a goal. */
   get_goal: Record<string, JsonValue>;
@@ -385,9 +400,31 @@ interface ToolArgsMap {
     /** children (default) lists direct children only; descendants walks the complete tree below you. */
     scope?: "children" | "descendants";
   } & Record<string, JsonValue>;
+  /** Create a directory and any missing parent directories. Succeeds without change when the directory already exists. */
+  make_dir: {
+    /** Directory to create. */
+    path: string;
+    /** The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval. */
+    sandbox_permissions?: "workspace-write" | "danger-full-access";
+    /** Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access. */
+    justification?: string;
+  } & Record<string, JsonValue>;
+  /** Move or rename one file or one whole directory tree. Also use it to rename in place: give the new path. Symbolic links are refused. */
+  move_file: {
+    /** Existing file or directory to move or rename. */
+    from: string;
+    /** Final path of the result, not its parent directory. Missing parent directories are created. */
+    to: string;
+    /** Replace an existing destination FILE. A destination directory is never replaced. Defaults to false. */
+    overwrite?: boolean;
+    /** The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval. */
+    sandbox_permissions?: "workspace-write" | "danger-full-access";
+    /** Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access. */
+    justification?: string;
+  } & Record<string, JsonValue>;
   /** Apply one exact literal replacement to several existing UTF-8 files atomically. No regex or AST matching is performed. */
   multi_file_edit: {
-    /** One entry per file; paths must be unique and stay inside the workspace. */
+    /** One entry per edit. A file may appear in several entries: they apply in order and each sees the previous result. Paths stay inside the workspace. */
     edits: {
       /** Existing file, relative to the workspace or absolute. */
       file_path: string;
@@ -408,7 +445,7 @@ interface ToolArgsMap {
     /** Optional positive safe-integer round cap, bounded by the deployment ceiling. */
     maxRounds?: number;
   } & Record<string, JsonValue>;
-  /** Read a UTF-8 text file and return line-numbered content. */
+  /** Read a UTF-8 text file. Returns its lines numbered from 1, and the total line count. One call returns at most 2000 lines and 50 KB, and cuts lines longer than 2000 characters; pass offset to continue. Read a file with this tool, not a shell command, before changing it: the file-editing tools may refuse an existing file that has not been read. */
   read: {
     /** Path to read, resolved by the filesystem backend. */
     file_path: string;
@@ -446,7 +483,7 @@ interface ToolArgsMap {
     /** The message to deliver to the agent. */
     message: string;
   } & Record<string, JsonValue>;
-  /** Load the full instructions for an available skill. Call this with the exact skill name from the session skill catalog before acting on a task that names or clearly matches that skill. */
+  /** Load the full instructions for an available skill before planning or editing. Call this with the exact skill name from the session skill catalog whenever the task falls in a domain a listed skill describes, or names a skill. If a loaded skill links playbooks or references under its resourceBase directory, read the ones the task needs before implementing. */
   skill: {
     /** The exact skill name from the available skills list. */
     name: string;
@@ -459,8 +496,6 @@ interface ToolArgsMap {
     prompt: string;
     /** Whether to run in the background and return a durable subagent id immediately. Defaults to true. Set false to wait for the result when your next action depends on it. */
     run_in_background?: boolean;
-    /** Run a server or other process meant to stay up (dev server, watcher, tunnel) in the background with no timeout. It runs until you stop it with job_kill or the session ends. Implies run_in_background; do not set timeoutMs. */
-    service?: boolean;
   } & Record<string, JsonValue>;
   /** Delegate a task to a subagent that inherits this conversation: a child agent seeded with all completed turns so far (it does not see the current in-flight turn). Use this when the subtask builds on this conversation's context — a follow-up analysis, a review, a continuation — without consuming this conversation's context for the work itself. You receive its result, not its intermediate steps. This call waits for the subagent and returns its result. */
   subagent_fork: {
@@ -551,7 +586,7 @@ interface ToolArgsMap {
     /** Optional JSON input exposed to the script as the `args` global (wrap a bare list as a field, e.g. {"files": [...]}). */
     args?: Record<string, JsonValue>;
   } & Record<string, JsonValue>;
-  /** Create or fully replace a UTF-8 text file. */
+  /** Create a UTF-8 text file, or replace the whole content of an existing one. content is the complete new file: anything left out is deleted. Missing parent directories are created. Read an existing file before overwriting it. To change only part of a file, use a targeted edit instead. Returns whether the file was created or updated, not its content. */
   write: {
     /** Path to write, resolved by the filesystem backend. */
     file_path: string;
@@ -603,11 +638,14 @@ interface ToolOutputMap {
     movedToBackground?: boolean;
     startedAt?: number;
     waitedMs?: number;
+    service?: boolean;
+    timeoutMs?: number;
   } | {
     kind: "foreground";
     exitCode: number | null;
     signal: string | null;
     timedOut: boolean;
+    outputHeldOpen?: boolean;
     aborted: boolean;
     timeoutMs: number;
     stdout: {
@@ -627,11 +665,6 @@ interface ToolOutputMap {
       runnerFailed?: boolean;
     };
   };
-  checkpoint: {
-    id: string;
-    parent?: string;
-    files: number;
-  };
   checkpoint_diff: {
     report: string;
   };
@@ -642,6 +675,15 @@ interface ToolOutputMap {
     restored: number;
     removed: number;
     id: string;
+  };
+  copy_file: {
+    operation: "move" | "copy";
+    kind: "file" | "directory";
+    from: string;
+    to: string;
+    files: number;
+    directories: number;
+    replaced: boolean;
   };
   cordis_define: {
     pluginId: string;
@@ -690,6 +732,15 @@ interface ToolOutputMap {
   exit_plan_mode: {
     approved: true;
   };
+  file_info: {
+    path: string;
+    exists: boolean;
+    type: "file" | "directory" | "symlink" | "other" | "missing";
+    size?: number;
+    files?: number;
+    directories?: number;
+    linksTo?: string;
+  };
   get_goal: {
     goal: null;
   } | {
@@ -729,6 +780,7 @@ interface ToolOutputMap {
       label: string;
       status: "running" | "stopping" | "completed" | "killed" | "failed";
       detail?: string;
+      service?: boolean;
       startedAt: number;
       finishedAt?: number;
       runningMs: number;
@@ -741,6 +793,7 @@ interface ToolOutputMap {
     label: string;
     status: "running" | "stopping" | "completed" | "killed" | "failed";
     detail?: string;
+    service?: boolean;
     startedAt: number;
     finishedAt?: number;
     runningMs: number;
@@ -754,6 +807,7 @@ interface ToolOutputMap {
       label: string;
       status: "running" | "stopping" | "completed" | "killed" | "failed";
       detail?: string;
+      service?: boolean;
       startedAt: number;
       finishedAt?: number;
       runningMs: number;
@@ -774,6 +828,19 @@ interface ToolOutputMap {
     parent?: string;
     depth?: number;
   })[];
+  make_dir: {
+    path: string;
+    created: boolean;
+  };
+  move_file: {
+    operation: "move" | "copy";
+    kind: "file" | "directory";
+    from: string;
+    to: string;
+    files: number;
+    directories: number;
+    replaced: boolean;
+  };
   multi_file_edit: {
     mode: "preview" | "apply";
     atomic: boolean;

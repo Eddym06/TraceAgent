@@ -147,4 +147,16 @@ describe('revertThroughJournal', () => {
     expect(await revertThroughJournal(refused, 's', 1, ['a.ts'])).toEqual(unavailable)
     expect(empty).toHaveBeenCalledOnce()
   })
+
+  it('sends a turn with unrecorded changes to the undo dialog instead of reverting it', async () => {
+    const review = { reverted: [], failed: [{ path: 'src/a.ts', reason: 'review' }] }
+    const untracked = vi.fn().mockResolvedValue({ ...report(['src/a.ts']), untracked: ['bash'] })
+    const gap = vi.fn().mockResolvedValue({ ...report(['src/a.ts']), coverage: ['external-change-detected'] })
+
+    expect(await revertThroughJournal(untracked, 's', 2, ['src/a.ts'])).toEqual(review)
+    expect(await revertThroughJournal(gap, 's', 2, ['src/a.ts'])).toEqual(review)
+    // Only the dry run ran; nothing was written.
+    expect(untracked).toHaveBeenCalledOnce()
+    expect(gap).toHaveBeenCalledOnce()
+  })
 })

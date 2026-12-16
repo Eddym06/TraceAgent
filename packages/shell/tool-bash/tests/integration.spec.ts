@@ -198,7 +198,7 @@ describe('bash tool through the agent loop', () => {
 
     const firstResult = findEvent(events(agent), 'tool/result')
     expect(firstResult.data.message.content[0].isError).toBe(false)
-    expect(resultText(firstResult)).toBe('started background job bash-1')
+    expect(resultText(firstResult)).toMatch(/^started background job bash-1; it is stopped after 10 min/)
     // The turn closed with the task still running, so the notice cannot exist yet.
     const isNotice = (e: SessionEvent): e is SessionEvent<'user/message'> =>
       e.type === 'user/message' && e.data.source.kind === 'plugin'

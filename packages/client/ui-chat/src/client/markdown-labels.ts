@@ -7,6 +7,7 @@ import type { ChatViewSlotProps } from './contract/slots.ts'
  * Build the complete Markdown chrome copy for one locale revision.
  * @param t - Chat locale seat.
  * @returns Labels for code fences and footnotes.
+ * @param onRunTerminalCommand - runs a command the user clicked in a code block.
  */
 export function markdownLabels(
   t: ChatViewSlotProps['t'],

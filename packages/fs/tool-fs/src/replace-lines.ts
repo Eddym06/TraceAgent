@@ -10,10 +10,9 @@ import type { Context } from '@eddym06/cordis'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { DiffCallView, DiffResultView, ToolResult } from '@eddym06/traceagent-tools'
 import { FsError } from '@eddym06/traceagent-fs'
-import type { FsWriteIntent, FsWriteOutcome } from '@eddym06/traceagent-fs'
-import { changedLineCounts, computeHunkDiffs, diffsFromMeta } from './diff.ts'
-import { remediateFsError } from './error.ts'
-import { describeMutations, runMutation, validatesMutations } from './mutation.ts'
+import type { FsWriteIntent } from '@eddym06/traceagent-fs'
+import { BEFORE_AFTER_SCHEMA, appliedDiffView, changePresentation } from './diff.ts'
+import { describeMutations, runObservedMutation, validatesMutations } from './mutation.ts'
 import { sessionResolveOptions } from './session-cwd.ts'
 import type { FsSandboxController } from './sandbox.ts'
 
@@ -242,27 +241,12 @@ export function applyReplaceLinesTool(ctx: Context, sandbox: FsSandboxController
       ...sandbox.escalationModes.length > 0 ? sandbox.schemaFields() : {},
     },
     output: {
-      schema: {
-        type: 'object',
-        additionalProperties: false,
-        properties: {
-          path: { type: 'string', required: true },
-          before: { type: 'string', required: true },
-          after: { type: 'string', required: true },
-        },
-      },
+      schema: BEFORE_AFTER_SCHEMA,
       render: (args, value) => [{
         type: 'text',
         text: formatReplaceLinesOutput(value.path, args.start_line, args.end_line, replacementLines(args.new_text ?? '').length),
       }],
-      presentationMeta: (args, value) => {
-        const delta = changedLineCounts(value.before, value.after)
-        return {
-          diffs: computeHunkDiffs(args.file_path, value.before, value.after)
-            .map(({ path, oldText, newText }) => ({ path, oldText, newText })),
-          fileDeltas: [{ path: args.file_path, linesAdded: delta.added, linesRemoved: delta.removed }],
-        }
-      },
+      presentationMeta: (args, value) => changePresentation(args.file_path, value.before, value.after),
     },
     async execute(args: ReplaceLinesToolArgs, exec) {
       const input = parseReplaceLinesArgs(args)
@@ -273,31 +257,23 @@ export function applyReplaceLinesTool(ctx: Context, sandbox: FsSandboxController
         input.filePath,
         await sessionResolveOptions(ctx, exec, input.filePath, sandboxPolicy?.workspaceRoot),
       )
-      const mutated = await runMutation(ctx, exec, target, async () => {
-        let written: FsWriteOutcome
-        try {
-          const info = await ctx.fs.stat(target, exec.signal)
-          if (info === undefined) throw new FsError(`cannot edit "${target.displayPath}": not found`, 'FS_NOT_FOUND')
-          if (info.type !== 'file') throw new FsError(`cannot edit "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
-          // The policy's write intent says `createIfAbsent` for a file it has not
-          // seen read; this tool never creates, so that answer means "not read".
-          const intent = await ctx.waterfall('fs/write-intent', target, exec, () => undefined)
-          if (intent?.kind === 'createIfAbsent') {
-            throw new FsError(`cannot edit "${target.displayPath}": file has not been read`, 'FS_NOT_OBSERVED')
-          }
-          // Without a policy the version just stat'ed guards the read-splice-write
-          // cycle, so a concurrent change fails as stale instead of being lost.
-          const guard: FsWriteIntent = intent ?? { kind: 'replaceIfVersion', version: info.version }
-          const raw = await ctx.fs.readText(target, exec.signal)
-          const spliced = spliceLines(raw, input.startLine, input.endLine, input.newText, input.expectedText)
-          written = await ctx.fs.writeText(target, spliced.content, guard, exec.signal, sandboxPolicy)
-        } catch (error: unknown) {
-          throw remediateFsError(sandbox.mapError(error, sandboxPolicy), target.displayPath)
+      const outcome = await runObservedMutation(ctx, exec, target, sandbox, sandboxPolicy, async () => {
+        const info = await ctx.fs.stat(target, exec.signal)
+        if (info === undefined) throw new FsError(`cannot edit "${target.displayPath}": not found`, 'FS_NOT_FOUND')
+        if (info.type !== 'file') throw new FsError(`cannot edit "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
+        // The policy's write intent says `createIfAbsent` for a file it has not
+        // seen read; this tool never creates, so that answer means "not read".
+        const intent = await ctx.waterfall('fs/write-intent', target, exec, () => undefined)
+        if (intent?.kind === 'createIfAbsent') {
+          throw new FsError(`cannot edit "${target.displayPath}": file has not been read`, 'FS_NOT_OBSERVED')
         }
-        return { value: written }
-      }, sandboxPolicy)
-      const outcome = mutated.value
-      ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
+        // Without a policy the version just stat'ed guards the read-splice-write
+        // cycle, so a concurrent change fails as stale instead of being lost.
+        const guard: FsWriteIntent = intent ?? { kind: 'replaceIfVersion', version: info.version }
+        const raw = await ctx.fs.readText(target, exec.signal)
+        const spliced = spliceLines(raw, input.startLine, input.endLine, input.newText, input.expectedText)
+        return await ctx.fs.writeText(target, spliced.content, guard, exec.signal, sandboxPolicy)
+      })
       return {
         path: target.displayPath,
         // An update always reports the prior text; the file existed when it was read.
@@ -318,10 +294,7 @@ export function applyReplaceLinesTool(ctx: Context, sandbox: FsSandboxController
     // Applied metadata replaces the call-time snippet; errors or malformed replay metadata use
     // the generic result rendering.
     presentResult(args, result: ToolResult): DiffResultView | undefined {
-      if (result.isError) return undefined
-      const diffs = diffsFromMeta(result.meta)
-      if (diffs === undefined) return undefined
-      return { card: 'diff', title: `Edit ${args.file_path}`, diffs }
+      return appliedDiffView(args.file_path, result)
     },
   }))
 }

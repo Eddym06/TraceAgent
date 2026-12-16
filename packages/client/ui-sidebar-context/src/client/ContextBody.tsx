@@ -154,6 +154,7 @@ export function Occupancy({ useProjection, t }: Pick<ContextProps, 'useProjectio
   )
 }
 
+/* jscpd:ignore-start -- the MCP token rows follow the MCP overview section; the sidebar plugin does not depend on settings plugins. */
 /** The tokens each MCP server's tool definitions cost every request, and their total. */
 export function McpTokens({ list, t }: ContextSource & Pick<ContextProps, 't'>): ReactNode {
   const [snapshot, setSnapshot] = useState<McpManagerSnapshot | 'failed' | undefined>(undefined)
@@ -186,3 +187,4 @@ export function McpTokens({ list, t }: ContextSource & Pick<ContextProps, 't'>):
     </>
   )
 }
+/* jscpd:ignore-end */

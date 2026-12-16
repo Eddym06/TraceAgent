@@ -27,6 +27,7 @@ export type SkillsOverviewSectionProps =
   & SkillsOverviewSectionInjected
   & PropsLocale<typeof NS>
 
+/* jscpd:ignore-start -- the Skills overview follows the MCP overview row for row; each is a standalone client plugin. */
 /**
  * Render the Skills block.
  * @param props - the owner's dismiss, the plugin's operations, and copy.
@@ -61,3 +62,4 @@ export function SkillsOverviewSection({ dismiss, list, manage, t }: SkillsOvervi
     </section>
   )
 }
+/* jscpd:ignore-end */

@@ -181,7 +181,11 @@ export class PermissionPresetSettingsController {
     this.describeFace.acceptView(response.value)
   }
 
-  /** Persist one confirmation-rule toggle under `confirmBefore`. */
+  /**
+   * Persist one confirmation-rule toggle under `confirmBefore`.
+   * @param rule - confirmation rule to change.
+   * @param enabled - whether the rule is on.
+   */
   async setConfirmRule(rule: keyof ConfirmBeforeState, enabled: boolean): Promise<void> {
     const state = this.store.getSnapshot()
     const view = this.describeFace.getSnapshot().view?.namespaces

@@ -63,7 +63,11 @@ const INHERITED_ENV = [
   'APPDATA', 'LOCALAPPDATA', 'LANG', 'LC_ALL', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy',
 ]
 
-/** Kill a child and everything under it. */
+/**
+ * Kill a child and everything under it.
+ * @param child - child process whose tree is stopped.
+ * @param sync - whether to wait for the process tree to exit.
+ */
 export function killTree(child: ChildProcess, sync = false): void {
   if (child.pid === undefined || child.exitCode !== null) return
   if (process.platform === 'win32') {
@@ -112,7 +116,10 @@ export class ObscuraSupervisor {
     void this.loop()
   }
 
-  /** Current status snapshot. */
+  /**
+   * Current status snapshot.
+   * @returns the current status.
+   */
   status(): SupervisorStatus {
     return {
       state: this.state,
@@ -127,6 +134,9 @@ export class ObscuraSupervisor {
   /**
    * Resolve with the endpoint once the server is ready, waiting up to `timeoutMs`.
    * @throws {@link WebError} `WEB_PROVIDER_UNAVAILABLE` with the current state and last error when it never becomes ready.
+   * @param timeoutMs - longest time to wait, in milliseconds.
+   * @param signal - aborts the work when signalled.
+   * @returns resolves with the running endpoint.
    */
   whenReady(timeoutMs: number, signal?: AbortSignal): Promise<ObscuraEndpoint> {
     if (this.state === 'ready' && this.endpoint !== undefined) return Promise.resolve(this.endpoint)

@@ -308,6 +308,9 @@ export default withMermaid({
     ['script', {}, scrollbarScript],
   ],
   cleanUrls: true,
+  // Tool descriptions quote local dev-server URLs such as http://localhost:3000
+  // as examples; they are not site links.
+  ignoreDeadLinks: 'localhostLinks',
   srcDir: '.generated',
   cacheDir: '.cache',
   outDir: '.dist',

@@ -53,6 +53,7 @@ export function buildOtherSessionsDigest(
   awaySince: number,
   currentSessionId: string,
 ): OtherSessionsDigest | undefined {
+  /* jscpd:ignore-start -- client plugins may not import each other at runtime, so chat keeps this copy. */
   const finished: { id: string; title: string; updatedAt: number }[] = []
   let running = 0
   for (const id of state.ids) {
@@ -69,6 +70,7 @@ export function buildOtherSessionsDigest(
     finishedCount: finished.length,
     running,
   }
+  /* jscpd:ignore-end */
 }
 
 /**
@@ -141,6 +143,7 @@ export function buildSessionDigest(
   }
 }
 
+/* jscpd:ignore-start -- client plugins may not import each other at runtime, so chat keeps this copy. */
 /**
  * Track when the user returns to the open tab after at least `thresholdMs` hidden.
  * @param thresholdMs - minimum hidden duration before offering a digest.
@@ -168,3 +171,4 @@ export function useSessionAwaySince(
   const dismiss = useCallback(() => { setAwaySince(undefined) }, [])
   return { awaySince, dismiss }
 }
+/* jscpd:ignore-end */

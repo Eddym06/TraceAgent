@@ -383,7 +383,7 @@ describe('BashTerminalBackend startup rollback', () => {
       () => session,
     )
     expect(await backend.spawn(spec(agent(ctx)))).toBe(session)
-    expect(sent).toMatchObject({ text: ENCODING_PREAMBLE + PWSH_PROMPT_SETUP, submit: true })
+    expect(sent).toMatchObject({ text: `${ENCODING_PREAMBLE.trimEnd()}; ${PWSH_PROMPT_SETUP}`, submit: true })
     expect(session.motd).toBe('setup-echo ta> ')
     expect(spawned?.env).toMatchObject({
       TERM: 'dumb', NO_COLOR: '1', TA_SHELL: '1', TA_SESSION_ID: 'agent', TA_PTY_SESSION_ID: 'pty-1',

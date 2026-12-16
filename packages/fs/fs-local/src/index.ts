@@ -39,7 +39,7 @@ import {
   streamWholeText,
   writeFileAtomic,
 } from './fsio.ts'
-import type { FsIoInternals } from './fsio.ts'
+import type { FsIoInternals, PathInfo } from './fsio.ts'
 
 /** Configuration for the local filesystem backend. */
 export interface Config {
@@ -53,6 +53,31 @@ export interface Config {
 }
 
 type ResolvedConfig = Required<Config>
+
+/**
+ * Probe a write target and enforce the caller's write intent before any bytes move.
+ * @param target - Resolved file target.
+ * @param expected - Optional intent: replace at a known version, or create only when absent.
+ * @returns The current file state, or null when the file does not exist yet.
+ */
+async function probeWritable(target: FsTarget, expected: FsWriteIntent | undefined): Promise<PathInfo | null> {
+  const existing = await probe(target.targetKey)
+  if (existing && existing.type !== 'file') {
+    throw new FsError(`cannot write "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
+  }
+  if (expected?.kind === 'replaceIfVersion') {
+    // Stale guard: the file must still exist at the version the owner observed.
+    if (!existing) throw new FsError(`cannot write "${target.displayPath}": file no longer exists`, 'FS_STALE_VERSION')
+    if (existing.version !== expected.version) {
+      throw new FsError(`cannot write "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
+    }
+  } else if (expected?.kind === 'createIfAbsent' && existing) {
+    // createIfAbsent onto an existing file: a blind overwrite — require a read first.
+    throw new FsError(`cannot overwrite existing "${target.displayPath}" without reading it first`, 'FS_NOT_OBSERVED')
+  }
+  // No expectation means an unconditional but still atomic write.
+  return existing
+}
 const DEFAULT_DIFF_BASIS_MAX_BYTES = 10 * 1024 * 1024
 const MAX_DIFF_BASIS_BYTES = Math.min(
   bufferConstants.MAX_LENGTH,
@@ -175,6 +200,37 @@ export class LocalFileSystem extends FileSystem {
     }))
   }
 
+  /**
+   * Write `content` atomically under the mutation hooks and report the new version.
+   * @param target - Resolved file target.
+   * @param content - Text or bytes to store.
+   * @param existing - The file's state before the write, or null when absent.
+   * @param expected - Write intent the caller checked against `existing`.
+   * @param signal - Optional cancellation signal.
+   * @returns The version the file has after the write.
+   */
+  private async commitWrite(
+    target: FsTarget,
+    content: string | Uint8Array,
+    existing: PathInfo | null,
+    expected: FsWriteIntent | undefined,
+    signal: AbortSignal | undefined,
+  ) {
+    await this.beforeMutate(target, 'write')
+    await writeFileAtomic(
+      target.targetKey,
+      content,
+      existing?.mode,
+      signal,
+      this.internals,
+      expected?.kind === 'createIfAbsent' ? { displayPath: target.displayPath } : undefined,
+    )
+    const after = await probe(target.targetKey)
+    const version = this.versionAfterWrite(after, target)
+    this.afterMutate(target, { kind: 'present', version })
+    return version
+  }
+
   override async writeText(
     target: FsTarget,
     content: string,
@@ -182,22 +238,7 @@ export class LocalFileSystem extends FileSystem {
     signal?: AbortSignal,
   ): Promise<FsWriteOutcome> {
     return this.withLock(target.targetKey, async () => {
-      const existing = await probe(target.targetKey)
-      if (existing && existing.type !== 'file') {
-        throw new FsError(`cannot write "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
-      }
-
-      if (expected?.kind === 'replaceIfVersion') {
-        // Stale guard: the file must still exist at the version the owner observed.
-        if (!existing) throw new FsError(`cannot write "${target.displayPath}": file no longer exists`, 'FS_STALE_VERSION')
-        if (existing.version !== expected.version) {
-          throw new FsError(`cannot write "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
-        }
-      } else if (expected?.kind === 'createIfAbsent' && existing) {
-        // createIfAbsent onto an existing file: a blind overwrite — require a read first.
-        throw new FsError(`cannot overwrite existing "${target.displayPath}" without reading it first`, 'FS_NOT_OBSERVED')
-      }
-      // No expectation means an unconditional but still atomic write.
+      const existing = await probeWritable(target, expected)
 
       // Capture an optional contextual-diff basis before the write. The bounded
       // reader checks the opened file itself, so an external replacement after
@@ -209,18 +250,7 @@ export class LocalFileSystem extends FileSystem {
       const before = diffable
         ? await readTextForDiff(target.targetKey, this.config.diffBasisMaxBytes, signal)
         : null
-      await this.beforeMutate(target, 'write')
-      await writeFileAtomic(
-        target.targetKey,
-        content,
-        existing?.mode,
-        signal,
-        this.internals,
-        expected?.kind === 'createIfAbsent' ? { displayPath: target.displayPath } : undefined,
-      )
-      const after = await probe(target.targetKey)
-      const version = this.versionAfterWrite(after, target)
-      this.afterMutate(target, { kind: 'present', version })
+      const version = await this.commitWrite(target, content, existing, expected, signal)
       return {
         operation: existing ? 'update' : 'create',
         version,
@@ -240,30 +270,8 @@ export class LocalFileSystem extends FileSystem {
     signal?: AbortSignal,
   ): Promise<FsBytesWriteOutcome> {
     return this.withLock(target.targetKey, async () => {
-      const existing = await probe(target.targetKey)
-      if (existing && existing.type !== 'file') {
-        throw new FsError(`cannot write "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
-      }
-      if (expected?.kind === 'replaceIfVersion') {
-        if (!existing) throw new FsError(`cannot write "${target.displayPath}": file no longer exists`, 'FS_STALE_VERSION')
-        if (existing.version !== expected.version) {
-          throw new FsError(`cannot write "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
-        }
-      } else if (expected?.kind === 'createIfAbsent' && existing) {
-        throw new FsError(`cannot overwrite existing "${target.displayPath}" without reading it first`, 'FS_NOT_OBSERVED')
-      }
-      await this.beforeMutate(target, 'write')
-      await writeFileAtomic(
-        target.targetKey,
-        content,
-        existing?.mode,
-        signal,
-        this.internals,
-        expected?.kind === 'createIfAbsent' ? { displayPath: target.displayPath } : undefined,
-      )
-      const after = await probe(target.targetKey)
-      const version = this.versionAfterWrite(after, target)
-      this.afterMutate(target, { kind: 'present', version })
+      const existing = await probeWritable(target, expected)
+      const version = await this.commitWrite(target, content, existing, expected, signal)
       return {
         operation: existing ? 'update' : 'create',
         version,

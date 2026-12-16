@@ -251,7 +251,13 @@ function abortedBeforeDispatchResult(): ToolExecutionResult {
   }
 }
 
-/** Create the per-turn capture coordinator used by the agent lifecycle event. */
+/**
+ * Create the per-turn capture coordinator used by the agent lifecycle event.
+ * @param store - checkpoint store to read and write.
+ * @param workspaceBranchViews - registry of per-session branch workspaces.
+ * @param operations - store operations the service calls.
+ * @returns the per-turn capture coordinator used by the agent lifecycle event.
+ */
 export function createWorkspaceTurnCheckpointService(
   store: CheckpointStore,
   workspaceBranchViews: BranchViewRegistry,

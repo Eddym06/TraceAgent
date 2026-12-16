@@ -7,7 +7,9 @@ import { pathToFileURL } from 'node:url'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { forwardBrowserViewer, isBrowserViewerPath } from '../../desktop-host/src/browser-routes.ts'
 import { DesktopHostProcess } from '../src/host-process.ts'
-import { sameOrigin } from '../../../packages/browser/tool-browser/src/viewer.ts'
+import { sameOrigin, tokenMatches } from '../../../packages/browser/tool-browser/src/viewer.ts'
+
+const TOKEN = 'launch-token'
 
 let server: Server
 let port: number
@@ -25,6 +27,11 @@ beforeAll(async () => {
         headers: req.headers,
         body,
         sameOrigin: sameOrigin(req),
+      }
+      if (!tokenMatches(req, TOKEN)) {
+        res.statusCode = 401
+        res.end('unauthorized')
+        return
       }
       if (req.method === 'POST' && !seen.sameOrigin) {
         res.statusCode = 403
@@ -58,18 +65,29 @@ describe('desktop browser viewer forwarding', () => {
   })
 
   it('returns the web server response for the same path and query', async () => {
-    const response = await forwardBrowserViewer(new Request('traceagent-app://app/_ta/browser/s/a/viewer?theme=dark'), port)
+    const response = await forwardBrowserViewer(new Request('traceagent-app://app/_ta/browser/s/a/viewer?theme=dark'), port, TOKEN)
     expect(response.headers.get('content-type')).toBe('text/javascript; charset=utf-8')
     expect(await response.text()).toBe('player')
     expect(seen.url).toBe('/_ta/browser/s/a/viewer?theme=dark')
     expect(seen.headers.host).toBe(`127.0.0.1:${String(port)}`)
+    expect(seen.headers['x-ta-viewer-token']).toBe(TOKEN)
+  })
+
+  it('sends the launch token in place of any token the page supplies', async () => {
+    const response = await forwardBrowserViewer(new Request('traceagent-app://app/_ta/browser/s/a/status', {
+      headers: { 'x-ta-viewer-token': 'forged' },
+    }), port, TOKEN)
+    expect(response.status).toBe(200)
+    expect(seen.headers['x-ta-viewer-token']).toBe(TOKEN)
+    const stale = await forwardBrowserViewer(new Request('traceagent-app://app/_ta/browser/s/a/status'), port, 'other-launch')
+    expect(stale.status).toBe(401)
   })
 
   it('forwards a body and rewrites only the application origin', async () => {
     const post = async (origin: string): Promise<void> => {
       await forwardBrowserViewer(new Request('traceagent-app://app/_ta/browser/s/a/nav', {
         method: 'POST', headers: { origin }, body: '{"action":"reload"}',
-      }), port)
+      }), port, TOKEN)
     }
     await post('traceagent-app://app')
     expect(seen.body).toBe('{"action":"reload"}')
@@ -84,7 +102,7 @@ describe('desktop browser viewer forwarding', () => {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: '{"action":"back"}',
-    }), port)
+    }), port, TOKEN)
     expect(customScheme.status).toBe(200)
     expect(seen.body).toBe('{"action":"back"}')
     expect(seen.headers.origin).toBe(`http://127.0.0.1:${String(port)}`)
@@ -94,7 +112,7 @@ describe('desktop browser viewer forwarding', () => {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' },
       body: '{"action":"back"}',
-    }), port)
+    }), port, TOKEN)
     expect(crossSite.status).toBe(403)
     expect(seen.sameOrigin).toBe(false)
   })
@@ -154,7 +172,7 @@ async function dispatch(streamId, meta, body) {
     headers: new Headers(meta.headers),
     ...(body === null ? {} : { body, duplex: 'half' }),
   })
-  const res = await forwardBrowserViewer(req, ${String(port)})
+  const res = await forwardBrowserViewer(req, ${String(port)}, ${JSON.stringify(TOKEN)})
   const bytes = Buffer.from(await res.arrayBuffer())
   responsePipe.write(responseFrame(1, streamId, Buffer.from(JSON.stringify({ status: res.status, headers: [...res.headers.entries()], hasBody: bytes.length > 0 }))))
   if (bytes.length > 0) responsePipe.write(responseFrame(2, streamId, bytes))

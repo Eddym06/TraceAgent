@@ -22,6 +22,7 @@ interface LeaseRecord {
   acquiredAt: number
 }
 
+/** Lease that lets one process change a root's checkpoints. */
 export interface MutationLease {
   assertHealthy(): void
   release(): Promise<void>
@@ -31,6 +32,7 @@ function keyFor(root: string): string {
   return createHash('sha256').update(resolve(root)).digest('hex')
 }
 
+/** Operations for checking whether a lease owner's process is alive. */
 export interface ProcessProbeOperations {
   run(command: string, args?: string[]): Promise<string>
   read(path: string): Promise<string>
@@ -44,6 +46,13 @@ const HOST_PROCESS_PROBE: ProcessProbeOperations = {
   async read(path) { return await readFile(path, 'utf8') },
 }
 
+/**
+ * Read when a process started, so a reused process id is not mistaken for the owner.
+ * @param pid - process id to check.
+ * @param platform - platform whose process table is read.
+ * @param operations - process probe operations.
+ * @returns resolves with the process start identity, or `undefined` when the process is gone.
+ */
 export async function processStartIdentity(
   pid: number, platform = process.platform, operations = HOST_PROCESS_PROBE,
 ): Promise<string | undefined> {
@@ -89,6 +98,12 @@ export async function processStartIdentity(
   throw new LeaseUnsupportedError(`reliable process-start identity is unavailable on ${platform}`)
 }
 
+/**
+ * Write the file that names a lease's owner.
+ * @param path - owner file to write.
+ * @param record - lease owner record.
+ * @param replace - moves the temporary file into place.
+ */
 export async function writeLeaseOwnerFile(
   path: string, record: LeaseRecord, replace: (temporary: string, path: string) => Promise<void> = rename,
 ): Promise<void> {
@@ -124,6 +139,15 @@ async function linkWithRetry(existingPath: string, newPath: string): Promise<voi
   }
 }
 
+/**
+ * Remove a lease whose owner process is gone.
+ * @param lockPath - lease lock file.
+ * @param heartbeatPath - lease heartbeat file.
+ * @param recoveryPath - file used while reclaiming.
+ * @param probe - reads a process start identity.
+ * @param hardLink - creates a hard link.
+ * @returns resolves `true` when the lease was stale and is now free.
+ */
 export async function reclaimIfStale(
   lockPath: string,
   heartbeatPath: string,
@@ -167,6 +191,7 @@ export async function reclaimIfStale(
   }
 }
 
+/** Store internals that manage lease files. */
 export interface LeaseInternals {
   probe?: (pid: number) => Promise<string | undefined>
   hardLink?: (existingPath: string, newPath: string) => Promise<void>
@@ -174,7 +199,15 @@ export interface LeaseInternals {
   writeOwner?: typeof writeLeaseOwnerFile
 }
 
-/** Acquire the cross-process mutation lease described by the Fase 0 policy. */
+/**
+ * Acquire the cross-process mutation lease described by the Fase 0 policy.
+ * @param storePath - directory that holds the checkpoint store.
+ * @param root - workspace root directory.
+ * @param owner - agent that owns the work.
+ * @param waitMs - how long to wait, in milliseconds.
+ * @param internals - store internals that own the lease file.
+ * @returns resolves with the held lease.
+ */
 export async function acquireMutationLease(
   storePath: string,
   root: string,
@@ -245,6 +278,12 @@ export async function acquireMutationLease(
   }
 }
 
+/**
+ * The lock file that guards a root's lease.
+ * @param storePath - directory of the checkpoint store.
+ * @param root - workspace root the lease guards.
+ * @returns the lock file path.
+ */
 export function leaseLockPath(storePath: string, root: string): string {
   return join(resolve(storePath), 'locks', `${keyFor(root)}.lock`)
 }

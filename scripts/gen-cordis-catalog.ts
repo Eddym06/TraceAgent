@@ -575,6 +575,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SystemPrompt: 'system-prompt.md',
   ToolProviderResult: 'system-prompt.md',
   JobDoneListener: 'jobs.md',
+  InterruptedJob: 'jobs.md',
   JobId: 'jobs.md',
   JobPeek: 'jobs.md',
   JobRead: 'jobs.md',

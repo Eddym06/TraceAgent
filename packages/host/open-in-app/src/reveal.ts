@@ -55,7 +55,11 @@ export function revealCommand(path: string, kind: RevealKind, platform: NodeJS.P
   return { command: 'xdg-open', args: [kind === 'file' ? dirname(path) : path], verbatim: false }
 }
 
-/** Start the file manager detached; resolves once the process exists, rejects if it cannot start. */
+/**
+ * Start the file manager detached; resolves once the process exists, rejects if it cannot start.
+ * @param target - path to reveal.
+ * @param platform - platform whose conventions apply.
+ */
 export const revealInFileManager: Revealer = (target, platform) => {
   const plan = revealCommand(target.path, target.kind, platform)
   if (plan === undefined) return Promise.reject(new Error('path cannot be shown'))

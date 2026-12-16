@@ -9,6 +9,12 @@ import { approvedConflictWrites } from './assisted.ts'
 import { MergeConflictError, MergeStaleDestinationError } from './types.ts'
 import type { ApplyOptions, AutoApplyEntry, MergeStore } from './types.ts'
 
+/**
+ * The path a merged entry is written to inside a root.
+ * @param root - root the entry is written into.
+ * @param path - entry path relative to the root.
+ * @returns the absolute target path.
+ */
 export function targetPath(root: string, path: string): string {
   const parts = path.split('/')
   if (parts.some(part => part === '' || part === '.' || part === '..' || /^[A-Za-z]:$/.test(part))) {
@@ -21,6 +27,14 @@ export function targetPath(root: string, path: string): string {
   return target
 }
 
+/**
+ * Create an entry's parent directories, refusing symlinks on the way.
+ * @param root - root the entry is written into.
+ * @param path - entry path relative to the root.
+ * @param stat - reads file info without following symlinks.
+ * @param createMissing - whether missing parents are created.
+ * @returns resolves `false` when a parent is missing and `createMissing` is off.
+ */
 export async function safeParents(
   root: string,
   path: string,
@@ -43,10 +57,23 @@ export async function safeParents(
   return true
 }
 
+/**
+ * The file mode to write a manifest entry with.
+ * @param entry - manifest entry.
+ * @returns the file mode.
+ */
 export function entryMode(entry: ManifestEntry): number {
   return (entry.readonly ? 0o444 : 0o666) | (entry.executable ? 0o111 : 0)
 }
 
+/**
+ * Write one manifest entry into a root.
+ * @param store - store to read blobs from.
+ * @param root - root the entry is written into.
+ * @param operation - entry to write.
+ * @param createSymlink - creates a symlink.
+ * @param stat - reads file info without following symlinks.
+ */
 export async function writeEntry(
   store: MergeStore,
   root: string,
@@ -92,7 +119,12 @@ export async function writeEntry(
   }
 }
 
-/** Stage merge edits, capture them under the destination root, then use store.restore's journaled transaction. */
+/**
+ * Stage merge edits, capture them under the destination root, then use store.restore's journaled transaction.
+ * @param store - checkpoint store to read and write.
+ * @param options - settings for this call.
+ * @returns resolves with what was applied.
+ */
 export async function applyMergePlan(store: MergeStore, options: ApplyOptions): Promise<{ resultManifestId: string }> {
   const plan = options.plan
   const approvedWrites = approvedConflictWrites(plan, options.approvedConflicts)

@@ -84,7 +84,11 @@ export interface AgentPresetOption {
 /** Modes exposed in the TraceAgent session controls. */
 export const TRACEAGENT_MODE_IDS = new Set(['manual', 'plan', 'agent', 'creator'])
 
-/** Keep retired built-ins out of the session mode menu. */
+/**
+ * Keep retired built-ins out of the session mode menu.
+ * @param options - settings for this call.
+ * @returns the options without retired built-ins.
+ */
 export function modeOptions(options: readonly AgentPresetOption[]): AgentPresetOption[] {
   return options.filter(option => option.trust === 'user' || TRACEAGENT_MODE_IDS.has(option.id))
 }

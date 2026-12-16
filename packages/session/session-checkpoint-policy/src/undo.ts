@@ -291,8 +291,8 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     return files
   }
 
-  /** Select and validate the turn range the request names. */
-  async function selection(sessionId: string, fromTurn: number, allowLimited: boolean): Promise<JournalTurnRecord[]> {
+  /** The journal's turns from `fromTurn` on, after the checks every undo shares. */
+  async function recordedFrom(sessionId: string, fromTurn: number): Promise<JournalTurnRecord[]> {
     if (!Number.isSafeInteger(fromTurn) || fromTurn < 1) {
       throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_UNKNOWN)
     }
@@ -303,6 +303,12 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     }
     const selected = recorded.filter(record => record.turn >= fromTurn)
     if (selected.length === 0) throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_UNKNOWN)
+    return selected
+  }
+
+  /** Select and validate the turn range the request names. */
+  async function selection(sessionId: string, fromTurn: number, allowLimited: boolean): Promise<JournalTurnRecord[]> {
+    const selected = await recordedFrom(sessionId, fromTurn)
     // An interrupted turn cannot describe what its process changed after the last
     // capture, so it needs the same explicit acceptance as any other limited turn;
     // it never seals, so it is not reported as merely open.
@@ -341,16 +347,7 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
 
   /** Select the turns an earlier `partial` undo consumed and left in conflict. */
   async function retrySelection(sessionId: string, fromTurn: number): Promise<JournalTurnRecord[]> {
-    if (!Number.isSafeInteger(fromTurn) || fromTurn < 1) {
-      throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_UNKNOWN)
-    }
-    const recorded = await options.journal.list(sessionId)
-    if (recorded.length === 0) throw new UndoUnavailableError(sessionId, UNDO_REASON_NOT_IN_PLACE)
-    if (recorded.some(record => record.limits.includes(CHANGE_JOURNAL_CORRUPT))) {
-      throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_CORRUPT)
-    }
-    const selected = recorded.filter(record => record.turn >= fromTurn)
-    if (selected.length === 0) throw new UndoUnavailableError(sessionId, UNDO_REASON_TURN_UNKNOWN)
+    const selected = await recordedFrom(sessionId, fromTurn)
     // A retry only reconsiders paths the earlier undo reported; anything else
     // would restore a turn the user already accepted as finished.
     if (selected.some(record => record.undone?.mode !== 'partial')) {
@@ -947,14 +944,16 @@ export function createWorkspaceUndo(options: WorkspaceUndoOptions): WorkspaceUnd
     const partial = request.partial ?? false
     const dryRun = request.dryRun ?? false
     const untracked = [...new Set(records.flatMap(record => record.untrackedTools ?? []))]
-    // Every report names the tools the selected turns did not cover, so a client
-    // can say what an undo leaves behind.
+    const coverage = [...new Set(records.flatMap(record => record.coverage ?? []))]
+    // Every report names the tools and coverage gaps the selected turns did not
+    // cover, so a client can say what an undo leaves behind.
     const report = (fields: Pick<UndoTurnsReport, 'applied' | 'conflicts' | 'skipped'>): UndoTurnsReport => ({
       ...fields,
       ...totalDelta(fields.applied),
       modeRestored: false,
       dryRun,
       ...untracked.length === 0 ? {} : { untracked },
+      ...coverage.length === 0 ? {} : { coverage },
     })
 
     const collected = new Map<string, { oldest: JournalEntry; newest: JournalEntry; broken: boolean; shellObserved: boolean }>()

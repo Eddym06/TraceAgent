@@ -10,7 +10,8 @@ const workflow = yaml.load(readFileSync(resolve(import.meta.dirname, '../.github
   env: Record<string, string>
   jobs: Record<'preview', {
     'runs-on': string
-    steps: Array<{ name?: string; uses?: string; run?: string; with?: Record<string, unknown>; env?: Record<string, string> }>
+    env?: Record<string, string>
+    steps: Array<{ name?: string; if?: string; uses?: string; run?: string; with?: Record<string, unknown>; env?: Record<string, string> }>
   }>
 }
 const preview = workflow.jobs.preview
@@ -22,6 +23,16 @@ describe('PR preview workflow', () => {
     expect(workflow.on).toEqual({ pull_request: { types: ['opened', 'synchronize', 'reopened'] } })
     expect(workflow.permissions).toEqual({ contents: 'read', 'pull-requests': 'write' })
     expect(preview.steps.find(step => step.uses === 'actions/checkout@v6')?.with).toEqual({ 'persist-credentials': false })
+  })
+
+  it('always builds and packs, and uploads only when the Cloudflare secrets exist', () => {
+    expect(preview.env?.CF_DEPLOY).toBe("${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}")
+    const byName = (name: string) => preview.steps.find(step => step.name === name)
+    expect(byName('Build the preview page and pack the VFS image')?.if).toBeUndefined()
+    for (const name of ['Upload to Cloudflare Pages', 'Verify the protected deployment serves the image', 'Comment the preview URL']) {
+      expect(byName(name)?.if).toBe("env.CF_DEPLOY == 'true'")
+    }
+    expect(byName('Note that the upload is skipped')?.if).toBe("env.CF_DEPLOY != 'true'")
   })
 
   it('keeps the immutable full build and restore-only dependency cache', () => {

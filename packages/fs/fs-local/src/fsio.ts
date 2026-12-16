@@ -162,7 +162,7 @@ export function stripPosixDriveSlash(path: string): string {
  * realpath the nearest existing ancestor and append the missing suffix, preserving identity
  * across symlinked ancestors before and after creation.
  * @param cwd - base directory a relative `path` resolves against.
- * @param path - absolute or relative path; empty/whitespace-only throws `FS_NOT_FOUND`.
+ * @param rawPath - absolute or relative path; empty/whitespace-only throws `FS_NOT_FOUND`.
  * @returns the absolute display path plus the realpath-derived stable target key.
  */
 export async function resolveLocalTarget(cwd: string, rawPath: string): Promise<LocalTarget> {

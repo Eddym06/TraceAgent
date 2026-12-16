@@ -51,17 +51,31 @@ export const OBSCURA_RELEASE: ReleaseSpec = {
   },
 }
 
-/** File name of the executable inside the unpacked release. */
+/**
+ * File name of the executable inside the unpacked release.
+ * @param os - operating-system facts to apply.
+ * @returns the executable file name.
+ */
 export function executableName(os: string = platform()): string {
   return os === 'win32' ? 'obscura.exe' : 'obscura'
 }
 
-/** The asset key for this machine, e.g. `win32-x64`. */
+/**
+ * The asset key for this machine, e.g. `win32-x64`.
+ * @param os - operating-system facts to apply.
+ * @param cpu - processor architecture.
+ * @returns the asset key for this machine.
+ */
 export function platformKey(os: string = platform(), cpu: string = arch()): string {
   return `${os}-${cpu}`
 }
 
-/** Install directory for one version under the harness home: `<home>/bin/obscura/<version>`. */
+/**
+ * Install directory for one version under the harness home: `<home>/bin/obscura/<version>`.
+ * @param home - TraceAgent home directory.
+ * @param version - version to compare.
+ * @returns the install directory for this version.
+ */
 export function versionDir(home: string, version: string): string {
   return join(home, 'bin', 'obscura', version)
 }
@@ -190,9 +204,9 @@ async function download(url: string, to: string, signal: AbortSignal | undefined
   return hash.digest('hex')
 }
 
-function run(command: string, args: readonly string[]): Promise<void> {
+function run(command: string, args: readonly string[], env?: NodeJS.ProcessEnv): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })
+    const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, ...env === undefined ? {} : { env } })
     let stderr = ''
     child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
     child.on('error', reject)
@@ -206,11 +220,19 @@ function run(command: string, args: readonly string[]): Promise<void> {
 async function extract(archive: string, into: string, kind: ReleaseAsset['kind']): Promise<void> {
   if (kind === 'zip') {
     // Paths are passed as argv entries into a single-quoted PowerShell literal; quotes are doubled.
+    // Expand-Archive reports many failures as non-terminating errors, after which
+    // `-Command` still exits 0 and leaves an empty folder. Stop on the first error so
+    // the caller sees PowerShell's own reason instead of a missing executable.
     const q = (value: string): string => `'${value.replaceAll("'", "''")}'`
+    // Started from PowerShell 7, the child inherits a PSModulePath that loads
+    // PowerShell 7's Archive module into Windows PowerShell, where its
+    // Expand-Archive fails ("Cannot find an overload for ExtractToDirectory").
+    // Without the variable, Windows PowerShell rebuilds its own default path.
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toLowerCase() !== 'psmodulepath'))
     await run('powershell.exe', [
       '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command',
-      `Expand-Archive -LiteralPath ${q(archive)} -DestinationPath ${q(into)} -Force`,
-    ])
+      `$ErrorActionPreference = 'Stop'; Expand-Archive -LiteralPath ${q(archive)} -DestinationPath ${q(into)} -Force`,
+    ], env)
     return
   }
   await run('tar', ['-xzf', archive, '-C', into])

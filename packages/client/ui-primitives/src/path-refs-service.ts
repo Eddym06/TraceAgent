@@ -78,7 +78,10 @@ function subscribe(listener: () => void): () => void {
   return () => { listeners.delete(listener) }
 }
 
-/** The installed service, re-read when one is installed or removed. */
+/**
+ * The installed service, re-read when one is installed or removed.
+ * @returns the installed service, re-read when one is installed or removed.
+ */
 export function usePathRefsService(): PathRefsService | undefined {
   useSyncExternalStore(subscribe, () => version)
   return service

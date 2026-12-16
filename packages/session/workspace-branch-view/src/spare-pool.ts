@@ -17,6 +17,7 @@ const SPARE_FORMAT = 1
 const SPARE_FILE = 'spare.json'
 const RECENT_FILE = 'recent-roots.json'
 
+/** What the spare branch-view pool needs to prepare spares. */
 export interface SparePoolContext {
   config: BranchViewSpareConfig
   /** Resolved directory holding spares and the recent-roots list. */

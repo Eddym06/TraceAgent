@@ -12,10 +12,15 @@
       },
       {
         "role": "user",
-        "content": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TA file policy: danger-full-access. The TA file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`)."
+        "content": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TraceAgent file policy: danger-full-access. The TraceAgent file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`)."
       }
     ],
     "toolNames": [
+      "ast_replace",
+      "ast_search",
+      "checkpoint_diff",
+      "checkpoint_list",
+      "checkpoint_restore",
       "cordis_define",
       "cordis_inspect_list",
       "cordis_inspect_query",
@@ -26,6 +31,7 @@
       "job_kill",
       "job_list",
       "job_output",
+      "multi_file_edit",
       "run_code",
       "subagent",
       "workflow"
@@ -44,10 +50,15 @@
       },
       {
         "role": "user",
-        "content": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TA file policy: danger-full-access. The TA file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`)."
+        "content": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TraceAgent file policy: danger-full-access. The TraceAgent file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`)."
       }
     ],
     "toolNames": [
+      "ast_replace",
+      "ast_search",
+      "checkpoint_diff",
+      "checkpoint_list",
+      "checkpoint_restore",
       "cordis_define",
       "cordis_inspect_list",
       "cordis_inspect_query",
@@ -58,6 +69,7 @@
       "job_kill",
       "job_list",
       "job_output",
+      "multi_file_edit",
       "run_code",
       "subagent",
       "workflow"

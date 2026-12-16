@@ -41,6 +41,8 @@ jobs:
       - run: pnpm run build:native-system
       - run: pnpm run build:lib
       - run: node --import tsx scripts/gen-scoped-events.ts --check
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
       - run: >-
           pnpm exec vitest run
           packages/session/workspace-checkpoint-store

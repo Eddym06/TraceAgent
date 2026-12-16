@@ -9,9 +9,13 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanupHomes, expectNoRecordFor, last, makeRig, runNode, sha } from './external-watch-kit.ts'
 
+// A real watcher on a busy CI runner can take longer than vitest's 5 s default;
+// rig.until waits up to 10 s, so the test must outlast it.
+const WATCH_TEST_TIMEOUT_MS = 30_000
+
 afterEach(cleanupHomes)
 
-describe('external changes by another process', () => {
+describe('external changes by another process', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('records a file created, modified, and deleted by a separate process', async () => {
     const rig = await makeRig()
     const script = `
@@ -92,7 +96,7 @@ describe('external changes by another process', () => {
   })
 })
 
-describe('writes made by the agent itself', () => {
+describe('writes made by the agent itself', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('does not count a tool write that was absorbed', async () => {
     const rig = await makeRig()
     const target = join(rig.root, 'own.txt')

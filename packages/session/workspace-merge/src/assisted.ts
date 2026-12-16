@@ -12,7 +12,14 @@ async function textOf(store: MergeStore, entry: ManifestEntry | undefined): Prom
   return text
 }
 
-/** Ask an injected TraceAgent proposer for suggestions; this never changes a plan or workspace. */
+/**
+ * Ask an injected TraceAgent proposer for suggestions; this never changes a plan or workspace.
+ * @param store - checkpoint store to read and write.
+ * @param plan - plan computed for this operation.
+ * @param context - the context.
+ * @param propose - the propose.
+ * @returns resolves with the conflict proposal.
+ */
 export async function proposeConflictResolutions(
   store: MergeStore,
   plan: MergePlan,
@@ -32,7 +39,12 @@ export async function proposeConflictResolutions(
   return proposals
 }
 
-/** Validate explicit approvals against the reviewed plan and convert them to staging writes. */
+/**
+ * Validate explicit approvals against the reviewed plan and convert them to staging writes.
+ * @param plan - plan computed for this operation.
+ * @param approvals - conflict resolutions the user approved.
+ * @returns the approved writes to apply.
+ */
 export function approvedConflictWrites(plan: MergePlan, approvals: readonly ApprovedConflict[] | undefined): AutoApplyEntry[] {
   if (plan.conflicts.length === 0) {
     if (approvals !== undefined && approvals.length > 0) throw new Error('merge approvals have no matching conflicts')

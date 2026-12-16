@@ -45,6 +45,7 @@ declare module '@eddym06/traceagent-jobs' {
   }
 }
 
+/* jscpd:ignore-start -- the plugin identity and config mirror ta-tool-bash's by design (pwsh-tool-and-executor Agent Note). */
 export const name = 'tool-pwsh'
 export const inject = ['tools', 'shell', 'systemPrompt', 'shellEnv']
 
@@ -70,6 +71,7 @@ export const Config: z<Config> = z.object({
   moveToBackgroundMs: z.number().min(0).default(120_000),
   safetyTimeoutMs: z.number().min(1).default(600_000),
 })
+/* jscpd:ignore-end */
 
 /** Parsed tool args; execute validates value constraints absent from ParameterSchemaSpec. */
 interface PwshToolArgs {
@@ -112,7 +114,6 @@ function validatePwshArgs(args: PwshToolArgs): void {
   // the shared rule both enforcing families validate identically.
   validateEscalationArgs(args.sandbox_permissions, args.justification)
 }
-/* jscpd:ignore-end */
 
 function pwshDescription(
   backgroundEnabled: boolean,
@@ -165,6 +166,7 @@ function pwshDescription(
     + 'A rejected escalation is final for that command — stop and explain, never work around '
     + 'it — but it does not forbid attempting or escalating other commands later.'
 }
+/* jscpd:ignore-end */
 
 /**
  * Resolve an explicit workdir first, making a relative one session-workspace-relative;
@@ -371,7 +373,6 @@ export function apply(ctx: Context, config: Config = {}): void {
           },
         ],
       },
-      /* jscpd:ignore-end */
       render: (_args, value) => [{
         type: 'text',
         text: value.kind === 'background'
@@ -381,7 +382,6 @@ export function apply(ctx: Context, config: Config = {}): void {
           : renderPwshResult(value as RenderablePwshResult, escalationModes),
       }],
     },
-    /* jscpd:ignore-start -- the execute path mirrors ta-tool-bash's by design (see the pwsh-tool-and-executor Agent Note). */
     async execute(args: PwshToolArgs, exec) {
       validatePwshArgs(args)
       // Description is display metadata; workdir defaults to the caller's session.

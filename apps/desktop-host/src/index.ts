@@ -4,6 +4,7 @@
  * @module @eddym06/traceagent-desktop-host
  */
 
+import { randomBytes } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { closeSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { once } from 'node:events'
@@ -151,7 +152,7 @@ function isProjectPath(projectDir: string, target: string): boolean {
   return path === root || path.startsWith(root + sep)
 }
 
-function desktopPatches(runtimeDir: string, projectDir: string, allowLinkedPackages: boolean): PatchOptions[] {
+function desktopPatches(runtimeDir: string, projectDir: string, allowLinkedPackages: boolean, viewerToken: string): PatchOptions[] {
   const taRoot = dirname(packageManifestPath(runtimeDir, '@eddym06/traceagent'))
   const profile = loadProfileDirectory('ta desktop', projectDir, join(taRoot, 'package.json'))
   for (const layer of profile.layers) {
@@ -175,6 +176,15 @@ function desktopPatches(runtimeDir: string, projectDir: string, allowLinkedPacka
       },
     }])
   }
+  const browser = rows.get('browser')
+  if (browser !== undefined) {
+    // Only requests the desktop forwards carry this per-launch secret, so another
+    // program on the machine cannot read or drive the agent browser through the loopback port.
+    layers.push([{
+      id: 'browser',
+      config: { ...(browser.config ?? {}) as Record<string, unknown>, viewerToken },
+    }])
+  }
   return layers.flat()
 }
 
@@ -184,6 +194,16 @@ function traceagentVersion(runtimeDir: string): string {
   return manifest.version
 }
 
+/**
+ * Content-Security-Policy of the app document. Widgets and HTML previews render
+ * in `srcdoc` and `blob:` frames, which inherit this policy, so it limits only
+ * what none of them use: plugin content, and framing of the app by another
+ * origin. Script, style, connect and frame sources stay open so those frames
+ * and the agent browser's live view (its own document with its own policy)
+ * keep working.
+ */
+export const DESKTOP_APP_CSP = "object-src 'none'; frame-ancestors 'self'"
+
 function assetHandler(ctx: Context, runtimeDir: string): ConnectionFetchHandler {
   const require = createRequire(join(runtimeDir, 'package.json'))
   const distIndex = require.resolve('@eddym06/traceagent-web-frontend/dist/index.html')
@@ -192,7 +212,12 @@ function assetHandler(ctx: Context, runtimeDir: string): ConnectionFetchHandler 
     const rows: IndexInjection[] = [{ kind: 'script', placement: 'head', text: DESKTOP_TRANSPORT_SCRIPT }]
     ctx.emit('webserver/index-inject', rows)
     const body = renderIndexInjections(await readFile(distIndex, 'utf8'), rows)
-    return new Response(body, { headers: { 'content-type': MIME['.html'] ?? 'text/html; charset=utf-8' } })
+    return new Response(body, {
+      headers: {
+        'content-type': MIME['.html'] ?? 'text/html; charset=utf-8',
+        'content-security-policy': DESKTOP_APP_CSP,
+      },
+    })
   }
   return {
     requestBodyMode: () => 'buffered',
@@ -290,10 +315,12 @@ export async function runDesktopHost(
   writeFileSync(rootConfig, ROOT_CONFIG)
   const environment = loadLayeredEnv('ta desktop')
   let current: Context | undefined
+  const viewerToken = randomBytes(32).toString('base64url')
   const ctx = await boot('ta desktop', rootConfig, structuredClone(desktopPatches(
     resolve(runtimeDir),
     absoluteProject,
     options.allowLinkedPackages === true,
+    viewerToken,
   )), (hostCtx) => {
     current = hostCtx
     hostCtx.provide(TA_LAUNCH_ENVIRONMENT_KEY, environment)
@@ -313,7 +340,7 @@ export async function runDesktopHost(
   const viewer = async (request: Request): Promise<Response> => {
     const webServer = ctx.get('webServer')
     if (webServer === undefined) return new Response('web server unavailable', { status: 503 })
-    return await forwardBrowserViewer(request, webServer.port)
+    return await forwardBrowserViewer(request, webServer.port, viewerToken)
   }
   const requests = new Map<number, AbortController>()
   const updater = createUpdaterController()

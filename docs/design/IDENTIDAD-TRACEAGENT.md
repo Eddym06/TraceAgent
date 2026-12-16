@@ -440,6 +440,7 @@ Decisión tomada tras completar la migración de tokens: `docs/design/scripts/ex
 ### 12.7 Componentes insignia (API y estados)
 
 ```ts
+type TurnId = string
 type Risk = 'low' | 'medium' | 'high'
 type StepState = 'running' | 'waiting' | 'blocked' | 'done' | 'failed'
 

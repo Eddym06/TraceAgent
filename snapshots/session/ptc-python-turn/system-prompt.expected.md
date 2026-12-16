@@ -9,17 +9,21 @@ Verify your work by running the code or tests. Keep answers brief and factual.
 
 Check the [exit code: N] marker on every bash result; investigate failures before moving on.
 
+TraceAgent shortens repetitive terminal output; the program did not print these marks, so do not search files for them or copy them into code. A line ending in (Nx) is that line printed N times in a row: "Save checkpoint (4x)" is four identical lines. A line holding (a..b) is the same line printed once for each number from a to b: "Cleaning (1..40)/40" is "Cleaning 1/40" through "Cleaning 40/40". A line ending in (Nx, varying: name low–high) stands for N lines like it whose numbers moved within those ranges; the line shown is the first of them and the order of the values is not kept. In a list of paths, a path starting with …/ shares its leading directories with the full paths that open and close that list. A progress line that was redrawn in place shows only its last state.
+
 Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files.
 
 Use the write tool to create files or completely replace file contents. Existing files are overwritten, so read an existing file first (the default fs-observation-policy requires it) and prefer edit for targeted changes.
 
 Use the edit tool for targeted changes to existing UTF-8 text files. It replaces literal old_string with new_string; by default old_string must appear exactly once. If old_string appears multiple times, provide a more specific old_string or set replace_all to true. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session.
 
-Use multi_file_edit only when one exact literal change must be applied to several explicitly named files. It is atomic: if any file is stale, missing, or does not match, every file is restored. Use ast_search or lsp first when symbol identity or syntax matters.
+Use multi_file_edit only when one exact literal change must be applied to several explicitly named files. It is atomic: if any file is stale, missing, or does not match, every file is restored and the error names the failing entry; one file may have several entries, applied in order. Use ast_search or lsp first when symbol identity or syntax matters.
 
 Use the replace_lines tool to replace or delete whole lines of an existing UTF-8 text file when you already know their 1-based line numbers, both ends inclusive, as read shows them. An empty new_text deletes the lines. Pass expected_text with the current lines so a wrong range fails instead of overwriting other code. Line numbers move after every change, so read again before the next call. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session. Prefer edit when the change is easier to locate by its text.
 
 Use the delete tool to remove one whole file instead of a shell command such as rm. It never deletes directories or symbolic links. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session.
+
+Use move_file to rename or move a file or a whole directory, copy_file to duplicate one, make_dir to create a directory, and file_info to check whether a path exists and what it is before acting on it; prefer them over shell commands such as mv, cp, mkdir, or ls, because they keep the change journal and undo accurate. They never follow symbolic links, never replace a directory, and move_file / copy_file refuse a destination that already exists unless overwrite is true for a file.
 
 Use the glob tool — not shell find — to discover files by path pattern. A pattern with no "/" matches basenames at any depth, so "*" matches every file in the tree rather than its top level. Results are files only, never directories, and include hidden and ignored files: a result that fits comes back in modification-time order, while a larger one keeps the modification-time-ordered head.
 
@@ -141,6 +145,8 @@ class BashArgs(TypedDict):
     workdir: NotRequired[str]
     # Run in the background and return a job id immediately (collect with job_output, stop with job_kill). Stopped after timeoutMs, or after the default limit when it is not set.
     run_in_background: NotRequired[bool]
+    # Run a server or other process meant to stay up (dev server, watcher, tunnel) in the background with no timeout. It runs until you stop it with job_kill or the session ends. Implies run_in_background; do not set timeoutMs.
+    service: NotRequired[bool]
     # The wider sandbox mode this command needs. Only valid as a one-shot retry of a command the sandbox just denied; requires justification and user approval.
     sandbox_permissions: NotRequired[Literal["workspace-write", "danger-full-access"]]
     # Required with sandbox_permissions: one sentence for the user explaining why this exact command needs the wider access.
@@ -153,6 +159,8 @@ class BashOutput1(TypedDict):
     movedToBackground: NotRequired[bool]
     startedAt: NotRequired[int]
     waitedMs: NotRequired[int]
+    service: NotRequired[bool]
+    timeoutMs: NotRequired[float]
 
 class BashOutput2Stdout(TypedDict):
     text: str
@@ -175,23 +183,12 @@ class BashOutput2(TypedDict):
     exitCode: int | None
     signal: str | None
     timedOut: bool
+    outputHeldOpen: NotRequired[bool]
     aborted: bool
     timeoutMs: float
     stdout: BashOutput2Stdout
     stderr: BashOutput2Stderr
     sandbox: NotRequired[BashOutput2Sandbox]
-
-class CheckpointArgs(TypedDict):
-    # Short note on what state this is, for example "tests pass".
-    label: NotRequired[str]
-    # Files to capture, relative to the workspace or absolute. Files that do not exist yet are recorded as absent.
-    files: NotRequired[list[str]]
-    # Additional keys beyond those declared are allowed.
-
-class CheckpointOutput(TypedDict):
-    id: str
-    parent: NotRequired[str]
-    files: float
 
 class CheckpointDiffArgs(TypedDict):
     # Checkpoint id such as cp-2. Defaults to the current checkpoint.
@@ -281,6 +278,20 @@ class ExitPlanModeArgs(TypedDict):
 class ExitPlanModeOutput(TypedDict):
     approved: Literal[True]
 
+class FileInfoArgs(TypedDict):
+    # Path to inspect.
+    path: str
+    # Additional keys beyond those declared are allowed.
+
+class FileInfoOutput(TypedDict):
+    path: str
+    exists: bool
+    type: Literal["file", "directory", "symlink", "other", "missing"]
+    size: NotRequired[float]
+    files: NotRequired[float]
+    directories: NotRequired[float]
+    linksTo: NotRequired[str]
+
 class GetGoalOutput1(TypedDict):
     goal: None
 
@@ -350,6 +361,7 @@ class JobKillOutputJob(TypedDict):
     label: str
     status: Literal["running", "stopping", "completed", "killed", "failed"]
     detail: NotRequired[str]
+    service: NotRequired[bool]
     startedAt: int
     finishedAt: NotRequired[int]
     runningMs: int
@@ -365,6 +377,7 @@ class JobListOutput(TypedDict):
     label: str
     status: Literal["running", "stopping", "completed", "killed", "failed"]
     detail: NotRequired[str]
+    service: NotRequired[bool]
     startedAt: int
     finishedAt: NotRequired[int]
     runningMs: int
@@ -385,6 +398,7 @@ class JobOutputOutputJob(TypedDict):
     label: str
     status: Literal["running", "stopping", "completed", "killed", "failed"]
     detail: NotRequired[str]
+    service: NotRequired[bool]
     startedAt: int
     finishedAt: NotRequired[int]
     runningMs: int
@@ -414,6 +428,19 @@ class ListAgentsOutput2(TypedDict):
     parent: NotRequired[str]
     depth: NotRequired[float]
 
+class MakeDirArgs(TypedDict):
+    # Directory to create.
+    path: str
+    # The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.
+    sandbox_permissions: NotRequired[Literal["workspace-write", "danger-full-access"]]
+    # Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access.
+    justification: NotRequired[str]
+    # Additional keys beyond those declared are allowed.
+
+class MakeDirOutput(TypedDict):
+    path: str
+    created: bool
+
 class MultiFileEditArgsEdits(TypedDict):
     # Existing file, relative to the workspace or absolute.
     file_path: str
@@ -423,7 +450,7 @@ class MultiFileEditArgsEdits(TypedDict):
     new_string: str
 
 class MultiFileEditArgs(TypedDict):
-    # One entry per file; paths must be unique and stay inside the workspace.
+    # One entry per edit. A file may appear in several entries: they apply in order and each sees the previous result. Paths stay inside the workspace.
     edits: list[MultiFileEditArgsEdits]
     # Replace every match in each file. Defaults to false.
     replace_all: NotRequired[bool]
@@ -777,23 +804,25 @@ class Tools(Protocol):
     async def ast_search(self, args: AstSearchArgs) -> AstSearchOutput:
         """Search source code by AST pattern with ast-grep. Read-only; requires a language grammar and explicit workspace paths."""
     async def bash(self, args: BashArgs) -> BashOutput1 | BashOutput2:
-        """Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$DSH_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. A background command without `timeoutMs` is stopped after 10 min, so set your own for longer work. For a server or other process that must stay up, set `service: true`: it has no timeout and runs until you stop it with `job_kill` or the session ends. A command still running after 120s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its `timeoutMs` still counts from the start; without one it is stopped after 10 min), and its output arrives when it ends. Keep working meanwhile and check it with `job_output`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later."""
-    async def checkpoint(self, args: CheckpointArgs) -> CheckpointOutput:
-        """Save the current content of the named files as a checkpoint you can return to. Checkpoints form a tree: each one is a child of where you are now. Omit `files` to re-save every file earlier checkpoints already track."""
+        """Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$TA_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. A background command without `timeoutMs` is stopped after 10 min, so set your own for longer work. For a server or other process that must stay up, set `service: true`: it has no timeout and runs until you stop it with `job_kill` or the session ends. A command still running after 120s is moved to the background on its own: the call then returns its job id and start time, the command keeps running (its `timeoutMs` still counts from the start; without one it is stopped after 10 min), and its output arrives when it ends. Keep working meanwhile and check it with `job_output`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later."""
     async def checkpoint_diff(self, args: CheckpointDiffArgs) -> CheckpointDiffOutput:
         """Compare the files of a checkpoint (default: the current one) with their present content. Reports which files changed and how many lines were added or removed."""
     async def checkpoint_list(self, args: dict[str, Any]) -> CheckpointListOutput:
         """Show the checkpoint tree of this session and which checkpoint you are on."""
     async def checkpoint_restore(self, args: CheckpointRestoreArgs) -> CheckpointRestoreOutput:
         """Put every file of a checkpoint back exactly as it was saved (files that did not exist then are removed) and move to that checkpoint. Later checkpoints stay in the tree; new ones branch from here. Applied atomically: if any file fails, none change."""
+    async def copy_file(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Copy one file or one whole directory tree to a new path, leaving the original in place. Symbolic links are refused."""
     async def create_goal(self, args: CreateGoalArgs) -> CreateGoalOutput1 | CreateGoalOutput2:
         """Create one persisted same-session completion goal when the current direct human request is a long-running objective that should continue across autonomous goal rounds. You may infer that intent without requiring the user to say \"create a goal\". Do not use this for trivial single-turn work. Execution rejects non-human and subagent authority."""
     async def delete(self, args: DeleteArgs) -> DeleteOutput:
         """Delete one existing file. Directories and symbolic links are refused."""
     async def edit(self, args: EditArgs) -> EditOutput:
-        """Edit an existing UTF-8 text file by replacing literal text."""
+        """Change part of an existing UTF-8 text file by replacing literal text. Read the file first, unless you created or edited it in this session. old_string must match the file exactly, including indentation, without the line numbers that read adds, and must occur exactly once unless replace_all is true: include enough surrounding lines to make it unique. Returns a confirmation, not the new content. When it fails, the file is unchanged."""
     async def exit_plan_mode(self, args: ExitPlanModeArgs) -> ExitPlanModeOutput:
         """Use only in plan mode. Present your plan for the user's review and, on approval, leave plan mode. Send the COMPLETE plan as markdown, starting with a # heading that names it. The user may approve (carry out the plan from your next step) or keep planning — their feedback comes back in the tool result; revise and present again."""
+    async def file_info(self, args: FileInfoArgs) -> FileInfoOutput:
+        """Report whether a path exists and what it is: type (file, directory, symbolic link), size in bytes, and for a directory its number of files and subdirectories. Never reads file content."""
     async def get_goal(self, args: dict[str, Any]) -> GetGoalOutput1 | GetGoalOutput2:
         """Read the current same-session goal, including its exact id/revision, objective, phase, completed continuation rounds, round limit, blocker reason when present, and whether another continuation is armed. Call this before updating a goal."""
     async def glob(self, args: GlobArgs) -> GlobOutput:
@@ -810,12 +839,16 @@ class Tools(Protocol):
         """Read a background job. Stream jobs return only output since the previous read; final-output jobs return their result after settlement. Every response ends with `[status: ...]`. Reads are non-blocking unless `wait: true`, which waits up to the configured cap."""
     async def list_agents(self, args: ListAgentsArgs) -> list[ListAgentsOutput1 | ListAgentsOutput2]:
         """List your continuable background subagents by durable id and label. Use it to recall which ones you started, not to poll for completion — you are told when one finishes. Status comes from the live registry: running means the agent is working right now, idle means it is loaded but between turns (it may be waiting on agents it started), and ready means it exists only in storage — resumable, not terminal, and not a result waiting to be collected; a `send_message` steers a running child at its nearest step boundary or starts a turn for an idle or ready child, and a direct child remains a `send_message` candidate in every status. The snapshot is not a delivery promise — `send_message` performs the authoritative check and may still fail. Children that could not be read are reported as diagnostics instead of being silently dropped. Scope `descendants` walks the whole tree below you in stable pre-order, annotating each entry with its durable direct-parent session id and depth. You may use `send_message` only for depth-1 entries; deeper entries are candidates for `interrupt_agent` only."""
+    async def make_dir(self, args: MakeDirArgs) -> MakeDirOutput:
+        """Create a directory and any missing parent directories. Succeeds without change when the directory already exists."""
+    async def move_file(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Move or rename one file or one whole directory tree. Also use it to rename in place: give the new path. Symbolic links are refused."""
     async def multi_file_edit(self, args: MultiFileEditArgs) -> MultiFileEditOutput:
         """Apply one exact literal replacement to several existing UTF-8 files atomically. No regex or AST matching is performed."""
     async def ralph(self, args: RalphArgs) -> RalphOutput:
         """Run a foreground fresh-agent Ralph loop toward one immutable objective. Use for a large objective that one context cannot hold and that the workspace can verify between rounds (a migration, a sweep over many files, a long fix-until-green loop). Say in one sentence that you are starting a loop before you do, and stop when two consecutive rounds produce no verifiable progress. Each round opens a new child with no parent conversation or prior child session; the shared workspace is long-term memory, and only a bounded structured report crosses rounds. The call returns when a worker reports completion or a concrete blocker, or at the round limit. Ordinary long-running same-session work belongs to goal tools."""
     async def read(self, args: ReadArgs) -> ReadOutput:
-        """Read a UTF-8 text file and return line-numbered content."""
+        """Read a UTF-8 text file. Returns its lines numbered from 1, and the total line count. One call returns at most 2000 lines and 50 KB, and cuts lines longer than 2000 characters; pass offset to continue. Read a file with this tool, not a shell command, before changing it: the file-editing tools may refuse an existing file that has not been read."""
     async def read_image(self, args: ReadImageArgs) -> ReadImageOutput:
         """Read a PNG/JPEG/WebP/GIF file and return the image itself. A path without a file extension is accepted; the format is detected from the file content, so normalized attachment paths can be passed directly without copying or renaming. Harness validates and downscales large supported images before the next model request, so use this tool directly instead of installing image libraries or creating thumbnails merely to inspect an image. Independent files may be read concurrently in small batches. Requires the current model to accept image input."""
     async def replace_lines(self, args: ReplaceLinesArgs) -> ReplaceLinesOutput:
@@ -823,7 +856,7 @@ class Tools(Protocol):
     async def send_message(self, args: SendMessageArgs) -> SendMessageOutput:
         """Send a message to a direct continuable child by its agent id. If you are a resident continuable child, you may also target your direct parent. If the target is still working, the message steers its nearest step; if it is idle, the message starts a turn. This call returns no answer from the agent — only confirmation that the message was delivered. A failure means the message was NOT delivered."""
     async def skill(self, args: SkillArgs) -> SkillOutput:
-        """Load the full instructions for an available skill. Call this with the exact skill name from the session skill catalog before acting on a task that names or clearly matches that skill."""
+        """Load the full instructions for an available skill before planning or editing. Call this with the exact skill name from the session skill catalog whenever the task falls in a domain a listed skill describes, or names a skill. If a loaded skill links playbooks or references under its resourceBase directory, read the ones the task needs before implementing."""
     async def subagent(self, args: SubagentArgs) -> SubagentOutput1 | SubagentOutput2 | SubagentOutput3:
         """Delegate a self-contained task to a subagent (a separate agent that works in its own context) to offload focused, independent work — research, a scoped implementation, an analysis — so it does not consume this conversation's context. The subagent returns its result, not its intermediate steps. Give it a complete, standalone prompt: it does not see this conversation. This tool runs in the background by default, immediately returns a durable subagent id, and keeps the child conversation available for later turns. When that run settles, the runtime sends the parent a notice containing its outcome and any final assistant message; `send_message` steers the child's nearest step while it is running and starts a turn while it is idle. Set `run_in_background: false` only when your next action depends on receiving the result."""
     async def subagent_fork(self, args: SubagentForkArgs) -> SubagentForkOutput1 | SubagentForkOutput2 | SubagentForkOutput3:
@@ -839,7 +872,7 @@ class Tools(Protocol):
     async def workflow(self, args: WorkflowArgs) -> WorkflowOutput:
         """Run a JavaScript workflow script that orchestrates subagents at scale. Use this for work that fans out across many independent pieces — an audit over many files, a migration, multi-angle research, adversarial verification of findings — where you write the orchestration as a script instead of delegating turn by turn. The workflow's identity rides the `meta` parameter as JSON: required `name` (short kebab-case) and `description` strings, optional `whenToUse` string and `phases` array (`{title, detail?, provider?, model?}`). The `script` parameter is the plain JavaScript body ONLY (NOT TypeScript, and NO `export const meta` statement — meta is a parameter, not code), running with top-level await; end with `return <value>` — the value must be JSON-serializable and is this tool's result. Script-body hooks: - `agent(prompt, opts?): Promise<any>` — run one subagent to completion. Without `opts.schema` it resolves to the child's final text; with `opts.schema` (an object-rooted JSON Schema using ONLY type/properties/required/additionalProperties/items/enum/const/oneOf — no pattern/format/numeric bounds) it resolves to the validated object. Resolves `null` when the child fails (filter with `.filter(Boolean)`). Other opts: `label` (display), `phase` (progress group), and independent `provider`/`model` LLM target overrides (either may be provided alone). Anything else (`effort`/`isolation`/`agentType`) is rejected loudly. - `pipeline(items, ...stages): Promise<any[]>` — run each item through the stages independently with NO barrier between stages (prefer this for multi-stage work). Each stage receives `(prev, item, index)`. An ordinary stage throw drops that ITEM to `null` and skips its remaining stages. - `parallel(thunks): Promise<any[]>` — run zero-argument functions concurrently and await ALL of them (a barrier; use only when a stage genuinely needs every prior result together). A throwing thunk resolves to `null`. - `phase(title)` — start a progress phase; `log(message)` — narrate progress; `args` — the tool call's `args` input, verbatim. Misused hooks (bad arguments, unknown options, unsupported schemas, tripped caps) throw errors that ALWAYS kill the script — they never dissolve into a per-item `null`. Constraints: concurrency and total-agent caps apply; no filesystem, network, timers, or Node.js APIs are provided — the agents do the work, the script only coordinates them. The run executes in the foreground: this call returns when the whole script finishes."""
     async def write(self, args: WriteArgs) -> WriteOutput:
-        """Create or fully replace a UTF-8 text file."""
+        """Create a UTF-8 text file, or replace the whole content of an existing one. content is the complete new file: anything left out is deleted. Missing parent directories are created. Read an existing file before overwriting it. To change only part of a file, use a targeted edit instead. Returns whether the file was created or updated, not its content."""
 
 tools: Tools
 ```

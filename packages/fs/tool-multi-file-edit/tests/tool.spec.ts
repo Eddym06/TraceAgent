@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -20,7 +20,8 @@ afterEach(async () => {
 })
 
 async function tempRoot(prefix: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), prefix))
+  // Windows may report the temp dir by its 8.3 short name; the tool reports canonical paths.
+  const root = await realpath(await mkdtemp(join(tmpdir(), prefix)))
   roots.push(root)
   return root
 }

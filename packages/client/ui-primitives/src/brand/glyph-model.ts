@@ -132,9 +132,8 @@ export interface GlyphFrameInput extends GlyphSequence {
  * @param input - mode, time, progress, layout and the reduced-motion preference.
  * @returns the frame.
  */
-export function glyphFrame({
-  mode, t, progress = 0, layout, reducedMotion = false, then, beamCycles, settleAt,
-}: GlyphFrameInput): GlyphFrame {
+export function glyphFrame(input: GlyphFrameInput): GlyphFrame {
+  const { mode, t, progress = 0, layout, reducedMotion = false, then, beamCycles, settleAt } = input
   const end = layout.end
   if (mode === 'progress') {
     const s = clamp01(progress) * end

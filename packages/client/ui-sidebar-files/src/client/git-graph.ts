@@ -8,7 +8,11 @@ export interface GraphRow {
   readonly paths: readonly { lane: number; d: string }[]
 }
 
-/** Keep each pending parent in a stable lane; merges join existing parent lanes. */
+/**
+ * Keep each pending parent in a stable lane; merges join existing parent lanes.
+ * @param entries - entries to process.
+ * @returns one graph row per history entry, in order.
+ */
 export function layoutHistory(entries: readonly WorkspaceGitHistoryEntry[]): GraphRow[] {
   const lanes: (string | null)[] = []
   const x = (lane: number): number => 12 + lane * 16

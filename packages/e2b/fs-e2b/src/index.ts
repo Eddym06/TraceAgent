@@ -440,11 +440,7 @@ export class E2BFileSystem extends FileSystem {
     signal?: AbortSignal,
   ): Promise<FsWriteOutcome> {
     return this.withLock(String(target.targetKey), async () => {
-      const existing = await this.probe(String(target.targetKey), target.displayPath, signal)
-      if (existing !== undefined && entryType(existing) !== 'file') {
-        throw new FsError(`cannot write "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
-      }
-      this.checkWriteIntent(existing, expected, target)
+      const existing = await this.probeWritable(target, expected, signal)
       const before = existing === undefined ? null : await this.readForDiff(target, signal)
       const version = await this.writeAtomic(
         target,
@@ -469,11 +465,7 @@ export class E2BFileSystem extends FileSystem {
     signal?: AbortSignal,
   ): Promise<FsBytesWriteOutcome> {
     return this.withLock(String(target.targetKey), async () => {
-      const existing = await this.probe(String(target.targetKey), target.displayPath, signal)
-      if (existing !== undefined && entryType(existing) !== 'file') {
-        throw new FsError(`cannot write "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
-      }
-      this.checkWriteIntent(existing, expected, target)
+      const existing = await this.probeWritable(target, expected, signal)
       // No text diff basis: the payload is not decoded text, so no prior read is attempted.
       const version = await this.writeAtomic(
         target,
@@ -582,6 +574,26 @@ export class E2BFileSystem extends FileSystem {
     if (info === undefined) throw new FsError(`cannot read "${target.displayPath}": not found`, 'FS_NOT_FOUND')
     if (info.type !== 'file') throw new FsError(`cannot read "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
     return info
+  }
+
+  /**
+   * Probe a write target, reject non-files, and enforce the caller's write intent.
+   * @param target - Resolved file target.
+   * @param expected - Optional intent: replace at a known version, or create only when absent.
+   * @param signal - Optional cancellation signal.
+   * @returns The current entry, or undefined when the file does not exist yet.
+   */
+  private async probeWritable(
+    target: FsTarget,
+    expected: FsWriteIntent | undefined,
+    signal: AbortSignal | undefined,
+  ): Promise<EntryInfo | undefined> {
+    const existing = await this.probe(String(target.targetKey), target.displayPath, signal)
+    if (existing !== undefined && entryType(existing) !== 'file') {
+      throw new FsError(`cannot write "${target.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
+    }
+    this.checkWriteIntent(existing, expected, target)
+    return existing
   }
 
   private checkWriteIntent(existing: EntryInfo | undefined, expected: FsWriteIntent | undefined, target: FsTarget): void {

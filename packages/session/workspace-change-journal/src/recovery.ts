@@ -112,7 +112,11 @@ async function syncDirectory(path: string): Promise<void> {
   }
 }
 
-/** Atomically publish one recovery record, durable before the first restore write. */
+/**
+ * Atomically publish one recovery record, durable before the first restore write.
+ * @param journalRoot - directory of the change journal.
+ * @param record - undo recovery record to persist.
+ */
 export async function writeUndoRecovery(journalRoot: string, record: UndoRecoveryRecord): Promise<void> {
   const target = join(journalRoot, record.sessionId, UNDO_RECOVERY_FILE)
   await mkdir(dirname(target), { recursive: true, mode: OWNER_DIR_MODE })

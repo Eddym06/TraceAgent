@@ -96,3 +96,54 @@ export function diffsFromMeta(meta: unknown): FileDiff[] | undefined {
   if (!Array.isArray(diffs) || diffs.length === 0 || !diffs.every(isFileDiff)) return undefined
   return diffs
 }
+
+/** Output schema of a tool that reports the file text before and after it changed. */
+export const BEFORE_AFTER_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    path: { type: 'string', required: true },
+    before: { type: 'string', required: true },
+    after: { type: 'string', required: true },
+  },
+} as const
+
+/**
+ * Presentation metadata for one changed file: its applied hunks and line counts.
+ * @param path - the file as the call named it.
+ * @param before - the prior text, or null for a newly created file.
+ * @param after - the text now on disk.
+ * @returns the diffs and file delta the tool card renders.
+ */
+export function changePresentation(
+  path: string,
+  before: string | null,
+  after: string,
+): {
+  diffs: { path: string; oldText: string | null; newText: string }[]
+  fileDeltas: { path: string; linesAdded: number; linesRemoved: number }[]
+} {
+  const delta = changedLineCounts(before ?? '', after)
+  return {
+    diffs: before === null
+      ? []
+      : computeHunkDiffs(path, before, after).map(({ path: file, oldText, newText }) => ({ path: file, oldText, newText })),
+    fileDeltas: [{ path, linesAdded: delta.added, linesRemoved: delta.removed }],
+  }
+}
+
+/**
+ * The diff card a finished edit shows from its recorded metadata.
+ * @param path - the file as the call named it.
+ * @param result - the tool result.
+ * @returns the card, or undefined for errors and malformed replay metadata.
+ */
+export function appliedDiffView(
+  path: string,
+  result: { isError?: boolean; meta?: unknown },
+): { card: 'diff'; title: string; diffs: FileDiff[] } | undefined {
+  if (result.isError) return undefined
+  const diffs = diffsFromMeta(result.meta)
+  if (diffs === undefined) return undefined
+  return { card: 'diff' as const, title: `Edit ${path}`, diffs }
+}

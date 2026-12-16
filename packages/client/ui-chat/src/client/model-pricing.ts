@@ -6,6 +6,7 @@ import { MODEL_PRICING_FIELD, type ChatSettings, type ModelPrice } from '../chat
 
 /** Live price table; stays empty until the Host section carries one, so no cost is estimated by default. */
 export class ModelPricingPolicy {
+  /** Prices per model, keyed by model id. */
   readonly table: SnapshotStore<Readonly<Record<string, ModelPrice>>> = createSnapshotStore({})
 
   /**

@@ -76,6 +76,8 @@ export const MODULE_PROXIES: Record<string, string> = {
   'node-pty': './node/external_packages/node-pty.ts',
   '@vscode/ripgrep': './node/external_packages/ripgrep.ts',
   '@earendil-works/pi-ai': './node/external_packages/pi-ai.ts',
+  // The Claude Code subagent launches a child process the worker cannot start.
+  '@anthropic-ai/claude-agent-sdk': './node/external_packages/claude-agent-sdk.ts',
   // Constructible fakes whose methods are never reached.
   'ws': './node/external_packages/ws.ts',
 }

@@ -53,6 +53,8 @@ interface JobStart {
    * outlived its foreground wait). Defaults to the registration time.
    */
   startedAt?: number
+  /** True for a server or other process meant to stay up: it has no deadline and is never reviewed. */
+  service?: true
   /**
    * Start the work after preflight and synchronously return its hooks. Called
    * once; a throw leaves nothing registered, and the producer must clean up any
@@ -128,6 +130,8 @@ interface JobSnapshot {
   status: JobStatus
   /** Kind-specific status detail, present once the producer supplied one (usually terminal). */
   detail?: string
+  /** True for a job registered as a service. */
+  service?: true
   /** Epoch ms when the job was registered. */
   startedAt: number
   /** Epoch ms when the job settled; absent while `running`/`stopping`. */
@@ -254,6 +258,15 @@ abstract kill(id: JobId, caller?: Agent, reason?: string): 'requested' | 'alread
  * @returns snapshot at settlement or timeout.
  */
 abstract wait(id: JobId, timeoutMs: number, caller?: Agent, signal?: AbortSignal): Promise<JobSnapshot>
+
+/**
+ * Take the jobs this owner's session left running in an earlier process. Each
+ * job is returned once and then forgotten. A registry that keeps nothing
+ * across processes returns none.
+ * @param owner - agent whose session is asked about.
+ * @returns the interrupted jobs, oldest first.
+ */
+interrupted(owner: Agent): InterruptedJob[]
 
 /**
  * Register an effect-scoped completion listener. It receives the settlements

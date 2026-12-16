@@ -46,6 +46,8 @@ export interface UndoReport {
   readonly recovered?: { readonly resumed: boolean; readonly conflicts: readonly UndoReportConflict[] }
   /** Tools the selected turns ran that may change files outside the journal. */
   readonly untracked?: readonly string[]
+  /** Coverage gaps the selected turns recorded, such as a concurrent change by another program. */
+  readonly coverage?: readonly string[]
 }
 
 /** Request to restore the workspace to its state before a turn suffix. */

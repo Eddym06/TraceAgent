@@ -20,8 +20,9 @@
  * @module @eddym06/traceagent-sandbox-policy
  */
 
+import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from 'node:path'
 import { Context, Service } from '@eddym06/cordis'
 import { z as zod } from 'zod'
 import z from '@eddym06/schemastery'
@@ -40,6 +41,17 @@ export { SANDBOX_MODES, setSandboxMode } from './session-mode.ts'
 /** Resolve filesystem identity before lexical normalization can erase symlink-sensitive components. */
 function resolveWorkspaceRoot(path: string): string {
   return resolvePath(canonicalPath(path))
+}
+
+/**
+ * Canonicalize a path that may not exist yet through its nearest existing ancestor,
+ * so it compares like the canonical roots: a new file under the temp dir must not
+ * look outside it just because Windows spells the temp dir by its 8.3 short name.
+ */
+function canonicalTarget(path: string): string {
+  const parent = dirname(path)
+  if (parent === path || existsSync(path)) return canonicalPath(path)
+  return join(canonicalTarget(parent), basename(path))
 }
 
 /** Whether `target` is `root` itself or lies beneath it (both already canonical). */
@@ -243,7 +255,7 @@ export class SandboxPolicyService extends Service {
     const { session } = request
     const policy = this.resolve(session === undefined ? {} : { session })
     if (policy.mode === 'danger-full-access') return
-    const target = canonicalPath(resolvePath(request.path))
+    const target = canonicalTarget(resolvePath(request.path))
     const granted = session === undefined ? [] : this.readGrantsOf(session)
     const free = [request.workspaceRoot ?? policy.workspaceRoot, '/tmp', tmpdir()].map(canonicalPath)
     if ([...free, ...granted].some(root => isInside(root, target))) return

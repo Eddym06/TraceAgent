@@ -7,5 +7,4 @@ recording: authored
 header:
   class: fs
   pin: true
-  systemPromptSource: text-turn
   toolSchemasSource: text-turn

@@ -10,6 +10,7 @@ import type { Context } from '@eddym06/cordis'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 import { capture } from './capture.ts'
+import { TEXT_OUTPUT } from './text-output.ts'
 
 /** Listeners shown per call, and free candidates offered, when the caller names no limit. */
 export const DEFAULT_PORT_LIMIT = 8
@@ -381,10 +382,7 @@ export function registerPortsTool(ctx: Context): void {
       limit: { type: 'number', description: `Most listeners and free ports to show. Defaults to ${String(DEFAULT_PORT_LIMIT)}, at most ${String(MAX_PORT_LIMIT)}.` },
       offset: { type: 'number', description: 'Listeners to skip, for the next page of the listening list.' },
     },
-    output: {
-      schema: { type: 'object', additionalProperties: false, properties: { text: { type: 'string', required: true } } },
-      render: (_args, value) => [{ type: 'text', text: value.text }],
-    },
+    output: TEXT_OUTPUT,
     async execute(args: { action?: 'status' | 'free'; ports?: number[]; from?: number; limit?: number; offset?: number }, exec) {
       const { listeners, connections } = await snapshot(ctx, exec)
       if (args.action === 'free') {

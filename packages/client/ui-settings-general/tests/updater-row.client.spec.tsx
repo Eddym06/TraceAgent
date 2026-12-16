@@ -61,7 +61,7 @@ describe('UpdaterRow download progress', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(payloads[Math.min(calls++, payloads.length - 1)]), { status: 200 })))
     mount()
     expect(await screen.findByText('Downloading update 12% · 48 / 384 MB')).toBeTruthy()
-    expect((screen.getByTestId('settings-updater-progress') as HTMLProgressElement).value).toBeCloseTo(12.4)
+    expect(screen.getByTestId<HTMLProgressElement>('settings-updater-progress').value).toBeCloseTo(12.4)
     expect(await screen.findByText('Downloading update 50% · 192 / 384 MB', {}, { timeout: 3000 })).toBeTruthy()
   })
 

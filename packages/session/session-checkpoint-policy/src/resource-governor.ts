@@ -45,6 +45,7 @@ export interface ResourceConfig {
   backgroundYieldMs?: number
 }
 
+/** Resource limits with every default filled in. */
 export type ResolvedResourceConfig = Readonly<Required<ResourceConfig>>
 
 /** Defaults applied when a field is omitted. */
@@ -144,7 +145,12 @@ export function nextLimit(limit: number, pressure: Pressure, config: ResolvedRes
   return limit
 }
 
-/** The mode a limit corresponds to within its bounds. */
+/**
+ * The mode a limit corresponds to within its bounds.
+ * @param limit - configured resource limit.
+ * @param config - resolved plugin configuration.
+ * @returns the mode a limit corresponds to within its bounds.
+ */
 export function modeForLimit(limit: number, config: ResolvedResourceConfig): GovernorMode {
   if (limit >= config.maxConcurrency * 0.75) return 'fast'
   if (limit <= Math.max(config.minConcurrency, config.maxConcurrency * 0.25)) return 'gentle'
@@ -206,6 +212,7 @@ export interface GovernorSnapshot {
   sample?: PressureSample
 }
 
+/** Keeps checkpoint work within the configured resource limits. */
 export interface ResourceGovernor {
   /**
    * A limiter drawing on the governor's shared budget.
@@ -229,6 +236,7 @@ export interface ResourceGovernor {
   dispose(): Promise<void>
 }
 
+/** Options for creating a resource governor. */
 export interface ResourceGovernorOptions {
   config: ResolvedResourceConfig
   /** Source of pressure samples; defaults to the host. */

@@ -197,7 +197,11 @@ function promptRpcId(message: UserMessage): Pick<SessionQueuedItem, 'rpcId'> {
   return source.kind === 'user' && 'rpcId' in source ? { rpcId: source.rpcId } : {}
 }
 
-/** Project a registry snapshot into the job row the Session list and the output reader share. */
+/**
+ * Project a registry snapshot into the job row the Session list and the output reader share.
+ * @param job - registry snapshot to project.
+ * @returns the job row for that snapshot.
+ */
 export function jobViewOf(job: JobSnapshot): SessionJob {
   return {
     id: job.id,

@@ -174,6 +174,10 @@ flowchart LR
   cfg --> plugin_ta_base_repeat_tool_reminder
   plugin_ta_base_web["web<br/>@eddym06/traceagent-web"]
   cfg --> plugin_ta_base_web
+  plugin_ta_base_web_search_providers["web-search-providers<br/>@eddym06/traceagent-web-search-providers"]
+  cfg --> plugin_ta_base_web_search_providers
+  plugin_ta_base_web_search_deepseek["web-search-deepseek<br/>@eddym06/traceagent-web-search-deepseek"]
+  cfg --> plugin_ta_base_web_search_deepseek
   plugin_ta_base_web_search_obscura["web-search-obscura<br/>@eddym06/traceagent-web-search-obscura"]
   cfg --> plugin_ta_base_web_search_obscura
   plugin_ta_base_web_fetch_http["web-fetch-http<br/>@eddym06/traceagent-web-fetch-http"]
@@ -277,6 +281,8 @@ flowchart LR
 | `edit-diagnostics` | `@eddym06/traceagent-edit-diagnostics` |
 | `repeat-tool-reminder` | `@eddym06/traceagent-repeat-tool-reminder` |
 | `web` | `@eddym06/traceagent-web` |
+| `web-search-providers` | `@eddym06/traceagent-web-search-providers` |
+| `web-search-deepseek` | `@eddym06/traceagent-web-search-deepseek` |
 | `web-search-obscura` | `@eddym06/traceagent-web-search-obscura` |
 | `web-fetch-http` | `@eddym06/traceagent-web-fetch-http` |
 | `tool-web` | `@eddym06/traceagent-tool-web` |
