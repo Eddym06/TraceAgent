@@ -2,8 +2,9 @@
  * Reject Markdown prose paragraphs spanning multiple physical lines. The GFM
  * AST distinguishes paragraphs—including those in lists and blockquotes—from
  * multiline structural nodes. The checker never rewrites; symlinked instruction
- * files are deduped. VitePress frontmatter and custom-container delimiters are
- * masked before parsing. The owning convention is in `docs/AGENTS.md`.
+ * files are deduped. VitePress frontmatter, custom-container delimiters and
+ * GitHub alert markers (`> [!WARNING]` on its own line) are masked before
+ * parsing. The owning convention is in `docs/AGENTS.md`.
  */
 
 import { readFileSync } from 'node:fs'
@@ -37,6 +38,9 @@ interface Violation {
   text: string
 }
 
+/** A GitHub alert's opening marker line, such as `> [!NOTE]`. */
+const GITHUB_ALERT_MARKER = /^\s*>\s*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/
+
 function maskVitePressStructure(source: string): string {
   const lines = source.split('\n')
   if (lines[0] === '---') {
@@ -45,7 +49,13 @@ function maskVitePressStructure(source: string): string {
       for (let index = 0; index <= closing; index++) lines[index] = ''
     }
   }
-  return lines.map(line => line.trimStart().startsWith(':::') ? '' : line).join('\n')
+  return lines.map((line) => {
+    if (line.trimStart().startsWith(':::')) return ''
+    // GitHub requires an alert's marker on its own line, so the marker and the
+    // alert's text would otherwise parse as one two-line paragraph.
+    if (GITHUB_ALERT_MARKER.test(line)) return '>'
+    return line
+  }).join('\n')
 }
 
 /** Find every hard-wrapped prose paragraph in one Markdown file via its AST. */
