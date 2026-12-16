@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEscapeClose } from './use-escape-close.ts'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
@@ -32,14 +32,7 @@ export interface BottomSheetProps {
  * @returns null when closed; otherwise the portaled sheet.
  */
 export function BottomSheet({ open, onClose, title, heading = false, children, className }: BottomSheetProps) {
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => { document.removeEventListener('keydown', onKeyDown) }
-  }, [open, onClose])
+  useEscapeClose(open, onClose)
 
   if (!open) return null
 

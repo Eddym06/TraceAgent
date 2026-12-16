@@ -157,8 +157,17 @@ async function driveForUser(manager: BrowserManager, sessionId: string, what: 'i
   }
   const input = parseUserInput(body)
   if (input === undefined) { reply(400, { error: 'not an input the viewer sends' }); return }
+  await replyWithOutcome(reply, () => manager.userInput(sessionId, input))
+}
+
+/**
+ * Run a user action against the session's browser and map its outcome to an HTTP reply.
+ * @param reply - JSON reply writer for the current response.
+ * @param act - The browser action; resolves to `'none'`, `'busy'`, or another success value.
+ */
+async function replyWithOutcome(reply: ReturnType<typeof replyJson>, act: () => Promise<'none' | 'busy' | 'done'>): Promise<void> {
   try {
-    const outcome = await manager.userInput(sessionId, input)
+    const outcome = await act()
     if (outcome === 'none') reply(404, { error: 'no browser is open for this session' })
     else if (outcome === 'busy') reply(409, { error: 'the agent is using the browser' })
     else reply(200, { ok: true })
@@ -175,14 +184,7 @@ async function navForUser(manager: BrowserManager, sessionId: string, req: Incom
     reply(400, { error: 'action must be back, forward, or reload' })
     return
   }
-  try {
-    const outcome = await manager.navigateAction(sessionId, action)
-    if (outcome === 'none') reply(404, { error: 'no browser is open for this session' })
-    else if (outcome === 'busy') reply(409, { error: 'the agent is using the browser' })
-    else reply(200, { ok: true })
-  } catch (error) {
-    reply(502, { error: error instanceof Error ? error.message : String(error) })
-  }
+  await replyWithOutcome(reply, () => manager.navigateAction(sessionId, action))
 }
 
 async function inspectForUser(manager: BrowserManager, sessionId: string, req: IncomingMessage, res: ServerResponse): Promise<void> {

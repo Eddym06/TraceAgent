@@ -25,12 +25,23 @@ import type {
 // the generated workspaceFiles contribution spells it.
 const sessionIdSchema = z.intersection(z.string(), z.unknown())
 
+// The lookup parameter every scoped method takes first.
+const workspaceScopeParameter = {
+  name: 'workspaceFileScope',
+  wire: 'workspaceFileScopeId',
+  source: 'lookup',
+  lookup: 'workspaceFileScope',
+  codec: { mode: 'strict', typeSymbol: '@eddym06/traceagent-session/types#SessionId', schema: sessionIdSchema },
+} as const
+
+const changeKindSchema = z.union([
+  z.literal('added'), z.literal('modified'), z.literal('deleted'),
+  z.literal('renamed'), z.literal('untracked'), z.literal('conflicted'),
+]).readonly()
+
 const entrySchema = z.object({
   path: z.string().readonly(),
-  kind: z.union([
-    z.literal('added'), z.literal('modified'), z.literal('deleted'),
-    z.literal('renamed'), z.literal('untracked'), z.literal('conflicted'),
-  ]).readonly(),
+  kind: changeKindSchema,
   staged: z.boolean().readonly(),
   index: z.string().readonly(),
   worktree: z.string().readonly(),
@@ -98,10 +109,7 @@ const detailsResultSchema = z.object({
 
 const sessionChangeSchema = z.object({
   path: z.string().readonly(),
-  kind: z.union([
-    z.literal('added'), z.literal('modified'), z.literal('deleted'),
-    z.literal('renamed'), z.literal('untracked'), z.literal('conflicted'),
-  ]).readonly(),
+  kind: changeKindSchema,
   from: z.string().readonly().optional(),
   linesAdded: z.number().readonly().optional(),
   linesRemoved: z.number().readonly().optional(),
@@ -324,15 +332,7 @@ export const TYPERT_REMOTE: TypertRemoteContribution = {
       namespace: 'workspaceGit',
       method: 'branch',
       invocation: { kind: 'direct' },
-      parameters: [
-        {
-          name: 'workspaceFileScope',
-          wire: 'workspaceFileScopeId',
-          source: 'lookup',
-          lookup: 'workspaceFileScope',
-          codec: { mode: 'strict', typeSymbol: '@eddym06/traceagent-session/types#SessionId', schema: sessionIdSchema },
-        },
-      ],
+      parameters: [workspaceScopeParameter],
       cancellation: { parameter: 'signal' },
       result: { mode: 'strict', typeSymbol: '@eddym06/traceagent-api-workspace-git/types#WorkspaceGitBranch', schema: branchResultSchema },
       sourceLocation: { file: 'packages/api/workspace-git/src/index.ts', line: 331, column: 3 },
@@ -343,15 +343,7 @@ export const TYPERT_REMOTE: TypertRemoteContribution = {
       namespace: 'workspaceGit',
       method: 'sessionStatus',
       invocation: { kind: 'direct' },
-      parameters: [
-        {
-          name: 'workspaceFileScope',
-          wire: 'workspaceFileScopeId',
-          source: 'lookup',
-          lookup: 'workspaceFileScope',
-          codec: { mode: 'strict', typeSymbol: '@eddym06/traceagent-session/types#SessionId', schema: sessionIdSchema },
-        },
-      ],
+      parameters: [workspaceScopeParameter],
       cancellation: { parameter: 'signal' },
       result: {
         mode: 'strict',
