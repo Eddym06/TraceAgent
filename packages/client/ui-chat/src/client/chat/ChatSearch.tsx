@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useOverlayInput } from '@eddym06/traceagent-client-ui-conversation/client'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import css from './ChatSearch.module.css'
 
@@ -32,19 +33,8 @@ export function ChatSearch({ listRef, onClose, t }: ChatSearchProps) {
   const [query, setQuery] = useState('')
   const [matches, setMatches] = useState<HTMLElement[]>([])
   const [index, setIndex] = useState(0)
-  const inputRef = useRef<HTMLInputElement | null>(null)
-
-  // Focus input on mount.
-  useEffect(() => { inputRef.current?.focus() }, [])
-
-  // Close on Escape.
-  useEffect(() => {
-    const handler = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose() }
-    }
-    window.addEventListener('keydown', handler, { capture: true })
-    return () => { window.removeEventListener('keydown', handler, { capture: true }) }
-  }, [onClose])
+  // Focused on mount; Escape closes.
+  const inputRef = useOverlayInput(onClose)
 
   const runSearch = useCallback((q: string) => {
     const list = listRef.current

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { buildAwayDigest, useAwaySince } from '@eddym06/traceagent-client-ui-conversation/client'
 import type { SessionListState } from '@eddym06/traceagent-api-session-controller/client'
 import type { ModelPrice } from '../../chat-settings.ts'
 import type { TurnTailChatData } from '../contract/chat-nodes.ts'
@@ -53,22 +53,7 @@ export function buildOtherSessionsDigest(
   awaySince: number,
   currentSessionId: string,
 ): OtherSessionsDigest | undefined {
-  const finished: { id: string; title: string; updatedAt: number }[] = []
-  let running = 0
-  for (const id of state.ids) {
-    if (id === currentSessionId) continue
-    const session = state.byId[id]
-    if (session === undefined || session.blank) continue
-    if (session.running) running += 1
-    else if (session.updatedAt > awaySince) finished.push({ id, title: session.displayTitle, updatedAt: session.updatedAt })
-  }
-  if (finished.length === 0 && running === 0) return undefined
-  finished.sort((a, b) => b.updatedAt - a.updatedAt)
-  return {
-    finished: finished.slice(0, OTHER_SESSIONS_LISTED).map(({ id, title }) => ({ id, title })),
-    finishedCount: finished.length,
-    running,
-  }
+  return buildAwayDigest(state, awaySince, currentSessionId)
 }
 
 /**
@@ -151,20 +136,5 @@ export function useSessionAwaySince(
   thresholdMs: number = SESSION_AWAY_THRESHOLD_MS,
   now: () => number = Date.now,
 ): { readonly awaySince: number | undefined; readonly dismiss: () => void } {
-  const [awaySince, setAwaySince] = useState<number | undefined>()
-  useEffect(() => {
-    let hiddenAt: number | undefined = document.visibilityState === 'hidden' ? now() : undefined
-    const onChange = (): void => {
-      if (document.visibilityState === 'hidden') {
-        hiddenAt = now()
-        return
-      }
-      if (hiddenAt !== undefined && now() - hiddenAt >= thresholdMs) setAwaySince(hiddenAt)
-      hiddenAt = undefined
-    }
-    document.addEventListener('visibilitychange', onChange)
-    return () => { document.removeEventListener('visibilitychange', onChange) }
-  }, [thresholdMs, now])
-  const dismiss = useCallback(() => { setAwaySince(undefined) }, [])
-  return { awaySince, dismiss }
+  return useAwaySince(thresholdMs, now)
 }

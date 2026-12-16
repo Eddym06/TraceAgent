@@ -115,6 +115,26 @@ export interface ExecutionTransaction {
   rollback(): Promise<RollbackOutcome>
 }
 
+
+/**
+ * Roll a transaction back after `error` and rethrow it. When some files could not be
+ * restored, the rethrown error says which, with the original error as its cause.
+ * @param transaction - the open transaction to undo.
+ * @param error - the failure that ended the change.
+ * @returns never; it always throws.
+ */
+export async function rollbackAndRethrow(transaction: Pick<ExecutionTransaction, 'rollback'>, error: unknown): Promise<never> {
+  const outcome = await transaction.rollback()
+  if (outcome.failures.length > 0) {
+    const detail = outcome.failures.map(failure => `${failure.path}: ${failure.reason}`).join('; ')
+    throw new Error(
+      `${error instanceof Error ? error.message : String(error)} — and the rollback could not restore ${String(outcome.failures.length)} file(s): ${detail}`,
+      { cause: error },
+    )
+  }
+  throw error
+}
+
 /** Non-destructive Git facts for the workspace. */
 export interface GitObservation {
   /** Whether the workspace is inside a readable Git repository. */

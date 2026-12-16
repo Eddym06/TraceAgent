@@ -11,7 +11,7 @@ import type { Context } from '@eddym06/cordis'
 import { createUserMessage } from '@eddym06/traceagent-llm'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { FsTarget, FsVersion } from '@eddym06/traceagent-fs'
-import type {} from '@eddym06/traceagent-execution-safety'
+import { rollbackAndRethrow } from '@eddym06/traceagent-execution-safety'
 import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
 import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
@@ -341,15 +341,7 @@ export function apply(ctx: Context): void {
         const validation = await ctx.editValidation.verify(exec.signal)
         if (!validation.ok) throw new Error(formatValidationFailure(validation))
       } catch (error: unknown) {
-        const outcome = await transaction.rollback()
-        if (outcome.failures.length > 0) {
-          const detail = outcome.failures.map(failure => `${failure.path}: ${failure.reason}`).join('; ')
-          throw new Error(
-            `${error instanceof Error ? error.message : String(error)} — and the rollback could not restore ${String(outcome.failures.length)} file(s): ${detail}`,
-            { cause: error },
-          )
-        }
-        throw error
+        return await rollbackAndRethrow(transaction, error)
       }
       if (args.preview === true) {
         await transaction.rollback()

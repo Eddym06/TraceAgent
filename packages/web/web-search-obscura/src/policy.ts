@@ -10,7 +10,7 @@
 
 import { lookup } from 'node:dns/promises'
 import { BlockList, isIP } from 'node:net'
-import { WebError } from '@eddym06/traceagent-web'
+import { WebError, parseHttpUrl } from '@eddym06/traceagent-web'
 
 /** Same bound as `web-fetch-http`. */
 export const MAX_URL_LENGTH = 2048
@@ -49,18 +49,7 @@ export function parsePageUrl(input: string): URL {
   if (input.length > MAX_URL_LENGTH) {
     throw new WebError(`URL exceeds the maximum length of ${String(MAX_URL_LENGTH)}`, 'WEB_INVALID_URL')
   }
-  let url: URL
-  try {
-    url = new URL(input)
-  } catch (error: unknown) {
-    throw new WebError(`invalid URL: ${input}`, 'WEB_INVALID_URL', { cause: error })
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new WebError(`unsupported URL scheme "${url.protocol}" (only http and https are allowed)`, 'WEB_INVALID_URL')
-  }
-  if (url.username.length > 0 || url.password.length > 0) {
-    throw new WebError('credentials in URLs are not allowed', 'WEB_BLOCKED_URL')
-  }
+  const url = parseHttpUrl(input)
   const host = url.hostname.toLowerCase().replace(/\.$/, '')
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
     throw new WebError(`URL hostname "${url.hostname}" is not a public host`, 'WEB_BLOCKED_URL')

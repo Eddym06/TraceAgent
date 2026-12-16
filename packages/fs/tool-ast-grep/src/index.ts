@@ -14,7 +14,7 @@ import z from '@eddym06/schemastery'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { GenericCallView, ToolExecution } from '@eddym06/traceagent-tools'
 import type { FsBytesWriteOutcome, FsTarget, FsVersion, FsWriteIntent } from '@eddym06/traceagent-fs'
-import type {} from '@eddym06/traceagent-execution-safety'
+import { rollbackAndRethrow } from '@eddym06/traceagent-execution-safety'
 import type {} from '@eddym06/traceagent-edit-validation'
 import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
 import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
@@ -367,15 +367,7 @@ export async function publishRewrites(
     }
     await validate()
   } catch (error: unknown) {
-    const outcome = await transaction.rollback()
-    if (outcome.failures.length > 0) {
-      const detail = outcome.failures.map(failure => `${failure.path}: ${failure.reason}`).join('; ')
-      throw new Error(
-        `${error instanceof Error ? error.message : String(error)} — and the rollback could not restore ${String(outcome.failures.length)} file(s): ${detail}`,
-        { cause: error },
-      )
-    }
-    throw error
+    return await rollbackAndRethrow(transaction, error)
   }
   if (preview) await transaction.rollback()
   else transaction.commit()
