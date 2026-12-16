@@ -30,7 +30,6 @@ body {
   --ta-ink-a: light-dark(#3f4451, #9aa1ae);
   --ta-ink-b: light-dark(#2e323d, #c5cbd6);
   --ta-ink-c: light-dark(#1f232b, #e5e8ef);
-  --ta-signal: light-dark(#3f4451, #c8cdd6);
   --ta-gradient: linear-gradient(120deg, var(--ta-ink-a), var(--ta-ink-b) 50%, var(--ta-ink-c));
   /* Tileable (ends on its first stop) so a 200%-wide background loops without a seam. */
   --ta-gradient-loop: linear-gradient(100deg, var(--ta-ink-a) 0%, var(--ta-ink-b) 25%, var(--ta-ink-c) 50%, var(--ta-ink-b) 75%, var(--ta-ink-a) 100%);
@@ -42,10 +41,10 @@ body {
   );
 
   /* Type: variable UI face first (used when installed), system faces after. */
-  --dsw-font-family: 'Inter Variable', Inter, 'Geist', -apple-system, BlinkMacSystemFont,
+  --dsw-font-family: 'Geist Variable', Geist, 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont,
     'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue',
     Helvetica, Arial, sans-serif;
-  --ds-font-family-code: 'JetBrains Mono Variable', 'JetBrains Mono', 'Geist Mono', 'SF Mono', 'Fira Code', Consolas,
+  --ds-font-family-code: 'Geist Mono Variable', 'Geist Mono', 'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'Fira Code', Consolas,
     'Liberation Mono', Menlo, Courier, 'PingFang SC', 'Microsoft YaHei';
 
   /* Motion scale: defined once in traceagent-tokens.css (--ta-dur-1..4, --ta-ease-*); the names below alias it. */

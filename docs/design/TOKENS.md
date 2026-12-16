@@ -27,7 +27,7 @@ Generated from [traceagent-tokens.css](../../packages/client/ui-theme/src/styles
 | `--ta-line-1` | `oklch(0.2 0.03 265 / 0.05)` | `oklch(1 0 0 / 0.06)` | `oklch(0.25 0.03 265 / 0.4)` | `oklch(1 0 0 / 0.4)` |
 | `--ta-line-3` | `oklch(0.2 0.03 265 / 0.13)` | `oklch(1 0 0 / 0.14)` | `oklch(0.22 0.03 265 / 0.74)` | `oklch(1 0 0 / 0.66)` |
 | `--ta-line-control` | `oklch(0.2 0.03 265 / 0.5)` | `oklch(1 0 0 / 0.36)` | `oklch(0.2 0.03 265 / 0.9)` | `oklch(1 0 0 / 0.82)` |
-| `--ta-focus` | `oklch(0.4321 0.0276 269)` | `oklch(0.7879 0.0182 264.5)` | `oklch(0.38 0.16 255)` | `oklch(0.9 0.14 100)` |
+| `--ta-focus` | `oklch(0.5 0.012 255)` | `oklch(0.8 0.014 255)` | `oklch(0.38 0.16 255)` | `oklch(0.9 0.14 100)` |
 | `--ta-ok` | `oklch(0.52 0.15 152)` | `oklch(0.75 0.16 152)` | `oklch(0.52 0.15 152)` | `oklch(0.75 0.16 152)` |
 | `--ta-warn-label` | `oklch(0.55 0.13 68)` | `oklch(0.82 0.15 82)` | `oklch(0.55 0.13 68)` | `oklch(0.82 0.15 82)` |
 | `--ta-err` | `oklch(0.56 0.2 25)` | `oklch(0.7 0.19 25)` | `oklch(0.56 0.2 25)` | `oklch(0.7 0.19 25)` |
@@ -47,7 +47,7 @@ Generated from [traceagent-tokens.css](../../packages/client/ui-theme/src/styles
 | `--ta-accent` / `--ta-canvas` | 8.85 | 11.64 | 13.71 | 12.14 |
 | `--ta-err` / `--ta-canvas` | 4.69 | 6.39 | 4.69 | 6.39 |
 | `--ta-line-control` / `--ta-canvas` | 3.37 | 3.33 | 12.72 | 12.6 |
-| `--ta-focus` / `--ta-canvas` | 7.32 | 9.54 | 9.13 | 13.9 |
+| `--ta-focus` / `--ta-canvas` | 5.45 | 9.95 | 9.13 | 13.9 |
 
 ## 3. Typography, Layout, Motion, and Glass
 

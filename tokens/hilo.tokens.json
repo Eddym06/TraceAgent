@@ -629,7 +629,7 @@
       },
       "focus": {
         "$type": "color",
-        "$value": "oklch(0.7879 0.0182 264.5)"
+        "$value": "{semantic.dark.signal}"
       },
       "focus-ring": {
         "$type": "color",
@@ -802,6 +802,14 @@
       "shadow-2": {
         "$type": "shadow",
         "$value": "0 6px 18px oklch(0 0 0 / 0.45), 0 1px 3px oklch(0 0 0 / 0.4)"
+      },
+      "signal": {
+        "$type": "color",
+        "$value": "oklch(0.8 0.014 255)"
+      },
+      "signal-soft": {
+        "$type": "color",
+        "$value": "oklch(0.8 0.014 255 / 0.1)"
       },
       "skeleton": {
         "$type": "color",
@@ -1149,6 +1157,14 @@
         "$type": "shadow",
         "$value": "0 6px 18px oklch(0 0 0 / 0.45), 0 1px 3px oklch(0 0 0 / 0.4)"
       },
+      "signal": {
+        "$type": "color",
+        "$value": "oklch(0.8 0.014 255)"
+      },
+      "signal-soft": {
+        "$type": "color",
+        "$value": "oklch(0.8 0.014 255 / 0.1)"
+      },
       "skeleton": {
         "$type": "color",
         "$value": "oklch(1 0 0 / 0.08)"
@@ -1495,6 +1511,14 @@
         "$type": "shadow",
         "$value": "0 4px 12px oklch(0.2 0.03 265 / 0.08), 0 1px 3px oklch(0.2 0.03 265 / 0.06)"
       },
+      "signal": {
+        "$type": "color",
+        "$value": "oklch(0.5 0.012 255)"
+      },
+      "signal-soft": {
+        "$type": "color",
+        "$value": "oklch(0.5 0.012 255 / 0.09)"
+      },
       "skeleton": {
         "$type": "color",
         "$value": "oklch(0.2 0.03 265 / 0.05)"
@@ -1667,7 +1691,7 @@
       },
       "focus": {
         "$type": "color",
-        "$value": "oklch(0.4321 0.0276 269)"
+        "$value": "{semantic.light.signal}"
       },
       "focus-ring": {
         "$type": "color",
@@ -1840,6 +1864,14 @@
       "shadow-2": {
         "$type": "shadow",
         "$value": "0 4px 12px oklch(0.2 0.03 265 / 0.08), 0 1px 3px oklch(0.2 0.03 265 / 0.06)"
+      },
+      "signal": {
+        "$type": "color",
+        "$value": "oklch(0.5 0.012 255)"
+      },
+      "signal-soft": {
+        "$type": "color",
+        "$value": "oklch(0.5 0.012 255 / 0.09)"
       },
       "skeleton": {
         "$type": "color",

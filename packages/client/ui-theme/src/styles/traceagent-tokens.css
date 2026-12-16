@@ -128,7 +128,11 @@ body {
   --ta-accent-soft-2: oklch(0.9128 0.0113 269.5);
   /* Links and file references: muted slate-indigo contrast against neutral graphite. */
   --ta-link: oklch(0.46 0.08 260);
-  --ta-focus: oklch(0.4321 0.0276 269);
+  /* Silver signal: keyboard focus, selection and live agent activity. A neutral cool grey, never a
+     saturated hue; 5.5 : 1 on --ta-canvas. */
+  --ta-signal: oklch(0.5 0.012 255);
+  --ta-signal-soft: oklch(0.5 0.012 255 / 0.09);
+  --ta-focus: var(--ta-signal);
   /* The one keyboard-focus color: every palette and high-contrast block redefines --ta-focus, so the ring follows it. */
   --ta-focus-ring: var(--ta-focus);
 
@@ -225,7 +229,10 @@ body[data-ds-dark-theme] {
   --ta-accent-soft: oklch(0.2726 0.0177 266.3);
   --ta-accent-soft-2: oklch(0.3174 0.0226 267.3);
   --ta-link: oklch(0.78 0.08 260);
-  --ta-focus: oklch(0.7879 0.0182 264.5);
+  /* Silver signal on dark: 10 : 1 on --ta-canvas. */
+  --ta-signal: oklch(0.8 0.014 255);
+  --ta-signal-soft: oklch(0.8 0.014 255 / 0.1);
+  --ta-focus: var(--ta-signal);
 
   --ta-ok: var(--ta-ref-green-300);
   --ta-ok-2: var(--ta-ref-green-200);
