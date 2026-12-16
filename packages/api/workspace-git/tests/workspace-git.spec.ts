@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -32,7 +32,8 @@ function scopeFor(root: string): WorkspaceFileScope {
 
 /** Mount fs-local + subprocess-local + the gateway over one temp directory. */
 async function harness(config: Config = {}): Promise<{ root: string; ctx: Context; git: WorkspaceGit }> {
-  const root = await mkdtemp(join(tmpdir(), 'ta-workspace-git-'))
+  // Windows may report the temp dir by its 8.3 short name; Git reports canonical paths.
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'ta-workspace-git-')))
   roots.push(root)
   const ctx = new Context()
   contexts.push(ctx)

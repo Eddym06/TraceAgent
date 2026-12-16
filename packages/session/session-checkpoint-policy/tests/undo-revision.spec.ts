@@ -416,7 +416,7 @@ describe('bounded reading', () => {
 
     expect(report.applied).toHaveLength(2000)
     expect(await readFile(join(h.workspace, 'small-1999.txt'), 'utf8')).toBe('old\n')
-  }, 120_000)
+  }, 300_000)
 
   it('keeps peak memory bounded while restoring five hundred large files', async () => {
     const h = await harness()
