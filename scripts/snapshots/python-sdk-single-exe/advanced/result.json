@@ -31,7 +31,15 @@
       "seq": 4,
       "time": 0,
       "data": {
-        "turn": 1
+        "turn": 1,
+        "rewindable": false,
+        "nonRewindableReasons": [
+          "isolation-disabled"
+        ],
+        "undo": {
+          "journalTurn": 1,
+          "state": "tracking"
+        }
       }
     },
     {
@@ -105,7 +113,7 @@
         "content": [
           {
             "type": "text",
-            "text": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TA file policy: danger-full-access. The TA file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`)."
+            "text": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TraceAgent file policy: danger-full-access. The TraceAgent file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`)."
           }
         ],
         "source": {
@@ -115,7 +123,7 @@
           "sections": [
             {
               "name": "sandbox:policy",
-              "text": "Current TA file policy: danger-full-access. The TA file sandbox does not restrict file modifications by available operations."
+              "text": "Current TraceAgent file policy: danger-full-access. The TraceAgent file sandbox does not restrict file modifications by available operations."
             },
             {
               "name": "approval:policy",
@@ -145,6 +153,11 @@
             "maxTokens": true
           },
           "tools": [
+            "ast_replace",
+            "ast_search",
+            "checkpoint_diff",
+            "checkpoint_list",
+            "checkpoint_restore",
             "cordis_define",
             "cordis_inspect_list",
             "cordis_inspect_query",
@@ -155,6 +168,7 @@
             "job_kill",
             "job_list",
             "job_output",
+            "multi_file_edit",
             "run_code",
             "subagent",
             "workflow"
@@ -572,6 +586,11 @@
             "maxTokens": true
           },
           "tools": [
+            "ast_replace",
+            "ast_search",
+            "checkpoint_diff",
+            "checkpoint_list",
+            "checkpoint_restore",
             "cordis_define",
             "cordis_inspect_list",
             "cordis_inspect_query",
@@ -582,6 +601,7 @@
             "job_kill",
             "job_list",
             "job_output",
+            "multi_file_edit",
             "run_code",
             "snapshot_double",
             "subagent",
@@ -1394,6 +1414,11 @@
             "maxTokens": true
           },
           "tools": [
+            "ast_replace",
+            "ast_search",
+            "checkpoint_diff",
+            "checkpoint_list",
+            "checkpoint_restore",
             "cordis_define",
             "cordis_inspect_list",
             "cordis_inspect_query",
@@ -1404,6 +1429,7 @@
             "job_kill",
             "job_list",
             "job_output",
+            "multi_file_edit",
             "run_code",
             "subagent",
             "workflow"
@@ -1604,6 +1630,28 @@
         "turn": 1,
         "reason": {
           "kind": "completed"
+        },
+        "rewindable": false,
+        "nonRewindableReasons": [
+          "isolation-disabled"
+        ],
+        "undo": {
+          "journalTurn": 1,
+          "state": "partial",
+          "reasons": [
+            "code-exec-not-tracked",
+            "tool-not-tracked",
+            "subagent-not-tracked"
+          ],
+          "untrackedTools": [
+            "cordis_define",
+            "cordis_run",
+            "run_code",
+            "snapshot_double",
+            "subagent",
+            "workflow",
+            "cordis_undefine"
+          ]
         }
       }
     }
@@ -1655,7 +1703,15 @@
           "seq": 4,
           "time": 0,
           "data": {
-            "turn": 1
+            "turn": 1,
+            "rewindable": false,
+            "nonRewindableReasons": [
+              "isolation-disabled"
+            ],
+            "undo": {
+              "journalTurn": 1,
+              "state": "tracking"
+            }
           }
         }
       }
@@ -1759,7 +1815,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TA file policy: danger-full-access. The TA file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`)."
+                "text": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TraceAgent file policy: danger-full-access. The TraceAgent file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`)."
               }
             ],
             "source": {
@@ -1769,7 +1825,7 @@
               "sections": [
                 {
                   "name": "sandbox:policy",
-                  "text": "Current TA file policy: danger-full-access. The TA file sandbox does not restrict file modifications by available operations."
+                  "text": "Current TraceAgent file policy: danger-full-access. The TraceAgent file sandbox does not restrict file modifications by available operations."
                 },
                 {
                   "name": "approval:policy",
@@ -1805,6 +1861,11 @@
                 "maxTokens": true
               },
               "tools": [
+                "ast_replace",
+                "ast_search",
+                "checkpoint_diff",
+                "checkpoint_list",
+                "checkpoint_restore",
                 "cordis_define",
                 "cordis_inspect_list",
                 "cordis_inspect_query",
@@ -1815,6 +1876,7 @@
                 "job_kill",
                 "job_list",
                 "job_output",
+                "multi_file_edit",
                 "run_code",
                 "subagent",
                 "workflow"
@@ -2328,6 +2390,11 @@
                 "maxTokens": true
               },
               "tools": [
+                "ast_replace",
+                "ast_search",
+                "checkpoint_diff",
+                "checkpoint_list",
+                "checkpoint_restore",
                 "cordis_define",
                 "cordis_inspect_list",
                 "cordis_inspect_query",
@@ -2338,6 +2405,7 @@
                 "job_kill",
                 "job_list",
                 "job_output",
+                "multi_file_edit",
                 "run_code",
                 "snapshot_double",
                 "subagent",
@@ -2788,13 +2856,39 @@
     {
       "method": "session.event",
       "payload": {
+        "sessionId": "{{parent}}",
+        "event": {
+          "type": "subagent/catalog",
+          "seq": 38,
+          "time": 0,
+          "data": {
+            "version": 0,
+            "childId": "{{child-1}}",
+            "childCreatedAt": 0,
+            "mode": "one-shot",
+            "label": "Check direct child"
+          }
+        }
+      }
+    },
+    {
+      "method": "session.event",
+      "payload": {
         "sessionId": "{{child-1}}",
         "event": {
           "type": "turn/start",
           "seq": 4,
           "time": 0,
           "data": {
-            "turn": 1
+            "turn": 1,
+            "rewindable": false,
+            "nonRewindableReasons": [
+              "isolation-disabled"
+            ],
+            "undo": {
+              "journalTurn": 1,
+              "state": "tracking"
+            }
           }
         }
       }
@@ -2812,24 +2906,6 @@
             "start": 0,
             "removedCount": 1,
             "inserted": []
-          }
-        }
-      }
-    },
-    {
-      "method": "session.event",
-      "payload": {
-        "sessionId": "{{parent}}",
-        "event": {
-          "type": "subagent/catalog",
-          "seq": 38,
-          "time": 0,
-          "data": {
-            "version": 0,
-            "childId": "{{child-1}}",
-            "childCreatedAt": 0,
-            "mode": "one-shot",
-            "label": "Check direct child"
           }
         }
       }
@@ -2933,7 +3009,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TA file policy: danger-full-access. The TA file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).\n\nYou are a delegated subagent: your permission scope was fixed when you were started and cannot be widened from inside this session — operations that require approval are rejected automatically. When the task needs access beyond that scope, do not retry the denied operation; state the limitation in your reply so the delegating agent can handle it."
+                "text": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TraceAgent file policy: danger-full-access. The TraceAgent file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).\n\nYou are a delegated subagent: your permission scope was fixed when you were started and cannot be widened from inside this session — operations that require approval are rejected automatically. When the task needs access beyond that scope, do not retry the denied operation; state the limitation in your reply so the delegating agent can handle it."
               }
             ],
             "source": {
@@ -2943,7 +3019,7 @@
               "sections": [
                 {
                   "name": "sandbox:policy",
-                  "text": "Current TA file policy: danger-full-access. The TA file sandbox does not restrict file modifications by available operations."
+                  "text": "Current TraceAgent file policy: danger-full-access. The TraceAgent file sandbox does not restrict file modifications by available operations."
                 },
                 {
                   "name": "approval:policy",
@@ -2982,6 +3058,11 @@
                 "maxTokens": true
               },
               "tools": [
+                "ast_replace",
+                "ast_search",
+                "checkpoint_diff",
+                "checkpoint_list",
+                "checkpoint_restore",
                 "cordis_define",
                 "cordis_inspect_list",
                 "cordis_inspect_query",
@@ -2992,6 +3073,7 @@
                 "job_kill",
                 "job_list",
                 "job_output",
+                "multi_file_edit",
                 "run_code",
                 "snapshot_double",
                 "subagent",
@@ -3172,6 +3254,14 @@
             "turn": 1,
             "reason": {
               "kind": "completed"
+            },
+            "rewindable": false,
+            "nonRewindableReasons": [
+              "isolation-disabled"
+            ],
+            "undo": {
+              "journalTurn": 1,
+              "state": "tracking"
             }
           }
         }
@@ -3477,37 +3567,6 @@
     {
       "method": "session.event",
       "payload": {
-        "sessionId": "{{child-2}}",
-        "event": {
-          "type": "turn/start",
-          "seq": 4,
-          "time": 0,
-          "data": {
-            "turn": 1
-          }
-        }
-      }
-    },
-    {
-      "method": "session.event",
-      "payload": {
-        "sessionId": "{{child-2}}",
-        "event": {
-          "type": "agent/inbox/spliced",
-          "seq": 5,
-          "time": 0,
-          "data": {
-            "target": "next-turn",
-            "start": 0,
-            "removedCount": 1,
-            "inserted": []
-          }
-        }
-      }
-    },
-    {
-      "method": "session.event",
-      "payload": {
         "sessionId": "{{parent}}",
         "event": {
           "type": "subagent/catalog",
@@ -3536,6 +3595,45 @@
             "label": "workflow-child",
             "phase": "Delegate",
             "childId": "{{child-2}}"
+          }
+        }
+      }
+    },
+    {
+      "method": "session.event",
+      "payload": {
+        "sessionId": "{{child-2}}",
+        "event": {
+          "type": "turn/start",
+          "seq": 4,
+          "time": 0,
+          "data": {
+            "turn": 1,
+            "rewindable": false,
+            "nonRewindableReasons": [
+              "isolation-disabled"
+            ],
+            "undo": {
+              "journalTurn": 1,
+              "state": "tracking"
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "session.event",
+      "payload": {
+        "sessionId": "{{child-2}}",
+        "event": {
+          "type": "agent/inbox/spliced",
+          "seq": 5,
+          "time": 0,
+          "data": {
+            "target": "next-turn",
+            "start": 0,
+            "removedCount": 1,
+            "inserted": []
           }
         }
       }
@@ -3638,7 +3736,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TA file policy: danger-full-access. The TA file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).\n\nYou are a delegated subagent: your permission scope was fixed when you were started and cannot be widened from inside this session — operations that require approval are rejected automatically. When the task needs access beyond that scope, do not retry the denied operation; state the limitation in your reply so the delegating agent can handle it."
+                "text": "Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nCurrent TraceAgent file policy: danger-full-access. The TraceAgent file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).\n\nYou are a delegated subagent: your permission scope was fixed when you were started and cannot be widened from inside this session — operations that require approval are rejected automatically. When the task needs access beyond that scope, do not retry the denied operation; state the limitation in your reply so the delegating agent can handle it."
               }
             ],
             "source": {
@@ -3648,7 +3746,7 @@
               "sections": [
                 {
                   "name": "sandbox:policy",
-                  "text": "Current TA file policy: danger-full-access. The TA file sandbox does not restrict file modifications by available operations."
+                  "text": "Current TraceAgent file policy: danger-full-access. The TraceAgent file sandbox does not restrict file modifications by available operations."
                 },
                 {
                   "name": "approval:policy",
@@ -3687,6 +3785,11 @@
                 "maxTokens": true
               },
               "tools": [
+                "ast_replace",
+                "ast_search",
+                "checkpoint_diff",
+                "checkpoint_list",
+                "checkpoint_restore",
                 "cordis_define",
                 "cordis_inspect_list",
                 "cordis_inspect_query",
@@ -3697,6 +3800,7 @@
                 "job_kill",
                 "job_list",
                 "job_output",
+                "multi_file_edit",
                 "run_code",
                 "snapshot_double",
                 "subagent",
@@ -3877,6 +3981,14 @@
             "turn": 1,
             "reason": {
               "kind": "completed"
+            },
+            "rewindable": false,
+            "nonRewindableReasons": [
+              "isolation-disabled"
+            ],
+            "undo": {
+              "journalTurn": 1,
+              "state": "tracking"
             }
           }
         }
@@ -4265,6 +4377,11 @@
                 "maxTokens": true
               },
               "tools": [
+                "ast_replace",
+                "ast_search",
+                "checkpoint_diff",
+                "checkpoint_list",
+                "checkpoint_restore",
                 "cordis_define",
                 "cordis_inspect_list",
                 "cordis_inspect_query",
@@ -4275,6 +4392,7 @@
                 "job_kill",
                 "job_list",
                 "job_output",
+                "multi_file_edit",
                 "run_code",
                 "subagent",
                 "workflow"
@@ -4541,6 +4659,28 @@
             "turn": 1,
             "reason": {
               "kind": "completed"
+            },
+            "rewindable": false,
+            "nonRewindableReasons": [
+              "isolation-disabled"
+            ],
+            "undo": {
+              "journalTurn": 1,
+              "state": "partial",
+              "reasons": [
+                "code-exec-not-tracked",
+                "tool-not-tracked",
+                "subagent-not-tracked"
+              ],
+              "untrackedTools": [
+                "cordis_define",
+                "cordis_run",
+                "run_code",
+                "snapshot_double",
+                "subagent",
+                "workflow",
+                "cordis_undefine"
+              ]
             }
           }
         }
