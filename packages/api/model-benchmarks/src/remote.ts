@@ -16,7 +16,7 @@ const refSchema = z.object({ provider: z.string().readonly(), model: z.string().
 const axisSchema = z.object({
   score: z.number().readonly(),
   raw: z.number().readonly(),
-  source: z.union([z.literal('artificial-analysis'), z.literal('design-arena'), z.literal('openrouter')]).readonly(),
+  source: z.union([z.literal('artificial-analysis'), z.literal('design-arena'), z.literal('openrouter'), z.literal('benchlm')]).readonly(),
 })
 
 const statusSchema = z.object({
@@ -47,6 +47,7 @@ const snapshotSchema = z.object({
   })).readonly(),
   artificialAnalysis: statusSchema.readonly(),
   openRouter: statusSchema.readonly(),
+  benchLm: statusSchema.readonly(),
   credentialRef: z.string().readonly(),
   keyConfigured: z.boolean().readonly(),
   refreshing: z.boolean().readonly(),

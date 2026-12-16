@@ -1,28 +1,33 @@
 /**
- * Pure projection of the two cached catalogs onto requested models. Each axis
+ * Pure projection of the cached catalogs onto requested models. Each axis
  * score is the share of the source catalog the model equals or beats, because
- * index points, Elo, tokens per second, and prices share no scale.
+ * index points, Elo, BenchLM scores, tokens per second, and prices share no
+ * scale. BenchLM only fills a reasoning or code axis the others leave empty.
  * @module @eddym06/traceagent-api-model-benchmarks/profiles
  */
 
 import { effortOf, indexNames, linkModel, type Linkable, type NameIndex } from './match.ts'
-import type { AnalysisRow, RouterRow } from './sources.ts'
+import type { AnalysisRow, BenchRow, RouterRow } from './sources.ts'
 import type { BenchmarkAxes, BenchmarkAxis, BenchmarkModelRef, BenchmarkProfile, BenchmarkVariant } from './types.ts'
 
 type AnalysisEntry = Linkable & { readonly row: AnalysisRow }
 type RouterEntry = Linkable & { readonly row: RouterRow }
+type BenchEntry = Linkable & { readonly row: BenchRow }
 
-/** Both catalogs, indexed once per refresh. */
+/** Every catalog, indexed once per refresh. */
 export interface Catalog {
   readonly analysis: NameIndex<AnalysisEntry>
   readonly router: NameIndex<RouterEntry>
   readonly routerById: ReadonlyMap<string, RouterRow>
+  readonly bench: NameIndex<BenchEntry>
   /** Ascending published values the axis scores are ranked against. */
   readonly scales: {
     readonly intelligence: readonly number[]
     readonly codeElo: readonly number[]
     readonly speed: readonly number[]
     readonly price: readonly number[]
+    readonly benchReasoning: readonly number[]
+    readonly benchCoding: readonly number[]
   }
 }
 
@@ -41,12 +46,15 @@ const sorted = (values: readonly (number | undefined)[]): number[] =>
   values.filter((value): value is number => value !== undefined).sort((a, b) => a - b)
 
 /**
- * Index both catalogs and precompute the axis scales.
+ * Index the catalogs and precompute the axis scales.
  * @param analysis - Artificial Analysis rows; empty without a key.
  * @param router - OpenRouter rows.
+ * @param bench - BenchLM rows.
  * @returns the lookup structure.
  */
-export function buildCatalog(analysis: readonly AnalysisRow[], router: readonly RouterRow[]): Catalog {
+export function buildCatalog(
+  analysis: readonly AnalysisRow[], router: readonly RouterRow[], bench: readonly BenchRow[] = [],
+): Catalog {
   return {
     analysis: indexNames(analysis.map(row => ({
       creator: row.model_creator.slug ?? row.model_creator.name,
@@ -59,11 +67,14 @@ export function buildCatalog(analysis: readonly AnalysisRow[], router: readonly 
       row,
     }))),
     routerById: new Map(router.map(row => [row.id, row])),
+    bench: indexNames(bench.map(row => ({ creator: row.creator, names: [row.name, row.slug], row }))),
     scales: {
       intelligence: sorted(analysis.length === 0 ? router.map(row => row.intelligence) : analysis.map(intelligenceOf)),
       codeElo: sorted(router.map(row => row.codeElo)),
       speed: sorted(analysis.map(speedOf)),
       price: sorted(router.map(row => blended(row.input, row.output))),
+      benchReasoning: sorted(bench.map(row => row.reasoning)),
+      benchCoding: sorted(bench.map(row => row.coding)),
     },
   }
 }
@@ -115,8 +126,29 @@ function analysisVariants(catalog: Catalog, rows: readonly AnalysisRow[], router
   })
 }
 
+/** Fill the reasoning and code axes no other source published, preferring the entry of the same level. */
+function withBench(catalog: Catalog, variant: BenchmarkVariant, rows: readonly BenchRow[]): BenchmarkVariant {
+  const row = rows.find(entry => effortOf(entry.name) === variant.effort)
+    ?? rows.find(entry => effortOf(entry.name) === 'default')
+    ?? rows[0]
+  if (row === undefined) return variant
+  const { reasoning, code } = variant.axes
+  return {
+    ...variant,
+    axes: {
+      ...variant.axes,
+      ...reasoning !== undefined || row.reasoning === undefined
+        ? {}
+        : { reasoning: axis(share(catalog.scales.benchReasoning, row.reasoning), row.reasoning, 'benchlm') },
+      ...code !== undefined || row.coding === undefined
+        ? {}
+        : { code: axis(share(catalog.scales.benchCoding, row.coding), row.coding, 'benchlm') },
+    },
+  }
+}
+
 /**
- * Link one requested model to both catalogs.
+ * Link one requested model to the catalogs.
  * @param catalog - indexed catalogs.
  * @param ref - the advertised model.
  * @param aliases - configured `model id` to catalog display name overrides.
@@ -140,8 +172,12 @@ export function profileOf(
     const axes: BenchmarkAxes = { ...reasoningAxis(catalog, router.intelligence), ...sharedAxes(catalog, router, undefined) }
     if (Object.keys(axes).length > 0) variants = [{ effort: 'default', label: router.name, axes }]
   }
+  const benchLink = linkModel(catalog.bench, vendor, model, name)
+  const bench = benchLink?.rows.map(entry => entry.row) ?? []
+  if (variants.length === 0 && bench[0] !== undefined) variants = [{ effort: 'default', label: bench[0].name, axes: {} }]
+  variants = variants.map(variant => withBench(catalog, variant, bench)).filter(variant => Object.keys(variant.axes).length > 0)
   if (variants.length === 0) return undefined
   const match = alias !== undefined ? 'alias'
-    : link?.match ?? (catalog.routerById.has(ref.model) ? 'name' : routerLink?.match ?? 'name')
+    : link?.match ?? (catalog.routerById.has(ref.model) ? 'name' : routerLink?.match ?? benchLink?.match ?? 'name')
   return { provider: ref.provider, model: ref.model, match, variants }
 }

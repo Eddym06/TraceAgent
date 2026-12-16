@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## Resumen
 
-El inspector de modelos de escritorio muestra cinco cifras por modelo: razonamiento, código, rapidez, economía y contexto. Este servicio las lee de Artificial Analysis y del catálogo público de OpenRouter, guarda ambos en una caché local y los enlaza por nombre con los modelos de cualquier proveedor configurado, de modo que un modelo Qwen servido por otra ruta muestra las cifras publicadas de Qwen. Un modelo que ninguna fuente cubre no recibe cifras.
+El inspector de modelos de escritorio muestra cinco cifras por modelo: razonamiento, código, rapidez, economía y contexto. Este servicio las lee de Artificial Analysis, del catálogo público de OpenRouter y de BenchLM, los guarda en una caché local y los enlaza por nombre con los modelos de cualquier proveedor configurado, de modo que un modelo Qwen servido por otra ruta muestra las cifras publicadas de Qwen. Un modelo que ninguna fuente cubre no recibe cifras.
 
 ## Índice
 
@@ -35,7 +35,9 @@ Defina la credencial `ARTIFICIAL_ANALYSIS_API_KEY` (entorno, `.env` o el campo d
 | Economía | Precio de lista de OpenRouter, o de Artificial Analysis; tres tokens de entrada por uno de salida | USD por millón |
 | Contexto | Longitud de contexto de OpenRouter | tokens |
 
-Campos de configuración: `ttlHours` (24), `retryMinutes` (15), `timeoutMs`, `maxPages`, `maxModels`, `credential`, `artificialAnalysisUrl`, `openRouterUrl`, `cacheFile` y `aliases`, que enlaza un id de modelo con un nombre del catálogo cuando el cruce por nombre no basta.
+Cuando Razonamiento o Código no tienen cifra de las fuentes anteriores, la completa la nota por categoría de BenchLM (0-100), marcada con su fuente. Los datos de BenchLM tienen licencia CC BY-NC 4.0: exigen el crédito «Data from BenchLM.ai» y el uso comercial requiere su permiso. Deje `benchLmUrl` vacío para excluirlo. BenchLM agrega resultados publicados, muchos de los propios fabricantes.
+
+Campos de configuración: `ttlHours` (24), `retryMinutes` (15), `timeoutMs`, `maxPages`, `maxModels`, `credential`, `artificialAnalysisUrl`, `openRouterUrl`, `benchLmUrl`, `cacheFile` y `aliases`, que enlaza un id de modelo con un nombre del catálogo cuando el cruce por nombre no basta.
 
 Artificial Analysis exige atribución y restringe la redistribución: muestre la fuente donde aparezcan sus cifras y no distribuya el archivo de caché.
 
@@ -45,7 +47,7 @@ Artificial Analysis exige atribución y restringe la redistribución: muestre la
 | Archivo | Función |
 |---|---|
 | [`src/index.ts`](src/index.ts) | `ModelBenchmarks`: método Remote, caché, política de refresco y `Config` |
-| [`src/sources.ts`](src/sources.ts) | Lectores validados de ambos catálogos |
+| [`src/sources.ts`](src/sources.ts) | Lectores validados de los catálogos |
 | [`src/match.ts`](src/match.ts) | Claves de nombre, niveles de razonamiento y enlace |
 | [`src/profiles.ts`](src/profiles.ts) | Puntuaciones de eje y perfiles por modelo |
 | [`src/remote.ts`](src/remote.ts) | Contribución Remote en modo fuente |

@@ -1,6 +1,6 @@
 /**
- * Upstream readers. Both responses are validated here, at the wire, and every
- * field of an Artificial Analysis row is kept verbatim in the cache.
+ * Upstream readers. Every response is validated here, at the wire. Artificial
+ * Analysis rows are cached verbatim; the other catalogs are reduced.
  * @module @eddym06/traceagent-api-model-benchmarks/sources
  */
 
@@ -37,6 +37,17 @@ const routerRow = z.looseObject({
 
 const routerList = z.looseObject({ data: z.array(routerRow) })
 
+const benchList = z.looseObject({
+  items: z.array(z.looseObject({
+    slug: z.string(),
+    model: z.string(),
+    creator: z.string().nullable().optional(),
+    scores: z.looseObject({
+      displayCategoryScores: z.looseObject({ reasoning: number, coding: number }).nullable().optional(),
+    }).nullable().optional(),
+  })),
+})
+
 /** One Artificial Analysis catalog row. */
 export type AnalysisRow = z.infer<typeof analysisRow>
 
@@ -53,6 +64,23 @@ export interface RouterRow {
   /** Design Arena Elo in the code categories. */
   readonly codeElo?: number | undefined
 }
+
+/** One BenchLM model with at least one score the profiles read. */
+export interface BenchRow {
+  readonly slug: string
+  readonly name: string
+  readonly creator: string
+  /** Published 0-100 category score. */
+  readonly reasoning?: number | undefined
+  /** Published 0-100 category score. */
+  readonly coding?: number | undefined
+}
+
+/** Schema of cached BenchLM rows. */
+export const benchRows = z.array(z.object({
+  slug: z.string(), name: z.string(), creator: z.string(),
+  reasoning: z.number().optional(), coding: z.number().optional(),
+}))
 
 /** Schema of cached Artificial Analysis rows. */
 export const analysisRows = z.array(analysisRow)
@@ -94,6 +122,28 @@ export async function readAnalysis(options: ReadOptions, key: string, maxPages: 
     if (body.pagination?.has_more !== true) return rows
   }
   throw new Error(`Artificial Analysis returned more than ${maxPages} pages; raise maxPages`)
+}
+
+/**
+ * Read BenchLM's published model file, which needs no key. Its data is licensed
+ * CC BY-NC 4.0: non-commercial use with credit to BenchLM.ai.
+ * @param options - endpoint, cancellation, and fetch implementation.
+ * @returns the models that publish a reasoning or coding score.
+ */
+export async function readBenchLm(options: ReadOptions): Promise<BenchRow[]> {
+  const body = benchList.parse(await readJson(options, options.url, {}))
+  return body.items.flatMap((item) => {
+    const reasoning = item.scores?.displayCategoryScores?.reasoning ?? undefined
+    const coding = item.scores?.displayCategoryScores?.coding ?? undefined
+    if (reasoning === undefined && coding === undefined) return []
+    return [{
+      slug: item.slug,
+      name: item.model,
+      creator: item.creator ?? '',
+      ...reasoning === undefined ? {} : { reasoning },
+      ...coding === undefined ? {} : { coding },
+    }]
+  })
 }
 
 const perMillion = (value: string | undefined): number | undefined => {

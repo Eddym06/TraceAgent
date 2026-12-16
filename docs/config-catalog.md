@@ -247,6 +247,8 @@ export interface Config {
   readonly artificialAnalysisUrl?: string
   /** OpenRouter public model list. */
   readonly openRouterUrl?: string
+  /** BenchLM model file, licensed for non-commercial use; empty leaves BenchLM out. */
+  readonly benchLmUrl?: string
   /** Cache file; empty selects `cache/model-benchmarks/catalog.json` in the TraceAgent home. */
   readonly cacheFile?: string
   /** Manual links from a provider model id to a catalog display name. */
@@ -254,7 +256,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/api/model-benchmarks/src/index.ts:34`](../packages/api/model-benchmarks/src/index.ts)
+Source: [`packages/api/model-benchmarks/src/index.ts:37`](../packages/api/model-benchmarks/src/index.ts)
 
 <a id="eddym06traceagent-api-session-controller"></a>
 

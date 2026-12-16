@@ -29,6 +29,7 @@ const snapshot: BenchmarkSnapshot = {
   }],
   artificialAnalysis: { state: 'ready', models: 2 },
   openRouter: { state: 'ready', models: 1 },
+  benchLm: { state: 'ready', models: 1 },
   credentialRef: 'ARTIFICIAL_ANALYSIS_API_KEY',
   keyConfigured: true,
   refreshing: false,

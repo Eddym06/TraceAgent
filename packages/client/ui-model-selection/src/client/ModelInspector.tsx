@@ -35,6 +35,7 @@ const SOURCE_NAMES: Readonly<Record<BenchmarkAxis['source'], string>> = {
   'artificial-analysis': 'Artificial Analysis',
   'design-arena': 'Design Arena',
   openrouter: 'OpenRouter',
+  benchlm: 'BenchLM.ai',
 }
 /** Wait before asking again while the Host is still reading upstream catalogs. */
 const REPOLL_MS = 4000
@@ -62,6 +63,7 @@ const compact = (value: number): string => value >= 1_000_000
   : `${Math.round(value / 1000)}K`
 
 function formatAxis(key: RadarAxis, axis: BenchmarkAxis, t: Translate): string {
+  if (axis.source === 'benchlm') return t('inspector.unit.score', { value: Math.round(axis.raw) })
   if (key === 'speed') return t('inspector.unit.speed', { value: Math.round(axis.raw) })
   if (key === 'code') return t('inspector.unit.elo', { value: Math.round(axis.raw) })
   if (key === 'context') return compact(axis.raw)
@@ -293,7 +295,10 @@ export function ModelInspector({
                 {RADAR_AXES.map((key) => {
                   const axis = variant.axes[key]
                   const other = reference?.[key]
-                  const delta = axis === undefined || other === undefined ? 0 : Math.round((axis.score - other.score) * 100)
+                  // Percentiles of different catalogs are not comparable.
+                  const delta = axis === undefined || other === undefined || axis.source !== other.source
+                    ? 0
+                    : Math.round((axis.score - other.score) * 100)
                   return (
                     <div className={css.stat} key={key}>
                       <dt>{labels[key]}</dt>
@@ -325,7 +330,7 @@ export function ModelInspector({
 
   const source = data.value?.artificialAnalysis
   const fetchedAt = source?.fetchedAt ?? data.value?.openRouter.fetchedAt
-  const problem = data.error ?? source?.message ?? data.value?.openRouter.message
+  const problem = data.error ?? source?.message ?? data.value?.openRouter.message ?? data.value?.benchLm.message
 
   return (
     <div

@@ -67,6 +67,34 @@ describe('profiles', () => {
   })
 })
 
+describe('BenchLM fallback', () => {
+  const bench = [
+    { slug: 'qwen3-max', name: 'Qwen3 Max', creator: 'Alibaba', reasoning: 58, coding: 66 },
+    { slug: 'other', name: 'Other', creator: 'x', reasoning: 90, coding: 90 },
+  ]
+
+  it('fills only the axes the other sources leave empty and links models nobody else covers', () => {
+    const catalog = buildCatalog(rows, router, bench)
+    const high = profileOf(catalog, { provider: 'qwen', model: 'qwen3-max', name: 'Qwen3 Max' }, {})
+      ?.variants.find(variant => variant.effort === 'high')
+    expect(high?.axes.reasoning?.source).toBe('artificial-analysis')
+    expect(high?.axes.code?.source).toBe('design-arena')
+    const only = profileOf(buildCatalog([], [], bench), { provider: 'qwen', model: 'qwen3-max', name: 'qwen3-max' }, {})
+    expect(only?.variants[0]?.axes).toMatchObject({ reasoning: { raw: 58, score: 0.5, source: 'benchlm' }, code: { raw: 66 } })
+  })
+
+  it('reads the published file and keeps only scored models', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => new Response(JSON.stringify(
+      new URL(String(input)).host === 'benchlm.ai'
+        ? { items: [{ slug: 'qwen3-max', model: 'Qwen3 Max', scores: { displayCategoryScores: { coding: 66 } } }, { slug: 'bare', model: 'Bare' }] }
+        : { data: [] }), { status: 200 })))
+    const answer = await new ModelBenchmarks(new Context(), { cacheFile: cacheFile() })
+      .lookup([{ provider: 'qwen', model: 'qwen3-max', name: 'Qwen3 Max' }], false)
+    expect(answer.benchLm).toMatchObject({ state: 'ready', models: 1 })
+    expect(answer.profiles[0]?.variants[0]?.axes.code?.source).toBe('benchlm')
+  })
+})
+
 describe('ModelBenchmarks', () => {
   const response = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
 
@@ -74,6 +102,7 @@ describe('ModelBenchmarks', () => {
     const file = cacheFile()
     const fetchMock = vi.fn(async (input: string | URL) => {
       const url = new URL(String(input))
+      if (url.host === 'benchlm.ai') return response({ items: [] })
       if (url.host === 'openrouter.ai') {
         return response({ data: [{ id: 'qwen/qwen3-max', name: 'Qwen: Qwen3 Max', context_length: 256_000, pricing: { prompt: '0.000001', completion: '0.000005' } }] })
       }
@@ -88,14 +117,14 @@ describe('ModelBenchmarks', () => {
     const first = await service.lookup(ref, false)
     expect(first.artificialAnalysis).toMatchObject({ state: 'ready', models: 2 })
     expect(first.profiles[0]?.variants).toHaveLength(2)
-    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock).toHaveBeenCalledTimes(4)
     await service.lookup(ref, false)
-    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock).toHaveBeenCalledTimes(4)
     expect(readFileSync(file, 'utf8')).not.toContain('secret-key')
   })
 
   it('serves OpenRouter data and says the key is missing without one', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => response({ data: [] })))
+    vi.stubGlobal('fetch', vi.fn(async () => response({ data: [], items: [] })))
     const service = new ModelBenchmarks(new Context(), { cacheFile: cacheFile() })
     const answer = await service.lookup([], false)
     expect(answer.keyConfigured).toBe(false)
