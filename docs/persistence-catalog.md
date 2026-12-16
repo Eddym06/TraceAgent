@@ -722,7 +722,7 @@ Source: [`packages/sandbox/sandbox-policy/src/session-mode.ts:33`](../packages/s
 }
 ```
 
-Source: [`packages/sandbox/sandbox-policy/src/index.ts:129`](../packages/sandbox/sandbox-policy/src/index.ts)
+Source: [`packages/sandbox/sandbox-policy/src/index.ts:141`](../packages/sandbox/sandbox-policy/src/index.ts)
 
 ### `schedule/*`
 
