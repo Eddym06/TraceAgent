@@ -652,7 +652,10 @@ describe('verification after a dead watcher', { timeout: WATCH_TEST_TIMEOUT_MS }
     await writeFile(join(home.root, 'olddir', 'inner', 'x.txt'), 'x')
     await writeFile(join(home.root, 'swap'), 'file that becomes a directory')
     await writeFile(join(home.root, 'victim.txt'), 'victim')
-    const rig = await makeRig({ workspace: home, backend: real })
+    // The restart waits long enough for every change below to land while no watcher
+    // runs; with the 20 ms default a slow Windows runner restarted the watcher before
+    // the last writes, which then arrived live instead of through the reconcile.
+    const rig = await makeRig({ workspace: home, backend: real, config: { restartDelayMs: 3000 } })
     await real.kill('died')
     await rm(join(home.root, 'olddir'), { recursive: true })
     await rm(join(home.root, 'victim.txt'))
