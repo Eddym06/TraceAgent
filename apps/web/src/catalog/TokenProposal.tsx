@@ -162,8 +162,14 @@ export function TypeComparison(props: { readonly copy: TypeComparisonCopy; reado
 
             <div className={css.block}>
               <h4 className={css.blockTitle}>{copy.glyphsTitle}</h4>
+              <p className={css.glyphFontName}>{copy.fonts[font].name}</p>
               <p className={css.glyphs}>{copy.glyphs}</p>
+              <p className={css.alphabet}>{copy.upper}</p>
+              <p className={css.alphabet}>{copy.lower}</p>
+              <p className={css.alphabet}>{copy.figures}</p>
+              <p className={css.pangram}>{copy.pangram}</p>
               <p className={css.codeGlyphs}>{copy.codeGlyphs}</p>
+              <code className={css.specimenCode}>{copy.codeSample}</code>
             </div>
 
             <div className={css.block}>

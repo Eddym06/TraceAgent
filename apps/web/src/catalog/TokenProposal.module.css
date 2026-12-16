@@ -416,3 +416,30 @@
   line-height: 1.2;
   color: var(--ta-ink-2);
 }
+
+/* The face name repeated inside the glyph block, so a crop of the block still says which face it is. */
+.glyphFontName {
+  margin: 0;
+  padding: 2px var(--ta-space-2);
+  align-self: flex-start;
+  border-radius: var(--ta-radius-sm);
+  background: var(--ta-surface-2);
+  font-size: var(--ta-text-xs);
+  font-weight: 600;
+  color: var(--ta-ink);
+}
+
+.alphabet {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--ta-ink);
+}
+
+.pangram {
+  margin: 0;
+  font-size: var(--ta-text-body);
+  line-height: 1.55;
+  color: var(--ta-ink-2);
+}

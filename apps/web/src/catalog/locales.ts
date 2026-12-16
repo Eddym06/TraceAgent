@@ -47,6 +47,12 @@ export interface TypeComparisonCopy {
   /** Letters and code characters whose shapes differ most between the candidate faces. */
   readonly glyphs: string
   readonly codeGlyphs: string
+  readonly upper: string
+  readonly lower: string
+  readonly figures: string
+  /** A sentence that uses every letter of the alphabet. */
+  readonly pangram: string
+  readonly codeSample: string
   readonly display: string
   readonly paragraph: string
   readonly small: string
@@ -273,6 +279,11 @@ const EN_COPY: CatalogCopy = {
     glyphsTitle: 'Distinctive glyphs',
     glyphs: 'Ragty 1lI0O',
     codeGlyphs: 'il1| 0O {} => !=',
+    upper: 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ',
+    lower: 'abcdefghijklmnñopqrstuvwxyz áéíóú ü',
+    figures: '0123456789 ¿? ¡! () [] {} @ # % & * + − = / \\ € $',
+    codeSample: 'const total = items.filter(i => i.ok).reduce((a, b) => a + b.ms, 0) // 1lI|0O',
+    pangram: 'The quick brown fox jumps over the lazy dog.',
     display: 'Every step, traced',
     paragraph: 'The agent read three files, edited one and ran the tests. Each step stays in the trace, so you can open it, see what the model saw and undo it.',
     small: 'Session · 7 turns · 22 steps · Cache hit 93%',
@@ -514,6 +525,11 @@ const ES_COPY: CatalogCopy = {
     glyphsTitle: 'Glifos distintivos',
     glyphs: 'Ragty 1lI0O',
     codeGlyphs: 'il1| 0O {} => !=',
+    upper: 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ',
+    lower: 'abcdefghijklmnñopqrstuvwxyz áéíóú ü',
+    figures: '0123456789 ¿? ¡! () [] {} @ # % & * + − = / \\ € $',
+    codeSample: 'const total = items.filter(i => i.ok).reduce((a, b) => a + b.ms, 0) // 1lI|0O',
+    pangram: 'El veloz murciélago hindú comía feliz cardillo y kiwi. La cigüeña tocaba el saxofón detrás del palenque de paja.',
     display: 'Cada paso, trazado',
     paragraph: 'El agente leyó tres archivos, editó uno y ejecutó los tests. Cada paso queda en la traza: puedes abrirlo, ver lo que vio el modelo y deshacerlo.',
     small: 'Sesión · 7 turnos · 22 pasos · Caché 93 %',
