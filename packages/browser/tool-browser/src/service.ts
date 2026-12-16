@@ -35,6 +35,8 @@ export interface Config {
   readonly recordToDisk?: boolean
   /** Keep cookies and logins between sessions in `<TA home>/browser/profile`. One agent session can hold it at a time. */
   readonly persistentProfile?: boolean
+  /** Require this secret on every live-view request; the desktop app sets a fresh one per launch. */
+  readonly viewerToken?: string
 }
 
 export const Config: z<Config> = z.object({
@@ -51,6 +53,7 @@ export const Config: z<Config> = z.object({
   allowFileUrls: z.boolean(),
   recordToDisk: z.boolean(),
   persistentProfile: z.boolean(),
+  viewerToken: z.string(),
 })
 
 /** Durable settings namespace the Settings page writes this plugin's user-facing choices to. */
@@ -150,7 +153,7 @@ export function apply(ctx: Context, config: Config): void {
     inner.effect(() => inner.webServer.register({
       kind: 'prefix',
       path: VIEWER_PREFIX,
-      handler: createViewerHandler(manager),
+      handler: createViewerHandler(manager, config.viewerToken === undefined ? {} : { token: config.viewerToken }),
     }), 'tool-browser: live view routes')
   })
   ctx.effect(() => async () => { await manager.dispose() }, 'tool-browser: shut down the browser')

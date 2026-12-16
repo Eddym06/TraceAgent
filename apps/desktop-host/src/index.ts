@@ -4,6 +4,7 @@
  * @module @eddym06/traceagent-desktop-host
  */
 
+import { randomBytes } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { closeSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { once } from 'node:events'
@@ -151,7 +152,7 @@ function isProjectPath(projectDir: string, target: string): boolean {
   return path === root || path.startsWith(root + sep)
 }
 
-function desktopPatches(runtimeDir: string, projectDir: string, allowLinkedPackages: boolean): PatchOptions[] {
+function desktopPatches(runtimeDir: string, projectDir: string, allowLinkedPackages: boolean, viewerToken: string): PatchOptions[] {
   const taRoot = dirname(packageManifestPath(runtimeDir, '@eddym06/traceagent'))
   const profile = loadProfileDirectory('ta desktop', projectDir, join(taRoot, 'package.json'))
   for (const layer of profile.layers) {
@@ -173,6 +174,15 @@ function desktopPatches(runtimeDir: string, projectDir: string, allowLinkedPacka
         ...(agentPresets.config ?? {}) as Record<string, unknown>,
         roots: [{ path: join(taRoot, 'config', 'agent-presets'), trust: 'system' }],
       },
+    }])
+  }
+  const browser = rows.get('browser')
+  if (browser !== undefined) {
+    // Only requests the desktop forwards carry this per-launch secret, so another
+    // program on the machine cannot read or drive the agent browser through the loopback port.
+    layers.push([{
+      id: 'browser',
+      config: { ...(browser.config ?? {}) as Record<string, unknown>, viewerToken },
     }])
   }
   return layers.flat()
@@ -290,10 +300,12 @@ export async function runDesktopHost(
   writeFileSync(rootConfig, ROOT_CONFIG)
   const environment = loadLayeredEnv('ta desktop')
   let current: Context | undefined
+  const viewerToken = randomBytes(32).toString('base64url')
   const ctx = await boot('ta desktop', rootConfig, structuredClone(desktopPatches(
     resolve(runtimeDir),
     absoluteProject,
     options.allowLinkedPackages === true,
+    viewerToken,
   )), (hostCtx) => {
     current = hostCtx
     hostCtx.provide(TA_LAUNCH_ENVIRONMENT_KEY, environment)
@@ -313,7 +325,7 @@ export async function runDesktopHost(
   const viewer = async (request: Request): Promise<Response> => {
     const webServer = ctx.get('webServer')
     if (webServer === undefined) return new Response('web server unavailable', { status: 503 })
-    return await forwardBrowserViewer(request, webServer.port)
+    return await forwardBrowserViewer(request, webServer.port, viewerToken)
   }
   const requests = new Map<number, AbortController>()
   const updater = createUpdaterController()

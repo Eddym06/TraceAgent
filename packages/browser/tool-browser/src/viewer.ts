@@ -7,6 +7,7 @@
  * @module @eddym06/traceagent-tool-browser/src/viewer
  */
 
+import { timingSafeEqual } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -18,6 +19,19 @@ import { checkUrl } from './policy.ts'
 
 /** URL prefix of every route this module owns. */
 export const VIEWER_PREFIX = '/_ta/browser'
+
+/** Request header that carries the live view's access token when one is configured. */
+export const VIEWER_TOKEN_HEADER = 'x-ta-viewer-token'
+
+/** Options for {@link createViewerHandler}. */
+export interface ViewerOptions {
+  /**
+   * Secret every live-view request must carry in {@link VIEWER_TOKEN_HEADER}. The desktop app sets a
+   * fresh one per launch and adds it when it forwards the app's own requests, so another program on
+   * the machine cannot read or drive the agent's browser through the loopback port.
+   */
+  readonly token?: string
+}
 
 /** Asset names of the replay player's script and stylesheet under `<prefix>/assets/`. */
 export const PLAYER_SCRIPT = 'replay-player.js'
@@ -35,7 +49,6 @@ function json(res: ServerResponse, status: number, body: unknown): void {
   res.statusCode = status
   res.setHeader('content-type', 'application/json; charset=utf-8')
   res.setHeader('cache-control', 'no-store')
-  res.setHeader('access-control-allow-origin', '*')
   res.end(JSON.stringify(body))
 }
 
@@ -53,6 +66,21 @@ export function sameOrigin(req: IncomingMessage): boolean {
   const origin = req.headers.origin
   if (origin === undefined) return false
   try { return new URL(origin).host === req.headers.host } catch { return false }
+}
+
+/**
+ * Whether a request carries the configured live-view token.
+ * @param req - the request.
+ * @param token - the expected token; with none configured every request passes.
+ * @returns true when no token is required or the header matches it.
+ */
+export function tokenMatches(req: IncomingMessage, token: string | undefined): boolean {
+  if (token === undefined) return true
+  const sent = req.headers[VIEWER_TOKEN_HEADER]
+  if (typeof sent !== 'string') return false
+  const expected = Buffer.from(token)
+  const actual = Buffer.from(sent)
+  return actual.length === expected.length && timingSafeEqual(actual, expected)
 }
 
 /** Read a small JSON request body; anything larger or malformed is no body. */
@@ -197,9 +225,13 @@ async function inspectForUser(manager: BrowserManager, sessionId: string, req: I
 /**
  * Build the route handler for {@link VIEWER_PREFIX}.
  * @param manager - the browser engine whose sessions are shown.
+ * @param options - optional access token every request must carry.
  * @returns a handler for the web server's prefix route.
  */
-export function createViewerHandler(manager: BrowserManager): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
+export function createViewerHandler(
+  manager: BrowserManager,
+  options: ViewerOptions = {},
+): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const empty: BrowserStatus = {
     open: false, activeTabId: undefined, tabs: [], actions: [],
     viewport: { width: manager.config.viewport?.width ?? 1280, height: manager.config.viewport?.height ?? 800 },
@@ -207,6 +239,7 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
 
   return async (req, res) => {
     if (!hostIsAddress(req.headers.host)) { res.statusCode = 421; res.end('misdirected request'); return }
+    if (!tokenMatches(req, options.token)) { res.statusCode = 401; res.end('unauthorized'); return }
     const url = new URL(String(req.url), 'http://localhost')
     const rest = url.pathname.slice(VIEWER_PREFIX.length).replace(/^\/+/, '').split('/')
     if (req.method === 'POST' && rest[0] === 's' && rest[1] !== undefined && rest[2] === 'open') {
@@ -236,7 +269,6 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
       cachedPlayer ??= distFile('rrweb.umd.min.cjs')
       res.setHeader('content-type', 'text/javascript; charset=utf-8')
       res.setHeader('cache-control', 'public, max-age=3600')
-      res.setHeader('access-control-allow-origin', '*')
       res.end(cachedPlayer)
       return
     }
@@ -244,7 +276,6 @@ export function createViewerHandler(manager: BrowserManager): (req: IncomingMess
       cachedStyle ??= distFile('style.min.css')
       res.setHeader('content-type', 'text/css; charset=utf-8')
       res.setHeader('cache-control', 'public, max-age=3600')
-      res.setHeader('access-control-allow-origin', '*')
       res.end(cachedStyle)
       return
     }
