@@ -2,7 +2,7 @@
 
 <img src=".github/assets/readme/hero.png" alt="TraceAgent: the autonomous coding agent you can supervise, because every step it takes leaves a trace" width="100%" />
 
-<br />
+<h3>More efficient · Built for the agent · Every step on the record</h3>
 
 [![npm](https://img.shields.io/npm/v/@eddym06/traceagent?style=flat-square&color=4b5160&label=npm)](https://www.npmjs.com/package/@eddym06/traceagent) [![Release](https://img.shields.io/github/v/release/Eddym06/TraceAgent?style=flat-square&color=4b5160&label=desktop)](https://github.com/Eddym06/TraceAgent/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE) [![Node.js](https://img.shields.io/badge/node-22.19%2B%20%7C%2024%2B-339933?style=flat-square)](package.json)
 
@@ -19,6 +19,14 @@ English | [中文](README.zh.md)
 The name carries both meanings of the word. A *trace* is the record the agent leaves behind: navigable, reviewable, reversible. To *trace* is to plot a path and follow it alone. The record is what makes the autonomy safe to use.
 
 TraceAgent runs on your own machine as a desktop app, a browser workspace, a terminal UI, or a headless CLI, all driven by the same engine. It is not tied to a model: connect the provider you already use, including any OpenAI- or Anthropic-compatible endpoint. What TraceAgent adds is the agent around the model: how it spends tokens, how it uses the time of a task, and how much of its work you can see and undo.
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><b>⚡ More efficient</b><br />Repeated output is folded, long logs reach the model as summaries that keep every error, and slow commands run in the background. Fewer tokens and less waiting for the same task.</td>
+    <td width="33%" valign="top"><b>🧠 Built for the agent</b><br />Tools, context and subagents are shaped around how a model works through a task, so its turns go to the work and not to noise in the conversation.</td>
+    <td width="33%" valign="top"><b>🧭 Every step on the record</b><br />Each model call and tool step lands in the trace with its tokens and time. Review it as it runs and undo a turn from a checkpoint.</td>
+  </tr>
+</table>
 
 <div align="center">
   <img src=".github/assets/readme/tour.gif" alt="Recording of the TraceAgent desktop app: a task to fix failing tests is typed, the agent runs the tests, edits the file and runs them again, then the Trajectory view shows every step" width="92%" />
