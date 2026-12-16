@@ -40,12 +40,9 @@ body {
     color-mix(in srgb, var(--ta-ink-c) 6%, transparent)
   );
 
-  /* Type: variable UI face first (used when installed), system faces after. */
-  --dsw-font-family: 'Geist Variable', Geist, 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont,
-    'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue',
-    Helvetica, Arial, sans-serif;
-  --ds-font-family-code: 'Geist Mono Variable', 'Geist Mono', 'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'Fira Code', Consolas,
-    'Liberation Mono', Menlo, Courier, 'PingFang SC', 'Microsoft YaHei';
+  /* Legacy names for the official --ta-font-sans and --ta-font-mono (traceagent-tokens.css). */
+  --dsw-font-family: var(--ta-font-sans);
+  --ds-font-family-code: var(--ta-font-mono);
 
   /* Motion scale: defined once in traceagent-tokens.css (--ta-dur-1..4, --ta-ease-*); the names below alias it. */
   --ds-ease-in-out: var(--ta-ease-out);

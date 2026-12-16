@@ -42,12 +42,12 @@
 
 .title {
   margin-top: 16px;
-  font: var(--dsw-font-l-20);
+  font: var(--ta-type-title);
 }
 
 .desc {
   margin-top: 16px;
-  font: var(--dsw-font-s-14);
+  font: var(--ta-type-md);
   color: var(--ta-ink-3);
   white-space: pre-wrap;
 }

@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
+import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
 const BASELINE_DIR = resolve(ROOT, 'docs/design/visual-baseline')
@@ -197,6 +198,7 @@ async function run({ update = false } = {}) {
   }
 }
 
-if (import.meta.main) {
+// import.meta.main is undefined before Node 22.19, so the entry path is compared as well.
+if (import.meta.main ?? process.argv[1] === fileURLToPath(import.meta.url)) {
   await run({ update: process.argv.includes('--update') })
 }

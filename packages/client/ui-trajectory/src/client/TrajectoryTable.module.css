@@ -1,6 +1,6 @@
 .split {
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 
   position: relative;
   display: flex;
@@ -42,7 +42,7 @@
   border-bottom: 0.5px solid var(--ta-line-2);
   background: var(--ta-surface-1);
   color: var(--ta-ink-2);
-  font: var(--dsw-font-xxs-12);
+  font: var(--ta-type-xs);
 }
 
 .historyLoadingSpinner {
@@ -77,7 +77,7 @@
   background: var(--ta-surface-1);
   color: var(--ta-ink-2);
   cursor: pointer;
-  font: var(--dsw-font-xxs-12);
+  font: var(--ta-type-xs);
 }
 
 .historyLoadButton:hover:not(:disabled) {
@@ -120,7 +120,7 @@
 .table {
   --trajectory-turn-accent: color-mix(
     in srgb,
-    var(--dsw-static-blue-500) 22%,
+    var(--ta-signal) 22%,
     var(--ta-surface-1)
   );
 
@@ -130,7 +130,7 @@
   table-layout: fixed;
   color: var(--ta-ink);
   background: var(--ta-surface-1);
-  font: var(--dsw-font-xxs-12);
+  font: var(--ta-type-xs);
 }
 
 .eventColumn {
@@ -152,7 +152,7 @@
   border-bottom: 0.5px solid var(--ta-line-2);
   color: var(--ta-ink-3);
   background: var(--ta-surface-2);
-  font: var(--dsw-font-xxs-12);
+  font: var(--ta-type-xs);
   font-weight: 500;
   text-align: left;
   text-overflow: ellipsis;
@@ -189,8 +189,8 @@
   cursor: default;
   outline: none;
   transition:
-    background-color 120ms var(--ds-ease-in-out),
-    opacity 120ms var(--ds-ease-in-out);
+    background-color 120ms var(--ta-ease-standard),
+    opacity 120ms var(--ta-ease-standard);
 }
 
 .table tbody tr[data-timeline-focus='outside'] {
@@ -259,8 +259,8 @@
     0 0 0 3px transparent;
   content: '';
   transition:
-    background 120ms var(--ds-ease-in-out),
-    box-shadow 120ms var(--ds-ease-in-out);
+    background 120ms var(--ta-ease-standard),
+    box-shadow 120ms var(--ta-ease-standard);
 }
 
 .requestBoundaryControl::after {
@@ -275,13 +275,13 @@
   background: var(--ta-surface-1);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
   content: attr(data-label);
-  font: 9px/12px var(--ds-font-family-code);
+  font: 9px/12px var(--ta-font-mono);
   opacity: 0;
   pointer-events: none;
   transform: translateX(-2px);
   transition:
-    opacity 120ms var(--ds-ease-in-out),
-    transform 120ms var(--ds-ease-in-out);
+    opacity 120ms var(--ta-ease-standard),
+    transform 120ms var(--ta-ease-standard);
   user-select: none;
   white-space: nowrap;
 }
@@ -403,7 +403,7 @@
   border-radius: 0 0 2px;
   color: var(--ta-ink-3);
   background: var(--ta-surface-2);
-  font: 8px/10px var(--ds-font-family-code);
+  font: 8px/10px var(--ta-font-mono);
   font-variant-numeric: tabular-nums;
   user-select: none;
   white-space: nowrap;
@@ -426,7 +426,7 @@
 .turnLabelActive {
   color: color-mix(
     in srgb,
-    var(--dsw-static-blue-500) 55%,
+    var(--ta-signal) 55%,
     var(--ta-ink-3)
   );
   background: var(--trajectory-turn-accent);
@@ -451,7 +451,7 @@
 .kindSlot :global([role='tooltip']) {
   border: 0;
   background: var(--ta-layer-2);
-  box-shadow: var(--dsw-elevation-panel);
+  box-shadow: var(--ta-elevation-1);
   color: var(--ta-ink);
 }
 
@@ -560,7 +560,7 @@
   .turnLabelFull,
   .turnLabelCompact {
     transition-duration: 180ms;
-    transition-timing-function: var(--ds-ease-in-out);
+    transition-timing-function: var(--ta-ease-standard);
   }
 
   .eventColumn,
@@ -618,7 +618,7 @@
 .compactedSummary {
   margin-top: 12px;
   padding: 0 0 14px;
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
 }
 
 .promptDiffSections {
@@ -637,7 +637,7 @@
 .promptDiffTitle {
   margin: 0 0 6px;
   color: var(--ta-ink-2);
-  font: var(--dsw-font-xs-strong-13);
+  font: var(--ta-type-sm-strong);
   user-select: none;
 }
 
@@ -646,7 +646,7 @@
   overflow: auto;
   color: var(--ta-ink);
   background: var(--ta-surface-1);
-  font: 11px/17px var(--ds-font-family-code);
+  font: 11px/17px var(--ta-font-mono);
   white-space: pre;
 }
 
@@ -739,7 +739,7 @@
 .table tbody tr[data-collapsed-summary] {
   cursor: pointer;
   outline: none;
-  transition: background-color 120ms var(--ds-ease-in-out);
+  transition: background-color 120ms var(--ta-ease-standard);
 }
 
 .table tbody tr[data-collapsed-summary]:hover {
@@ -805,14 +805,14 @@
 .toolCallPayload {
   margin-left: 7px;
   color: var(--ta-ink-2);
-  font: 400 12px/18px var(--ds-font-family-code);
+  font: 400 12px/18px var(--ta-font-mono);
 }
 
 .table tbody tr[data-kind='tool'] .contentText,
 .table tbody tr[data-kind='subtool'] .contentText,
 .table tbody tr[data-kind='tool'] .resultPreview,
 .table tbody tr[data-kind='subtool'] .resultPreview {
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-xs);
 }
 
@@ -925,14 +925,14 @@
 
 .requestDetailsName {
   flex: none;
-  font: 500 12px/16px var(--ds-font-family-code);
+  font: 500 12px/16px var(--ta-font-mono);
 }
 
 .detailsLocation {
   min-width: 0;
   overflow: hidden;
   color: var(--ta-ink-3);
-  font: 11px/16px var(--ds-font-family-code);
+  font: 11px/16px var(--ta-font-mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -989,7 +989,7 @@
   color: var(--ta-ink-3);
   background: transparent;
   cursor: pointer;
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
 }
 
 .detailTab:hover {
@@ -1055,8 +1055,8 @@
 
 .summaryScrollRegion:hover,
 .summaryScrollRegion:focus-within {
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .compactedSummary .markdownPayload {
@@ -1066,7 +1066,7 @@
 .overview {
   margin: 0;
   padding: 8px 0;
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
 }
 
 .overviewParentLinks {
@@ -1129,7 +1129,7 @@
   margin: 0;
   padding: 4px 14px 1px;
   color: var(--ta-ink-2);
-  font: var(--dsw-font-xs-strong-13);
+  font: var(--ta-type-sm-strong);
   user-select: none;
 }
 
@@ -1264,7 +1264,7 @@
   padding: 0 0 3px 14px;
   color: var(--ta-ink-2);
   background: var(--ta-surface-1);
-  font: var(--dsw-font-xs-strong-13);
+  font: var(--ta-type-sm-strong);
   user-select: none;
 }
 
@@ -1341,32 +1341,32 @@
 .markdownPreview > div,
 .markdownPayload > div {
   gap: 8px;
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
 }
 
 .markdownPreview > div h1,
 .markdownPayload > div h1 {
-  font: 600 16px/22px var(--dsw-font-family);
+  font: 600 16px/22px var(--ta-font-sans);
 }
 
 .markdownPreview > div h2,
 .markdownPayload > div h2 {
-  font: 600 15px/22px var(--dsw-font-family);
+  font: 600 15px/22px var(--ta-font-sans);
 }
 
 .markdownPreview > div :where(h3, h4, h5, h6),
 .markdownPayload > div :where(h3, h4, h5, h6) {
-  font: 600 14px/20px var(--dsw-font-family);
+  font: 600 14px/20px var(--ta-font-sans);
 }
 
 .markdownPreview > div :not(pre) > code,
 .markdownPayload > div :not(pre) > code {
-  font: 12px/18px var(--ds-font-family-code);
+  font: 12px/18px var(--ta-font-mono);
 }
 
 .markdownPreview > div table,
 .markdownPayload > div table {
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
 }
 
 .markdownPreview > div > :first-child {
@@ -1436,14 +1436,14 @@
   color: var(--ta-ink-3);
   background: transparent;
   cursor: pointer;
-  font: 600 12px/18px var(--dsw-font-family);
+  font: 600 12px/18px var(--ta-font-sans);
   gap: 2px;
   user-select: none;
 }
 
 .thinkingChevron {
   flex: none;
-  transition: transform 120ms var(--ds-ease-in-out);
+  transition: transform 120ms var(--ta-ease-standard);
 }
 
 .thinkingToggle[aria-expanded='true'] .thinkingChevron {
@@ -1509,13 +1509,13 @@
 .schemaName {
   margin: 0;
   color: var(--ta-ink);
-  font: 600 12px/18px var(--ds-font-family-code);
+  font: 600 12px/18px var(--ta-font-mono);
 }
 
 .schemaDescription {
   margin: 2px 0 0;
   color: var(--ta-ink-2);
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
   white-space: pre-wrap;
 }
 
@@ -1527,7 +1527,7 @@
   margin: 0;
   padding: 4px 14px 2px;
   color: var(--ta-ink-3);
-  font: 600 11px/16px var(--dsw-font-family);
+  font: 600 11px/16px var(--ta-font-sans);
   user-select: none;
 }
 
@@ -1543,7 +1543,7 @@
   overflow-wrap: anywhere;
   color: var(--ta-ink);
   background: var(--ta-sunken);
-  font: 12px/19px var(--ds-font-family-code);
+  font: 12px/19px var(--ta-font-mono);
   tab-size: 2;
   white-space: pre-wrap;
 }
@@ -1586,7 +1586,7 @@
 
 .sourceBlockLabel {
   color: var(--ta-ink-3);
-  font: 11px/16px var(--ds-font-family-code);
+  font: 11px/16px var(--ta-font-mono);
 }
 
 .sourceBlockJumpIcon {
@@ -1611,7 +1611,7 @@
   overflow-wrap: anywhere;
   color: var(--ta-ink);
   background: transparent;
-  font: 12px/19px var(--ds-font-family-code);
+  font: 12px/19px var(--ta-font-mono);
   tab-size: 2;
   white-space: pre-wrap;
 }
@@ -1634,7 +1634,7 @@
   margin: 2px 14px 12px;
   padding: 0;
   color: var(--ta-ink-2);
-  font: 11px/17px var(--ds-font-family-code);
+  font: 11px/17px var(--ta-font-mono);
   list-style: none;
 }
 
@@ -1751,7 +1751,7 @@
 }
 
 .toolCatalogChevron {
-  transition: transform 100ms var(--ds-ease-in-out);
+  transition: transform 100ms var(--ta-ease-standard);
 }
 
 .toolCatalogItem[open] .toolCatalogChevron {
@@ -1760,14 +1760,14 @@
 
 .toolCatalogName {
   color: var(--ta-ink);
-  font: 500 12px/18px var(--ds-font-family-code);
+  font: 500 12px/18px var(--ta-font-mono);
 }
 
 .toolCatalogDescription {
   min-width: 0;
   overflow: hidden;
   color: var(--ta-ink-3);
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1781,7 +1781,7 @@
   margin: 0;
   padding: 7px 14px 4px 0;
   color: var(--ta-ink-2);
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
   white-space: pre-wrap;
 }
 
@@ -1810,7 +1810,7 @@
   overflow-wrap: anywhere;
   color: var(--ta-ink);
   background: transparent;
-  font: 12px/19px var(--ds-font-family-code);
+  font: 12px/19px var(--ta-font-mono);
   tab-size: 2;
   white-space: pre-wrap;
 }
@@ -1823,7 +1823,7 @@
   margin: 0;
   padding: 18px 14px;
   color: var(--ta-ink-3);
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
 }
 
 @media (max-width: 760px) {

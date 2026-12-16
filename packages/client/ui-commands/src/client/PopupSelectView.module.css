@@ -22,13 +22,13 @@
   overflow: hidden;
   /* Elevated surface: the scrollbar thumb takes the l2 elevation tokens
      (see ui-theme styles/scrollbar.css for the rebinding contract). */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
   border: 0;
   border-radius: var(--ta-menu-radius, 20px);
   background: var(--ta-menu-bg, var(--ta-layer-3));
-  --dsw-elevation-stroke-color: var(--ta-line-1);
-  box-shadow: var(--dsw-elevation-prominent);
+  --ta-elevation-stroke-color: var(--ta-line-1);
+  box-shadow: var(--ta-elevation-2);
   outline: none;
 }
 

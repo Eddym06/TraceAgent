@@ -192,14 +192,14 @@
 }
 
 .previewPrompt {
-  font: var(--dsw-font-xs-strong-13);
+  font: var(--ta-type-sm-strong);
   -webkit-line-clamp: 1;
 }
 
 .previewResponse {
   margin-top: 4px;
   color: var(--ta-ink-4);
-  font: var(--dsw-font-xxs-12);
+  font: var(--ta-type-xs);
   -webkit-line-clamp: 3;
 }
 

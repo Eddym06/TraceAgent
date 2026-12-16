@@ -38,7 +38,7 @@
   color: var(--ta-ink-3);
   background: transparent;
   cursor: pointer;
-  font: var(--dsw-font-xxs-12);
+  font: var(--ta-type-xs);
 }
 
 .toggle:hover {
@@ -81,7 +81,7 @@
   color: var(--ta-ink-3);
   background: transparent;
   cursor: pointer;
-  font: var(--dsw-font-xxs-12);
+  font: var(--ta-type-xs);
 }
 
 .control[hidden] {
@@ -112,7 +112,7 @@
   height: 10px;
   border-radius: 5px;
   background: var(--ta-line-2);
-  transition: background-color 120ms var(--ds-ease-in-out);
+  transition: background-color 120ms var(--ta-ease-standard);
 }
 
 .controlThumb {
@@ -124,7 +124,7 @@
   border-radius: 50%;
   corner-shape: round;
   background: var(--ta-surface-1);
-  transition: transform 120ms var(--ds-ease-in-out);
+  transition: transform 120ms var(--ta-ease-standard);
 }
 
 .controlTrack[data-on='true'] {
@@ -147,7 +147,7 @@
   color: var(--ta-ink-3);
   background: transparent;
   cursor: pointer;
-  font: var(--dsw-font-xxs-12);
+  font: var(--ta-type-xs);
 }
 
 .action:hover {
@@ -162,7 +162,7 @@
 
 .actionIcon {
   color: var(--ta-ink-3);
-  font: 14px/14px var(--ds-font-family-code);
+  font: 14px/14px var(--ta-font-mono);
 }
 
 .search {
@@ -201,7 +201,7 @@
   outline: 0;
   color: var(--ta-ink);
   background: transparent;
-  font: var(--dsw-font-xxs-12);
+  font: var(--ta-type-xs);
 }
 
 .searchInput::placeholder {

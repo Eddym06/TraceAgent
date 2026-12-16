@@ -579,8 +579,8 @@
   overflow: auto;  /* This sheet draws elevated surfaces (the strip and the menu), so a scroller
      inside it rebinds the thumb indirection in a complete pair — a base-surface
      thumb on an elevated ground reads as a smudge. */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .empty {
@@ -747,8 +747,8 @@
   /* The menu's shadow with the stroke rebound one step lighter than the
      default (l2): the panel reads as the same kind of raised surface, and the
      shadow's hairline outlines it, so the frame draws no border of its own. */
-  --dsw-elevation-stroke-color: var(--ta-line-2);
-  box-shadow: var(--dsw-elevation-prominent);
+  --ta-elevation-stroke-color: var(--ta-line-2);
+  box-shadow: var(--ta-elevation-2);
   pointer-events: auto;
 }
 
@@ -786,8 +786,8 @@
   overflow: auto;  /* This sheet draws elevated surfaces (the strip and the menu), so a scroller
      inside it rebinds the thumb indirection in a complete pair — a base-surface
      thumb on an elevated ground reads as a smudge. */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .floatResize {

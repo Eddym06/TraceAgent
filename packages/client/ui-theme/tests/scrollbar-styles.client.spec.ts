@@ -34,8 +34,8 @@ const COLOUR_INDIRECTIONS = new Set([
 const HIDDEN_THUMB = 'transparent'
 /** The elevation rebind, spelled per property: value-wholeness, not token shape. */
 const ELEVATED_REBIND = new Map([
-  ['--ta-scrollbar-thumb', '--dsw-alias-scrollbar-bg-l2'],
-  ['--ta-scrollbar-thumb-hover', '--dsw-alias-scrollbar-hover-l2'],
+  ['--ta-scrollbar-thumb', '--ta-scroll'],
+  ['--ta-scrollbar-thumb-hover', '--ta-scroll-hover'],
 ].map(([property, token]) => [property!, `var(${token!})`]))
 
 /**
@@ -236,7 +236,11 @@ describe('scrollbar token consumers', () => {
     // Before scrollbar.css existed these tokens had no consumer at all and
     // every scroll container rendered the unthemed UA bar. A fifth token, or a
     // rename on one side only, leaves the new name unreferenced here.
-    expect(sorted(referencedTokens.keys())).toEqual(sorted(allTokens))
+    // Components rebind the elevated l2 pair through its official names, --ta-scroll and
+    // --ta-scroll-hover (the rebind test pins that spelling); the --dsw l2 aliases remain for
+    // stylesheets outside this repository.
+    const migrated = new Set(['--dsw-alias-scrollbar-bg-l2', '--dsw-alias-scrollbar-hover-l2'])
+    expect(sorted(referencedTokens.keys())).toEqual(sorted([...allTokens].filter(token => !migrated.has(token))))
   })
 
   it('every referenced scrollbar token is defined in design-platform.css', () => {
@@ -451,13 +455,13 @@ describe('elevated surface rebinds', () => {
   it('rebinds the pair to one target: the l2 elevation pair, or transparent', () => {
     // The rule as a whole, not each declaration on its own. Per-declaration
     // checking accepts a MIXED rule — `thumb: transparent` beside
-    // `thumb-hover: var(--dsw-alias-scrollbar-hover-l2)` — which repaints the
+    // `thumb-hover: var(--ta-scroll-hover)` — which repaints the
     // bar the moment the pointer reaches it while passing a gate that claims
     // the two targets are exclusive.
     //
     // The elevation half compares the whole value against the pair's canonical
     // spelling rather than checking that every token it mentions ends in `-l2`.
-    // A shape check admits `color-mix(…, var(--dsw-alias-scrollbar-bg-l2) 85%,
+    // A shape check admits `color-mix(…, var(--ta-scroll) 85%,
     // white)` and a crossed pair (the hover token bound to the resting
     // property); neither is what the contract says.
     for (const { file, rule } of rebindRules) {

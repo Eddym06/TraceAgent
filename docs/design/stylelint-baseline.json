@@ -3,7 +3,7 @@
     "color-no-hex",
     "declaration-property-value-disallowed-list"
   ],
-  "totalViolations": 335,
+  "totalViolations": 426,
   "byFile": {
     "packages/client/locale/src/client/LanguageRow.module.css": {
       "declaration-property-value-disallowed-list": 1
@@ -320,11 +320,15 @@
     "packages/client/ui-theme/src/client/FontSizeRow.module.css": {
       "declaration-property-value-disallowed-list": 2
     },
+    "packages/client/ui-theme/src/styles/corner-shape.css": {
+      "declaration-property-value-disallowed-list": 1
+    },
     "packages/client/ui-theme/src/styles/gradient-shadow-text.css": {
-      "color-no-hex": 4
+      "color-no-hex": 4,
+      "declaration-property-value-disallowed-list": 65
     },
     "packages/client/ui-theme/src/styles/scrollbar.css": {
-      "declaration-property-value-disallowed-list": 1
+      "declaration-property-value-disallowed-list": 3
     },
     "packages/client/ui-tool/src/client/tool/components/AskQuestionCard.module.css": {
       "declaration-property-value-disallowed-list": 1
@@ -368,6 +372,21 @@
     },
     "packages/client/web/src/boot-page.module.css": {
       "color-no-hex": 12
+    },
+    "packages/experimental/client-ui-agent-team/src/client/TeamAction.module.css": {
+      "declaration-property-value-disallowed-list": 6
+    },
+    "packages/extensions/ui-cordis/src/client/CordisDefineRow.module.css": {
+      "declaration-property-value-disallowed-list": 5
+    },
+    "packages/extensions/ui-cordis/src/client/CordisPanel.module.css": {
+      "declaration-property-value-disallowed-list": 7
+    },
+    "packages/extensions/ui-cordis/src/client/CordisRunRow.module.css": {
+      "declaration-property-value-disallowed-list": 4
+    },
+    "packages/session-query/session-log-export/src/client/HeaderAction.module.css": {
+      "declaration-property-value-disallowed-list": 1
     }
   },
   "updatedAt": "2026-12-16"

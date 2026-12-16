@@ -502,6 +502,6 @@
 .counts {
   flex: none;
   margin: 0 6px;
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-2xs);
 }

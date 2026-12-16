@@ -77,7 +77,7 @@
   border-radius: 12px;
   background: var(--ta-sunken);
   color: var(--ta-ink);
-  font: var(--dsw-font-markdown-code-block-small);
+  font: var(--ta-type-code-block-sm);
   white-space: pre-wrap;
 }
 

@@ -10,14 +10,14 @@ type TraditionalFileType = Exclude<FileType, CodeFileType>
 
 const TYPE_COLORS: Readonly<Record<TraditionalFileType, string>> = {
   code: 'var(--ta-ink-2)',
-  excel: 'var(--dsw-static-green-500)',
-  folder: 'var(--dsw-static-amber-400)',
+  excel: 'var(--ta-file-type-excel)',
+  folder: 'var(--ta-file-type-folder)',
   html: 'var(--ta-ink-2)',
   image: 'var(--ta-file-type-violet)',
   markdown: 'var(--ta-ink-2)',
-  other: 'var(--dsw-static-neutral-bluish-300)',
-  pdf: 'var(--dsw-static-red-600)',
-  ppt: 'var(--dsw-static-amber-500)',
+  other: 'var(--ta-file-type-other)',
+  pdf: 'var(--ta-file-type-pdf)',
+  ppt: 'var(--ta-file-type-ppt)',
   video: 'var(--ta-file-type-violet)',
   word: 'var(--ta-ink-2)',
 }

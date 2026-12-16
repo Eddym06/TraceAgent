@@ -5,7 +5,7 @@
   margin: 2px 0 6px 22px;
   padding: 0;
   list-style: none;
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
 }
 
 .item {

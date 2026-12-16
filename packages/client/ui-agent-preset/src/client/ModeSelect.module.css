@@ -101,7 +101,7 @@
   min-height: 180px;
   padding: 10px 12px;
   resize: vertical;
-  border: 1px solid var(--ta-line-3);
+  border: 0.5px solid var(--ta-line-3);
   border-radius: var(--ta-radius-md);
   background: transparent;
   color: var(--ta-ink);

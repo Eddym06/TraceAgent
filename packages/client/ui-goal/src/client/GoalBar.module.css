@@ -44,8 +44,8 @@
     linear-gradient(180deg, color-mix(in srgb, var(--ta-accent, currentcolor) 5%, transparent), transparent 80%),
     var(--ta-surface-2);
   box-shadow: 0 1px 0 rgb(255 255 255 / 4%) inset;
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .cardBar {

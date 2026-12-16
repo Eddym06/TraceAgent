@@ -32,8 +32,8 @@
   mask-composite: subtract, add, add;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-out);
   /* Elevated surface: the file list scrolls, so its thumb takes the l2 pair. */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .bar {
@@ -149,7 +149,7 @@
   border-radius: var(--ta-radius-md);
   background: var(--ta-sunken);
   box-shadow: inset 0 0 0 0.5px var(--ta-line-2);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-xs);
   line-height: 1.5;
   white-space: pre;
@@ -202,7 +202,7 @@
   margin: 0;
   padding: 4px 10px;
   color: var(--ta-ink-3);
-  font-family: var(--dsw-font-family);
+  font-family: var(--ta-font-sans);
   font-size: var(--ta-text-xs);
 }
 

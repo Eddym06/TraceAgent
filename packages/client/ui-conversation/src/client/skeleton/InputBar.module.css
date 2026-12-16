@@ -61,7 +61,7 @@
      The live composer's outline is the gradient ComposerBorder overlay, so
      the neutral hairline is off here. */
   border: 0;
-  --dsw-elevation-stroke-color: transparent;
+  --ta-elevation-stroke-color: transparent;
   border-radius: 22px;
   corner-shape: round;
   background: transparent;
@@ -86,8 +86,8 @@
      pair. Declared on the card because the elevation belongs to the surface,
      and the custom properties inherit down to the box that actually scrolls
      (see ui-theme styles/scrollbar.css for the rebinding contract). */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 /* Focus lifts the card: a soft brand glow under the gradient ring. */
@@ -125,7 +125,7 @@
    by an SVG dash ring (stroke-width 2 centered on the box edge = 1px visible
    inside), which keeps the 22px radius and both themes. */
 .cardWorkspaceTrigger {
-  --dsw-elevation-stroke-color: transparent;
+  --ta-elevation-stroke-color: transparent;
   cursor: pointer;
 }
 
@@ -217,7 +217,7 @@
      an 8px breath below the line (the hero keeps its own 52px floor below). */
   min-height: 36px;
   padding: 4px 8px 0 14px;
-  font-family: var(--dsw-font-family);
+  font-family: var(--ta-font-sans);
   font-size: inherit;
   line-height: inherit;
   white-space: pre-wrap;

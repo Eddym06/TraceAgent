@@ -117,7 +117,7 @@
   border-radius: 24px;
   background: var(--ta-accent-soft);
   color: var(--ta-accent-strong);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-2xs);
   line-height: 17px;
   font-weight: 500;

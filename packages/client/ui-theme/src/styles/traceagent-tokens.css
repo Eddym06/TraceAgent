@@ -133,6 +133,22 @@ body {
      saturated hue; 5.5 : 1 on --ta-canvas. */
   --ta-signal: oklch(0.5 0.012 255);
   --ta-signal-soft: oklch(0.5 0.012 255 / 0.09);
+  /* Text on the always-dark tooltip fill. */
+  --ta-on-tooltip: oklch(1 0 0);
+
+  /* Fixed-hue data colours: they name a file kind, a chart category or a terminal colour, so they
+     keep one hue in every palette instead of following the graphite scale. */
+  --ta-file-type-excel: oklch(0.723 0.192 149.6);
+  --ta-file-type-folder: oklch(0.799 0.155 74.8);
+  --ta-file-type-ppt: oklch(0.769 0.165 70.1);
+  --ta-file-type-pdf: oklch(0.597 0.238 28.6);
+  --ta-file-type-other: oklch(0.865 0.006 239.8);
+  --ta-file-type-fold: oklch(0.718 0.004 247.9);
+  --ta-file-type-mark: oklch(1 0 0);
+  --ta-chart-neutral: oklch(0.761 0.01 252.8);
+  --ta-chart-violet: oklch(0.709 0.159 293.5);
+  --ta-chart-blue: oklch(0.666 0.166 257.8);
+  --ta-ansi-bright-blue: oklch(0.714 0.143 254.6);
   --ta-focus: var(--ta-signal);
   /* The one keyboard-focus color: every palette and high-contrast block redefines --ta-focus, so the ring follows it. */
   --ta-focus-ring: var(--ta-focus);
@@ -270,8 +286,6 @@ body[data-ds-dark-theme] {
   --ta-shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
   --ta-shadow-2: 0 6px 18px oklch(0 0 0 / 0.45), 0 1px 3px oklch(0 0 0 / 0.4);
   /* Dark depth comes from a lighter layer (--ta-layer-2/3), a faint top edge and a hairline, not a heavier shadow. */
-  --ta-elevation-1: inset 0 0.5px 0 oklch(1 0 0 / 0.08), 0 0 0 0.5px oklch(0 0 0 / 0.4), 0 1px 2px oklch(0 0 0 / 0.3);
-  --ta-elevation-2: inset 0 0.5px 0 oklch(1 0 0 / 0.1), 0 0 0 0.5px oklch(0 0 0 / 0.5), 0 8px 20px -8px oklch(0 0 0 / 0.5);
 
   --ta-beam-a: oklch(0.66 0.015 260);
   --ta-beam-b: oklch(0.78 0.012 260);
@@ -409,6 +423,25 @@ body {
   --ta-text-display: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
   --ta-font-numeric: 'tnum' 1, 'cv11' 1;
 
+  /* Type: variable UI face first (used when installed), system faces after. */
+  --ta-font-sans: 'Geist Variable', Geist, 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue',
+    Helvetica, Arial, sans-serif;
+  --ta-font-mono: 'Geist Mono Variable', 'Geist Mono', 'JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'Fira Code', Consolas,
+    'Liberation Mono', Menlo, Courier, 'PingFang SC', 'Microsoft YaHei';
+
+  /* Complete type styles: weight, size, line height and family in one font shorthand. */
+  --ta-type-2xs: 11px/14px var(--ta-font-sans);
+  --ta-type-xs: 12px/18px var(--ta-font-sans);
+  --ta-type-sm: 13px/20px var(--ta-font-sans);
+  --ta-type-sm-strong: 500 13px/20px var(--ta-font-sans);
+  --ta-type-md: 14px/22px var(--ta-font-sans);
+  --ta-type-md-strong: 500 14px/22px var(--ta-font-sans);
+  --ta-type-title: 500 20px/28px var(--ta-font-sans);
+  --ta-type-code: 12px/19px var(--ta-font-mono);
+  --ta-type-code-block: 11px/19px var(--ta-font-mono);
+  --ta-type-code-block-sm: 11px/16px var(--ta-font-mono);
+
   --ta-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ta-ease-emphasized: cubic-bezier(0.3, 0, 0, 1);
   --ta-ease-exit: cubic-bezier(0.4, 0, 1, 1);
@@ -444,9 +477,10 @@ body {
   --ta-radius-xl: 16px;
   --ta-radius-pill: 999px;
 
+  /* Elevation hairline colour. Declared on body alone, so a surface that rebinds it passes the new
+     colour by inheritance to the descendants that draw the shadow. */
+  --ta-elevation-stroke-color: var(--ta-line-4);
   --ta-elevation-0: none;
-  --ta-elevation-1: 0 1px 2px oklch(0.2 0.03 265 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.55);
-  --ta-elevation-2: 0 8px 24px -6px oklch(0.2 0.03 265 / 0.14), inset 0 1px 0 oklch(1 0 0 / 0.55);
 
   /* The inherited components animate with these; route them through the tokens. */
   --ds-ease-in-out: var(--ta-ease-standard);
@@ -600,4 +634,24 @@ body {
     --ta-glass-fill: var(--ta-surface-2);
     --ta-glass-fill-strong: var(--ta-surface-1);
   }
+}
+
+/* ---- Elevation ------------------------------------------------------------ */
+/* Three levels: 0 in the flow, 1 floating (menus, popovers, panels), 2 modal (dialogs, sheets, the
+   palette). Each carries the hairline stroke, so components never draw their own border under a
+   shadow. The values are declared per element, not inherited from body: a custom property computes
+   with var() already substituted, so a value declared only on body would bake in body's stroke
+   colour and a surface's --ta-elevation-stroke-color rebind would never reach it. */
+body,
+body * {
+  --ta-elevation-stroke: 0 0 0 0.5px var(--ta-elevation-stroke-color);
+  --ta-elevation-1: var(--ta-elevation-stroke), 0 3px 8px 0 oklch(0 0 0 / 0.03), 0 0 16px 0 oklch(0 0 0 / 0.02);
+  --ta-elevation-2: var(--ta-elevation-stroke), 0 3px 8px 0 oklch(0 0 0 / 0.04), 0 0 20px 0 oklch(0 0 0 / 0.05);
+}
+
+/* Dark: depth comes from the lighter layer under the box plus a faint top edge, not a heavier glow. */
+body[data-ds-dark-theme],
+body[data-ds-dark-theme] * {
+  --ta-elevation-1: inset 0 0.5px 0 oklch(1 0 0 / 0.08), var(--ta-elevation-stroke), 0 4px 12px oklch(0 0 0 / 0.35);
+  --ta-elevation-2: inset 0 0.5px 0 oklch(1 0 0 / 0.1), var(--ta-elevation-stroke), 0 12px 32px -8px oklch(0 0 0 / 0.55);
 }

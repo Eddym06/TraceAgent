@@ -451,7 +451,7 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
     const dot = await card.locator('[class*="_runState_"][data-state]').first().evaluate((node) => {
       // The token lives on body, so the probe must sit in the same cascade.
       const probe = document.createElement('span')
-      probe.style.color = 'var(--dsw-alias-state-success-primary)'
+      probe.style.color = 'var(--ta-ok)'
       document.body.appendChild(probe)
       const success = getComputedStyle(probe).color
       probe.remove()

@@ -126,14 +126,14 @@
   border-radius: 32px;
   overflow: hidden;
   background: var(--ta-layer-2);
-  box-shadow: var(--dsw-elevation-prominent);
+  box-shadow: var(--ta-elevation-2);
   /* Elevated surface: the scrollbar thumb takes the l2 elevation tokens.
      Declared on the panel rather than the scrolling `.options` child so the
      elevation choice sits with the surface; the custom properties inherit
      down to whichever descendant scrolls (see ui-theme
      styles/scrollbar.css for the rebinding contract). */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 @supports (backdrop-filter: blur(1px)) {
@@ -145,7 +145,7 @@
     background: color-mix(in srgb, var(--ta-layer-3) 50%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(1.75) brightness(1.06);
     backdrop-filter: blur(14px) saturate(1.75) brightness(1.06);
-    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift), var(--dsw-elevation-prominent);
+    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift), var(--ta-elevation-2);
   }
 }
 

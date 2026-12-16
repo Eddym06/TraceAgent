@@ -14,12 +14,12 @@
   display: inline-flex;
   flex: none;
   margin-right: 8px;
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--ta-accent);
 }
 
 .title {
   flex: none;
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--ta-accent);
   font-size: 14px;
   font-weight: 500;
   line-height: 24px;
@@ -32,7 +32,7 @@
   margin: 0 8px;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--ta-accent);
 }
 
 .summary,
@@ -40,7 +40,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   font-size: 13px;
   line-height: 24px;
   text-overflow: ellipsis;
@@ -48,28 +48,28 @@
 }
 
 .error {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .status {
   flex: none;
   margin-left: 8px;
-  color: var(--dsw-alias-label-caption);
+  color: var(--ta-ink-4);
   font-size: 12px;
   line-height: 24px;
 }
 
 .card[data-cordis-status='awaiting-approval'] .status,
 .card[data-cordis-status='client-pending'] .status {
-  color: var(--dsw-alias-state-warn-label);
+  color: var(--ta-warn-label);
 }
 
 .card[data-cordis-status='running'] .status {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--ta-ok);
 }
 
 .card[data-cordis-status='failed'] .status {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--ta-err);
 }
 
 .inspect {
@@ -84,7 +84,7 @@
   border-radius: 999px;
   corner-shape: round;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--ta-ink-3);
   cursor: pointer;
   opacity: 0;
 }
@@ -95,14 +95,14 @@
 }
 
 .inspect:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }
 
 .message {
   padding: 8px 12px;
   border-radius: 8px;
-  background: var(--dsw-alias-button-ghost-active-fill);
-  color: var(--dsw-alias-label-tertiary);
+  background: var(--ta-surface-3);
+  color: var(--ta-ink-3);
   font-size: 12px;
   line-height: 18px;
 }
@@ -110,20 +110,20 @@
 .business {
   min-width: 0;
   overflow: hidden;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: 12px;
-  background: var(--dsw-alias-bg-base);
+  background: var(--ta-canvas);
 }
 
 .output {
   margin: 0;
   padding: 10px 12px;
   overflow: auto;
-  border: 0.5px solid var(--dsw-alias-border-l4);
+  border: 0.5px solid var(--ta-line-4);
   border-radius: 8px;
-  background: var(--dsw-alias-markdown-code-block);
-  color: var(--dsw-alias-label-secondary);
-  font: var(--dsw-font-markdown-code-block-small);
+  background: var(--ta-sunken);
+  color: var(--ta-ink-2);
+  font: var(--ta-type-code-block-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

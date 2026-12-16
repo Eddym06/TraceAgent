@@ -109,7 +109,7 @@
    has no alias-layer name). */
 .cardActive {
   background: var(--ta-surface-2);
-  border-color: var(--dsw-static-neutral-bluish-400);
+  border-color: var(--ta-signal);
 }
 
 /* Mode selection is off, not the preset itself: mute only the selectable
@@ -272,7 +272,7 @@
 
 .cardId {
   margin-top: auto;
-  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-2xs);
   color: var(--ta-ink-3);
 }
@@ -356,7 +356,7 @@
 }
 
 .revealedPath code {
-  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--ta-font-mono);
   color: var(--ta-ink-2);
   user-select: all;
   overflow-wrap: anywhere;
@@ -439,13 +439,13 @@
   border-radius: var(--ta-radius-md);
   background: var(--ta-layer-2);
   color: var(--ta-ink-2);
-  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--ta-font-mono);
   font-size: 12.5px;
   line-height: 1.5;
   white-space: pre;
   tab-size: 2;
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .error {

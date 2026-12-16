@@ -21,7 +21,7 @@
   display: flex;
   flex-direction: column;
   border-radius: var(--ta-modal-radius);
-  border: 1px solid var(--ta-line-3);
+  border: 0.5px solid var(--ta-line-3);
   background: var(--ta-surface-1);
   color: var(--ta-ink);
   box-shadow: 0 24px 56px oklch(0 0 0 / 0.34);

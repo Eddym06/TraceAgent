@@ -299,7 +299,7 @@
 
 :global(html[data-presentation='mobile']) .root::before {
   left: 7px;
-  width: 1px;
+  width: 0.5px;
   background: var(--ta-line-2);
 }
 

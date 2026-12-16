@@ -19,13 +19,13 @@
   border: 1px solid var(--ta-warn-2);
   border-radius: 20px;
   background: var(--ta-surface-1);
-  box-shadow: var(--dsw-shadow-lv2);
+  box-shadow: var(--ta-elevation-1);
   color: var(--ta-ink);
   /* Elevated surface in dark: the plan body inside scrolls once the card hits
      the cap above, so the thumb takes the l2 pair (see ui-theme
      styles/scrollbar.css for the rebinding contract). */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .card,

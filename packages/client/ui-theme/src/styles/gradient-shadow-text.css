@@ -64,6 +64,17 @@ body {
   --ta-content-font-size-secondary: min(calc(var(--ta-content-font-size, 14px) - 1px), max(13px, calc(var(--ta-content-font-size, 14px) - 2px)));
   --ta-content-font-delta-secondary: calc(var(--ta-content-font-size-secondary) - 13px);
 
+  /* Official --ta-type-prose-* styles. They live beside the --ta-content-font-* calc they read, which
+     follows the reader's content size setting. */
+  --ta-type-prose: var(--ta-content-font-size, 14px) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-strong: 600 var(--ta-content-font-size, 14px) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-h1: 700 calc(21px + var(--ta-content-font-delta)) / calc(30px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-h2: 700 calc(19px + var(--ta-content-font-delta)) / calc(28px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-h3: 700 calc(18px + var(--ta-content-font-delta)) / calc(26px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-h4: 600 var(--ta-content-font-size, 14px) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-table: var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans);
+  --ta-type-prose-table-head: 500 var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans);
+
   --dsw-font-markdown-h1: 700 calc(21px + var(--ta-content-font-delta)) / calc(30px + var(--ta-content-font-delta)) var(--dsw-font-family);
   --dsw-font-markdown-h1-font-family: var(--dsw-font-family);
   --dsw-font-markdown-h1-font-weight: 700;

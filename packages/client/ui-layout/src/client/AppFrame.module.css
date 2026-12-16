@@ -7,7 +7,7 @@
   background: var(--ta-canvas);
   /* Collapse/expand animates the tracks on the deepsuite sider curve
      (--ds-ease-in-out / --ds-transition-duration-slow, ui-theme base.css). */
-  transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+  transition: grid-template-columns var(--ta-dur-slow) var(--ta-ease-standard);
   /* The backdrop layers below sit at z-index -1 inside this stacking context. */
   isolation: isolate;
 }
@@ -88,7 +88,7 @@
   touch-action: none;
   /* Rides the same curve as the tracks so the pill stays on the moving
      border during collapse/expand; paused while dragging (frame rule). */
-  transition: left var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+  transition: left var(--ta-dur-slow) var(--ta-ease-standard);
 }
 
 .handle::after {
@@ -210,7 +210,7 @@
   border-right: 0.5px solid var(--ta-line-2);
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.42);
   transform: translateX(-104%);
-  transition: transform var(--ds-transition-duration-slow) cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--ta-dur-slow) cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .frame[data-drawer-open] .mobileDrawer {

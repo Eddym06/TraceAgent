@@ -146,7 +146,7 @@
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: var(--dsw-font-markdown-code-block-small);
+  font: var(--ta-type-code-block-sm);
   color: var(--ta-ink-2);
 }
 

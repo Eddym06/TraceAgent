@@ -22,7 +22,7 @@
   flex: 1 1 160px;
   min-width: 0;
   overflow: hidden;
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: 12.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -99,7 +99,7 @@
   margin: 0;
   padding: 8px 12px;
   overflow: auto;
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: 12.5px;
   line-height: 1.5;
   white-space: pre-wrap;

@@ -14,8 +14,8 @@
   /* The rail scrolls on the composer's elevated input surface: bind the l2
      pair (ui-theme styles/scrollbar.css rebinding contract) so anything that
      does draw a thumb here matches the surface. */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .rail::-webkit-scrollbar {
@@ -92,12 +92,12 @@
   height: 24px;
   padding: 0;
   border: 0;
-  --dsw-elevation-stroke-color: var(--ta-line-1);
+  --ta-elevation-stroke-color: var(--ta-line-1);
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: var(--ta-surface-1);
   color: var(--ta-ink-2);
-  box-shadow: var(--dsw-elevation-panel);
+  box-shadow: var(--ta-elevation-1);
   cursor: pointer;
   transform: translateY(-50%);
 }

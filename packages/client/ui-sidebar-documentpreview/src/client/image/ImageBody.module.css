@@ -6,7 +6,7 @@
   height: max-content;
   min-height: 100%;
   padding: 8px;
-  font-family: var(--dsw-font, sans-serif);
+  font-family: var(--ta-font-sans);
   white-space: normal;
 }
 

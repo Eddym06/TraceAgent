@@ -226,8 +226,8 @@
   background: var(--ta-surface-3);
   isolation: isolate;
   /* The selector rung is elevated, and this sheet also scrolls; its bars take the l2 elevation tokens. */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .tabThumb {
@@ -332,8 +332,8 @@
   background: linear-gradient(
     to bottom,
     transparent calc(var(--ta-width-handle-pointer-y, 50%) - 52px),
-    var(--dsw-alias-scrollbar-hover-l1) calc(var(--ta-width-handle-pointer-y, 50%) - 12px),
-    var(--dsw-alias-scrollbar-hover-l1) calc(var(--ta-width-handle-pointer-y, 50%) + 12px),
+    var(--ta-scroll-hover) calc(var(--ta-width-handle-pointer-y, 50%) - 12px),
+    var(--ta-scroll-hover) calc(var(--ta-width-handle-pointer-y, 50%) + 12px),
     transparent calc(var(--ta-width-handle-pointer-y, 50%) + 52px)
   );
   opacity: 0;

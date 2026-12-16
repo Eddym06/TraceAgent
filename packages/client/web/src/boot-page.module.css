@@ -93,7 +93,7 @@
 
 .failedItem {
   font-family: var(
-    --ds-font-family-code,
+    --ta-font-mono,
     'SF Mono',
     'JetBrains Mono',
     'Fira Code',

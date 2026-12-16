@@ -11,15 +11,16 @@
   width: min(780px, calc(100vw - 32px));
   height: min(580px, calc(100vh - 120px));
   padding: 10px;
-  border: 1px solid var(--ta-line-2);
+  border: 0;
+  --ta-elevation-stroke-color: var(--ta-line-2);
   border-radius: var(--ta-radius-card);
   outline: none;
   background: var(--ta-layer-3);
   backdrop-filter: blur(16px) saturate(1.7);
-  box-shadow: var(--dsw-elevation-prominent);
+  box-shadow: var(--ta-elevation-2);
   color: var(--ta-ink);
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .browse {
@@ -35,7 +36,7 @@
   box-sizing: border-box;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--ta-line-2);
+  border: 0.5px solid var(--ta-line-2);
   border-radius: var(--ta-radius-md);
   outline: none;
   background: var(--ta-surface-1);
@@ -66,7 +67,7 @@
   flex: none;
   height: 24px;
   padding: 0 10px;
-  border: 1px solid var(--ta-line-1);
+  border: 0.5px solid var(--ta-line-1);
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
   background: transparent;
@@ -116,7 +117,7 @@
 .glider {
   position: absolute;
   inset: 0 2px auto 0;
-  border: 1px solid var(--ta-line-3);
+  border: 0.5px solid var(--ta-line-3);
   border-radius: var(--ta-radius-lg);
   background: var(--ta-hover);
   pointer-events: none;
@@ -164,7 +165,7 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  border: 1px solid var(--ta-line-2);
+  border: 0.5px solid var(--ta-line-2);
   border-radius: var(--ta-radius-md);
   background: var(--ta-surface-2);
   color: var(--ta-ink-2);
@@ -237,7 +238,7 @@
 .detail {
   min-height: 0;
   overflow: hidden auto;
-  border: 1px solid var(--ta-line-1);
+  border: 0.5px solid var(--ta-line-1);
   border-radius: var(--ta-radius-lg);
   background: var(--ta-surface-1);
 }
@@ -435,7 +436,7 @@
   align-items: center;
   gap: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--ta-line-1);
+  border-top: 0.5px solid var(--ta-line-1);
 }
 
 .footCopy {

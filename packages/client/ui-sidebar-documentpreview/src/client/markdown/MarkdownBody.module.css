@@ -2,6 +2,6 @@
 .document {
   min-width: 0;
   padding: 10px 12px;
-  font-family: var(--dsw-font, inherit);
+  font-family: var(--ta-font-sans);
   white-space: normal;
 }

@@ -14,6 +14,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { launchChromium, startIsolatedWebServer } from './visual-regression.mjs'
+import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
 const PORT = 3190
@@ -258,6 +259,7 @@ async function main() {
   }
 }
 
-if (import.meta.main) {
+// import.meta.main is undefined before Node 22.19, so the entry path is compared as well.
+if (import.meta.main ?? process.argv[1] === fileURLToPath(import.meta.url)) {
   await main()
 }

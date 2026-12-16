@@ -51,7 +51,7 @@ describe('parseAnsiLines: basic colors mapped onto theme tokens', () => {
     ['33', 'yellow', 'var(--ta-warn)'],
     ['93', 'bright yellow', 'var(--ta-warn-2)'],
     ['34', 'blue', 'var(--ta-accent)'],
-    ['94', 'bright blue', 'var(--dsw-static-blue-400)'],
+    ['94', 'bright blue', 'var(--ta-ansi-bright-blue)'],
   ])('SGR %s (%s) resolves to %s', (code, _name, token) => {
     expect(onlySpan(sgr(code, 'x'))).toEqual({ text: 'x', style: { color: token } })
   })

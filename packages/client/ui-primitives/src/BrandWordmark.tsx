@@ -60,7 +60,7 @@ export function BrandWordmark({ size = HEIGHT, className, includeMark = true }: 
         fontWeight={600}
         textLength={TEXT.width}
         lengthAdjust="spacingAndGlyphs"
-        style={{ fontFamily: 'var(--dsw-font-family, system-ui, sans-serif)', letterSpacing: '-0.01em' }}
+        style={{ fontFamily: 'var(--ta-font-sans)', letterSpacing: '-0.01em' }}
       >
         {BRAND_WORDMARK_TEXT}
       </text>

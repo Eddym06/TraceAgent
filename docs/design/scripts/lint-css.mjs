@@ -11,11 +11,12 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import stylelint from 'stylelint'
+import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
 const BASELINE_PATH = resolve(ROOT, 'docs/design/stylelint-baseline.json')
 const TARGET_GLOBS = [
-  'packages/client/*/src/**/*.css',
+  'packages/*/*/src/**/*.css',
   'apps/web/src/**/*.css',
 ]
 
@@ -108,7 +109,8 @@ export async function runCssLint({ update = false } = {}) {
   return { ok: true, total, regressions: [] }
 }
 
-if (import.meta.main) {
+// import.meta.main is undefined before Node 22.19, so the entry path is compared as well.
+if (import.meta.main ?? process.argv[1] === fileURLToPath(import.meta.url)) {
   const update = process.argv.includes('--update')
   const { ok } = await runCssLint({ update })
   if (!ok) process.exit(1)

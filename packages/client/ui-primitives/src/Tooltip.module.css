@@ -10,14 +10,14 @@
   padding: 3px 7px;
   border-radius: 8px;
   background: var(--ta-tooltip);
-  color: var(--dsw-static-neutral-bluish-00);
+  color: var(--ta-on-tooltip);
   font-size: var(--ta-text-sm);
   line-height: 20px;
   white-space: pre-line;
   /* Unbreakable tokens (URLs, paths) must not push past max-width. */
   overflow-wrap: break-word;
   pointer-events: none;
-  animation: tooltip-in 150ms var(--ds-ease-in-out);
+  animation: tooltip-in 150ms var(--ta-ease-standard);
 }
 
 .bubble[data-side='right'] {

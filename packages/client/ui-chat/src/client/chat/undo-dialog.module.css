@@ -25,10 +25,10 @@
   border-radius: 16px;
   color: var(--ta-ink);
   background: var(--ta-surface-2);
-  --dsw-elevation-stroke-color: var(--ta-line-2);
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
-  box-shadow: var(--dsw-elevation-prominent);
+  --ta-elevation-stroke-color: var(--ta-line-2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
+  box-shadow: var(--ta-elevation-2);
   font-size: var(--ta-text-sm);
   line-height: 18px;
 }
@@ -132,8 +132,8 @@
   min-height: 0;
   padding: 2px 20px 18px;
   overflow: auto;
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .section {

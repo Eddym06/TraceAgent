@@ -381,7 +381,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-2xs);
   line-height: 16px;
   color: var(--ta-ink);

@@ -24,7 +24,7 @@
   object-fit: contain;
   border-radius: 12px;
   background: var(--ta-surface-1);
-  box-shadow: var(--dsw-shadow-lv3);
+  box-shadow: var(--ta-elevation-2);
 }
 
 .close {

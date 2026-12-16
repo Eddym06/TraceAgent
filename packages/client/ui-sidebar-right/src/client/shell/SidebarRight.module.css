@@ -36,14 +36,14 @@
   transform: translateX(100%);
   visibility: hidden;
   transition:
-    transform var(--ds-transition-duration-slow) var(--ds-ease-in-out),
-    visibility 0s linear var(--ds-transition-duration-slow);
+    transform var(--ta-dur-slow) var(--ta-ease-standard),
+    visibility 0s linear var(--ta-dur-slow);
 }
 
 .panel[data-sidebar-right-open] {
   transform: none;
   visibility: visible;
-  transition: transform var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+  transition: transform var(--ta-dur-slow) var(--ta-ease-standard);
 }
 
 .panel[data-sidebar-right-panel='fullscreen'] {

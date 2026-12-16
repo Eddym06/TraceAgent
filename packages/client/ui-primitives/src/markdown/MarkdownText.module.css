@@ -5,7 +5,7 @@
 .markdown {
   min-width: 0;
   overflow-wrap: anywhere;
-  font: var(--dsw-font-markdown-base);
+  font: var(--ta-type-prose);
   color: var(--ta-ink);
 }
 
@@ -14,27 +14,27 @@
 }
 
 .markdown h1 {
-  font: var(--dsw-font-markdown-h1);
+  font: var(--ta-type-prose-h1);
   margin: 32px 0 16px;
 }
 
 .markdown h2 {
-  font: var(--dsw-font-markdown-h2);
+  font: var(--ta-type-prose-h2);
   margin: 32px 0 16px;
 }
 
 .markdown h3 {
-  font: var(--dsw-font-markdown-h3);
+  font: var(--ta-type-prose-h3);
   margin: 32px 0 16px;
 }
 
 .markdown h4 {
-  font: var(--dsw-font-markdown-h4);
+  font: var(--ta-type-prose-h4);
   margin: 16px 0;
 }
 
 .markdown :where(h5, h6) {
-  font: var(--dsw-font-markdown-base-strong);
+  font: var(--ta-type-prose-strong);
   margin: 16px 0;
 }
 
@@ -61,7 +61,7 @@
      dedicated link alias instead. */
   color: var(--ta-link);
   font-weight: 500;
-  transition: box-shadow var(--ds-transition-duration) var(--ds-ease-in-out);
+  transition: box-shadow var(--ta-dur-base) var(--ta-ease-standard);
   position: relative;
   /* A link is told apart from body ink by hue and a dotted underline at rest; hover makes it solid. */
   text-decoration: underline dotted 1.5px color-mix(in oklch, var(--ta-link) 75%, transparent);
@@ -172,7 +172,7 @@
 
 .markdown pre {
   margin: 16px 0;
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   overflow: auto;
 }
 
@@ -180,8 +180,8 @@
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
-  font: var(--dsw-font-markdown-code);
-  font-family: var(--ds-font-family-code);
+  font: var(--ta-type-code);
+  font-family: var(--ta-font-mono);
   font-size: 0.875em !important;
   background-color: var(--ta-surface-2);
   border: 0.5px solid var(--ta-line-1);
@@ -191,7 +191,7 @@
 
 .markdown :where(h1, h2, h3, h4, h5, h6) code {
   font: inherit;
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
 }
 
 .markdown :global(.katex-display) {
@@ -261,7 +261,7 @@
   padding: 10px 16px;
   border-bottom: 0.5px solid var(--ta-line-3);
   border-top: none;
-  font: var(--dsw-font-markdown-table-head);
+  font: var(--ta-type-prose-table-head);
   max-width: 320px;
   max-width: min(30vw, 320px);
   min-width: 100px;
@@ -270,7 +270,7 @@
 .tableScroll td {
   padding: 10px 16px;
   border-bottom: 0.5px solid var(--ta-line-2);
-  font: var(--dsw-font-markdown-table);
+  font: var(--ta-type-prose-table);
   max-width: 320px;
   max-width: min(30vw, 320px);
   min-width: 100px;

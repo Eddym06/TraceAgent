@@ -2,7 +2,7 @@
   margin: 0;
   padding: 8px 0;
   color: var(--ta-ink-2);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-xs);
   font-variant-numeric: tabular-nums;
   line-height: 1.55;

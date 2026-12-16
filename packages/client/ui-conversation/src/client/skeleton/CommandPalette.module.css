@@ -30,7 +30,7 @@
   flex-direction: column;
   border-radius: var(--ta-menu-radius, 20px);
   background: var(--ta-surface-1);
-  box-shadow: var(--dsw-elevation-prominent);
+  box-shadow: var(--ta-elevation-2);
   overflow: hidden;
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
 }
@@ -46,7 +46,7 @@
     background: var(--ta-glass-bg);
     -webkit-backdrop-filter: var(--ta-glass-blur);
     backdrop-filter: var(--ta-glass-blur);
-    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift), var(--dsw-elevation-prominent);
+    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift), var(--ta-elevation-2);
   }
 }
 
@@ -172,7 +172,7 @@
   background: var(--ta-surface-2);
   border: 0.5px solid var(--ta-line-2);
   font-size: var(--ta-text-2xs);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   color: var(--ta-ink-2);
 }
 

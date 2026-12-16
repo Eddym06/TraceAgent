@@ -12,9 +12,9 @@
   border: 0.5px solid color-mix(in srgb, var(--ta-warn) 45%, var(--ta-line-2));
   border-radius: 22px;
   background: var(--ta-surface-1);
-  box-shadow: var(--dsw-shadow-lv2);
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  box-shadow: var(--ta-elevation-1);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
   animation: ta-rise-in var(--ta-dur-base) var(--ta-ease-spring-snappy) both;
 }
 
@@ -23,7 +23,7 @@
     background: var(--ta-glass-bg);
     -webkit-backdrop-filter: var(--ta-glass-blur);
     backdrop-filter: var(--ta-glass-blur);
-    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift), var(--dsw-shadow-lv2);
+    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift), var(--ta-elevation-1);
   }
 }
 
@@ -200,7 +200,7 @@
 
 .command {
   color: var(--ta-ink-3);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-sm);
   line-height: 20px;
   word-break: break-all;
@@ -239,7 +239,7 @@
   border-width: 1px;
   border-radius: 20px;
   box-shadow:
-    var(--dsw-shadow-lv2),
+    var(--ta-elevation-1),
     0 0 0 3px color-mix(in srgb, var(--ta-warn) 10%, transparent);
 }
 

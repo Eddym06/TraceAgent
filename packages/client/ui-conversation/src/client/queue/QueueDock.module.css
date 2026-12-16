@@ -32,8 +32,8 @@
   padding: 2px 0;
   border-radius: 12px 12px 0 0;
   background: var(--ta-surface-2);
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .panel::after {
@@ -84,7 +84,7 @@
 .count {
   flex: 1 1 auto;
   min-width: 0;
-  font-family: Inter, var(--dsw-font-family);
+  font-family: Inter, var(--ta-font-sans);
   font-size: var(--ta-text-sm);
   font-weight: 500;
   line-height: 24px;
@@ -161,7 +161,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--ta-ink);
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -186,8 +186,8 @@
 .editor {
   flex: 1 1 auto;
   min-width: 0;
-  font: var(--dsw-font-xs-13);
-  font-family: Inter, var(--dsw-font-family);
+  font: var(--ta-type-sm);
+  font-family: Inter, var(--ta-font-sans);
 }
 
 .preview {
@@ -223,7 +223,7 @@
 .status {
   flex: none;
   color: var(--ta-ink-3);
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
   white-space: nowrap;
 }
 

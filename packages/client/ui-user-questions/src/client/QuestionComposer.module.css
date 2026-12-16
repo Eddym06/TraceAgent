@@ -20,10 +20,10 @@
   max-height: min(60vh, 520px);
   padding: 0 0 10px;
   border: 0;
-  --dsw-elevation-stroke-color: var(--ta-line-1);
+  --ta-elevation-stroke-color: var(--ta-line-1);
   border-radius: 20px;
   background: var(--ta-surface-1);
-  box-shadow: var(--dsw-elevation-panel);
+  box-shadow: var(--ta-elevation-1);
   color: var(--ta-ink);
   overflow: hidden;
   /* Elevated surface in dark, same as the menus: the body inside scrolls
@@ -31,8 +31,8 @@
      on the card because the elevation belongs to the surface, and the custom
      properties inherit down to `.body` (see ui-theme styles/scrollbar.css
      for the rebinding contract). */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .card,

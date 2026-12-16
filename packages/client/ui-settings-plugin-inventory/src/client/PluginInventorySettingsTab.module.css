@@ -113,14 +113,14 @@
   min-width: 0;
   overflow: hidden;
   border: 0;
-  box-shadow: var(--dsw-elevation-stroke);
+  box-shadow: var(--ta-elevation-stroke);
   border-radius: var(--ta-radius-lg);
   background: var(--ta-layer-3);
 }
 
 .card[data-open='true'] {
-  --dsw-elevation-stroke-color: var(--ta-line-1);
-  box-shadow: var(--dsw-elevation-panel);
+  --ta-elevation-stroke-color: var(--ta-line-1);
+  box-shadow: var(--ta-elevation-1);
 }
 
 .cardContent {
@@ -176,7 +176,7 @@
   display: block;
   width: 100%;
   color: var(--ta-ink-3);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-2xs);
   line-height: 16px;
 }
@@ -377,7 +377,7 @@
   display: block;
   overflow-wrap: anywhere;
   color: var(--ta-ink);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-xs);
   line-height: 18px;
 }
@@ -420,7 +420,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .chevron {
-    transition: transform 140ms var(--ds-ease-in-out);
+    transition: transform 140ms var(--ta-ease-standard);
   }
 }
 

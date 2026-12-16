@@ -30,7 +30,7 @@
 }
 
 .meta code {
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   overflow-wrap: anywhere;
 }
 
@@ -93,7 +93,7 @@
 
 .launch {
   display: block;
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-xs);
   line-height: 18px;
   color: var(--ta-ink-2);

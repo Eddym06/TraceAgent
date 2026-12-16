@@ -30,8 +30,9 @@ function block(css: string, selector: string): Vars {
   return merged
 }
 
-const light = block(tokens, 'body')
-const dark = { ...light, ...block(tokens, 'body[data-ds-dark-theme]') }
+// Elevation is declared per element (`body, body *`), so its rules join the palettes they belong to.
+const light = { ...block(tokens, 'body'), ...block(tokens, 'body,\nbody *') }
+const dark = { ...light, ...block(tokens, 'body[data-ds-dark-theme]'), ...block(tokens, 'body[data-ds-dark-theme],\nbody[data-ds-dark-theme] *') }
 const highLight = { ...light, ...block(tokens, "body[data-ta-contrast='high']") }
 // Same cascade as the browser: the light high-contrast block also matches the dark body, then the dark one overrides it.
 const highDark = { ...dark, ...block(tokens, "body[data-ta-contrast='high']"), ...block(tokens, "body[data-ds-dark-theme][data-ta-contrast='high']") }
@@ -106,7 +107,7 @@ describe('semantic layer', () => {
     for (const [name, vars] of Object.entries(palettes)) {
       for (const [key, value] of Object.entries(vars)) {
         // The aurora is a stack of gradients whose stops are written as oklch; it is not one colour.
-        if (!key.startsWith('--ta-') || /shadow|aurora|ring-width|density|space|row-height|text-|font-|ease|dur-|motion-|radius-|elevation-/.test(key)) continue
+        if (!key.startsWith('--ta-') || /shadow|aurora|ring-width|density|space|row-height|text-|font-|type-|ease|dur-|motion-|radius-|elevation-/.test(key)) continue
         expect(() => parseOklch(value, vars), `${name} ${key}`).not.toThrow()
       }
     }

@@ -115,7 +115,7 @@ export function NativeDirectoryFlow(
         background: 'var(--ta-surface-1)',
         color: 'var(--ta-ink)',
         border: '0.5px solid var(--ta-line-2)',
-        boxShadow: 'var(--dsw-elevation-prominent)',
+        boxShadow: 'var(--ta-elevation-2)',
         fontSize: 'var(--ta-text-sm)',
         whiteSpace: 'nowrap',
       },

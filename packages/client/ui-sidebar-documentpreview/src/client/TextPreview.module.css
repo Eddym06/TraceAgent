@@ -86,11 +86,11 @@
   overflow: auto;
   /* The notice and retry surfaces in this sheet are elevated, so the file body's
      scroller rebinds the thumb indirection in a complete pair. */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
   color: var(--ta-ink);
   font-size: var(--ta-content-font-size-secondary, 13px);
-  font-family: var(--dsw-font-mono, ui-monospace, monospace);
+  font-family: var(--ta-font-mono);
   line-height: 1.6;
   white-space: pre;
 }
@@ -124,7 +124,7 @@
 /* One page of lines; pages abut so the file reads as one. */
 .page {
   margin: 0;
-  font: var(--dsw-font-markdown-code-block);
+  font: var(--ta-type-code-block);
   white-space: inherit;
 }
 
@@ -152,7 +152,7 @@
   padding: 0 24px;
   color: var(--ta-ink-2);
   font-size: var(--ta-content-font-size-secondary, 13px);
-  font-family: var(--dsw-font-family);
+  font-family: var(--ta-font-sans);
   line-height: 1.6;
   text-align: center;
   white-space: normal;
@@ -248,7 +248,7 @@
   padding: 4px 10px;
   color: var(--ta-ink);
   font-size: var(--ta-content-font-size-secondary, 13px);
-  font-family: var(--dsw-font, inherit);
+  font-family: var(--ta-font-sans);
   white-space: normal;
   background: var(--ta-layer-2);
   border: 0.5px solid var(--ta-line-2);
@@ -267,7 +267,7 @@
   padding: 4px 10px;
   color: var(--ta-ink-2);
   font-size: var(--ta-text-xs);
-  font-family: var(--dsw-font, inherit);
+  font-family: var(--ta-font-sans);
   white-space: normal;
   background: var(--ta-layer-2);
   border: 0.5px solid var(--ta-line-2);

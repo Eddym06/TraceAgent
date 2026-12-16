@@ -69,7 +69,7 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   color: var(--ta-ink-2);
 }
 

@@ -4,7 +4,7 @@
   /* Rebindable by consumers (CodeBlock's --dsl-code-block-content-font
      pattern): a surface wanting the smaller code size rebinds this together
      with --dsl-terminal-line-height on its own container. */
-  --dsl-terminal-font: var(--dsw-font-markdown-code-block);
+  --dsl-terminal-font: var(--ta-type-code-block);
   /* The card's own left inset, holding the run-state dot in a column of its own
      so it never competes with the commands for horizontal space. */
   --dsl-terminal-gutter: 30px;
@@ -147,7 +147,7 @@
   margin: 0;
   color: var(--ta-ink-2);
   cursor: pointer;
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
   line-height: var(--dsl-terminal-line-height);
 }
 

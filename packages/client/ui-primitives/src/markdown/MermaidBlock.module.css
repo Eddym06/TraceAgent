@@ -13,12 +13,12 @@
   justify-content: space-between;
   gap: 12px;
   padding: 9px 14px;
-  font: 11px/18px var(--dsw-font-family);
+  font: 11px/18px var(--ta-font-sans);
   background: var(--ta-surface-2);
 }
 
 .label {
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-2xs);
 }
 

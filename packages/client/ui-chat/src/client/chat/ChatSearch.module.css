@@ -10,7 +10,7 @@
   padding: 6px 8px;
   border-radius: 8px;
   background: var(--ta-surface-1);
-  box-shadow: var(--dsw-elevation-panel);
+  box-shadow: var(--ta-elevation-1);
   font-size: var(--ta-text-sm);
   color: var(--ta-ink);
   max-width: calc(100% - 16px);

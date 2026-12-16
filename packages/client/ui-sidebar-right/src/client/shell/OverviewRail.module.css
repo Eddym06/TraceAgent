@@ -41,10 +41,11 @@
 
 .rail[data-open] .island {
   padding: 6px;
-  border: 0.5px solid var(--ta-line-1);
+  border: 0;
+  --ta-elevation-stroke-color: var(--ta-line-1);
   border-radius: 16px;
   background: var(--ta-layer-2);
-  box-shadow: var(--dsw-elevation-panel);
+  box-shadow: var(--ta-elevation-1);
   max-height: 100%;
   overflow: hidden;
 }
@@ -131,8 +132,8 @@
   /* Folded, the row is zero-height and hidden from the tab order and the a11y tree. */
   visibility: hidden;
   transition: visibility 220ms;
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
 }
 
 .rail[data-open] .panel {

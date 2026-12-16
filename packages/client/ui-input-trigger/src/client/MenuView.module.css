@@ -13,8 +13,8 @@
   overflow: hidden;
   /* Elevated surface: the scrollbar thumb takes the l2 elevation tokens
      (see ui-theme styles/scrollbar.css for the rebinding contract). */
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
   /* A 10px draggable rail carries a quiet 4px thumb, inset from the card's
      rounded ends. ui-theme's global scrollbar sheet renders these values. */
   --ta-scrollbar-width: 10px;
@@ -26,8 +26,8 @@
   border: 0;
   border-radius: var(--ta-menu-radius, 20px);
   background: var(--ta-menu-bg, var(--ta-layer-3));
-  --dsw-elevation-stroke-color: var(--ta-line-1);
-  box-shadow: var(--dsw-elevation-prominent);
+  --ta-elevation-stroke-color: var(--ta-line-1);
+  box-shadow: var(--ta-elevation-2);
 }
 
 @supports (backdrop-filter: blur(1px)) {

@@ -53,5 +53,5 @@
  * step has no alias-layer name). */
 .selected {
   background: var(--ta-surface-2);
-  border-color: var(--dsw-static-neutral-bluish-400);
+  border-color: var(--ta-signal);
 }

@@ -72,7 +72,7 @@ describe('FileTypeIcon', () => {
     )
     expect(paints).toContain('currentColor')
     expect(paints.every(value => [
-      'currentColor', 'none', 'var(--dsw-static-neutral-00)', 'var(--dsw-static-neutral-400)',
+      'currentColor', 'none', 'var(--ta-file-type-mark)', 'var(--ta-file-type-fold)',
     ].includes(value))).toBe(true)
   })
 
@@ -86,13 +86,13 @@ describe('FileTypeIcon', () => {
   it('uses white marks and fold for coloured sheets, with a darker grey fold for other', () => {
     const coloured = render(<FileTypeIcon kind="pdf" />).container
     expect(coloured.querySelector('[data-file-type-mark]')?.getAttribute('color'))
-      .toBe('var(--dsw-static-neutral-00)')
+      .toBe('var(--ta-file-type-mark)')
     expect(coloured.querySelector('svg > path:nth-of-type(2)')?.getAttribute('fill'))
-      .toBe('var(--dsw-static-neutral-00)')
+      .toBe('var(--ta-file-type-mark)')
 
     const other = render(<FileTypeIcon kind="other" />).container
     expect(other.querySelector('svg > path:nth-of-type(2)')?.getAttribute('fill'))
-      .toBe('var(--dsw-static-neutral-400)')
+      .toBe('var(--ta-file-type-fold)')
   })
 
   it('draws one distinct glyph for every category', () => {

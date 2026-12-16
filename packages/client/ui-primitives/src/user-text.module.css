@@ -25,7 +25,7 @@
    like the plain runs around it. `@` chips keep the body face — a file or
    session name is a label, not code. */
 .slashChip {
-  font-family: var(--dsw-font-markdown-code-font-family);
+  font-family: var(--ta-font-mono);
 }
 
 /* Inline reference glyphs (always ReferenceIcon svgs) ride the consumer's own

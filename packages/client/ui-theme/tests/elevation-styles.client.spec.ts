@@ -1,6 +1,6 @@
 /**
  * Elevation stylesheet contract, asserted against the CSS text on disk:
- * gradient-shadow-text.css composes the elevation tokens from a rebindable
+ * traceagent-tokens.css composes the --ta-elevation-* tokens from a rebindable
  * 0.5px hairline stroke plus soft layers, and no package rule pairs an
  * lv/elevation box-shadow with a neutral-border-token border — elevated
  * surfaces draw their neutral stroke inside the elevation shadow (border: 0),
@@ -14,14 +14,22 @@ import { describe, expect, it } from 'vitest'
 import { packageStylesheets, parseRules } from './stylesheet-scan.ts'
 
 /** Stroke-color indirection components may rebind per surface or state. */
-const STROKE_COLOR = '--dsw-elevation-stroke-color'
+const STROKE_COLOR = '--ta-elevation-stroke-color'
 /** Shadow-token references that mark a rule as an elevated surface. */
-const ELEVATED_SHADOW = /--dsw-(?:shadow-lv|elevation-)/
-/** Neutral border tokens; the state palette (--dsw-alias-state-*) stays allowed. */
-const NEUTRAL_BORDER = /--dsw-alias-border-/
+const ELEVATED_SHADOW = /--(?:dsw-(?:shadow-lv|elevation-)|ta-elevation-[12])/
+/** Neutral border tokens; state colours (--ta-ok, --ta-warn, --ta-err) stay allowed. */
+const NEUTRAL_BORDER = /--(?:dsw-alias-border-|ta-line-[1-4]\b)/
+/** A border mixed with a state colour is a state border: it stays a real border. */
+const STATE_COLOUR = /--ta-(?:warn|err|ok)\b/
+/**
+ * Whether a declaration value paints a neutral line.
+ * @param value - the declaration value.
+ * @returns true when it reads a neutral border token and no state colour.
+ */
+const isNeutral = (value: string): boolean => NEUTRAL_BORDER.test(value) && !STATE_COLOUR.test(value)
 
 const sheetCss = readFileSync(
-  fileURLToPath(new URL('../src/styles/gradient-shadow-text.css', import.meta.url)), 'utf8')
+  fileURLToPath(new URL('../src/styles/traceagent-tokens.css', import.meta.url)), 'utf8')
 
 describe('elevation tokens', () => {
   const rules = parseRules(sheetCss)
@@ -36,7 +44,7 @@ describe('elevation tokens', () => {
     // Declared per element, `body *` would beat inheritance on every
     // descendant and a surface's rebind could not reach the box that carries
     // the shadow; declared on body alone, the rebind inherits down.
-    expect(bodyOnly.get(STROKE_COLOR)).toBe('var(--dsw-alias-border-l4)')
+    expect(bodyOnly.get(STROKE_COLOR)).toBe('var(--ta-line-4)')
     expect(perElement.has(STROKE_COLOR)).toBe(false)
   })
 
@@ -44,12 +52,12 @@ describe('elevation tokens', () => {
     // A custom property computes with var() already substituted, and
     // descendants inherit that computed value: derived tokens declared only on
     // body would bake in body's stroke color, making every
-    // --dsw-elevation-stroke-color rebind a no-op. Per-element declarations
+    // --ta-elevation-stroke-color rebind a no-op. Per-element declarations
     // re-substitute against the color each element sees (the same contract
     // scrollbar.css states for --ta-scrollbar-thumb).
-    expect(perElement.get('--dsw-elevation-stroke')).toBe(`0 0 0 0.5px var(${STROKE_COLOR})`)
-    for (const name of ['--dsw-elevation-panel', '--dsw-elevation-prominent', '--dsw-elevation-soft']) {
-      expect(perElement.get(name), name).toMatch(/^var\(--dsw-elevation-stroke\), 0 /)
+    expect(perElement.get('--ta-elevation-stroke')).toBe(`0 0 0 0.5px var(${STROKE_COLOR})`)
+    for (const name of ['--ta-elevation-1', '--ta-elevation-2']) {
+      expect(perElement.get(name), name).toMatch(/^var\(--ta-elevation-stroke\), 0 /)
       expect(bodyOnly.has(name), name).toBe(false)
     }
   })
@@ -65,17 +73,17 @@ function neutralBordersBesideElevation(css: string): string[] {
     .filter(rule => rule.declarations
       .some(([property, value]) => property === 'box-shadow' && ELEVATED_SHADOW.test(value)))
     .filter(rule => rule.declarations.some(([property, value]) =>
-      property.startsWith('border') && !property.startsWith('border-radius') && NEUTRAL_BORDER.test(value)))
+      property.startsWith('border') && !property.startsWith('border-radius') && isNeutral(value)))
     .map(rule => rule.selectors.join(', '))
 }
 
 describe('elevated surfaces carry no neutral border', () => {
   it('rejects a rule that pairs the shadow with a neutral border', () => {
     expect(neutralBordersBesideElevation(
-      '.a { box-shadow: var(--dsw-elevation-panel); border: 0.5px solid var(--dsw-alias-border-l2); }',
+      '.a { box-shadow: var(--ta-elevation-1); border: 0.5px solid var(--ta-line-2); }',
     )).toEqual(['.a'])
     expect(neutralBordersBesideElevation(
-      '.a { box-shadow: var(--dsw-elevation-panel); border: 0; }',
+      '.a { box-shadow: var(--ta-elevation-1); border: 0; }',
     )).toEqual([])
   })
 
@@ -107,7 +115,7 @@ function wideNeutralBorders(css: string, exempt: Set<string> = new Set()): strin
   for (const rule of parseRules(css)) {
     for (const [property, value] of rule.declarations) {
       if (!BORDER_EDGE.test(property)) continue
-      if (!value.includes('solid') || !NEUTRAL_BORDER.test(value)) continue
+      if (!value.includes('solid') || !isNeutral(value)) continue
       if (value.startsWith('0.5px ')) continue
       if (rule.selectors.some(selector => exempt.has(selector))) continue
       wide.push(`${rule.selectors.join(', ')} ${property}: ${value}`)
@@ -126,7 +134,7 @@ function wideFilledDividers(css: string): string[] {
   const wide: string[] = []
   for (const rule of parseRules(css)) {
     const paintsLine = rule.declarations.some(([property, value]) =>
-      (property === 'background' || property === 'background-color') && NEUTRAL_BORDER.test(value))
+      (property === 'background' || property === 'background-color') && isNeutral(value))
     if (!paintsLine) continue
     for (const [property, value] of rule.declarations) {
       if ((property === 'height' || property === 'width') && value === '1px') {
@@ -148,12 +156,12 @@ describe('neutral solid borders are hairlines', () => {
   ])
 
   it('rejects a wide neutral border and a wide filled divider', () => {
-    expect(wideNeutralBorders('.a { border: 1px solid var(--dsw-alias-border-l2); }'))
-      .toEqual(['.a border: 1px solid var(--dsw-alias-border-l2)'])
-    expect(wideNeutralBorders('.a { border: 0.5px solid var(--dsw-alias-border-l2); }')).toEqual([])
-    expect(wideFilledDividers('.a { background: var(--dsw-alias-border-l2); height: 1px; }'))
+    expect(wideNeutralBorders('.a { border: 1px solid var(--ta-line-2); }'))
+      .toEqual(['.a border: 1px solid var(--ta-line-2)'])
+    expect(wideNeutralBorders('.a { border: 0.5px solid var(--ta-line-2); }')).toEqual([])
+    expect(wideFilledDividers('.a { background: var(--ta-line-2); height: 1px; }'))
       .toEqual(['.a height: 1px'])
-    expect(wideFilledDividers('.a { background: var(--dsw-alias-border-l2); height: 0.5px; }')).toEqual([])
+    expect(wideFilledDividers('.a { background: var(--ta-line-2); height: 0.5px; }')).toEqual([])
   })
 
   it('draws every solid neutral-token border at 0.5px under packages/', () => {

@@ -8,7 +8,7 @@
   width: 28px;
   height: 28px;
   padding: 6px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--ta-ink-2);
   background: transparent;
   border: none;
   border-radius: 28px;
@@ -21,5 +21,5 @@
 }
 
 .moreButton:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--ta-hover);
 }

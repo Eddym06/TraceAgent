@@ -31,11 +31,11 @@
 .hero {
   display: flex;
   margin-bottom: 16px;
-  color: var(--dsw-static-neutral-200);
+  color: var(--ta-ink-5);
 }
 
 :global(body[data-ds-dark-theme]) .hero {
-  color: var(--dsw-static-neutral-700);
+  color: var(--ta-ink-5);
 }
 
 /* A filled pill, 380px wide by default, its icon and text anchored at the

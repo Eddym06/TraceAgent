@@ -86,7 +86,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-family: var(--dsw-font-family-mono, ui-monospace, Consolas, monospace);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -96,7 +96,7 @@
   display: inline-flex;
   flex: none;
   gap: 6px;
-  font-family: var(--dsw-font-family-mono, ui-monospace, Consolas, monospace);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -127,14 +127,14 @@
 }
 
 .diff {
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
   max-height: 44dvh;
   overflow: auto;
   touch-action: pan-x pan-y;
   border-top: 0.5px solid var(--ta-line-2);
   background: color-mix(in srgb, var(--ta-canvas) 55%, transparent);
-  font-family: var(--dsw-font-family-mono, ui-monospace, Consolas, monospace);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-xs);
   line-height: 1.65;
 }

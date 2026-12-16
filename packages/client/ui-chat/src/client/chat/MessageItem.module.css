@@ -311,7 +311,7 @@
 
 .turnErrorCode {
   color: var(--ta-ink-3);
-  font: var(--dsw-font-markdown-code-block-small);
+  font: var(--ta-type-code-block-sm);
 }
 
 .maxTokensTitle {
@@ -489,5 +489,5 @@
   align-self: flex-end;
   margin: 4px 0 0;
   color: var(--ta-err);
-  font: var(--dsw-font-xs-13);
+  font: var(--ta-type-sm);
 }

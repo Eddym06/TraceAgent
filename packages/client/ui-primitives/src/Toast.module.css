@@ -27,7 +27,7 @@
   color: var(--ta-toast-fg, var(--ta-on-ink));
   font-size: var(--ta-text-md);
   line-height: 22px;
-  box-shadow: var(--dsw-shadow-lv3);
+  box-shadow: var(--ta-elevation-2);
   transform: translateX(-50%);
   animation:
     ta-toast-in 160ms ease-out,

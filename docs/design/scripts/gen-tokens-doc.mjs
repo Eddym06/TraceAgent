@@ -10,6 +10,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
 const TOKENS_CSS = resolve(ROOT, 'packages/client/ui-theme/src/styles/traceagent-tokens.css')
@@ -137,9 +138,13 @@ export function generateTokensDoc() {
     '| --- | --- | --- |',
     `| Type scale | \`--ta-text-{2xs,xs,sm,md,body,lg,xl,display}\` | \`11px / 12px / 13px / 14px / 15px / 17px / 22px / clamp(26px,4vw,32px)\` |`,
     `| Spacing | \`--ta-space-{1..6}\` | \`${['1', '2', '3', '4', '5', '6'].map(n => light.get(`--ta-space-${n}`)).join(' / ')}\` |`,
-    `| Radius | \`--ta-radius-{1..4}\`, \`card\`, \`pill\` | \`${light.get('--ta-radius-1')} / ${light.get('--ta-radius-2')} / ${light.get('--ta-radius-3')} / ${light.get('--ta-radius-4')} / ${brand.get('--ta-radius-card')} / ${brand.get('--ta-radius-pill')}\` |`,
+    `| Radius | \`--ta-radius-{sm,md,lg,xl,pill}\` | \`${['sm', 'md', 'lg', 'xl', 'pill'].map(n => light.get(`--ta-radius-${n}`)).join(' / ')}\` |`,
+    `| Font families | \`--ta-font-sans\`, \`--ta-font-mono\` | Geist and Geist Mono, with Inter and JetBrains Mono as fallbacks |`,
+    `| Type styles | \`--ta-type-{2xs,xs,sm,sm-strong,md,md-strong,title,code,code-block,code-block-sm}\`, \`--ta-type-prose{,-strong,-h1..h4,-table,-table-head}\` | Full \`font\` shorthands: weight, size, line height and family |`,
+    `| Elevation | \`--ta-elevation-{0,1,2}\`, \`--ta-elevation-stroke-color\` | In the flow / floating / modal; each level draws its own 0.5px stroke, rebindable per surface |`,
+    `| Fixed-hue data | \`--ta-file-type-*\`, \`--ta-chart-*\`, \`--ta-ansi-*\` | File kinds, chart categories and terminal colours keep one hue in every palette |`,
     `| Focus & border | \`--ta-ring-width\`, \`--ta-line-focus\`, \`--ta-line-4\` | \`${light.get('--ta-ring-width')}\`, \`--ta-focus\`, subtle neutral border (exempt from 3:1 control floor) |`,
-    `| Motion | \`--ta-dur-{fast,base,slow,sweep}\`, \`--ta-ease-out\` | \`${light.get('--ta-dur-fast')} / ${light.get('--ta-dur-base')} / ${light.get('--ta-dur-slow')} / ${light.get('--ta-dur-sweep')}\`, \`${light.get('--ta-ease-out')}\` |`,
+    `| Motion | \`--ta-dur-{fast,base,slow}\`, \`--ta-ease-{out,enter,exit,standard,pop}\` | \`${light.get('--ta-dur-1')} / ${light.get('--ta-dur-2')} / ${light.get('--ta-dur-3')}\`; \`--ta-ease-pop\` is the only overshoot (docs/design/UI-Motion-Design.md) |`,
     `| Masks & glass | \`--ta-mask-blur\`, \`--ta-glass-bg\`, \`--ta-glass-blur\` | \`${brand.get('--ta-mask-blur')}\`, frosted floating overlay (\`--ta-layer-3\` tint); mobile bars stay opaque \`--ta-surface-2\` |`,
     '',
     '## 4. Component Tokens',
@@ -156,17 +161,32 @@ export function generateTokensDoc() {
     '',
     '| Use | Never use | Reason |',
     '| --- | --- | --- |',
-    '| Semantic `--ta-*` or component `--ta-{comp}-*` | New `--dsw-*` semantic aliases or `--ta-ref-*` directly in views | Keeps HC modes and light/dark remapping automatic |',
+    '| Semantic `--ta-*` or component `--ta-{comp}-*` | Any `var(--dsw-*)` or `var(--ds-*)` outside the theme sheets, or `--ta-ref-*` directly in views | `--ta-*` is the official layer; the legacy names are aliases for external stylesheets. Enforced by `pnpm run lint:css` |',
     '| Fixed scale `--ta-text-{2xs,xs,sm,md,body,lg,xl}` | Raw `11..22px` literals or `clamp()` in feature CSS | Prevents fractional px and density jitter |',
-    '| `--ta-radius-{1..4}` / component radius tokens | Ad-hoc `border-radius: 5px` / arbitrary px | Enforced by `pnpm run lint:css` |',
+    '| `--ta-radius-{sm,md,lg,xl,pill}` / component radius tokens | Ad-hoc `border-radius: 5px` / arbitrary px | Enforced by `pnpm run lint:css` |',
     '| `transform` / `opacity` animations + `prefers-reduced-motion` guard | Animated `left`/`filter: blur()`/`box-shadow` | Avoids layout/repaint stalls |',
     '| Palette contrast via `node docs/design/scripts/contrast.mjs current` | Unchecked custom hex literals (`#...`) | Enforced by `pnpm run lint:css` and contrast gate |',
+    '',
+    '## 6. Public Tokens for Plugins',
+    '',
+    'Plugins outside this repository may read these families; they keep their names and meaning across releases and follow every palette, including high contrast. Every other `--ta-*` name, every `--ta-ref-*` step and every component token is internal and may change.',
+    '',
+    '| Family | Tokens |',
+    '| --- | --- |',
+    '| Surfaces | `--ta-canvas`, `--ta-surface-{1,2,3}`, `--ta-layer-{2,3}`, `--ta-overlay`, `--ta-hover`, `--ta-active` |',
+    '| Text | `--ta-ink`, `--ta-ink-{2,3,4}`, `--ta-on-ink`, `--ta-link` |',
+    '| Lines | `--ta-line-{1,2,3,4}`, `--ta-line-control` |',
+    '| Signal and state | `--ta-signal`, `--ta-signal-soft`, `--ta-focus`, `--ta-ok`, `--ta-warn`, `--ta-err` |',
+    '| Type | `--ta-font-sans`, `--ta-font-mono`, `--ta-text-*`, `--ta-type-*` |',
+    '| Shape and depth | `--ta-radius-{sm,md,lg,xl,pill}`, `--ta-elevation-{0,1,2}`, `--ta-space-{1..6}` |',
+    '| Motion | `--ta-dur-{fast,base,slow}`, `--ta-ease-{out,enter,exit,standard}` |',
   )
 
   return lines.join('\n') + '\n'
 }
 
-if (import.meta.main) {
+// import.meta.main is undefined before Node 22.19, so the entry path is compared as well.
+if (import.meta.main ?? process.argv[1] === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes('--check')
   const generated = generateTokensDoc()
   const lineCount = generated.trimEnd().split('\n').length

@@ -59,7 +59,7 @@ El cristal es el material de lo que **flota sobre el contenido**. No es un acaba
 
 ### Capas de tokens
 
-- Los componentes consumen tokens semánticos `--ta-*`. Los `--dsw-*` y `--ds-*` son la capa heredada: no los uses en código nuevo y, si tocas un archivo que los usa, migra los que tengan equivalente `--ta-*` (`node docs/design/scripts/migrate-dsw-tokens.mjs --package <paquete>` muestra cuáles).
+- `--ta-*` es la capa oficial: los componentes solo leen `--ta-*`. Los `--dsw-*` y `--ds-*` son alias heredados que viven solo en las hojas del tema para hojas de estilo de fuera del repositorio; `pnpm run lint:css` rechaza `var(--dsw-*)` y `var(--ds-*)` en cualquier otro sitio. Los tokens que pueden usar los plugins externos están en la sección «Public Tokens for Plugins» de [TOKENS.md](./TOKENS.md).
 - Sin colores literales: `pnpm run lint:css` rechaza los hex fuera de las hojas de tokens, y `oklch()`/`rgb()` sueltos en componentes deben convertirse en tokens.
 
 ## 4. Movimiento (resumen)
@@ -85,7 +85,7 @@ Las reglas completas están en [UI-Motion-Design.md](./UI-Motion-Design.md). Lo 
 1. **Prioriza el impacto visible:** compositor, chat y tarjetas de herramientas, barras laterales, modales y controles flotantes, por ese orden.
 2. **Lee el `.tsx` antes de tocar posicionamiento.** No apliques `position: absolute`, `grid-area` ni `inset: 0` deduciendo el árbol DOM solo por el CSS: confirma en el componente quién es el padre y quiénes los hermanos.
 3. **Si hay varias direcciones visuales posibles,** describe primero 3–5 propuestas concretas, con archivos y selectores, o móntalas en el catálogo (`apps/web/?catalog`) para compararlas antes de elegir. Una preferencia legítima del usuario puede convertirse en opción de **Ajustes → Personalización**; una indecisión de diseño, no.
-4. **Comprueba antes de entregar** (requiere Node ≥ 22.19: con versiones anteriores, `lint-css.mjs`, `export-dtcg.mjs`, `visual-regression.mjs`, `axe-audit.mjs` y `gen-tokens-doc.mjs` terminan sin error y sin hacer nada, porque dependen de `import.meta.main`):
+4. **Comprueba antes de entregar** :
    - `pnpm run lint:css`: sin infracciones nuevas respecto a `docs/design/stylelint-baseline.json`.
    - `node docs/design/scripts/contrast.mjs current` si tocaste colores o tintas.
    - `node docs/design/scripts/export-dtcg.mjs` si tocaste `traceagent-tokens.css` o `traceagent-brand.css`, para regenerar `tokens/hilo.tokens.json`.

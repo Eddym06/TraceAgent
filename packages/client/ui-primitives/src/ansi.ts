@@ -51,7 +51,7 @@ const TOKEN_BY_BASIC_RGB: Record<string, string> = {
   '187,187,0': 'var(--ta-warn)',
   '255,255,85': 'var(--ta-warn-2)',
   '0,0,187': 'var(--ta-accent)',
-  '85,85,255': 'var(--dsw-static-blue-400)',
+  '85,85,255': 'var(--ta-ansi-bright-blue)',
 }
 
 /**

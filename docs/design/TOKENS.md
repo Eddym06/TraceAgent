@@ -55,9 +55,13 @@ Generated from [traceagent-tokens.css](../../packages/client/ui-theme/src/styles
 | --- | --- | --- |
 | Type scale | `--ta-text-{2xs,xs,sm,md,body,lg,xl,display}` | `11px / 12px / 13px / 14px / 15px / 17px / 22px / clamp(26px,4vw,32px)` |
 | Spacing | `--ta-space-{1..6}` | `calc(4px * var(--ta-density)) / calc(8px * var(--ta-density)) / calc(12px * var(--ta-density)) / calc(16px * var(--ta-density)) / calc(24px * var(--ta-density)) / calc(32px * var(--ta-density))` |
-| Radius | `--ta-radius-{1..4}`, `card`, `pill` | `undefined / undefined / undefined / undefined / 14px / 999px` |
+| Radius | `--ta-radius-{sm,md,lg,xl,pill}` | `4px / 8px / 12px / 16px / 999px` |
+| Font families | `--ta-font-sans`, `--ta-font-mono` | Geist and Geist Mono, with Inter and JetBrains Mono as fallbacks |
+| Type styles | `--ta-type-{2xs,xs,sm,sm-strong,md,md-strong,title,code,code-block,code-block-sm}`, `--ta-type-prose{,-strong,-h1..h4,-table,-table-head}` | Full `font` shorthands: weight, size, line height and family |
+| Elevation | `--ta-elevation-{0,1,2}`, `--ta-elevation-stroke-color` | In the flow / floating / modal; each level draws its own 0.5px stroke, rebindable per surface |
+| Fixed-hue data | `--ta-file-type-*`, `--ta-chart-*`, `--ta-ansi-*` | File kinds, chart categories and terminal colours keep one hue in every palette |
 | Focus & border | `--ta-ring-width`, `--ta-line-focus`, `--ta-line-4` | `2px`, `--ta-focus`, subtle neutral border (exempt from 3:1 control floor) |
-| Motion | `--ta-dur-{fast,base,slow,sweep}`, `--ta-ease-out` | `var(--ta-dur-1) / var(--ta-dur-2) / var(--ta-dur-3) / undefined`, `cubic-bezier(0.22, 1, 0.36, 1)` |
+| Motion | `--ta-dur-{fast,base,slow}`, `--ta-ease-{out,enter,exit,standard,pop}` | `100ms / 180ms / 280ms`; `--ta-ease-pop` is the only overshoot (docs/design/UI-Motion-Design.md) |
 | Masks & glass | `--ta-mask-blur`, `--ta-glass-bg`, `--ta-glass-blur` | `blur(2px)`, frosted floating overlay (`--ta-layer-3` tint); mobile bars stay opaque `--ta-surface-2` |
 
 ## 4. Component Tokens
@@ -74,8 +78,22 @@ Generated from [traceagent-tokens.css](../../packages/client/ui-theme/src/styles
 
 | Use | Never use | Reason |
 | --- | --- | --- |
-| Semantic `--ta-*` or component `--ta-{comp}-*` | New `--dsw-*` semantic aliases or `--ta-ref-*` directly in views | Keeps HC modes and light/dark remapping automatic |
+| Semantic `--ta-*` or component `--ta-{comp}-*` | Any `var(--dsw-*)` or `var(--ds-*)` outside the theme sheets, or `--ta-ref-*` directly in views | `--ta-*` is the official layer; the legacy names are aliases for external stylesheets. Enforced by `pnpm run lint:css` |
 | Fixed scale `--ta-text-{2xs,xs,sm,md,body,lg,xl}` | Raw `11..22px` literals or `clamp()` in feature CSS | Prevents fractional px and density jitter |
-| `--ta-radius-{1..4}` / component radius tokens | Ad-hoc `border-radius: 5px` / arbitrary px | Enforced by `pnpm run lint:css` |
+| `--ta-radius-{sm,md,lg,xl,pill}` / component radius tokens | Ad-hoc `border-radius: 5px` / arbitrary px | Enforced by `pnpm run lint:css` |
 | `transform` / `opacity` animations + `prefers-reduced-motion` guard | Animated `left`/`filter: blur()`/`box-shadow` | Avoids layout/repaint stalls |
 | Palette contrast via `node docs/design/scripts/contrast.mjs current` | Unchecked custom hex literals (`#...`) | Enforced by `pnpm run lint:css` and contrast gate |
+
+## 6. Public Tokens for Plugins
+
+Plugins outside this repository may read these families; they keep their names and meaning across releases and follow every palette, including high contrast. Every other `--ta-*` name, every `--ta-ref-*` step and every component token is internal and may change.
+
+| Family | Tokens |
+| --- | --- |
+| Surfaces | `--ta-canvas`, `--ta-surface-{1,2,3}`, `--ta-layer-{2,3}`, `--ta-overlay`, `--ta-hover`, `--ta-active` |
+| Text | `--ta-ink`, `--ta-ink-{2,3,4}`, `--ta-on-ink`, `--ta-link` |
+| Lines | `--ta-line-{1,2,3,4}`, `--ta-line-control` |
+| Signal and state | `--ta-signal`, `--ta-signal-soft`, `--ta-focus`, `--ta-ok`, `--ta-warn`, `--ta-err` |
+| Type | `--ta-font-sans`, `--ta-font-mono`, `--ta-text-*`, `--ta-type-*` |
+| Shape and depth | `--ta-radius-{sm,md,lg,xl,pill}`, `--ta-elevation-{0,1,2}`, `--ta-space-{1..6}` |
+| Motion | `--ta-dur-{fast,base,slow}`, `--ta-ease-{out,enter,exit,standard}` |

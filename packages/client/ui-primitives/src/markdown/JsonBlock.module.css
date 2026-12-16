@@ -25,7 +25,7 @@
   background: var(--ta-sunken);
   border: 0.5px solid var(--ta-line-1);
   border-radius: var(--ta-radius-sm);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-size: var(--ta-text-2xs);
   line-height: 16px;
   color: var(--ta-ink);

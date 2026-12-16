@@ -31,7 +31,7 @@
   border: 0;
   border-radius: var(--ta-modal-radius, 24px);
   background: var(--ta-modal-bg, var(--ta-layer-2));
-  box-shadow: var(--dsw-elevation-prominent);
+  box-shadow: var(--ta-elevation-2);
 }
 
 @supports (backdrop-filter: blur(1px)) {
@@ -43,7 +43,7 @@
     background: var(--ta-glass-bg);
     -webkit-backdrop-filter: var(--ta-glass-blur);
     backdrop-filter: var(--ta-glass-blur);
-    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift), var(--dsw-elevation-prominent);
+    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift), var(--ta-elevation-2);
   }
 }
 
