@@ -6,8 +6,6 @@ import { load } from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 
 const root = resolve(import.meta.dirname, '../..')
-const repository = 'Eddym06/TraceAgent'
-const selfhosted = ['self-hosted', 'linux', 'x64', 'vm-backup']
 const hosted = 'ubuntu-24.04'
 
 interface Step {
@@ -44,43 +42,6 @@ function assertSharedPersistentStore(run: string | undefined): void {
   expect(run).toContain('store_path=$(PNPM_CONFIG_STORE_DIR="$store_root" pnpm store path --silent)')
 }
 
-const trustedPr = {
-  'vars.TA_CI_FAILOVER_LINUX': 'selfhosted',
-  'github.repository': repository,
-  'github.actor': 'maintainer',
-  'github.event_name': 'pull_request',
-  'github.ref': 'refs/pull/42/merge',
-  'github.event.pull_request.head.repo.full_name': repository,
-  'github.event.pull_request.head.repo.fork': false,
-  'github.event.pull_request.user.login': 'contributor',
-}
-const trustedPush = {
-  'vars.TA_CI_FAILOVER_LINUX': 'selfhosted',
-  'github.repository': repository,
-  'github.actor': 'maintainer',
-  'github.event_name': 'push',
-  'github.ref': 'refs/heads/master',
-}
-const fallbackCases: Array<[string, Record<string, string | boolean>]> = [
-  ['unset switch', { ...trustedPr, 'vars.TA_CI_FAILOVER_LINUX': '' }],
-  ['hosted switch', { ...trustedPr, 'vars.TA_CI_FAILOVER_LINUX': 'hosted' }],
-  ['unknown switch', { ...trustedPr, 'vars.TA_CI_FAILOVER_LINUX': 'true' }],
-  ['fork PR', { ...trustedPr, 'github.event.pull_request.head.repo.full_name': 'outsider/fork', 'github.event.pull_request.head.repo.fork': true }],
-  ['different head repository', { ...trustedPr, 'github.event.pull_request.head.repo.full_name': 'outsider/repo' }],
-  ['fork flag', { ...trustedPr, 'github.event.pull_request.head.repo.fork': true }],
-  ['Dependabot author rerun by maintainer', { ...trustedPr, 'github.event.pull_request.user.login': 'dependabot[bot]' }],
-  ['Dependabot PR actor', { ...trustedPr, 'github.actor': 'dependabot[bot]' }],
-  ['Dependabot push actor', { ...trustedPush, 'github.actor': 'dependabot[bot]' }],
-  ['non-master push', { ...trustedPush, 'github.ref': 'refs/heads/topic' }],
-  ['tag push', { ...trustedPush, 'github.ref': 'refs/tags/traceagent-v1.0.0' }],
-  ['push in another repository', { ...trustedPush, 'github.repository': 'outsider/fork' }],
-  ['dispatch on master', { ...trustedPush, 'github.event_name': 'workflow_dispatch' }],
-  ['dispatch on topic', { ...trustedPush, 'github.event_name': 'workflow_dispatch', 'github.ref': 'refs/heads/topic' }],
-  ['dispatch on tag', { ...trustedPush, 'github.event_name': 'workflow_dispatch', 'github.ref': 'refs/tags/traceagent-v1.0.0' }],
-  ['pull_request_target', { ...trustedPr, 'github.event_name': 'pull_request_target' }],
-  ['missing PR payload', { ...trustedPush, 'github.event_name': 'pull_request' }],
-]
-
 for (const [file, jobIds] of [['release.yml', ['dependencies', 'pack']], ['release-vendor.yml', ['pack']]] as const) {
   describe(file, () => {
     const release = workflow(file)
@@ -93,13 +54,8 @@ for (const [file, jobIds] of [['release.yml', ['dependencies', 'pack']], ['relea
     for (const jobId of jobIds) {
       describe(jobId, () => {
         const job = release.jobs[jobId]!
-        it('routes trusted PRs and master pushes onto the existing Linux pool', () => {
-          expect(evaluate(job['runs-on'], trustedPr)).toEqual(selfhosted)
-          expect(evaluate(job['runs-on'], trustedPush)).toEqual(selfhosted)
-          expect(evaluate(job['runs-on'], { ...trustedPush, 'vars.TA_CI_FAILOVER_LINUX': '' })).toBe(hosted)
-        })
-        it.each(fallbackCases)('keeps %s hosted', (_name, context) => {
-          expect(evaluate(job['runs-on'], context)).toBe(hosted)
+        it('runs on a GitHub-hosted runner', () => {
+          expect(job['runs-on']).toBe(hosted)
         })
         it('cleans stale checkout output and isolates setup before any pnpm invocation', () => {
           expect(job.steps[0]).toMatchObject({ uses: 'actions/checkout@v6', with: { clean: true, 'persist-credentials': false } })
