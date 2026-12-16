@@ -362,6 +362,9 @@ describe('viewer', () => {
       const session = ctx.browser.manager.peek('sess-d')
       if (session?.active === undefined) throw new Error('the session should have an active tab')
       const page = session.active.page
+      // The fixture inserts its late price above the form 300 ms after load, which moves
+      // #add down; measure only after that, or the click lands where the button used to be.
+      await page.getByText('Late price: 99 USD').waitFor()
       const centre = async (selector: string): Promise<{ x: number; y: number }> => {
         const box = await page.locator(selector).boundingBox()
         if (box === null) throw new Error(`${selector} has no box`)
@@ -429,6 +432,8 @@ describe('viewer', () => {
       expect(await view.locator('#touch').isVisible()).toBe(true)
       // The touch layer sits exactly over the agent's page, which is centred in the pane at its true proportions.
       const box = await view.locator('#touch').boundingBox()
+      // Measure #add after the fixture's late price has moved it (see the test above).
+      await page.getByText('Late price: 99 USD').waitFor()
       const target = await page.locator('#add').boundingBox()
       if (box === null || target === null) throw new Error('no boxes to click')
       const scale = box.width / 1280

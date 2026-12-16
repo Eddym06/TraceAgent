@@ -233,7 +233,10 @@ for (const backend of backends) {
       })
       expect(receipt.status).toBe('accepted')
       await vi.waitFor(() => { expect(second.ctx.agents.get(childId)).toBeUndefined() }, { timeout: 5_000 })
-      await vi.waitFor(() => { expect(durable(activeHandle.agent).pendingMessages).toEqual([]) })
+      // The Lead acknowledges delivery only after the teammate's receipt and its own log entry are both
+      // flushed, which can come after the teammate has finished; two flushes can take longer than
+      // vi.waitFor's 1 s default on a busy Windows runner.
+      await vi.waitFor(() => { expect(durable(activeHandle.agent).pendingMessages).toEqual([]) }, { timeout: 5_000 })
 
       await activeHandle.dispose()
       await failedHandle.dispose()
@@ -316,7 +319,10 @@ for (const backend of backends) {
         agentOptions: { provider: 'mock', model: 'mock' },
       })
       await vi.waitFor(() => { expect(second.ctx.agents.get(started.member.id)).toBeUndefined() }, { timeout: 5_000 })
-      await vi.waitFor(() => { expect(durable(rootHandle.agent).pendingMessages).toEqual([]) })
+      // The Lead acknowledges delivery only after the teammate's receipt and its own log entry are both
+      // flushed, which can come after the teammate has finished; two flushes can take longer than
+      // vi.waitFor's 1 s default on a busy Windows runner.
+      await vi.waitFor(() => { expect(durable(rootHandle.agent).pendingMessages).toEqual([]) }, { timeout: 5_000 })
 
       const child = await storedEvents(second.ctx, started.member.id)
       const peerIds = child.flatMap(event => event.type === 'user/message'
