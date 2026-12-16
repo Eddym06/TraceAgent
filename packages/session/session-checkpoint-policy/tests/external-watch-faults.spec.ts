@@ -180,11 +180,20 @@ describe('the worker-thread backend', { timeout: WATCH_TEST_TIMEOUT_MS }, () => 
     const events: string[] = []
     const handle = await createWorkerWatchBackend({ ...options, excludedDirectories: ['node_modules'] }).start(home.root, handlers(events))
     try {
+      // FSEvents can drop writes made just after the recursive watch starts,
+      // so rewrite a probe until one arrives before exercising the exclusion.
+      const observe = async (name: string): Promise<boolean> => {
+        const deadline = Date.now() + 5000
+        let attempt = 0
+        while (!events.some(event => event.includes(name)) && Date.now() < deadline) {
+          if (attempt++ % 20 === 0) await writeFile(join(home.root, name), String(attempt))
+          await sleep(10)
+        }
+        return events.some(event => event.includes(name))
+      }
+      expect(await observe('ready.txt')).toBe(true)
       await writeFile(join(home.root, 'node_modules', 'ignored.js'), 'x')
-      await writeFile(join(home.root, 'seen.txt'), 'x')
-      const deadline = Date.now() + 5000
-      while (!events.some(event => event.includes('seen.txt')) && Date.now() < deadline) await sleep(10)
-      expect(events.some(event => event.includes('seen.txt'))).toBe(true)
+      expect(await observe('seen.txt')).toBe(true)
       expect(events.some(event => event.includes('ignored.js'))).toBe(false)
     } finally {
       await handle.stop()
