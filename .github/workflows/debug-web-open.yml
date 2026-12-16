@@ -1,0 +1,67 @@
+name: Debug web open (temporary)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      TA_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Use runner-owned temporary storage
+        run: |
+          echo "TMPDIR=${{ runner.temp }}" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_BROWSERS_PATH=${RUNNER_TEMP%/*}/ms-playwright" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          bash scripts/prepare-ci-bubblewrap.sh
+          pnpm run build
+      - name: Probe web startup
+        shell: bash
+        run: |
+          probe() {
+            local label="$1"; shift
+            local root; root=$(mktemp -d)
+            echo "::group::$label"
+            ( cd "$root" && env "$@" DEEPSEEK_API_KEY=keyless TA_AGENTS_HOME="$root/.agents" TA_HOME="$root/.ta" NODE_NO_WARNINGS=1 SSH_CONNECTION= SSH_TTY= \
+              node --report-on-signal --report-signal=SIGUSR2 --report-directory="$root/reports" \
+                --import "$GITHUB_WORKSPACE/apps/cli/tests/fixtures/web-browser-open/register.mjs" \
+                "$GITHUB_WORKSPACE/apps/cli/lib/bin.js" web --port 0 < /dev/null > "$root/out.txt" 2> "$root/err.txt" & echo $! > "$root/pid"; wait ) &
+            local waiter=$!
+            local start=$SECONDS
+            while kill -0 "$waiter" 2>/dev/null && (( SECONDS - start < 25 )); do sleep 1; done
+            echo "elapsed: $((SECONDS - start))s"
+            if kill -0 "$waiter" 2>/dev/null; then
+              pid=$(cat "$root/pid")
+              echo "still running after 25s; ps tree:"; ps -o pid,ppid,etime,args --forest -g "$(ps -o sid= -p "$pid" | tr -d ' ')" | head -40 || true
+              kill -USR2 "$pid"; sleep 3; kill -KILL "$pid" || true
+              for r in "$root"/reports/*.json; do
+                node -e 'const r=require(process.argv[1]); console.log("JS stack:\n"+(r.javascriptStack.stack||[]).join("\n")); console.log("handles:"); for (const h of r.libuv) if (h.is_active) console.log(JSON.stringify(h)); console.log("children:", JSON.stringify(r.header && r.header.commandLine))' "$r"
+              done
+            fi
+            echo "--- stdout"; cat "$root/out.txt"; echo "--- stderr"; head -c 4000 "$root/err.txt"
+            echo "::endgroup::"
+          }
+          probe "ci env as is"
+          probe "no bwrap on PATH" PATH="$(echo "$PATH" | tr ':' '\n' | grep -v ta-bubblewrap | paste -sd:)"
+          probe "no playwright browsers" PLAYWRIGHT_BROWSERS_PATH=/nonexistent
+          probe "tmpdir /tmp" TMPDIR=/tmp
+      - name: Probe headless third request
+        shell: bash
+        run: |
+          sed -i '471s/^/      console.log("DEBUG requests", JSON.stringify(server.requests.map(r => ({ keys: Object.keys(r), max_tokens: r.max_tokens, model: r.model, last: JSON.stringify(r.messages?.at?.(-1) ?? null).slice(0, 400) }))))\n/' apps/cli/tests/profiles/headless/tests/headless.expected.e2e.ts
+          TA_EXAMPLE_MODE=lib pnpm exec vitest run --config vitest.expected.config.ts apps/cli/tests/profiles/headless/tests/headless.expected.e2e.ts -t "keeps provider comments" || true
