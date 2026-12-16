@@ -4,9 +4,9 @@
 
 <br />
 
-[![npm](https://img.shields.io/npm/v/@eddym06/traceagent?style=flat-square&color=4b5160&label=npm)](https://www.npmjs.com/package/@eddym06/traceagent) [![Release](https://img.shields.io/github/v/release/Eddym06/TraceAgent?style=flat-square&color=4b5160&label=desktop)](https://github.com/Eddym06/TraceAgent/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE) [![Node.js](https://img.shields.io/badge/node-22.19%2B%20%7C%2024%2B-339933?style=flat-square)](package.json) [![Based on DeepSeek Harness](https://img.shields.io/badge/based%20on-DeepSeek%20Harness-4f46e5?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)
+[![npm](https://img.shields.io/npm/v/@eddym06/traceagent?style=flat-square&color=4b5160&label=npm)](https://www.npmjs.com/package/@eddym06/traceagent) [![Release](https://img.shields.io/github/v/release/Eddym06/TraceAgent?style=flat-square&color=4b5160&label=desktop)](https://github.com/Eddym06/TraceAgent/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE) [![Node.js](https://img.shields.io/badge/node-22.19%2B%20%7C%2024%2B-339933?style=flat-square)](package.json)
 
-[Quick start](#quick-start) · [Features](#features) · [Run it](#run) · [Costs](#what-it-costs) · [Architecture](#how-it-works) · [Docs](#documentation)
+[Quick start](#quick-start) · [Features](#features) · [Run it](#run) · [Tokens and time](#tokens-and-time) · [Architecture](#how-it-works) · [Docs](#documentation)
 
 English | [中文](README.zh.md)
 
@@ -18,7 +18,7 @@ English | [中文](README.zh.md)
 
 The name carries both meanings of the word. A *trace* is the record the agent leaves behind: navigable, reviewable, reversible. To *trace* is to plot a path and follow it alone. The record is what makes the autonomy safe to use.
 
-TraceAgent runs on your own machine as a desktop app, a browser workspace, a terminal UI, or a headless CLI, all driven by the same engine. It is tuned for DeepSeek models, which keeps a long session in the range of cents to a few dollars, and it works with any OpenAI- or Anthropic-compatible provider.
+TraceAgent runs on your own machine as a desktop app, a browser workspace, a terminal UI, or a headless CLI, all driven by the same engine. It is not tied to a model: connect the provider you already use, including any OpenAI- or Anthropic-compatible endpoint. What TraceAgent adds is the agent around the model: how it spends tokens, how it uses the time of a task, and how much of its work you can see and undo.
 
 <div align="center">
   <img src=".github/assets/readme/tour.gif" alt="Recording of the TraceAgent desktop app: a task to fix failing tests is typed, the agent runs the tests, edits the file and runs them again, then the Trajectory view shows every step" width="92%" />
@@ -42,25 +42,17 @@ TraceAgent runs on your own machine as a desktop app, a browser workspace, a ter
 
 ## Quick start
 
-You need **Node.js 22.19+ or 24+** and an API key from [DeepSeek](https://platform.deepseek.com/) or another provider.
+You need **Node.js 22.19+ or 24+** and an API key from a model provider.
 
 <div align="center">
-  <img src=".github/assets/readme/quickstart.gif" alt="Terminal animation: set DEEPSEEK_API_KEY, then start the web workspace, the terminal UI, or a headless task with npx" width="80%" />
+  <img src=".github/assets/readme/quickstart.gif" alt="Terminal animation: start TraceAgent with npx as a web workspace, as a terminal UI, or as a headless task" width="80%" />
 </div>
 
 ```sh
-# macOS / Linux
-export DEEPSEEK_API_KEY="your-api-key"
 npx @eddym06/traceagent web
 ```
 
-```powershell
-# Windows PowerShell
-$env:DEEPSEEK_API_KEY = "your-api-key"
-npx @eddym06/traceagent web
-```
-
-The web workspace opens at `http://127.0.0.1:3080`. You can also skip the variable and add your key later in **Settings → Models**.
+The web workspace opens at `http://127.0.0.1:3080`. Add your provider and key in **Settings → Models**.
 
 | I want to… | Run |
 |---|---|
@@ -148,49 +140,34 @@ pnpm traceagent web     # pnpm traceagent dev for live reload
 
 `install.mjs` checks Node.js, sets up `pnpm`, installs dependencies, builds the project, and installs optional helpers into `~/.ta/tools`. From a checkout, replace `npx @eddym06/traceagent` with `pnpm traceagent` in any command above.
 
-## What it costs
+## Tokens and time
 
-TraceAgent itself is free and open source under the MIT license. There is no subscription: you pay your model provider for the tokens you use, and nothing else.
+Claude Code, Codex, Cursor and TraceAgent can all take a task like "the tests fail, fix it". The useful comparison is what each one spends to finish it: **how many tokens** it consumes and **how long** it takes.
 
-<div align="center">
-  <img src=".github/assets/readme/cost-per-session.png" alt="Bar chart of the model cost of one long agent session: DeepSeek V4.1 Flash $0.33 off-peak and $0.66 peak, DeepSeek V4 Pro $1.43 and $2.85, Claude Sonnet 5.5 $5.48, GPT-6.2 Sol $5.48, Claude Opus 5.5 $10.96, GPT-6.3 Astra $21.92" width="92%" />
-</div>
+TraceAgent is designed to keep both down, whichever model is behind it:
 
-### How you pay for each tool
+| Where an agent loses tokens or time | What TraceAgent does |
+|---|---|
+| Command output repeats the same lines | Folds repeated lines into one and keeps only the last state of a progress bar |
+| A build or test log is very large | Sends the model a summary that keeps every error line |
+| A command takes minutes | Moves it to the background and wakes the agent when it finishes |
+| Side work fills the main conversation | Delegates it to subagents with their own context |
+| A wrong edit has to be taken back | Undoes the turn from a checkpoint, without spending another prompt on it |
 
-| Tool | How you pay | Price per month |
-|---|---|---|
-| **TraceAgent** | Free (MIT). You bring an API key and pay per token. | $0 plus model usage |
-| **Claude Code** | A Claude subscription, or an Anthropic API key billed per token | Pro $20 ($17 billed yearly) · Max $100 (5× Pro usage) · Ultra $200 (10× Pro usage) |
-| **Codex** | A ChatGPT subscription, usage-based credits, or an OpenAI API key | Plus $20 · Pro from $100 ($100, $200 or $500) · Free and Go include limited Codex access |
+You don't have to take that on faith: every session shows its tokens, cache hits, steps and run time, per turn and in total.
 
-### List prices per million tokens (USD)
+### How to compare it yourself
 
-| Model | Used by | Input | Cached input | Output |
-|---|---|---:|---:|---:|
-| DeepSeek V4.1 Flash, off-peak | TraceAgent default | $0.15 | $0.003 | $0.60 |
-| DeepSeek V4.1 Flash, peak | TraceAgent default | $0.30 | $0.006 | $1.20 |
-| DeepSeek V4 Pro, off-peak | TraceAgent | $0.66 | $0.022 | $1.98 |
-| DeepSeek V4 Pro, peak | TraceAgent | $1.32 | $0.044 | $3.96 |
-| Claude Sonnet 5.5 | Claude Code (API key) | $2.00 | $0.10 | $10.00 |
-| Claude Opus 5.5 | Claude Code (API key) | $4.00 | $0.20 | $20.00 |
-| GPT-6.2 Sol | Codex (usage-based) | $2.00 | $0.10 | $10.00 |
-| GPT-6.3 Astra | Codex (usage-based) | $8.00 | $0.40 | $40.00 |
+1. Pick a task with a clear finish line, such as a failing test, and start every tool from the same commit.
+2. Use the same model in each tool where the tool allows it. Otherwise you are measuring the model and not the agent.
+3. Record total tokens (input, cached and output), wall-clock time until the tests pass, and whether it needed your help.
+4. Repeat a few times and compare medians, because a single run varies a lot.
 
-DeepSeek charges half price off-peak. Peak hours are 01:00–04:00 and 06:00–10:00 UTC, Monday to Friday, excluding Chinese public holidays; every other hour is off-peak.
-
-### Reading the comparison
-
-- **The example session** in the chart sends 12 million input tokens (90% served from cache) and receives 200,000 output tokens, which is typical of a long agent run where each step re-reads the conversation. On those list prices, DeepSeek V4.1 Flash costs about 8 to 17 times less than Claude Sonnet 5.5 or GPT-6.2 Sol for the same token counts.
-- **It is not a like-for-like quality comparison.** The models differ in capability, and each vendor's tokenizer turns the same text into a different number of tokens. Anthropic also bills cache writes at 1.25× the input price, which the example leaves out, so Claude's real figure is slightly higher.
-- **Subscriptions and per-token billing are different deals.** Claude and ChatGPT plans charge a flat monthly fee with usage windows; per-token billing has no cap and no minimum. Which is cheaper depends on how much you use and how often you would hit a plan's limits.
-- **You are not locked in.** TraceAgent can use Anthropic- or OpenAI-compatible endpoints directly, or delegate a task to Claude Code or Codex through your existing subscription.
-
-<sub>Prices checked on 2026-12-16 from the official pages: [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing), [Claude API pricing](https://platform.claude.com/docs/en/about-claude/pricing), [Claude plans](https://claude.com/pricing), and [Codex pricing](https://learn.chatgpt.com/docs/pricing). Vendors change prices often; check those pages before you decide.</sub>
+We have not published head-to-head numbers yet. They will go here with the tasks, versions and logs needed to reproduce them.
 
 ## How it works
 
-TraceAgent is based on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) and built on [Cordis](https://github.com/cordiverse/cordis), a plugin system described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512). The engine owns the agent loop and the session record; everything else, from file tools to model providers, is a plugin that a profile mounts.
+TraceAgent is built on [Cordis](https://github.com/cordiverse/cordis), a plugin system described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512). The engine owns the agent loop and the session record; everything else, from file tools to model providers, is a plugin that a profile mounts.
 
 ```mermaid
 flowchart LR
@@ -200,7 +177,7 @@ flowchart LR
   H["Headless CLI and CI"] --> E
   E["Engine: agent loop and session trace"] --> P["Plugins composed by a cordis.yml profile"]
   P --> Tools["Tools: files, shell, terminal, Git, web, browser"]
-  P --> Models["Models: DeepSeek, OpenAI and Anthropic compatible"]
+  P --> Models["Models: any provider you connect"]
   P --> Ext["MCP servers, skills, subagents, workflows"]
   P --> Agents["External agents: Claude Code, Codex and more"]
 ```
@@ -232,19 +209,17 @@ docs/             User guides, architecture reference, cookbooks
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `DEEPSEEK_API_KEY` | API key for DeepSeek models | none |
-| `DEEPSEEK_BASE_URL` | Custom DeepSeek or OpenAI-compatible endpoint | Official API |
 | `TA_HOME` | Folder for sessions, settings, profiles, and tools | `~/.ta` |
 | `TRACEAGENT_LANG` | Interface language (`en` or `es`) | System locale |
 
-Other providers, including custom OpenAI- and Anthropic-compatible gateways, are set up in **Settings → Models**; see [Model providers](docs/user/guide/providers.md).
+Model providers and their keys, including custom OpenAI- and Anthropic-compatible gateways, are set up in **Settings → Models**; see [Model providers](docs/user/guide/providers.md).
 
 ## Documentation
 
 | Guide | What you will find |
 |---|---|
 | [Web UI guide](docs/user/guide/index.md) | Models, workspaces, and running a task |
-| [Model providers](docs/user/guide/providers.md) | DeepSeek and custom OpenAI- or Anthropic-compatible providers |
+| [Model providers](docs/user/guide/providers.md) | Built-in and custom OpenAI- or Anthropic-compatible providers |
 | [Architecture](docs/architecture.md) | Plugin composition, the agent loop, and extension points |
 | [Development guide](docs/development.md) | Contributor setup, testing, and CI |
 | [Agent rules](AGENTS.md) | Standing conventions for AI agents working in this repository |
@@ -272,4 +247,4 @@ Other providers, including custom OpenAI- and Anthropic-compatible gateways, are
 
 ## License
 
-[MIT](LICENSE). Third-party dependencies and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). TraceAgent started from [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). Third-party dependencies and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
