@@ -207,6 +207,7 @@ describe('app-boot updater', () => {
     expect(compareReleaseVersions('0.1.10', '0.1.9')).toBeGreaterThan(0)
     expect(compareReleaseVersions('v0.1.9', '0.1.10')).toBeLessThan(0)
     expect(compareReleaseVersions('1.0', '1.0.0')).toBe(0)
+    expect(compareReleaseVersions('1.0.0', '1.0')).toBe(0)
     expect(compareReleaseVersions('1.0.0+build.7', '1.0.0')).toBe(0)
     expect(compareReleaseVersions('1.0.0-rc.1', '1.0.0')).toBeLessThan(0)
     expect(compareReleaseVersions('1.0.0', '1.0.0-rc.1')).toBeGreaterThan(0)
@@ -235,6 +236,11 @@ describe('app-boot updater', () => {
     writeFileSync(join(repoRoot, 'UPDATEv0.1.9.md'), '# v0.1.9')
     writeFileSync(join(repoRoot, 'UPDATEv0.1.10.md'), '# v0.1.10')
     expect(findLocalUpdateFile(repoRoot)?.version).toBe('0.1.10')
+
+    const plainRoot = makeTempDir('ta-updater-plain-')
+    writeFileSync(join(plainRoot, 'UPDATE.md'), '# notes')
+    expect(findLocalUpdateFile(plainRoot)?.version).toBe('')
+    expect(findLocalUpdateFile(join(plainRoot, 'missing'))).toBeNull()
   })
 
   it('offers only a newer release file when both carry versions', () => {

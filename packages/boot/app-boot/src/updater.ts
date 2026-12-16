@@ -322,8 +322,8 @@ export function compareReleaseVersions(a: string, b: string): number | null {
   const left = RELEASE_VERSION_RE.exec(a.trim())
   const right = RELEASE_VERSION_RE.exec(b.trim())
   if (!left || !right) return null
-  const leftParts = left[1]!.split('.').map(Number)
-  const rightParts = right[1]!.split('.').map(Number)
+  const leftParts = String(left[1]).split('.').map(Number)
+  const rightParts = String(right[1]).split('.').map(Number)
   for (let index = 0; index < Math.max(leftParts.length, rightParts.length); index++) {
     const difference = (leftParts[index] ?? 0) - (rightParts[index] ?? 0)
     if (difference !== 0) return difference
