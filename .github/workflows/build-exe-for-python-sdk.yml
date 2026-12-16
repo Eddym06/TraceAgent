@@ -40,6 +40,13 @@ on:
         type: string
         required: false
         default: ''
+      update_snapshots:
+        description: >-
+          Rewrite the executable behavior snapshots from this run and upload them
+          as an artifact for review, instead of failing on a mismatch (POSIX only).
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   # Keep the called workflow distinct from its caller's concurrency group;
@@ -344,7 +351,16 @@ jobs:
             "${{ steps.smoke-venv-posix.outputs.python }}" \
             "$GITHUB_WORKSPACE/scripts/smoke-python-runtime.py" \
             --scenario all \
-            --installed-wheel
+            --installed-wheel \
+            ${{ inputs.update_snapshots && '--update-snapshots' || '' }}
+
+      - name: Upload rewritten behavior snapshots
+        if: inputs.update_snapshots && runner.os != 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: python-snapshots-${{ matrix.target }}
+          path: scripts/snapshots/
+          retention-days: 7
 
       - name: Run installed-wheel keyless black-box tests (Windows)
         if: runner.os == 'Windows'
