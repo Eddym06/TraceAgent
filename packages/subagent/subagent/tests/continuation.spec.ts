@@ -1199,7 +1199,8 @@ describe('continuable durability and teardown', () => {
     expect(childFlushes).toBe(2)
     const loaded = await loadStoredSession(ctx.sessionPersistence, started.childId)
     expect(hasUserText(loaded.events, 'detached result')).toBe(true)
-  })
+  // waitNoActivation alone may take 5 s on a loaded runner.
+  }, 15_000)
 
   it('keeps a child acquired during the final flush before settling', async () => {
     const releaseFirstTurn = Promise.withResolvers<undefined>()

@@ -204,9 +204,9 @@ async function download(url: string, to: string, signal: AbortSignal | undefined
   return hash.digest('hex')
 }
 
-function run(command: string, args: readonly string[]): Promise<void> {
+function run(command: string, args: readonly string[], env?: NodeJS.ProcessEnv): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })
+    const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, ...env === undefined ? {} : { env } })
     let stderr = ''
     child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
     child.on('error', reject)
@@ -224,10 +224,15 @@ async function extract(archive: string, into: string, kind: ReleaseAsset['kind']
     // `-Command` still exits 0 and leaves an empty folder. Stop on the first error so
     // the caller sees PowerShell's own reason instead of a missing executable.
     const q = (value: string): string => `'${value.replaceAll("'", "''")}'`
+    // Started from PowerShell 7, the child inherits a PSModulePath that loads
+    // PowerShell 7's Archive module into Windows PowerShell, where its
+    // Expand-Archive fails ("Cannot find an overload for ExtractToDirectory").
+    // Without the variable, Windows PowerShell rebuilds its own default path.
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toLowerCase() !== 'psmodulepath'))
     await run('powershell.exe', [
       '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command',
       `$ErrorActionPreference = 'Stop'; Expand-Archive -LiteralPath ${q(archive)} -DestinationPath ${q(into)} -Force`,
-    ])
+    ], env)
     return
   }
   await run('tar', ['-xzf', archive, '-C', into])

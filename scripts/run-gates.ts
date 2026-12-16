@@ -1518,21 +1518,33 @@ export function taskkillArgs(rootPid: number, descendants: number[]): string[][]
   return [rootPid, ...descendants].map(pid => ['/PID', String(pid), '/T', '/F'])
 }
 
-/** Breadth-first walk of the pid/ppid rows starting at `root`. */
-function collectDescendants(root: number, rows: Array<[number, number]>): number[] {
+/**
+ * Breadth-first walk of the pid/ppid rows starting at `root`. Each pid is
+ * visited once: Windows reuses pids without reparenting, so a stale ppid can
+ * close a cycle (or point back at `root`), and an unguarded walk then grows
+ * its queue until the call stack overflows.
+ * @param root - the gate's direct child pid.
+ * @param rows - `pid ppid` rows from a process-table dump.
+ * @returns every pid reachable below `root`, each once, `root` excluded.
+ */
+export function collectDescendants(root: number, rows: Array<[number, number]>): number[] {
   const byParent = new Map<number, number[]>()
   for (const [pid, ppid] of rows) {
+    if (pid === ppid) continue
     const children = byParent.get(ppid) ?? []
     children.push(pid)
     byParent.set(ppid, children)
   }
   const result: number[] = []
-  const queue = byParent.get(root) ?? []
+  const seen = new Set<number>([root])
+  const queue = [root]
   for (let index = 0; index < queue.length; index += 1) {
-    const pid = queue[index]
-    if (pid === undefined) continue
-    result.push(pid)
-    queue.push(...(byParent.get(pid) ?? []))
+    for (const pid of byParent.get(queue[index] ?? -1) ?? []) {
+      if (seen.has(pid)) continue
+      seen.add(pid)
+      result.push(pid)
+      queue.push(pid)
+    }
   }
   return result
 }
