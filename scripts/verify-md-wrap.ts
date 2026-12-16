@@ -3,7 +3,9 @@
  * AST distinguishes paragraphs—including those in lists and blockquotes—from
  * multiline structural nodes. The checker never rewrites; symlinked instruction
  * files are deduped. VitePress frontmatter and custom-container delimiters are
- * masked before parsing. The owning convention is in `docs/AGENTS.md`.
+ * masked before parsing. A GitHub alert (`> [!WARNING]` and its kin) keeps its
+ * marker on its own line by syntax, so that one line break is allowed. The
+ * owning convention is in `docs/AGENTS.md`.
  */
 
 import { readFileSync } from 'node:fs'
@@ -28,6 +30,9 @@ const PATTERNS = [
   'packages/AGENTS.md',
   'snapshots/AGENTS.md',
 ]
+
+/** GitHub alert marker, which GitHub requires on its own line inside a blockquote. */
+const ALERT_MARKER = /^(?:>\s*)+\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/
 
 /** A located hard-wrap: a prose paragraph spanning more than one source line. */
 interface Violation {
@@ -59,8 +64,9 @@ function findViolations(absPath: string): Violation[] {
   visitMarkdown(tree, (node: Nodes): boolean | void => {
     if (node.type === 'paragraph' && node.position) {
       const { start, end } = node.position
-      if (end.line > start.line) {
-        const firstLine = source.split('\n')[start.line - 1] ?? ''
+      const firstLine = source.split('\n')[start.line - 1] ?? ''
+      const allowedBreaks = ALERT_MARKER.test(firstLine.trim()) ? 1 : 0
+      if (end.line - start.line > allowedBreaks) {
         out.push({ file, line: start.line, text: firstLine.trim() })
       }
       // Paragraph children are inline, so no further paragraph can be nested.

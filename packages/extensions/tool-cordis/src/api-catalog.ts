@@ -7048,7 +7048,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'UndoTurnsReport',
-    declaration: 'export interface UndoTurnsReport {\n    readonly applied: readonly UndoRestoredFile[];\n    readonly conflicts: readonly UndoConflict[];\n    readonly skipped: number;\n    readonly totalLinesAdded?: number;\n    readonly totalLinesRemoved?: number;\n    readonly modeRestored: boolean;\n    readonly dryRun: boolean;\n    readonly untracked?: readonly string[];\n    readonly restorationId?: string;\n    readonly recovered?: UndoRecoveryOutcome;\n}',
+    declaration: 'export interface UndoTurnsReport {\n    readonly applied: readonly UndoRestoredFile[];\n    readonly conflicts: readonly UndoConflict[];\n    readonly skipped: number;\n    readonly totalLinesAdded?: number;\n    readonly totalLinesRemoved?: number;\n    readonly modeRestored: boolean;\n    readonly dryRun: boolean;\n    readonly untracked?: readonly string[];\n    readonly coverage?: readonly string[];\n    readonly restorationId?: string;\n    readonly recovered?: UndoRecoveryOutcome;\n}',
   },
   {
     name: 'UpdateTeamTaskRequest',
