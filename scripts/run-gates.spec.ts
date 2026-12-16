@@ -579,6 +579,13 @@ describe('Node 24 lane ownership', () => {
     }
     expect(subject.find(item => item.id === 'snapshot')?.env).toEqual({ TA_EXAMPLE_MODE: 'lib' })
     expect(subject.find(item => item.id === 'expected-output')?.env).toEqual({ TA_EXAMPLE_MODE: 'lib' })
+    expect(subject.find(item => item.id === 'expected-output')?.after).toEqual([
+      'publint',
+      'lint-and-duplication',
+      'snapshot',
+      'doc-typecheck',
+      'node-next-types',
+    ])
     expect(subject.find(item => item.id === 'doc-typecheck')?.env).toEqual({
       TA_DOC_TYPECHECK_USE_BUILD_OUTPUT: '1',
     })

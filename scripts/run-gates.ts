@@ -474,7 +474,16 @@ function ciConsumerGates(): Gate[] {
       needs: validatedBuild,
     }),
     snapshotGate(validatedBuild),
-    expectedOutputGate(validatedBuild),
+    // The expected-output suite boots real application processes against 30s
+    // deadlines. On a 4-core hosted runner the compiler- and lint-bound gates
+    // starve those children past the deadline, so let them settle first.
+    expectedOutputGate(validatedBuild, [
+      'publint',
+      'lint-and-duplication',
+      'snapshot',
+      'doc-typecheck',
+      'node-next-types',
+    ]),
     webSnapshotGate(validatedBuild, buildArtifactReaders),
     pnpmScript('doc-typecheck', 'doc-typecheck:contracts-ready', {
       needs: validatedBuild,
@@ -659,10 +668,11 @@ function snapshotGate(needs: string[] = ['build']): Gate {
 
 // Owner-local process expectations consume built package exports without entering
 // the recorded-session corpus or the credentialed provider lane.
-function expectedOutputGate(needs: string[] = ['build']): Gate {
+function expectedOutputGate(needs: string[] = ['build'], after?: string[]): Gate {
   return pnpmScript('expected-output', 'test:expected', {
     env: { TA_EXAMPLE_MODE: 'lib' },
     needs,
+    ...after === undefined ? {} : { after },
   })
 }
 
