@@ -36,6 +36,7 @@ export interface ChatSettings {
   modelPricing: Record<string, ModelPrice>
 }
 
+/* jscpd:ignore-start -- the price schema mirrors the timeout-policy settings shape; the client package cannot import a host guard. */
 /** One model's prices. The cast narrows schemastery's object inference, which adds an index signature `ModelPrice` does not declare. */
 const ModelPriceSchema = z.object({
   inputPerMTok: z.number().min(0).required(),
@@ -43,6 +44,7 @@ const ModelPriceSchema = z.object({
   cacheReadPerMTok: z.number().min(0),
   cacheWritePerMTok: z.number().min(0),
 }) as unknown as z<ModelPrice>
+/* jscpd:ignore-end */
 
 /** Durable Chat schema; also the wire envelope the browser scope validates against. */
 export const ChatSettingsSchema: z<ChatSettings> = z.object({

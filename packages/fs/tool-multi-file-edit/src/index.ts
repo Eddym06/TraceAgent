@@ -119,6 +119,7 @@ export function countMatches(before: string, oldString: string, replaceAll: bool
   }
 }
 
+/* jscpd:ignore-start -- ta-tool-ast-grep keeps the same workspace bound; the two tools ship independently and share no package. */
 /**
  * The workspace root that bounds one call: the session's own cwd when it has one,
  * otherwise the filesystem provider's default workspace. A session running in an
@@ -140,6 +141,7 @@ export async function workspaceTarget(ctx: Context, exec: ToolExecution): Promis
     { signal: exec.signal },
   )
 }
+/* jscpd:ignore-end */
 
 /**
  * Resolve every edited path against the workspace, rejecting anything outside it or

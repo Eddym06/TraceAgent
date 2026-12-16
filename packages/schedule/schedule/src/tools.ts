@@ -73,6 +73,7 @@ const EVERY_VIEW_SCHEMA = {
   },
 } as const
 
+/* jscpd:ignore-start -- the two-field error schema helper mirrors ta-agent-memory tools; the plugins share no package. */
 const VIEW_SCHEMA = { oneOf: [AFTER_VIEW_SCHEMA, AT_VIEW_SCHEMA, EVERY_VIEW_SCHEMA] } as const
 
 /** Build one exact two-field error schema while preserving its literal code. */
@@ -86,6 +87,7 @@ function basicErrorSchema<const C extends string>(code: C) {
     },
   } as const
 }
+/* jscpd:ignore-end */
 
 const BASIC_ERROR_SCHEMAS = [
   basicErrorSchema('invalid_prompt'),

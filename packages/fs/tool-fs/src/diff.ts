@@ -115,7 +115,14 @@ export const BEFORE_AFTER_SCHEMA = {
  * @param after - the text now on disk.
  * @returns the diffs and file delta the tool card renders.
  */
-export function changePresentation(path: string, before: string | null, after: string) {
+export function changePresentation(
+  path: string,
+  before: string | null,
+  after: string,
+): {
+  diffs: { path: string; oldText: string | null; newText: string }[]
+  fileDeltas: { path: string; linesAdded: number; linesRemoved: number }[]
+} {
   const delta = changedLineCounts(before ?? '', after)
   return {
     diffs: before === null
@@ -131,7 +138,10 @@ export function changePresentation(path: string, before: string | null, after: s
  * @param result - the tool result.
  * @returns the card, or undefined for errors and malformed replay metadata.
  */
-export function appliedDiffView(path: string, result: { isError?: boolean; meta?: unknown }) {
+export function appliedDiffView(
+  path: string,
+  result: { isError?: boolean; meta?: unknown },
+): { card: 'diff'; title: string; diffs: FileDiff[] } | undefined {
   if (result.isError) return undefined
   const diffs = diffsFromMeta(result.meta)
   if (diffs === undefined) return undefined
