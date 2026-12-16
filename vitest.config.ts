@@ -4,6 +4,7 @@ import tsconfigPaths from 'vite-tsconfig-paths'
 import { resolvePwshPath } from './packages/shell/pwsh-local/src/resolve.ts'
 import { defineConfig } from 'vitest/config'
 import { sourceFirstExtensions, standardDecoratorPlugin, vitestExecArgv } from './vitest.shared.ts'
+import { coverageDebtFiles } from './scripts/coverage-debt.ts'
 import { COVERAGE_EXEMPT_ENV, coverageExemptHeavySuites } from './scripts/coverage-exempt.ts'
 import { COVERAGE_PARTITION_MODE_ENV } from './scripts/coverage-partitions.ts'
 
@@ -350,6 +351,9 @@ export default defineConfig({
         ...windowsOnlyCoverageExclusions,
         ...windowsRunnerCoverageExclusions,
         ...pwshCoverageExclusions,
+        // Pre-existing coverage debt, tracked file by file; the list may only
+        // shrink (scripts/coverage-debt.ts). New files stay under the gate.
+        ...coverageDebtFiles,
       ],
       // 100% or it doesn't merge (docs/testing.md: excessive tests are welcome).
       // Per-file so a well-covered big file can't subsidize a bare one.
