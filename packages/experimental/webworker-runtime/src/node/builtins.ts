@@ -52,6 +52,7 @@ import * as koffi from './external_packages/koffi.ts'
 import * as nodePty from './external_packages/node-pty.ts'
 import * as piAi from './external_packages/pi-ai.ts'
 import * as ripgrep from './external_packages/ripgrep.ts'
+import * as claudeAgentSdk from './external_packages/claude-agent-sdk.ts'
 import * as sharp from './external_packages/sharp.ts'
 import * as ws from './external_packages/ws.ts'
 import { REPLACED_EXTERNAL_PACKAGES } from './external_packages/replaced-externals.ts'
@@ -97,6 +98,7 @@ const EXTERNALS: Record<string, StaticModuleFactory> = {
   'ws': () => ws,
   '@vscode/ripgrep': () => ripgrep,
   '@earendil-works/pi-ai': () => piAi,
+  '@anthropic-ai/claude-agent-sdk': () => claudeAgentSdk,
 }
 
 /**
