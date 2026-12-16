@@ -3,14 +3,18 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  compareReleaseVersions,
   DEFAULT_UPDATER_ORIGIN,
   dismissReleaseNotes,
   ensureStartupAutoUpdate,
   findLocalUpdateFile,
+  isNewerUpdateFile,
+  newestUpdateFile,
   readInstalledVersion,
   readUpdaterPreferences,
   resolveChangedWorkspaces,
   resolveUpdaterOrigin,
+  updateFileVersion,
   writeUpdaterPreferences,
 } from '../src/updater.ts'
 
@@ -190,5 +194,65 @@ describe('app-boot updater', () => {
       fetchFn: mockFetch,
     })
     expect(second.available).toBe(false)
+  })
+
+  it('reads release versions from UPDATE filenames', () => {
+    expect(updateFileVersion('UPDATEv0.1.10.md')).toBe('0.1.10')
+    expect(updateFileVersion(' update0.2.md ')).toBe('0.2')
+    expect(updateFileVersion('UPDATE.md')).toBeNull()
+    expect(updateFileVersion('notes.md')).toBeNull()
+  })
+
+  it('orders release versions numerically, with prereleases before releases', () => {
+    expect(compareReleaseVersions('0.1.10', '0.1.9')).toBeGreaterThan(0)
+    expect(compareReleaseVersions('v0.1.9', '0.1.10')).toBeLessThan(0)
+    expect(compareReleaseVersions('1.0', '1.0.0')).toBe(0)
+    expect(compareReleaseVersions('1.0.0+build.7', '1.0.0')).toBe(0)
+    expect(compareReleaseVersions('1.0.0-rc.1', '1.0.0')).toBeLessThan(0)
+    expect(compareReleaseVersions('1.0.0', '1.0.0-rc.1')).toBeGreaterThan(0)
+    expect(compareReleaseVersions('1.0.0-rc.2', '1.0.0-rc.10')).toBeLessThan(0)
+    expect(compareReleaseVersions('1.0.0-rc.1', '1.0.0-rc.1')).toBe(0)
+    expect(compareReleaseVersions('1.0.0-rc', '1.0.0-rc.1')).toBeLessThan(0)
+    expect(compareReleaseVersions('1.0.0-rc.1', '1.0.0-rc')).toBeGreaterThan(0)
+    expect(compareReleaseVersions('1.0.0-1', '1.0.0-alpha')).toBeLessThan(0)
+    expect(compareReleaseVersions('1.0.0-beta', '1.0.0-1')).toBeGreaterThan(0)
+    expect(compareReleaseVersions('1.0.0-alpha', '1.0.0-beta')).toBeLessThan(0)
+    expect(compareReleaseVersions('1.0.0-beta', '1.0.0-alpha')).toBeGreaterThan(0)
+    expect(compareReleaseVersions('latest', '1.0.0')).toBeNull()
+    expect(compareReleaseVersions('1.0.0', '')).toBeNull()
+  })
+
+  it('picks the newest UPDATE file by version, not by text order', () => {
+    expect(newestUpdateFile(['UPDATEv0.1.10.md', 'UPDATEv0.1.9.md'])).toBe('UPDATEv0.1.10.md')
+    expect(newestUpdateFile(['UPDATEv0.1.9.md', 'UPDATE.md'])).toBe('UPDATEv0.1.9.md')
+    expect(newestUpdateFile(['UPDATE.md', 'UPDATEv0.1.9.md'])).toBe('UPDATEv0.1.9.md')
+    expect(newestUpdateFile(['UPDATElatest.md', 'UPDATEbeta.md'])).toBe('UPDATElatest.md')
+    expect(newestUpdateFile(['UPDATEbeta.md', 'UPDATElatest.md'])).toBe('UPDATElatest.md')
+    expect(newestUpdateFile(['UPDATE.md', 'UPDATE.md'])).toBe('UPDATE.md')
+    expect(newestUpdateFile([])).toBeUndefined()
+
+    const repoRoot = makeTempDir('ta-updater-order-')
+    writeFileSync(join(repoRoot, 'UPDATEv0.1.9.md'), '# v0.1.9')
+    writeFileSync(join(repoRoot, 'UPDATEv0.1.10.md'), '# v0.1.10')
+    expect(findLocalUpdateFile(repoRoot)?.version).toBe('0.1.10')
+  })
+
+  it('offers only a newer release file when both carry versions', () => {
+    expect(isNewerUpdateFile('UPDATEv0.1.10.md', 'UPDATEv0.1.9.md')).toBe(true)
+    expect(isNewerUpdateFile('UPDATEv0.1.9.md', 'UPDATEv0.1.10.md')).toBe(false)
+    expect(isNewerUpdateFile('UPDATEv0.1.9.md', 'UPDATEv0.1.9.md')).toBe(false)
+    expect(isNewerUpdateFile('UPDATEv0.1.9.md', null)).toBe(true)
+    expect(isNewerUpdateFile('UPDATE.md', 'UPDATEv0.1.9.md')).toBe(true)
+    expect(isNewerUpdateFile('UPDATE.md', 'UPDATE.md')).toBe(false)
+  })
+
+  it('does not offer an older remote release than the last one seen', async () => {
+    const taHome = makeTempDir('ta-older-home-')
+    const nonGitDir = makeTempDir('ta-older-nongit-')
+    const { checkForTraceAgentUpdate } = await import('../src/updater.ts')
+    const mockFetch = (async () => new Response(JSON.stringify({ updateFile: 'UPDATEv0.1.9.md' }), { status: 200 })) as unknown as typeof fetch
+    writeUpdaterPreferences({ lastSeenUpdateFile: 'UPDATEv0.1.10.md' }, { TA_HOME: taHome })
+    const result = await checkForTraceAgentUpdate({ cwd: nonGitDir, env: { TA_HOME: taHome }, fetchFn: mockFetch })
+    expect(result.available).toBe(false)
   })
 })
