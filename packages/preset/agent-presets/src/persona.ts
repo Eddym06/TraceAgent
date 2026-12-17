@@ -228,6 +228,7 @@ function actingToolChoices(has: ToolPresence): string {
     has('bisect') ? 'bisect to find the commit that broke something, with a command that fails on the bug' : false,
     has('ci_doctor') ? 'ci_doctor before you read a failed GitHub Actions log' : false,
     has('probe') ? 'probe to try a library, a regex, or data in a Node, TypeScript, or Python process that keeps its state, instead of a scratch file' : false,
+    has('perf_profile') ? 'perf_profile to find which functions are slow before you change code for speed' : false,
   ].filter((item): item is string => item !== false)
   const delegations: string[] = []
   if (has('subagent_explore')) delegations.push('subagent_explore for a read-only survey or a wide search whose raw output you do not need (it can read, search and browse the web, and cannot change anything)')

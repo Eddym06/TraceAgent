@@ -83,6 +83,7 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   data_peek: 'read-only',
   ci_doctor: 'read-only',
   probe: CODE_EXEC_NOT_TRACKED,
+  perf_profile: SHELL_NOT_TRACKED,
   // Command interpreters and terminals run in their own process tree.
   bash: SHELL_NOT_TRACKED,
   pwsh: SHELL_NOT_TRACKED,

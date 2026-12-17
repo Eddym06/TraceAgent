@@ -35,7 +35,7 @@ describe('gen-tool-catalog collectToolCatalog', () => {
       'cordis_undefine', 'create_goal', 'data_peek', 'delete', 'edit', 'exit_plan_mode', 'file_info', 'get_goal', 'glob', 'grep',
       'impact', 'interrupt_agent', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',
       'list_agents', 'list_agents', 'list_subagent_models', 'lsp', 'lsp_rename', 'make_dir', 'memory_forget', 'memory_list', 'memory_remember', 'move_file',
-      'multi_file_edit', 'patch', 'ports', 'ports', 'present', 'probe', 'propose_next_actions', 'pwsh', 'pwsh', 'ralph',
+      'multi_file_edit', 'patch', 'perf_profile', 'ports', 'ports', 'present', 'probe', 'propose_next_actions', 'pwsh', 'pwsh', 'ralph',
       'read', 'read_document', 'read_document', 'read_image', 'replace_lines', 'run_chain', 'run_code', 'run_tests', 'run_tests', 'schedule_create', 'schedule_delete',
       'schedule_list', 'scout', 'send_message', 'send_message', 'session_event_read', 'session_event_search',
       'session_event_trace', 'session_search', 'session_trace', 'show_widget', 'skill', 'spawn_teammate',

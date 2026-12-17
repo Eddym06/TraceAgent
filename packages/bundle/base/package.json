@@ -117,6 +117,7 @@
     "@eddym06/traceagent-tool-jobs": "workspace:^",
     "@eddym06/traceagent-tool-lsp": "workspace:^",
     "@eddym06/traceagent-tool-multi-file-edit": "workspace:^",
+    "@eddym06/traceagent-tool-perf-profile": "workspace:^",
     "@eddym06/traceagent-tool-present": "workspace:^",
     "@eddym06/traceagent-tool-probe": "workspace:^",
     "@eddym06/traceagent-tool-pwsh": "workspace:^",

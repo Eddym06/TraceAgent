@@ -1984,7 +1984,7 @@ export type PresetAsks = 'all' | 'risky' | 'rules'
 
 Depends on: [`ApprovalPolicy`](subsystems/approval.md) · [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/interaction/permission-presets/src/index.ts:345`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:346`](../packages/interaction/permission-presets/src/index.ts)
 
 <a id="eddym06traceagent-persona"></a>
 
@@ -3172,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:255`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:256`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3697,6 +3697,40 @@ export interface Config {
 ```
 
 Source: [`packages/fs/tool-multi-file-edit/src/index.ts:38`](../packages/fs/tool-multi-file-edit/src/index.ts)
+
+<a id="eddym06traceagent-tool-perf-profile"></a>
+
+## `@eddym06/traceagent-tool-perf-profile`
+
+Requires: `tools` · `systemPrompt`
+
+```ts config-catalog
+/** Configuration for `perf_profile`. */
+export interface Config {
+  /** The shell tool the run goes through; `auto` takes `bash` when it is registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /** The Node executable that reads Node profiles. */
+  node?: string
+  /** The Python executable that reads Python profiles; `python` on Windows and `python3` elsewhere by default. */
+  python?: string
+  /**
+   * Time limit for a run that sets none, in milliseconds. Keep it at or under the shell tool's
+   * move-to-background wait so the result comes back in the same call.
+   */
+  timeoutMs?: number
+  /** The longest time limit a call may ask for, in milliseconds. */
+  maxTimeoutMs?: number
+  /** Rows shown when a call sets none. */
+  top?: number
+  /** Most lines of the command's output in the result. */
+  outputLines?: number
+}
+
+/** The shell a script is written for. */
+export type ShellKind = 'bash' | 'pwsh'
+```
+
+Source: [`packages/shell/tool-perf-profile/src/index.ts:37`](../packages/shell/tool-perf-profile/src/index.ts)
 
 <a id="eddym06traceagent-tool-present"></a>
 

@@ -460,6 +460,22 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
       },
     }))
 
+    ctx.tools.register(defineContentToolFixture({
+      name: 'perf_profile',
+      description: 'perf_profile',
+      parameters: { command: { type: 'string', required: true } },
+      execute: async (_args, exec) => {
+        await ctx.tools.execute({
+          callId: ToolCallId(`${exec.callId}:perf`), rootCallId: exec.rootCallId, name: 'bash',
+          arguments: { command: 'profile script' },
+          ...exec.agent === undefined ? {} : { agent: exec.agent },
+          parent: exec.token,
+          signal: exec.signal,
+        })
+        return [{ type: 'text', text: 'profiled' }]
+      },
+    }))
+
     const session = ctx.sessions.create(SessionId('chain-exec'))
     session.append('turn/start', { turn: 1 })
     const { agent } = await agentFor(ctx, session)
@@ -524,6 +540,12 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
     expect((await call('p1', 'probe', { language: 'c', code: 'int main(void) { return 0; }' })).isError).toBe(false)
     expect(ran).toEqual(['build and run'])
     expect(asked).toHaveLength(7)
+
+    // perf_profile is asked about once under stepwise, and the shell call that runs the profiler does not ask again.
+    ran.length = 0
+    expect((await call('f1', 'perf_profile', { command: 'node bench.js' })).isError).toBe(false)
+    expect(ran).toEqual(['profile script'])
+    expect(asked).toHaveLength(8)
     offApproval()
   })
 })

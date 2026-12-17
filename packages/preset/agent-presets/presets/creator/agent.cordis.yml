@@ -125,6 +125,10 @@
 - id: tool-probe
   name: '@eddym06/traceagent-tool-probe'
 
+# runs a command with a profiler through the shell tool
+- id: tool-perf-profile
+  name: '@eddym06/traceagent-tool-perf-profile'
+
 # ── background jobs ────────────────────────────────────────────────────────
 
 # Only the model-facing controls. The task REGISTRY stays on the host plane:

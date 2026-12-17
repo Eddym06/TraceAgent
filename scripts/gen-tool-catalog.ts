@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolPerfProfile from '@eddym06/traceagent-tool-perf-profile'
 import * as ToolProbe from '@eddym06/traceagent-tool-probe'
 import * as ToolCiDoctor from '@eddym06/traceagent-tool-ci-doctor'
 import * as ToolBisect from '@eddym06/traceagent-tool-bisect'
@@ -824,6 +825,18 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'probe keeps one Node (also TypeScript) and one Python process per session, started under the session\'s access mode through the sandbox and closed at session end, after a quiet spell, on reset, or when the access mode changes. C, C++, Go, Rust, and Java snippets are built into a temporary folder and run once through one nested call of the bash tool (pwsh where bash is not registered), so the sandbox, approvals, and hooks apply as they do to a direct shell call.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-perf-profile',
+    dir: 'tool-perf-profile',
+    source: 'packages/shell/tool-perf-profile/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'the bash or pwsh tool and node or python on PATH at call time'],
+    writes: ['tool/call', 'a nested bash or pwsh tool call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolPerfProfile)
+    },
+    note:
+      'perf_profile runs the command as written in one nested call of the bash tool (pwsh where bash is not registered), with NODE_OPTIONS=--cpu-prof or a cProfile start-up file on PYTHONPATH so every Node or Python process it starts writes a profile into a temporary folder. The same call sums the profiles into the top functions by self or total time and removes the folder, so the sandbox, approvals, and hooks apply as they do to a direct shell call.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

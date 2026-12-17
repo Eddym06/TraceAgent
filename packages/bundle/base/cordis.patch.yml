@@ -339,6 +339,9 @@
     - id: tool-probe
       name: '@eddym06/traceagent-tool-probe'
 
+    - id: tool-perf-profile
+      name: '@eddym06/traceagent-tool-perf-profile'
+
     - id: agent-instructions
       name: '@eddym06/traceagent-agent-instructions'
       config:

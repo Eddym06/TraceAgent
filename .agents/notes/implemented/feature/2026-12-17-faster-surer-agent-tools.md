@@ -70,6 +70,10 @@ A failed GitHub Actions run is thousands of log lines of setup, timestamps, and 
 
 To answer one question about a library, a parser, or a data file, the agent wrote a scratch file, ran it with the shell, read the result, and started over for the next question, loading the same data again. `probe` keeps one Node process (which also runs TypeScript, with Node's own type stripping) and one Python process per session, so declarations, imports, and loaded data stay between calls, and each call shows its output and the value of its last expression. The processes are started through `ctx.subprocess` and confined by the sandbox provider under the session's access mode, and they close when the session ends, after a quiet spell, on a timeout, on `reset`, or when the access mode changes. C, C++, Go, Rust, and Java snippets keep no state: they are built in a temporary folder and run once as a nested call of the shell tool. The permission presets treat a `probe` call like a shell command and ask once for it.
 
+### Slow code measured, not guessed: `perf_profile`
+
+Asked to make code faster, the agent guessed at the slow function or added timing prints, ran, read them, and removed them again. `perf_profile` runs the command as written in one nested call of the shell tool, with `NODE_OPTIONS=--cpu-prof` or a `cProfile` start-up file on `PYTHONPATH`, so every Node or Python process the command starts writes a profile into a temporary folder. The same shell call sums those profiles into the top functions by self or total time, with file, line, and for Python the call count, and removes the folder; the agent reads one short table instead of a profile file it cannot read. The permission presets treat a `perf_profile` call like a shell command and ask once for it.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -108,6 +112,8 @@ To answer one question about a library, a parser, or a data file, the agent wrot
 - **`probe` through the shell tool for every language.** Rejected for Node and Python: a shell call starts a fresh process, so the state that makes repeated questions cheap would be lost; the live processes use the same sandbox provider and access mode instead, and close when the mode changes.
 - **A debugger or notebook protocol for `probe`.** Rejected: a Jupyter kernel or the inspector protocol needs extra installs and much more code; a small driver that reads one request per line and answers with a marked line keeps output, errors, and the value apart with nothing but the interpreter.
 
+- **Returning the profile files for the agent to read.** Rejected: a `.cpuprofile` is a large JSON graph and a `.prof` is binary, and summing them inside the shell call costs nothing but the runtime the command already uses.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -135,3 +141,5 @@ Subagents that fan out over the same files read each one from the backend once p
 `ci_doctor` compares errors by their text with numbers and ids taken out, so an error whose message changes between runs can read as new, and a test that fails on the default branch only sometimes reads as new when that branch's latest run passed.
 
 `probe` strips TypeScript types without checking them, and Node and TypeScript share one process, so two tasks in one session that want separate state call `reset` between them. A live process holds memory until the session ends or it sits idle for `idleMs`.
+
+`perf_profile` shows bundled or compiled code at the built file and line (`trace_resolve` maps them back), measures only the main thread of a Python process, and hides a project's own `sitecustomize` while it runs.
