@@ -33,7 +33,7 @@ This page tracks the tool upgrade package Eddy approved on 2026-12-17. Update it
 | 10 | `trace_resolve` (`packages/fs/tool-trace-resolve`): a stack trace from Node, a browser, Python, or a test runner mapped through source maps to the original file, line, and column, with the code around each frame; library frames hidden unless `all: true` | `81a3c3d` |
 | 11 | `data_peek` (`packages/fs/tool-data-peek`): the structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types with how often each appears, column types, tables and row counts) and a few sample rows; `at` for a key path or a table; JSON Lines and CSV streamed, SQLite read page by page by the package's own reader | `515d35e` |
 | 12 | `bisect` (`packages/shell/tool-bisect`): `git bisect run` with a failing command in a detached worktree of its own; checks both ends first, then returns the first bad commit with its message, author, files, diff, and the command's output, or the candidates when skips leave several; one nested shell call, asked about once by the permission presets | `4cdd565` |
-| 13 | `ci_doctor` (`packages/shell/tool-ci-doctor`): the newest commit's failed GitHub Actions runs of a branch, PR, or run read with `gh`; only the failed jobs' errors, each with its test, file, and line, marked new, already failing on the default branch, also failing on other branches, or likely flaky; nested shell calls, asked about once by the permission presets | this commit |
+| 13 | `ci_doctor` (`packages/shell/tool-ci-doctor`): the newest commit's failed GitHub Actions runs of a branch, PR, or run read with `gh`; only the failed jobs' errors, each with its test, file, and line, marked new, already failing on the default branch, also failing on other branches, or likely flaky; nested shell calls, asked about once by the permission presets | `885bd9c` |
 
 Also brought in from PR #30 (to be closed in favor of this branch): the shared diff writer `@eddym06/traceagent-util-unified-patch` and a bounded diff in the `multi_file_edit` and `ast_replace` previews. `patch` now prints its diff with the same writer, so the edit tools share one diff format.
 
@@ -43,7 +43,7 @@ Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar docu
 
 ## In progress
 
-None.
+- 14. **probe** (`packages/shell/tool-probe`), started 2026-12-17.
 
 ## Pending, in this order
 
