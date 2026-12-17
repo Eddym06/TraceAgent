@@ -130,13 +130,21 @@
 - id: tool-ci-doctor
   name: '@eddym06/traceagent-tool-ci-doctor'
 
-# Runs Node, TypeScript, or Python snippets in a process kept for the\nsession, under the shell's access mode; builds C, C++, Go, Rust, and\nJava snippets once through the shell tool.
+# Runs Node, TypeScript, or Python snippets in a process kept for the
+# session, under the shell's access mode; builds C, C++, Go, Rust, and
+# Java snippets once through the shell tool.
 - id: tool-probe
   name: '@eddym06/traceagent-tool-probe'
 
-# runs a command with a profiler through the shell tool
+# Runs a command with a profiler through the shell tool and returns the
+# functions that took the most time.
 - id: tool-perf-profile
   name: '@eddym06/traceagent-tool-perf-profile'
+
+# Runs only the test files that import the changed files, directly or
+# through other modules, through the shell tool.
+- id: tool-test-impact
+  name: '@eddym06/traceagent-tool-test-impact'
 
 # ── background jobs ────────────────────────────────────────────────────────
 

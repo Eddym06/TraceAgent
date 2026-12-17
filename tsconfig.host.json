@@ -294,6 +294,7 @@
     { "path": "./packages/shell/tool-ci-doctor" },
     { "path": "./packages/shell/tool-probe" },
     { "path": "./packages/shell/tool-perf-profile" },
+    { "path": "./packages/shell/tool-test-impact" },
     { "path": "./packages/fs/tool-present" },
     { "path": "./packages/fs/tool-fs-search" },
     { "path": "./packages/fs/tool-ast-grep" },

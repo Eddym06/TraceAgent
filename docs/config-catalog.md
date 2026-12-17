@@ -3172,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:258`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:259`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -4136,6 +4136,43 @@ export interface Config {
 ```
 
 Source: [`packages/terminal/tool-terminal/src/index.ts:35`](../packages/terminal/tool-terminal/src/index.ts)
+
+<a id="eddym06traceagent-tool-test-impact"></a>
+
+## `@eddym06/traceagent-tool-test-impact`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `test_impact`. */
+export interface Config {
+  /** The shell tool the runs go through; `auto` takes `bash` when it is registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /**
+   * The command that runs Node test files, given the files after it; `auto` picks vitest, jest,
+   * or mocha from the root package.json, else `node --test`.
+   */
+  nodeCommand?: string
+  /** The command that runs Python test files, given the files after it. */
+  pythonCommand?: string
+  /** Most code files read to build the import graph. */
+  maxFiles?: number
+  /** Code files larger than this, in bytes, are not read. */
+  maxFileBytes?: number
+  /** Most test files run in one call; more are listed and not run. */
+  maxTests?: number
+  /** Time limit for a test run that sets none, in milliseconds. */
+  timeoutMs?: number
+  /** The longest time limit a call may ask for, in milliseconds. */
+  maxTimeoutMs?: number
+  /** Most lines of a run's output in the result. */
+  outputLines?: number
+}
+```
+
+Depends on: [`ShellKind`](../packages/shell/tool-run-chain/src/index.ts)
+
+Source: [`packages/shell/tool-test-impact/src/index.ts:31`](../packages/shell/tool-test-impact/src/index.ts)
 
 <a id="eddym06traceagent-tool-todo"></a>
 

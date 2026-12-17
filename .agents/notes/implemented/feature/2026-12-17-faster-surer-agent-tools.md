@@ -82,6 +82,10 @@ Asked to make code faster, the agent guessed at the slow function or added timin
 
 `migrate_check` takes a dependency and the version the project used before, reads the changelog that ships with the installed copy (a `CHANGELOG`-style file in the package folder, or a Python distribution's `.dist-info` folder, module folder, or `METADATA`), and keeps the notes of the versions after the old one up to the installed one. Notes whose wording says something breaks, is removed, renamed, or deprecated, or that sit under such a heading, are listed first, and the names they mention in backticks or as `name()` are searched for as whole identifiers in the workspace code files that import the package. The package is found with `api_lookup`'s own lookup, so both tools read the same copy.
 
+### Only the tests a change reaches: `test_impact`
+
+After a change the agent ran the whole test suite, slow in a large project, or guessed which test file covered the code it touched and missed the ones that reach it through another module. `test_impact` asks git for the changed files, uncommitted or since a base branch, in one nested shell call, reads the code files, follows the imports of every test file back to the changes (relative imports, the workspace's own packages through their manifests, and Python modules), and runs only the test files that reach a change with the project's own runner. Each test file is listed with the shortest import chain to a change, and a changed manifest, lockfile, or test configuration is named as one any test can depend on. The permission presets treat a `test_impact` call like a shell command and ask once for it.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -126,6 +130,8 @@ Asked to make code faster, the agent guessed at the slow function or added timin
 
 - **Fetching release notes from the registry or GitHub.** Rejected: the notes would describe releases other than the one installed, cost network calls and a sign-in for private repositories, and the shipped changelog already covers most packages that publish one.
 
+- **Asking the test runner which tests are related, such as `vitest related`.** Rejected: only some runners offer it, each in its own form and none for pytest, while one import graph built from the source covers Node and Python the same way and can say why each test was picked.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -159,3 +165,5 @@ Subagents that fan out over the same files read each one from the backend once p
 `codemod` takes two calls per change instead of one. `verify-before-finish` and `edit-diagnostics` treat a `codemod` call without `apply` as a preview, so only the applying call counts as an edit.
 
 `migrate_check` turns the first round after an upgrade (finding the changelog, reading the right versions, grepping for each removed name) into one call. It reads only shipped changelogs, so a package that keeps its notes on the web returns `no-changelog`, and a listed line is a lead: a mentioned name can belong to another library.
+
+`test_impact` follows static imports only: imports built at run time, `tsconfig` path aliases, and plugins loaded by name are not followed, so it tells the agent to run the whole suite before it finishes when a shared file changed.

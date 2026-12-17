@@ -129,6 +129,7 @@
     "@eddym06/traceagent-tool-skill": "workspace:^",
     "@eddym06/traceagent-tool-subagent": "workspace:^",
     "@eddym06/traceagent-tool-subagent-control": "workspace:^",
+    "@eddym06/traceagent-tool-test-impact": "workspace:^",
     "@eddym06/traceagent-tool-todo": "workspace:^",
     "@eddym06/traceagent-tool-trace-resolve": "workspace:^",
     "@eddym06/traceagent-tool-web": "workspace:^",

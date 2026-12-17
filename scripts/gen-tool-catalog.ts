@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolTestImpact from '@eddym06/traceagent-tool-test-impact'
 import * as ToolMigrateCheck from '@eddym06/traceagent-tool-migrate-check'
 import * as ToolCodemod from '@eddym06/traceagent-tool-codemod'
 import * as ToolPerfProfile from '@eddym06/traceagent-tool-perf-profile'
@@ -868,6 +869,19 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'migrate_check finds an installed package the way api_lookup does, reads the changelog shipped with it through ctx.fs, keeps the notes after `from` up to the installed version, and searches the workspace code files that import the package for the names its breaking notes mention. Nothing is written and nothing is fetched from the network.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-test-impact',
+    dir: 'tool-test-impact',
+    source: 'packages/shell/tool-test-impact/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs', 'the bash or pwsh tool and git on PATH at call time'],
+    writes: ['tool/call', 'nested bash or pwsh tool calls', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolTestImpact)
+    },
+    note:
+      'test_impact lists the changed, untracked, and workspace files in one nested call of the bash tool (pwsh where bash is not registered), reads the code files through ctx.fs, follows the imports of each test file back to the changes, and runs only the affected test files with the project\'s runner in one more nested call for each language, so the sandbox, approvals, and hooks apply as they do to a direct shell call.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

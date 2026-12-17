@@ -86,6 +86,7 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   perf_profile: SHELL_NOT_TRACKED,
   codemod: 'fs-tracked',
   migrate_check: 'read-only',
+  test_impact: SHELL_NOT_TRACKED,
   // Command interpreters and terminals run in their own process tree.
   bash: SHELL_NOT_TRACKED,
   pwsh: SHELL_NOT_TRACKED,

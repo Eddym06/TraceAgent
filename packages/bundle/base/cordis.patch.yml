@@ -348,6 +348,9 @@
     - id: tool-migrate-check
       name: '@eddym06/traceagent-tool-migrate-check'
 
+    - id: tool-test-impact
+      name: '@eddym06/traceagent-tool-test-impact'
+
     - id: agent-instructions
       name: '@eddym06/traceagent-agent-instructions'
       config:

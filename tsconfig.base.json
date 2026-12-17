@@ -505,6 +505,7 @@
       "@eddym06/traceagent-tool-subagent/invariant": ["./packages/subagent/tool-subagent/src/invariant.ts"],
       "@eddym06/traceagent-tool-subagent-control": ["./packages/subagent/tool-subagent-control/src"],
       "@eddym06/traceagent-tool-terminal": ["./packages/terminal/tool-terminal/src"],
+      "@eddym06/traceagent-tool-test-impact": ["./packages/shell/tool-test-impact/src"],
       "@eddym06/traceagent-tool-todo": ["./packages/todo/tool-todo/src"],
       "@eddym06/traceagent-tool-todo/invariant": ["./packages/todo/tool-todo/src/invariant.ts"],
       "@eddym06/traceagent-tool-trace-resolve": ["./packages/fs/tool-trace-resolve/src"],

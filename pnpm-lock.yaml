@@ -1848,6 +1848,9 @@ importers:
       '@eddym06/traceagent-tool-subagent-control':
         specifier: workspace:^
         version: link:../../subagent/tool-subagent-control
+      '@eddym06/traceagent-tool-test-impact':
+        specifier: workspace:^
+        version: link:../../shell/tool-test-impact
       '@eddym06/traceagent-tool-todo':
         specifier: workspace:^
         version: link:../../todo/tool-todo
@@ -11012,6 +11015,40 @@ importers:
         specifier: workspace:^
         version: link:../../session/workspace-branch-view
 
+  packages/shell/tool-test-impact:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../tool-run-chain
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../../fs/fs-local
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+
   packages/skill/skill:
     dependencies:
       '@eddym06/schemastery':
@@ -13482,6 +13519,9 @@ importers:
       '@eddym06/traceagent-tool-subagent-control':
         specifier: workspace:^
         version: link:../../packages/subagent/tool-subagent-control
+      '@eddym06/traceagent-tool-test-impact':
+        specifier: workspace:^
+        version: link:../../packages/shell/tool-test-impact
       '@eddym06/traceagent-tool-todo':
         specifier: workspace:^
         version: link:../../packages/todo/tool-todo
