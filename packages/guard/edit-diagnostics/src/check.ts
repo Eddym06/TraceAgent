@@ -52,15 +52,19 @@ export function inRegion(region: LineRegion, line: number, margin: number): bool
   return line >= region.from - margin && line <= Math.max(region.from, region.to) + margin
 }
 
+/** First line of the end-of-turn steer message. */
+const END_OF_TURN_HEADING = 'Your edits introduced errors that were not in these files before. Fix them before finishing:'
+
 /**
  * Render issues as the steer message the model receives.
  * @param issues - new errors, grouped by file in the order given.
  * @param limit - most issues quoted; the rest are counted.
+ * @param heading - the first line; defaults to the end-of-turn wording.
  * @returns the message text.
  */
-export function formatReport(issues: readonly Issue[], limit: number): string {
+export function formatReport(issues: readonly Issue[], limit: number, heading = END_OF_TURN_HEADING): string {
   const shown = issues.slice(0, limit)
-  const lines = ['Your edits introduced errors that were not in these files before. Fix them before finishing:']
+  const lines = [heading]
   let current = ''
   for (const issue of shown) {
     if (issue.path !== current) {

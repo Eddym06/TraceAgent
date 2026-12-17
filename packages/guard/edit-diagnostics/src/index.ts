@@ -14,12 +14,13 @@ import { basename, extname } from 'node:path'
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { Agent } from '@eddym06/traceagent-agent'
-import type {} from '@eddym06/traceagent-fs'
+import { currentFsMutationActor, runWithFsMutationActor } from '@eddym06/traceagent-fs'
+import type { FsMutationKind, FsTarget } from '@eddym06/traceagent-fs'
 import { createUserMessage } from '@eddym06/traceagent-llm'
 import type { LspDiagnostic } from '@eddym06/traceagent-lsp'
 import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
 import type { SubprocessSpawnSpec } from '@eddym06/traceagent-subprocess'
-import type { ToolExecution } from '@eddym06/traceagent-tools'
+import type { PostToolDecision, ToolExecution } from '@eddym06/traceagent-tools'
 import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 import { changedLines, collectPaths, formatReport, inRegion } from './check.ts'
 import {
@@ -66,10 +67,14 @@ export interface Config {
   maxScanFiles?: number
   /** Total time the importer search of one check may take, in milliseconds. */
   scanBudgetMs?: number
+  /** Also check the files of each watched call right after it returns, and attach new errors to its result. */
+  afterEachEdit?: boolean
+  /** Total time the check after one call may take, in milliseconds. */
+  afterEditBudgetMs?: number
 }
 
 export const Config: z<Config> = z.object({
-  tools: z.array(z.string()).default(['edit', 'write', 'replace_lines', 'multi_file_edit']),
+  tools: z.array(z.string()).default(['edit', 'write', 'replace_lines', 'multi_file_edit', 'ast_replace']),
   maxFiles: z.number().default(8),
   maxDiagnostics: z.number().default(10),
   maxFileBytes: z.number().default(1_000_000),
@@ -79,12 +84,21 @@ export const Config: z<Config> = z.object({
   maxImporters: z.number().default(6),
   maxScanFiles: z.number().default(2000),
   scanBudgetMs: z.number().default(1500),
+  afterEachEdit: z.boolean().default(true),
+  afterEditBudgetMs: z.number().default(3000),
 })
 
 /** Lines around an edit within which a first-seen language-server error counts as caused by it. */
 const REGION_MARGIN = 3
 const SCRIPT_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'])
 const RUN_OUTPUT_BYTES = 64_000
+/** First line of the report attached to a call's result. */
+const AFTER_EDIT_HEADING = 'This edit introduced errors that were not in these files before. Fix them before you continue:'
+
+/** Whether a call only plans its change and rolls it back. */
+function isPreview(args: unknown): boolean {
+  return typeof args === 'object' && args !== null && (args as { preview?: unknown }).preview === true
+}
 
 /** State of one file touched during the current turn. */
 interface Touched {
@@ -99,7 +113,16 @@ interface SessionState {
   readonly touched: Map<string, Touched>
   /** Error fingerprints the language server reported for a file at its last check. */
   readonly reported: Map<string, Set<string>>
+  /** Error fingerprints the language server reported for a file at its last check after a call. */
+  readonly shown: Map<string, Set<string>>
   continuations: number
+}
+
+/** The files one watched call is changing, with their text from just before the call changed them. */
+interface CallFiles {
+  readonly root: string
+  readonly state: SessionState
+  readonly before: Map<string, string>
 }
 
 /** Memoized work shared by the files of one check. */
@@ -128,7 +151,7 @@ function escapeRegExp(value: string): string {
  */
 export function apply(ctx: Context, config: Config = {}): void {
   const settings = Config(config) as Required<Config>
-  for (const key of ['maxFiles', 'maxDiagnostics', 'maxFileBytes', 'lspBudgetMs', 'maxContinuations', 'maxImporters', 'maxScanFiles', 'scanBudgetMs'] as const) {
+  for (const key of ['maxFiles', 'maxDiagnostics', 'maxFileBytes', 'lspBudgetMs', 'maxContinuations', 'maxImporters', 'maxScanFiles', 'scanBudgetMs', 'afterEditBudgetMs'] as const) {
     positiveInteger(settings[key], key)
   }
   const watched = new Set(settings.tools)
@@ -136,7 +159,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   const stateOf = (id: string): SessionState => {
     let state = sessions.get(id)
     if (state === undefined) {
-      state = { touched: new Map(), reported: new Map(), continuations: 0 }
+      state = { touched: new Map(), reported: new Map(), shown: new Map(), continuations: 0 }
       sessions.set(id, state)
     }
     return state
@@ -222,25 +245,62 @@ export function apply(ctx: Context, config: Config = {}): void {
     }
   }
 
+  /** The calls in flight whose files are tracked, keyed by the execution that is also their mutation actor. */
+  const calls = new WeakMap<object, CallFiles>()
+
+  /** Read a file for the check after a call; a file that cannot be read is reported as missing. */
+  async function readForCall(path: string, signal: AbortSignal): Promise<string | undefined> {
+    try {
+      return await readText(path, signal)
+    } catch (error: unknown) {
+      ctx.logger.warn(`edit-diagnostics: ${path} not read: ${error instanceof Error ? error.message : String(error)}`)
+      return undefined
+    }
+  }
+
+  /** Remember a file's text before a call changes it, for the turn and for the call. */
+  async function remember(call: CallFiles, path: string, signal: AbortSignal): Promise<void> {
+    if (call.before.has(path) || call.before.size >= settings.maxFiles) return
+    const text = await readForCall(path, signal) ?? ''
+    call.before.set(path, text)
+    if (!call.state.touched.has(path) && call.state.touched.size < settings.maxFiles) {
+      call.state.touched.set(path, { root: call.root, before: text })
+    }
+  }
+
   // Snapshot each file before its first edit of the turn, so the end-of-turn check can tell
   // the errors the edit introduced from the ones the file already had.
   ctx.on('tools/pre-execute', async (exec, next) => {
     const id = exec.agent?.session.id
-    if (id !== undefined && watched.has(exec.name)) {
+    if (id !== undefined && watched.has(exec.name) && !isPreview(exec.arguments)) {
       const state = stateOf(String(id))
       try {
         const root = await sessionRoot(exec)
+        const call: CallFiles = { root, state, before: new Map() }
+        calls.set(exec, call)
         for (const requested of collectPaths(exec.arguments)) {
           const target = await ctx.fs.resolve(requested, { cwd: root, signal: exec.signal })
-          const path = ctx.fs.processPath(target)
-          if (state.touched.has(path) || state.touched.size >= settings.maxFiles) continue
-          state.touched.set(path, { root, before: await readText(path, exec.signal) ?? '' })
+          await remember(call, ctx.fs.processPath(target), exec.signal)
         }
       } catch (error: unknown) {
         ctx.logger.warn(`edit-diagnostics: snapshot skipped: ${error instanceof Error ? error.message : String(error)}`)
       }
     }
     return next()
+  })
+
+  // Name the call as the actor of its writes, so a tool whose arguments do not name the files it
+  // changes (a directory given to `ast_replace`) is still checked. A wrapper that already set an
+  // actor keeps it.
+  ctx.on('tools/execute', (exec, next) => {
+    if (!calls.has(exec) || currentFsMutationActor() !== undefined) return next()
+    return runWithFsMutationActor(exec, () => next())
+  })
+
+  ctx.on('fs/before-mutate', async (target: FsTarget, kind: FsMutationKind, actor: object | undefined) => {
+    const call = actor === undefined ? undefined : calls.get(actor)
+    if (call === undefined || kind === 'remove') return
+    await remember(call, ctx.fs.processPath(target), (actor as ToolExecution).signal)
   })
 
   async function queryErrors(path: string, root: string, signal: AbortSignal): Promise<readonly LspDiagnostic[] | undefined> {
@@ -374,6 +434,56 @@ export function apply(ctx: Context, config: Config = {}): void {
       return true
     })
   }
+
+  /** Errors one call introduced in the files it changed: syntax first, then the language server's. */
+  async function callIssues(call: CallFiles, signal: AbortSignal): Promise<Issue[]> {
+    const run = runner(signal)
+    const tools: ParserTools = run === undefined ? {} : { run }
+    const perFile = await Promise.all([...call.before.entries()].map(async ([path, before]): Promise<Issue[]> => {
+      const after = await readForCall(path, signal)
+      // A file the call left as it was (a rolled-back write) has nothing new to report.
+      if (after === undefined || after === before) return []
+      const known = new Set((await syntaxIssues(path, before, tools)).map(issue => issue.message))
+      const syntax = (await syntaxIssues(path, after, tools)).filter(issue => !known.has(issue.message))
+      if (syntax.length > 0) return syntax
+      const diagnostics = await queryErrors(path, call.root, signal)
+      if (diagnostics === undefined) return []
+      const previous = call.state.shown.get(path)
+      call.state.shown.set(path, new Set(diagnostics.map(fingerprint)))
+      const region = changedLines(before, after)
+      return diagnostics
+        .filter(diagnostic => previous === undefined
+          ? inRegion(region, diagnostic.range.start.line + 1, REGION_MARGIN)
+          : !previous.has(fingerprint(diagnostic)))
+        .map(diagnostic => ({
+          path,
+          line: diagnostic.range.start.line + 1,
+          column: diagnostic.range.start.character + 1,
+          message: `${diagnostic.message}${diagnostic.code === undefined ? '' : ` (${diagnostic.code})`}`,
+        }))
+    }))
+    return perFile.flat()
+  }
+
+  // Check the files a call changed as soon as it returns, so the model sees an error it just made
+  // before its next edit builds on it. The end-of-turn check still runs over every touched file.
+  ctx.on('tools/post-execute', async (exec, result, next): Promise<PostToolDecision> => {
+    const call = calls.get(exec)
+    calls.delete(exec)
+    const downstream = await next()
+    if (!settings.afterEachEdit || call === undefined || call.before.size === 0) return downstream
+    if (result.isError || downstream.kind === 'block' || exec.parent !== undefined || exec.signal.aborted) return downstream
+    const budget = AbortSignal.any([exec.signal, AbortSignal.timeout(settings.afterEditBudgetMs)])
+    // Reads, parsers, and language-server queries each contain their own failures, so the check
+    // cannot turn a successful edit into a failed call.
+    const issues = await callIssues(call, budget)
+    if (issues.length === 0) return downstream
+    const notice = createUserMessage({
+      content: [{ type: 'text', text: formatReport(issues, settings.maxDiagnostics, AFTER_EDIT_HEADING) }],
+      source: { kind: 'plugin', plugin: 'edit-diagnostics', form: 'notice', summary: `${String(issues.length)} new error${issues.length === 1 ? '' : 's'} after ${exec.name}` },
+    })
+    return { ...downstream, additionalContexts: [...downstream.additionalContexts ?? [], notice] }
+  })
 
   ctx.on('agent/turn-stopping', async ({ agent, signal }: { agent: Agent; signal: AbortSignal }): Promise<void> => {
     const state = sessions.get(String(agent.session.id))

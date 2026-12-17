@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -69,7 +69,7 @@ function notices(agent: Agent): string[] {
 
 describe('syntax check at the end of the turn', () => {
   it('steers the model once when an edit leaves a file that does not parse, then lets it stop', async () => {
-    const { ctx, workspace } = await harness()
+    const { ctx, workspace } = await harness({ afterEachEdit: false })
     const { agent, adapter } = await run(ctx, workspace, [
       toolCallResponse('c1', 'edit', { file_path: 'bad.ts', content: 'export const a = (\n' }),
       textResponse('done'),
@@ -138,7 +138,7 @@ describe('language-server diagnostics', () => {
   })
 
   it('reports a first-seen type error near the edit and ignores one far from it', async () => {
-    const { ctx, workspace } = await harness()
+    const { ctx, workspace } = await harness({ afterEachEdit: false })
     const lines = Array.from({ length: 30 }, (_, index) => `export const v${String(index)} = ${String(index)}`)
     await writeFile(join(workspace, 'types.ts'), `${lines.join('\n')}\n`)
     await withProvider(ctx, [error(0, 'old problem at the top'), error(14, 'Type string is not assignable to number')])
@@ -157,7 +157,7 @@ describe('language-server diagnostics', () => {
   })
 
   it('does not repeat an error the previous check already reported', async () => {
-    const { ctx, workspace } = await harness()
+    const { ctx, workspace } = await harness({ afterEachEdit: false })
     await writeFile(join(workspace, 'again.ts'), 'export const a = 1\n')
     await withProvider(ctx, [error(0, 'still wrong')])
     const first = await run(ctx, workspace, [
@@ -183,6 +183,132 @@ describe('language-server diagnostics', () => {
     ], 'lsp-failure')
     expect(notices(agent)).toEqual([])
     expect(adapter.requests).toHaveLength(2)
+  })
+})
+
+describe('check after each edit', () => {
+  const AFTER = 'This edit introduced errors'
+
+  /** Register a tool that writes through the filesystem seam, so its writes carry the call as their actor. */
+  function seamTool(ctx: Context, name: string, after?: (path: string) => Promise<void>): void {
+    ctx.tools.register(defineContentToolFixture({
+      name,
+      description: 'writes files through ctx.fs',
+      parameters: {
+        paths: { type: 'array', required: true, items: { type: 'string' } },
+        content: { type: 'string', required: true },
+        preview: { type: 'boolean' },
+        fail: { type: 'boolean' },
+      },
+      async execute(args: { paths: string[]; content: string; fail?: boolean }, exec) {
+        const cwd = exec.agent?.session.header.cwd
+        for (const path of args.paths) {
+          const target = await ctx.fs.resolve(path, { ...cwd === undefined ? {} : { cwd } })
+          await ctx.fs.writeText(target, args.content)
+          if (after !== undefined) await after(ctx.fs.processPath(target))
+        }
+        if (args.fail === true) throw new Error('tool failed after writing')
+        return [{ type: 'text', text: 'ok' }]
+      },
+    }))
+  }
+
+  it('attaches a syntax error to the call that made it, before the model edits again', async () => {
+    const { ctx, workspace } = await harness()
+    const { agent, adapter } = await run(ctx, workspace, [
+      toolCallResponse('c1', 'edit', { file_path: 'bad.ts', content: 'export const a = (\n' }),
+      toolCallResponse('c2', 'edit', { file_path: 'bad.ts', content: 'export const a = 1\n' }),
+      textResponse('done'),
+    ], 'after-syntax')
+
+    const found = notices(agent)
+    expect(found).toHaveLength(1)
+    expect(found[0]).toContain(AFTER)
+    expect(found[0]).toContain('syntax:')
+    expect(JSON.stringify(adapter.requests[1])).toContain(AFTER)
+    expect(adapter.requests).toHaveLength(3)
+  })
+
+  it('checks files a tool changed without naming them, and skips a tool not watched', async () => {
+    const { ctx, workspace } = await harness({ tools: ['ast_replace'] })
+    seamTool(ctx, 'ast_replace')
+    seamTool(ctx, 'other_writer')
+    await mkdir(join(workspace, 'src'))
+    const { agent } = await run(ctx, workspace, [
+      toolCallResponse('c1', 'ast_replace', { paths: ['src/a.json'], content: '{ "a": 1,, }\n' }),
+      toolCallResponse('c2', 'other_writer', { paths: ['src/b.json'], content: '{ "b": 1,, }\n' }),
+      textResponse('done'),
+      textResponse('fixed'),
+    ], 'after-seam')
+
+    const found = notices(agent)
+    expect(found[0]).toContain(AFTER)
+    expect(found[0]).toContain('a.json')
+    expect(found.join('\n')).not.toContain('b.json')
+    // The end-of-turn check also covers the file the arguments did not name.
+    expect(found[1]).toContain('Fix them before finishing')
+    expect(found[1]).toContain('a.json')
+  })
+
+  it('skips a preview, a failed call, and a file the call left unchanged', async () => {
+    const { ctx, workspace } = await harness({ tools: ['ast_replace'] })
+    seamTool(ctx, 'ast_replace')
+    await writeFile(join(workspace, 'same.json'), '{ "a": 1,, }\n')
+    const { agent } = await run(ctx, workspace, [
+      toolCallResponse('c1', 'ast_replace', { paths: ['p.json'], content: '{ ,, }\n', preview: true }),
+      toolCallResponse('c2', 'ast_replace', { paths: ['f.json'], content: '{ ,, }\n', fail: true }),
+      toolCallResponse('c3', 'ast_replace', { paths: ['same.json'], content: '{ "a": 1,, }\n' }),
+      textResponse('done'),
+      textResponse('fixed'),
+    ], 'after-skips')
+
+    expect(notices(agent).filter(text => text.includes(AFTER))).toEqual([])
+  })
+
+  it('treats a file it cannot read after the call as nothing to report', async () => {
+    const { ctx, workspace } = await harness({ tools: ['ast_replace'] })
+    seamTool(ctx, 'ast_replace', async (path) => {
+      await unlink(path)
+      await symlink(path, path)
+    })
+    const { agent } = await run(ctx, workspace, [
+      toolCallResponse('c1', 'ast_replace', { paths: ['loop.json'], content: '{ ,, }\n' }),
+      textResponse('done'),
+    ], 'after-unreadable')
+    expect(notices(agent)).toEqual([])
+  })
+
+  it('reports a new language-server error once, and not again while it stays', async () => {
+    const { ctx, workspace } = await harness()
+    await writeFile(join(workspace, 'types.ts'), 'export const a = 1\n')
+    await ctx.plugin(Lsp)
+    ctx.lsp.registerProvider({
+      id: LspProviderId('fake-ts'),
+      extensionToLanguage: { '.ts': 'typescript' },
+      query: async () => ({
+        kind: 'diagnostics',
+        diagnostics: [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } }, severity: 'error', message: 'bad type' }],
+      }),
+    })
+    const { agent } = await run(ctx, workspace, [
+      toolCallResponse('c1', 'edit', { file_path: 'types.ts', content: 'export const a: number = "x"\n' }),
+      toolCallResponse('c2', 'edit', { file_path: 'types.ts', content: 'export const a: number = "y"\n' }),
+      textResponse('done'),
+      textResponse('fixed'),
+    ], 'after-lsp')
+
+    const after = notices(agent).filter(text => text.includes(AFTER))
+    expect(after).toHaveLength(1)
+    expect(after[0]).toContain('1:1 bad type')
+  })
+
+  it('reports nothing for a clean edit and no language server', async () => {
+    const { ctx, workspace } = await harness()
+    const { agent } = await run(ctx, workspace, [
+      toolCallResponse('c1', 'edit', { file_path: 'notes.md', content: '# notes\n' }),
+      textResponse('done'),
+    ], 'after-clean')
+    expect(notices(agent)).toEqual([])
   })
 })
 

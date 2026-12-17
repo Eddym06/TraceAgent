@@ -9,7 +9,7 @@ English
 
 ## Summary
 
-This package checks the files a model edited when the model is about to stop. When the edits introduced errors, it sends the model one message listing them, so the model fixes them in the same turn instead of leaving a broken file. It reports only errors that were not in the file before the turn, and it adds nothing to a turn whose edits are clean.
+This package checks the files a model edited right after each edit and again when the model is about to stop. When an edit introduced errors, the model sees them next to that edit's result, so it fixes them before the next edit builds on a broken file; when errors are still there at the end of the turn, it gets one more message listing them. It reports only errors that were not in the file before, and it adds nothing to a turn whose edits are clean.
 
 ## Table of Contents
 
@@ -30,7 +30,7 @@ The `ta` base bundle mounts the guard, so there is nothing to wire. Tune it when
 ```yaml
 - name: '@eddym06/traceagent-edit-diagnostics'
   config:
-    tools: [edit, write, replace_lines, multi_file_edit]
+    tools: [edit, write, replace_lines, multi_file_edit, ast_replace]
     maxFiles: 8
     maxDiagnostics: 10
     maxFileBytes: 1000000
@@ -40,11 +40,13 @@ The `ta` base bundle mounts the guard, so there is nothing to wire. Tune it when
     maxImporters: 6
     maxScanFiles: 2000
     scanBudgetMs: 1500
+    afterEachEdit: true
+    afterEditBudgetMs: 3000
 ```
 
 | Field | Default | Meaning |
 |---|---|---|
-| `tools` | `edit`, `write`, `replace_lines`, `multi_file_edit` | Tools whose `file_path` or `edits[].file_path` arguments name files to check |
+| `tools` | `edit`, `write`, `replace_lines`, `multi_file_edit`, `ast_replace` | Tools whose edits are checked: the files their `file_path` or `edits[].file_path` arguments name, and every file they write through the filesystem seam |
 | `maxFiles` | `8` | Most files checked in one turn; further files are skipped |
 | `maxDiagnostics` | `10` | Most errors quoted in one message; the rest are counted |
 | `maxFileBytes` | `1000000` | A larger file is not read or checked |
@@ -54,6 +56,8 @@ The `ta` base bundle mounts the guard, so there is nothing to wire. Tune it when
 | `maxImporters` | `6` | Most importing files whose language-server errors are read per edited module |
 | `maxScanFiles` | `2000` | Most script files listed when looking for importers |
 | `scanBudgetMs` | `1500` | Total time the importer search of one check may take |
+| `afterEachEdit` | `true` | Check the files of each watched call as soon as it returns, and attach new errors to that call |
+| `afterEditBudgetMs` | `3000` | Total time the check after one call may take |
 
 A limit that is not a positive integer fails at startup.
 
@@ -72,7 +76,11 @@ A limit that is not a positive integer fails at startup.
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-`tools/pre-execute` snapshots a watched file's text before its first edit of the turn. `agent/turn-stopping` reads each touched file again and compares:
+`tools/pre-execute` registers a watched call (a `preview: true` call is skipped) and snapshots the files its arguments name. `tools/execute` runs the call with itself as the filesystem mutation actor when no wrapper set one, and `fs/before-mutate` snapshots every other file the call writes, so a tool such as `ast_replace` that receives a directory is covered too. Each snapshot counts for the call, and the first one of a file in the turn also counts for the turn.
+
+After each call, `tools/post-execute` reads the call's files again, skips a file the call left as it was, and reports new syntax errors, or, when the file parses, new language-server errors: on the first check of a file those within three lines of the changed span, later those whose code and message the previous check after a call did not see. New errors ride the call's result as one logged plugin message (`additionalContexts`). A failed or cancelled call, a call inside `run_code`, and a blocked result get no check. The cross-file checks below run only at the end of the turn.
+
+`agent/turn-stopping` reads each touched file again and compares:
 
 - A syntax error is new when its message is absent from the snapshot's errors.
 - An import or export problem is new when the edit created it: the import was not there before, or the export existed before and is gone now.
@@ -87,6 +95,26 @@ New errors go to the model with `agent.steer`, which the session log records as 
 - [`edit-validation`](../edit-validation/README.md) rolls an edit back when a configured command fails; this guard only reports.
 
 ## Model Experience
+
+### After-edit message
+
+#### What the model sees
+
+When a watched call introduced errors in the files it changed, the model receives this message right after that call's result, as a user-role message the session log records. Rows have the same form as the steer message below.
+
+```markdown
+This edit introduced errors that were not in these files before. Fix them before you continue:
+<absolute file path>
+  <line>:<column> <message>
+```
+
+#### Token effect
+
+Zero tokens for a clean edit. An edit that introduced errors adds the message, at most `maxDiagnostics` rows, as retained history.
+
+#### KV Cache effect
+
+Append-only; the message follows the tool result and does not invalidate existing KV-cache entries.
 
 ### New-error steer message
 
@@ -112,7 +140,8 @@ Append-only; newly visible content follows the reusable request prefix and does 
 
 ## Known Limitations and Deferred Work
 
-- Only files named by the watched tools are checked. `ast_replace` and shell commands that write files are not.
+- Only files the watched tools write are checked. Shell commands that write files are not.
+- The check after a call reports syntax and language-server errors in the call's own files; import and importer problems wait for the end of the turn.
 - Without a language server, a type error in an importer is not found; only removed exports and unresolved imports are. A signature change that keeps the name is visible only through the language server.
 - The first type check of an edited file cannot tell an old error near the edit from a new one, and misses a new error far from it.
 - Importers are found by relative specifier inside one package. Package-name imports, `require` calls, and dynamic `import()` are not followed.
