@@ -24,21 +24,22 @@ This page tracks the tool upgrade package Eddy approved on 2026-12-17. Update it
 | 1 | Diagnostics after each edit | `eaf06f1` |
 | 2 | LSP rename and workspace symbol search | `fa43437` |
 | 3 | Read cache ("unchanged since your last read") and read by symbol | `bef9303` |
-| 4 | `patch` edit tool: many edits in one atomic call; the five old edit tools stay as they are (decision explained in the Agent Note and the PR) | `bbf2cc4`, `3e19d64` |
+| 4 | `patch` edit tool: many edits in one atomic call; the five old edit tools stay as they are (decision explained in the Agent Note and the PR) | `bbf2cc4`, `3e19d64`, `e29f0a8` |
+| 5 | river-terminal as `run_chain` (`packages/shell/tool-run-chain`), with one ask per chain in the permission presets | `35f5637`, `a733aaa` |
+| 6 | `web_fetch` returns the main content (`full: true` for the whole page) and caches per session (`fetchCacheTtlMs`, `refresh: true`) | `c6f599d` |
 
-Open item for 4: the `patch.spec.ts` type fix for the `fs/write-intent` listener is in the working tree of the first agent and must pass `pnpm run build:lib:host`; then refresh the snapshots. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
+`pnpm run build:lib:host` passes with 4 and 5. Open item for 4, 5 and 6: refresh the snapshots after the build. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
 
 ## In progress
 
 | # | Tool | State |
 |---|---|---|
-| 5 | river-terminal as `run_chain` (`packages/shell/tool-run-chain`) | Committed with tests (100% coverage), permission presets (one ask per chain, every step read for the confirm rules), checkpoint catalog, presets, bundle, catalogs, README, and Agent Note; still to do: refresh the snapshots together with `patch` after `pnpm run build:lib:host` |
+| 7 | Subagents share the read cache | Started |
 
 ## Pending, in this order
 
 Each line is the design Eddy approved.
 
-6. **Web fetch to clean markdown with a cache.** The fetch tool returns readable markdown (no scripts, menus, or ads) and caches by URL for the session, with a config TTL.
 7. **Subagents share the read cache.** A subagent reuses the parent's file reads. The "unchanged since your last read" memory stays per session, because a subagent never saw the parent's answer; explain this in the PR.
 8. **scout.** A compact map of the repo (folders, packages, entry points, scripts, languages) on the first call, cached for the session.
 9. **api-lookup.** The installed version of a dependency and its exported types or signatures, read from `node_modules` (or the language's equivalent), so the agent does not guess an API from memory.
