@@ -222,6 +222,7 @@ export function apply(ctx: Context, config: Config = {}): void {
                 required: true,
                 enum: ['stdin_read', 'inferred_idle', 'timeout', 'session_exit'],
               },
+              inputOwner: { type: 'string', enum: ['shell', 'program'] },
               sessionStatus: { ...SESSION_STATUS_SCHEMA, required: true },
               truncated: { type: 'boolean', required: true },
             },
