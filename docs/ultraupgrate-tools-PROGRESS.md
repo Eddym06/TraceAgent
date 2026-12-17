@@ -46,11 +46,11 @@ Also brought in from PR #30 (to be closed in favor of this branch): the shared d
 
 Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar document preview (`.mp4`, `.m4v`, `.webm`, `.ogv`, `.mov`, played with the browser's own controls, like images), and MCP and Skills token-count modules in Context > Overview. The video viewer is done in `7510080`. The MCP token block already existed; the Skills block is done in the commit that adds this sentence: `skillManager.listSkills` now reports each skill's `catalogTokens`, the estimated cost of its line in the model's skill catalog.
 
-`pnpm run build:lib:host` passes with 4 and 5. Open item for 4 to 20: refresh the snapshots after the build. A refresh was started and stopped when Eddy asked to stop on 2026-12-17; nothing from it was committed, so run it again from the start. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
+`pnpm run build:lib:host` passes with 4 and 5. The snapshots for 4 to 20 were refreshed in `0c2dd9d`, which also gave eight tool guidance sections their own heading line and moved the image-compaction window; `8d6d2ba` gave the slow CI lanes more time in the env_doctor, probe and viewer tests. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
 
 ## In progress
 
-- The PR description, then the final review and the merge, started 2026-12-17. The snapshot refresh is done: session and sdk sidecars, the persistent-tools disables and the image-compaction window.
+- The final review and the merge to main, started 2026-12-17. The PR description is up to date.
 
 ## Pending, in this order
 
