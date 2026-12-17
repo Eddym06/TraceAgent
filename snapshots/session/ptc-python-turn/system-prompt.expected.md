@@ -110,6 +110,7 @@ class AstReplaceOutput(TypedDict):
     changedFiles: float
     totalRewrites: float
     files: list[AstReplaceOutputFiles]
+    diff: NotRequired[str]
 
 class AstSearchArgs(TypedDict):
     # ast-grep pattern with optional metavariables, for example fetch($URL).
@@ -470,6 +471,7 @@ class MultiFileEditOutput(TypedDict):
     atomic: bool
     changedFiles: float
     files: list[MultiFileEditOutputFiles]
+    diff: NotRequired[str]
 
 class RalphArgs(TypedDict):
     # The immutable completion objective for every fresh Ralph round.

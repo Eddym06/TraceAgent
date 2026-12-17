@@ -451,6 +451,7 @@ interface ToolOutputMap {
       rewrites: number;
       lineDelta: number;
     }[];
+    diff?: string;
   };
   ast_search: {
     matches: {
@@ -666,6 +667,7 @@ interface ToolOutputMap {
       linesAdded: number;
       linesRemoved: number;
     }[];
+    diff?: string;
   };
   ralph: {
     runId: string;
