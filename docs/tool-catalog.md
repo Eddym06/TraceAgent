@@ -60,6 +60,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-migrate-check` | `migrate_check` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | migrate_check finds an installed package the way api_lookup does, reads the changelog shipped with it through ctx.fs, keeps the notes after `from` up to the installed version, and searches the workspace code files that import the package for the names its breaking notes mention. Nothing is written and nothing is fetched from the network. |
 | `@eddym06/traceagent-tool-test-impact` | `test_impact` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs`, `the bash or pwsh tool and git on PATH at call time` | `tool/call`, `nested bash or pwsh tool calls`, `tool/result` | - | test_impact lists the changed, untracked, and workspace files in one nested call of the bash tool (pwsh where bash is not registered), reads the code files through ctx.fs, follows the imports of each test file back to the changes, and runs only the affected test files with the project's runner in one more nested call for each language, so the sandbox, approvals, and hooks apply as they do to a direct shell call. |
 | `@eddym06/traceagent-tool-snapshot-review` | `snapshot_review` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written. |
+| `@eddym06/traceagent-tool-env-doctor` | `env_doctor` | `ctx.tools`, `ctx.systemPrompt`, `the pwsh or bash tool at call time` | `tool/call`, `nested pwsh or bash tool calls`, `tool/result` | - | env_doctor runs one read-only script through the session's pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell's execution policy, git's line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit`, `patch` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
@@ -4394,6 +4395,41 @@ Compare the failed visual snapshots a test run left behind (-actual beside -expe
 Source: [`packages/fs/tool-snapshot-review`](../packages/fs/tool-snapshot-review)
 
 snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written.
+
+<a id="eddym06traceagent-tool-env-doctor"></a>
+
+## `@eddym06/traceagent-tool-env-doctor`
+
+### `env_doctor`
+
+Check this machine's development setup, with a focus on Windows: tool versions and copies on PATH, PATH entries, shells, PowerShell's execution policy, line endings, and long paths. Changes nothing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tools": {
+      "type": "array",
+      "description": "More programs to look for, such as cargo or terraform; a missing one is a problem.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "shell": {
+      "type": "string",
+      "description": "The shell to check from; default pwsh when it is available.",
+      "enum": [
+        "bash",
+        "pwsh"
+      ]
+    }
+  }
+}
+```
+
+Source: [`packages/shell/tool-env-doctor`](../packages/shell/tool-env-doctor)
+
+env_doctor runs one read-only script through the session's pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell's execution policy, git's line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed.
 
 <a id="eddym06traceagent-tool-multi-file-edit"></a>
 

@@ -125,6 +125,7 @@
     "@eddym06/traceagent-tool-codemod": "workspace:^",
     "@eddym06/traceagent-tool-cordis": "workspace:^",
     "@eddym06/traceagent-tool-data-peek": "workspace:^",
+    "@eddym06/traceagent-tool-env-doctor": "workspace:^",
     "@eddym06/traceagent-tool-extras": "workspace:^",
     "@eddym06/traceagent-tool-migrate-check": "workspace:^",
     "@eddym06/traceagent-tool-perf-profile": "workspace:^",

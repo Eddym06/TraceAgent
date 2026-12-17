@@ -90,6 +90,10 @@ After a change the agent ran the whole test suite, slow in a large project, or g
 
 `snapshot_review` finds each `-actual` (or `-received`) image beside its `-expected`, `-reference`, or `-baseline` image, compares them pixel by pixel within a color threshold, and groups the changed pixels into regions with their size, place, and colors before and after. Snapshots whose names match `expected` are the changes the agent meant to make; any other real change is listed as odd, and snapshots whose regions are all a few pixels are listed as noise, so the agent looks at the odd ones before it runs the update command.
 
+### The machine checked in one call: `env_doctor`
+
+`env_doctor` runs one script through the session's `pwsh` tool (or `bash` when there is no `pwsh`) that only reads: the operating system and shell, each PATH entry and whether its folder exists, every copy of the common tools on PATH with the first one's version, the shells, PowerShell's execution policy, git's line ending and long path settings with the files whose line endings are committed as CRLF, mixed, or checked out against `.gitattributes`, the Windows `LongPathsEnabled` value, and the longest tracked path. It names the Windows failures that cost agents the most turns: the Microsoft Store `python` alias, a Restricted execution policy that stops `npm.ps1`, quoted or empty PATH entries, and paths past 260 characters with long paths off.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -138,6 +142,8 @@ After a change the agent ran the whole test suite, slow in a large project, or g
 
 - **Updating every failed snapshot after one look at the report.** Rejected: an intended header change and an unrelated footer break fail the same way, and accepting both hides the break in the new baseline.
 
+- **Fixing what it finds.** Rejected: the execution policy, PATH, the registry, and git's global settings belong to the user, and a change there outlives the session; the tool names the fix and leaves it to them.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -175,3 +181,5 @@ Subagents that fan out over the same files read each one from the backend once p
 `test_impact` follows static imports only: imports built at run time, `tsconfig` path aliases, and plugins loaded by name are not followed, so it tells the agent to run the whole suite before it finishes when a shared file changed.
 
 A snapshot update after a UI change is checked in one call instead of opening each image. The tool judges pixels, not meaning, and does not align moved content, so a shifted block shows as changed regions.
+
+A failure that points at the machine is diagnosed in one call instead of a string of `--version`, `where`, and registry commands. The check runs through the shell tool, so it asks once under stepwise approval, and it only knows the tools it looks for and those the call names.

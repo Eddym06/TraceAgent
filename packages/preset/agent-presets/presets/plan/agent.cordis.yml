@@ -158,6 +158,11 @@
 - id: tool-snapshot-review
   name: '@eddym06/traceagent-tool-snapshot-review'
 
+# Checks the tools, PATH, shells, line endings, and long path settings of the
+# machine through the shell tool, with a focus on Windows; it changes nothing.
+- id: tool-env-doctor
+  name: '@eddym06/traceagent-tool-env-doctor'
+
 # ── background jobs ────────────────────────────────────────────────────────
 
 # Only the model-facing controls. The task REGISTRY stays on the host plane:

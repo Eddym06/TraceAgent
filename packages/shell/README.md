@@ -40,6 +40,7 @@ The shell group provides command execution to agents: run a foreground command a
 | [`tool-probe`](tool-probe/README.md) | Runs Node, TypeScript, or Python snippets in a process kept for the session, and builds C, C++, Go, Rust, and Java snippets once | registers on `ctx.tools` |
 | [`tool-perf-profile`](tool-perf-profile/README.md) | Runs a command under the Node.js CPU profiler or Python cProfile and returns the most expensive functions | registers on `ctx.tools` |
 | [`tool-test-impact`](tool-test-impact/README.md) | Runs only the test files that import the changed files, directly or through other modules | registers on `ctx.tools` |
+| [`tool-env-doctor`](tool-env-doctor/README.md) | Checks the machine's development setup, with a focus on Windows: tool versions and copies on PATH, PATH entries, shells, execution policy, line endings, long paths | registers on `ctx.tools` |
 
 A profile layer selects exactly one executor implementation (the win32 layer swaps the POSIX rows for the pwsh ones; mounting two fails loudly at load time on the duplicate service registration) and the model-facing tools it needs. A sandboxed composition also selects a `ctx.sandbox` provider and `ctx.sandboxPolicy`; the [base bundle](../bundle/base/cordis.patch.yml) owns the shipped wiring.
 

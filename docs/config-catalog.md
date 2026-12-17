@@ -3172,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:260`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:261`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3560,6 +3560,31 @@ export interface Config {
 ```
 
 Source: [`packages/fs/tool-data-peek/src/index.ts:32`](../packages/fs/tool-data-peek/src/index.ts)
+
+<a id="eddym06traceagent-tool-env-doctor"></a>
+
+## `@eddym06/traceagent-tool-env-doctor`
+
+Requires: `tools` · `systemPrompt`
+
+```ts config-catalog
+/** Configuration for `env_doctor`. */
+export interface Config {
+  /** The shell tool the check runs in; `auto` takes `pwsh` when it is registered, otherwise `bash`. */
+  shell?: 'auto' | ShellKind
+  /** The programs looked for, with the first line of their version. */
+  tools?: string[]
+  /** Time limit for the check, in milliseconds. */
+  timeoutMs?: number
+  /** Most files listed for each line ending problem. */
+  eolFiles?: number
+}
+
+/** The shell a script is written for. */
+export type ShellKind = 'bash' | 'pwsh'
+```
+
+Source: [`packages/shell/tool-env-doctor/src/index.ts:32`](../packages/shell/tool-env-doctor/src/index.ts)
 
 <a id="eddym06traceagent-tool-fs"></a>
 

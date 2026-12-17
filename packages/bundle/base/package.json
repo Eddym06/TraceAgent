@@ -111,6 +111,7 @@
     "@eddym06/traceagent-tool-ci-doctor": "workspace:^",
     "@eddym06/traceagent-tool-codemod": "workspace:^",
     "@eddym06/traceagent-tool-data-peek": "workspace:^",
+    "@eddym06/traceagent-tool-env-doctor": "workspace:^",
     "@eddym06/traceagent-tool-extras": "workspace:^",
     "@eddym06/traceagent-tool-fs": "workspace:^",
     "@eddym06/traceagent-tool-fs-search": "workspace:^",

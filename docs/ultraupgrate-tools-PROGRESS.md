@@ -40,12 +40,13 @@ This page tracks the tool upgrade package Eddy approved on 2026-12-17. Update it
 | 17 | `migrate_check` (`packages/fs/tool-migrate-check`): after a dependency upgrade, the notes of the changelog shipped with the installed copy (a `CHANGELOG`-style file in the package, or a Python distribution's `.dist-info` folder, module folder, or `METADATA`) after the old version up to the installed one; notes that say something breaks, is removed, renamed, or deprecated listed first, and the lines of the code files that import the package that use the names those notes mention; the package found with `api_lookup`'s lookup; read-only | `65db98b` |
 | 18 | `test_impact` (`packages/shell/tool-test-impact`): the files changed in the working tree (or since `base`, or as given) from one nested git call, the test files that reach them through relative imports, the workspace's own packages, or Python modules, each with its shortest import chain, and only those test files run with the project's runner (vitest, jest, mocha, `node --test`, or pytest) through the shell tool; a changed manifest, lockfile, or test configuration named as one any test can depend on | `4160193` |
 | 19 | `snapshot_review` (`packages/fs/tool-snapshot-review`): each `-actual` or `-received` image beside its `-expected`, `-reference`, or `-baseline` image (or the `pairs` given) compared pixel by pixel within a color threshold, the changed pixels grouped into regions with their size, place, and colors before and after, and the snapshots split into the changes named in `expected`, odd changes, noise-only specks, unchanged ones, and those that could not be read; read-only, images decoded with `sharp` | `5ce8d63` |
+| 20 | `env_doctor` (`packages/shell/tool-env-doctor`): one read-only script through the `pwsh` tool (or `bash`) that reports the system and shell, each common tool's version and every copy of it on PATH, the shells, PATH entries that are missing, repeated, quoted, or empty, PowerShell's execution policy, git's line ending settings with the files committed as CRLF, mixed, or checked out against `.gitattributes`, and on Windows `LongPathsEnabled`, `core.longpaths`, and the longest tracked path against the 260 limit; it names fixes and changes nothing | this commit |
 
 Also brought in from PR #30 (to be closed in favor of this branch): the shared diff writer `@eddym06/traceagent-util-unified-patch` and a bounded diff in the `multi_file_edit` and `ast_replace` previews. `patch` now prints its diff with the same writer, so the edit tools share one diff format.
 
 Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar document preview (`.mp4`, `.m4v`, `.webm`, `.ogv`, `.mov`, played with the browser's own controls, like images), and MCP and Skills token-count modules in Context > Overview. The video viewer is done in `7510080`. The MCP token block already existed; the Skills block is done in the commit that adds this sentence: `skillManager.listSkills` now reports each skill's `catalogTokens`, the estimated cost of its line in the model's skill catalog.
 
-`pnpm run build:lib:host` passes with 4 and 5. Open item for 4 to 19: refresh the snapshots after the build. A refresh was started and stopped when Eddy asked to stop on 2026-12-17; nothing from it was committed, so run it again from the start. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
+`pnpm run build:lib:host` passes with 4 and 5. Open item for 4 to 20: refresh the snapshots after the build. A refresh was started and stopped when Eddy asked to stop on 2026-12-17; nothing from it was committed, so run it again from the start. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
 
 ## In progress
 
@@ -53,9 +54,7 @@ Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar docu
 
 ## Pending, in this order
 
-Each line is the design Eddy approved.
-
-20. **env-doctor.** An environment check focused on Windows (tool versions, PATH, shells, line endings, long paths).
+Each line is the design Eddy approved. None is left: tools 4 to 20 are done.
 
 Not approved, do not build: a token budget, embeddings, preflight, project-notes, ui-peek (the browser tools cover it), flaky-check, coverage-gap, secret-guard, http-call, dep-doctor, doc-lookup, and background processes.
 

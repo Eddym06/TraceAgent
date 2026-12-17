@@ -88,6 +88,7 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   migrate_check: 'read-only',
   test_impact: SHELL_NOT_TRACKED,
   snapshot_review: 'read-only',
+  env_doctor: SHELL_NOT_TRACKED,
   // Command interpreters and terminals run in their own process tree.
   bash: SHELL_NOT_TRACKED,
   pwsh: SHELL_NOT_TRACKED,

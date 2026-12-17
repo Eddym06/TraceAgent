@@ -132,6 +132,8 @@ flowchart LR
   cfg --> plugin_ta_base_tool_test_impact
   plugin_ta_base_tool_snapshot_review["tool-snapshot-review<br/>@eddym06/traceagent-tool-snapshot-review"]
   cfg --> plugin_ta_base_tool_snapshot_review
+  plugin_ta_base_tool_env_doctor["tool-env-doctor<br/>@eddym06/traceagent-tool-env-doctor"]
+  cfg --> plugin_ta_base_tool_env_doctor
   plugin_ta_base_agent_instructions["agent-instructions<br/>@eddym06/traceagent-agent-instructions"]
   cfg --> plugin_ta_base_agent_instructions
   plugin_ta_base_skill["skill<br/>@eddym06/traceagent-skill"]
@@ -286,6 +288,7 @@ flowchart LR
 | `tool-migrate-check` | `@eddym06/traceagent-tool-migrate-check` |
 | `tool-test-impact` | `@eddym06/traceagent-tool-test-impact` |
 | `tool-snapshot-review` | `@eddym06/traceagent-tool-snapshot-review` |
+| `tool-env-doctor` | `@eddym06/traceagent-tool-env-doctor` |
 | `agent-instructions` | `@eddym06/traceagent-agent-instructions` |
 | `skill` | `@eddym06/traceagent-skill` |
 | `skill-filesystem` | `@eddym06/traceagent-skill-filesystem` |

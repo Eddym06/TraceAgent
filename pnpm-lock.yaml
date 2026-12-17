@@ -1794,6 +1794,9 @@ importers:
       '@eddym06/traceagent-tool-data-peek':
         specifier: workspace:^
         version: link:../../fs/tool-data-peek
+      '@eddym06/traceagent-tool-env-doctor':
+        specifier: workspace:^
+        version: link:../../shell/tool-env-doctor
       '@eddym06/traceagent-tool-extras':
         specifier: workspace:^
         version: link:../../fs/tool-extras
@@ -10792,6 +10795,31 @@ importers:
         specifier: workspace:^
         version: link:../../core/tools
 
+  packages/shell/tool-env-doctor:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../tool-run-chain
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+
   packages/shell/tool-perf-profile:
     dependencies:
       '@eddym06/schemastery':
@@ -13487,6 +13515,9 @@ importers:
       '@eddym06/traceagent-tool-data-peek':
         specifier: workspace:^
         version: link:../../packages/fs/tool-data-peek
+      '@eddym06/traceagent-tool-env-doctor':
+        specifier: workspace:^
+        version: link:../../packages/shell/tool-env-doctor
       '@eddym06/traceagent-tool-extras':
         specifier: workspace:^
         version: link:../../packages/fs/tool-extras

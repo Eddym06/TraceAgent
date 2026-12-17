@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolEnvDoctor from '@eddym06/traceagent-tool-env-doctor'
 import * as ToolSnapshotReview from '@eddym06/traceagent-tool-snapshot-review'
 import * as ToolTestImpact from '@eddym06/traceagent-tool-test-impact'
 import * as ToolMigrateCheck from '@eddym06/traceagent-tool-migrate-check'
@@ -896,6 +897,18 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-env-doctor',
+    dir: 'tool-env-doctor',
+    source: 'packages/shell/tool-env-doctor',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'the pwsh or bash tool at call time'],
+    writes: ['tool/call', 'nested pwsh or bash tool calls', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolEnvDoctor)
+    },
+    note:
+      'env_doctor runs one read-only script through the session\'s pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell\'s execution policy, git\'s line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

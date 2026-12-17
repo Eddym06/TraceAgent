@@ -158,14 +158,14 @@ const EMPTY_KNOBS: PermissionProjectionState = {
 const STEPWISE_GATED_TOOLS: ReadonlySet<string> = new Set([
   'write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'patch',
   'ast_replace', 'codemod', 'move_file', 'copy_file', 'bash', 'pwsh', 'run_code', 'run_chain', 'bisect', 'ci_doctor',
-  'probe', 'perf_profile', 'test_impact',
+  'probe', 'perf_profile', 'test_impact', 'env_doctor',
 ])
 
 /** Shell tools whose command text the confirm rules read. */
 const SHELL_TOOLS: ReadonlySet<string> = new Set(['bash', 'pwsh', 'run_chain', 'bisect', 'perf_profile', 'test_impact'])
 
 /** Tools asked about once for the whole call; the shell calls they dispatch underneath ask nothing more. */
-const ONE_APPROVAL_TOOLS: ReadonlySet<string> = new Set(['run_chain', 'bisect', 'ci_doctor', 'probe', 'perf_profile', 'test_impact'])
+const ONE_APPROVAL_TOOLS: ReadonlySet<string> = new Set(['run_chain', 'bisect', 'ci_doctor', 'probe', 'perf_profile', 'test_impact', 'env_doctor'])
 
 /**
  * The command text a confirm rule reads: `command` for bash and pwsh, every
@@ -458,9 +458,9 @@ export class PermissionPresetService extends Service {
       apply: applyPermissionEvent,
       wire: { viewSchema: selectSchema, view: state => this.selectFor(state) },
     })
-    // A run_chain, bisect, ci_doctor, probe, perf_profile, or test_impact call is asked about once, for the whole call, before it starts;
-    // the shell calls it dispatches underneath skip the step-by-step and confirm-before asks so one call
-    // is one approval. The sandbox and the approval service's own policy still apply to each.
+    // A run_chain, bisect, ci_doctor, probe, perf_profile, test_impact, or env_doctor call is asked about once, for the whole
+    // call, before it starts; the shell calls it dispatches underneath skip the step-by-step and confirm-before asks so one
+    // call is one approval. The sandbox and the approval service's own policy still apply to each.
     const runningChains = new Set<string>()
     ctx.on('tools/result', (exec) => {
       if (ONE_APPROVAL_TOOLS.has(exec.name)) runningChains.delete(exec.callId)

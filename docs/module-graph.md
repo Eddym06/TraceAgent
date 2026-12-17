@@ -376,6 +376,7 @@ flowchart TD
     pkg_tool_bash_persistent["tool-bash-persistent"]
     pkg_tool_bisect["tool-bisect"]
     pkg_tool_ci_doctor["tool-ci-doctor"]
+    pkg_tool_env_doctor["tool-env-doctor"]
     pkg_tool_perf_profile["tool-perf-profile"]
     pkg_tool_probe["tool-probe"]
     pkg_tool_pwsh["tool-pwsh"]
@@ -1075,6 +1076,10 @@ flowchart TD
   pkg_tool_ci_doctor --> pkg_llm
   pkg_tool_ci_doctor --> pkg_system_prompt
   pkg_tool_ci_doctor --> pkg_tools
+  pkg_tool_env_doctor --> pkg_llm
+  pkg_tool_env_doctor --> pkg_session
+  pkg_tool_env_doctor --> pkg_system_prompt
+  pkg_tool_env_doctor --> pkg_tools
   pkg_tool_perf_profile --> pkg_llm
   pkg_tool_perf_profile --> pkg_system_prompt
   pkg_tool_perf_profile --> pkg_tools
@@ -1706,6 +1711,7 @@ flowchart TD
 | [`tool-bash-persistent`](../packages/shell/tool-bash-persistent) | `shell` | [`agent`](../packages/core/agent), [`terminal`](../packages/terminal/terminal), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
 | [`tool-bisect`](../packages/shell/tool-bisect) | `shell` | [`llm`](../packages/llm/llm), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`tool-ci-doctor`](../packages/shell/tool-ci-doctor) | `shell` | [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
+| [`tool-env-doctor`](../packages/shell/tool-env-doctor) | `shell` | [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`tool-perf-profile`](../packages/shell/tool-perf-profile) | `shell` | [`llm`](../packages/llm/llm), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`tool-probe`](../packages/shell/tool-probe) | `shell` | [`agent`](../packages/core/agent), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`tool-pwsh-persistent`](../packages/shell/tool-pwsh-persistent) | `shell` | [`agent`](../packages/core/agent), [`terminal`](../packages/terminal/terminal), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
