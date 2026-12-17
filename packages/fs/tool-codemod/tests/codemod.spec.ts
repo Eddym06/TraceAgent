@@ -211,6 +211,17 @@ describe('codemod tool', { timeout: 60_000 }, () => {
     expect((await call(patient, slow, controller.signal)).isError).toBe(true)
   })
 
+  it('stops a regex step whose call is cancelled while it runs', async () => {
+    // Called directly, so the abort always lands while the worker runs, however slow the machine is.
+    const controller = new AbortController()
+    const step: RegexStep = { kind: 'regex', find: '(a+)+$', replace: 'x', flags: '' }
+    const pending = Codemod.runRegexStep(step, [{ key: 'a', text: `${'a'.repeat(40)}!` }], 60_000, controller.signal)
+    setTimeout(() => {
+      controller.abort()
+    }, 50)
+    await expect(pending).rejects.toThrow('codemod was cancelled')
+  })
+
   it('refuses a file that changed between the ast-grep run and the read', async () => {
     const root = await workspace({ 'a.ts': 'fetch(one)\n' })
     const ctx = await setup(root)
