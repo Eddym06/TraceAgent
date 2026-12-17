@@ -222,6 +222,19 @@ describe('tool-call-model', () => {
     expect(toolRowModel('bash', running()).errorSummary).toBeNull()
   })
 
+  it('names the failure, not the changed-files note, on an error row', () => {
+    const aborted = result({
+      content: [
+        { type: 'text', text: '[files changed by this command: created started.txt]' },
+        { type: 'text', text: 'Error: tool call aborted' },
+      ],
+      isError: true,
+    })
+    expect(toolRowModel('bash', aborted).errorSummary).toBe('Error: tool call aborted')
+    const noteOnly = result({ content: [{ type: 'text', text: '[files changed by this command: created a.txt]' }], isError: true })
+    expect(toolRowModel('bash', noteOnly).errorSummary).toBe('[files changed by this command: created a.txt]')
+  })
+
   it('gives Cordis lifecycle tools action titles over their generic variants', () => {
     expect(toolRowModel('cordis_runtime_inspect', running({
       name: 'cordis_runtime_inspect',

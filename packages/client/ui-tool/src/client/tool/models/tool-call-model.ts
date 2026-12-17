@@ -146,6 +146,20 @@ function firstLine(text: string): string {
   return nl === -1 ? text : text.slice(0, nl)
 }
 
+/** The note an in-place workspace prepends to a command's result to list the files it changed. */
+const CHANGED_FILES_NOTE = /^\[files changed by this command: .*\]$/u
+
+/**
+ * The line a collapsed error row shows: the first line that is not the
+ * changed-files note, so a command that wrote files before it failed still
+ * names its failure. Falls back to the first line when every line is a note.
+ * @param text - the call's whole result text.
+ * @returns the line to show.
+ */
+function errorLine(text: string): string {
+  return text.split('\n').find(line => line !== '' && !CHANGED_FILES_NOTE.test(line)) ?? firstLine(text)
+}
+
 function pickString(args: Record<string, unknown>, keys: readonly string[]): string | undefined {
   for (const key of keys) {
     const v = args[key]
@@ -243,7 +257,7 @@ export function toolRowModel(toolName: string, block: ToolCallBlock, cwd?: strin
   // call with blank content has nothing to expand, and a blank first line
   // would erase the collapsed error row's summary slot.
   const output = done ? (resultText(block) || null) : null
-  const errorSummary = state === 'error' && output !== null ? firstLine(output) : null
+  const errorSummary = state === 'error' && output !== null ? errorLine(output) : null
   const bodyRaw = argsRaw === '' ? null : argsRaw
   return {
     variant,
