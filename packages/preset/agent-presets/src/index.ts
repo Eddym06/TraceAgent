@@ -55,7 +55,7 @@ export type {
 export const SETTINGS_NAMESPACE = 'agent-presets'
 
 /** Refuse an empty preset id before invoking a domain operation. */
-function validatePresetId(value: string, field: 'agentPreset' | 'from'): void {
+function validatePresetId(value: string, field: 'agentPreset' | 'from' | 'mode' | 'access'): void {
   if (value.length === 0) {
     throw new RemoteError('gateway/bad-request', `${field} must be a non-empty string`, {})
   }
@@ -69,7 +69,12 @@ export interface AgentPresetSettings {
   modeSelectionEnabled: boolean
   /** The user's own instructions per preset id, appended to that mode's prompt. */
   instructions: Record<string, string>
+  /** The access level (a permission preset) the user picked for each switchable mode. */
+  access: Record<string, string>
 }
+
+/** Permission preset a switchable mode starts on before the user picks one: Sandbox. */
+export const DEFAULT_MODE_ACCESS = 'workspace-write'
 
 /** Longest custom instruction text kept per mode. */
 export const MAX_MODE_INSTRUCTION_CHARS = 8000
@@ -79,6 +84,7 @@ export const AgentPresetSettingsSchema: z<AgentPresetSettings> = z.object({
   default: z.string(),
   modeSelectionEnabled: z.boolean(),
   instructions: z.dict(z.string()),
+  access: z.dict(z.string()),
 })
 
 export { COMPOSITION_FILE, discoverPresets, scanRoot, SHIPPED_PRESET_ROOT } from './discovery.ts'
@@ -118,6 +124,7 @@ export class AgentPresets extends TypertRemoteService {
     })).default([]),
     includeShippedRoot: z.boolean().default(true),
     includeUserRoot: z.boolean().default(true),
+    defaultAccess: z.string().default(DEFAULT_MODE_ACCESS),
   }) as z<Config>
 
   /**
@@ -198,7 +205,7 @@ export class AgentPresets extends TypertRemoteService {
       this.settings = settingsCtx.settings.register(
         SETTINGS_NAMESPACE,
         AgentPresetSettingsSchema,
-        { base: { default: config.default, modeSelectionEnabled: true, instructions: {} } },
+        { base: { default: config.default, modeSelectionEnabled: true, instructions: {}, access: {} } },
       )
       this.settingsService = settingsCtx.settings
       settingsCtx.effect(() => () => {
@@ -208,6 +215,16 @@ export class AgentPresets extends TypertRemoteService {
     })
 
     ctx.sessionProjections.register(agentPresetProjectionDefinition)
+
+    // A fresh session starts on the access the user saved for the mode it
+    // runs, so a person who picked Full access for Agent keeps it next time.
+    ctx.inject(['permissionPresets'], (permissionCtx) => {
+      const permissions = (permissionCtx as unknown as { permissionPresets: PermissionPresetsFace }).permissionPresets
+      permissionCtx.effect(() => permissions.provideInitialPreset((session) => {
+        const mode = this.runningMode(ctx.sessionProjections.stateOf(session, 'agentPreset'))
+        return SWITCHABLE_MODES.has(mode) ? this.accessFor(mode) : undefined
+      }), 'agentPresets initial mode access')
+    })
 
     // The user's own instructions for the mode a session runs, appended after
     // the mode's persona. Absent or blank instructions add nothing.
@@ -323,7 +340,58 @@ ${text.slice(0, MAX_MODE_INSTRUCTION_CHARS)}`
       authorable: this.authorable,
       modeSelectionEnabled: policy.enabled,
       instructions: this.settings?.get().instructions ?? {},
+      // Only modes this deployment composes get an access row.
+      modeAccess: Object.fromEntries(presets
+        .filter(preset => SWITCHABLE_MODES.has(preset.id))
+        .map(preset => [preset.id, this.accessFor(preset.id)])),
     }
+  }
+
+  /**
+   * The access level one switchable mode runs with: the user's saved pick,
+   * else the deployment's {@link Config.defaultAccess}, else Sandbox.
+   * @param mode - a switchable mode id.
+   * @returns the permission preset name.
+   */
+  accessFor(mode: string): string {
+    return this.settings?.get().access[mode] ?? this.config.defaultAccess ?? DEFAULT_MODE_ACCESS
+  }
+
+  /**
+   * Save the access level for one mode and, when the session runs that mode,
+   * apply it now. The pick persists for every later session of that mode.
+   * @param agent - the session the user picked from.
+   * @param mode - the switchable mode the access belongs to.
+   * @param access - a permission preset name.
+   * @returns once the pick is saved.
+   * @throws {RemoteError} with `gateway/bad-request` for a mode that has no
+   * access selector or an access level the deployment does not offer.
+   */
+  @Remote('setAccess')
+  async setAccess(agent: Agent, mode: string, access: string): Promise<void> {
+    validatePresetId(mode, 'mode')
+    validatePresetId(access, 'access')
+    if (!SWITCHABLE_MODES.has(mode)) {
+      throw new RemoteError('gateway/bad-request', `mode "${mode}" has no access selector`, {})
+    }
+    const permissions = this.selfCtx.get('permissionPresets') as PermissionPresetsFace | undefined
+    if (permissions !== undefined && !permissions.names.includes(access)) {
+      throw new RemoteError('gateway/bad-request', `unknown access "${access}" (available: ${permissions.names.join(', ')})`, {})
+    }
+    await this.settingsService?.mutate(SETTINGS_NAMESPACE, [{ op: 'set', path: ['access', mode], value: access }])
+    const running = this.runningMode(this.selfCtx.sessionProjections.stateOf(agent.session, 'agentPreset'))
+    if (running === mode) permissions?.applyLive(agent, access)
+  }
+
+  /**
+   * The mode a session runs, by its current id: the recorded preset, else the
+   * default, with a retired id (`standard`, `ask`, ...) read as its replacement.
+   * @param recorded - the session's `agentPreset` projection value.
+   * @returns the current preset id.
+   */
+  private runningMode(recorded: unknown): string {
+    const id = typeof recorded === 'string' ? recorded : this.defaultId
+    return LEGACY_PRESETS[id] ?? id
   }
 
   /**
@@ -794,16 +862,13 @@ ${text.slice(0, MAX_MODE_INSTRUCTION_CHARS)}`
     // Recorded only after the swap committed: the log states what the agent
     // runs, and a rejected mount leaves the previous composition.
     agent.session.append('agent-preset/selected', { agentPreset: preset.id })
-    // The mode seeds the separate access selector; the user may change it after.
-    if (preset.access !== undefined) {
-      const permissions = (this.selfCtx as unknown as {
-        get(name: 'permissionPresets'): {
-          set(session: Agent['session'], name: string): void
-          readonly defaultPreset: string
-        } | undefined
-      }).get('permissionPresets')
-      // `default` follows the user's own sticky choice (the permission
-      // default), so a person who picked Full access keeps it across modes.
+    // Manual, Plan and Agent each run on the access the user saved for them;
+    // any other preset seeds the access its file declares.
+    const permissions = this.selfCtx.get('permissionPresets') as PermissionPresetsFace | undefined
+    if (SWITCHABLE_MODES.has(preset.id)) {
+      permissions?.set(agent.session, this.accessFor(preset.id))
+    } else if (preset.access !== undefined) {
+      // `default` follows the user's own sticky choice (the permission default).
       permissions?.set(agent.session, preset.access === 'default' ? permissions.defaultPreset : preset.access)
     }
     return preset.id
@@ -880,6 +945,15 @@ ${text.slice(0, MAX_MODE_INSTRUCTION_CHARS)}`
 /** Retired preset ids and the mode that replaced each. */
 const LEGACY_PRESETS: Readonly<Record<string, string>> = {
   standard: 'agent', ptc: 'agent', minimal: 'manual', ask: 'manual', cordis: 'creator',
+}
+
+/** The part of the permission service this roster drives, read through `ctx.get` so the service stays optional. */
+interface PermissionPresetsFace {
+  readonly names: readonly string[]
+  readonly defaultPreset: string
+  set(session: Agent['session'], name: string): void
+  applyLive(agent: Agent, name: string): void
+  provideInitialPreset(provider: (session: Agent['session']) => string | undefined): () => void
 }
 
 /** Shipped modes that share one tool catalog, so a started session may switch between them. */

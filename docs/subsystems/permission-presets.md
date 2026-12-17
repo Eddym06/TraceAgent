@@ -123,6 +123,25 @@ optionOf(name: string): PresetOption
  * @param name - the preset to switch to; unknown names throw.
  */
 set(session: Session, name: string): void
+
+/**
+ * Apply one preset to a live agent, the same write the `/permission`
+ * command makes, without changing the saved default.
+ * @param agent - the agent whose session and approval policy change.
+ * @param name - a preset table key.
+ * @throws when `name` is not in the table.
+ */
+applyLive(agent: LiveAgent, name: string): void
+
+/**
+ * Let another plugin choose a fresh session's first preset, before the
+ * saved default. The agent-presets roster uses this to start each mode on
+ * the access the user saved for it. An answer that is not a table key is
+ * ignored.
+ * @param provider - returns a preset name for the session, or undefined.
+ * @returns a disposer that removes the provider.
+ */
+provideInitialPreset(provider: InitialPresetProvider): () => void
 ```
 
 Types: [Session](session.md)

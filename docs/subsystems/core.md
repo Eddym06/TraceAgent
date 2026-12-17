@@ -508,6 +508,26 @@ async list(): Promise<AgentPreset[]>
 @Remote('list') async remoteExportList(): Promise<AgentPresetRoster>
 
 /**
+ * The access level one switchable mode runs with: the user's saved pick,
+ * else the deployment's {@link Config.defaultAccess}, else Sandbox.
+ * @param mode - a switchable mode id.
+ * @returns the permission preset name.
+ */
+accessFor(mode: string): string
+
+/**
+ * Save the access level for one mode and, when the session runs that mode,
+ * apply it now. The pick persists for every later session of that mode.
+ * @param agent - the session the user picked from.
+ * @param mode - the switchable mode the access belongs to.
+ * @param access - a permission preset name.
+ * @returns once the pick is saved.
+ * @throws {RemoteError} with `gateway/bad-request` for a mode that has no
+ * access selector or an access level the deployment does not offer.
+ */
+@Remote('setAccess') async setAccess(agent: Agent, mode: string, access: string): Promise<void>
+
+/**
  * Every preset's composition as flattened plugin rows, for plugin-listing
  * surfaces beside the roster's own picker.
  *

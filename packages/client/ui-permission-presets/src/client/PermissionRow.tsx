@@ -15,6 +15,9 @@ import type { PermissionSettingsKey } from './locales.ts'
 import { displayPermissionPreset, FULL_ACCESS_PRESET } from './presentation.ts'
 import css from './PermissionRow.module.css'
 
+/** Access levels chosen per mode in the composer's mode menu, never as this Settings default. */
+const MODE_MENU_PRESETS: ReadonlySet<string> = new Set(['semi-access', 'full-access'])
+
 /** Registration-side business face for the host-backed preference. */
 export interface PermissionRowInjected {
   hooks: {
@@ -82,7 +85,10 @@ export function PermissionRow({ load, select, setConfirmRule, usePermission, t }
           <Menu
             open={open}
             onClose={() => { setOpen(false) }}
-            items={state.options.map(option => ({ id: option.id, label: optionLabel(option) }))}
+            items={state.options
+              // Semi and Full Access belong to the composer's mode menu; this default covers the other presets.
+              .filter(option => !MODE_MENU_PRESETS.has(option.id) || option.id === state.currentValue)
+              .map(option => ({ id: option.id, label: optionLabel(option) }))}
             selectedId={state.currentValue}
             onSelect={(id) => {
               setOpen(false)

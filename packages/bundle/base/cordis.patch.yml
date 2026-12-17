@@ -273,6 +273,16 @@
           danger-full-access:
             sandbox: danger-full-access
             approval: never
+          # The mode menu's Semi and Full access. Both run outside the sandbox and keep approval on `ask`, so the
+          # user's confirm-before rules still ask; `asks` decides which other calls stop for a question.
+          semi-access:
+            sandbox: danger-full-access
+            approval: ask
+            asks: risky
+          full-access:
+            sandbox: danger-full-access
+            approval: ask
+            asks: rules
 
     - id: shell-env
       name: '@eddym06/traceagent-shell-env'

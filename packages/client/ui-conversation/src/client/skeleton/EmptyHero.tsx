@@ -49,7 +49,13 @@ export function WorkspaceChip({ buttonRef, label, menuOpen = false, onClick, t }
       aria-label={t('hero.chooseWorkspace')}
       aria-haspopup="menu"
       aria-expanded={menuOpen}
-      onClick={onClick}
+      // The chip sits inside the composer card, which opens the picker on its
+      // own click while no Workspace is chosen; stopping here keeps one click
+      // = one toggle.
+      onClick={(event) => {
+        event.stopPropagation()
+        onClick?.()
+      }}
     >
       {label === undefined
         ? <IconFolderClose16 className={css.folder} size={16} />
@@ -60,7 +66,7 @@ export function WorkspaceChip({ buttonRef, label, menuOpen = false, onClick, t }
   )
 }
 
-/** Hero chrome props. The workspace row rides the InputBar accessory hole, not here. */
+/** Hero chrome props. The Workspace selector rides the composer's left controls, not here. */
 export interface HeroShellProps {
   /** The owner's locale seat, passed down as a plain prop. */
   t: HeroTranslate

@@ -37,7 +37,7 @@ import { registerComposerKeymap } from '../input/editor/keymap.ts'
 import { resolveSubmitMode } from '../input/submission-policy.ts'
 import { attachmentErrorText, imageSizeText } from '../image-labels.ts'
 import { ComposerBorder } from './ComposerBorder.tsx'
-import { PermissionSelect } from './PermissionSelect.tsx'
+import { ReadGrants } from './ReadGrants.tsx'
 import { WorkingButtonContent } from './WorkingButtonContent.tsx'
 import { VoiceButton } from '../mobile/VoiceButton.tsx'
 import { DEFAULT_SEND_BUTTON_ANIMATION } from '../../submission-settings.ts'
@@ -52,7 +52,7 @@ export const InputBar = memo(function InputBar({
   renderSlot, useBusyEnter, useSendButtonAnimation, useFileUploads, useNotices, useLexicon, useMenuLauncher,
   useProjection, sessionId, variant, disabled: inert = false, blocked,
   onRequestWorkspace,
-  placeholder, accessory,
+  placeholder, accessory, workspace,
 }: InputBarProps) {
   const input = useInput(s => s)
   const notice = useNotices(s => s)
@@ -121,9 +121,6 @@ export const InputBar = memo(function InputBar({
   const cardRef = useRef<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
-  // The Access seat's data: the host-computed permissions projection
-  // (undefined = capability absent → the chip renders nothing).
-  const permissions = useProjection('permissions')
   // Directories approved for outside-workspace reads in this session; the
   // panel renders only while the sandbox policy projects the key.
   const readGrants = useProjection('sandboxReadGrants')
@@ -391,21 +388,12 @@ export const InputBar = memo(function InputBar({
     if (!empty && !disabled && !machineBusy && !uploadsPending) keyboard.submit(primarySubmitMode)
   }
 
-  // The Access seat: the projection-fed permission chip (renders nothing
-  // while the permissions key is absent — permission-less host or Draft —
-  // or while the command face is absent with the session).
-  const accessSelect: ReactNode = command === undefined
+  // The approved-folders chip (nothing until a folder is approved, and
+  // nothing while the command face is absent with the session). The access
+  // level itself is picked beside each mode in the mode menu.
+  const grantsChip: ReactNode = command === undefined
     ? null
-    : (
-      <PermissionSelect
-        key={sessionId}
-        value={permissions}
-        grants={readGrants ?? []}
-        locked={locked}
-        command={command}
-        t={t}
-      />
-    )
+    : <ReadGrants key={sessionId} grants={readGrants ?? []} locked={locked} command={command} t={t} />
 
   // Claim ghost hint: rendered by CSS as generated content after the last
   // paragraph while the claim's args are blank (a hint implies a single-line
@@ -539,7 +527,8 @@ export const InputBar = memo(function InputBar({
               onChange={onPickFiles}
             />
             <div className={css.modes}>
-              {accessSelect}
+              {workspace}
+              {grantsChip}
               {sessionId === undefined ? null : renderSlot('conversation.input.plan', { locked })}
             </div>
             {input === undefined || sessionId === undefined

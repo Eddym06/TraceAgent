@@ -24,6 +24,12 @@
       - img
       - code: tool-subagent-fork
   - listitem:
+    - button "tool-subagent, tool-subagent-explore, Enabled":
+      - strong: tool-subagent
+      - text: Enabled
+      - img
+      - code: tool-subagent-explore
+  - listitem:
     - button "tool-subagent, tool-subagent-codex, Disabled":
       - strong: tool-subagent
       - text: Disabled

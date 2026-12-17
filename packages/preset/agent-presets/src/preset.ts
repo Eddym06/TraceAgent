@@ -69,4 +69,9 @@ export interface Config {
    * configured root. False mounts a roster without the derived writable root.
    */
   includeUserRoot: boolean
+  /**
+   * Permission preset each switchable mode (Manual, Plan, Agent) starts on until
+   * the user picks another access level for it. Sandbox by default.
+   */
+  defaultAccess?: string
 }
