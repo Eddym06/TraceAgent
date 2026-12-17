@@ -324,6 +324,9 @@
     - id: tool-api-lookup
       name: '@eddym06/traceagent-tool-api-lookup'
 
+    - id: tool-trace-resolve
+      name: '@eddym06/traceagent-tool-trace-resolve'
+
     - id: agent-instructions
       name: '@eddym06/traceagent-agent-instructions'
       config:

@@ -79,6 +79,7 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   present: 'read-only',
   scout: 'read-only',
   api_lookup: 'read-only',
+  trace_resolve: 'read-only',
   // Command interpreters and terminals run in their own process tree.
   bash: SHELL_NOT_TRACKED,
   pwsh: SHELL_NOT_TRACKED,

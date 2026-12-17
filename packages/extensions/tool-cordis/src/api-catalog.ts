@@ -4806,6 +4806,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface FinishReasonMap {\n    \'stop\': {\n        kind: \'stop\';\n    };\n    \'tool-calls\': {\n        kind: \'tool-calls\';\n    };\n    \'max-tokens\': {\n        kind: \'max-tokens\';\n    };\n    \'aborted\': {\n        kind: \'aborted\';\n        failure: LlmFailure;\n    };\n    \'error\': {\n        kind: \'error\';\n        failure: LlmFailure;\n    };\n}',
   },
   {
+    name: 'Frame',
+    declaration: 'export interface Frame {\n    readonly raw: string;\n    readonly fn?: string;\n    readonly file: string;\n    readonly line: number;\n    readonly column?: number;\n}',
+  },
+  {
     name: 'FrameBases',
     declaration: 'export type FrameBases = WeakMap<Frame, number>;',
   },

@@ -64,6 +64,7 @@ flowchart TD
     pkg_tool_present["tool-present"]
     pkg_tool_scout["tool-scout"]
     pkg_tool_str_replace_editor["tool-str-replace-editor"]
+    pkg_tool_trace_resolve["tool-trace-resolve"]
   end
   subgraph group_skill["packages/skill"]
     pkg_skill["skill"]
@@ -852,6 +853,11 @@ flowchart TD
   pkg_tool_str_replace_editor --> pkg_sandbox
   pkg_tool_str_replace_editor --> pkg_sandbox_policy
   pkg_tool_str_replace_editor --> pkg_tools
+  pkg_tool_trace_resolve --> pkg_fs
+  pkg_tool_trace_resolve --> pkg_session
+  pkg_tool_trace_resolve --> pkg_system_prompt
+  pkg_tool_trace_resolve --> pkg_tools
+  pkg_tool_trace_resolve --> pkg_workspace_branch_view
   pkg_tool_skill --> pkg_agent
   pkg_tool_skill --> pkg_llm
   pkg_tool_skill --> pkg_skill
@@ -1608,6 +1614,7 @@ flowchart TD
 | [`tool-present`](../packages/fs/tool-present) | `fs` | [`agent`](../packages/core/agent), [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`tools`](../packages/core/tools) |
 | [`tool-scout`](../packages/fs/tool-scout) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-str-replace-editor`](../packages/fs/tool-str-replace-editor) | `fs` | [`fs`](../packages/fs/fs), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`tools`](../packages/core/tools) |
+| [`tool-trace-resolve`](../packages/fs/tool-trace-resolve) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-skill`](../packages/skill/tool-skill) | `skill` | [`agent`](../packages/core/agent), [`llm`](../packages/llm/llm), [`skill`](../packages/skill/skill), [`tools`](../packages/core/tools) |
 | [`tool-web`](../packages/web/tool-web) | `web` | [`llm`](../packages/llm/llm), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`web`](../packages/web/web) |
 | [`spill-policy`](../packages/spill/spill-policy) | `spill` | [`llm`](../packages/llm/llm), [`output-retention`](../packages/util/output-retention), [`session`](../packages/core/session), [`spill`](../packages/spill/spill), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |

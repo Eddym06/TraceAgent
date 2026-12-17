@@ -108,6 +108,11 @@
 - id: tool-api-lookup
   name: '@eddym06/traceagent-tool-api-lookup'
 
+# `trace_resolve` maps a stack trace back to the source through source maps
+# and shows the code around each frame.
+- id: tool-trace-resolve
+  name: '@eddym06/traceagent-tool-trace-resolve'
+
 # ── background jobs ────────────────────────────────────────────────────────
 
 # Only the model-facing controls. The task REGISTRY stays on the host plane:

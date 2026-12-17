@@ -1830,6 +1830,9 @@ importers:
       '@eddym06/traceagent-tool-todo':
         specifier: workspace:^
         version: link:../../todo/tool-todo
+      '@eddym06/traceagent-tool-trace-resolve':
+        specifier: workspace:^
+        version: link:../../fs/tool-trace-resolve
       '@eddym06/traceagent-tool-web':
         specifier: workspace:^
         version: link:../../web/tool-web
@@ -7344,6 +7347,34 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+
+  packages/fs/tool-trace-resolve:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/goal/command-goal:
     devDependencies:
@@ -13132,6 +13163,9 @@ importers:
       '@eddym06/traceagent-tool-todo':
         specifier: workspace:^
         version: link:../../packages/todo/tool-todo
+      '@eddym06/traceagent-tool-trace-resolve':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-trace-resolve
       '@eddym06/traceagent-tool-web':
         specifier: workspace:^
         version: link:../../packages/web/tool-web

@@ -50,6 +50,10 @@ A new package `tool-scout` registers `scout`, which walks the workspace (or one 
 
 A new package `tool-api-lookup` registers `api_lookup`, which finds a package the way the runtime would, in `node_modules` from the given folder up to the workspace root or in a configured Python virtual environment, and returns its version and the signatures it exports. Node signatures come from the package's own declarations (the `exports` map's `types` conditions and subpaths, then `types`, then a `.d.ts` beside `main`), then from `@types/<name>`, then from the names its JavaScript entry exports; re-exports, bare `export { … }` of imported names, and the members of an `export =` namespace are followed within `maxFiles`. Python names come from `__all__` or the public `def`, `class`, and assignments of the package's modules. With `symbol` the tool returns one export's whole declaration with its doc comment.
 
+### A stack trace mapped in one call: `trace_resolve`
+
+A failing test or a crash report names files the agent should not edit: `dist/`, `assets/index-abc.js`, or a CI runner's `/home/runner/work/...` checkout. Without help the agent opens the built file, finds a minified line, then searches for the source by hand. `trace_resolve` takes the trace as printed, finds each file in the workspace (trying shorter tails of a foreign path), follows its source map to the original file and line, and shows the code around it. Library and runtime frames are counted and hidden, so the agent's first read is the first frame in its own code. Maps are decoded by a small reader in the package (VLQ, index maps, inline `data:` maps), so the tool adds no dependency.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -78,6 +82,8 @@ A new package `tool-api-lookup` registers `api_lookup`, which finds a package th
 
 **Look the API up on the web.** A registry page or online documentation describes the latest release, not the copy the workspace installed, and costs a network call; the files in `node_modules` and the virtual environment are the version the code will run against.
 
+- **A source map library for `trace_resolve`.** Rejected: only one position per frame is mapped, which the package's own decoder does in a few dozen lines, and a dependency would ship with every bundle.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -95,3 +101,5 @@ Subagents that fan out over the same files read each one from the backend once p
 `scout` replaces the first turns of listing folders and opening manifests with one call. The map is a snapshot: files added later appear only after `refresh: true`, and a manifest the line-based readers cannot follow (multi-line TOML values) is named without its facts.
 
 `api_lookup` lets the model check a library's API against the installed version before writing code, which matters most after major releases the model has not seen. Declarations are read with patterns rather than a type checker, so an unusual layout can cut a signature short, and only Node and Python packages are looked up.
+
+`trace_resolve` reads maps only from the workspace. A production trace whose maps live on a server must have the build in the workspace to be mapped; the frame is still shown with the file as found.

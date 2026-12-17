@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolTraceResolve from '@eddym06/traceagent-tool-trace-resolve'
 import * as ToolApiLookup from '@eddym06/traceagent-tool-api-lookup'
 import * as ToolScout from '@eddym06/traceagent-tool-scout'
 import { githubSlug } from './verify-md-links.ts'
@@ -753,6 +754,19 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'api_lookup finds an installed package through ctx.fs, in node_modules from the given folder up to the workspace root or in a Python virtual environment, and returns its version and exported signatures read from its type declarations, its @types package, its JavaScript entry, or its Python modules; with `symbol` it returns one export in full. Nothing is written and nothing is fetched from the network.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-trace-resolve',
+    dir: 'tool-trace-resolve',
+    source: 'packages/fs/tool-trace-resolve/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolTraceResolve)
+    },
+    note:
+      'trace_resolve parses the frames of a Node, browser, Python, or test-runner stack trace, finds each file through ctx.fs (trying shorter tails of a path from another machine), follows its sourceMappingURL or sibling .map to the original source, and returns the code around each frame. Frames in node_modules and runtime internals are hidden unless asked for. Nothing is written and nothing is fetched from the network.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

@@ -3172,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:250`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:251`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3928,6 +3928,32 @@ export interface Config {
 ```
 
 Source: [`packages/todo/tool-todo/src/index.ts:38`](../packages/todo/tool-todo/src/index.ts)
+
+<a id="eddym06traceagent-tool-trace-resolve"></a>
+
+## `@eddym06/traceagent-tool-trace-resolve`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `trace_resolve`. */
+export interface Config {
+  /** Lines of code shown above and below each frame's line unless the call asks for another number. */
+  contextLines?: number
+  /** Most lines of code a call may ask for on each side. */
+  maxContextLines?: number
+  /** Most frames shown; the rest are counted. */
+  maxFrames?: number
+  /** Most characters of one code line; longer lines (minified bundles) are cut. */
+  maxLineChars?: number
+  /** Largest file read, in bytes: a bigger source or map is passed over. */
+  maxFileBytes?: number
+  /** Most leading folders dropped from a path that is not in the workspace (a CI runner's or another machine's path). */
+  maxPathTrim?: number
+}
+```
+
+Source: [`packages/fs/tool-trace-resolve/src/index.ts:29`](../packages/fs/tool-trace-resolve/src/index.ts)
 
 <a id="eddym06traceagent-tool-web"></a>
 

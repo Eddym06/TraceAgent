@@ -38,6 +38,7 @@ Eight packages plus the remote sibling `fs-e2b` play the filesystem roles; the s
 | [`tool-multi-file-edit/`](tool-multi-file-edit/README.md) | Atomic `multi_file_edit` for literal replacements across files, and `patch` for several edits, declaration edits, and diffs in one call | registers on `ctx.tools` |
 | [`tool-scout/`](tool-scout/README.md) | Model-facing `scout`: a one-call map of the workspace kept for the session | registers on `ctx.tools` |
 | [`tool-api-lookup/`](tool-api-lookup/README.md) | Model-facing `api_lookup`: the installed version and exported signatures of a Node or Python package | registers on `ctx.tools` |
+| [`tool-trace-resolve/`](tool-trace-resolve/README.md) | Model-facing `trace_resolve`: a stack trace mapped back to the source through source maps, with the code around each frame | registers on `ctx.tools` |
 | [`tool-present/`](tool-present/README.md) | Explicit immutable snapshots of delivered files | registers on `ctx.tools` |
 
 The policy is a plugin, not a service the tools inject: removing it leaves the bare provider's unconditional mutation behavior instead of breaking the tools. The mode fence in `fs-sandbox` and the read-before-edit gate compose. `tool-fs-search` deliberately does not extend the provider contract — search is a process-backed ripgrep workflow, so filesystem backends stay free of a universal search API.

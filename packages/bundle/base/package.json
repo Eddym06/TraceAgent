@@ -123,6 +123,7 @@
     "@eddym06/traceagent-tool-subagent": "workspace:^",
     "@eddym06/traceagent-tool-subagent-control": "workspace:^",
     "@eddym06/traceagent-tool-todo": "workspace:^",
+    "@eddym06/traceagent-tool-trace-resolve": "workspace:^",
     "@eddym06/traceagent-tool-web": "workspace:^",
     "@eddym06/traceagent-tool-workflow": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
