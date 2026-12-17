@@ -18,6 +18,8 @@ import { cdpAllowed, cdpRefusal, checkUrl, normalizeUrl } from './policy.ts'
 import { presentBrowserCall, presentBrowserResult } from './presentation.ts'
 import { cellName } from './grid.ts'
 import { CHALLENGE_NOTE, looksLikeChallenge, observedText } from './challenge.ts'
+import { MAX_FORM_FIELDS, planField } from './fill-form.ts'
+import type { FormField } from './fill-form.ts'
 import { elemLine, remember, renderHeader } from './observe.ts'
 import type { Scope } from './observe.ts'
 import { formatConsole, formatNetwork, readBody, redactHeaders } from './traffic.ts'
@@ -655,6 +657,69 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
           throw error
         }
         return await afterAction(session, tab, exec, 'none', nav)
+      })
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'browser_fill_form',
+    presentCall: args => presentBrowserCall('browser_fill_form', args),
+    presentResult: (args, result) => presentBrowserResult('browser_fill_form', args, result),
+    description: `Fill several fields of a form in one call, in the order given, instead of one browser_type or browser_select per field. Each field is its number from the latest listing and a value: text for text boxes, the option text or value for select lists, "true" or "false" for checkboxes and switches, "true" for the radio button to pick. It never submits: click the submit button afterwards. A field that cannot be set is reported and the rest are still filled. At most ${String(MAX_FORM_FIELDS)} fields. Returns what changed on the page.`,
+    parameters: {
+      fields: {
+        type: 'array',
+        required: true,
+        description: 'The fields to set, in order.',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            id: { type: 'number', required: true, description: 'Field number from the latest listing.' },
+            value: { type: 'string', required: true, description: 'Text, option, or "true"/"false" for a checkbox.' },
+          },
+        },
+      },
+    },
+    output: OUTPUT,
+    async execute(args: { fields: FormField[] }, exec) {
+      return await act('browser_fill_form', exec, `Fill ${String(args.fields.length)} field(s)`, async (session, tab) => {
+        if (args.fields.length === 0) throw new Error('Give at least one field.')
+        if (args.fields.length > MAX_FORM_FIELDS) throw new Error(`At most ${String(MAX_FORM_FIELDS)} fields per call; split the form into two calls.`)
+        const problems: string[] = []
+        const nav = trackNavigation(tab)
+        try {
+          for (const field of args.fields) {
+            let found: Awaited<ReturnType<Tab['element']>>
+            try { found = await tab.element(field.id) } catch (error) { problems.push(friendly(error)); continue }
+            const { handle, elem } = found
+            const step = planField(elem, field.value)
+            if ('error' in step) { problems.push(step.error); continue }
+            await handle.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => undefined)
+            const box = await handle.boundingBox()
+            if (box !== null) await tab.showPointer(box.x + box.width / 2, box.y + box.height / 2, { x: box.x, y: box.y, w: box.width, h: box.height }, `fill ${targetLabel(tab, field.id)}`, Math.min(paceMs, 160), exec.signal)
+            const operation = step.kind === 'fill'
+              ? handle.fill(step.text, { timeout: 5000 })
+              : step.kind === 'check'
+                ? handle.setChecked(step.on, { timeout: 5000 })
+                : handle.selectOption({ label: step.option }, { timeout: 3000 })
+                  .catch(async () => handle.selectOption({ value: step.option }, { timeout: 3000 }))
+            try {
+              if (await racePageAction(tab, operation)) return dialogResult(tab)
+            } catch (error) {
+              problems.push(`[${String(field.id)}]: ${friendly(error)}`)
+            }
+          }
+        } catch (error) {
+          nav.stop()
+          throw error
+        }
+        const outcome = await afterAction(session, tab, exec, 'none', nav)
+        const filled = args.fields.length - problems.length
+        const summary = problems.length === 0
+          ? `Filled ${String(filled)} field(s).`
+          : `Filled ${String(filled)} of ${String(args.fields.length)} field(s). Not set:\n${problems.map(p => `- ${p}`).join('\n')}`
+        return { ...outcome, text: `${summary}\n${outcome.text}` }
       })
     },
   }))

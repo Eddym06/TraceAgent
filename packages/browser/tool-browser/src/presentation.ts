@@ -43,6 +43,7 @@ export function presentBrowserCall(tool: string, args: unknown): GenericCallView
     case 'browser_press': return { card: 'generic', title: join('Press', str(a.key)), kind: 'other' }
     case 'browser_scroll': return { card: 'generic', title: join('Scroll', str(a.direction)), kind: 'other' }
     case 'browser_select': return { card: 'generic', title: join('Select in', element(a)), kind: 'other' }
+    case 'browser_fill_form': return { card: 'generic', title: join('Fill', Array.isArray(a.fields) ? `${String(a.fields.length)} field(s)` : 'a form'), kind: 'other' }
     case 'browser_extract': return { card: 'generic', title: join('Read', a.id === undefined ? 'the page text' : `[${str(a.id)}]`), kind: 'read' }
     case 'browser_tabs': return { card: 'generic', title: join('Tabs:', str(a.action)), kind: 'other' }
     case 'browser_wait': return {

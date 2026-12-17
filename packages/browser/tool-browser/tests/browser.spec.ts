@@ -401,6 +401,36 @@ describe('agent browser (real Chromium)', () => {
     }
   }, 90_000)
 
+  it('fills several fields in one call, reports the ones it could not set, and shows the new states', async () => {
+    const ctx = await setup()
+    try {
+      const nav = await run(ctx, 'browser_navigate', { url: base })
+      const q = idOf(nav.text, /\[(\d+)\] textbox "Search products"/)
+      const country = idOf(nav.text, /\[(\d+)\] combobox "Country"/)
+      const terms = idOf(nav.text, /\[(\d+)\] checkbox "Accept terms"/)
+      const go = idOf(nav.text, /\[(\d+)\] button "Go search"/)
+
+      const filled = await run(ctx, 'browser_fill_form', { fields: [
+        { id: q, value: 'desk lamp' },
+        { id: country, value: 'Chile' },
+        { id: terms, value: 'true' },
+        { id: go, value: 'x' },
+      ] })
+      expect(filled.isError).toBe(false)
+      expect(filled.text).toContain('Filled 3 of 4 field(s).')
+      expect(filled.text).toContain('is a button, not a field')
+      expect(filled.text).toMatch(/Changed \(\d+\):/)
+      expect(filled.text).not.toContain('Submitted')
+
+      const after = await run(ctx, 'browser_observe')
+      expect(after.text).toMatch(/textbox "Search products" = "desk lamp"/)
+      expect(after.text).toMatch(/combobox "Country" = "Chile"/)
+      expect(after.text).toMatch(/checkbox "Accept terms" \[checked\]/)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }, 90_000)
+
   it('finds controls, waits for late page results, and tracks an in-progress result', async () => {
     const ctx = await setup()
     try {
