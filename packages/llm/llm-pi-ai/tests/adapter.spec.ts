@@ -413,20 +413,25 @@ describe('PiAiAdapter provider routing', () => {
   })
 
   it('stops the SDK request when the adapter idle watchdog expires', async () => {
-    const server = await mockServer([{ events: textEvents, delayMs: 200 }])
-    const ctx = await harness(server.url, { streamIdleTimeoutMs: 20 })
+    // The idle timer starts with the first read, before the SDK has sent the
+    // request. A cold SDK import, or a loaded Windows runner, can take longer
+    // than a short timeout, and then the request is never sent and there is
+    // nothing to close. A warm-up call loads the SDK, and the timeout is long
+    // enough to cover sending the request but far shorter than the 5 s gap
+    // the server leaves after the first event.
+    const server = await mockServer([{ events: textEvents }, { events: textEvents, delayMs: 5_000 }])
+    const ctx = await harness(server.url, { streamIdleTimeoutMs: 500 })
+    const warm = await assemble(ctx, { model: 'deepseek-v4-flash', messages: [] })
+    expect(warm.finish).toEqual({ kind: 'stop' })
 
     const result = await assemble(ctx, { model: 'deepseek-v4-flash', messages: [] })
     expect(result.finish).toMatchObject({ kind: 'error', failure: { code: 'TIMEOUT' } })
-    await Promise.race([
-      server.responseClosed,
-      new Promise<never>((_resolve, reject) => {
-        setTimeout(() => { reject(new Error('SDK request did not close after idle timeout')) }, 1_000)
-      }),
-    ])
+    // Only a close before the last write proves the SDK request was dropped;
+    // the test timeout catches a request that never closes.
+    await server.responseAborted
 
-    expect(server.paths).toEqual(['/chat/completions'])
-    expect(server.closedResponses).toBe(1)
+    expect(server.paths).toEqual(['/chat/completions', '/chat/completions'])
+    expect(server.abortedResponses).toBe(1)
   })
 })
 

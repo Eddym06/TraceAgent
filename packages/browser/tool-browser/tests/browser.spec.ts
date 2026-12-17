@@ -906,8 +906,11 @@ describe('upload, drag and a persistent profile (real Chromium)', () => {
       else process.env.TA_HOME = previous
       await removeProfile(home)
     }
-  }, 30_000)
+  }, 60_000)
 
+  // Both this test and the one above launch Chromium twice (browser_close shuts the last session's browser down).
+  // On the Windows coverage lane one launch takes 5 to 10 s, and the pair ran 24 s and over 30 s there, so they get
+  // the 60 s that the other real-Chromium tests in this file use.
   it('starts each session clean without a persistent profile', async () => {
     const ctx = await setup()
     try {
@@ -918,5 +921,5 @@ describe('upload, drag and a persistent profile (real Chromium)', () => {
     } finally {
       await ctx.fiber.dispose()
     }
-  }, 30_000)
+  }, 60_000)
 })

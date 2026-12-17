@@ -27,7 +27,7 @@ class TestPersistence extends SessionPersistence {
 
 afterEach(async () => {
   await Promise.all(contexts.splice(0).map(ctx => ctx.fiber.dispose()))
-  await Promise.all(temporaryPaths.splice(0).map(path => rm(path, { recursive: true, force: true })))
+  await Promise.all(temporaryPaths.splice(0).map(path => rm(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })))
 })
 
 async function home(): Promise<{ home: string; workspace: string; storePath: string; viewsRoot: string }> {
