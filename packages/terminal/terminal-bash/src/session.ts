@@ -11,6 +11,7 @@ import type {
 import { TerminalError } from '@eddym06/traceagent-terminal'
 import type {
   TerminalBackendSession,
+  TerminalInputOwner,
   TerminalReadRequest,
   TerminalReadResult,
   TerminalSendOperation,
@@ -113,13 +114,19 @@ class LocalSendOperation implements TerminalSendOperation {
     if (!this.finished) this.output.append(text)
   }
 
-  settle(waitReason: TerminalWaitReason, sessionStatus: TerminalSessionStatus, inheritedTruncation: boolean): void {
+  settle(
+    waitReason: TerminalWaitReason,
+    sessionStatus: TerminalSessionStatus,
+    inheritedTruncation: boolean,
+    inputOwner?: TerminalInputOwner,
+  ): void {
     if (this.finished) return
     this.finished = true
     const read = this.output.snapshot()
     this.promise.resolve({
       viewport: read.text,
       waitReason,
+      ...inputOwner === undefined ? {} : { inputOwner },
       sessionStatus,
       truncated: read.truncated || inheritedTruncation,
     })
@@ -491,7 +498,7 @@ export class LocalPtySession implements TerminalBackendSession {
       }
       if (this.promptSeen && this.promptTextSeen && idleFor >= this.config.pollIntervalMs
         && foreground?.processGroupId === this.shellPgid) {
-        this.settleActive('stdin_read')
+        this.settleActive('stdin_read', false, 'shell')
         return
       }
       const elapsed = Date.now() - operation.startedAt
@@ -499,7 +506,10 @@ export class LocalPtySession implements TerminalBackendSession {
       const acceptsStdinWait = startupHasOutput && foreground !== undefined
         && operation.acceptsStdinWait(foreground.processGroupId, foreground.inputWaiting)
       if (elapsed >= this.config.exactProbeAfterMs && acceptsStdinWait) {
-        this.settleActive('stdin_read')
+        // Only a group other than the shell's names a program read; the shell's own
+        // group without prompt evidence may be its prompt or a builtin such as `read`.
+        const programRead = this.shellPgid !== undefined && foreground?.processGroupId !== this.shellPgid
+        this.settleActive('stdin_read', false, programRead ? 'program' : undefined)
         return
       }
       // A prompt candidate can race bash's foreground handoff, but an interactive
@@ -617,7 +627,11 @@ export class LocalPtySession implements TerminalBackendSession {
     this.emulator.dispose()
   }
 
-  private settleActive(waitReason: TerminalWaitReason, retainOwnership = false): void {
+  private settleActive(
+    waitReason: TerminalWaitReason,
+    retainOwnership = false,
+    inputOwner?: TerminalInputOwner,
+  ): void {
     const operation = this.active
     if (operation === undefined) return
     const scrollbackTruncated = this.scrollback.snapshot().truncated
@@ -628,7 +642,7 @@ export class LocalPtySession implements TerminalBackendSession {
     } else {
       this.clearActive()
     }
-    operation.settle(waitReason, this.statusValue, scrollbackTruncated)
+    operation.settle(waitReason, this.statusValue, scrollbackTruncated, inputOwner)
   }
 
   private stopPolling(): void {

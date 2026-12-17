@@ -29,6 +29,13 @@ export class TerminalBackendCleanupError extends AggregateError {
 export type TerminalWaitReason = 'stdin_read' | 'inferred_idle' | 'timeout' | 'session_exit'
 
 /**
+ * Who reads terminal input when a send settles on `stdin_read`: `shell` is the
+ * session's own shell back at its prompt; `program` is another foreground process
+ * group, such as a confirmation, password, or REPL prompt.
+ */
+export type TerminalInputOwner = 'shell' | 'program'
+
+/**
  * Signals the model-facing PTY surface permits for foreground process groups.
  * Kept member-identical to `SubprocessTerminalSignal` in
  * `@eddym06/traceagent-subprocess` without a cross-seam dependency; change both together.
@@ -84,6 +91,8 @@ export interface TerminalSendResult {
   viewport: string
   /** Why the wait returned; this does not imply arbitrary child-process exit. */
   waitReason: TerminalWaitReason
+  /** On `stdin_read`, who reads the input, when the backend can tell; absent otherwise. */
+  inputOwner?: TerminalInputOwner
   /** Top-level session status observed at settlement. */
   sessionStatus: TerminalSessionStatus
   /** Whether output was dropped from the operation or retained scrollback. */
