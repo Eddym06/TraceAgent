@@ -41,8 +41,26 @@
   --ring-color: var(--ring-focus);
 }
 
-/* A moving highlight on a neutral track: a loader, so it may run indefinitely. */
+/* A moving highlight on a neutral track: a loader, so it may run indefinitely.
+   The gradient sits on a ::before that is seven ring-widths wide and moves by
+   transform, so the compositor runs the sweep without a main-thread repaint.
+   Animating background-position on the ring repainted the masked ring on every
+   frame of a streamed reply, and those frames held typed keys behind them.
+   The tile is 3 ring-widths wide like the old background-size: 300%, and the
+   translate covers the same 4 ring-widths of travel per cycle. overflow: hidden
+   keeps the wide ::before out of the composer's scrollable overflow. */
 .processing .ring {
+  overflow: hidden;
+  background: none;
+}
+
+.processing .ring::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -300%;
+  width: 700%;
   background: linear-gradient(
     110deg,
     var(--ring-rest) 0%,
@@ -51,19 +69,22 @@
     var(--ring-rest) 65%,
     var(--ring-rest) 100%
   );
-  background-size: 300% 100%;
+  background-size: calc(300% / 7) 100%;
   animation: composer-ring-sweep 3.2s linear infinite;
 }
 
 @keyframes composer-ring-sweep {
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
+  from { transform: translateX(calc(-200% / 7)); }
+  to { transform: translateX(calc(200% / 7)); }
 }
 
 /* Reduced motion: no travel; processing holds the focus stroke. */
 @media (prefers-reduced-motion: reduce) {
   .processing .ring {
-    animation: none;
     background: linear-gradient(var(--ring-focus), var(--ring-focus));
+  }
+
+  .processing .ring::before {
+    display: none;
   }
 }

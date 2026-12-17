@@ -71,4 +71,18 @@ describe('useComposerGlide', () => {
     vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ top: 800, left: 100 } as DOMRect)
     expect(() => { view.rerender({ phase: 'active' }) }).not.toThrow()
   })
+
+  it('reads no layout while the composer stays docked', () => {
+    const { card } = mountCard(400)
+    const rect = vi.spyOn(card, 'getBoundingClientRect')
+    const query = vi.spyOn(document, 'querySelector')
+    const view = renderHook(({ phase }: { phase: Phase }) => { useComposerGlide(phase) }, {
+      initialProps: { phase: 'active' as Phase },
+    })
+    view.rerender({ phase: 'active' })
+    view.rerender({ phase: 'settling' })
+    view.rerender({ phase: 'active' })
+    expect(rect).not.toHaveBeenCalled()
+    expect(query).not.toHaveBeenCalled()
+  })
 })

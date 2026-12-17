@@ -8,6 +8,9 @@
      is owned by the chat scroller. No top pad: the composer stack's gap owns
      the space above; the status strip still carries its own margin. */
   padding: 0 var(--ta-composer-side-clearance) 8px;
+  /* ConversationRoot sets this fade while dock cards sit above the input, so
+     the transcript still fades out behind the card. */
+  background: var(--ta-composer-dock-fade, none);
 }
 
 /* Lift the input bar above .composerDock (z-index 2 when EditedFilesDock is

@@ -487,8 +487,12 @@
   background: transparent;
 }
 
-.root[data-phase='active'] .composerSeat:has(.composerDock > *) .composerStack > :not(.composerDock) > * {
-  background: linear-gradient(
+/* The input card paints this fade itself (InputBar.module.css `.root`). A
+   rule here that styled the card through a universal `> *` subject behind
+   `:has()` was matched against every element of the page, which made each
+   style update of a long transcript several times slower. */
+.root[data-phase='active'] .composerSeat:has(.composerDock > *) .composerStack {
+  --ta-composer-dock-fade: linear-gradient(
     180deg,
     color-mix(in srgb, var(--ta-canvas) 0%, transparent) 0px,
     var(--ta-canvas) 36px

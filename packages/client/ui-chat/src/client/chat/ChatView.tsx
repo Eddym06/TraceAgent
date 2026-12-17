@@ -203,7 +203,7 @@ function TurnStatus({ startTime, quiet, t }: {
 
 type ChatNodeListProps = Omit<
   ComponentProps<typeof ChatNodeSeat>,
-  'nodeKey' | 'segmentId' | 'segmentPrimary' | 'segmentIndexInSegment' | 'segmentOpen' | 'onOpenSegment'
+  'nodeKey' | 'segmentId' | 'segmentPrimary' | 'segmentIndexInSegment' | 'segmentOpen' | 'onOpenSegment' | 'earlierPrompt'
 > & {
   readonly order: readonly string[]
   /** Whether the agent is running now; a segment shows a live action only while it is. */
@@ -227,6 +227,10 @@ function SegmentPillSeat({ segment, open, onToggle, useStore, t }: {
   )
 }
 
+function isPromptKind(kind: string | undefined): boolean {
+  return kind === 'user' || kind === 'steering'
+}
+
 const ChatNodeList = memo(function ChatNodeList({ order, running, ...seatProps }: ChatNodeListProps) {
   const nodeStore = seatProps.useChat(snapshot => snapshot.nodes)
   // The reader's own open or closed choice per segment; without one, every segment starts closed in the
@@ -239,6 +243,12 @@ const ChatNodeList = memo(function ChatNodeList({ order, running, ...seatProps }
   const segments = useMemo(
     () => deriveTurnSegments(shown, nodeStore, seatProps.compactTranscript, running),
     [shown, nodeStore, seatProps.compactTranscript, running],
+  )
+  // The newest user or steering row keeps its actions in view; earlier ones show them on hover. Marking
+  // the rows here replaces a `:has(~ ...)` rule that scanned every later row on each style update.
+  const latestPromptKey = useMemo(
+    () => shown.findLast(key => isPromptKind(nodeStore.get(key)?.kind)),
+    [shown, nodeStore],
   )
   // The pills are siblings of the node seats, not part of one: a pill must outlive its last step's seat
   // while older history loads or that node is momentarily absent, or the segment would lose its trace.
@@ -255,6 +265,7 @@ const ChatNodeList = memo(function ChatNodeList({ order, running, ...seatProps }
         segmentIndexInSegment={memberInfo?.indexInSegment}
         segmentOpen={segment !== undefined && (segmentChoice.get(segment.id) ?? false)}
         onOpenSegment={toggleSegment}
+        earlierPrompt={nodeKey !== latestPromptKey && isPromptKind(nodeStore.get(nodeKey)?.kind)}
         {...seatProps}
       />
     )

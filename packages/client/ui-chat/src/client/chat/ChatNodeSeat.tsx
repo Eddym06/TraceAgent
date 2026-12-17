@@ -23,6 +23,8 @@ interface ChatNodeSeatProps extends ChatNodeOwnerProps {
   readonly segmentOpen?: boolean | undefined
   /** Open or close one segment by id; used when find-in-page reveals a folded step. */
   readonly onOpenSegment?: ((segmentId: string, open: boolean) => void) | undefined
+  /** A user or steering row with a later user or steering row after it; its actions show on hover only. */
+  readonly earlierPrompt?: boolean | undefined
   readonly useStore: ChatViewSlotProps['useStore']
   readonly actions: ChatViewSlotProps['actions']
   readonly renderSlot: ChatViewSlotProps['renderSlot']
@@ -53,7 +55,7 @@ function turnOf(node: ChatNode | undefined): number | undefined {
 /** Subscribe, apply Turn-process visibility, and dispatch one stable Context key. */
 export const ChatNodeSeat = memo(function ChatNodeSeat({
   nodeKey, useChatNode, useChatNodeProcess, useChat, historyIncomplete, compactTranscript,
-  segmentId, segmentIndexInSegment, segmentOpen, onOpenSegment,
+  segmentId, segmentIndexInSegment, segmentOpen, onOpenSegment, earlierPrompt,
   cwd, sessionId, openFile, runTerminalCommand, openSkill, inspectCall, forkAt, resubmit, undoTurns, emptyUndoTurns,
   loadImage, renderMessageImages, fileMentions, useStore, actions, renderSlot, t,
 }: ChatNodeSeatProps) {
@@ -189,6 +191,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
       data-chat-anchor-key={routedNode.key}
       data-chat-flow-key={routedNode.key}
       data-chat-flow-kind={routedNode.kind}
+      data-chat-flow-earlier-prompt={earlierPrompt || undefined}
       data-chat-turn={turn}
       data-turn-process-member={processMember || undefined}
       data-turn-process-hidden={processHidden || undefined}

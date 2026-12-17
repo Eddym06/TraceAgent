@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Trajectory ledger selection, details, status, and fold behavior. */
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import type { RenderMessageImages } from '@eddym06/traceagent-client-ui-conversation/client'
@@ -69,6 +69,17 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo')
+})
+
+// TanStack Virtual clears `isScrolling` from a debounced timer (isScrollingResetDelay,
+// 150 ms by default) that unmounting does not cancel. Under Vitest's jsdom environment
+// window.setTimeout is Node's own, so closing the jsdom window does not cancel it either:
+// when this file ends less than 150 ms after a ledger scroll, the timer fires after
+// teardown has removed `window`, and React throws "window is not defined". Let it run first.
+const VIRTUAL_SCROLL_RESET_DRAIN_MS = 200
+
+afterAll(async () => {
+  await new Promise(resolve => setTimeout(resolve, VIRTUAL_SCROLL_RESET_DRAIN_MS))
 })
 
 const TURNS: readonly TrajectoryTurnModel[] = [{
