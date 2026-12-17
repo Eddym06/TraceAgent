@@ -73,7 +73,7 @@ function gitShell(root: string, runner: Answer = () => foreground('ok\n')): Answ
     let stderr = ''
     for (const part of command.split(' ; ')) {
       if (part.startsWith('echo ')) {
-        stdout += `${part.slice(5)}\n`
+        stdout += `${part.slice(6, -1)}\n`
         continue
       }
       const run = spawnSync('git', part.split(' ').slice(1), { cwd: root, encoding: 'utf8' })
@@ -157,7 +157,7 @@ describe('helpers', () => {
   })
 
   it('builds and reads the git listing, and quotes words for each shell', () => {
-    expect(gitCommand(undefined, 'M')).toContain('diff --name-only --no-renames --relative HEAD ; echo M ;')
+    expect(gitCommand(undefined, 'M')).toContain('diff --name-only --no-renames --relative HEAD ; echo \'M\' ;')
     expect(gitCommand('main', 'M')).toContain('--relative --merge-base main ;')
     expect(parseGitLists('a.ts\r\n"t\\u00e9st.ts"\nM\nb.ts\nM\n"bad\\q"\n\n', 'M')).toEqual({ changed: ['a.ts', 'tést.ts'], untracked: ['b.ts'], all: ['"bad\\q"'] })
     expect(parseGitLists('nothing', 'M')).toBeUndefined()

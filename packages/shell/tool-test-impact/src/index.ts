@@ -141,9 +141,9 @@ export function gitCommand(base: string | undefined, marker: string): string {
   const git = 'git -c core.quotepath=false'
   return [
     `${git} diff --name-only --no-renames --relative ${base === undefined ? 'HEAD' : `--merge-base ${base}`}`,
-    `echo ${marker}`,
+    `echo '${marker}'`,
     `${git} ls-files --others --exclude-standard`,
-    `echo ${marker}`,
+    `echo '${marker}'`,
     `${git} ls-files --cached --others --exclude-standard`,
   ].join(' ; ')
 }
