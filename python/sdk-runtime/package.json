@@ -118,6 +118,7 @@
     "@eddym06/traceagent-tool-ast-grep": "workspace:^",
     "@eddym06/traceagent-tool-bash": "workspace:^",
     "@eddym06/traceagent-tool-bash-persistent": "workspace:^",
+    "@eddym06/traceagent-tool-bisect": "workspace:^",
     "@eddym06/traceagent-tool-browser": "workspace:^",
     "@eddym06/traceagent-tool-call-timeout-policy": "workspace:^",
     "@eddym06/traceagent-tool-cordis": "workspace:^",

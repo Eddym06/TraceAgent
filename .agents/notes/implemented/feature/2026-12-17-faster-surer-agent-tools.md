@@ -58,6 +58,10 @@ A failing test or a crash report names files the agent should not edit: `dist/`,
 
 A 40 MB API dump, a CSV export, or a local SQLite database is too big to `read`, and its first lines rarely show the whole structure: a key that only some records have, a column that is sometimes empty. `data_peek` merges every value into one shape per place in the data and returns that shape, with how often each key appears and a few sample rows; for CSV it types each column, and for SQLite it lists the tables with their row counts. JSON Lines and CSV are streamed and SQLite is read page by page by a small reader of the file format in the package, so the size of the file does not matter and every file system backend works.
 
+### The breaking commit found in one call: `bisect`
+
+A regression that worked in the last release is found faster by `git bisect` than by reading diffs, but done by hand through `bash` it moves the user's branch, leaves the tree detached if the turn ends early, and costs a tool call per commit. `bisect` takes a command that fails on the bug, a good commit, and optionally a bad one and a setup command, checks that the command passes at the good end and fails at the bad one, and runs `git bisect run` in a detached worktree of its own under the repository's git directory. It returns the first bad commit with its message, author, files, diff, and the command's output, and removes the worktree. The script runs as one nested call of the shell tool, like a `run_chain` step, and the permission presets ask once for the call, reading the command and the setup for the confirm rules.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -89,6 +93,8 @@ A 40 MB API dump, a CSV export, or a local SQLite database is too big to `read`,
 - **A source map library for `trace_resolve`.** Rejected: only one position per frame is mapped, which the package's own decoder does in a few dozen lines, and a dependency would ship with every bundle.
 - **`node:sqlite` or a SQLite package for `data_peek`.** Rejected: both need a path on the local disk, which a remote or sandboxed file system does not have, and the schema, the counts, and the first rows need only a few hundred lines of the file format.
 
+- **`bisect` in the user's own checkout.** Rejected: `git bisect` moves `HEAD` and rewrites the working tree, so an interrupted run or a dirty tree costs the user their state; a detached worktree has its own `HEAD` and its own bisect refs.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -110,3 +116,5 @@ Subagents that fan out over the same files read each one from the backend once p
 `trace_resolve` reads maps only from the workspace. A production trace whose maps live on a server must have the build in the workspace to be mapped; the frame is still shown with the file as found.
 
 `data_peek` parses JSON and YAML whole, up to `maxParseBytes` (64 MB by default). A larger file is refused with that reason rather than read in part.
+
+`bisect` sees only committed files: untracked files such as a `.env` or `node_modules` are not in its worktree, so a command that needs them sets them up in `setup`. A bisect longer than the shell tool's move-to-background wait moves to the background, and its report is then read raw with `job_output`.

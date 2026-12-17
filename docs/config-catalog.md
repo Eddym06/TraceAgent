@@ -1984,7 +1984,7 @@ export type PresetAsks = 'all' | 'risky' | 'rules'
 
 Depends on: [`ApprovalPolicy`](subsystems/approval.md) · [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/interaction/permission-presets/src/index.ts:341`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:345`](../packages/interaction/permission-presets/src/index.ts)
 
 <a id="eddym06traceagent-persona"></a>
 
@@ -3172,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:252`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:253`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3368,6 +3368,36 @@ export interface Config {
 ```
 
 Source: [`packages/shell/tool-bash-persistent/src/index.ts:435`](../packages/shell/tool-bash-persistent/src/index.ts)
+
+<a id="eddym06traceagent-tool-bisect"></a>
+
+## `@eddym06/traceagent-tool-bisect`
+
+Requires: `tools` · `systemPrompt`
+
+```ts config-catalog
+/** Configuration for `bisect`. */
+export interface Config {
+  /** The shell tool the bisect runs through; `auto` takes `bash` when it is registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /**
+   * Time limit for a bisect that sets none, in milliseconds. Keep it at or under the shell tool's
+   * move-to-background wait so the result comes back in the same call.
+   */
+  timeoutMs?: number
+  /** The longest time limit a call may ask for, in milliseconds. */
+  maxTimeoutMs?: number
+  /** Most lines of the first bad commit's diff in the result. */
+  diffLines?: number
+  /** Most lines of the command's output in the result. */
+  outputLines?: number
+}
+
+/** The shell a script is written for. */
+export type ShellKind = 'bash' | 'pwsh'
+```
+
+Source: [`packages/shell/tool-bisect/src/index.ts:30`](../packages/shell/tool-bisect/src/index.ts)
 
 <a id="eddym06traceagent-tool-browser"></a>
 

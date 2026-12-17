@@ -52,6 +52,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-api-lookup` | `api_lookup` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | api_lookup finds an installed package through ctx.fs, in node_modules from the given folder up to the workspace root or in a Python virtual environment, and returns its version and exported signatures read from its type declarations, its @types package, its JavaScript entry, or its Python modules; with `symbol` it returns one export in full. Nothing is written and nothing is fetched from the network. |
 | `@eddym06/traceagent-tool-trace-resolve` | `trace_resolve` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | trace_resolve parses the frames of a Node, browser, Python, or test-runner stack trace, finds each file through ctx.fs (trying shorter tails of a path from another machine), follows its sourceMappingURL or sibling .map to the original source, and returns the code around each frame. Frames in node_modules and runtime internals are hidden unless asked for. Nothing is written and nothing is fetched from the network. |
 | `@eddym06/traceagent-tool-data-peek` | `data_peek` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | data_peek reads a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file through ctx.fs and returns its structure (keys and types with how often each appears, array lengths, column types, tables and row counts) and a few sample rows. JSON Lines and delimited text are streamed, and SQLite is read page by page with its own reader, so neither is held whole. Nothing is written. |
+| `@eddym06/traceagent-tool-bisect` | `bisect` | `ctx.tools`, `ctx.systemPrompt`, `the bash or pwsh tool at call time` | `tool/call`, `a nested bash or pwsh tool call`, `tool/result` | - | bisect writes one script that runs `git bisect run` with the given command in a detached worktree under the repository's git directory, and dispatches it as one nested call of the bash tool (pwsh where bash is not registered) through `ctx.tools.execute`, so the sandbox, approvals, and hooks apply as they do to a direct shell call. The user's working tree, index, branch, and bisect state are never touched, and the worktree is removed at the end. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit`, `patch` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
@@ -3972,6 +3973,54 @@ The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and typ
 Source: [`packages/fs/tool-data-peek/src/index.ts`](../packages/fs/tool-data-peek/src/index.ts)
 
 data_peek reads a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file through ctx.fs and returns its structure (keys and types with how often each appears, array lengths, column types, tables and row counts) and a few sample rows. JSON Lines and delimited text are streamed, and SQLite is read page by page with its own reader, so neither is held whole. Nothing is written.
+
+<a id="eddym06traceagent-tool-bisect"></a>
+
+## `@eddym06/traceagent-tool-bisect`
+
+### `bisect`
+
+Find the commit that introduced a bug: runs git bisect in a separate worktree with a command that fails on the bug, and returns the first bad commit with its message, author, files, and diff.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "command": {
+      "type": "string",
+      "description": "Exits 0 when the code is good, non-zero when the bug is there, 125 to skip a commit. Runs in the same folder of each checked-out commit."
+    },
+    "good": {
+      "type": "string",
+      "description": "A commit, branch, or tag where the command passes."
+    },
+    "bad": {
+      "type": "string",
+      "description": "A commit, branch, or tag where it fails. Default HEAD."
+    },
+    "setup": {
+      "type": "string",
+      "description": "Runs at each commit before the command, such as an install or build; when it fails the commit is skipped."
+    },
+    "workdir": {
+      "type": "string",
+      "description": "The folder inside the repository to run in; relative to the workspace."
+    },
+    "timeoutMs": {
+      "type": "number",
+      "description": "Time limit for the whole bisect in milliseconds."
+    }
+  },
+  "required": [
+    "command",
+    "good"
+  ]
+}
+```
+
+Source: [`packages/shell/tool-bisect/src/index.ts`](../packages/shell/tool-bisect/src/index.ts)
+
+bisect writes one script that runs `git bisect run` with the given command in a detached worktree under the repository's git directory, and dispatches it as one nested call of the bash tool (pwsh where bash is not registered) through `ctx.tools.execute`, so the sandbox, approvals, and hooks apply as they do to a direct shell call. The user's working tree, index, branch, and bisect state are never touched, and the worktree is removed at the end.
 
 <a id="eddym06traceagent-tool-multi-file-edit"></a>
 

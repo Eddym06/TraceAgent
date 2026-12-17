@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolBisect from '@eddym06/traceagent-tool-bisect'
 import * as ToolDataPeek from '@eddym06/traceagent-tool-data-peek'
 import * as ToolTraceResolve from '@eddym06/traceagent-tool-trace-resolve'
 import * as ToolApiLookup from '@eddym06/traceagent-tool-api-lookup'
@@ -781,6 +782,18 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'data_peek reads a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file through ctx.fs and returns its structure (keys and types with how often each appears, array lengths, column types, tables and row counts) and a few sample rows. JSON Lines and delimited text are streamed, and SQLite is read page by page with its own reader, so neither is held whole. Nothing is written.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-bisect',
+    dir: 'tool-bisect',
+    source: 'packages/shell/tool-bisect/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'the bash or pwsh tool at call time'],
+    writes: ['tool/call', 'a nested bash or pwsh tool call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolBisect)
+    },
+    note:
+      'bisect writes one script that runs `git bisect run` with the given command in a detached worktree under the repository\'s git directory, and dispatches it as one nested call of the bash tool (pwsh where bash is not registered) through `ctx.tools.execute`, so the sandbox, approvals, and hooks apply as they do to a direct shell call. The user\'s working tree, index, branch, and bisect state are never touched, and the worktree is removed at the end.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

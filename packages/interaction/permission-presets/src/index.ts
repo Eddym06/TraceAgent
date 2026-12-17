@@ -157,20 +157,24 @@ const EMPTY_KNOBS: PermissionProjectionState = {
 /** Tools that always require human confirmation before execution under `stepwise` autonomy. */
 const STEPWISE_GATED_TOOLS: ReadonlySet<string> = new Set([
   'write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'patch',
-  'ast_replace', 'move_file', 'copy_file', 'bash', 'pwsh', 'run_code', 'run_chain',
+  'ast_replace', 'move_file', 'copy_file', 'bash', 'pwsh', 'run_code', 'run_chain', 'bisect',
 ])
 
 /** Shell tools whose command text the confirm rules read. */
-const SHELL_TOOLS: ReadonlySet<string> = new Set(['bash', 'pwsh', 'run_chain'])
+const SHELL_TOOLS: ReadonlySet<string> = new Set(['bash', 'pwsh', 'run_chain', 'bisect'])
+
+/** Tools asked about once for the whole call; the shell calls they dispatch underneath ask nothing more. */
+const ONE_APPROVAL_TOOLS: ReadonlySet<string> = new Set(['run_chain', 'bisect'])
 
 /**
  * The command text a confirm rule reads: `command` for bash and pwsh, every
  * step's command for run_chain (one line each), so a push or a delete hidden in
- * the middle of a chain still asks before the chain starts.
+ * the middle of a chain still asks before the chain starts, and bisect's command
+ * with its setup command.
  */
 function shellCommandText(args: unknown): string {
-  const { command, steps } = (args ?? {}) as { command?: unknown; steps?: unknown }
-  if (typeof command === 'string') return command
+  const { command, steps, setup } = (args ?? {}) as { command?: unknown; steps?: unknown; setup?: unknown }
+  if (typeof command === 'string') return typeof setup === 'string' ? `${setup}\n${command}` : command
   if (!Array.isArray(steps)) return ''
   return steps
     .map(step => (step as { command?: unknown } | null)?.command)
@@ -453,16 +457,16 @@ export class PermissionPresetService extends Service {
       apply: applyPermissionEvent,
       wire: { viewSchema: selectSchema, view: state => this.selectFor(state) },
     })
-    // A run_chain call is asked about once, for the whole chain, before it starts; the shell steps it
-    // dispatches under that call skip the step-by-step and confirm-before asks so one chain is one
-    // approval. The sandbox and the approval service's own policy still apply to every step.
+    // A run_chain or bisect call is asked about once, for the whole call, before it starts; the shell
+    // calls it dispatches underneath skip the step-by-step and confirm-before asks so one chain or one
+    // bisect is one approval. The sandbox and the approval service's own policy still apply to each.
     const runningChains = new Set<string>()
     ctx.on('tools/result', (exec) => {
-      if (exec.name === 'run_chain') runningChains.delete(exec.callId)
+      if (ONE_APPROVAL_TOOLS.has(exec.name)) runningChains.delete(exec.callId)
     })
     ctx.on('tools/pre-execute', async (exec, next) => {
       if (exec.agent === undefined) return next()
-      if (exec.name === 'run_chain' && exec.parent === undefined) runningChains.add(exec.callId)
+      if (ONE_APPROVAL_TOOLS.has(exec.name) && exec.parent === undefined) runningChains.add(exec.callId)
       else if (exec.parent !== undefined && runningChains.has(exec.rootCallId) && (exec.name === 'bash' || exec.name === 'pwsh')) return next()
       const state = this.permissionState(exec.agent.session)
       if (this.effectiveApproval(state) !== 'ask') return next()

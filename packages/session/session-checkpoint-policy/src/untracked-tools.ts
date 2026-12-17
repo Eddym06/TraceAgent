@@ -86,6 +86,7 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   pwsh: SHELL_NOT_TRACKED,
   // Each step of a chain is its own nested bash or pwsh call.
   run_chain: SHELL_NOT_TRACKED,
+  bisect: SHELL_NOT_TRACKED,
   run_code: CODE_EXEC_NOT_TRACKED,
   // The test suite is project code that may write anywhere.
   run_tests: CODE_EXEC_NOT_TRACKED,

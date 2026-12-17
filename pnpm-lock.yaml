@@ -1779,6 +1779,9 @@ importers:
       '@eddym06/traceagent-tool-bash':
         specifier: workspace:^
         version: link:../../shell/tool-bash
+      '@eddym06/traceagent-tool-bisect':
+        specifier: workspace:^
+        version: link:../../shell/tool-bisect
       '@eddym06/traceagent-tool-call-timeout-policy':
         specifier: workspace:^
         version: link:../../guard/timeout-policy
@@ -10574,6 +10577,43 @@ importers:
         specifier: workspace:^
         version: link:../../core/tools
 
+  packages/shell/tool-bisect:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-bash-local':
+        specifier: workspace:^
+        version: link:../bash-local
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-shell':
+        specifier: workspace:^
+        version: link:../shell
+      '@eddym06/traceagent-shell-env':
+        specifier: workspace:^
+        version: link:../shell-env
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tool-bash':
+        specifier: workspace:^
+        version: link:../tool-bash
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+
   packages/shell/tool-pwsh:
     dependencies:
       '@eddym06/schemastery':
@@ -13128,6 +13168,9 @@ importers:
       '@eddym06/traceagent-tool-bash-persistent':
         specifier: workspace:^
         version: link:../../packages/shell/tool-bash-persistent
+      '@eddym06/traceagent-tool-bisect':
+        specifier: workspace:^
+        version: link:../../packages/shell/tool-bisect
       '@eddym06/traceagent-tool-browser':
         specifier: workspace:^
         version: link:../../packages/browser/tool-browser

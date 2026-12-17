@@ -410,6 +410,22 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
       },
     }))
 
+    ctx.tools.register(defineContentToolFixture({
+      name: 'bisect',
+      description: 'bisect',
+      parameters: { command: { type: 'string', required: true }, setup: { type: 'string' }, good: { type: 'string', required: true } },
+      execute: async (_args, exec) => {
+        await ctx.tools.execute({
+          callId: ToolCallId(`${exec.callId}:bisect`), rootCallId: exec.rootCallId, name: 'bash',
+          arguments: { command: 'bisect script' },
+          ...exec.agent === undefined ? {} : { agent: exec.agent },
+          parent: exec.token,
+          signal: exec.signal,
+        })
+        return [{ type: 'text', text: 'bisect done' }]
+      },
+    }))
+
     const session = ctx.sessions.create(SessionId('chain-exec'))
     session.append('turn/start', { turn: 1 })
     const { agent } = await agentFor(ctx, session)
@@ -449,6 +465,19 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
     })
     expect(late.isError).toBe(false)
     expect(asked).toHaveLength(3)
+
+    // bisect is asked about once too, and a push in its setup asks before it starts.
+    await ctx.commands.execute(agent, '/autonomy guided', [], new AbortController().signal)
+    outcome = 'rejected'
+    const pushedSetup = await call('b1', 'bisect', { command: 'make test', setup: 'git push', good: 'v1' })
+    expect(pushedSetup.isError).toBe(true)
+    expect(asked).toHaveLength(4)
+    await ctx.commands.execute(agent, '/autonomy stepwise', [], new AbortController().signal)
+    outcome = 'allowed-once'
+    ran.length = 0
+    expect((await call('b2', 'bisect', { command: 'make test', good: 'v1' })).isError).toBe(false)
+    expect(ran).toEqual(['bisect script'])
+    expect(asked).toHaveLength(5)
     offApproval()
   })
 })
