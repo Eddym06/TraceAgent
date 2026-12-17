@@ -7,7 +7,8 @@ import { randomUUID } from 'node:crypto'
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { Agent } from '@eddym06/traceagent-agent'
-import type { TerminalReadResult, TerminalSessionId } from '@eddym06/traceagent-terminal'
+import { inputRequestOf, renderInputRequest } from '@eddym06/traceagent-terminal'
+import type { TerminalInputRequest, TerminalReadResult, TerminalSessionId } from '@eddym06/traceagent-terminal'
 import { deadline, timeoutOf } from '@eddym06/traceagent-timeout'
 import { defineTool } from '@eddym06/traceagent-tools'
 
@@ -19,6 +20,7 @@ const SHELL_RESET_MESSAGE = 'The persistent bash shell was reset; the next bash 
 // commands append `[Command finished with exit code N]` instead (see renderCaptured).
 const TIMEOUT_STATUS_MARKER = '[Command timed out or OOM]'
 const TIMEOUT_CODE = 'PERSISTENT_BASH_TIMEOUT'
+const INPUT_NEXT_STEP = 'This bash tool cannot answer prompts, so the command was interrupted with SIGINT. Rerun it without prompting, for example with a --yes flag or with the answer piped on stdin.'
 // One page is enough to find a just-emitted completion marker; the full
 // scrollback is assembled only when a command settles or needs partial output.
 const SCROLLBACK_PAGE_LINES = 1_000
@@ -176,6 +178,11 @@ function appendStatusMarker(content: string, marker: string | undefined): string
   return content.length === 0 ? marker : `${content}\n${marker}`
 }
 
+/** Append the shared notice for a command interrupted at an input prompt. */
+function withInputNotice(content: string, request: TerminalInputRequest | undefined): string {
+  return appendStatusMarker(content, request === undefined ? undefined : renderInputRequest(request, INPUT_NEXT_STEP))
+}
+
 function renderShellExitStatus(
   content: string,
   exitCode: number | null,
@@ -308,6 +315,8 @@ async function executeCommand(
   let first = true
   let fallback = ''
   let fallbackTruncated = false
+  // Set once a foreground program asked for input and was sent SIGINT.
+  let interruptedAt: TerminalInputRequest | undefined
 
   while (true) {
     // The shell may flip to exited between iterations (a fast `exit` can
@@ -348,7 +357,7 @@ async function executeCommand(
       return [
         // TODO: Report a timeout only; this signal does not establish an OOM.
         `Your command timed out after ${Math.round(timedOut.timeoutMs / 1000)} seconds or experienced an OOM error. Below is partial output:`,
-        appendStatusMarker(partial, TIMEOUT_STATUS_MARKER),
+        withInputNotice(appendStatusMarker(partial, TIMEOUT_STATUS_MARKER), interruptedAt),
         SHELL_RESET_MESSAGE,
       ].join('\n')
     }
@@ -358,7 +367,7 @@ async function executeCommand(
     }
     if (latest.text.includes(marker.end)) {
       const complete = commandOutput(retainedScrollback(ctx, owner, id, latest), marker)
-      if (complete !== undefined) return renderCaptured(complete, config.maxOutputChars)
+      if (complete !== undefined) return withInputNotice(renderCaptured(complete, config.maxOutputChars), interruptedAt)
     }
     if (result.sessionStatus.kind === 'exited') {
       return await respondToSessionExit(
@@ -370,11 +379,28 @@ async function executeCommand(
     // or an interactive child. Return what was captured instead of spinning
     // until the command deadline.
     if (result.waitReason === 'stdin_read') {
-      const snapshot = retainedScrollback(ctx, owner, id, latest)
-      return renderCaptured(
-        partialOutput(snapshot, marker, fallback, fallbackTruncated),
-        config.maxOutputChars,
-      )
+      const partial = partialOutput(retainedScrollback(ctx, owner, id, latest), marker, fallback, fallbackTruncated)
+      // The settled send's own output holds the prompt even while retained scrollback trails it.
+      const request = inputRequestOf(result, result.viewport.trim().length > 0 ? result.viewport : partial.text)
+      // A foreground program, not the shell, reads the terminal: the next bash
+      // call would be typed into it. Interrupt it once and let the shell return.
+      if (request !== undefined && interruptedAt === undefined) {
+        interruptedAt = request
+        try {
+          await ctx.terminals.signal(owner, id, 'SIGINT')
+          continue
+        } catch (_signalFailed) {
+          // Fall through to the reset below: the program still owns the terminal.
+        }
+      }
+      if (request !== undefined) {
+        await shells.reset(owner, 'persistent bash command kept waiting for input')
+        return [
+          withInputNotice(renderCaptured(partial, config.maxOutputChars), interruptedAt),
+          SHELL_RESET_MESSAGE,
+        ].join('\n')
+      }
+      return withInputNotice(renderCaptured(partial, config.maxOutputChars), interruptedAt)
     }
     await pause()
   }

@@ -3328,7 +3328,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/shell/tool-bash-persistent/src/index.ts:435`](../packages/shell/tool-bash-persistent/src/index.ts)
+Source: [`packages/shell/tool-bash-persistent/src/index.ts:461`](../packages/shell/tool-bash-persistent/src/index.ts)
 
 <a id="eddym06traceagent-tool-browser"></a>
 
@@ -3594,7 +3594,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/shell/tool-pwsh-persistent/src/index.ts:472`](../packages/shell/tool-pwsh-persistent/src/index.ts)
+Source: [`packages/shell/tool-pwsh-persistent/src/index.ts:506`](../packages/shell/tool-pwsh-persistent/src/index.ts)
 
 <a id="eddym06traceagent-tool-ralph"></a>
 
