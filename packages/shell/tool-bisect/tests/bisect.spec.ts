@@ -121,7 +121,8 @@ async function untouched(root: string, head: string): Promise<void> {
   expect(existsSync(join(root, '.git', 'BISECT_LOG'))).toBe(false)
 }
 
-describe('bisect', { timeout: 30_000 }, () => {
+// Each case runs git at several commits; a Windows coverage runner can be five times slower than usual.
+describe('bisect', { timeout: 120_000 }, () => {
   it('adds its prompt section and finds the first bad commit without touching the working tree', async () => {
     const root = await repo()
     const head = git(root, 'rev-parse', 'HEAD')
