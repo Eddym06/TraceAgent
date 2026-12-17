@@ -698,10 +698,14 @@ export interface Config {
   maxScanFiles?: number
   /** Total time the importer search of one check may take, in milliseconds. */
   scanBudgetMs?: number
+  /** Also check the files of each watched call right after it returns, and attach new errors to its result. */
+  afterEachEdit?: boolean
+  /** Total time the check after one call may take, in milliseconds. */
+  afterEditBudgetMs?: number
 }
 ```
 
-Source: [`packages/guard/edit-diagnostics/src/index.ts:48`](../packages/guard/edit-diagnostics/src/index.ts)
+Source: [`packages/guard/edit-diagnostics/src/index.ts:49`](../packages/guard/edit-diagnostics/src/index.ts)
 
 <a id="eddym06traceagent-edit-validation"></a>
 
@@ -1809,7 +1813,7 @@ export interface LspLocalServerConfig {
 }
 ```
 
-Source: [`packages/lsp/lsp-stdio/src/index.ts:94`](../packages/lsp/lsp-stdio/src/index.ts)
+Source: [`packages/lsp/lsp-stdio/src/index.ts:96`](../packages/lsp/lsp-stdio/src/index.ts)
 
 <a id="eddym06traceagent-mcp-client"></a>
 
@@ -3143,7 +3147,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:247`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:248`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3511,10 +3515,14 @@ export interface Config {
   maxResultChars?: number
   /** Tool-call timeout budget in ms (default 60000). */
   timeoutMs?: number
+  /** Largest number of files one `lsp_rename` may change before it fails instead (default 200). */
+  maxRenameFiles?: number
+  /** Largest size, in bytes, of each file `lsp_rename` reads (default 4 MiB). */
+  maxRenameFileBytes?: number
 }
 ```
 
-Source: [`packages/lsp/tool-lsp/src/index.ts:75`](../packages/lsp/tool-lsp/src/index.ts)
+Source: [`packages/lsp/tool-lsp/src/index.ts:104`](../packages/lsp/tool-lsp/src/index.ts)
 
 <a id="eddym06traceagent-tool-present"></a>
 

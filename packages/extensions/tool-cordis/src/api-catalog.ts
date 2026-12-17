@@ -1456,7 +1456,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
     key: 'lsp',
     summary: 'The LSP capability seam (`ctx.lsp`).',
-    description: 'The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query execution; exposes exactly the six operations and no protocol escape hatch.',
+    description: 'The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query execution; exposes exactly the eight operations and no protocol escape hatch.',
     methods: [
       {
         signature: 'registerProvider(provider: LspProvider): () => void',
@@ -5159,6 +5159,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface LspDocumentSymbol {\n    readonly name: string;\n    readonly kind: LspSymbolKind;\n    readonly range: LspRange;\n    readonly selectionRange: LspRange;\n    readonly detail?: string;\n    readonly children: readonly LspDocumentSymbol[];\n}',
   },
   {
+    name: 'LspFileEdit',
+    declaration: 'export interface LspFileEdit {\n    readonly uri: string;\n    readonly edits: readonly LspTextEdit[];\n}',
+  },
+  {
     name: 'LspHover',
     declaration: 'export interface LspHover {\n    readonly contents: string;\n    readonly range?: LspRange;\n}',
   },
@@ -5168,7 +5172,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LspOperation',
-    declaration: 'export type LspOperation = \'goToDefinition\' | \'findReferences\' | \'goToImplementation\' | \'hover\' | \'getDiagnostics\' | \'getFileOutline\';',
+    declaration: 'export type LspOperation = \'goToDefinition\' | \'findReferences\' | \'goToImplementation\' | \'hover\' | \'getDiagnostics\' | \'getFileOutline\' | \'findWorkspaceSymbols\' | \'rename\';',
   },
   {
     name: 'LspPosition',
@@ -5188,11 +5192,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LspQueryRequest',
-    declaration: 'export interface LspQueryRequest {\n    readonly operation: LspOperation;\n    readonly filePath: string;\n    readonly position?: LspPosition;\n    readonly workspaceRoot: string;\n}',
+    declaration: 'export interface LspQueryRequest {\n    readonly operation: LspOperation;\n    readonly filePath: string;\n    readonly position?: LspPosition;\n    readonly newName?: string;\n    readonly query?: string;\n    readonly workspaceRoot: string;\n}',
   },
   {
     name: 'LspQueryResult',
-    declaration: 'export type LspQueryResult = {\n    readonly kind: \'locations\';\n    readonly locations: readonly LspLocation[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'hover\';\n    readonly hover: LspHover | null;\n} | {\n    readonly kind: \'diagnostics\';\n    readonly diagnostics: readonly LspDiagnostic[];\n} | {\n    readonly kind: \'symbols\';\n    readonly symbols: readonly LspDocumentSymbol[];\n};',
+    declaration: 'export type LspQueryResult = {\n    readonly kind: \'locations\';\n    readonly locations: readonly LspLocation[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'hover\';\n    readonly hover: LspHover | null;\n} | {\n    readonly kind: \'diagnostics\';\n    readonly diagnostics: readonly LspDiagnostic[];\n} | {\n    readonly kind: \'symbols\';\n    readonly symbols: readonly LspDocumentSymbol[];\n} | {\n    readonly kind: \'workspaceSymbols\';\n    readonly symbols: readonly LspWorkspaceSymbol[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'workspaceEdit\';\n    readonly changes: readonly LspFileEdit[];\n    readonly resolvedWorkspaceUri: string;\n};',
   },
   {
     name: 'LspRange',
@@ -5201,6 +5205,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'LspSymbolKind',
     declaration: 'export type LspSymbolKind = \'file\' | \'module\' | \'namespace\' | \'package\' | \'class\' | \'method\' | \'property\' | \'field\' | \'constructor\' | \'enum\' | \'interface\' | \'function\' | \'variable\' | \'constant\' | \'struct\' | \'event\' | \'operator\' | \'typeParameter\' | \'other\';',
+  },
+  {
+    name: 'LspTextEdit',
+    declaration: 'export interface LspTextEdit {\n    readonly range: LspRange;\n    readonly newText: string;\n}',
+  },
+  {
+    name: 'LspWorkspaceSymbol',
+    declaration: 'export interface LspWorkspaceSymbol {\n    readonly name: string;\n    readonly kind: LspSymbolKind;\n    readonly uri: string;\n    readonly range?: LspRange;\n    readonly containerName?: string;\n}',
   },
   {
     name: 'ManualCompactAgentContext',

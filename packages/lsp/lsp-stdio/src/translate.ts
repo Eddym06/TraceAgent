@@ -9,11 +9,14 @@ import type {
   LspDiagnostic,
   LspDiagnosticSeverity,
   LspDocumentSymbol,
+  LspFileEdit,
   LspHover,
   LspLocation,
   LspOperation,
   LspRange,
   LspSymbolKind,
+  LspTextEdit,
+  LspWorkspaceSymbol,
 } from '@eddym06/traceagent-lsp'
 import { LspError } from '@eddym06/traceagent-lsp'
 import { assertNever } from '@eddym06/traceagent-util-values'
@@ -31,11 +34,15 @@ import type {
   WireRange,
   WireServerCapabilities,
   WireSymbolInformation,
+  WireTextDocumentEdit,
   WireTextDocumentSyncKind,
+  WireTextEdit,
+  WireWorkspaceEdit,
+  WireWorkspaceSymbol,
 } from './protocol.ts'
 
 /**
- * The `textDocument/*` request method for each LSP operation.
+ * The request method for each LSP operation.
  * @param operation - the LSP operation to map.
  * @returns the LSP request method name.
  */
@@ -47,6 +54,8 @@ export function requestMethod(operation: LspOperation): string {
     case 'hover': return 'textDocument/hover'
     case 'getDiagnostics': return 'textDocument/diagnostic'
     case 'getFileOutline': return 'textDocument/documentSymbol'
+    case 'findWorkspaceSymbols': return 'workspace/symbol'
+    case 'rename': return 'textDocument/rename'
     /* v8 ignore next -- exhaustive over the closed LspOperation union; unreachable. */
     default: return assertNever(operation, 'requestMethod')
   }
@@ -61,6 +70,8 @@ function capabilityValue(capabilities: WireServerCapabilities, operation: LspOpe
     case 'hover': return capabilities.hoverProvider
     case 'getDiagnostics': return capabilities.diagnosticProvider
     case 'getFileOutline': return capabilities.documentSymbolProvider
+    case 'findWorkspaceSymbols': return capabilities.workspaceSymbolProvider
+    case 'rename': return capabilities.renameProvider
     /* v8 ignore next -- exhaustive over the closed LspOperation union; unreachable. */
     default: return assertNever(operation, 'capabilityValue')
   }
@@ -285,6 +296,106 @@ export function normalizeDocumentSymbols(payload: unknown): LspDocumentSymbol[] 
     }
     return normalized
   })
+}
+
+/**
+ * Normalize a `workspace/symbol` payload.
+ *
+ * A server answers with the flat `SymbolInformation[]` or the newer `WorkspaceSymbol[]`, whose
+ * location may omit the range; `null` means no match. A record without a name or a document URI
+ * is malformed: answering about it would point the caller at nothing.
+ *
+ * @param payload - the raw result.
+ * @returns the normalized symbols, in server order.
+ * @throws {LspError} `LSP_MALFORMED_RESPONSE` when the payload is not an array of symbol records.
+ */
+export function normalizeWorkspaceSymbols(payload: unknown): LspWorkspaceSymbol[] {
+  if (payload === null) return []
+  if (!Array.isArray(payload)) {
+    throw malformedResponse('findWorkspaceSymbols received a result that is not an array of symbols')
+  }
+  return payload.map((entry) => {
+    const record = (entry ?? {}) as Partial<WireWorkspaceSymbol>
+    if (typeof record.name !== 'string' || record.name.length === 0) {
+      throw malformedResponse('findWorkspaceSymbols received a symbol without a name')
+    }
+    const location = record.location
+    if (location === undefined || typeof location.uri !== 'string') {
+      throw malformedResponse('findWorkspaceSymbols received a symbol without a document')
+    }
+    return {
+      name: record.name,
+      kind: symbolKindName(record.kind),
+      uri: location.uri,
+      ...isRange(location.range) ? { range: toRange(location.range) } : {},
+      ...typeof record.containerName === 'string' && record.containerName.length > 0
+        ? { containerName: record.containerName }
+        : {},
+    }
+  })
+}
+
+/**
+ * Normalize the `WorkspaceEdit` a `textDocument/rename` answers with.
+ *
+ * Both encodings are read: the `changes` map and `documentChanges` of `TextDocumentEdit`s. A
+ * resource operation (create, rename, or delete a file) is rejected rather than skipped, because
+ * applying only the text half of such an edit would leave the workspace inconsistent. Edits for the
+ * same document are merged in server order. `null` means the server found nothing to rename.
+ *
+ * @param payload - the raw result.
+ * @returns one entry per document, in first-seen order.
+ * @throws {LspError} `LSP_MALFORMED_RESPONSE` for a payload this host cannot apply exactly.
+ */
+export function normalizeWorkspaceEdit(payload: unknown): LspFileEdit[] {
+  if (payload === null) return []
+  if (typeof payload !== 'object' || Array.isArray(payload)) {
+    throw malformedResponse('rename received a result that is not a workspace edit')
+  }
+  const edit = payload as WireWorkspaceEdit
+  const byUri = new Map<string, LspTextEdit[]>()
+  const add = (uri: unknown, edits: unknown): void => {
+    if (typeof uri !== 'string' || uri.length === 0) {
+      throw malformedResponse('rename received an edit without a document')
+    }
+    if (!Array.isArray(edits)) {
+      throw malformedResponse('rename received a document edit without an edit list')
+    }
+    let list = byUri.get(uri)
+    if (list === undefined) {
+      list = []
+      byUri.set(uri, list)
+    }
+    for (const item of edits) list.push(toTextEdit(item))
+  }
+  if (edit.documentChanges !== undefined) {
+    if (!Array.isArray(edit.documentChanges)) {
+      throw malformedResponse('rename received documentChanges that is not an array')
+    }
+    for (const change of edit.documentChanges) {
+      const record = (change ?? {}) as Partial<WireTextDocumentEdit> & { kind?: unknown }
+      if (record.kind !== undefined) {
+        throw malformedResponse('rename asked to create, move, or delete a file, which this host does not apply')
+      }
+      add(record.textDocument?.uri, record.edits)
+    }
+  } else if (edit.changes !== undefined) {
+    const changes: unknown = edit.changes
+    if (changes === null || typeof changes !== 'object') {
+      throw malformedResponse('rename received changes that is not a map of documents')
+    }
+    for (const [uri, edits] of Object.entries(changes)) add(uri, edits)
+  }
+  return [...byUri].map(([uri, edits]) => ({ uri, edits }))
+}
+
+/** Read one `TextEdit`, or fail loud on a record that names no exact span or replacement. */
+function toTextEdit(value: unknown): LspTextEdit {
+  const record = (value ?? {}) as Partial<WireTextEdit>
+  if (!isRange(record.range) || typeof record.newText !== 'string') {
+    throw malformedResponse('rename received a text edit without a range or replacement')
+  }
+  return { range: toRange(record.range), newText: record.newText }
 }
 
 /** Convert a wire range to the seam's range (structurally identical, but re-shaped as `readonly`). */

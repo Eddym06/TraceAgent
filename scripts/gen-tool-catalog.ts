@@ -465,15 +465,20 @@ const TOOL_PACKAGES: ToolPackage[] = [
     pkg: '@eddym06/traceagent-tool-lsp',
     dir: 'tool-lsp',
     source: 'packages/lsp/tool-lsp/src/index.ts',
-    requires: ['ctx.tools', 'ctx.lsp', 'ctx.systemPrompt'],
-    writes: ['tool/call', 'tool/result'],
+    requires: ['ctx.tools', 'ctx.lsp', 'ctx.systemPrompt', 'ctx.fs (lsp_rename)', 'ctx.executionSafety (lsp_rename)', 'ctx.editValidation (lsp_rename)'],
+    writes: ['tool/call', 'fs/observed after a successful lsp_rename', 'tool/result'],
     async mount(ctx) {
-      // The tool registers from the seam alone; the schema does not depend on any provider.
+      // The lsp tool registers from the seam alone; the schema does not depend on any provider.
+      // lsp_rename writes files, so it waits for the fs, execution-safety, and edit-validation seams.
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(LocalSubprocessRuntime)
+      await ctx.plugin(ExecutionSafety)
+      await ctx.plugin(EditValidation)
       await ctx.plugin(Lsp)
       await ctx.plugin(ToolLsp)
     },
     note:
-      'The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema.',
+      'The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. lsp_rename asks the server for a rename edit and applies every file or none inside an execution-safety transaction; `preview` reports the files without writing.',
   },
   {
     pkg: '@eddym06/traceagent-tool-ralph',

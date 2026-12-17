@@ -3,6 +3,8 @@ import {
   negotiatePositionEncoding,
   normalizeHover,
   normalizeLocations,
+  normalizeWorkspaceEdit,
+  normalizeWorkspaceSymbols,
   requestMethod,
   supportsOperation,
   supportsTransientOpen,
@@ -17,6 +19,78 @@ describe('requestMethod', () => {
     expect(requestMethod('findReferences')).toBe('textDocument/references')
     expect(requestMethod('goToImplementation')).toBe('textDocument/implementation')
     expect(requestMethod('hover')).toBe('textDocument/hover')
+    expect(requestMethod('findWorkspaceSymbols')).toBe('workspace/symbol')
+    expect(requestMethod('rename')).toBe('textDocument/rename')
+  })
+
+  it('reads the workspace symbol and rename capabilities', () => {
+    const caps: WireServerCapabilities = { workspaceSymbolProvider: true, renameProvider: { prepareProvider: true } }
+    expect(supportsOperation(caps, 'findWorkspaceSymbols')).toBe(true)
+    expect(supportsOperation(caps, 'rename')).toBe(true)
+    expect(supportsOperation({}, 'rename')).toBe(false)
+  })
+})
+
+describe('normalizeWorkspaceSymbols', () => {
+  it('reads both the flat and the lazy-range forms, keeping a container name', () => {
+    expect(normalizeWorkspaceSymbols([
+      { name: 'Foo', kind: 5, location: { uri: 'file:///a.ts', range: RANGE }, containerName: 'mod' },
+      { name: 'bar', kind: 12, location: { uri: 'file:///b.ts' }, containerName: '' },
+    ])).toEqual([
+      { name: 'Foo', kind: 'class', uri: 'file:///a.ts', range: RANGE, containerName: 'mod' },
+      { name: 'bar', kind: 'function', uri: 'file:///b.ts' },
+    ])
+  })
+
+  it('reads null as no match', () => {
+    expect(normalizeWorkspaceSymbols(null)).toEqual([])
+  })
+
+  it('rejects a payload that is not a symbol list or a record without a name or document', () => {
+    expect(() => normalizeWorkspaceSymbols({})).toThrow(/not an array of symbols/)
+    expect(() => normalizeWorkspaceSymbols([{ kind: 5, location: { uri: 'file:///a.ts' } }])).toThrow(/without a name/)
+    expect(() => normalizeWorkspaceSymbols([null])).toThrow(/without a name/)
+    expect(() => normalizeWorkspaceSymbols([{ name: 'x', kind: 5 }])).toThrow(/without a document/)
+  })
+})
+
+describe('normalizeWorkspaceEdit', () => {
+  const edit = { range: RANGE, newText: 'renamed' }
+
+  it('reads the changes map', () => {
+    expect(normalizeWorkspaceEdit({ changes: { 'file:///a.ts': [edit], 'file:///b.ts': [edit, edit] } })).toEqual([
+      { uri: 'file:///a.ts', edits: [edit] },
+      { uri: 'file:///b.ts', edits: [edit, edit] },
+    ])
+  })
+
+  it('reads documentChanges and merges edits for one document in server order', () => {
+    const second = { range: { start: { line: 4, character: 0 }, end: { line: 4, character: 1 } }, newText: 'z' }
+    expect(normalizeWorkspaceEdit({
+      documentChanges: [
+        { textDocument: { uri: 'file:///a.ts', version: 1 }, edits: [edit] },
+        { textDocument: { uri: 'file:///a.ts', version: null }, edits: [second] },
+      ],
+      changes: { 'file:///ignored.ts': [edit] },
+    })).toEqual([{ uri: 'file:///a.ts', edits: [edit, second] }])
+  })
+
+  it('reads null or an edit with no changes as nothing to rename', () => {
+    expect(normalizeWorkspaceEdit(null)).toEqual([])
+    expect(normalizeWorkspaceEdit({})).toEqual([])
+  })
+
+  it('rejects edits this host cannot apply exactly', () => {
+    expect(() => normalizeWorkspaceEdit('x')).toThrow(/not a workspace edit/)
+    expect(() => normalizeWorkspaceEdit([])).toThrow(/not a workspace edit/)
+    expect(() => normalizeWorkspaceEdit({ documentChanges: {} })).toThrow(/documentChanges that is not an array/)
+    expect(() => normalizeWorkspaceEdit({ documentChanges: [{ kind: 'rename', oldUri: 'file:///a', newUri: 'file:///b' }] })).toThrow(/create, move, or delete/)
+    expect(() => normalizeWorkspaceEdit({ documentChanges: [null] })).toThrow(/without a document/)
+    expect(() => normalizeWorkspaceEdit({ documentChanges: [{ textDocument: { uri: 'file:///a.ts' } }] })).toThrow(/without an edit list/)
+    expect(() => normalizeWorkspaceEdit({ changes: null })).toThrow(/not a map of documents/)
+    expect(() => normalizeWorkspaceEdit({ changes: { '': [edit] } })).toThrow(/without a document/)
+    expect(() => normalizeWorkspaceEdit({ changes: { 'file:///a.ts': [{ range: RANGE }] } })).toThrow(/without a range or replacement/)
+    expect(() => normalizeWorkspaceEdit({ changes: { 'file:///a.ts': [null] } })).toThrow(/without a range or replacement/)
   })
 })
 

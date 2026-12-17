@@ -24,14 +24,14 @@ The lsp group lets agents work with code through language servers: go to definit
 
 | Package | Role | ctx key |
 |---|---|---|
-| [`lsp/`](lsp/README.md) | Defines the code-navigation service: provider selection by file extension, six normalized read-only operations over a cursor or a document, and structured errors | `ctx.lsp` |
+| [`lsp/`](lsp/README.md) | Defines the code-navigation service: provider selection by file extension, eight normalized operations over a cursor, a document, or the workspace, and structured errors | `ctx.lsp` |
 | [`lsp-stdio/`](lsp-stdio/README.md) | Drives configured stdio language-server commands as providers over `ctx.fs` and `ctx.subprocess` | registers on `ctx.lsp` |
 | [`lsp-defaults/`](lsp-defaults/README.md) | Mounts the packaged TypeScript server and optional PATH-detected servers, omitting each one that cannot start | registers on `ctx.lsp` |
 | [`tool-lsp/`](tool-lsp/README.md) | Exposes precise code navigation, diagnostics, and outlines to the model through the `lsp` tool | registers on `ctx.tools` |
 
 Providers register capabilities, not tools: `tool-lsp` is the only owner of the model-facing name, schema, prompt guidance, and presentation, so swapping a provider never changes how the model asks for navigation.
 
-An operation belongs to one of two families, and the request says which. `goToDefinition`, `findReferences`, `goToImplementation`, and `hover` answer about a cursor and carry a position; `getDiagnostics` and `getFileOutline` answer about a whole document and carry none. A provider rejects a cursor operation that arrives without one rather than inventing a position, because a fabricated cursor would answer about the wrong node.
+An operation belongs to one of two families, and the request says which. `goToDefinition`, `findReferences`, `goToImplementation`, and `hover` answer about a cursor and carry a position; `getDiagnostics` and `getFileOutline` answer about a whole document and carry none. `rename` takes a cursor and a new name and returns edits without writing them, and `findWorkspaceSymbols` takes a query and searches the whole project. A provider rejects a cursor operation that arrives without one rather than inventing a position, because a fabricated cursor would answer about the wrong node.
 
 -----
 

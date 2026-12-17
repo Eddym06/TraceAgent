@@ -272,6 +272,29 @@ describe('LspInstance query and abort', () => {
     expect(instance.dead).toBe(true)
   })
 
+  it('sends a workspace symbol query and normalizes the answer', async () => {
+    const instance = makeInstance({ LSP_FAKE_CAPS: JSON.stringify({ workspaceSymbolProvider: true }) })
+    const source = await readHostSource(fs, 'a.ts', { target: await fs.resolve(ws), canonicalPath: ws, fileUrl: pathToFileURL(ws).href }, 4_000_000)
+    await expect(instance.query({ operation: 'findWorkspaceSymbols', filePath: 'a.ts', query: 'Widget', workspaceRoot: ws, languageId: 'typescript' }, source))
+      .resolves.toEqual({ kind: 'workspaceSymbols', symbols: [{ name: 'Widget', kind: 'function', uri: 'file:///echo.ts' }], resolvedWorkspaceUri: pathToFileURL(ws).href })
+    await expect(instance.query({ operation: 'findWorkspaceSymbols', filePath: 'a.ts', query: '  ', workspaceRoot: ws, languageId: 'typescript' }, source))
+      .rejects.toMatchObject({ code: 'LSP_INVALID_QUERY' })
+  })
+
+  it('sends a rename with its cursor and new name and normalizes the workspace edit', async () => {
+    const instance = makeInstance({ LSP_FAKE_CAPS: JSON.stringify({ renameProvider: true }) })
+    const source = await readHostSource(fs, 'a.ts', { target: await fs.resolve(ws), canonicalPath: ws, fileUrl: pathToFileURL(ws).href }, 4_000_000)
+    const position = { line: 0, character: 6 }
+    await expect(instance.query({ operation: 'rename', filePath: 'a.ts', position, newName: 'y', workspaceRoot: ws, languageId: 'typescript' }, source))
+      .resolves.toEqual({
+        kind: 'workspaceEdit',
+        changes: [{ uri: source.fileUrl, edits: [{ range: { start: position, end: position }, newText: 'y' }] }],
+        resolvedWorkspaceUri: pathToFileURL(ws).href,
+      })
+    await expect(instance.query({ operation: 'rename', filePath: 'a.ts', position, workspaceRoot: ws, languageId: 'typescript' }, source))
+      .rejects.toMatchObject({ code: 'LSP_INVALID_QUERY' })
+  })
+
   it('rejects when the server lacks the operation capability', async () => {
     const instance = makeInstance({ LSP_FAKE_CAPS: JSON.stringify({ definitionProvider: false }), LSP_FAKE_DEF: 'null' })
     await expect(run(instance, 'goToDefinition')).rejects.toThrow(/does not support goToDefinition/)

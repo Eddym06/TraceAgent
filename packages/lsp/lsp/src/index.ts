@@ -1,13 +1,13 @@
 /**
  * Service Definition for the LSP capability seam (`ctx.lsp`): a language-server provider registry and per-query,
- * order-independent selection over normalized goToDefinition/findReferences/goToImplementation/
- * hover queries.
+ * order-independent selection over normalized navigation, hover, diagnostics, outline,
+ * workspace-symbol, and rename queries.
  *
  * A provider reserves a branded id and an exclusive set of file extensions atomically:
  * {@link Lsp.registerProvider} validates and conflict-checks everything before mutating, so an
  * invalid or conflicting registration publishes nothing, and its disposer releases every
  * reservation together. Selection routes a query by the file's final extension; it never depends on
- * registration order. The seam exposes exactly the four operations and no JSON-RPC escape hatch.
+ * registration order. The seam exposes exactly the eight operations and no JSON-RPC escape hatch.
  * @module @eddym06/traceagent-lsp
  */
 
@@ -28,6 +28,7 @@ export type {
   LspDiagnosticSeverity,
   LspDocumentOperation,
   LspDocumentSymbol,
+  LspFileEdit,
   LspHover,
   LspLocation,
   LspOperation,
@@ -40,6 +41,9 @@ export type {
   LspRange,
   LspService,
   LspSymbolKind,
+  LspTextEdit,
+  LspWorkspaceOperation,
+  LspWorkspaceSymbol,
 } from './types.ts'
 
 declare module '@eddym06/cordis' {

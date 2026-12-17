@@ -82,11 +82,11 @@ describe('tool-lsp registration', () => {
     expect(ctx.tools.get('lsp')?.timeoutMs).toBe(5000)
   })
 
-  it('exposes exactly the six operations in the schema enum', async () => {
+  it('exposes exactly the seven read-only operations in the schema enum', async () => {
     const { ctx } = await mount(stubProvider(() => okLocations))
     const schema = ctx.tools.get('lsp')?.parameters as { properties: { operation: { enum: string[] } } }
     expect(schema.properties.operation.enum).toEqual([
-      'goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'getDiagnostics', 'getFileOutline',
+      'goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'getDiagnostics', 'getFileOutline', 'findWorkspaceSymbols',
     ])
   })
 
@@ -125,6 +125,30 @@ describe('tool-lsp execution', () => {
       position: { line: 2, character: 4 },
       workspaceRoot,
     })
+  })
+
+  it('searches workspace symbols with the query and renders them relative to the workspace', async () => {
+    const provider = stubProvider(() => ({
+      kind: 'workspaceSymbols',
+      symbols: [{ name: 'Widget', kind: 'class', uri: pathToFileURL(join(workspaceRoot, 'w.ts')).href, range: { start: { line: 0, character: 6 }, end: { line: 0, character: 12 } } }],
+      resolvedWorkspaceUri: pathToFileURL(workspaceRoot).href,
+    }))
+    const { ctx } = await mount(provider)
+    const result = await call(ctx, { operation: 'findWorkspaceSymbols', file_path: 'a.ts', query: 'Widget' }, workspaceRoot)
+    expect(provider.seen[0]).toMatchObject({ operation: 'findWorkspaceSymbols', query: 'Widget' })
+    expect(provider.seen[0]?.position).toBeUndefined()
+    expect(result).toMatchObject({
+      isError: false,
+      content: [{ type: 'text', text: 'w.ts:1:7 class Widget' }],
+      value: { kind: 'workspaceSymbols', symbols: [{ name: 'Widget', kind: 'class', path: 'w.ts', line: 1, character: 7 }] },
+    })
+  })
+
+  it('fails when a provider answers a query with a workspace edit it did not ask for', async () => {
+    const { ctx } = await mount(stubProvider(() => ({ kind: 'workspaceEdit', changes: [], resolvedWorkspaceUri: pathToFileURL(workspaceRoot).href })))
+    const result = await call(ctx, { operation: 'hover', file_path: 'a.ts', line: 1, character: 1 }, workspaceRoot)
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('workspace edit it did not ask for')
   })
 
   it('renders locations relative to the workspace', async () => {

@@ -535,25 +535,30 @@
     },
     {
       "name": "lsp",
-      "description": "Query a language server for precise code intelligence. operation is one of goToDefinition, findReferences, goToImplementation, hover, getDiagnostics, getFileOutline. The first four need line and character, one-based UTF-16 cursor coordinates; getDiagnostics and getFileOutline take only the file. findReferences includes the declaration.",
+      "description": "Query a language server for precise code intelligence. operation is one of goToDefinition, findReferences, goToImplementation, hover, getDiagnostics, getFileOutline, findWorkspaceSymbols. The first four need line and character, one-based UTF-16 cursor coordinates; getDiagnostics and getFileOutline take only the file; findWorkspaceSymbols needs query and searches the whole project, using file_path only to pick the language. findReferences includes the declaration.",
       "parameters": {
         "type": "object",
         "properties": {
           "operation": {
             "type": "string",
-            "description": "goToDefinition, findReferences, goToImplementation, hover, getDiagnostics, or getFileOutline.",
+            "description": "goToDefinition, findReferences, goToImplementation, hover, getDiagnostics, getFileOutline, or findWorkspaceSymbols.",
             "enum": [
               "goToDefinition",
               "findReferences",
               "goToImplementation",
               "hover",
               "getDiagnostics",
-              "getFileOutline"
+              "getFileOutline",
+              "findWorkspaceSymbols"
             ]
           },
           "file_path": {
             "type": "string",
-            "description": "The source file to query, relative to the workspace or absolute."
+            "description": "The source file to query, relative to the workspace or absolute. For findWorkspaceSymbols, any source file of the language to search."
+          },
+          "query": {
+            "type": "string",
+            "description": "Symbol name or part of one; required for findWorkspaceSymbols, ignored otherwise."
           },
           "line": {
             "type": "number",
@@ -567,6 +572,41 @@
         "required": [
           "operation",
           "file_path"
+        ]
+      }
+    },
+    {
+      "name": "lsp_rename",
+      "description": "Rename a symbol everywhere it is used, through the language server. Put the cursor (one-based line and UTF-16 character) on the symbol's name; the server finds every reference and every file changes together or none does. preview reports what would change without writing.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "The file holding the cursor, relative to the workspace or absolute."
+          },
+          "line": {
+            "type": "number",
+            "description": "One-based line of the symbol's name."
+          },
+          "character": {
+            "type": "number",
+            "description": "One-based UTF-16 column inside the symbol's name."
+          },
+          "new_name": {
+            "type": "string",
+            "description": "The new identifier."
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "Report the files and edit counts without changing anything. Defaults to false."
+          }
+        },
+        "required": [
+          "file_path",
+          "line",
+          "character",
+          "new_name"
         ]
       }
     },

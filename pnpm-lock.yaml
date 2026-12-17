@@ -8804,6 +8804,15 @@ importers:
       '@eddym06/traceagent-agent':
         specifier: workspace:^
         version: link:../../core/agent
+      '@eddym06/traceagent-edit-validation':
+        specifier: workspace:^
+        version: link:../../guard/edit-validation
+      '@eddym06/traceagent-execution-safety':
+        specifier: workspace:^
+        version: link:../../guard/execution-safety
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
       '@eddym06/traceagent-fs-local':
         specifier: workspace:^
         version: link:../../fs/fs-local

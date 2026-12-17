@@ -30,7 +30,7 @@ The `ta` base bundle mounts the guard, so there is nothing to wire. Tune it when
 ```yaml
 - name: '@eddym06/traceagent-edit-diagnostics'
   config:
-    tools: [edit, write, replace_lines, multi_file_edit, ast_replace]
+    tools: [edit, write, replace_lines, multi_file_edit, ast_replace, lsp_rename]
     maxFiles: 8
     maxDiagnostics: 10
     maxFileBytes: 1000000
@@ -46,7 +46,7 @@ The `ta` base bundle mounts the guard, so there is nothing to wire. Tune it when
 
 | Field | Default | Meaning |
 |---|---|---|
-| `tools` | `edit`, `write`, `replace_lines`, `multi_file_edit`, `ast_replace` | Tools whose edits are checked: the files their `file_path` or `edits[].file_path` arguments name, and every file they write through the filesystem seam |
+| `tools` | `edit`, `write`, `replace_lines`, `multi_file_edit`, `ast_replace`, `lsp_rename` | Tools whose edits are checked: the files their `file_path` or `edits[].file_path` arguments name, and every file they write through the filesystem seam |
 | `maxFiles` | `8` | Most files checked in one turn; further files are skipped |
 | `maxDiagnostics` | `10` | Most errors quoted in one message; the rest are counted |
 | `maxFileBytes` | `1000000` | A larger file is not read or checked |
@@ -101,6 +101,8 @@ New errors go to the model with `agent.steer`, which the session log records as 
 #### What the model sees
 
 When a watched call introduced errors in the files it changed, the model receives this message right after that call's result, as a user-role message the session log records. Rows have the same form as the steer message below.
+
+##### After-edit message
 
 ```markdown
 This edit introduced errors that were not in these files before. Fix them before you continue:

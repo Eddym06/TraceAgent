@@ -54,12 +54,23 @@ process.on('SIGTERM', () => {
   process.exit(0)
 })
 
-function resultFor(method: string): unknown {
+function resultFor(method: string, params: unknown): unknown {
   switch (method) {
     case 'textDocument/definition': return envJson('LSP_FAKE_DEF', null)
     case 'textDocument/references': return envJson('LSP_FAKE_REFS', null)
     case 'textDocument/implementation': return envJson('LSP_FAKE_IMPL', null)
     case 'textDocument/diagnostic': return envJson('LSP_FAKE_DIAG', { kind: 'full', items: [] })
+    case 'workspace/symbol': {
+      // Echo the query back as a symbol name so a test can assert exactly what was sent.
+      const { query } = params as { query: string }
+      return envJson('LSP_FAKE_WS_SYMBOLS', [{ name: query, kind: 12, location: { uri: 'file:///echo.ts' } }])
+    }
+    case 'textDocument/rename': {
+      // Echo the cursor and the new name back as a one-edit workspace edit.
+      type RenameParams = { textDocument: { uri: string }; position: { line: number; character: number }; newName: string }
+      const { textDocument, position, newName } = params as RenameParams
+      return envJson('LSP_FAKE_RENAME', { changes: { [textDocument.uri]: [{ range: { start: position, end: position }, newText: newName }] } })
+    }
     case 'textDocument/hover': {
       // LSP_FAKE_ECHO_ENV names a variable whose VALUE becomes the hover
       // contents — a test can assert exactly what env reached this process.
@@ -154,12 +165,12 @@ function handle(message: { id?: number; method?: string; params?: unknown; resul
     return
   }
   if (method === 'textDocument/didClose') return
-  if (method?.startsWith('textDocument/')) {
+  if (method?.startsWith('textDocument/') === true || method === 'workspace/symbol') {
     if (hang) return
     if (errorReply) {
       send({ id, error: { code: -32000, message: 'server refused the request' } })
     } else {
-      send({ id, result: resultFor(method) })
+      send({ id, result: resultFor(method, message.params) })
     }
     // Simulate an idle death: answer this request, then exit before the next one arrives so the
     // pool is left holding a dead instance.

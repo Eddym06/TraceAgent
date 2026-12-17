@@ -1,5 +1,5 @@
 ---
-description: "The LSP capability seam (ctx.lsp): provider selection by file extension, six normalized operations over a cursor or a document, and structured errors, for users and maintainers composing or extending code intelligence."
+description: "The LSP capability seam (ctx.lsp): provider selection by file extension, eight normalized operations over a cursor, a document, or the workspace, and structured errors, for users and maintainers composing or extending code intelligence."
 kind: "package-reference"
 ---
 
@@ -45,9 +45,9 @@ The seam needs a provider and a consumer to do anything. A minimal composition m
 
 Server commands, extension mappings, and the filesystem/subprocess pairing are configured in the provider and tool packages; see [ta-lsp-stdio](../lsp-stdio/README.md) and [ta-tool-lsp](../tool-lsp/README.md).
 
-### The six operations
+### The eight operations
 
-Each query asks one semantic question — about a cursor position or about a whole source file; results are normalized locations, hover content, diagnostics, or a symbol tree, never raw protocol payloads.
+Each query asks one semantic question — about a cursor position, a whole source file, or the whole workspace; results are normalized locations, hover content, diagnostics, a symbol tree, a symbol list, or a set of text edits, never raw protocol payloads.
 
 | Operation | Asks about | What the agent gets |
 |---|---|---|
@@ -57,8 +57,10 @@ Each query asks one semantic question — about a cursor position or about a who
 | `hover` | a cursor | Normalized documentation for the symbol, or none |
 | `getDiagnostics` | the file | Every problem the server currently reports, with its severity and origin |
 | `getFileOutline` | the file | The file's symbols, nested, each with the range a follow-up cursor query should use |
+| `findWorkspaceSymbols` | the workspace, by `query` | Matching declarations across the project, each with its file, kind, and container |
+| `rename` | a cursor, with `newName` | The text edits per file that would rename the symbol; the seam never applies them |
 
-`isPositionalOperation` classifies an operation at runtime, so a provider branches without repeating the family list; `LspQueryRequest.position` is present exactly for the four cursor operations, and a provider rejects a cursor request that arrives without one rather than answering about a fabricated position.
+`isPositionalOperation` classifies an operation at runtime, so a provider branches without repeating the family list; `LspQueryRequest.position` is present exactly for the five cursor operations, and a provider rejects a cursor request that arrives without one rather than answering about a fabricated position.
 
 `findReferences` always includes declarations, so impact analysis never misses the defining site. Positions are zero-based UTF-16 on the wire; the model-facing tool accepts one-based cursor coordinates and converts them. Diagnostic severities and symbol kinds normalize the protocol's numeric ladders to names, so a consumer never carries the encoding.
 
@@ -81,7 +83,7 @@ This section explains the design decisions behind the seam and where the code re
 - **Capability seam, Service Definition role.** The package owns `ctx.lsp` and the provider registry; providers register capabilities, not tools, and `ta-tool-lsp` is the only owner of the model-facing surface.
 - **Atomic registration.** `registerProvider()` validates and conflict-checks everything before mutating: an invalid or conflicting registration publishes nothing, and its disposer releases the id and every extension reservation together.
 - **Order-independent selection.** `query()` routes by the file's final extension, normalized to lowercase leading-dot form; registration and HMR order never change routing. The language id only synchronizes the transient document and never participates in selection.
-- **Closed vocabulary.** The six-operation union is closed — adding an operation is a compile-enforced change across the seam, providers, and the tool. There is no JSON-RPC escape hatch, and `position` is the only optional request field, present exactly for the cursor operations.
+- **Closed vocabulary.** The eight-operation union is closed — adding an operation is a compile-enforced change across the seam, providers, and the tool. There is no JSON-RPC escape hatch, and `position`, `newName`, and `query` are the only optional request fields: `position` is present exactly for the cursor operations, `newName` for `rename`, and `query` for `findWorkspaceSymbols`.
 - **Provider-owned workspace coordinate.** Location results carry the provider's canonical workspace URI, so consumers relativize file URIs in the execution world's namespace instead of applying host-platform path rules.
 
 ### Source map

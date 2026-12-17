@@ -3,7 +3,7 @@
  * {@link LspError} taxonomy and the {@link LspProviderId} brand factory are runtime and live in
  * `index.ts`. Positions and ranges are zero-based UTF-16, matching the protocol; the model-facing
  * tool owns the one-based cursor convention. The seam exposes no protocol types, process or document
- * controls, or generic JSON-RPC escape hatch — only the six semantic operations.
+ * controls, or generic JSON-RPC escape hatch — only the eight semantic operations.
  * @module @eddym06/traceagent-lsp/types
  */
 
@@ -14,9 +14,14 @@ import type { LspProviderId } from './brand.ts'
  * compile-enforced change across the seam, providers, and the tool. Call hierarchy is not an
  * operation here; it needs a different schema.
  *
- * Two families share this union. `goToDefinition`, `findReferences`, `goToImplementation`, and
- * `hover` answer about a CURSOR, so their request carries a `position`. `getDiagnostics` and
- * `getFileOutline` answer about a WHOLE DOCUMENT, so their request carries a file and no cursor.
+ * Three families share this union. `goToDefinition`, `findReferences`, `goToImplementation`,
+ * `hover`, and `rename` answer about a CURSOR, so their request carries a `position` (and `rename`
+ * a `newName`). `getDiagnostics` and `getFileOutline` answer about a WHOLE DOCUMENT, so their
+ * request carries a file and no cursor. `findWorkspaceSymbols` answers about the WHOLE WORKSPACE:
+ * its request carries a `query`, and its file only selects the server and the project it loads.
+ *
+ * `rename` only computes the edits; the seam never writes a file, so a caller applies the returned
+ * workspace edit through its own filesystem path.
  */
 export type LspOperation =
   | 'goToDefinition'
@@ -25,20 +30,29 @@ export type LspOperation =
   | 'hover'
   | 'getDiagnostics'
   | 'getFileOutline'
+  | 'findWorkspaceSymbols'
+  | 'rename'
 
 /** The operations whose request carries a {@link LspQueryRequest.position}. */
-export type LspPositionalOperation = 'goToDefinition' | 'findReferences' | 'goToImplementation' | 'hover'
+export type LspPositionalOperation = 'goToDefinition' | 'findReferences' | 'goToImplementation' | 'hover' | 'rename'
 
 /** The operations that answer about a whole document and take no cursor. */
 export type LspDocumentOperation = 'getDiagnostics' | 'getFileOutline'
 
+/** The operations that answer about the whole workspace and take a query instead of a cursor. */
+export type LspWorkspaceOperation = 'findWorkspaceSymbols'
+
+const POSITIONAL_OPERATIONS: ReadonlySet<LspOperation> = new Set<LspPositionalOperation>([
+  'goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'rename',
+])
+
 /**
- * Whether an operation answers about a cursor rather than a whole document.
+ * Whether an operation answers about a cursor rather than a whole document or workspace.
  * @param operation - the operation to classify.
  * @returns true when the operation requires a position.
  */
 export function isPositionalOperation(operation: LspOperation): operation is LspPositionalOperation {
-  return operation !== 'getDiagnostics' && operation !== 'getFileOutline'
+  return POSITIONAL_OPERATIONS.has(operation)
 }
 
 /** A zero-based UTF-16 cursor coordinate, matching the LSP wire convention. */
@@ -71,6 +85,10 @@ export interface LspQueryRequest {
   readonly filePath: string
   /** The zero-based UTF-16 cursor position; required for the positional operations, absent otherwise. */
   readonly position?: LspPosition
+  /** The new identifier; required for `rename`, absent otherwise. */
+  readonly newName?: string
+  /** The symbol search text; required for `findWorkspaceSymbols`, absent otherwise. */
+  readonly query?: string
   /** The workspace root the provider resolves against and indexes; required, never defaulted. */
   readonly workspaceRoot: string
 }
@@ -140,12 +158,41 @@ export interface LspDocumentSymbol {
   readonly children: readonly LspDocumentSymbol[]
 }
 
+/** One replacement inside a document: the zero-based UTF-16 range and the text that replaces it. */
+export interface LspTextEdit {
+  readonly range: LspRange
+  readonly newText: string
+}
+
+/** Every replacement a workspace edit makes in one document, in server order. */
+export interface LspFileEdit {
+  /** The document URI, verbatim from the server. */
+  readonly uri: string
+  /** The replacements; their ranges refer to the document before any of them is applied. */
+  readonly edits: readonly LspTextEdit[]
+}
+
+/** One symbol a workspace-wide search found. */
+export interface LspWorkspaceSymbol {
+  /** The symbol's name as the server reports it. */
+  readonly name: string
+  /** The symbol's kind, normalized from the protocol's numeric encoding. */
+  readonly kind: LspSymbolKind
+  /** The document that declares it, verbatim from the server. */
+  readonly uri: string
+  /** The declaration's range, when the server resolved one. */
+  readonly range?: LspRange
+  /** The enclosing symbol's name (class, namespace, module), when the server supplied one. */
+  readonly containerName?: string
+}
+
 /**
  * The closed result union. Navigation operations (`goToDefinition`, `findReferences`,
  * `goToImplementation`) normalize to `locations`; `hover` normalizes to content or `null`;
  * `getDiagnostics` normalizes to a list of problems; `getFileOutline` normalizes to a document's
- * symbol tree. Consumers `switch` on `kind` to exhaustiveness so a new arm breaks compilation until
- * handled.
+ * symbol tree; `findWorkspaceSymbols` normalizes to a flat symbol list; `rename` normalizes to the
+ * per-document text edits that would apply it (empty when nothing can be renamed). Consumers
+ * `switch` on `kind` to exhaustiveness so a new arm breaks compilation until handled.
  *
  * The `locations` variant carries `resolvedWorkspaceUri`: the provider's canonical `file:` URI for
  * the request's workspace root. A caller that relativizes location URIs MUST use this, not parse the
@@ -157,6 +204,8 @@ export type LspQueryResult =
   | { readonly kind: 'hover'; readonly hover: LspHover | null }
   | { readonly kind: 'diagnostics'; readonly diagnostics: readonly LspDiagnostic[] }
   | { readonly kind: 'symbols'; readonly symbols: readonly LspDocumentSymbol[] }
+  | { readonly kind: 'workspaceSymbols'; readonly symbols: readonly LspWorkspaceSymbol[]; readonly resolvedWorkspaceUri: string }
+  | { readonly kind: 'workspaceEdit'; readonly changes: readonly LspFileEdit[]; readonly resolvedWorkspaceUri: string }
 
 /**
  * A language-server backend registered on `ctx.lsp`. Each provider owns a stable {@link
@@ -180,7 +229,7 @@ export interface LspProvider {
 
 /**
  * The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query
- * execution; exposes exactly the six operations and no protocol escape hatch.
+ * execution; exposes exactly the eight operations and no protocol escape hatch.
  */
 export interface LspService {
   /**
