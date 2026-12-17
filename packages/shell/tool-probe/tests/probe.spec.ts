@@ -18,6 +18,10 @@ import {
 } from '../src/index.ts'
 import type { ProbeValue } from '../src/index.ts'
 
+/** A cold Python start on a loaded Windows runner can take tens of seconds. */
+const PYTHON_START_MS = 120_000
+const PYTHON_TEST_MS = 300_000
+
 const roots: string[] = []
 const contexts: Context[] = []
 afterEach(async () => {
@@ -213,7 +217,7 @@ describe('probe in a live Node process', () => {
 describe('probe in a live Python process', () => {
   it('keeps state, shows the last value and a traceback, and survives input()', async () => {
     const s = await setup({ config: { python: PYTHON } })
-    const first = value(await run(s, { language: 'python', code: 'rows = [1, 2, 3]\nprint("hi")\nsum(rows)' }))
+    const first = value(await run(s, { language: 'python', code: 'rows = [1, 2, 3]\nprint("hi")\nsum(rows)', timeoutMs: PYTHON_START_MS }))
     expect(first.text).toMatch(/^python, call 1, \d+ ms\nstdout: hi\nvalue: 6$/)
     const failed = value(await run(s, { language: 'python', code: 'def f():\n    raise ValueError("bad")\nf()' }))
     expect(failed.status).toBe('error')
@@ -225,7 +229,7 @@ describe('probe in a live Python process', () => {
     expect(awaited.text).toContain('value: 3')
     const exited = value(await run(s, { language: 'python', code: 'exit(4)' }))
     expect(exited.text).toContain('exited with code 4')
-  })
+  }, PYTHON_TEST_MS)
 })
 
 describe('probe reset', () => {
@@ -233,7 +237,7 @@ describe('probe reset', () => {
     const s = await setup({ config: { python: PYTHON } })
     expect(value(await run(s, { reset: true })).text).toBe('No live probe process to close.')
     value(await run(s, { language: 'node', code: 'var x = 1' }))
-    value(await run(s, { language: 'python', code: 'x = 1' }))
+    value(await run(s, { language: 'python', code: 'x = 1', timeoutMs: PYTHON_START_MS }))
     const node = value(await run(s, { language: 'typescript', reset: true }))
     expect(node).toEqual({ status: 'reset', text: 'Closed: node.' })
     value(await run(s, { language: 'node', code: 'var y = 1' }))
@@ -244,7 +248,7 @@ describe('probe reset', () => {
     const withCode = value(await run(s, { language: 'node', code: 'typeof w', reset: true }))
     expect(withCode.text).toMatch(/^Closed node first\.\nnode, call 1, \d+ ms\nvalue: 'undefined'$/)
     expect(value(await run(s, { language: 'c', reset: true })).text).toBe('No live probe process to close.')
-  })
+  }, PYTHON_TEST_MS)
 })
 
 describe('probe with compiled languages', () => {

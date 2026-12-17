@@ -434,6 +434,8 @@ describe('viewer', () => {
       const box = await view.locator('#touch').boundingBox()
       // Measure #add after the fixture's late price has moved it (see the test above).
       await page.getByText('Late price: 99 USD').waitFor()
+      // The viewer mirrors the page a moment later: click only once it shows the moved layout too.
+      await view.waitForFunction(() => document.querySelector<HTMLIFrameElement>('.replayer-wrapper iframe')?.contentDocument?.body?.innerText.includes('Late price: 99 USD') === true, undefined, { timeout: 15_000 })
       const target = await page.locator('#add').boundingBox()
       if (box === null || target === null) throw new Error('no boxes to click')
       const scale = box.width / 1280

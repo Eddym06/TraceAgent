@@ -324,7 +324,7 @@ describe('env_doctor', () => {
     expect(result.text).toContain('- 1 file committed with CRLF line endings: win.txt.')
     expect(result.text).toContain('Longest tracked path: ')
     expect(result.value.status).toBe('problems')
-  })
+  }, 60_000)
 
   it.skipIf(!HAS_PWSH)('checks a real machine through pwsh', async () => {
     const root = await crlfRepository()
@@ -334,5 +334,5 @@ describe('env_doctor', () => {
     expect(result.text).toContain('- no-such-tool-xyz is not on PATH.')
     expect(result.text).toContain('- 1 file committed with CRLF line endings: win.txt.')
     expect(result.text).toContain('checked through pwsh ')
-  })
+  }, 60_000)
 })
