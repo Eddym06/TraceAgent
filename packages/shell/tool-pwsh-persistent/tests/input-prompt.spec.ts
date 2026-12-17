@@ -37,6 +37,8 @@ interface Step {
   inputOwner?: TerminalInputOwner
   /** Settle only when the send's signal aborts. */
   untilAbort?: boolean
+  /** Also hand the output back as the send's streamed delta. */
+  streamed?: boolean
 }
 
 class ScriptedSession implements TerminalBackendSession {
@@ -67,7 +69,7 @@ class ScriptedSession implements TerminalBackendSession {
         truncated: false,
       }
     }
-    if (step.untilAbort !== true) return this.settled(settle())
+    if (step.untilAbort !== true) return this.settled(settle(), step.streamed === true)
     const done = new Promise<TerminalSendResult>((resolve) => {
       request.signal?.addEventListener('abort', () => { resolve(settle()) }, { once: true })
     })
@@ -91,8 +93,9 @@ class ScriptedSession implements TerminalBackendSession {
     this.status = () => ({ kind: 'exited', exitCode: 0, signal: null })
   }
 
-  private settled(result: TerminalSendResult): TerminalSendOperation {
-    return { done: Promise.resolve(result), readOutput: () => ({ delta: '', truncated: false }), cancel: () => false }
+  private settled(result: TerminalSendResult, streamed = false): TerminalSendOperation {
+    const delta = streamed ? result.viewport : ''
+    return { done: Promise.resolve(result), readOutput: () => ({ delta, truncated: false }), cancel: () => false }
   }
 }
 
@@ -189,5 +192,26 @@ describe('tool-pwsh-persistent input prompts', () => {
     expect(text).toContain('Your command timed out')
     expect(text).toContain(NOTICE)
     expect(text).toContain(RESET)
+  })
+
+  it('polls once more when the program reads before its prompt reaches the terminal', async () => {
+    const { text, session } = await run([
+      { output: m => `${m.start}\n`, inputOwner: 'program', streamed: true },
+      { output: () => 'Install it? [Y/n] ', inputOwner: 'program', streamed: true },
+      { output: () => `^C\n${PROMPT}`, inputOwner: 'program' },
+    ])
+    expect(session.signals).toEqual(['SIGINT'])
+    expect(text).toContain(NOTICE)
+  })
+
+  it('says no prompt was printed when the extra poll still shows none', async () => {
+    const { text, session } = await run([
+      { output: m => `${m.start}\n`, inputOwner: 'program' },
+      { output: () => '', inputOwner: 'program' },
+      { output: () => `^C\n${PROMPT}`, inputOwner: 'program' },
+    ])
+    expect(session.signals).toEqual(['SIGINT'])
+    expect(text).toContain('[input requested] A program is waiting for terminal input and printed no prompt.')
+    expect(text).not.toContain('Its last line')
   })
 })

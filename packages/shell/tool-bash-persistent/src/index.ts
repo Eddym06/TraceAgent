@@ -183,6 +183,14 @@ function withInputNotice(content: string, request: TerminalInputRequest | undefi
   return appendStatusMarker(content, request === undefined ? undefined : renderInputRequest(request, INPUT_NEXT_STEP))
 }
 
+/**
+ * The command's own output for naming a pending prompt: the given text without the
+ * echoed wrapper and marker lines, which are this tool's plumbing, not the program's.
+ */
+function withoutMarkerLines(text: string, marker: CommandMarkers): string {
+  return text.split('\n').filter(line => !line.includes(marker.start) && !line.includes(marker.end)).join('\n')
+}
+
 function renderShellExitStatus(
   content: string,
   exitCode: number | null,
@@ -315,6 +323,10 @@ async function executeCommand(
   let first = true
   let fallback = ''
   let fallbackTruncated = false
+  // Every output delta of this command, kept to name a pending prompt.
+  let seen = ''
+  // Set once a pending prompt got one more poll to finish rendering.
+  let promptPolled = false
   // Set once a foreground program asked for input and was sent SIGINT.
   let interruptedAt: TerminalInputRequest | undefined
 
@@ -343,6 +355,7 @@ async function executeCommand(
       throw error
     }
     const incremental = operation.readOutput()
+    seen += incremental.delta
     fallback = incremental.delta.length > 0 ? fallback + incremental.delta : result.viewport
     fallbackTruncated ||= incremental.truncated || result.truncated
     const latest = ctx.terminals.read(owner, id, { offset: 0, count: SCROLLBACK_PAGE_LINES })
@@ -380,8 +393,15 @@ async function executeCommand(
     // until the command deadline.
     if (result.waitReason === 'stdin_read') {
       const partial = partialOutput(retainedScrollback(ctx, owner, id, latest), marker, fallback, fallbackTruncated)
-      // The settled send's own output holds the prompt even while retained scrollback trails it.
-      const request = inputRequestOf(result, result.viewport.trim().length > 0 ? result.viewport : partial.text)
+      // The output deltas hold the prompt even while retained scrollback trails it.
+      const output = withoutMarkerLines(seen, marker)
+      const request = inputRequestOf(result, output.trim().length > 0 ? output : withoutMarkerLines(partial.text, marker))
+      // A program can be reading before its prompt reaches the terminal: poll once more.
+      if (request?.line === '' && !promptPolled && interruptedAt === undefined) {
+        promptPolled = true
+        await pause()
+        continue
+      }
       // A foreground program, not the shell, reads the terminal: the next bash
       // call would be typed into it. Interrupt it once and let the shell return.
       if (request !== undefined && interruptedAt === undefined) {

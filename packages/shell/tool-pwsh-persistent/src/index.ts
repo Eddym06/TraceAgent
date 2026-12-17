@@ -220,6 +220,14 @@ function appendStatusMarker(content: string, marker: string | undefined): string
   return content.length === 0 ? marker : `${content}\n${marker}`
 }
 
+/**
+ * The command's own output for naming a pending prompt: the given text without the
+ * echoed wrapper and marker lines, which are this tool's plumbing, not the program's.
+ */
+function withoutMarkerLines(text: string, marker: CommandMarkers): string {
+  return text.split('\n').filter(line => !line.includes(marker.start) && !line.includes(marker.end)).join('\n')
+}
+
 function renderShellExitStatus(
   content: string,
   exitCode: number | null,
@@ -360,6 +368,10 @@ async function executeCommand(
   let first = true
   let fallback = ''
   let fallbackTruncated = false
+  // Every output delta of this command, kept to name a pending prompt.
+  let seen = ''
+  // Set once a pending prompt got one more poll to finish rendering.
+  let promptPolled = false
   // Set once a foreground program asked for input and was sent SIGINT.
   let interruptedAt: TerminalInputRequest | undefined
 
@@ -389,6 +401,7 @@ async function executeCommand(
       throw error
     }
     const incremental = operation.readOutput()
+    seen += incremental.delta
     fallback = incremental.delta.length > 0 ? fallback + incremental.delta : result.viewport
     fallbackTruncated ||= incremental.truncated || result.truncated
     const latest = ctx.terminals.read(owner, id, { offset: 0, count: SCROLLBACK_PAGE_LINES })
@@ -422,7 +435,16 @@ async function executeCommand(
     }
     // A program other than pwsh reads the terminal: the next pwsh call would be
     // typed into it. Interrupt it once; reset the shell if it keeps the terminal.
-    const request = promptCompleted(result) ? undefined : inputRequestOf(result, result.viewport)
+    const output = withoutMarkerLines(seen, marker)
+    const request = promptCompleted(result)
+      ? undefined
+      : inputRequestOf(result, output.trim().length > 0 ? output : withoutMarkerLines(result.viewport, marker))
+    // A program can be reading before its prompt reaches the terminal: poll once more.
+    if (request?.line === '' && !promptPolled && interruptedAt === undefined) {
+      promptPolled = true
+      await pause()
+      continue
+    }
     if (request !== undefined && interruptedAt === undefined) {
       interruptedAt = request
       try {
