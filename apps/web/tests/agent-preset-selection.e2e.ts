@@ -394,6 +394,9 @@ describe('web e2e: agent-preset selection', () => {
     await expect.poll(() => toggle.getAttribute('aria-checked')).toBe('false')
     await dialog.getByRole('button', { name: 'Default: Agent' }).waitFor({ timeout: 10_000 })
     await dialog.getByRole('button', { name: 'Close' }).last().click()
+    // Reopening while this dialog still animates out would resolve the
+    // closing copy, whose controls detach mid-click.
+    await dialog.waitFor({ state: 'detached', timeout: 10_000 })
 
     await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('agent')
 
