@@ -3319,7 +3319,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-ast-grep/src/index.ts:66`](../packages/fs/tool-ast-grep/src/index.ts)
+Source: [`packages/fs/tool-ast-grep/src/index.ts:67`](../packages/fs/tool-ast-grep/src/index.ts)
 
 <a id="eddym06traceagent-tool-bash"></a>
 
@@ -3596,7 +3596,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-multi-file-edit/src/index.ts:36`](../packages/fs/tool-multi-file-edit/src/index.ts)
+Source: [`packages/fs/tool-multi-file-edit/src/index.ts:38`](../packages/fs/tool-multi-file-edit/src/index.ts)
 
 <a id="eddym06traceagent-tool-present"></a>
 
@@ -4537,6 +4537,7 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@eddym06/traceagent-typert-registry` ([`packages/typert/registry/src/index.ts`](../packages/typert/registry/src/index.ts))
 - `@eddym06/traceagent-util-crypto` ([`packages/util/crypto/src/index.ts`](../packages/util/crypto/src/index.ts))
 - `@eddym06/traceagent-util-time` ([`packages/util/time/src/index.ts`](../packages/util/time/src/index.ts))
+- `@eddym06/traceagent-util-unified-patch` ([`packages/util/unified-patch/src/index.ts`](../packages/util/unified-patch/src/index.ts))
 - `@eddym06/traceagent-util-values` ([`packages/util/values/src/index.ts`](../packages/util/values/src/index.ts))
 - `@eddym06/traceagent-util-workspace-path` ([`packages/util/workspace-path/src/index.ts`](../packages/util/workspace-path/src/index.ts))
 - `@eddym06/traceagent-win32-process` ([`packages/subprocess/win32-process/src/index.ts`](../packages/subprocess/win32-process/src/index.ts))

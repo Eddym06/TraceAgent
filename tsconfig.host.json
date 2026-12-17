@@ -150,6 +150,7 @@
     { "path": "./packages/util/home-paths" },
     { "path": "./packages/util/time" },
     { "path": "./packages/util/timeout" },
+    { "path": "./packages/util/unified-patch" },
     { "path": "./packages/util/crypto" },
     { "path": "./packages/util/deque" },
     { "path": "./packages/util/chunked-list" },

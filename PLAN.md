@@ -109,7 +109,7 @@ El procedimiento, ejecutado sobre WSL Ubuntu: instalar Node 24 Linux; traer el r
 - Entregado: `multi_file_edit` aplica reemplazos literales en archivos explícitos dentro de una
 	transacción de fase 1 y restaura todo si una edición falla.
 - Entregado parcialmente: `ast_replace` cubre el reemplazo multiarchivo atómico basado en AST. El camino basado en LSP queda diferido: la costura LSP es de solo lectura por diseño, y publicar un `WorkspaceEdit` exige una familia de operaciones nueva con previsualización y reversión propias.
-- Entregado parcialmente: `multi_file_edit` y `ast_replace` aceptan `preview` y publican el conteo de archivos y de reemplazos; el resumen de diff queda diferido porque el enunciado no fija qué debe contener ni cómo acotarlo.
+- Entregado: `multi_file_edit` y `ast_replace` aceptan `preview` y publican el conteo de archivos y de reemplazos. El preview incluye además un diff unificado de cada archivo (un cambio neto por archivo, rutas relativas a la raíz), acotado a 200 líneas enteras con una nota de las líneas omitidas; un archivo demasiado grande para comparar se nombra en vez de recortarse a ciegas. El escritor vive en `@eddym06/traceagent-util-unified-patch`, compartido con `ta-api-workspace-git`.
 - Mantener el editor literal existente para cambios pequeños y explícitos: hecho, y sigue siendo el camino para un texto conocido byte a byte.
 
 ## Fase 4: artefactos y diagnóstico dinámico

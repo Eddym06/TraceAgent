@@ -15,13 +15,15 @@ import type { FsTarget, FsVersion } from '@eddym06/traceagent-fs'
 import { rollbackAndRethrow } from '@eddym06/traceagent-execution-safety'
 import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
 import { taHomePath } from '@eddym06/traceagent-home-paths'
+import { boundedPatch } from '@eddym06/traceagent-util-unified-patch'
 import { autoCheckpoint, lineDelta, registerCheckpointTools } from './checkpoint.ts'
 import { registerPatchTool } from './patch.ts'
-import { workspaceTarget } from './workspace.ts'
+import { patchPath, workspaceTarget } from './workspace.ts'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 
 export { workspaceTarget } from './workspace.ts'
 export { patchPaths } from './patch-text.ts'
+export { patchPath } from './workspace.ts'
 
 export const name = 'tool-multi-file-edit'
 export const inject = ['tools', 'fs', 'executionSafety', 'systemPrompt', 'editValidation']
@@ -77,6 +79,8 @@ interface MultiFileEditValue {
   readonly atomic: boolean
   readonly changedFiles: number
   readonly files: FileOutcome[]
+  /** Bounded unified diff of every file; present only on a preview. */
+  readonly diff?: string
 }
 
 /**
@@ -183,7 +187,26 @@ export function formatResult(value: MultiFileEditValue): string {
   const tail = value.mode === 'preview' ? ' (no files changed)' : ' atomically'
   const header = `${mode} literal edits for ${String(value.changedFiles)} file${value.changedFiles === 1 ? '' : 's'}${tail}:`
   const lines = value.files.map(file => `${file.path}  (+${String(file.linesAdded)} -${String(file.linesRemoved)})`)
-  return `${header}\n${lines.join('\n')}`
+  const diff = value.diff === undefined || value.diff === '' ? '' : `\n\n${value.diff}`
+  return `${header}\n${lines.join('\n')}${diff}`
+}
+
+
+/**
+ * Collect each file's content before its first entry and after its last one, keeping
+ * first-seen order, so a file edited by several entries shows one combined change.
+ * @param steps - one before/after pair per applied entry, in application order.
+ * @returns one before/after pair per distinct file path.
+ */
+export function netChanges(
+  steps: readonly { readonly path: string; readonly before: string; readonly after: string }[],
+): { path: string; before: string; after: string }[] {
+  const net = new Map<string, { path: string; before: string; after: string }>()
+  for (const step of steps) {
+    const prior = net.get(step.path)
+    net.set(step.path, { path: step.path, before: prior?.before ?? step.before, after: step.after })
+  }
+  return [...net.values()]
 }
 
 /**
@@ -278,6 +301,7 @@ export function apply(ctx: Context, config: Config = {}): void {
               },
             },
           },
+          diff: { type: 'string' },
         },
       },
       render: (_args, value) => [{ type: 'text', text: formatResult(value) }],
@@ -297,6 +321,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         { signal: exec.signal, ...sandboxPolicy === undefined ? {} : { sandboxPolicy } },
       )
       const outcomes: FileOutcome[] = []
+      const steps: { path: string; before: string; after: string }[] = []
       const observed = new Map<string, { target: FsTarget; version: FsVersion }>()
       try {
         for (const [index, edit] of planned.entries()) {
@@ -321,6 +346,7 @@ export function apply(ctx: Context, config: Config = {}): void {
             )
           }
           const delta = lineDelta(outcome.before, outcome.after)
+          steps.push({ path: patchPath(edit.target.displayPath, root.displayPath), before: outcome.before, after: outcome.after })
           outcomes.push({
             path: edit.target.displayPath,
             matches: countMatches(outcome.before, edit.oldString, edit.replaceAll),
@@ -359,6 +385,8 @@ export function apply(ctx: Context, config: Config = {}): void {
         atomic: true as const,
         changedFiles: files.length,
         files,
+        // A preview shows what would change, so the model can check the edit before applying it.
+        ...mode === 'preview' ? { diff: boundedPatch(netChanges(steps)) } : {},
       }
     },
   }))

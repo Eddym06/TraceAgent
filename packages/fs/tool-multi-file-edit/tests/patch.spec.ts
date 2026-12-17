@@ -15,7 +15,7 @@ import { FsVersion } from '@eddym06/traceagent-fs'
 import type { FsWriteIntent } from '@eddym06/traceagent-fs'
 import { ToolCallId } from '@eddym06/traceagent-llm'
 import * as MultiFileEdit from '../src/index.ts'
-import { attachedStart, formatPatchResult, messageOf, renderDiff, validatePatchArgs } from '../src/patch.ts'
+import { attachedStart, formatPatchResult, messageOf, validatePatchArgs } from '../src/patch.ts'
 import { editedPaths } from '../src/checkpoint.ts'
 import type { PatchArgs, PatchOperation } from '../src/patch.ts'
 
@@ -159,7 +159,7 @@ describe('patch tool', () => {
     })
     expect(result.isError).toBe(false)
     expect(result.text).toContain('Previewed (nothing written)')
-    expect(result.text).toContain('more diff lines not shown')
+    expect(result.text).toContain('more diff lines omitted.')
     expect(result.text).toContain('Warning: ')
     expect(result.text).toContain('matched ignoring indentation')
     await expect(readFile(join(root, 'a.ts'), 'utf8')).resolves.toBe('if (x) {\n        go()\n}\n')
@@ -383,8 +383,7 @@ describe('patch helpers', () => {
     expect(editedPaths('patch', { operations: [{ op: 'delete', file_path: 'a.ts' }] })).toEqual(['a.ts'])
   })
 
-  it('renders the diff and the summary', () => {
-    expect(renderDiff([{ path: 'a', before: 'x', after: 'y' }], 100)).toBe('--- a\n+++ a\n@@ -1,1 +1,1 @@\n-x\n+y')
+  it('renders the summary', () => {
     expect(formatPatchResult({ mode: 'apply', files: [{ path: 'a', operation: 'delete', linesAdded: 0, linesRemoved: 1 }], diff: 'd', warnings: [] }))
       .toBe('Applied: a (delete) +0 -1\n\nd')
   })

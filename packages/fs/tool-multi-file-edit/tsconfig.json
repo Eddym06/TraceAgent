@@ -16,6 +16,7 @@
     { "path": "../../core/tools" },
     { "path": "../../guard/edit-diagnostics" },
     { "path": "../../lsp/lsp" },
-    { "path": "../../../vendor/schemastery" }
+    { "path": "../../../vendor/schemastery" },
+    { "path": "../../util/unified-patch" }
   ]
 }

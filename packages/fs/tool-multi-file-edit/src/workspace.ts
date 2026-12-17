@@ -31,3 +31,16 @@ export async function workspaceTarget(ctx: Context, exec: ToolExecution): Promis
   )
 }
 /* jscpd:ignore-end */
+
+/**
+ * Name a file the way a patch header does: relative to the workspace root when it sits
+ * inside it, so the header reads `a/src/x.ts` rather than repeating an absolute path.
+ * @param displayPath - the file's display path.
+ * @param rootDisplayPath - the workspace root's display path.
+ * @returns the root-relative path with forward slashes, or the display path when it lies elsewhere.
+ */
+export function patchPath(displayPath: string, rootDisplayPath: string): string {
+  const path = displayPath.replaceAll('\\', '/')
+  const root = rootDisplayPath.replaceAll('\\', '/').replace(/\/$/, '')
+  return path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path
+}

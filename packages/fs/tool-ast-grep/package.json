@@ -39,7 +39,8 @@
     "@eddym06/traceagent-timeout": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/traceagent-workspace-branch-view": "workspace:^",
-    "@eddym06/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-util-unified-patch": "workspace:^"
   },
   "devDependencies": {
     "@eddym06/traceagent-edit-validation": "workspace:^",
@@ -57,6 +58,7 @@
     "@eddym06/traceagent-sandbox-policy": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
     "@eddym06/traceagent-session-projection": "workspace:^",
-    "@eddym06/traceagent-workspace-branch-view": "workspace:^"
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^",
+    "@eddym06/traceagent-util-unified-patch": "workspace:^"
   }
 }

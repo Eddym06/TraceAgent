@@ -21,6 +21,7 @@ flowchart TD
     pkg_timeout["timeout"]
     pkg_util_crypto["util-crypto"]
     pkg_util_time["util-time"]
+    pkg_util_unified_patch["util-unified-patch"]
     pkg_util_values["util-values"]
     pkg_util_workspace_path["util-workspace-path"]
   end
@@ -626,6 +627,7 @@ flowchart TD
   pkg_api_workspace_git --> pkg_session
   pkg_api_workspace_git --> pkg_subprocess
   pkg_api_workspace_git --> pkg_typert_protocol
+  pkg_api_workspace_git --> pkg_util_unified_patch
   pkg_api_workspace_git --> pkg_workspace_branch_view
   pkg_api_workspace_git --> pkg_workspace_change_journal
   pkg_api_workspace_git --> pkg_workspace_checkpoint_store
@@ -806,6 +808,7 @@ flowchart TD
   pkg_tool_ast_grep --> pkg_system_prompt
   pkg_tool_ast_grep --> pkg_timeout
   pkg_tool_ast_grep --> pkg_tools
+  pkg_tool_ast_grep --> pkg_util_unified_patch
   pkg_tool_ast_grep --> pkg_workspace_branch_view
   pkg_tool_extras --> pkg_fs
   pkg_tool_extras --> pkg_home_paths
@@ -1067,6 +1070,7 @@ flowchart TD
   pkg_tool_multi_file_edit --> pkg_llm
   pkg_tool_multi_file_edit --> pkg_lsp
   pkg_tool_multi_file_edit --> pkg_tools
+  pkg_tool_multi_file_edit --> pkg_util_unified_patch
   pkg_tool_multi_file_edit --> pkg_workspace_branch_view
   pkg_session_query --> pkg_brand
   pkg_session_query --> pkg_llm
@@ -1390,6 +1394,7 @@ flowchart TD
 | [`timeout`](../packages/util/timeout) | `util` | — |
 | [`util-crypto`](../packages/util/crypto) | `util` | — |
 | [`util-time`](../packages/util/time) | `util` | — |
+| [`util-unified-patch`](../packages/util/unified-patch) | `util` | — |
 | [`util-values`](../packages/util/values) | `util` | — |
 | [`util-workspace-path`](../packages/util/workspace-path) | `util` | — |
 | [`deepseek-llm-api-extensions`](../packages/llm/deepseek-llm-api-extensions) | `llm` | — |
@@ -1559,7 +1564,7 @@ flowchart TD
 | [`web-search-providers`](../packages/web/web-search-providers) | `web` | [`agent`](../packages/core/agent), [`credentials`](../packages/credentials/credentials), [`launch-environment`](../packages/util/launch-environment), [`session`](../packages/core/session), [`settings`](../packages/settings/settings), [`web`](../packages/web/web) |
 | [`hook-protocol`](../packages/hooks/hook-protocol) | `hooks` | [`invariants`](../packages/runtime-diagnostics/invariants), [`session`](../packages/core/session), [`shell`](../packages/shell/shell) |
 | [`api-workspace-controller`](../packages/api/workspace-controller) | `api` | [`api-gateway`](../packages/api/gateway), [`client-connection`](../packages/client/connection), [`host-directory-picker`](../packages/host/directory-picker), [`session`](../packages/core/session), [`storage-domain`](../packages/storage/storage-domain), [`typert-protocol`](../packages/typert/protocol), [`workspace`](../packages/workspace/workspace) |
-| [`api-workspace-git`](../packages/api/workspace-git) | `api` | [`api-workspace-files`](../packages/api/workspace-files), [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`subprocess`](../packages/subprocess/subprocess), [`typert-protocol`](../packages/typert/protocol), [`workspace-branch-view`](../packages/session/workspace-branch-view), [`workspace-change-journal`](../packages/session/workspace-change-journal), [`workspace-checkpoint-store`](../packages/session/workspace-checkpoint-store) |
+| [`api-workspace-git`](../packages/api/workspace-git) | `api` | [`api-workspace-files`](../packages/api/workspace-files), [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`subprocess`](../packages/subprocess/subprocess), [`typert-protocol`](../packages/typert/protocol), [`util-unified-patch`](../packages/util/unified-patch), [`workspace-branch-view`](../packages/session/workspace-branch-view), [`workspace-change-journal`](../packages/session/workspace-change-journal), [`workspace-checkpoint-store`](../packages/session/workspace-checkpoint-store) |
 | [`file-reference`](../packages/context/file-reference) | `context` | [`agent`](../packages/core/agent) |
 | [`time-context`](../packages/context/time-context) | `context` | [`agent`](../packages/core/agent), [`invariants`](../packages/runtime-diagnostics/invariants), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection) |
 | [`tmux-context`](../packages/context/tmux-context) | `context` | [`agent`](../packages/core/agent), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`shell`](../packages/shell/shell) |
@@ -1596,7 +1601,7 @@ flowchart TD
 | [`agent-tool-presentation`](../packages/core/agent-tool-presentation) | `core` | [`tools`](../packages/core/tools) |
 | [`tool-goal`](../packages/goal/tool-goal) | `goal` | [`agent`](../packages/core/agent), [`goal`](../packages/goal/goal), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`tool-api-lookup`](../packages/fs/tool-api-lookup) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
-| [`tool-ast-grep`](../packages/fs/tool-ast-grep) | `fs` | [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
+| [`tool-ast-grep`](../packages/fs/tool-ast-grep) | `fs` | [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools), [`util-unified-patch`](../packages/util/unified-patch), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-extras`](../packages/fs/tool-extras) | `fs` | [`fs`](../packages/fs/fs), [`home-paths`](../packages/util/home-paths), [`subprocess`](../packages/subprocess/subprocess), [`tools`](../packages/core/tools) |
 | [`tool-fs`](../packages/fs/tool-fs) | `fs` | [`attachment`](../packages/attachment/attachment), [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`lsp`](../packages/lsp/lsp), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-fs-search`](../packages/fs/tool-fs-search) | `fs` | [`llm`](../packages/llm/llm), [`output-retention`](../packages/util/output-retention), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`session`](../packages/core/session), [`spill`](../packages/spill/spill), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval) |
@@ -1641,7 +1646,7 @@ flowchart TD
 | [`llm-replay`](../packages/test-support/llm-replay) | `test-support` | [`compaction`](../packages/compaction/compaction), [`deepseek-llm-api-extensions`](../packages/llm/deepseek-llm-api-extensions), [`llm`](../packages/llm/llm), [`session`](../packages/core/session) |
 | [`tool-workflow`](../packages/workflow/tool-workflow) | `workflow` | [`agent`](../packages/core/agent), [`invariants`](../packages/runtime-diagnostics/invariants), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workflow`](../packages/workflow/workflow) |
 | [`plugin-package-inventory-deepseek`](../packages/llm/plugin-package-inventory-deepseek) | `llm` | [`agent`](../packages/core/agent), [`agent-presets`](../packages/preset/agent-presets), [`deepseek-llm-api-extensions`](../packages/llm/deepseek-llm-api-extensions), [`session`](../packages/core/session) |
-| [`tool-multi-file-edit`](../packages/fs/tool-multi-file-edit) | `fs` | [`edit-diagnostics`](../packages/guard/edit-diagnostics), [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`home-paths`](../packages/util/home-paths), [`llm`](../packages/llm/llm), [`lsp`](../packages/lsp/lsp), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
+| [`tool-multi-file-edit`](../packages/fs/tool-multi-file-edit) | `fs` | [`edit-diagnostics`](../packages/guard/edit-diagnostics), [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`home-paths`](../packages/util/home-paths), [`llm`](../packages/llm/llm), [`lsp`](../packages/lsp/lsp), [`tools`](../packages/core/tools), [`util-unified-patch`](../packages/util/unified-patch), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`session-query`](../packages/session-query/session-query) | `session-query` | [`brand`](../packages/util/brand), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-persistence`](../packages/session/session-persistence), [`session-projection`](../packages/session/session-projection), [`session-projection-cache`](../packages/session/session-projection-cache), [`session-title`](../packages/session/session-title), [`tool-todo`](../packages/todo/tool-todo) |
 | [`acp`](../packages/acp/acp) | `acp` | [`agent`](../packages/core/agent), [`attachment`](../packages/attachment/attachment), [`llm`](../packages/llm/llm), [`mcp-client`](../packages/mcp/mcp-client), [`session`](../packages/core/session), [`session-persistence`](../packages/session/session-persistence), [`token-meter`](../packages/llm/token-meter), [`user-approval`](../packages/interaction/user-approval) |
 | [`api-settings-controller`](../packages/api/settings-controller) | `api` | [`agent-presets`](../packages/preset/agent-presets), [`credentials`](../packages/credentials/credentials), [`native-command`](../packages/util/native-command), [`session`](../packages/core/session), [`settings`](../packages/settings/settings), [`typert-protocol`](../packages/typert/protocol) |

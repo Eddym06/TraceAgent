@@ -149,6 +149,7 @@
     "@eddym06/traceagent-user-approval": "workspace:^",
     "@eddym06/traceagent-user-questions": "workspace:^",
     "@eddym06/traceagent-util-time": "workspace:^",
+    "@eddym06/traceagent-util-unified-patch": "workspace:^",
     "@eddym06/traceagent-util-values": "workspace:^",
     "@eddym06/traceagent-verify-before-finish": "workspace:^",
     "@eddym06/traceagent-web": "workspace:^",

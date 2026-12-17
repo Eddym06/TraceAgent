@@ -8,7 +8,7 @@
  */
 
 import type { Context } from '@eddym06/cordis'
-import { structuredPatch } from 'diff'
+import { boundedPatch } from '@eddym06/traceagent-util-unified-patch'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 import type { FsTarget, FsVersion } from '@eddym06/traceagent-fs'
@@ -18,7 +18,7 @@ import { syntaxIssues } from '@eddym06/traceagent-edit-diagnostics'
 import { findDocumentSymbols, symbolLineSpan } from '@eddym06/traceagent-lsp'
 import type { LspDocumentSymbol } from '@eddym06/traceagent-lsp'
 import { lineDelta } from './checkpoint.ts'
-import { workspaceTarget } from './workspace.ts'
+import { patchPath, workspaceTarget } from './workspace.ts'
 import { applyHunks, findBlock, indentOf, joinText, parsePatch, reindent, replaceText, splitText } from './patch-text.ts'
 import type { MatchLevel } from './patch-text.ts'
 
@@ -134,26 +134,6 @@ export function attachedStart(lines: readonly string[], first: number): number {
     start -= 1
   }
   return start
-}
-
-/**
- * Render the unified diff of every changed file, cut to a line budget.
- * @param changes - each file's display path and texts.
- * @param budget - most lines to show.
- * @returns the diff text.
- */
-export function renderDiff(changes: ReadonlyArray<{ path: string; before: string; after: string }>, budget: number): string {
-  const out: string[] = []
-  for (const change of changes) {
-    const patch = structuredPatch(change.path, change.path, change.before, change.after, undefined, undefined, { context: 2 })
-    out.push(`--- ${change.path}`, `+++ ${change.path}`)
-    for (const hunk of patch.hunks) {
-      out.push(`@@ -${String(hunk.oldStart)},${String(hunk.oldLines)} +${String(hunk.newStart)},${String(hunk.newLines)} @@`)
-      out.push(...hunk.lines.filter(line => !line.startsWith('\\')))
-    }
-  }
-  if (out.length <= budget) return out.join('\n')
-  return `${out.slice(0, budget).join('\n')}\n… ${String(out.length - budget)} more diff lines not shown`
 }
 
 /**
@@ -455,10 +435,11 @@ export async function runPatch(ctx: Context, exec: ToolExecution, args: PatchArg
     const operation: PatchFileOutcome['operation'] = state.original === undefined ? 'create' : state.current === undefined ? 'delete' : 'update'
     return { path: state.target.displayPath, operation, linesAdded: delta.added, linesRemoved: delta.removed }
   })
-  const diff = renderDiff(changed.map(state => ({
-    path: state.target.displayPath,
-    before: (state.original ?? '').replaceAll('\r\n', '\n'),
-    after: (state.current ?? '').replaceAll('\r\n', '\n'),
+  // One writer for every edit tool's diff: created and removed files read as /dev/null, paths from the workspace root.
+  const diff = boundedPatch(changed.map(state => ({
+    path: patchPath(state.target.displayPath, root.displayPath),
+    before: state.original?.replaceAll('\r\n', '\n'),
+    after: state.current?.replaceAll('\r\n', '\n'),
   })), settings.diffLines)
   return { mode: preview ? 'preview' : 'apply', files: outcomes, diff, warnings }
 }

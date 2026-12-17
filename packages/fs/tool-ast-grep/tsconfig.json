@@ -15,6 +15,7 @@
     { "path": "../../guard/edit-validation" },
     { "path": "../../core/system-prompt" },
     { "path": "../../core/tools" },
-    { "path": "../../util/timeout" }
+    { "path": "../../util/timeout" },
+    { "path": "../../util/unified-patch" }
   ]
 }

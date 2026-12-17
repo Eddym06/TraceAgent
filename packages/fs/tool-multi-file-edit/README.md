@@ -27,7 +27,7 @@ English | [中文](README.zh.md)
 - Duplicate paths are rejected before any write.
 - Each `old_string` must be non-empty and differ from `new_string`.
 - `replace_all` is false by default and can replace every literal occurrence per file.
-- `preview` validates and applies the complete operation inside a transaction, then rolls it back and reports the affected paths without changing files.
+- `preview` validates and applies the complete operation inside a transaction, then rolls it back and reports the affected paths, plus a unified diff of every file bounded to 200 lines, without changing files.
 - Each successful or preview result reports per-file match counts and added/removed line counts; the transaction owns the full rollback state.
 - `patch` takes up to 100 operations, applied in order in memory; each sees the result of the ones before it, and nothing is written unless every one succeeds.
 - `patch` `replace` matches exactly first, then whole lines ignoring trailing whitespace, then ignoring indentation, which it re-applies to the new text. More than one match is an error unless `replace_all` is set. A miss names the line where the first line of `old_string` appears, when it does.
@@ -35,7 +35,7 @@ English | [中文](README.zh.md)
 - `patch` `diff` reads a unified diff (by its hunk counts, `/dev/null` for added and removed files) or a `*** Begin Patch` envelope with `Update File`, `Add File`, `Delete File`, `@@` anchors, and `*** End of File`. Renames are rejected. Hunks find their place by anchor and context, so line numbers may be off.
 - `patch` parses the result of every changed TypeScript, JavaScript, JSON, YAML, TOML, and CSS file with `syntaxIssues` from `edit-diagnostics` and refuses a change that adds errors, unless `allow_syntax_errors` is set.
 - `patch` warns, without failing, when a file was not read in the conversation or changed since it was last read; those come from the `fs/write-intent` observation policy.
-- `patch` results show a diff with two lines of context, cut at `patchDiffLines`, then a count of the lines left out.
+- `patch` results show a unified diff with three lines of context and paths from the workspace root (`/dev/null` for a created or removed file), cut at `patchDiffLines` whole lines, then a count of the lines left out. `multi_file_edit` previews show the same kind of diff, cut at 200 lines.
 - The five earlier edit tools (`edit`, `replace_lines`, `write`, `str_replace_editor`, `multi_file_edit`) stay registered with their schemas unchanged; `patch` adds to them instead of replacing them.
 - Filesystem sandbox and approval services continue to authorize the underlying writes. Every edit, `checkpoint_restore` write and removal, and the transaction rollback carry the session's standing sandbox policy from `ctx.executionSafety.standingPolicy`, so a session mode of `danger-full-access`, or a `workspace-write` root different from the deployment root, applies to these tools as it does to `write` and `edit`.
 
@@ -88,15 +88,16 @@ Prefix-stable while the visible tool definitions and order are unchanged. Regist
 
 #### What the model sees
 
-An applied result renders as `Applied literal edits for <n> files atomically:`, then one line per file as `<path>  (+<n> -<m>)`. The counts are also persisted as presentation metadata so the chat can show one compact line-count pill per file. A preview reports the same counts without retaining file changes. A rejected edit reports the failing path and reason, and the transaction has already restored every file it had written. A `patch` result opens with `Applied:` or `Previewed (nothing written):` and the per-file counts, then the diff, then one `Warning:` line per warning; a failed operation reads `operation <i> of <n> (<path>) failed, so nothing was written: <reason>`.
+An applied result renders as `Applied literal edits for <n> files atomically:`, then one line per file as `<path>  (+<n> -<m>)`. The counts are also persisted as presentation metadata so the chat can show one compact line-count pill per file. A preview reports the same counts without retaining file changes, then a blank line and a unified diff of every file: one combined change per file from its content before the first entry to its content after the last, headers relative to the workspace root, cut to 200 whole lines with a closing `… <n> more diff lines omitted.` line when longer. A rejected edit reports the failing path and reason, and the transaction has already restored every file it had written. A `patch` result opens with `Applied:` or `Previewed (nothing written):` and the per-file counts, then the diff, then one `Warning:` line per warning; a failed operation reads `operation <i> of <n> (<path>) failed, so nothing was written: <reason>`.
 
 ##### patch result
 
 ```markdown
 Applied: src/a.ts +1 -1
 
---- src/a.ts
-+++ src/a.ts
+diff --git a/src/a.ts b/src/a.ts
+--- a/src/a.ts
++++ b/src/a.ts
 @@ -1,3 +1,3 @@
  export function greet() {
 -  return 'hi'
@@ -108,7 +109,7 @@ Warning: src/a.ts changed since you last read it; the change was applied to its 
 
 #### Token effect
 
-Bounded by the 100-entry limit on `edits`; the retained call and result are resent until compaction.
+Bounded by the 100-entry limit on `edits`, and a preview's diff by its 200-line budget; the retained call and result are resent until compaction.
 
 #### KV Cache effect
 

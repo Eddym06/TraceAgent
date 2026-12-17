@@ -55,6 +55,8 @@ export interface AstReplaceValue {
   totalRewrites: number
   /** Per-file rewrite counts in path order. */
   files: AstReplaceFile[]
+  /** Bounded unified diff of every changed file; present only on a preview that changes something. */
+  diff?: string
 }
 
 /**
@@ -192,17 +194,20 @@ function countLines(text: Uint8Array): number {
  * Build the tool value for one run.
  * @param files - per-file rewrite counts and byte spans, in path order.
  * @param mode - whether the run published the rewrites or only reported them.
+ * @param diff - the bounded unified diff a preview reports; omitted on an applied run.
  * @returns the result value.
  */
 export function buildReplaceValue(
   files: readonly AstReplaceFile[],
   mode: 'apply' | 'preview',
+  diff?: string,
 ): AstReplaceValue {
   return {
     mode,
     changedFiles: files.length,
     totalRewrites: files.reduce((total, file) => total + file.rewrites, 0),
     files: [...files],
+    ...diff === undefined ? {} : { diff },
   }
 }
 
@@ -230,5 +235,6 @@ export function formatReplace(value: AstReplaceValue, pattern: string, rewrite: 
     `${file.path}: ${String(file.rewrites)} ${file.rewrites === 1 ? 'rewrite' : 'rewrites'} (${file.lineDelta >= 0 ? '+' : ''}${String(file.lineDelta)} lines)`)
   const header = `${verb} ${String(value.totalRewrites)} match${value.totalRewrites === 1 ? '' : 'es'} in ${String(value.changedFiles)} file${value.changedFiles === 1 ? '' : 's'}: ${pattern} → ${rewrite}`
   const trailer = value.mode === 'preview' ? '\nPreview only: no file was changed.' : ''
-  return `${header}\n${lines.join('\n')}${trailer}`
+  const diff = value.diff === undefined || value.diff === '' ? '' : `\n\n${value.diff}`
+  return `${header}\n${lines.join('\n')}${trailer}${diff}`
 }

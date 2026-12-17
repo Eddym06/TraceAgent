@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_PATCH_CELLS, MAX_PATCH_LINES, unifiedPatch } from '../src/unified-patch.ts'
+import { boundedPatch, DEFAULT_PREVIEW_LINES, MAX_PATCH_CELLS, MAX_PATCH_LINES, unifiedPatch } from '@eddym06/traceagent-util-unified-patch'
 
 describe('unifiedPatch', () => {
   it('renders nothing when the two sides hold the same lines', () => {
@@ -84,5 +84,73 @@ describe('unifiedPatch', () => {
     expect(body).toContain('+changed 28')
     // The default still splits distant edits into separate hunks.
     expect((unifiedPatch('far.txt', `${before.join('\n')}\n`, `${after.join('\n')}\n`) ?? '').match(/^@@/gm)).toHaveLength(2)
+  })
+})
+
+describe('boundedPatch', () => {
+  it('prints nothing when no file changed', () => {
+    expect(boundedPatch([])).toBe('')
+    expect(boundedPatch([{ path: 'same.txt', before: 'a\n', after: 'a\n' }])).toBe('')
+  })
+
+  it('prints each changed file in the caller order without a trailing newline', () => {
+    const text = boundedPatch([
+      { path: 'b.txt', before: 'one\n', after: 'two\n' },
+      { path: 'a.txt', before: 'x\n', after: 'y\n' },
+    ])
+    expect(text).toBe([
+      'diff --git a/b.txt b/b.txt',
+      '--- a/b.txt',
+      '+++ b/b.txt',
+      '@@ -1,1 +1,1 @@',
+      '-one',
+      '+two',
+      'diff --git a/a.txt b/a.txt',
+      '--- a/a.txt',
+      '+++ b/a.txt',
+      '@@ -1,1 +1,1 @@',
+      '-x',
+      '+y',
+    ].join('\n'))
+  })
+
+  it('drops whole lines past the budget and counts them', () => {
+    const files = [
+      { path: 'b.txt', before: 'one\n', after: 'two\n' },
+      { path: 'a.txt', before: 'x\n', after: 'y\n' },
+    ]
+    const text = boundedPatch(files, 8)
+    const lines = text.split('\n')
+    expect(lines).toHaveLength(9)
+    expect(lines.slice(6, 8)).toEqual(['diff --git a/a.txt b/a.txt', '--- a/a.txt'])
+    expect(lines.at(-1)).toBe('… 4 more diff lines omitted.')
+    expect(boundedPatch(files, 11).split('\n').at(-1)).toBe('… 1 more diff line omitted.')
+  })
+
+  it('prints only the omission note for a non-positive budget', () => {
+    expect(boundedPatch([{ path: 'a.txt', before: 'x\n', after: 'y\n' }], -3)).toBe('… 6 more diff lines omitted.')
+  })
+
+  it('names a file too large to compare instead of guessing', () => {
+    const huge = `${Array.from({ length: MAX_PATCH_LINES + 1 }, (_, index) => `line ${String(index)}`).join('\n')}\n`
+    expect(boundedPatch([
+      { path: 'huge.txt', before: huge, after: 'one line\n' },
+      { path: 'a.txt', before: 'x\n', after: 'y\n' },
+    ], 4)).toBe([
+      'diff --git a/a.txt b/a.txt',
+      '--- a/a.txt',
+      '+++ b/a.txt',
+      '@@ -1,1 +1,1 @@',
+      '… 2 more diff lines omitted.',
+      '(no diff for huge.txt: the file is too large to compare)',
+    ].join('\n'))
+  })
+
+  it('defaults to a bounded preview budget', () => {
+    const before = `${Array.from({ length: 400 }, (_, index) => `old ${String(index)}`).join('\n')}\n`
+    const after = `${Array.from({ length: 400 }, (_, index) => `new ${String(index)}`).join('\n')}\n`
+    const lines = boundedPatch([{ path: 'all.txt', before, after }]).split('\n')
+    expect(lines).toHaveLength(DEFAULT_PREVIEW_LINES + 1)
+    expect(lines.at(-1)).toBe(`… ${String(4 + 800 - DEFAULT_PREVIEW_LINES)} more diff lines omitted.`)
   })
 })
