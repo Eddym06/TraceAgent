@@ -122,6 +122,7 @@
     "@eddym06/traceagent-tool-browser": "workspace:^",
     "@eddym06/traceagent-tool-call-timeout-policy": "workspace:^",
     "@eddym06/traceagent-tool-ci-doctor": "workspace:^",
+    "@eddym06/traceagent-tool-codemod": "workspace:^",
     "@eddym06/traceagent-tool-cordis": "workspace:^",
     "@eddym06/traceagent-tool-data-peek": "workspace:^",
     "@eddym06/traceagent-tool-extras": "workspace:^",

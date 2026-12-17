@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The `fs/` group gives agents durable, policy-governed access to files: the `ctx.fs` service contract in `fs/`, the host-filesystem and sandbox-enforcing backends in `fs-local/` and `fs-sandbox/`, the read-before-edit policy in `fs-observation-policy/`, and the model-facing tools in `tool-fs/` (`read`, `read_image`, `write`, `edit`), `tool-fs-search/` (`glob`, `grep`), `tool-ast-grep` (structural search and rewrite), and `tool-multi-file-edit` (atomic literal edits and the `patch` multi-operation editor). A deployment mounts one backend, loads the policy for freshness-guarded mutations, and registers the tool packages the model should see; backends swap without touching the tools or the policy. File I/O takes no timeout by design.
+The `fs/` group gives agents durable, policy-governed access to files: the `ctx.fs` service contract in `fs/`, the host-filesystem and sandbox-enforcing backends in `fs-local/` and `fs-sandbox/`, the read-before-edit policy in `fs-observation-policy/`, and the model-facing tools in `tool-fs/` (`read`, `read_image`, `write`, `edit`), `tool-fs-search/` (`glob`, `grep`), `tool-ast-grep` (structural search and rewrite), `tool-multi-file-edit` (atomic literal edits and the `patch` multi-operation editor), and `tool-codemod` (previewed rewrites across files). A deployment mounts one backend, loads the policy for freshness-guarded mutations, and registers the tool packages the model should see; backends swap without touching the tools or the policy. File I/O takes no timeout by design.
 
 ## Table of Contents
 
@@ -36,6 +36,7 @@ Eight packages plus the remote sibling `fs-e2b` play the filesystem roles; the s
 | [`tool-ast-grep/`](tool-ast-grep/README.md) | Model-facing structural `ast_search` and transactional `ast_replace` backed by the packaged ast-grep binary | registers on `ctx.tools` |
 | [`tool-str-replace-editor/`](tool-str-replace-editor/README.md) | Standalone `str_replace_editor` tool: `view`, `create`, `str_replace`, and `insert` over `ctx.fs` | registers on `ctx.tools` |
 | [`tool-multi-file-edit/`](tool-multi-file-edit/README.md) | Atomic `multi_file_edit` for literal replacements across files, and `patch` for several edits, declaration edits, and diffs in one call | registers on `ctx.tools` |
+| [`tool-codemod/`](tool-codemod/README.md) | `codemod` previews a sequence of ast-grep and regex rewrites across many files, then applies exactly that preview in one transaction | registers on `ctx.tools` |
 | [`tool-scout/`](tool-scout/README.md) | Model-facing `scout`: a one-call map of the workspace kept for the session | registers on `ctx.tools` |
 | [`tool-api-lookup/`](tool-api-lookup/README.md) | Model-facing `api_lookup`: the installed version and exported signatures of a Node or Python package | registers on `ctx.tools` |
 | [`tool-data-peek/`](tool-data-peek/README.md) | Model-facing `data_peek`: the structure of a JSON, JSON Lines, YAML, CSV, or SQLite file (keys and types, row counts, sample rows) without reading it whole | registers on `ctx.tools` |

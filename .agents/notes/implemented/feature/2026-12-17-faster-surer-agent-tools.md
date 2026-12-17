@@ -74,6 +74,10 @@ To answer one question about a library, a parser, or a data file, the agent wrot
 
 Asked to make code faster, the agent guessed at the slow function or added timing prints, ran, read them, and removed them again. `perf_profile` runs the command as written in one nested call of the shell tool, with `NODE_OPTIONS=--cpu-prof` or a `cProfile` start-up file on `PYTHONPATH`, so every Node or Python process the command starts writes a profile into a temporary folder. The same shell call sums those profiles into the top functions by self or total time, with file, line, and for Python the call count, and removes the folder; the agent reads one short table instead of a profile file it cannot read. The permission presets treat a `perf_profile` call like a shell command and ask once for it.
 
+### One change across many files, previewed first: `codemod`
+
+`codemod` runs a list of ast-grep and regex steps in order over the files under some paths and only previews unless the call passes back the preview id of an earlier call with the same arguments. The id is a hash of the steps, the paths, the globs, and every changed file's bytes before and after, so the files written are exactly the files the agent read in the diff; any change since gives a new preview instead. The writes go through the execution-safety transaction, and regex steps run in a worker thread with a time limit.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -114,6 +118,8 @@ Asked to make code faster, the agent guessed at the slow function or added timin
 
 - **Returning the profile files for the agent to read.** Rejected: a `.cpuprofile` is a large JSON graph and a `.prof` is binary, and summing them inside the shell call costs nothing but the runtime the command already uses.
 
+- **Repeating `ast_replace` per pattern, or a `preview: true` flag as in `multi_file_edit`.** Rejected: both let the agent write a change it has not seen in full, and repeated calls leave a half-done change behind when one of them fails.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -143,3 +149,5 @@ Subagents that fan out over the same files read each one from the backend once p
 `probe` strips TypeScript types without checking them, and Node and TypeScript share one process, so two tasks in one session that want separate state call `reset` between them. A live process holds memory until the session ends or it sits idle for `idleMs`.
 
 `perf_profile` shows bundled or compiled code at the built file and line (`trace_resolve` maps them back), measures only the main thread of a Python process, and hides a project's own `sitecustomize` while it runs.
+
+`codemod` takes two calls per change instead of one. `verify-before-finish` and `edit-diagnostics` treat a `codemod` call without `apply` as a preview, so only the applying call counts as an edit.

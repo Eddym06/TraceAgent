@@ -44,6 +44,7 @@ describe('tool tracking defaults', () => {
   it('reports a reason only for tools that can write outside the journal', () => {
     expect(untrackedToolReason('write')).toBeUndefined()
     expect(untrackedToolReason('read')).toBeUndefined()
+    expect(untrackedToolReason('codemod')).toBeUndefined()
     expect(untrackedToolReason('perf_profile')).toBe(SHELL_NOT_TRACKED)
     expect(untrackedToolReason('probe')).toBe(CODE_EXEC_NOT_TRACKED)
     expect(untrackedToolReason('ci_doctor')).toBeUndefined()

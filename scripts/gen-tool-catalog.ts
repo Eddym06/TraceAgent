@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolCodemod from '@eddym06/traceagent-tool-codemod'
 import * as ToolPerfProfile from '@eddym06/traceagent-tool-perf-profile'
 import * as ToolProbe from '@eddym06/traceagent-tool-probe'
 import * as ToolCiDoctor from '@eddym06/traceagent-tool-ci-doctor'
@@ -837,6 +838,22 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'perf_profile runs the command as written in one nested call of the bash tool (pwsh where bash is not registered), with NODE_OPTIONS=--cpu-prof or a cProfile start-up file on PYTHONPATH so every Node or Python process it starts writes a profile into a temporary folder. The same call sums the profiles into the top functions by self or total time and removes the folder, so the sandbox, approvals, and hooks apply as they do to a direct shell call.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-codemod',
+    dir: 'tool-codemod',
+    source: 'packages/fs/tool-codemod/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.subprocess', 'ctx.fs', 'ctx.executionSafety', 'ctx.editValidation'],
+    writes: ['tool/call', 'fs/observed after an applied codemod', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(LocalSubprocessRuntime)
+      await ctx.plugin(ExecutionSafety)
+      await ctx.plugin(EditValidation)
+      await ctx.plugin(ToolCodemod)
+    },
+    note:
+      'codemod runs a sequence of ast-grep rewrites and JavaScript regex replacements, in order, over the files ripgrep lists under the given paths and globs (so git-ignored files are skipped); regex steps run in a worker thread with a time limit. A call without `apply` writes nothing and returns the diff with a preview id hashed from the arguments and every changed file; a call whose `apply` matches that id publishes every file through one execution-safety transaction after edit-validation, and a stale id returns a new preview instead.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

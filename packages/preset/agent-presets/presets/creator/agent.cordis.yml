@@ -63,8 +63,9 @@
 # `ast_search` reads and `ast_replace` rewrites code by syntax structure, so a
 # comment, a string, or a same-named identifier cannot produce a false match;
 # `multi_file_edit` applies a change set whose file list is already known, and
-# `patch` applies tolerant, by-declaration, and diff edits in one call. All
-# four register into this preset's `tools` layer and consume the HOST-plane
+# `patch` applies tolerant, by-declaration, and diff edits in one call, and
+# `codemod` previews a sequence of rewrites across many files before it applies
+# them. All five register into this preset's `tools` layer and consume the HOST-plane
 # `execution-safety` transaction and `edit-validation` checks, so a failed write
 # or a failing check restores every file of the set.
 - id: tool-ast-grep
@@ -72,6 +73,9 @@
 
 - id: tool-multi-file-edit
   name: '@eddym06/traceagent-tool-multi-file-edit'
+
+- id: tool-codemod
+  name: '@eddym06/traceagent-tool-codemod'
 
 # `read_document` converts PDF/Office/HTML/etc. to Markdown through markitdown;
 # `ports` inspects local TCP ports and frees a busy one.

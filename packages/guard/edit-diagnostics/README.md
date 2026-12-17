@@ -30,7 +30,7 @@ The `ta` base bundle mounts the guard, so there is nothing to wire. Tune it when
 ```yaml
 - name: '@eddym06/traceagent-edit-diagnostics'
   config:
-    tools: [edit, write, replace_lines, multi_file_edit, patch, ast_replace, lsp_rename]
+    tools: [edit, write, replace_lines, multi_file_edit, patch, ast_replace, codemod, lsp_rename]
     maxFiles: 8
     maxDiagnostics: 10
     maxFileBytes: 1000000
@@ -46,7 +46,7 @@ The `ta` base bundle mounts the guard, so there is nothing to wire. Tune it when
 
 | Field | Default | Meaning |
 |---|---|---|
-| `tools` | `edit`, `write`, `replace_lines`, `multi_file_edit`, `patch`, `ast_replace`, `lsp_rename` | Tools whose edits are checked: the files their `file_path`, `edits[].file_path`, or `operations[].file_path` arguments name, and every file they write through the filesystem seam |
+| `tools` | `edit`, `write`, `replace_lines`, `multi_file_edit`, `patch`, `ast_replace`, `codemod`, `lsp_rename` | Tools whose edits are checked: the files their `file_path`, `edits[].file_path`, or `operations[].file_path` arguments name, and every file they write through the filesystem seam |
 | `maxFiles` | `8` | Most files checked in one turn; further files are skipped |
 | `maxDiagnostics` | `10` | Most errors quoted in one message; the rest are counted |
 | `maxFileBytes` | `1000000` | A larger file is not read or checked |
@@ -76,7 +76,7 @@ A limit that is not a positive integer fails at startup.
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-`tools/pre-execute` registers a watched call (a `preview: true` call is skipped) and snapshots the files its arguments name. `tools/execute` runs the call with itself as the filesystem mutation actor when no wrapper set one, and `fs/before-mutate` snapshots every other file the call writes, so a tool such as `ast_replace` that receives a directory is covered too. Each snapshot counts for the call, and the first one of a file in the turn also counts for the turn.
+`tools/pre-execute` registers a watched call (a `preview: true` call, or a `codemod` call without `apply`, is skipped) and snapshots the files its arguments name. `tools/execute` runs the call with itself as the filesystem mutation actor when no wrapper set one, and `fs/before-mutate` snapshots every other file the call writes, so a tool such as `ast_replace` that receives a directory is covered too. Each snapshot counts for the call, and the first one of a file in the turn also counts for the turn.
 
 After each call, `tools/post-execute` reads the call's files again, skips a file the call left as it was, and reports new syntax errors, or, when the file parses, new language-server errors: on the first check of a file those within three lines of the changed span, later those whose code and message the previous check after a call did not see. New errors ride the call's result as one logged plugin message (`additionalContexts`). A failed or cancelled call, a call inside `run_code`, and a blocked result get no check. The cross-file checks below run only at the end of the turn.
 

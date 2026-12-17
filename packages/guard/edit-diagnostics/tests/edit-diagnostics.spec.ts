@@ -198,6 +198,7 @@ describe('check after each edit', () => {
         paths: { type: 'array', required: true, items: { type: 'string' } },
         content: { type: 'string', required: true },
         preview: { type: 'boolean' },
+        apply: { type: 'string' },
         fail: { type: 'boolean' },
       },
       async execute(args: { paths: string[]; content: string; fail?: boolean }, exec) {
@@ -251,10 +252,13 @@ describe('check after each edit', () => {
   })
 
   it('skips a preview, a failed call, and a file the call left unchanged', async () => {
-    const { ctx, workspace } = await harness({ tools: ['ast_replace'] })
+    const { ctx, workspace } = await harness({ tools: ['ast_replace', 'codemod'] })
     seamTool(ctx, 'ast_replace')
+    seamTool(ctx, 'codemod')
     await writeFile(join(workspace, 'same.json'), '{ "a": 1,, }\n')
     const { agent } = await run(ctx, workspace, [
+      toolCallResponse('c0', 'codemod', { paths: ['q.json'], content: '{ ,, }\n' }),
+      toolCallResponse('c0b', 'codemod', { paths: ['ok.json'], content: '{}\n', apply: 'id' }),
       toolCallResponse('c1', 'ast_replace', { paths: ['p.json'], content: '{ ,, }\n', preview: true }),
       toolCallResponse('c2', 'ast_replace', { paths: ['f.json'], content: '{ ,, }\n', fail: true }),
       toolCallResponse('c3', 'ast_replace', { paths: ['same.json'], content: '{ "a": 1,, }\n' }),

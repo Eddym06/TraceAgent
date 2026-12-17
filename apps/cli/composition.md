@@ -124,6 +124,8 @@ flowchart LR
   cfg --> plugin_ta_base_tool_probe
   plugin_ta_base_tool_perf_profile["tool-perf-profile<br/>@eddym06/traceagent-tool-perf-profile"]
   cfg --> plugin_ta_base_tool_perf_profile
+  plugin_ta_base_tool_codemod["tool-codemod<br/>@eddym06/traceagent-tool-codemod"]
+  cfg --> plugin_ta_base_tool_codemod
   plugin_ta_base_agent_instructions["agent-instructions<br/>@eddym06/traceagent-agent-instructions"]
   cfg --> plugin_ta_base_agent_instructions
   plugin_ta_base_skill["skill<br/>@eddym06/traceagent-skill"]
@@ -274,6 +276,7 @@ flowchart LR
 | `tool-ci-doctor` | `@eddym06/traceagent-tool-ci-doctor` |
 | `tool-probe` | `@eddym06/traceagent-tool-probe` |
 | `tool-perf-profile` | `@eddym06/traceagent-tool-perf-profile` |
+| `tool-codemod` | `@eddym06/traceagent-tool-codemod` |
 | `agent-instructions` | `@eddym06/traceagent-agent-instructions` |
 | `skill` | `@eddym06/traceagent-skill` |
 | `skill-filesystem` | `@eddym06/traceagent-skill-filesystem` |

@@ -376,6 +376,41 @@ export async function publishRewrites(
 }
 
 /**
+ * Publish a rewrite plan as one tool call does: inside the execution-safety transaction,
+ * with the edit-validation checks run before it commits, then record every written file
+ * as observed so the next edit is not refused as stale.
+ * @param ctx - plugin context with `fs`, `executionSafety`, and `editValidation`.
+ * @param exec - the calling tool execution: its signal, its session's sandbox policy, and the observed events' actor.
+ * @param planned - the files to write, each with the bytes it was planned from.
+ * @param preview - roll the transaction back after the checks instead of committing it.
+ * @returns the per-file results and the versions recorded as observed.
+ * @throws Error when a write or a check fails; the transaction is rolled back first.
+ */
+export async function publishValidatedRewrites(
+  ctx: Context,
+  exec: ToolExecution,
+  planned: readonly PlannedRewrite[],
+  preview: boolean,
+): Promise<PublishOutcome> {
+  const outcome = await publishRewrites(
+    ctx.fs,
+    ctx.executionSafety,
+    planned,
+    preview,
+    exec.signal,
+    async () => {
+      const validation = await ctx.editValidation.verify(exec.signal)
+      if (!validation.ok) throw new Error(formatValidationFailure(validation))
+    },
+    await ctx.executionSafety.standingPolicy(exec.agent?.session),
+  )
+  for (const entry of outcome.observed.values()) {
+    ctx.emit('fs/observed', entry.target, { kind: 'present', version: entry.version }, exec)
+  }
+  return outcome
+}
+
+/**
  * Plan one structural rewrite, then publish it inside an `executionSafety`
  * transaction unless the caller asked for a preview.
  *
@@ -456,21 +491,7 @@ async function runReplace(
   }
   if (planned.length === 0) return buildReplaceValue([], mode)
 
-  const outcome = await publishRewrites(
-    ctx.fs,
-    ctx.executionSafety,
-    planned,
-    preview,
-    exec.signal,
-    async () => {
-      const validation = await ctx.editValidation.verify(exec.signal)
-      if (!validation.ok) throw new Error(formatValidationFailure(validation))
-    },
-    await ctx.executionSafety.standingPolicy(exec.agent?.session),
-  )
-  for (const entry of outcome.observed.values()) {
-    ctx.emit('fs/observed', entry.target, { kind: 'present', version: entry.version }, exec)
-  }
+  const outcome = await publishValidatedRewrites(ctx, exec, planned, preview)
   if (!preview) return buildReplaceValue(outcome.files, mode)
   // A preview shows what would change, so the model can check the rewrite before applying it.
   const decoder = new TextDecoder()

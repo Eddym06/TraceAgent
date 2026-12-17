@@ -56,6 +56,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-ci-doctor` | `ci_doctor` | `ctx.tools`, `ctx.systemPrompt`, `the bash or pwsh tool and a signed-in gh at call time` | `tool/call`, `nested bash or pwsh tool calls`, `tool/result` | - | Reads the newest commit's failed GitHub Actions jobs with gh, through nested shell calls, and marks each error new, already failing on the default branch, also failing on other branches, or likely flaky. |
 | `@eddym06/traceagent-tool-probe` | `probe` | `ctx.tools`, `ctx.systemPrompt`, `ctx.subprocess`, `ctx.sandboxPolicy`, `ctx.sandbox when the access mode confines`, `node, python, or the compiler on PATH at call time` | `tool/call`, `nested bash or pwsh tool calls for compiled languages`, `tool/result` | - | probe keeps one Node (also TypeScript) and one Python process per session, started under the session's access mode through the sandbox and closed at session end, after a quiet spell, on reset, or when the access mode changes. C, C++, Go, Rust, and Java snippets are built into a temporary folder and run once through one nested call of the bash tool (pwsh where bash is not registered), so the sandbox, approvals, and hooks apply as they do to a direct shell call. |
 | `@eddym06/traceagent-tool-perf-profile` | `perf_profile` | `ctx.tools`, `ctx.systemPrompt`, `the bash or pwsh tool and node or python on PATH at call time` | `tool/call`, `a nested bash or pwsh tool call`, `tool/result` | - | perf_profile runs the command as written in one nested call of the bash tool (pwsh where bash is not registered), with NODE_OPTIONS=--cpu-prof or a cProfile start-up file on PYTHONPATH so every Node or Python process it starts writes a profile into a temporary folder. The same call sums the profiles into the top functions by self or total time and removes the folder, so the sandbox, approvals, and hooks apply as they do to a direct shell call. |
+| `@eddym06/traceagent-tool-codemod` | `codemod` | `ctx.tools`, `ctx.systemPrompt`, `ctx.subprocess`, `ctx.fs`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after an applied codemod`, `tool/result` | - | codemod runs a sequence of ast-grep rewrites and JavaScript regex replacements, in order, over the files ripgrep lists under the given paths and globs (so git-ignored files are skipped); regex steps run in a worker thread with a time limit. A call without `apply` writes nothing and returns the diff with a preview id hashed from the arguments and every changed file; a call whose `apply` matches that id publishes every file through one execution-safety transaction after edit-validation, and a stale id returns a new preview instead. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit`, `patch` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
@@ -4165,6 +4166,82 @@ Run a command with the Node.js CPU profiler or Python cProfile turned on, and re
 Source: [`packages/shell/tool-perf-profile/src/index.ts`](../packages/shell/tool-perf-profile/src/index.ts)
 
 perf_profile runs the command as written in one nested call of the bash tool (pwsh where bash is not registered), with NODE_OPTIONS=--cpu-prof or a cProfile start-up file on PYTHONPATH so every Node or Python process it starts writes a profile into a temporary folder. The same call sums the profiles into the top functions by self or total time and removes the folder, so the sandbox, approvals, and hooks apply as they do to a direct shell call.
+
+<a id="eddym06traceagent-tool-codemod"></a>
+
+## `@eddym06/traceagent-tool-codemod`
+
+### `codemod`
+
+Preview, then apply, a sequence of ast-grep and regex rewrites across the files under some paths. Without apply it only returns the diff and a preview id; with apply set to that id it writes every file or none.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "steps": {
+      "type": "array",
+      "description": "The rewrites, run in order, each on the result of the one before. Give each step either pattern, rewrite, and lang, or find and replace.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "ast-grep pattern with optional metavariables, for example fetch($URL)."
+          },
+          "rewrite": {
+            "type": "string",
+            "description": "Replacement template reusing the metavariables, for example request($URL)."
+          },
+          "lang": {
+            "type": "string",
+            "description": "Language grammar for an ast-grep step, for example ts, tsx, javascript, python, rust, go. Files of other languages are left alone."
+          },
+          "find": {
+            "type": "string",
+            "description": "JavaScript regular expression for a text step."
+          },
+          "replace": {
+            "type": "string",
+            "description": "Replacement for find; $1, $<name>, and $& work as in String.replace."
+          },
+          "flags": {
+            "type": "string",
+            "description": "Extra regex flags out of i, m, s, and u; g is always on."
+          }
+        }
+      }
+    },
+    "paths": {
+      "type": "array",
+      "description": "Workspace-relative files or folders to rewrite.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "globs": {
+      "type": "array",
+      "description": "Optional ripgrep globs that filter the files, for example *.ts or !**/*.test.ts.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "apply": {
+      "type": "string",
+      "description": "The preview id from an earlier codemod call with the same arguments. Leave out to preview."
+    }
+  },
+  "required": [
+    "steps",
+    "paths"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-codemod/src/index.ts`](../packages/fs/tool-codemod/src/index.ts)
+
+codemod runs a sequence of ast-grep rewrites and JavaScript regex replacements, in order, over the files ripgrep lists under the given paths and globs (so git-ignored files are skipped); regex steps run in a worker thread with a time limit. A call without `apply` writes nothing and returns the diff with a preview id hashed from the arguments and every changed file; a call whose `apply` matches that id publishes every file through one execution-safety transaction after edit-validation, and a stale id returns a new preview instead.
 
 <a id="eddym06traceagent-tool-multi-file-edit"></a>
 

@@ -57,6 +57,7 @@ flowchart TD
     pkg_fs_sandbox["fs-sandbox"]
     pkg_tool_api_lookup["tool-api-lookup"]
     pkg_tool_ast_grep["tool-ast-grep"]
+    pkg_tool_codemod["tool-codemod"]
     pkg_tool_data_peek["tool-data-peek"]
     pkg_tool_extras["tool-extras"]
     pkg_tool_fs["tool-fs"]
@@ -816,6 +817,13 @@ flowchart TD
   pkg_tool_ast_grep --> pkg_tools
   pkg_tool_ast_grep --> pkg_util_unified_patch
   pkg_tool_ast_grep --> pkg_workspace_branch_view
+  pkg_tool_codemod --> pkg_edit_validation
+  pkg_tool_codemod --> pkg_execution_safety
+  pkg_tool_codemod --> pkg_fs
+  pkg_tool_codemod --> pkg_subprocess
+  pkg_tool_codemod --> pkg_system_prompt
+  pkg_tool_codemod --> pkg_tools
+  pkg_tool_codemod --> pkg_util_unified_patch
   pkg_tool_data_peek --> pkg_fs
   pkg_tool_data_peek --> pkg_session
   pkg_tool_data_peek --> pkg_system_prompt
@@ -1634,6 +1642,7 @@ flowchart TD
 | [`tool-goal`](../packages/goal/tool-goal) | `goal` | [`agent`](../packages/core/agent), [`goal`](../packages/goal/goal), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`tool-api-lookup`](../packages/fs/tool-api-lookup) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-ast-grep`](../packages/fs/tool-ast-grep) | `fs` | [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools), [`util-unified-patch`](../packages/util/unified-patch), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
+| [`tool-codemod`](../packages/fs/tool-codemod) | `fs` | [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`util-unified-patch`](../packages/util/unified-patch) |
 | [`tool-data-peek`](../packages/fs/tool-data-peek) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-extras`](../packages/fs/tool-extras) | `fs` | [`fs`](../packages/fs/fs), [`home-paths`](../packages/util/home-paths), [`subprocess`](../packages/subprocess/subprocess), [`tools`](../packages/core/tools) |
 | [`tool-fs`](../packages/fs/tool-fs) | `fs` | [`attachment`](../packages/attachment/attachment), [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`lsp`](../packages/lsp/lsp), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval), [`workspace-branch-view`](../packages/session/workspace-branch-view) |

@@ -3172,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:256`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:257`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3494,6 +3494,36 @@ export interface Config {
 Depends on: [`ShellKind`](../packages/shell/tool-run-chain/src/index.ts)
 
 Source: [`packages/shell/tool-ci-doctor/src/index.ts:28`](../packages/shell/tool-ci-doctor/src/index.ts)
+
+<a id="eddym06traceagent-tool-codemod"></a>
+
+## `@eddym06/traceagent-tool-codemod`
+
+Requires: `tools` · `systemPrompt` · `subprocess` · `fs` · `executionSafety` · `editValidation`
+
+```ts config-catalog
+/** Configuration for `codemod`. */
+export interface Config {
+  /** Most files the paths and globs may select; a larger set fails and asks for narrower paths. */
+  maxFiles?: number
+  /** Most files one codemod may change; a larger plan fails instead of applying part of it. */
+  maxChangedFiles?: number
+  /** Files larger than this many bytes are skipped and counted in the result. */
+  maxFileBytes?: number
+  /** Most stdout bytes kept from one ast-grep or ripgrep run. */
+  maxOutputBytes?: number
+  /** How long one regex step may run over all files, in milliseconds. */
+  regexTimeoutMs?: number
+  /** Time limit of one call, in milliseconds. */
+  timeoutMs?: number
+  /** Grace before a stopped ast-grep or ripgrep process is killed, in milliseconds. */
+  graceMs?: number
+  /** Most diff lines a preview shows. */
+  diffLines?: number
+}
+```
+
+Source: [`packages/fs/tool-codemod/src/index.ts:47`](../packages/fs/tool-codemod/src/index.ts)
 
 <a id="eddym06traceagent-tool-data-peek"></a>
 

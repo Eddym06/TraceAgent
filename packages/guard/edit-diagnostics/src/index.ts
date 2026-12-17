@@ -74,7 +74,7 @@ export interface Config {
 }
 
 export const Config: z<Config> = z.object({
-  tools: z.array(z.string()).default(['edit', 'write', 'replace_lines', 'multi_file_edit', 'patch', 'ast_replace', 'lsp_rename']),
+  tools: z.array(z.string()).default(['edit', 'write', 'replace_lines', 'multi_file_edit', 'patch', 'ast_replace', 'codemod', 'lsp_rename']),
   maxFiles: z.number().default(8),
   maxDiagnostics: z.number().default(10),
   maxFileBytes: z.number().default(1_000_000),
@@ -96,8 +96,10 @@ const RUN_OUTPUT_BYTES = 64_000
 const AFTER_EDIT_HEADING = 'This edit introduced errors that were not in these files before. Fix them before you continue:'
 
 /** Whether a call only plans its change and rolls it back. */
-function isPreview(args: unknown): boolean {
-  return typeof args === 'object' && args !== null && (args as { preview?: unknown }).preview === true
+function isPreview(name: string, args: unknown): boolean {
+  if (typeof args !== 'object' || args === null) return false
+  const record = args as { preview?: unknown; apply?: unknown }
+  return record.preview === true || (name === 'codemod' && record.apply === undefined)
 }
 
 /** State of one file touched during the current turn. */
@@ -304,7 +306,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   // the errors the edit introduced from the ones the file already had.
   ctx.on('tools/pre-execute', async (exec, next) => {
     const id = exec.agent?.session.id
-    if (id !== undefined && watched.has(exec.name) && !isPreview(exec.arguments)) {
+    if (id !== undefined && watched.has(exec.name) && !isPreview(exec.name, exec.arguments)) {
       const state = stateOf(String(id))
       try {
         const root = await sessionRoot(exec)

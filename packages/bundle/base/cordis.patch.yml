@@ -342,6 +342,9 @@
     - id: tool-perf-profile
       name: '@eddym06/traceagent-tool-perf-profile'
 
+    - id: tool-codemod
+      name: '@eddym06/traceagent-tool-codemod'
+
     - id: agent-instructions
       name: '@eddym06/traceagent-agent-instructions'
       config:
