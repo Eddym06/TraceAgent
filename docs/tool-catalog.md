@@ -59,6 +59,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-codemod` | `codemod` | `ctx.tools`, `ctx.systemPrompt`, `ctx.subprocess`, `ctx.fs`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after an applied codemod`, `tool/result` | - | codemod runs a sequence of ast-grep rewrites and JavaScript regex replacements, in order, over the files ripgrep lists under the given paths and globs (so git-ignored files are skipped); regex steps run in a worker thread with a time limit. A call without `apply` writes nothing and returns the diff with a preview id hashed from the arguments and every changed file; a call whose `apply` matches that id publishes every file through one execution-safety transaction after edit-validation, and a stale id returns a new preview instead. |
 | `@eddym06/traceagent-tool-migrate-check` | `migrate_check` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | migrate_check finds an installed package the way api_lookup does, reads the changelog shipped with it through ctx.fs, keeps the notes after `from` up to the installed version, and searches the workspace code files that import the package for the names its breaking notes mention. Nothing is written and nothing is fetched from the network. |
 | `@eddym06/traceagent-tool-test-impact` | `test_impact` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs`, `the bash or pwsh tool and git on PATH at call time` | `tool/call`, `nested bash or pwsh tool calls`, `tool/result` | - | test_impact lists the changed, untracked, and workspace files in one nested call of the bash tool (pwsh where bash is not registered), reads the code files through ctx.fs, follows the imports of each test file back to the changes, and runs only the affected test files with the project's runner in one more nested call for each language, so the sandbox, approvals, and hooks apply as they do to a direct shell call. |
+| `@eddym06/traceagent-tool-snapshot-review` | `snapshot_review` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit`, `patch` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
@@ -4339,6 +4340,60 @@ Find the files changed in the working tree (or since base), the test files that 
 Source: [`packages/shell/tool-test-impact/src/index.ts`](../packages/shell/tool-test-impact/src/index.ts)
 
 test_impact lists the changed, untracked, and workspace files in one nested call of the bash tool (pwsh where bash is not registered), reads the code files through ctx.fs, follows the imports of each test file back to the changes, and runs only the affected test files with the project's runner in one more nested call for each language, so the sandbox, approvals, and hooks apply as they do to a direct shell call.
+
+<a id="eddym06traceagent-tool-snapshot-review"></a>
+
+## `@eddym06/traceagent-tool-snapshot-review`
+
+### `snapshot_review`
+
+Compare the failed visual snapshots a test run left behind (-actual beside -expected images) pixel by pixel, and split them into the changes you meant to make, odd ones, and rendering noise, with each changed region.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "paths": {
+      "type": "array",
+      "description": "Folders to search, such as test-results, or -actual images; default the whole workspace.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pairs": {
+      "type": "array",
+      "description": "Image pairs to compare directly, when the names do not follow the -actual and -expected pattern.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected": {
+            "type": "string"
+          },
+          "actual": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected",
+          "actual"
+        ]
+      }
+    },
+    "expected": {
+      "type": "array",
+      "description": "Names, or parts of names, of the snapshots you meant to change.",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+```
+
+Source: [`packages/fs/tool-snapshot-review`](../packages/fs/tool-snapshot-review)
+
+snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written.
 
 <a id="eddym06traceagent-tool-multi-file-edit"></a>
 

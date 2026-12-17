@@ -66,6 +66,7 @@ flowchart TD
     pkg_tool_multi_file_edit["tool-multi-file-edit"]
     pkg_tool_present["tool-present"]
     pkg_tool_scout["tool-scout"]
+    pkg_tool_snapshot_review["tool-snapshot-review"]
     pkg_tool_str_replace_editor["tool-str-replace-editor"]
     pkg_tool_trace_resolve["tool-trace-resolve"]
   end
@@ -874,6 +875,11 @@ flowchart TD
   pkg_tool_scout --> pkg_system_prompt
   pkg_tool_scout --> pkg_tools
   pkg_tool_scout --> pkg_workspace_branch_view
+  pkg_tool_snapshot_review --> pkg_fs
+  pkg_tool_snapshot_review --> pkg_session
+  pkg_tool_snapshot_review --> pkg_system_prompt
+  pkg_tool_snapshot_review --> pkg_tools
+  pkg_tool_snapshot_review --> pkg_workspace_branch_view
   pkg_tool_str_replace_editor --> pkg_fs
   pkg_tool_str_replace_editor --> pkg_sandbox
   pkg_tool_str_replace_editor --> pkg_sandbox_policy
@@ -1663,6 +1669,7 @@ flowchart TD
 | [`tool-migrate-check`](../packages/fs/tool-migrate-check) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-present`](../packages/fs/tool-present) | `fs` | [`agent`](../packages/core/agent), [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`tools`](../packages/core/tools) |
 | [`tool-scout`](../packages/fs/tool-scout) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
+| [`tool-snapshot-review`](../packages/fs/tool-snapshot-review) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-str-replace-editor`](../packages/fs/tool-str-replace-editor) | `fs` | [`fs`](../packages/fs/fs), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`tools`](../packages/core/tools) |
 | [`tool-trace-resolve`](../packages/fs/tool-trace-resolve) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-skill`](../packages/skill/tool-skill) | `skill` | [`agent`](../packages/core/agent), [`llm`](../packages/llm/llm), [`skill`](../packages/skill/skill), [`tools`](../packages/core/tools) |

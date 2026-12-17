@@ -351,6 +351,9 @@
     - id: tool-test-impact
       name: '@eddym06/traceagent-tool-test-impact'
 
+    - id: tool-snapshot-review
+      name: '@eddym06/traceagent-tool-snapshot-review'
+
     - id: agent-instructions
       name: '@eddym06/traceagent-agent-instructions'
       config:

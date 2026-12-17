@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolSnapshotReview from '@eddym06/traceagent-tool-snapshot-review'
 import * as ToolTestImpact from '@eddym06/traceagent-tool-test-impact'
 import * as ToolMigrateCheck from '@eddym06/traceagent-tool-migrate-check'
 import * as ToolCodemod from '@eddym06/traceagent-tool-codemod'
@@ -882,6 +883,19 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'test_impact lists the changed, untracked, and workspace files in one nested call of the bash tool (pwsh where bash is not registered), reads the code files through ctx.fs, follows the imports of each test file back to the changes, and runs only the affected test files with the project\'s runner in one more nested call for each language, so the sandbox, approvals, and hooks apply as they do to a direct shell call.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-snapshot-review',
+    dir: 'tool-snapshot-review',
+    source: 'packages/fs/tool-snapshot-review',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolSnapshotReview)
+    },
+    note:
+      'snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

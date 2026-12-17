@@ -231,6 +231,7 @@ function actingToolChoices(has: ToolPresence): string {
     has('probe') ? 'probe to try a library, a regex, or data in a Node, TypeScript, or Python process that keeps its state, instead of a scratch file' : false,
     has('perf_profile') ? 'perf_profile to find which functions are slow before you change code for speed' : false,
     has('test_impact') ? 'test_impact after a change, to run only the tests that depend on it' : false,
+    has('snapshot_review') ? 'snapshot_review when visual snapshots fail, before you update them' : false,
     has('codemod') ? 'codemod to preview, then apply, one change across many files' : false,
   ].filter((item): item is string => item !== false)
   const delegations: string[] = []
@@ -349,6 +350,7 @@ function readToolChoices(has: ToolPresence): string {
     has('scout') ? 'scout once for a map of the workspace' : false,
     has('api_lookup') ? 'api_lookup for a library\'s installed API' : false,
     has('migrate_check') ? 'migrate_check for what an upgrade breaks' : false,
+    has('snapshot_review') ? 'snapshot_review for which failed snapshots changed as meant' : false,
     has('trace_resolve') ? 'trace_resolve for a stack trace' : false,
     has('data_peek') ? 'data_peek for a data file' : false,
     has('bisect') ? 'bisect for the commit that broke something' : false,

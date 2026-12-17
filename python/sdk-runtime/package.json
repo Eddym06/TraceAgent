@@ -144,6 +144,7 @@
     "@eddym06/traceagent-tool-pwsh-persistent": "workspace:^",
     "@eddym06/traceagent-tool-ralph": "workspace:^",
     "@eddym06/traceagent-tool-skill": "workspace:^",
+    "@eddym06/traceagent-tool-snapshot-review": "workspace:^",
     "@eddym06/traceagent-tool-str-replace-editor": "workspace:^",
     "@eddym06/traceagent-tool-subagent": "workspace:^",
     "@eddym06/traceagent-tool-subagent-control": "workspace:^",

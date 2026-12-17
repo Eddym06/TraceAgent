@@ -3172,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:259`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:260`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -4030,6 +4030,38 @@ export interface Config {
 ```
 
 Source: [`packages/skill/tool-skill/src/index.ts:61`](../packages/skill/tool-skill/src/index.ts)
+
+<a id="eddym06traceagent-tool-snapshot-review"></a>
+
+## `@eddym06/traceagent-tool-snapshot-review`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `snapshot_review`. */
+export interface Config {
+  /** A pixel changed when one of its channels moved by more than this, out of 255. */
+  threshold?: number
+  /** Changed pixels closer than this, in pixels, belong to one region. */
+  mergeDistance?: number
+  /** A region with at most this many changed pixels is a speck of rendering noise. */
+  noisePixels?: number
+  /** Most regions shown for each snapshot. */
+  maxRegions?: number
+  /** Most snapshots compared in one call. */
+  maxSnapshots?: number
+  /** Most files looked at while searching for snapshots. */
+  maxFiles?: number
+  /** Images larger than this, in bytes, are not read. */
+  maxImageBytes?: number
+  /** Images with more pixels than this are not decoded. */
+  maxPixels?: number
+  /** Folder names never searched. */
+  skipFolders?: string[]
+}
+```
+
+Source: [`packages/fs/tool-snapshot-review/src/index.ts:27`](../packages/fs/tool-snapshot-review/src/index.ts)
 
 <a id="eddym06traceagent-tool-str-replace-editor"></a>
 

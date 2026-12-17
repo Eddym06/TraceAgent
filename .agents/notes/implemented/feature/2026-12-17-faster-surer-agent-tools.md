@@ -86,6 +86,10 @@ Asked to make code faster, the agent guessed at the slow function or added timin
 
 After a change the agent ran the whole test suite, slow in a large project, or guessed which test file covered the code it touched and missed the ones that reach it through another module. `test_impact` asks git for the changed files, uncommitted or since a base branch, in one nested shell call, reads the code files, follows the imports of every test file back to the changes (relative imports, the workspace's own packages through their manifests, and Python modules), and runs only the test files that reach a change with the project's own runner. Each test file is listed with the shortest import chain to a change, and a changed manifest, lockfile, or test configuration is named as one any test can depend on. The permission presets treat a `test_impact` call like a shell command and ask once for it.
 
+### Failed visual snapshots reviewed before they are updated: `snapshot_review`
+
+`snapshot_review` finds each `-actual` (or `-received`) image beside its `-expected`, `-reference`, or `-baseline` image, compares them pixel by pixel within a color threshold, and groups the changed pixels into regions with their size, place, and colors before and after. Snapshots whose names match `expected` are the changes the agent meant to make; any other real change is listed as odd, and snapshots whose regions are all a few pixels are listed as noise, so the agent looks at the odd ones before it runs the update command.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -132,6 +136,8 @@ After a change the agent ran the whole test suite, slow in a large project, or g
 
 - **Asking the test runner which tests are related, such as `vitest related`.** Rejected: only some runners offer it, each in its own form and none for pytest, while one import graph built from the source covers Node and Python the same way and can say why each test was picked.
 
+- **Updating every failed snapshot after one look at the report.** Rejected: an intended header change and an unrelated footer break fail the same way, and accepting both hides the break in the new baseline.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -167,3 +173,5 @@ Subagents that fan out over the same files read each one from the backend once p
 `migrate_check` turns the first round after an upgrade (finding the changelog, reading the right versions, grepping for each removed name) into one call. It reads only shipped changelogs, so a package that keeps its notes on the web returns `no-changelog`, and a listed line is a lead: a mentioned name can belong to another library.
 
 `test_impact` follows static imports only: imports built at run time, `tsconfig` path aliases, and plugins loaded by name are not followed, so it tells the agent to run the whole suite before it finishes when a shared file changed.
+
+A snapshot update after a UI change is checked in one call instead of opening each image. The tool judges pixels, not meaning, and does not align moved content, so a shifted block shows as changed regions.

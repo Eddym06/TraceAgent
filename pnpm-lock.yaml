@@ -1842,6 +1842,9 @@ importers:
       '@eddym06/traceagent-tool-skill':
         specifier: workspace:^
         version: link:../../skill/tool-skill
+      '@eddym06/traceagent-tool-snapshot-review':
+        specifier: workspace:^
+        version: link:../../fs/tool-snapshot-review
       '@eddym06/traceagent-tool-subagent':
         specifier: workspace:^
         version: link:../../subagent/tool-subagent
@@ -7408,6 +7411,37 @@ importers:
       '@eddym06/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+
+  packages/fs/tool-snapshot-review:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      sharp:
+        specifier: ^0.35.3
+        version: 0.35.3(@types/node@22.20.0)
     devDependencies:
       '@eddym06/cordis':
         specifier: workspace:^
@@ -13510,6 +13544,9 @@ importers:
       '@eddym06/traceagent-tool-skill':
         specifier: workspace:^
         version: link:../../packages/skill/tool-skill
+      '@eddym06/traceagent-tool-snapshot-review':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-snapshot-review
       '@eddym06/traceagent-tool-str-replace-editor':
         specifier: workspace:^
         version: link:../../packages/fs/tool-str-replace-editor

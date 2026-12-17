@@ -153,6 +153,11 @@
 - id: tool-test-impact
   name: '@eddym06/traceagent-tool-test-impact'
 
+# Compares failed visual snapshots pixel by pixel and splits the changes into
+# the expected ones, odd ones, and rendering noise; it only reads images.
+- id: tool-snapshot-review
+  name: '@eddym06/traceagent-tool-snapshot-review'
+
 # ── background jobs ────────────────────────────────────────────────────────
 
 # Only the model-facing controls. The task REGISTRY stays on the host plane:
