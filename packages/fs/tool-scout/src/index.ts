@@ -15,7 +15,7 @@ import type {} from '@eddym06/traceagent-system-prompt'
 import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 import { buildMap, formatMap } from './map.ts'
 import type { FileReader } from './map.ts'
-import { joinPath, walkTree } from './walk.ts'
+import { walkTree } from './walk.ts'
 import type { FolderLister, ScoutEntry } from './walk.ts'
 
 export { LANGUAGES, buildMap, formatMap, makeTargets, packageJsonFacts, platformioEnvs, pnpmWorkspaceMembers } from './map.ts'
@@ -68,6 +68,7 @@ export interface ScoutValue {
 const DEFAULT_TREE_DEPTH = 2
 const MAX_TREE_DEPTH = 6
 
+/** The system prompt section that tells the model when to call `scout`. */
 export const SECTION = [
   '## scout',
   'At the start of work in a workspace you have not seen, call scout once before searching or reading: it returns the languages,',
@@ -182,7 +183,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       }
       const walk = await walkTree(list, { maxDepth: settings.walkDepth, maxEntries: settings.maxEntries })
       const map = await buildMap(walk, read, { maxChildren: settings.maxChildren, maxPackages: settings.maxPackages, treeDepth: depth })
-      const label = args.path === undefined ? 'the workspace' : joinPath('', target.displayPath)
+      const label = args.path === undefined ? 'the workspace' : args.path
       const value = {
         path: target.displayPath,
         map: formatMap(map, walk, label),

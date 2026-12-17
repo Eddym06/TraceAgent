@@ -94,6 +94,8 @@ flowchart LR
   cfg --> plugin_ta_base_tool_bash
   plugin_ta_base_tool_pwsh["tool-pwsh<br/>@eddym06/traceagent-tool-pwsh"]
   cfg --> plugin_ta_base_tool_pwsh
+  plugin_ta_base_tool_run_chain["tool-run-chain<br/>@eddym06/traceagent-tool-run-chain"]
+  cfg --> plugin_ta_base_tool_run_chain
   plugin_ta_base_tool_jobs["tool-jobs<br/>@eddym06/traceagent-tool-jobs"]
   cfg --> plugin_ta_base_tool_jobs
   plugin_ta_base_fs_observation_policy["fs-observation-policy<br/>@eddym06/traceagent-fs-observation-policy"]
@@ -106,6 +108,8 @@ flowchart LR
   cfg --> plugin_ta_base_tool_fs_search
   plugin_ta_base_tool_ast_grep["tool-ast-grep<br/>@eddym06/traceagent-tool-ast-grep"]
   cfg --> plugin_ta_base_tool_ast_grep
+  plugin_ta_base_tool_scout["tool-scout<br/>@eddym06/traceagent-tool-scout"]
+  cfg --> plugin_ta_base_tool_scout
   plugin_ta_base_agent_instructions["agent-instructions<br/>@eddym06/traceagent-agent-instructions"]
   cfg --> plugin_ta_base_agent_instructions
   plugin_ta_base_skill["skill<br/>@eddym06/traceagent-skill"]
@@ -241,12 +245,14 @@ flowchart LR
 | `shell-env` | `@eddym06/traceagent-shell-env` |
 | `tool-bash` | `@eddym06/traceagent-tool-bash` |
 | `tool-pwsh` | `@eddym06/traceagent-tool-pwsh` |
+| `tool-run-chain` | `@eddym06/traceagent-tool-run-chain` |
 | `tool-jobs` | `@eddym06/traceagent-tool-jobs` |
 | `fs-observation-policy` | `@eddym06/traceagent-fs-observation-policy` |
 | `tool-fs` | `@eddym06/traceagent-tool-fs` |
 | `tool-multi-file-edit` | `@eddym06/traceagent-tool-multi-file-edit` |
 | `tool-fs-search` | `@eddym06/traceagent-tool-fs-search` |
 | `tool-ast-grep` | `@eddym06/traceagent-tool-ast-grep` |
+| `tool-scout` | `@eddym06/traceagent-tool-scout` |
 | `agent-instructions` | `@eddym06/traceagent-agent-instructions` |
 | `skill` | `@eddym06/traceagent-skill` |
 | `skill-filesystem` | `@eddym06/traceagent-skill-filesystem` |

@@ -55,13 +55,22 @@ export const SKIPPED_FOLDERS = new Set([
   '__pycache__', 'venv', 'site-packages', 'obj', 'Pods', 'DerivedData',
 ])
 
-/** Whether the walk passes over a folder with this name. */
+/**
+ * Whether the walk passes over a folder with this name.
+ * @param name - the folder's own name.
+ * @returns true when the walk skips it.
+ */
 export function isSkippedFolder(name: string): boolean {
   if (name === '.github') return false
   return name.startsWith('.') || SKIPPED_FOLDERS.has(name)
 }
 
-/** Join a relative folder path and a child name. */
+/**
+ * Join a relative folder path and a child name.
+ * @param parent - the folder's path relative to the walk's root ('' for the root).
+ * @param name - the child's name.
+ * @returns the child's relative path.
+ */
 export function joinPath(parent: string, name: string): string {
   return parent === '' ? name : `${parent}/${name}`
 }

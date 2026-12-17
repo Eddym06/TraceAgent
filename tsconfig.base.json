@@ -487,6 +487,7 @@
       "@eddym06/traceagent-tool-pwsh-persistent": ["./packages/shell/tool-pwsh-persistent/src"],
       "@eddym06/traceagent-tool-ralph": ["./packages/workflow/tool-ralph/src"],
       "@eddym06/traceagent-tool-run-chain": ["./packages/shell/tool-run-chain/src"],
+      "@eddym06/traceagent-tool-scout": ["./packages/fs/tool-scout/src"],
       "@eddym06/traceagent-tool-session-query": ["./packages/session-query/tool-session-query/src"],
       "@eddym06/traceagent-tool-show-widget": ["./packages/interaction/tool-show-widget/src"],
       "@eddym06/traceagent-tool-skill": ["./packages/skill/tool-skill/src"],

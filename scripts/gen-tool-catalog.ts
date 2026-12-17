@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolScout from '@eddym06/traceagent-tool-scout'
 import { githubSlug } from './verify-md-links.ts'
 
 /** Attachment seam marker that makes the attachments-conditional `read_image` schema harvestable. */
@@ -725,6 +726,19 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-scout',
+    dir: 'tool-scout',
+    source: 'packages/fs/tool-scout/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolScout)
+    },
+    note:
+      'scout walks the workspace (or one folder in it) through ctx.fs within a depth and entry budget, passing over dependency, build, cache, and hidden folders, reads only manifest files, and returns one map. The map is kept per session and folder until `refresh: true`; nothing is written.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

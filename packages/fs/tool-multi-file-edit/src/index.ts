@@ -32,6 +32,7 @@ export const MAX_FILES = 100
 /** Most diff lines a `patch` result shows by default. */
 export const PATCH_DIFF_LINES = 120
 
+/** The package's Config: tunables for `patch` results. */
 export interface Config {
   /** Most diff lines a `patch` result shows; the rest is summarized in one line. */
   patchDiffLines?: number

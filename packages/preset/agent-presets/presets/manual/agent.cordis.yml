@@ -94,6 +94,15 @@
   name: '@eddym06/traceagent-tool-lsp'
   disabled: !!js ctx.get('lsp') === undefined
 
+# ── investigation ──────────────────────────────────────────────────────────
+
+# Tools that each settle one development question in a single call.
+
+# `scout` maps the workspace (languages, manifests and scripts, packages, entry
+# points, docs, CI, folder tree) once and keeps the map for the session.
+- id: tool-scout
+  name: '@eddym06/traceagent-tool-scout'
+
 # ── background jobs ────────────────────────────────────────────────────────
 
 # Only the model-facing controls. The task REGISTRY stays on the host plane:

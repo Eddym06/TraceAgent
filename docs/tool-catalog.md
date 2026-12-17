@@ -48,6 +48,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-browser` | `browser_cdp`, `browser_click`, `browser_close`, `browser_console`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_fill_form`, `browser_navigate`, `browser_network`, `browser_observe`, `browser_perf`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval and browser_cdp only with allowCdp; navigation to a new host, form submission, file upload, browser_eval and browser_cdp ask for approval, browser_cdp accepts only read-only protocol methods, and browser_upload reads only files inside the workspace. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
 | `@eddym06/traceagent-tool-ast-grep` | `ast_replace`, `ast_search` | `ctx.tools`, `ctx.fs`, `ctx.subprocess`, `ctx.systemPrompt`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it. |
+| `@eddym06/traceagent-tool-scout` | `scout` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | scout walks the workspace (or one folder in it) through ctx.fs within a depth and entry budget, passing over dependency, build, cache, and hidden folders, reads only manifest files, and returns one map. The map is kept per session and folder until `refresh: true`; nothing is written. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit`, `patch` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
@@ -3819,6 +3820,38 @@ Search source code by AST pattern with ast-grep. Read-only; requires a language 
 Source: [`packages/fs/tool-ast-grep/src/index.ts`](../packages/fs/tool-ast-grep/src/index.ts)
 
 ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it.
+
+<a id="eddym06traceagent-tool-scout"></a>
+
+## `@eddym06/traceagent-tool-scout`
+
+### `scout`
+
+Map the workspace in one call: languages, manifests and scripts, packages, entry points, docs, CI, and the folder tree with file counts. Kept for the session.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "A folder inside the workspace to map instead of the whole workspace."
+    },
+    "depth": {
+      "type": "integer",
+      "description": "Folder levels the tree shows, 1 to 6 (default 2)."
+    },
+    "refresh": {
+      "type": "boolean",
+      "description": "Walk again instead of returning the map kept from earlier in this session."
+    }
+  }
+}
+```
+
+Source: [`packages/fs/tool-scout/src/index.ts`](../packages/fs/tool-scout/src/index.ts)
+
+scout walks the workspace (or one folder in it) through ctx.fs within a depth and entry budget, passing over dependency, build, cache, and hidden folders, reads only manifest files, and returns one map. The map is kept per session and folder until `refresh: true`; nothing is written.
 
 <a id="eddym06traceagent-tool-multi-file-edit"></a>
 

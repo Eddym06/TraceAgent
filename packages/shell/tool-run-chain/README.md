@@ -168,6 +168,8 @@ Append-only tool results follow the reusable request prefix.
 <a id="dev-note"></a>
 ### Dev Note
 
+**Runtime invariant:** No companion is published. Each call runs its steps through the shell seam and keeps nothing between calls, so there is no package-local relationship for a companion to observe.
+
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 

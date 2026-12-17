@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import { ToolCallId } from '@eddym06/traceagent-llm'
 import SystemPrompt from '@eddym06/traceagent-system-prompt'
@@ -57,6 +57,7 @@ describe('manifest readers', () => {
     expect(packageJsonFacts('p', '{"workspaces":{"packages":["a",1]},"bin":"cli.js"}')).toEqual({ path: 'p', kind: 'package.json', members: ['a'], entries: ['cli.js'] })
     expect(packageJsonFacts('p', 'not json')).toEqual({ path: 'p', kind: 'package.json' })
     expect(packageJsonFacts('p', 'null')).toEqual({ path: 'p', kind: 'package.json' })
+    expect(packageJsonFacts('p', '{"bin":3}')).toEqual({ path: 'p', kind: 'package.json' })
   })
 
   it('reads pyproject, Cargo, go.mod, pnpm workspaces, Makefile targets and PlatformIO envs', () => {
@@ -102,14 +103,14 @@ describe('walk', () => {
 
 describe('scout', () => {
   const files = {
-    'package.json': '{"name":"mono","scripts":{"build":"tsc","test":"vitest"},"workspaces":["packages/*"]}',
+    'package.json': '{"name":"mono","main":"cli.js","scripts":{"build":"tsc","test":"vitest"},"workspaces":["packages/*"]}',
     'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
     'Makefile': 'all:\n\techo\n',
     'platformio.ini': '[env:esp32]\n',
     'App.sln': '',
     'README.md': '# mono',
     'AGENTS.md': 'rules',
-    'docs/guide.md': 'guide',
+    'docs/guide.txt': 'guide',
     '.github/workflows/ci.yml': 'on: push',
     '.gitlab-ci.yml': 'x',
     'packages/core/package.json': '{"name":"@mono/core","main":"lib/index.js"}',
@@ -122,6 +123,7 @@ describe('scout', () => {
     'packages/go/main.go': 'package main',
     'hw/top.v': 'module top; endmodule',
     'node_modules/dep/index.js': '',
+    'packages/core/node_modules/dep/index.js': '',
     '.git/HEAD': 'ref',
     'notes.unknownext': '',
   }
@@ -143,7 +145,7 @@ describe('scout', () => {
     expect(first.text).toContain('Packages (4):')
     expect(first.text).toContain('- packages/core: @mono/core')
     expect(first.text).toContain('- packages/py: py-tool')
-    expect(first.text).toContain('Entry points: ')
+    expect(first.text).toContain('Entry points: cli.js, ')
     expect(first.text).toContain('packages/go/main.go')
     expect(first.text).toContain('Docs: README.md, AGENTS.md, docs/ (1 files).')
     expect(first.text).toContain('CI: .github/workflows/ci.yml, .gitlab-ci.yml.')
@@ -173,11 +175,13 @@ describe('scout', () => {
     expect(deep.text).toMatch(/^Map of packages: /)
     expect(deep.text).toContain('stopped at the entry limit')
     expect(deep.text).toContain('more folders')
-    const roomy = await setup(root, { maxChildren: 1, maxPackages: 1, maxManifestBytes: 20 })
+    const roomy = await setup(root, { maxChildren: 1, maxPackages: 1, maxManifestBytes: 5 })
     const capped = await scout(roomy, { depth: 3 }, agent('s', root))
     expect(capped.text).toContain('- … 3 more')
     expect(capped.text).toContain('- package.json\n')
     expect(capped.text).toContain('- Makefile\n')
+    expect(capped.text).toContain('- platformio.ini\n')
+    expect(capped.text).toContain('- pnpm-workspace.yaml\n')
   })
 
   it('refuses bad arguments, paths outside the workspace, and files', async () => {
@@ -186,10 +190,26 @@ describe('scout', () => {
     expect((await scout(ctx, { depth: 9 }, agent('s', root))).isError).toBe(true)
     expect((await scout(ctx, { path: '..' }, agent('s', root))).text).toContain('outside the workspace')
     expect((await scout(ctx, { path: 'a.txt' }, agent('s', root))).text).toContain('is not a folder')
-    expect(() => validateScoutArgs({ path: '' })).toThrow('non-empty')
-    expect(() => validateScoutArgs({ depth: 1.5 })).toThrow('whole number')
+    expect(() => { validateScoutArgs({ path: '' }) }).toThrow('non-empty')
+    expect(() => { validateScoutArgs({ depth: 1.5 }) }).toThrow('whole number')
     const empty = await scout(ctx, {}, agent('s', root))
     expect(empty.text).toBe('Map of the workspace: 1 files in 1 folders.')
+    expect((await scout(ctx, {}, agent('f', join(root, 'a.txt')))).text).toContain('. is not a folder')
+  })
+
+  it('leaves out folders it cannot list and names manifests it cannot read', async () => {
+    const root = await project({ 'package.json': '{"name":"x"}', 'locked/a.ts': '', 'open/b.ts': '' })
+    const ctx = await setup(root)
+    const listDir = ctx.fs.listDir.bind(ctx.fs)
+    vi.spyOn(ctx.fs, 'listDir').mockImplementation(async (target, signal) => {
+      if (target.displayPath.endsWith('locked')) throw new Error('denied')
+      return await listDir(target, signal)
+    })
+    vi.spyOn(ctx.fs, 'readText').mockRejectedValue(new Error('denied'))
+    const result = await scout(ctx, {}, agent('s', root))
+    expect(result.text).toContain('- package.json\n')
+    expect(result.text).toContain('locked/ (0 files)')
+    expect(result.text).toContain('open/ (1 files)')
   })
 
   it('registers its prompt section and its card', async () => {

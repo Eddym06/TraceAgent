@@ -217,6 +217,7 @@ function opener(mode: PersonaMode): string {
  */
 function actingToolChoices(has: ToolPresence): string {
   const search = [
+    has('scout') ? 'scout once for a map of a workspace you have not seen' : false,
     'grep for text',
     'glob for paths',
     'ast_search for code structure',
@@ -335,6 +336,7 @@ function lookupChoices(has: ToolPresence): string | false {
  */
 function readToolChoices(has: ToolPresence): string {
   const reads = [
+    has('scout') ? 'scout once for a map of the workspace' : false,
     'grep',
     'glob',
     'read (offset and limit for large files)',

@@ -16,7 +16,10 @@ export type RecipeName = typeof RECIPES[number]
 /** Reads one file at the workspace root; undefined when it does not exist. */
 export type RootReader = (name: string) => Promise<string | undefined>
 
-/** The steps of `git_status`; the first one's output is the status the result lists. */
+/**
+ * The steps of `git_status`; the first one's output is the status the result lists.
+ * @returns the chain steps the recipe runs.
+ */
 export function gitStatusSteps(): ChainStep[] {
   return [
     { command: 'git status --porcelain=v2 --branch', description: 'Read the working tree status' },

@@ -3156,7 +3156,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:248`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:249`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3547,13 +3547,14 @@ Source: [`packages/lsp/tool-lsp/src/index.ts:104`](../packages/lsp/tool-lsp/src/
 Requires: `tools` · `fs` · `executionSafety` · `systemPrompt` · `editValidation`
 
 ```ts config-catalog
+/** The package's Config: tunables for `patch` results. */
 export interface Config {
   /** Most diff lines a `patch` result shows; the rest is summarized in one line. */
   patchDiffLines?: number
 }
 ```
 
-Source: [`packages/fs/tool-multi-file-edit/src/index.ts:35`](../packages/fs/tool-multi-file-edit/src/index.ts)
+Source: [`packages/fs/tool-multi-file-edit/src/index.ts:36`](../packages/fs/tool-multi-file-edit/src/index.ts)
 
 <a id="eddym06traceagent-tool-present"></a>
 
@@ -3672,6 +3673,30 @@ export type ShellKind = 'bash' | 'pwsh'
 ```
 
 Source: [`packages/shell/tool-run-chain/src/index.ts:34`](../packages/shell/tool-run-chain/src/index.ts)
+
+<a id="eddym06traceagent-tool-scout"></a>
+
+## `@eddym06/traceagent-tool-scout`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `scout`. */
+export interface Config {
+  /** Deepest folder level walked below the mapped folder. */
+  walkDepth?: number
+  /** Most files and folders looked at in one walk before it stops. */
+  maxEntries?: number
+  /** Most child folders listed under one folder in the tree. */
+  maxChildren?: number
+  /** Most packages listed. */
+  maxPackages?: number
+  /** Largest manifest read, in bytes; larger ones are named but not read. */
+  maxManifestBytes?: number
+}
+```
+
+Source: [`packages/fs/tool-scout/src/index.ts:30`](../packages/fs/tool-scout/src/index.ts)
 
 <a id="eddym06traceagent-tool-session-query"></a>
 

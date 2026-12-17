@@ -36,6 +36,7 @@ Eight packages plus the remote sibling `fs-e2b` play the filesystem roles; the s
 | [`tool-ast-grep/`](tool-ast-grep/README.md) | Model-facing structural `ast_search` and transactional `ast_replace` backed by the packaged ast-grep binary | registers on `ctx.tools` |
 | [`tool-str-replace-editor/`](tool-str-replace-editor/README.md) | Standalone `str_replace_editor` tool: `view`, `create`, `str_replace`, and `insert` over `ctx.fs` | registers on `ctx.tools` |
 | [`tool-multi-file-edit/`](tool-multi-file-edit/README.md) | Atomic `multi_file_edit` for literal replacements across files, and `patch` for several edits, declaration edits, and diffs in one call | registers on `ctx.tools` |
+| [`tool-scout/`](tool-scout/README.md) | Model-facing `scout`: a one-call map of the workspace kept for the session | registers on `ctx.tools` |
 | [`tool-present/`](tool-present/README.md) | Explicit immutable snapshots of delivered files | registers on `ctx.tools` |
 
 The policy is a plugin, not a service the tools inject: removing it leaves the bare provider's unconditional mutation behavior instead of breaking the tools. The mode fence in `fs-sandbox` and the read-before-edit gate compose. `tool-fs-search` deliberately does not extend the provider contract — search is a process-backed ripgrep workflow, so filesystem backends stay free of a universal search API.

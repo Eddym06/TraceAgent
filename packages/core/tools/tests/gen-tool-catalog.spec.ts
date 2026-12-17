@@ -37,7 +37,7 @@ describe('gen-tool-catalog collectToolCatalog', () => {
       'list_agents', 'list_agents', 'list_subagent_models', 'lsp', 'lsp_rename', 'make_dir', 'memory_forget', 'memory_list', 'memory_remember', 'move_file',
       'multi_file_edit', 'patch', 'ports', 'ports', 'present', 'propose_next_actions', 'pwsh', 'pwsh', 'ralph',
       'read', 'read_document', 'read_document', 'read_image', 'replace_lines', 'run_chain', 'run_code', 'run_tests', 'run_tests', 'schedule_create', 'schedule_delete',
-      'schedule_list', 'send_message', 'send_message', 'session_event_read', 'session_event_search',
+      'schedule_list', 'scout', 'send_message', 'send_message', 'session_event_read', 'session_event_search',
       'session_event_trace', 'session_search', 'session_trace', 'show_widget', 'skill', 'spawn_teammate',
       'str_replace_editor', 'subagent', 'team_task_create',
       'team_task_get', 'team_task_list', 'team_task_update', 'terminal_close', 'terminal_list',

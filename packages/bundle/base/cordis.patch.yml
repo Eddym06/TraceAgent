@@ -308,6 +308,9 @@
     - id: tool-ast-grep
       name: '@eddym06/traceagent-tool-ast-grep'
 
+    - id: tool-scout
+      name: '@eddym06/traceagent-tool-scout'
+
     - id: agent-instructions
       name: '@eddym06/traceagent-agent-instructions'
       config:

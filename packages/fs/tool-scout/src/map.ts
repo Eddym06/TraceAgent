@@ -90,7 +90,12 @@ function extensionOf(name: string): string | undefined {
   return dot <= 0 ? undefined : name.slice(dot + 1).toLowerCase()
 }
 
-/** Read the facts from a `package.json`. */
+/**
+ * Read the facts from a `package.json`.
+ * @param path - the manifest's path relative to the map's root.
+ * @param text - the manifest's text.
+ * @returns its name, scripts, entry points and workspaces; only the path when it does not parse.
+ */
 export function packageJsonFacts(path: string, text: string): ManifestFacts {
   const facts: ManifestFacts = { path, kind: 'package.json' }
   let data: unknown
@@ -130,7 +135,7 @@ function tomlSection(text: string, section: string): Map<string, string> {
     }
     if (!inside) continue
     const match = /^([\w.-]+|"[^"]+")\s*=\s*(.*)$/.exec(line)
-    if (match !== null) keys.set(match[1].replace(/"/g, ''), match[2].trim())
+    if (match !== null) keys.set((match[1] as string).replace(/"/g, ''), (match[2] as string).trim())
   }
   return keys
 }
@@ -142,10 +147,15 @@ function tomlString(value: string | undefined): string | undefined {
 
 function tomlList(value: string | undefined): string[] | undefined {
   if (value === undefined || !value.startsWith('[')) return undefined
-  return [...value.matchAll(/["']([^"']+)["']/g)].map(match => match[1])
+  return [...value.matchAll(/["']([^"']+)["']/g)].map(match => match[1] as string)
 }
 
-/** Read the facts from a `pyproject.toml`. */
+/**
+ * Read the facts from a `pyproject.toml`.
+ * @param path - the manifest's path relative to the map's root.
+ * @param text - the manifest's text.
+ * @returns its name and scripts.
+ */
 export function pyprojectFacts(path: string, text: string): ManifestFacts {
   const facts: ManifestFacts = { path, kind: 'pyproject.toml' }
   const name = tomlString(tomlSection(text, 'project').get('name')) ?? tomlString(tomlSection(text, 'tool.poetry').get('name'))
@@ -155,7 +165,12 @@ export function pyprojectFacts(path: string, text: string): ManifestFacts {
   return facts
 }
 
-/** Read the facts from a `Cargo.toml`. */
+/**
+ * Read the facts from a `Cargo.toml`.
+ * @param path - the manifest's path relative to the map's root.
+ * @param text - the manifest's text.
+ * @returns its name and workspace members.
+ */
 export function cargoFacts(path: string, text: string): ManifestFacts {
   const facts: ManifestFacts = { path, kind: 'Cargo.toml' }
   const name = tomlString(tomlSection(text, 'package').get('name'))
@@ -165,15 +180,24 @@ export function cargoFacts(path: string, text: string): ManifestFacts {
   return facts
 }
 
-/** Read the facts from a `go.mod`. */
+/**
+ * Read the facts from a `go.mod`.
+ * @param path - the manifest's path relative to the map's root.
+ * @param text - the manifest's text.
+ * @returns its module path as the name.
+ */
 export function goModFacts(path: string, text: string): ManifestFacts {
   const facts: ManifestFacts = { path, kind: 'go.mod' }
   const match = /^module\s+(\S+)/m.exec(text)
-  if (match !== null) facts.name = match[1]
+  if (match !== null) facts.name = match[1] as string
   return facts
 }
 
-/** The workspace globs of a `pnpm-workspace.yaml`. */
+/**
+ * The workspace globs of a `pnpm-workspace.yaml`.
+ * @param text - the file's text.
+ * @returns the globs listed under `packages`.
+ */
 export function pnpmWorkspaceMembers(text: string): string[] {
   const members: string[] = []
   let inside = false
@@ -184,29 +208,39 @@ export function pnpmWorkspaceMembers(text: string): string[] {
     }
     if (!inside) continue
     const item = /^\s+-\s*["']?([^"'#]+?)["']?\s*(#.*)?$/.exec(raw)
-    if (item !== null) members.push(item[1])
+    if (item !== null) members.push(item[1] as string)
     else if (/^\S/.test(raw)) inside = false
   }
   return members
 }
 
-/** The targets a `Makefile` defines, without special and pattern targets. */
+/**
+ * The targets a `Makefile` defines, without special and pattern targets.
+ * @param text - the file's text.
+ * @returns the target names in file order, each once, up to the script cap.
+ */
 export function makeTargets(text: string): string[] {
   const targets: string[] = []
   for (const match of text.matchAll(/^([A-Za-z0-9][\w.-]*)\s*:(?!=)/gm)) {
-    if (!targets.includes(match[1])) targets.push(match[1])
+    const target = match[1] as string
+    if (!targets.includes(target)) targets.push(target)
   }
   return targets.slice(0, MAX_SCRIPTS)
 }
 
-/** The `[env:name]` sections of a `platformio.ini`. */
+/**
+ * The `[env:name]` sections of a `platformio.ini`.
+ * @param text - the file's text.
+ * @returns the environment names.
+ */
 export function platformioEnvs(text: string): string[] {
-  return [...text.matchAll(/^\[env:([^\]]+)\]/gm)].map(match => match[1])
+  return [...text.matchAll(/^\[env:([^\]]+)\]/gm)].map(match => match[1] as string)
 }
 
-async function manifestFacts(read: FileReader, path: string, kind: string): Promise<ManifestFacts | undefined> {
+/** The facts of one manifest; a manifest that cannot be read (or is too large) is named without facts. */
+async function manifestFacts(read: FileReader, path: string, kind: string): Promise<ManifestFacts> {
   const text = await read(path)
-  if (text === undefined) return undefined
+  if (text === undefined) return { path, kind }
   if (kind === 'package.json') return packageJsonFacts(path, text)
   if (kind === 'pyproject.toml') return pyprojectFacts(path, text)
   if (kind === 'Cargo.toml') return cargoFacts(path, text)
@@ -246,6 +280,7 @@ function treeLines(walk: Walk, folder: WalkedFolder, limits: MapLimits, indent: 
  * @param walk - the walk.
  * @param read - reads one file by relative path.
  * @param limits - list limits.
+ * @returns the map.
  */
 export async function buildMap(walk: Walk, read: FileReader, limits: MapLimits): Promise<ScoutMap> {
   const root = walk.folders.get('') as WalkedFolder
@@ -253,8 +288,7 @@ export async function buildMap(walk: Walk, read: FileReader, limits: MapLimits):
   const rootManifests: ManifestFacts[] = []
   for (const kind of PACKAGE_MANIFESTS) {
     if (!rootFiles.has(kind)) continue
-    const facts = await manifestFacts(read, kind, kind)
-    if (facts !== undefined) rootManifests.push(facts)
+    rootManifests.push(await manifestFacts(read, kind, kind))
   }
   const markers: string[] = []
   for (const marker of ROOT_MARKERS) {
@@ -286,7 +320,7 @@ export async function buildMap(walk: Walk, read: FileReader, limits: MapLimits):
   const packages: ManifestFacts[] = []
   for (const folder of packageFolders.slice(0, limits.maxPackages)) {
     const facts = await manifestFacts(read, joinPath(folder.path, folder.kind), folder.kind)
-    if (facts !== undefined) packages.push({ ...facts, path: folder.path })
+    packages.push({ ...facts, path: folder.path })
   }
 
   const entries: string[] = []
@@ -333,6 +367,7 @@ function factsLine(facts: ManifestFacts): string {
  * @param map - the map.
  * @param walk - the walk it came from, for the header counts.
  * @param label - the mapped folder as shown to the model.
+ * @returns the map as text.
  */
 export function formatMap(map: ScoutMap, walk: Walk, label: string): string {
   const lines: string[] = []

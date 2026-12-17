@@ -129,6 +129,7 @@
     "@eddym06/traceagent-tool-lsp": "workspace:^",
     "@eddym06/traceagent-tool-multi-file-edit": "workspace:^",
     "@eddym06/traceagent-tool-next-actions": "workspace:^",
+    "@eddym06/traceagent-tool-scout": "workspace:^",
     "@eddym06/traceagent-tool-show-widget": "workspace:^",
     "@eddym06/traceagent-tool-pwsh": "workspace:^",
     "@eddym06/traceagent-tool-run-chain": "workspace:^",

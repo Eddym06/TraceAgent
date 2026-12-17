@@ -42,6 +42,10 @@ A new package `tool-run-chain` registers `run_chain`: up to `maxSteps` shell com
 
 `read` keeps whole-file texts for a session tree (a root session and every subagent below it, found through `header.parentSession`), keyed by file target and version and bounded by `readSharedCacheBytes` (32 MiB, least recently used first; one file takes at most a quarter). A subagent that reads a file its parent or a sibling already read at the same version takes the text from memory, after its own stat and access checks. The unchanged-window note stays per session. Streamed files (large or of unknown size) are never kept.
 
+### A workspace map in one call: `scout`
+
+A new package `tool-scout` registers `scout`, which walks the workspace (or one folder in it) through `ctx.fs`, breadth first, within `walkDepth` and `maxEntries`, and passes over dependency, build, cache, and hidden folders (`.github` excepted). It reads only manifests (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, plus `pnpm-workspace.yaml`, `Makefile`, and `platformio.ini` at the root), never source files, and returns one map: languages by file count, root manifests with their scripts, packages, entry points, docs, CI files, and a folder tree with file counts. The answer is kept per session, folder, and tree depth until `refresh: true` or the session ends, and a repeat says it was kept.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -66,6 +70,8 @@ A new package `tool-run-chain` registers `run_chain`: up to `maxSteps` shell com
 
 **One cache for all sessions.** A shared cache would answer more calls, but a page may be tailored to the session that fetched it, and one session's answer would reach another; keying by session keeps them apart, and calls without a session are never cached.
 
+**Build the map from `glob` results.** A glob over the whole tree returns every path and leaves the summary to the model, which is the token cost `scout` exists to avoid; a walk that counts and names only what matters gives the same orientation in a few dozen lines.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -79,3 +85,5 @@ A repeated read now costs one short line, but only while the earlier result is s
 `web_fetch` answers are shorter on most pages, and a repeated read of the same page is instant. A page that keeps its text outside `main` and its only `article` loses that text until the model passes `full: true`, and a page that changes within the cache window keeps its earlier answer until `refresh: true`.
 
 Subagents that fan out over the same files read each one from the backend once per version, which matters most where reads are slow (a sandbox over RPC, or WSL reading a Windows drive). The texts cost up to `readSharedCacheBytes` of memory per process and go when the root session is disposed.
+
+`scout` replaces the first turns of listing folders and opening manifests with one call. The map is a snapshot: files added later appear only after `refresh: true`, and a manifest the line-based readers cannot follow (multi-line TOML values) is named without its facts.

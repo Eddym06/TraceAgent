@@ -61,6 +61,7 @@ export class SharedReadText {
    * Whether a text of this in-memory size may be stored: at most a quarter of the budget, so one
    * large file cannot evict everything else.
    * @param memoryBytes - the text's size in memory (two bytes per UTF-16 code unit).
+   * @returns true when the text may be stored.
    */
   fits(memoryBytes: number): boolean {
     return memoryBytes <= this.maxBytes / 4

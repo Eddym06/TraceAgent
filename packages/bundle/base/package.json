@@ -117,6 +117,7 @@
     "@eddym06/traceagent-tool-pwsh": "workspace:^",
     "@eddym06/traceagent-tool-ralph": "workspace:^",
     "@eddym06/traceagent-tool-run-chain": "workspace:^",
+    "@eddym06/traceagent-tool-scout": "workspace:^",
     "@eddym06/traceagent-tool-skill": "workspace:^",
     "@eddym06/traceagent-tool-subagent": "workspace:^",
     "@eddym06/traceagent-tool-subagent-control": "workspace:^",

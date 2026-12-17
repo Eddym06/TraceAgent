@@ -1809,6 +1809,9 @@ importers:
       '@eddym06/traceagent-tool-run-chain':
         specifier: workspace:^
         version: link:../../shell/tool-run-chain
+      '@eddym06/traceagent-tool-scout':
+        specifier: workspace:^
+        version: link:../../fs/tool-scout
       '@eddym06/traceagent-tool-skill':
         specifier: workspace:^
         version: link:../../skill/tool-skill
@@ -13062,6 +13065,9 @@ importers:
       '@eddym06/traceagent-tool-run-chain':
         specifier: workspace:^
         version: link:../../packages/shell/tool-run-chain
+      '@eddym06/traceagent-tool-scout':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-scout
       '@eddym06/traceagent-tool-show-widget':
         specifier: workspace:^
         version: link:../../packages/interaction/tool-show-widget
