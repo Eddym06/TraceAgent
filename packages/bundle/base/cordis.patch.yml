@@ -285,6 +285,9 @@
       name: '@eddym06/traceagent-tool-pwsh'
       disabled: !!js process.platform !== 'win32'
 
+    - id: tool-run-chain
+      name: '@eddym06/traceagent-tool-run-chain'
+
     - id: tool-jobs
       name: '@eddym06/traceagent-tool-jobs'
 

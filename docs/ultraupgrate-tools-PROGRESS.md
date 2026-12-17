@@ -32,7 +32,7 @@ Open item for 4: the `patch.spec.ts` type fix for the `fs/write-intent` listener
 
 | # | Tool | State |
 |---|---|---|
-| 5 | river-terminal as `run_chain` (`packages/shell/tool-run-chain`) | Code, tests (100% coverage), permission presets (one ask per chain, every step read for the confirm rules), checkpoint catalog, presets, bundle, catalogs, and README written; still to do: the model-experience gate on its README, the Agent Note section, oxlint, snapshots, commit |
+| 5 | river-terminal as `run_chain` (`packages/shell/tool-run-chain`) | Committed with tests (100% coverage), permission presets (one ask per chain, every step read for the confirm rules), checkpoint catalog, presets, bundle, catalogs, README, and Agent Note; still to do: refresh the snapshots together with `patch` after `pnpm run build:lib:host` |
 
 ## Pending, in this order
 

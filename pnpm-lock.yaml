@@ -1806,6 +1806,9 @@ importers:
       '@eddym06/traceagent-tool-ralph':
         specifier: workspace:^
         version: link:../../workflow/tool-ralph
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../../shell/tool-run-chain
       '@eddym06/traceagent-tool-skill':
         specifier: workspace:^
         version: link:../../skill/tool-skill
@@ -10563,6 +10566,52 @@ importers:
         specifier: workspace:^
         version: link:../../core/tools
 
+  packages/shell/tool-run-chain:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-bash-local':
+        specifier: workspace:^
+        version: link:../bash-local
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../../fs/fs-local
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-shell':
+        specifier: workspace:^
+        version: link:../shell
+      '@eddym06/traceagent-shell-env':
+        specifier: workspace:^
+        version: link:../shell-env
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tool-bash':
+        specifier: workspace:^
+        version: link:../tool-bash
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+
   packages/skill/skill:
     dependencies:
       '@eddym06/schemastery':
@@ -12982,6 +13031,9 @@ importers:
       '@eddym06/traceagent-tool-ralph':
         specifier: workspace:^
         version: link:../../packages/workflow/tool-ralph
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../../packages/shell/tool-run-chain
       '@eddym06/traceagent-tool-show-widget':
         specifier: workspace:^
         version: link:../../packages/interaction/tool-show-widget

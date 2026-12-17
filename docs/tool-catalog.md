@@ -23,6 +23,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-bash` | `bash` | `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The bash tool is the model-facing consumer of the bash executor seam. A `run_in_background` run registers with the generic `ctx.jobs` runtime and is collected/stopped through the `job_*` tools from `@eddym06/traceagent-tool-jobs`; the `enableRunInBackground` config (default true) removes the parameter entirely when disabled. |
 | `@eddym06/traceagent-tool-present` | `present` | `ctx.tools`, `ctx.fs`, `ctx.sessionProjections` | `tool/call`, `deliverables/presented after a successful final result`, `tool/result` | - | Deliveries belong to the calling Session; Web ui-deliverables supplies source-file opening and cards. |
 | `@eddym06/traceagent-tool-pwsh` | `pwsh` | `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The pwsh tool is the PowerShell-dialect consumer of the bash executor seam for Windows compositions (a PowerShell executor such as `@eddym06/traceagent-pwsh-local` backs `ctx.shell`); it mirrors the bash tool call-for-call minus sandbox controls — `run_in_background` runs register with the generic `ctx.jobs` runtime and are collected/stopped through the `job_*` tools, and the managed `TA_*` environment comes from `@eddym06/traceagent-shell-env`. Each call runs in a fresh process (no persistent PTY session), with native `C:\...` paths and `$env:NAME` variables. |
+| `@eddym06/traceagent-tool-run-chain` | `run_chain` | `ctx.tools`, `ctx.systemPrompt`, `the bash or pwsh tool at call time`, `ctx.fs at call time for the verify recipe` | `tool/call`, `nested bash or pwsh tool calls`, `tool/result` | - | Each step is a nested call of the bash tool (pwsh where bash is not registered), dispatched through `ctx.tools.execute` with the chain call as its parent, so the sandbox, approvals, hooks, and checkpoints apply to every step as they do to a direct shell call. Permission presets ask once for the whole chain and read every step for the confirm-before rules. |
 | `@eddym06/traceagent-tool-cordis` | `cordis_define`, `cordis_inspect_list`, `cordis_inspect_query`, `cordis_inspect_self`, `cordis_run`, `cordis_stop`, `cordis_undefine` | `ctx.tools`, `ctx.dynamicCordisRunner` | `tool/call`, `tool/result`, `process-local dynamic package lifecycle` | - | Not in any shipped tree (a deliberate opt-in — dynamic package code reaches the real runtime, see .agents/notes/implemented/feature/2026-07-08-self-referential-cordis-toolset.md). The toolset injects `ctx.dynamicCordisRunner` from `@eddym06/traceagent-cordis-host-runner`, which owns the definition registry and the vm sandbox; a composition missing it never activates the tools. A running package may register ADDITIONAL model-visible tools until it is stopped, undefined, or TA restarts; a full changed request header logs those tool-set changes. |
 | `@eddym06/traceagent-tool-bash-persistent` | `bash` | `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent bash tool; deployment composition supplies the PTY backend and may override the model-facing environment description. |
 | `@eddym06/traceagent-tool-pwsh-persistent` | `pwsh` | `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent pwsh tool, the Windows counterpart of the persistent bash tool; deployment composition supplies a pwsh-dialect PTY backend and may override the model-facing environment description. |
@@ -410,6 +411,92 @@ Execute a PowerShell command (`pwsh -Command`) and return its stdout/stderr. Eac
 Source: [`packages/shell/tool-pwsh/src/index.ts`](../packages/shell/tool-pwsh/src/index.ts)
 
 The pwsh tool is the PowerShell-dialect consumer of the bash executor seam for Windows compositions (a PowerShell executor such as `@eddym06/traceagent-pwsh-local` backs `ctx.shell`); it mirrors the bash tool call-for-call minus sandbox controls — `run_in_background` runs register with the generic `ctx.jobs` runtime and are collected/stopped through the `job_*` tools, and the managed `TA_*` environment comes from `@eddym06/traceagent-shell-env`. Each call runs in a fresh process (no persistent PTY session), with native `C:\...` paths and `$env:NAME` variables.
+
+<a id="eddym06traceagent-tool-run-chain"></a>
+
+## `@eddym06/traceagent-tool-run-chain`
+
+### `run_chain`
+
+Run several shell commands in one call, each with a rule for when it runs (success, failure, always), independent ones in parallel, and get one summary with the trimmed output of failures. Recipes: git_status, verify, commit.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "steps": {
+      "type": "array",
+      "description": "The commands, in order. Leave out when using a recipe.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command, in the shell the session uses (bash, or PowerShell on Windows)."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the step does, in a few words."
+          },
+          "run": {
+            "type": "string",
+            "description": "success (default): only if no earlier step failed; failure: only if one did; always: either way.",
+            "enum": [
+              "success",
+              "failure",
+              "always"
+            ]
+          },
+          "parallel": {
+            "type": "boolean",
+            "description": "Start together with the step before it."
+          },
+          "workdir": {
+            "type": "string",
+            "description": "Working directory for this step; relative to the workspace."
+          },
+          "timeoutMs": {
+            "type": "number",
+            "description": "Time limit for this step in milliseconds."
+          }
+        },
+        "required": [
+          "command"
+        ]
+      }
+    },
+    "recipe": {
+      "type": "string",
+      "description": "A ready-made chain instead of steps: git_status, verify (the project's own checks), or commit.",
+      "enum": [
+        "git_status",
+        "verify",
+        "commit"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "description": "commit: the commit message."
+    },
+    "paths": {
+      "type": "array",
+      "description": "commit: paths to stage first; without them, what is already staged is committed.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "workdir": {
+      "type": "string",
+      "description": "Working directory for every step that sets none."
+    }
+  }
+}
+```
+
+Source: [`packages/shell/tool-run-chain/src/index.ts`](../packages/shell/tool-run-chain/src/index.ts)
+
+Each step is a nested call of the bash tool (pwsh where bash is not registered), dispatched through `ctx.tools.execute` with the chain call as its parent, so the sandbox, approvals, hooks, and checkpoints apply to every step as they do to a direct shell call. Permission presets ask once for the whole chain and read every step for the confirm-before rules.
 
 <a id="eddym06traceagent-tool-cordis"></a>
 

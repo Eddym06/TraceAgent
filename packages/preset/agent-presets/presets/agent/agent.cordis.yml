@@ -49,6 +49,12 @@
   name: '@eddym06/traceagent-tool-pwsh'
   disabled: !!js process.platform !== 'win32'
 
+# `run_chain` runs several commands in one call, each step a nested call of the
+# shell tool above, so the sandbox, the approvals, and the checkpoints apply to
+# every step exactly as they do to a direct shell call.
+- id: tool-run-chain
+  name: '@eddym06/traceagent-tool-run-chain'
+
 # ── filesystem ──────────────────────────────────────────────────────────────
 
 # Both register into the host `tools` registry and provide nothing, so

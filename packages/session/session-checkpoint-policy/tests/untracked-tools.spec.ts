@@ -45,6 +45,7 @@ describe('tool tracking defaults', () => {
     expect(untrackedToolReason('write')).toBeUndefined()
     expect(untrackedToolReason('read')).toBeUndefined()
     expect(untrackedToolReason('pwsh')).toBe(SHELL_NOT_TRACKED)
+    expect(untrackedToolReason('run_chain')).toBe(SHELL_NOT_TRACKED)
     expect(untrackedToolReason('run_code')).toBe(CODE_EXEC_NOT_TRACKED)
     expect(untrackedToolReason('run_tests')).toBe(CODE_EXEC_NOT_TRACKED)
     expect(untrackedToolReason('subagent')).toBe(SUBAGENT_NOT_TRACKED)

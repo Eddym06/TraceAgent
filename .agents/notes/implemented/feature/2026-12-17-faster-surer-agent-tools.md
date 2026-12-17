@@ -30,6 +30,10 @@ A new `patch` tool in `tool-multi-file-edit` takes up to 100 operations, works t
 
 The five earlier edit tools (`edit`, `replace_lines`, `write`, `str_replace_editor`, `multi_file_edit`) stay registered with unchanged schemas. Their tests, snapshots, presets, and deployments name them, and a model already fluent in `edit` loses nothing; the prompt steers multi-spot and declaration-level changes to `patch`.
 
+### Several commands in one call: `run_chain`
+
+A new package `tool-run-chain` registers `run_chain`: up to `maxSteps` shell commands per call, each with a rule (`success` by default, `failure`, or `always`), with `parallel: true` joining a step to the one before it. Every step is a nested `ctx.tools.execute` of the `bash` tool (`pwsh` where bash is not registered) with the chain call as parent and root, so the sandbox, approvals, hooks, checkpoints, and `verify-before-finish` see each step exactly as a direct shell call. The answer is one summary line, one line per step, and the output of failed steps trimmed to head, tail, and error-looking lines. Three recipes build the steps: `git_status` reads porcelain v2 into a short report, `commit` stages and commits with shell-quoted arguments and reports the hash and files, and `verify` works out the project's own checks from package.json, pyproject.toml, Cargo.toml, and go.mod at the workspace root (the session's branch view when it has one). `permission-presets` asks once per chain: `run_chain` is stepwise-gated, its confirm rules read every step's command, and the nested shell calls of a chain it let through skip the second ask.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -48,6 +52,8 @@ The five earlier edit tools (`edit`, `replace_lines`, `write`, `str_replace_edit
 
 **Apply `patch` hunks by line number only.** That is what `git apply` does, and it fails as soon as an earlier hunk or edit moved the text. Anchoring by context with the header line as a hint keeps model-written diffs usable.
 
+**Run a chain as one shell script.** Joining the steps with `&&` in one `bash` call needs no new tool, but loses per-step rules, parallel groups, and per-step output, and the confirm rules would see one opaque string. A second shell runner inside the tool would bypass the sandbox and approval path, so each step stays a nested call of the existing shell tool.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -55,3 +61,5 @@ The agent learns about a broken edit one step later at most, and renames become 
 A repeated read now costs one short line, but only while the earlier result is still in context; after compaction the full text comes back once. A model that wants the text again for any reason can pass `fresh: true`. Reading by symbol depends on the language server's outline: a server that reports no symbols for a file, or none mounted, leaves `offset` and `limit` as the way in.
 
 `patch` makes the larger edits one round trip instead of several, and its refusal of syntax-breaking changes moves that failure before the write. Tolerant matching can apply text to a spot the model did not mean when two blocks differ only in indentation; that case is reported as ambiguous rather than guessed. Declaration operations need a language server for the file; without one they fail and `replace` or `diff` remain.
+
+`run_chain` turns a build-test-lint round into one call and one short answer. Steps share no shell state, since each is a fresh shell call, and a step the shell tool moves to the background counts as failed. The one-ask rule trusts the chain's own step list: a step the confirm rules would stop alone (a `git push`) still asks before the chain starts.

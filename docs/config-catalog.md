@@ -1968,7 +1968,7 @@ export interface PresetSpec {
 
 Depends on: [`ApprovalPolicy`](subsystems/approval.md) · [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/interaction/permission-presets/src/index.ts:288`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:304`](../packages/interaction/permission-presets/src/index.ts)
 
 <a id="eddym06traceagent-persona"></a>
 
@@ -3635,6 +3635,38 @@ export interface Config {
 ```
 
 Source: [`packages/workflow/tool-ralph/src/index.ts:21`](../packages/workflow/tool-ralph/src/index.ts)
+
+<a id="eddym06traceagent-tool-run-chain"></a>
+
+## `@eddym06/traceagent-tool-run-chain`
+
+Requires: `tools` · `systemPrompt`
+
+```ts config-catalog
+/** Configuration for `run_chain`. */
+export interface Config {
+  /** The shell tool each step runs through; `auto` takes `bash` when it is registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /** The most steps one call may hold. */
+  maxSteps?: number
+  /**
+   * Time limit for a step that sets none, in milliseconds. Keep it at or under the shell tool's
+   * move-to-background wait so a step never turns into a background job.
+   */
+  stepTimeoutMs?: number
+  /** Most output lines shown for a step that passed. */
+  passedOutputLines?: number
+  /** Most output lines shown for a step that failed. */
+  failedOutputLines?: number
+  /** Most paths listed per group in a `git_status` report. */
+  maxListedPaths?: number
+}
+
+/** The shell a chain runs its steps through. */
+export type ShellKind = 'bash' | 'pwsh'
+```
+
+Source: [`packages/shell/tool-run-chain/src/index.ts:34`](../packages/shell/tool-run-chain/src/index.ts)
 
 <a id="eddym06traceagent-tool-session-query"></a>
 

@@ -48,6 +48,7 @@ import * as ToolBash from '@eddym06/traceagent-tool-bash'
 import * as ToolPwsh from '@eddym06/traceagent-tool-pwsh'
 import * as ToolBashPersistent from '@eddym06/traceagent-tool-bash-persistent'
 import * as ToolPwshPersistent from '@eddym06/traceagent-tool-pwsh-persistent'
+import * as ToolRunChain from '@eddym06/traceagent-tool-run-chain'
 import CordisHostRunner from '@eddym06/traceagent-cordis-host-runner'
 import * as ToolCordis from '@eddym06/traceagent-tool-cordis'
 import * as ToolPresent from '@eddym06/traceagent-tool-present'
@@ -305,6 +306,18 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'The pwsh tool is the PowerShell-dialect consumer of the bash executor seam for Windows compositions (a PowerShell executor such as `@eddym06/traceagent-pwsh-local` backs `ctx.shell`); it mirrors the bash tool call-for-call minus sandbox controls — `run_in_background` runs register with the generic `ctx.jobs` runtime and are collected/stopped through the `job_*` tools, and the managed `TA_*` environment comes from `@eddym06/traceagent-shell-env`. Each call runs in a fresh process (no persistent PTY session), with native `C:\\...` paths and `$env:NAME` variables.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-run-chain',
+    dir: 'tool-run-chain',
+    source: 'packages/shell/tool-run-chain/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'the bash or pwsh tool at call time', 'ctx.fs at call time for the verify recipe'],
+    writes: ['tool/call', 'nested bash or pwsh tool calls', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolRunChain)
+    },
+    note:
+      'Each step is a nested call of the bash tool (pwsh where bash is not registered), dispatched through `ctx.tools.execute` with the chain call as its parent, so the sandbox, approvals, hooks, and checkpoints apply to every step as they do to a direct shell call. Permission presets ask once for the whole chain and read every step for the confirm-before rules.',
   },
   {
     pkg: '@eddym06/traceagent-tool-cordis',
